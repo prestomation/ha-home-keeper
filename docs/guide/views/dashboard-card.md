@@ -181,10 +181,9 @@ from the card picker starts with `max_items: 10` and `max_height: 520`.
 When **Max tasks shown** cuts the list, the card ends with a **Show more** button. The button
 says how many tasks it adds and how many are left, such as **Show 10 more (15 left)**.
 Select the button to show the next tasks in the card. The focus moves to the first new
-task, and a screen reader says how many tasks the card added. The button adds the number
-in **Max tasks shown**, or 10 tasks if that number is smaller. The card does not save the
-number of tasks that it shows. After a reload, the card shows **Max tasks shown** tasks
-again.
+task. A screen reader says how many tasks the card added. The button adds the number in
+**Max tasks shown**, or 10 if that number is smaller. The card does not save the count, so after
+a reload it shows **Max tasks shown** tasks.
 
 ![The card after Show more, scrolled to the first new task](../../images/card-size-show-more.png)
 
@@ -196,9 +195,8 @@ again.
 - With **Min height**, an empty card keeps its height. A card that **Hide card when empty**
   hides has no height. A **Min height** above **Max height** takes priority over it.
 - Where Home Assistant gives the card a fixed grid cell, as in a Sections view, the cell
-  sets the height of the card. The card ignores **Max height** only there. If the card does
-  not find a grid cell, **Max height** applies. **Max tasks shown** and **Min height**
-  always work.
+  sets the height of the card. The card ignores **Max height** only there, and applies it if it
+  finds no grid cell. **Max tasks shown** and **Min height** always work.
 
 ![The Max tasks shown, Max height and Min height fields in the card editor](../../images/card-size-editor.png)
 
