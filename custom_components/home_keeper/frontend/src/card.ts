@@ -4,7 +4,10 @@ import {
   filterTasks,
   groupTasks,
   matchesCardLabels,
+  boundedCardSize,
+  nextShowLimit,
   normalizeCardConfig,
+  showMoreStep,
   profileMatches,
   sortTasks,
   startsCollapsed,
@@ -168,6 +171,8 @@ const S: Record<string, string> = {
   recurrence_types: 'Limit to recurrence types',
   horizon_days: 'Show tasks due within (days, 0 = no limit)',
   max_items: 'Max tasks shown (0 = unlimited)',
+  max_height: 'Max height (px, 0 = no limit)',
+  min_height: 'Min height (px)',
   show_add: 'Show add button',
   show_notes: 'Show notes',
   show_area: 'Show area / device',
@@ -241,7 +246,17 @@ const STYLES = `
     padding: 12px 16px 8px; flex: none;
   }
   .hk-title { font-size: 1.25rem; font-weight: 400; flex: 1; min-width: 0; }
-  .hk-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; }
+  .hk-body {
+    flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px;
+    overscroll-behavior: auto;
+  }
+  .hk-body[tabindex]:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .hk-row:focus { outline: none; }
+  .hk-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .hk-sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
   .hk-row {
     display: flex; align-items: center; gap: 8px; padding: 8px 8px;
     border-bottom: 1px solid var(--divider-color);
@@ -359,6 +374,14 @@ const STYLES = `
     text-align: center; color: var(--secondary-text-color);
     font-size: 0.85rem; padding: 8px;
   }
+  .hk-more-btn {
+    display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 8px 0 0;
+    padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
+    color: var(--primary-color); background: transparent;
+    border: 1px solid var(--primary-color); border-radius: 8px;
+  }
+  .hk-more-btn:hover { background: var(--secondary-background-color); }
+  .hk-more-btn:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   details.hk-group { margin: 4px 0; }
   details.hk-group > summary {
     list-style: none; cursor: pointer; display: flex; align-items: center;
@@ -451,14 +474,18 @@ export function todoEntityId(hass: Hass | undefined): string {
   return 'todo.home_keeper_tasks';
 }
 
+/** Elements that mean a Sections view holds the card. */
+const SECTIONS_TAGS = ['hui-section', 'hui-sections-view'];
+
 /** Most rows the card draws in a Home Assistant preview (the card picker). */
 export const PREVIEW_MAX_ITEMS = 3;
 
 /**
  * Whether *el* is drawn inside the card picker of the dashboard editor. The picker
  * makes its cards without a `hui-card` wrapper, so it never sets `preview`: the only
- * sign is the shadow root that holds the card. Home Assistant saves the stub config
- * of the card that the user picks, so a row limit there would stay in the saved card.
+ * sign is the shadow root that holds the card. The preview caps its rows at
+ * `PREVIEW_MAX_ITEMS`. The stub config of the picked card is a separate thing: Home
+ * Assistant saves it, so `getStubConfig` sets `max_items` and `max_height` on purpose.
  */
 function isInCardPicker(el: HTMLElement): boolean {
   const root = el.getRootNode();
@@ -589,6 +616,11 @@ export class HomeKeeperCard extends HTMLElement {
   // The next load for the callers that came while `_refreshing` ran. See `_refresh`.
   private _refreshAfter: Promise<void> | null = null;
   private _booted = false;
+  // Rows that Show more has added beyond `max_items`. In memory only, never saved.
+  private _extraRows = 0;
+  // The first task that Show more added, and the text for the live region.
+  private _moreFocusIds: string[] = [];
+  private _moreAnnounce = '';
   // Set in disconnectedCallback, reset in connectedCallback: guards the gap in
   // `_subscribe` where an in-flight subscribeEvents resolves after we've detached.
   private _disconnected = false;
@@ -614,7 +646,16 @@ export class HomeKeeperCard extends HTMLElement {
   }
 
   static getStubConfig(): HomeKeeperCardConfig {
-    return { type: 'custom:home-keeper-card', filter: 'all', sort: 'due', group_by: 'none' };
+    // A new card starts bounded: a home with thousands of tasks must not draw them all.
+    // An existing card never gets these keys, because an absent key means off.
+    return {
+      type: 'custom:home-keeper-card',
+      filter: 'all',
+      sort: 'due',
+      group_by: 'none',
+      max_items: 10,
+      max_height: 520,
+    };
   }
 
   setConfig(config: HomeKeeperCardConfig): void {
@@ -623,7 +664,10 @@ export class HomeKeeperCard extends HTMLElement {
     }
     const profileBefore = this._config.profile;
     const collapseBefore = collapseSignature(this._config);
+    const maxItemsBefore = this._config.max_items;
     this._config = normalizeCardConfig(config);
+    // A new row limit starts the Show more count over. The count is in memory only.
+    if (this._config.max_items !== maxItemsBefore) this._extraRows = 0;
     // A change to a collapse option starts the groups over from the new options.
     if (collapseSignature(this._config) !== collapseBefore) {
       this._collapsed.clear();
@@ -639,10 +683,31 @@ export class HomeKeeperCard extends HTMLElement {
 
   /** Estimated height in masonry/legacy views (≈ one unit per visible row). */
   getCardSize(): number {
-    if (!this._loaded) return 3;
+    const bound = (size: number): number =>
+      boundedCardSize(size, this._config.max_height, this._config.min_height, this._inSections());
+    if (!this._loaded) return bound(3);
     const n = this._visibleCount();
     if (this._isHiddenEmpty(n)) return 0;
-    return Math.max(3, Math.min(n + 1, 12));
+    return bound(Math.max(3, Math.min(n + 1, 12)));
+  }
+
+  /** Whether a Sections view holds the card. The grid cell sets the height there, so
+   *  `max_height` does nothing. The walk goes up through the shadow roots, because
+   *  `hui-card` and `hui-section` keep their children in shadow DOM. */
+  private _inSections(): boolean {
+    let node: Node | null = this;
+    while (node) {
+      if (node instanceof HTMLElement && SECTIONS_TAGS.includes(node.localName)) return true;
+      const parent: Node | null = node.parentNode;
+      node = parent instanceof ShadowRoot ? parent.host : parent;
+    }
+    return false;
+  }
+
+  /** The `max_height` in pixels, or 0 when it is off or a Sections view ignores it. */
+  private _maxHeight(): number {
+    const h = Number(this._config.max_height) || 0;
+    return h > 0 && !this._inSections() ? h : 0;
   }
 
   /** Make the card freely resizable in sections view (content scrolls). */
@@ -978,9 +1043,15 @@ export class HomeKeeperCard extends HTMLElement {
     return max > 0 ? Math.min(max, PREVIEW_MAX_ITEMS) : PREVIEW_MAX_ITEMS;
   }
 
+  /** The rows shown now: `max_items` plus the rows that Show more has added. */
+  private _rowLimit(): number {
+    const max = this._maxItems();
+    return max > 0 ? max + this._extraRows : 0;
+  }
+
   private _visibleCount(): number {
     const shaped = this._shaped();
-    const max = this._maxItems();
+    const max = this._rowLimit();
     return max > 0 ? Math.min(shaped.length, max) : shaped.length;
   }
 
@@ -1212,12 +1283,25 @@ export class HomeKeeperCard extends HTMLElement {
            </div>`
         : '';
 
+    // `max_height` and `min_height` are plain pixel numbers: the config check refuses any
+    // other value. The scroller takes the keyboard only when `max_height` makes it scroll.
+    const maxH = this._maxHeight();
+    const minH = Number(this._config.min_height) || 0;
+    const heights = [maxH > 0 ? `max-height:${maxH}px` : '', minH > 0 ? `min-height:${minH}px` : '']
+      .filter(Boolean)
+      .join(';');
+    const style = heights ? ` style="${heights}"` : '';
+    const scroller =
+      maxH > 0
+        ? ` tabindex="0" role="region" aria-label="${escapeHTML(t('card.listLabel'))}"`
+        : '';
     this.shadowRoot.innerHTML = `
       <style>${STYLES}</style>
-      <ha-card>
+      <ha-card${style}>
         ${header}
         <div id="hk-form-host"></div>
-        <div class="hk-body">${body}</div>
+        <div class="hk-body"${scroller}>${body}</div>
+        <div class="hk-sr hk-live" role="status" aria-live="polite"></div>
       </ha-card>`;
     this._hydrate();
     // An overlay that closed gives the keyboard back to the control that opened it.
@@ -1255,7 +1339,7 @@ export class HomeKeeperCard extends HTMLElement {
       const empty = this._tasks.length ? t('tasks.noMatch') : t('card.empty');
       return `<div class="hk-empty"><ha-alert alert-type="info">${escapeHTML(empty)}</ha-alert></div>`;
     }
-    const max = this._maxItems();
+    const max = this._rowLimit();
     const visible = max > 0 ? shaped.slice(0, max) : shaped;
     const hidden = shaped.length - visible.length;
 
@@ -1267,11 +1351,57 @@ export class HomeKeeperCard extends HTMLElement {
       now,
     );
     const list = this._renderGroups(groups);
-    const more =
-      hidden > 0
-        ? `<div class="hk-more">${escapeHTML(tn('card.moreHidden', hidden, { n: hidden }))}</div>`
-        : '';
-    return `${list}${more}`;
+    return `${list}${this._moreHtml(hidden)}`;
+  }
+
+  /** The end of a cut list. A real card gets a Show more button. A preview gets the old
+   *  text line, because it has no room to grow. */
+  private _moreHtml(hidden: number): string {
+    if (hidden <= 0) return '';
+    if (this._preview || this._inPicker) {
+      return `<div class="hk-more">${escapeHTML(tn('card.moreHidden', hidden, { n: hidden }))}</div>`;
+    }
+    const n = Math.min(showMoreStep(this._maxItems()), hidden);
+    const label = t('card.showMore', { n, left: hidden });
+    return `<button type="button" class="hk-more-btn">${escapeHTML(label)}</button>`;
+  }
+
+  /** Show the next rows in place. Focus goes to the first new row, and the live region
+   *  says how many rows came. */
+  private _showMore(): void {
+    const shaped = this._shaped();
+    const max = this._maxItems();
+    const before = this._rowLimit();
+    if (max <= 0 || before >= shaped.length) return;
+    const after = nextShowLimit(before, max, shaped.length);
+    this._extraRows += after - before;
+    this._moreFocusIds = shaped.slice(before, after).map((x) => x.id);
+    this._moreAnnounce = t('card.moreShown', { n: after - before });
+    this._renderAfterRefresh();
+    this._finishShowMore();
+  }
+
+  /** Move focus to the first new row that the user can see, and fill the live region. */
+  private _finishShowMore(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const ids = new Set(this._moreFocusIds);
+    this._moreFocusIds = [];
+    const row = Array.from(root.querySelectorAll<HTMLElement>('.hk-row[data-task-id]')).find(
+      (el) => ids.has(el.dataset.taskId ?? '') && !el.closest('details:not([open])'),
+    );
+    if (row) {
+      row.setAttribute('tabindex', '-1');
+      row.focus();
+      // A browser can drop a focus call that runs inside the click that removed the
+      // pressed button. Ask again on the next frame if the row did not take the focus.
+      requestAnimationFrame(() => {
+        if (row.isConnected && root.activeElement !== row) row.focus();
+      });
+    }
+    const live = root.querySelector<HTMLElement>('.hk-live');
+    if (live) live.textContent = this._moreAnnounce;
+    this._moreAnnounce = '';
   }
 
   private _renderGroups(groups: Group[]): string {
@@ -1521,7 +1651,7 @@ export class HomeKeeperCard extends HTMLElement {
         ? ''
         : `<ha-icon-button class="hk-done${blocked ? ' blocked' : ''}" data-id="${escapeHTML(task.id)}" label="${escapeHTML(t('btn.done'))}"></ha-icon-button>`;
     return `
-      <div class="hk-row${overdue ? ' overdue' : ''}">
+      <div class="hk-row${overdue ? ' overdue' : ''}" data-task-id="${escapeHTML(task.id)}">
         <div class="grow">
           ${this._coverHtml(task)}
           <div class="hk-name">${escapeHTML(task.name)}</div>
@@ -1602,6 +1732,10 @@ export class HomeKeeperCard extends HTMLElement {
     // `markdownBlock` carries its text in `data-md`; `content` is a property, so it
     // has to be assigned after the markup lands in the DOM.
     wireMarkdown(root);
+
+    root.querySelector<HTMLElement>('.hk-more-btn')?.addEventListener('click', () => {
+      this._showMore();
+    });
 
     root.querySelectorAll<HTMLElement>('.hk-done').forEach((b) => {
       (b as HTMLElement & { path?: string }).path = MDI_CHECK;
@@ -1968,6 +2102,14 @@ export class HomeKeeperCardEditor extends HTMLElement {
         schema: [
           { name: 'horizon_days', selector: selNumber(0) },
           { name: 'max_items', selector: selNumber(0) },
+        ],
+      },
+      {
+        name: '',
+        type: 'grid',
+        schema: [
+          { name: 'max_height', selector: selNumber(0) },
+          { name: 'min_height', selector: selNumber(0) },
         ],
       },
       {

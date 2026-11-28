@@ -80,8 +80,13 @@ export interface HomeKeeperCardConfig {
   recurrence_types?: RecurrenceType[];
   /** Only show dated tasks due within this many days (0 = no limit). */
   horizon_days?: number;
-  /** Cap the number of rows shown (0 = unlimited). */
+  /** Cap the number of rows shown (0 = unlimited). A Show more button adds more rows. */
   max_items?: number;
+  /** Stop the card at this height in pixels. The list scrolls inside (absent or 0 = off).
+   *  A Sections view ignores it, because the grid cell sets the height there. */
+  max_height?: number;
+  /** Keep a shown card at least this tall in pixels (absent or 0 = off). */
+  min_height?: number;
   /** Hide tasks owned by another integration (managed_by). */
   hide_managed?: boolean;
   /** Include tasks that are disabled (enabled === false). Default false. */
@@ -160,13 +165,49 @@ export function normalizeCardConfig(config: HomeKeeperCardConfig): HomeKeeperCar
   if (collapsed !== undefined && collapsed !== null && typeof collapsed !== 'boolean') {
     throw new Error('Home Keeper card: collapsed must be true or false');
   }
-  const above = out.collapse_above;
-  if (above !== undefined && above !== null) {
-    if (typeof above !== 'number' || !Number.isFinite(above) || above < 0) {
-      throw new Error('Home Keeper card: collapse_above must be a number of 0 or more');
+  for (const key of ['collapse_above', 'max_items', 'max_height', 'min_height']) {
+    const value = out[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      throw new Error(`Home Keeper card: ${key} must be a number of 0 or more`);
     }
   }
   return out as unknown as HomeKeeperCardConfig;
+}
+
+/** The fewest rows that 1 press of Show more adds. */
+export const SHOW_MORE_MIN_STEP = 10;
+
+/** Rows that 1 press of Show more adds: `max_items`, and never fewer than 10. */
+export function showMoreStep(maxItems: number): number {
+  return Math.max(SHOW_MORE_MIN_STEP, maxItems);
+}
+
+/** The row limit after 1 press of Show more. It stops at the number of tasks. */
+export function nextShowLimit(limit: number, maxItems: number, total: number): number {
+  return Math.min(total, limit + showMoreStep(maxItems));
+}
+
+/** Pixels in 1 unit of `getCardSize()`. */
+export const CARD_SIZE_UNIT_PX = 50;
+
+/**
+ * The `getCardSize()` value after the height options, in units of 50 px. `max_height`
+ * lowers it (unless a Sections view ignores it), then `min_height` raises it, so the
+ * minimum wins when the 2 disagree, the same as in CSS.
+ */
+export function boundedCardSize(
+  size: number,
+  maxHeight: number | undefined,
+  minHeight: number | undefined,
+  ignoreMax: boolean,
+): number {
+  let out = size;
+  if (!ignoreMax && maxHeight && maxHeight > 0) {
+    out = Math.min(out, Math.ceil(maxHeight / CARD_SIZE_UNIT_PX));
+  }
+  if (minHeight && minHeight > 0) out = Math.max(out, Math.ceil(minHeight / CARD_SIZE_UNIT_PX));
+  return out;
 }
 
 /**

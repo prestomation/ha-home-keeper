@@ -161,6 +161,17 @@ export async function auditOutlines(page: Page): Promise<OutlineFinding[]> {
         if (a === document.body || a === document.documentElement) continue;
         const ac = getComputedStyle(a);
         const hides = (v: string): boolean => v === 'hidden' || v === 'clip';
+        // A box that scrolls its content (`overflow: auto` or `scroll`, and the content is
+        // longer than the box) does not cut a control: the control scrolls into view. The
+        // box above it can clip the scroller, but never the control inside it.
+        const scrolls = (v: string): boolean => v === 'auto' || v === 'scroll';
+        const sael = a as HTMLElement;
+        if (
+          (scrolls(ac.overflowY) && sael.scrollHeight > sael.clientHeight + 1) ||
+          (scrolls(ac.overflowX) && sael.scrollWidth > sael.clientWidth + 1)
+        ) {
+          break;
+        }
         if (!hides(ac.overflowX) && !hides(ac.overflowY)) continue;
         const ar = a.getBoundingClientRect();
         const bw = {
