@@ -510,7 +510,11 @@ describe('collapse options (issue #435)', () => {
     // a Sections view ignores max_height
     expect(boundedCardSize(12, 200, 0, true)).toBe(12);
     expect(boundedCardSize(3, 200, 400, true)).toBe(8);
-    // bad values are off
+    // zero, negative and missing values are off
+    expect(boundedCardSize(5, -100, -100, false)).toBe(5);
+    expect(boundedCardSize(5, 0, 0, false)).toBe(5);
+    expect(boundedCardSize(5, null, null, false)).toBe(5);
+    expect(boundedCardSize(5, -400, undefined, false)).toBe(5);
     expect(boundedCardSize(5, undefined, undefined, false)).toBe(5);
   });
 
