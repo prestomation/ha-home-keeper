@@ -31,7 +31,10 @@ def _yaml() -> dict:
 def _string_files() -> list[Path]:
     return [
         _COMPONENT_DIR / "strings.json",
-        *sorted(_COMPONENT_DIR.glob("translations/*.json")),
+        # en-GB is a partial table of British spellings; it holds no trigger text.
+        *sorted(
+            p for p in _COMPONENT_DIR.glob("translations/*.json") if p.stem != "en-GB"
+        ),
     ]
 
 

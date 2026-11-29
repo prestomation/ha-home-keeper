@@ -500,7 +500,7 @@ complete_task:
       name: Origin
       description: >-
         Optional free-form marker echoed back in the home_keeper_task_completed event
-        so a contributing integration can recognise and ignore the completion it
+        so a contributing integration can recognize and ignore the completion it
         triggered (loop prevention), and Home Keeper never interprets it.
       selector:
         text:
@@ -651,7 +651,7 @@ delete_completion:
       name: Origin
       description: >-
         Optional free-form marker echoed back in the home_keeper_task_uncompleted
-        event so a contributing integration can recognise and ignore the undo it
+        event so a contributing integration can recognize and ignore the undo it
         triggered (loop prevention), and Home Keeper never interprets it.
       selector:
         text:
@@ -758,7 +758,7 @@ snooze_task:
       name: Origin
       description: >-
         Optional free-form marker echoed back in the home_keeper_task_snoozed event
-        so a contributing integration can recognise and ignore the snooze it triggered
+        so a contributing integration can recognize and ignore the snooze it triggered
         (loop prevention), and Home Keeper never interprets it.
       selector:
         text:
@@ -800,7 +800,7 @@ skip_task:
       name: Origin
       description: >-
         Optional free-form marker echoed back in the home_keeper_task_skipped event
-        so a contributing integration can recognise and ignore the skip it triggered
+        so a contributing integration can recognize and ignore the skip it triggered
         (loop prevention), and Home Keeper never interprets it.
       selector:
         text:
@@ -823,7 +823,7 @@ set_due_today:
       name: Origin
       description: >-
         Optional free-form marker echoed back in the home_keeper_task_due_today_set
-        event so a contributing integration can recognise and ignore the change it
+        event so a contributing integration can recognize and ignore the change it
         triggered (loop prevention), and Home Keeper never interprets it.
       selector:
         text:
@@ -859,7 +859,7 @@ move_occurrence:
       description: >-
         Optional free-form marker echoed back in the
         home_keeper_task_occurrence_moved event so a contributing integration can
-        recognise and ignore the change it triggered (loop prevention), and Home
+        recognize and ignore the change it triggered (loop prevention), and Home
         Keeper never interprets it.
       selector:
         text:
@@ -1339,7 +1339,7 @@ adjust_part_stock:
   description: >-
     Change a part's on-hand spare quantity by a signed delta (clamped at zero). Use a
     negative delta to consume, a positive delta to restock. Decimals are allowed, so a
-    part measured in millilitres or in thirds of a bottle adjusts by its own amounts.
+    part measured in milliliters or in thirds of a bottle adjusts by its own amounts.
     When a decrease reaches or crosses the part's reorder threshold, a
     home_keeper_part_low_stock event fires so you can automate a shopping-list add or
     reorder. The response gives the new count and the change that was really applied.

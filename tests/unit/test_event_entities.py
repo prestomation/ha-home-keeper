@@ -116,7 +116,8 @@ def test_every_mirrored_event_type_has_a_label_in_every_language() -> None:
     want = set(api_surface.event_entity_events())
     files = [
         _COMPONENT_DIR / "strings.json",
-        *_COMPONENT_DIR.glob("translations/*.json"),
+        # en-GB is a partial table of British spellings; it holds no event labels.
+        *(p for p in _COMPONENT_DIR.glob("translations/*.json") if p.stem != "en-GB"),
     ]
     assert len(files) == 18
     for path in files:
