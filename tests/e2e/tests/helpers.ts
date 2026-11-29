@@ -69,6 +69,15 @@ export async function createTask(fields: Record<string, unknown>): Promise<strin
   return resp.task_id as string;
 }
 
+/**
+ * An ISO timestamp *days* days from now. A spec that needs a task that is due later
+ * makes one with this, so it never depends on a due date that is fixed in the committed
+ * fixture. That date passes, and the task is then overdue.
+ */
+export function daysFromNow(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString();
+}
+
 /** Delete a task by id. Safe to call for an id that's already gone. */
 export async function deleteTask(taskId: string | undefined): Promise<void> {
   if (!taskId) return;
