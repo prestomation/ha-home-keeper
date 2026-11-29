@@ -1,6 +1,7 @@
 import { test, expect, Locator, Page } from '@playwright/test';
 import {
   createTask,
+  daysFromNow,
   deleteTask,
   listTasks,
   openPanel,
@@ -282,16 +283,25 @@ test.describe('Home Keeper panel — task list layouts', () => {
 
   test('a press on a tile opens the actions that task allows', async ({ page }) => {
     const errors = trackPanelErrors(page);
+    // A task of this test's own, due more than a year out. A seeded task would not do:
+    // its due date is fixed in the committed fixture, so it turns overdue on the day
+    // that date passes.
+    const futureId = await createTask({
+      name: 'E2E tile probe',
+      recurrence_type: 'one-off',
+      due: daysFromNow(400),
+    });
+    created.push(futureId);
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
     await pick(panel, 'group', 'none');
     await pick(panel, 'layout', 'tiles');
 
-    // The furnace filter is due months out, so due today has a date to bring nearer
+    // The probe is due a year out, so due today has a date to bring nearer
     // and the sheet offers it. This is the same rule `skip-snooze.spec.ts` pins on
     // the detail page's caret — the sheet has to withhold what the caret withholds,
     // or a tile is a way around it.
-    await panel.locator(`.hk-tile[data-id="${TASK.furnaceFilter}"]`).click();
+    await panel.locator(`.hk-tile[data-id="${futureId}"]`).click();
     // The dialog host portals its surface and has no box of its own, so the rows
     // are what a test can see — the host is only ever counted. The sheet is Home
     // Assistant's adaptive dialog, which holds an `ha-dialog` of its own in its
