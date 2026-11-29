@@ -14,6 +14,9 @@ translations:
   with no balance errors and no foreign/renamed tokens.
 * no string may be left identical to English (an untranslated leak). A curated
   allowlist covers the handful of strings that are identical by design.
+* ``en-GB.json`` is the one partial locale. It holds only the keys whose British
+  spelling differs from the American English in ``en.json``. It may omit keys,
+  but it may not add a key that ``strings.json`` lacks.
 
 Together these catch the easy mistakes of adding a service/field/entity to
 ``strings.json`` and forgetting to mirror it into the locale files, and of
@@ -242,12 +245,21 @@ def _locale_files() -> list[Path]:
     return sorted(_TRANSLATIONS.glob("*.json"))
 
 
+# The one locale that holds only the keys that differ from English. HA falls back to
+# ``en`` for a key it lacks, and ``backend_i18n.language_chain`` does the same.
+_PARTIAL_LOCALES = frozenset({"en-GB"})
+
+
+def _is_partial(path: Path) -> bool:
+    return path.stem in _PARTIAL_LOCALES
+
+
 def test_translation_files_exist() -> None:
     files = {p.name for p in _locale_files()}
     assert "en.json" in files, "translations/en.json is required"
     # The integration ships a common set of locales; guard a representative few
     # so an accidental deletion is caught.
-    for required in ("de.json", "fr.json", "es.json", "zh-Hans.json"):
+    for required in ("de.json", "fr.json", "es.json", "zh-Hans.json", "en-GB.json"):
         assert required in files, f"missing translations/{required}"
 
 
@@ -283,6 +295,12 @@ def test_locale_key_parity(path: Path) -> None:
     """Every locale must share strings.json's exact key structure."""
     strings_keys = _keys(_load(_STRINGS))
     locale_keys = _keys(_load(path))
+    if _is_partial(path):
+        assert not locale_keys - strings_keys, {
+            "locale": path.name,
+            "extra": sorted(locale_keys - strings_keys),
+        }
+        return
     assert locale_keys == strings_keys, {
         "locale": path.name,
         "missing": sorted(strings_keys - locale_keys),
@@ -366,6 +384,8 @@ def test_no_untranslated_strings(path: Path) -> None:
     ``_INTENTIONALLY_IDENTICAL`` (identical by design in every language) and the
     per-locale ``_COGNATE_IDENTICAL`` (reviewed cognates/loanwords).
     """
+    if _is_partial(path):
+        return
     allowed = _INTENTIONALLY_IDENTICAL | _COGNATE_IDENTICAL.get(path.stem, frozenset())
     en = _strings(_load(_TRANSLATIONS / "en.json"))
     loc = _strings(_load(path))
@@ -380,3 +400,28 @@ def test_no_untranslated_strings(path: Path) -> None:
     )
     # Translate these, or (if identical by design) add to the allowlist above.
     assert not leaks, {"locale": path.name, "untranslated_strings": leaks}
+
+
+def test_only_en_gb_may_be_partial() -> None:
+    """The partial-locale exemption covers ``en-GB`` and no other locale.
+
+    Every other locale file must hold every key of ``strings.json``. The test also
+    proves that the exemption is live: ``en-GB`` really lacks keys.
+    """
+    assert {"en-GB"} == _PARTIAL_LOCALES
+    strings_keys = _keys(_load(_STRINGS))
+    for path in _locale_files():
+        missing = strings_keys - _keys(_load(path))
+        if _is_partial(path):
+            assert missing, "en-GB must stay partial"
+        else:
+            assert not missing, {"locale": path.name, "missing": sorted(missing)}
+
+
+def test_en_gb_holds_only_keys_that_differ_from_english() -> None:
+    """Each ``en-GB`` value differs from English, and keeps the same placeholders."""
+    en = _strings(_load(_TRANSLATIONS / "en.json"))
+    gb = _strings(_load(_TRANSLATIONS / "en-GB.json"))
+    assert gb
+    assert [k for k, v in gb.items() if en.get(k) == v] == []
+    assert [k for k, v in gb.items() if _tokens(v) != _tokens(en[k])] == []

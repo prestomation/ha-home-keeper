@@ -13,7 +13,7 @@ upgraded. No action is needed.
 Home Assistant already split the devices by the time the fix arrived. Symptoms
 include:
 
-- a second device for an existing item, sometimes labelled with a long
+- a second device for an existing item, sometimes labeled with a long
   identifier instead of a name
 - tasks that shared a device page split across 2 entries when grouped by device
 - for a companion integration such as Battery Notes or Bambu Lab, a duplicate

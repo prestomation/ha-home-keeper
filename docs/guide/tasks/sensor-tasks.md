@@ -83,7 +83,7 @@ and a **Combine with** choice:
 The form shows the resulting rule under **When due** and updates it as the
 fields change.
 
-![The task form with a metered rule and a time backstop, summarised as "Every 100 of use, or every 6 months" above the Create button](../../images/30b-panel-sensor-backstop.png)
+![The task form with a metered rule and a time backstop, summarized as "Every 100 of use, or every 6 months" above the Create button](../../images/30b-panel-sensor-backstop.png)
 
 The time half runs from the last completion, or from task creation before the
 first completion. A completion resets the meter and the time half together. The
@@ -154,7 +154,7 @@ completion draws down the part's per-use amount. The switch is off by default.
 > cannot be completed by hand. State mode creates 1 task for any entity and any
 > device class, and the task is completed by hand unless automatic clearing is on.
 
-![Creating a state-mode sensor task bound to a binary sensor, with On selected and the rule summarised above the Create button](../../images/43-panel-create-sensor-state.png)
+![Creating a state-mode sensor task bound to a binary sensor, with On selected and the rule summarized above the Create button](../../images/43-panel-create-sensor-state.png)
 
 #### Link a task to a consumable (auto-reorder)
 

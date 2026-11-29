@@ -49,7 +49,7 @@ Profile holds one. It says "All caught up" when the Profile holds none.
 
 A second button beside Test sends whichever notification Test does not. It reads
 **Test all clear** when the Profile holds a task. It reads **Test a task** and stays
-grey when the Profile holds none, because Home Keeper has no task to show.
+gray when the Profile holds none, because Home Keeper has no task to show.
 
 #### Channels and urgency
 
