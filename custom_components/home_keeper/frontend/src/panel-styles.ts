@@ -423,6 +423,7 @@ export const STYLES = `
   }
   .hk-intro-head { display: flex; align-items: center; gap: 8px; }
   .hk-intro-head .hk-form-title { flex: 1; margin-bottom: 0; }
+  .hk-store-host { color: var(--secondary-text-color); font-size: 0.85rem; margin-inline-start: 6px; }
   .hk-intro-body { color: var(--secondary-text-color); font-size: 0.9rem; margin: 8px 0; }
   .hk-intro ul { margin: 8px 0 12px; padding-inline-start: 20px; }
   .hk-intro li { color: var(--secondary-text-color); font-size: 0.9rem; margin: 4px 0; line-height: 1.4; }

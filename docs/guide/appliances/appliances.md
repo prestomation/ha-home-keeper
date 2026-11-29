@@ -82,7 +82,9 @@ into view.
 
 A part can have a **product URL**. The part's name on the appliance detail page then
 opens the product page in a new tab. A task that is linked to the part shows the
-same link on its detail page and on the dashboard card.
+same link on its detail page and on the dashboard card. A buy task shows it as a
+**Store** row on its detail page, with the shop name in grey. On the card it is a
+**Store: shop name** chip.
 
 Each part can have 1 **attached file**, such as a receipt or a photo. Upload it from
 the part editor. Open or remove it from the same card.

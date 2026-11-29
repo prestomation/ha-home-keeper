@@ -1544,6 +1544,18 @@ export function partLinksToShow(task: Pick<Task, 'source'>): PartLink[] {
   return stockLinks(task);
 }
 
+/**
+ * The host of a web address, without a leading "www.", or '' when there is none.
+ * A store link shows it, so a reader sees where the link goes.
+ */
+export function urlHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
 /** Compact relative description of a due date, e.g. "in 3 days" / "2 days ago". */
 export function dueLabel(task: Task, now: Date = new Date(), hass?: Hass): string {
   // A dormant triggered/sensor task is armed-but-not-due: show "Monitored", not "no

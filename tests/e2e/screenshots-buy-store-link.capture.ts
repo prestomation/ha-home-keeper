@@ -11,6 +11,19 @@ import { expect, test } from '@playwright/test';
 import { callService, openCardDashboard, openPanel } from './tests/helpers';
 import { PHONE } from './viewports';
 
+/**
+ * Draw a red box round *target* for the picture only. The box is not part of the
+ * product: it is added to the page just before the shot so a reader sees the link at once.
+ */
+async function highlight(target: import('@playwright/test').Locator): Promise<void> {
+  await target.evaluate((el) => {
+    const e = el as HTMLElement;
+    e.style.outline = '3px solid #e53935';
+    e.style.outlineOffset = '3px';
+    e.style.borderRadius = '6px';
+  });
+}
+
 const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 
 const ASSET = 'Garage water heater';
@@ -96,7 +109,11 @@ test('capture the store link on a buy reminder', async ({ page }) => {
   const shotDetail = async (path: string) => {
     await page.goto(`/home-keeper/tasks/${reminder.id}`, { waitUntil: 'domcontentloaded' });
     await expect(panel.locator('.hk-detail-actions').first()).toBeVisible({ timeout: 30_000 });
-    await expect(panel.locator(`a[href="${STORE_URL}"]`)).toBeVisible();
+    // The Store row: label, link and host. The red box is added for the picture.
+    const storeRow = panel.locator('.hk-detail-row', { hasText: 'Store' });
+    await expect(storeRow.locator(`a[href="${STORE_URL}"]`)).toBeVisible();
+    await expect(storeRow.locator('.hk-store-host')).toHaveText('shop.example.com');
+    await highlight(storeRow);
     await page.waitForTimeout(500);
     await page.screenshot({ path, fullPage: true });
   };
@@ -110,8 +127,12 @@ test('capture the store link on a buy reminder', async ({ page }) => {
     await row.first().waitFor({ state: 'attached', timeout: 30_000 });
     await row.first().evaluate((el) => el.closest('details')?.setAttribute('open', ''));
     await expect(row.locator(`a[href="${STORE_URL}"]`)).toBeVisible({ timeout: 30_000 });
+    const chip = row.locator(`a[href="${STORE_URL}"]`);
+    await expect(chip).toContainText('Store: shop.example.com');
     await row.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
+    // The chip is an inline anchor around the chip element, so box the chip element.
+    await highlight(chip.locator('ha-assist-chip'));
     await row.screenshot({ path });
   };
   await shotCard(`${OUT}/613b-card-buy-store-link.png`);

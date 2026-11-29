@@ -53,6 +53,8 @@ import {
   safeHref,
   setBtnWeight,
   partLinksToShow,
+  urlHost,
+  isBuyTask,
   taskDeleteBody,
   taskHomeName,
 } from './utils';
@@ -241,12 +243,30 @@ export function documentOptions(p: PanelHost, task: Partial<Task>): { value: str
  *  as the part chip does. Empty when no linked part still exists. */
 export function consumableLinkLabel(p: PanelHost, task: Task): string {
   return partLinksToShow(task)
-    .map((link) => partLinkLine(p, link))
+    // A buy reminder gives its store link on the Store row, so the name is plain here.
+    .map((link) => partLinkLine(p, link, !isBuyTask(task)))
     .filter(Boolean)
     .join('<br>');
 }
 
-function partLinkLine(p: PanelHost, part: PartLink): string {
+/** The "Store" row of a buy reminder: the part name as a link to its store page, and
+ *  the host name beside it in grey. HTML. Empty when no linked part has a link. */
+export function storeLinkLabel(p: PanelHost, task: Task): string {
+  if (!isBuyTask(task)) return '';
+  return partLinksToShow(task)
+    .map((link) => {
+      const part = p._assets.find((a) => a.id === link.asset_id)?.parts?.find((x) => x.id === link.part_id);
+      if (!part?.url) return '';
+      const host = urlHost(part.url);
+      return `<a href="${safeHref(part.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(
+        part.name,
+      )}</a>${host ? ` <span class="hk-store-host">${escapeHTML(host)}</span>` : ''}`;
+    })
+    .filter(Boolean)
+    .join('<br>');
+}
+
+function partLinkLine(p: PanelHost, part: PartLink, linkPart = true): string {
   const asset = p._assets.find((a) => a.id === part.asset_id);
   const linked = asset?.parts?.find((x) => x.id === part.part_id);
   if (!asset || !linked) return '';
@@ -261,7 +281,7 @@ function partLinkLine(p: PanelHost, part: PartLink): string {
           ),
         )}`
       : '';
-  const name = linked.url
+  const name = linked.url && linkPart
     ? `<a href="${safeHref(linked.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(linked.name)}</a>`
     : escapeHTML(linked.name);
   const href = p._hrefFor({

@@ -71,6 +71,7 @@ import {
   consumableLinks,
   stockLinks,
   partLinksToShow,
+  urlHost,
 } from '../src/utils.ts';
 import { setLanguage } from '../src/i18n';
 
@@ -2447,6 +2448,19 @@ describe('addedCompletion', () => {
   });
 });
 
+
+describe('urlHost (#613)', () => {
+  it('reads the host and drops a leading www', () => {
+    expect(urlHost('https://www.shop.example/a/b?c=1')).toBe('shop.example');
+    expect(urlHost('http://store.example.com:8080/x')).toBe('store.example.com');
+    expect(urlHost('https://wwwx.example/')).toBe('wwwx.example');
+  });
+
+  it('gives an empty string for text that is not an address', () => {
+    expect(urlHost('not a url')).toBe('');
+    expect(urlHost('')).toBe('');
+  });
+});
 
 describe('consumableLinks and stockLinks (#493)', () => {
   const A = { asset_id: 'a', part_id: 'p1' };

@@ -10,8 +10,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Store link on Buy tasks.** A Buy task now shows the store link of its part. Before, the
-  link showed on the card and the task page only for other tasks that use a part (Fixes #613)
+- **Store link on Buy tasks.** A Buy task now shows a Store row on its page and a "Store:" chip on the
+  card, with the shop name. Before, it showed no link to the store of its part (Fixes #613)
   (Thanks @mdarocha!).
 
 ## [0.38.0b4] - 2026-11-24

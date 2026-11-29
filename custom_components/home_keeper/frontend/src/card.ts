@@ -97,6 +97,7 @@ import {
   setTimeZone,
   hkStateSignal,
   partLinksToShow,
+  urlHost,
 } from './utils';
 
 // mdi:check-circle-outline — the trailing "mark done" action on each row.
@@ -1409,7 +1410,11 @@ export class HomeKeeperCard extends HTMLElement {
     for (const link of partLinksToShow(task)) {
       const asset = this._assets.find((a) => a.id === link.asset_id);
       const part = asset?.parts?.find((p) => p.id === link.part_id);
-      if (part?.url) out.push({ name: part.name, url: part.url, icon: MDI_OPEN_IN_NEW_ICON });
+      if (!part?.url) continue;
+      // A buy reminder says what the link is: the store, by its host name.
+      const host = isBuyTask(task) ? urlHost(part.url) : '';
+      const name = host ? t('chip.store', { host }) : part.name;
+      out.push({ name, url: part.url, icon: MDI_OPEN_IN_NEW_ICON });
     }
     return out;
   }

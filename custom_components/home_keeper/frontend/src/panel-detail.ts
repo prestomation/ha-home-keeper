@@ -51,7 +51,12 @@ import {
 import { assetAncestry } from './panel-lists';
 import { taskHeadPhotosHtml } from './panel-photo-markup';
 import { photosSection, wireTaskPhotos } from './panel-task-photos';
-import { consumableLinkLabel, consumableOptions, documentOptions } from './panel-task-form';
+import {
+  consumableLinkLabel,
+  consumableOptions,
+  documentOptions,
+  storeLinkLabel,
+} from './panel-task-form';
 import { partBackstopLabel, partCountsUses, taskFormIsEmpty } from './forms';
 import type { Asset, Part, Task } from './types';
 import {
@@ -501,6 +506,7 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${task.recurrence_type === 'sensor' ? sensorProgressBar(p, task) : ''}
         ${row(t('detail.nextDue'), due)}
         ${row(t('field.consumable_links'), consumableLinkLabel(p, task), true)}
+        ${row(t('field.store'), storeLinkLabel(p, task), true)}
         ${idRow(task.id)}
       </div></ha-card>`,
     notes: `
