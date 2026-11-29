@@ -254,7 +254,7 @@ const VIEWS: View[] = [
     ready: cardReady,
     before: async (page) => {
       await card(page, 0).evaluate((el: any) =>
-        el.setConfig({ type: 'custom:home-keeper-card', max_items: 3, max_height: 420 }),
+        el.setConfig({ type: 'custom:home-keeper-card', max_items: 3 }),
       );
       await expect(card(page, 0).locator('button.hk-more-btn')).toBeVisible();
     },

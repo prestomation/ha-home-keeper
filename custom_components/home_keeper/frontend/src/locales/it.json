@@ -65,7 +65,6 @@
   "card.moreHidden.other": "+{n} altre",
   "card.showMore": "Mostra altre {n} ({left} rimaste)",
   "card.moreShown": "Aggiunte {n} attività",
-  "card.listLabel": "Elenco attività",
   "card.profileMissing": "Il profilo \"{name}\" non esiste. Modifica la scheda e seleziona un altro profilo.",
   "chip.archived": "Archiviato",
   "chip.viewOnly": "Sola lettura",

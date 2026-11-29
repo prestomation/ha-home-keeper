@@ -65,7 +65,6 @@
   "card.moreHidden.other": "+{n} de plus",
   "card.showMore": "Afficher {n} de plus ({left} restantes)",
   "card.moreShown": "{n} tâches ajoutées",
-  "card.listLabel": "Liste des tâches",
   "card.profileMissing": "Le profil \"{name}\" n'existe pas. Modifiez la carte et sélectionnez un autre profil.",
   "chip.archived": "Archivé",
   "chip.viewOnly": "Lecture seule",

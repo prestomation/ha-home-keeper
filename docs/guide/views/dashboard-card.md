@@ -5,9 +5,9 @@ that lists tasks and completes them with a **Done** button. This is useful for a
 list on a dashboard or a wall tablet. The card resource is registered automatically.
 To add the card, select **Home Keeper Tasks** in the dashboard **Add card** picker. The
 picker shows at most 3 tasks in its preview, so it opens fast in a home with many tasks.
-A card that you add from the picker starts with a limit of 10 tasks and a height of 520
-pixels. A card that you already have shows all its tasks, until you set a limit. See
-[Card size limits](#card-size-limits).
+A card that you add from the picker starts with a limit of 10 tasks. A card that you
+already have shows all its tasks, until you set a limit. See
+[Limit the number of tasks](#limit-the-number-of-tasks).
 
 From the card, a user can:
 
@@ -158,23 +158,16 @@ the label or if its attached device or area has the label.
 
 ![Home Keeper card filtered to the "dog" label, showing label chips on each row](../../images/card-label-filter.png)
 
-#### Card size limits
+#### Limit the number of tasks
 
-A card that shows many tasks is slow to draw and long to scroll. Use these card options to
-keep a card small:
+A card that shows many tasks is slow to draw and long to scroll. Set **Max tasks shown**
+(`max_items`) to keep it short. A value of 0, or no value, shows every task. A new card
+from the card picker starts with `max_items: 10`. A card that you already have does not
+change.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| **Max tasks shown** (`max_items`) | 0 (off) | The card shows this number of tasks. A **Show more** button shows the next tasks. |
-| **Max height** (`max_height`) | 0 (off) | The card stops at this height in pixels. The list scrolls inside the card. |
-| **Min height** (`min_height`) | 0 (off) | A card that is shown keeps at least this height in pixels. |
+![Home Keeper card with 2 tasks and a Show more button](../../images/card-size-more.png)
 
-A key that is not set is off. A card that you already have does not change. A new card
-from the card picker starts with `max_items: 10` and `max_height: 520`.
-
-![Home Keeper card that stops at a maximum height, with a Show more button under the first tasks](../../images/card-size-limit.png)
-
-![The same card on a phone](../../images/card-size-limit-mobile.png)
+![The same card on a phone](../../images/card-size-more-mobile.png)
 
 ##### Show more
 
@@ -186,22 +179,20 @@ task, and a screen reader says how many tasks the card added.
 The button adds the number of tasks in **Max tasks shown**, or 10 if that number is smaller.
 Because the card keeps the count only in memory, a reload shows **Max tasks shown** tasks again.
 
-![The card after Show more, scrolled to the first new task](../../images/card-size-show-more.png)
+![The card after Show more, with the first new task third in the list](../../images/card-size-after-more.png)
 
-##### Height
+![The same card on a phone](../../images/card-size-after-more-mobile.png)
 
-- With **Max height**, the list scrolls inside the card. At the end of the list on a phone,
-  the page scrolls. The list takes the keyboard focus, so a keyboard user can scroll it with the
-  arrow keys.
-- With **Min height**, an empty card keeps its height. A card that **Hide card when empty**
-  hides has no height. A **Min height** above **Max height** takes priority over it.
-- Where Home Assistant gives the card a fixed grid cell, as in a Sections view, the cell
-  sets the height of the card. The card ignores **Max height** only there, and applies it if it
-  finds no grid cell. **Max tasks shown** and **Min height** always work.
+##### Height of the card
 
-![The Max tasks shown, Max height and Min height fields in the card editor](../../images/card-size-editor.png)
+The card takes the height that its dashboard view gives it. In a masonry view, the card
+is as tall as its list. In a Sections view, the card fills its grid cell, and the list scrolls
+inside the card while the header stays. Set the height of the cell with the rows option
+of the card in the dashboard editor.
 
-![The same fields on a phone](../../images/card-size-editor-mobile.png)
+![The card in a small cell of a Sections view, with the list scrolled](../../images/card-size-sections.png)
+
+![The same card on a phone](../../images/card-size-sections-mobile.png)
 
 ##### Known limit
 
@@ -212,5 +203,4 @@ tasks loads slower than a home with a few tasks, also with a limit.
 ```yaml
 type: custom:home-keeper-card
 max_items: 10
-max_height: 520
 ```

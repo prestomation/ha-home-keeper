@@ -69,7 +69,6 @@
   "card.moreHidden.other": "+{n} więcej",
   "card.showMore": "Pokaż {n} więcej (zostało {left})",
   "card.moreShown": "Dodano zadań: {n}",
-  "card.listLabel": "Lista zadań",
   "card.profileMissing": "Profil \"{name}\" nie istnieje. Edytuj kartę i wybierz inny profil.",
   "chip.archived": "Zarchiwizowane",
   "chip.viewOnly": "Tylko podgląd",

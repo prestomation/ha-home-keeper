@@ -1494,15 +1494,14 @@ describe('HomeKeeperCard picker preview (#524)', () => {
     expect(card.getCardSize()).toBe(4);
   });
 
-  it('gives a new card 10 tasks and a 520 pixel limit', () => {
+  it('gives a new card a limit of 10 tasks and no height key', () => {
     const stub = HomeKeeperCard.getStubConfig();
     expect(stub.max_items).toBe(10);
-    expect(stub.max_height).toBe(520);
-    expect(stub.min_height).toBeUndefined();
+    expect(Object.keys(stub).sort()).toEqual(['filter', 'group_by', 'max_items', 'sort', 'type']);
   });
 });
 
-describe('HomeKeeperCard size limits', () => {
+describe('HomeKeeperCard row limit and Show more', () => {
   const many = Array.from({ length: 45 }, (_, i) => ({
     id: `m${i}`,
     name: `Task ${i}`,
@@ -1522,57 +1521,6 @@ describe('HomeKeeperCard size limits', () => {
   };
   const rows = (card) => sr(card).querySelectorAll('.hk-row');
   const btn = (card) => sr(card).querySelector('button.hk-more-btn');
-
-  it('adds no height style and no scroller marks when the keys are absent', async () => {
-    const card = await load({});
-    const hc = sr(card).querySelector('ha-card');
-    expect(hc.style.maxHeight).toBe('');
-    expect(hc.style.minHeight).toBe('');
-    const body = sr(card).querySelector('.hk-body');
-    expect(body.hasAttribute('tabindex')).toBe(false);
-    expect(body.hasAttribute('aria-label')).toBe(false);
-    expect(btn(card)).toBeNull();
-  });
-
-  it('treats 0 as off', async () => {
-    const card = await load({ max_height: 0, min_height: 0 });
-    const hc = sr(card).querySelector('ha-card');
-    expect(hc.style.maxHeight).toBe('');
-    expect(hc.style.minHeight).toBe('');
-    expect(sr(card).querySelector('.hk-body').hasAttribute('tabindex')).toBe(false);
-  });
-
-  it('stops at max_height and makes the scroller reachable by keyboard', async () => {
-    const card = await load({ max_height: 400 });
-    expect(sr(card).querySelector('ha-card').style.maxHeight).toBe('400px');
-    const body = sr(card).querySelector('.hk-body');
-    expect(body.getAttribute('tabindex')).toBe('0');
-    expect(body.getAttribute('role')).toBe('region');
-    expect(body.getAttribute('aria-label')).toBe('Task list');
-  });
-
-  it('keeps a minimum height', async () => {
-    const card = await load({ min_height: 300 }, []);
-    expect(sr(card).querySelector('ha-card').style.minHeight).toBe('300px');
-  });
-
-  it('ignores max_height in a Sections view, and still honours min_height', async () => {
-    const section = document.createElement('hui-section');
-    document.body.appendChild(section);
-    const card = await load({ max_height: 400, min_height: 200 }, many, section);
-    const hc = sr(card).querySelector('ha-card');
-    expect(hc.style.maxHeight).toBe('');
-    expect(hc.style.minHeight).toBe('200px');
-    expect(sr(card).querySelector('.hk-body').hasAttribute('tabindex')).toBe(false);
-  });
-
-  it('finds a Sections view through a shadow root', async () => {
-    const section = document.createElement('hui-section');
-    document.body.appendChild(section);
-    const shadow = section.attachShadow({ mode: 'open' });
-    const card = await load({ max_height: 400 }, many, shadow);
-    expect(sr(card).querySelector('ha-card').style.maxHeight).toBe('');
-  });
 
   it('shows a real button for the rows that max_items cuts', async () => {
     const card = await load({ max_items: 10 });
@@ -1648,32 +1596,31 @@ describe('HomeKeeperCard size limits', () => {
     expect(sr(card).querySelector('.hk-more').textContent).toBe('+42 more');
   });
 
-  it('refuses a bad height in setConfig', () => {
-    const card = document.createElement('home-keeper-card');
-    expect(() => card.setConfig({ type: 'x', max_height: -5 })).toThrow(
-      'max_height must be a number of 0 or more',
-    );
-  });
-
-  it('sizes the card from the bounded height, in units of 50 px', async () => {
-    const card = await load({ max_height: 200 });
-    expect(card.getCardSize()).toBe(4);
+  it('sizes the card from the visible rows only', async () => {
     const free = await load({});
     expect(free.getCardSize()).toBe(12);
-    const min = await load({ min_height: 500 }, []);
-    expect(min.getCardSize()).toBe(10);
+    const cut = await load({ max_items: 5 });
+    expect(cut.getCardSize()).toBe(6);
+    const few = await load({ max_items: 1 });
+    expect(few.getCardSize()).toBe(3);
+    sr(cut).querySelector('button.hk-more-btn').click();
+    expect(cut.getCardSize()).toBe(12);
   });
 
-  it('gives a size of 0 to a card that hide_when_empty hides, whatever min_height says', async () => {
-    const card = await load({ hide_when_empty: true, min_height: 500 }, []);
+  it('fills the height of its host and scrolls the list inside the card', async () => {
+    const card = await load({ max_items: 5 });
+    const css = sr(card).querySelector('style').textContent;
+    expect(css).toMatch(/:host\s*\{[^}]*height:\s*100%[^}]*min-height:\s*0/);
+    expect(css).toMatch(/ha-card\s*\{[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow:\s*hidden/);
+    expect(css).toMatch(/\.hk-body\s*\{[^}]*flex:\s*1[^}]*min-height:\s*0[^}]*overflow:\s*auto/);
+    // No height from the card config: the host decides.
+    expect(sr(card).querySelector('ha-card').getAttribute('style')).toBeNull();
+    expect(sr(card).querySelector('.hk-body').hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('gives a size of 0 to a card that hide_when_empty hides', async () => {
+    const card = await load({ hide_when_empty: true }, []);
     expect(card.getCardSize()).toBe(0);
     expect(card.style.display).toBe('none');
-  });
-
-  it('does not bound the size in a Sections view for max_height', async () => {
-    const section = document.createElement('hui-section');
-    document.body.appendChild(section);
-    const card = await load({ max_height: 100 }, many, section);
-    expect(card.getCardSize()).toBe(12);
   });
 });

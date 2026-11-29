@@ -82,11 +82,6 @@ export interface HomeKeeperCardConfig {
   horizon_days?: number;
   /** Cap the number of rows shown (0 = unlimited). A Show more button adds more rows. */
   max_items?: number;
-  /** Stop the card at this height in pixels. The list scrolls inside (absent or 0 = off).
-   *  A Sections view ignores it, because the grid cell sets the height there. */
-  max_height?: number;
-  /** Keep a shown card at least this tall in pixels (absent or 0 = off). */
-  min_height?: number;
   /** Hide tasks owned by another integration (managed_by). */
   hide_managed?: boolean;
   /** Include tasks that are disabled (enabled === false). Default false. */
@@ -165,7 +160,7 @@ export function normalizeCardConfig(config: HomeKeeperCardConfig): HomeKeeperCar
   if (collapsed !== undefined && collapsed !== null && typeof collapsed !== 'boolean') {
     throw new Error('Home Keeper card: collapsed must be true or false');
   }
-  for (const key of ['collapse_above', 'max_items', 'max_height', 'min_height']) {
+  for (const key of ['collapse_above', 'max_items']) {
     const value = out[key];
     if (value === undefined || value === null) continue;
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -186,28 +181,6 @@ export function showMoreStep(maxItems: number): number {
 /** The row limit after 1 press of Show more. It stops at the number of tasks. */
 export function nextShowLimit(limit: number, maxItems: number, total: number): number {
   return Math.min(total, limit + showMoreStep(maxItems));
-}
-
-/** Pixels in 1 unit of `getCardSize()`. */
-export const CARD_SIZE_UNIT_PX = 50;
-
-/**
- * The `getCardSize()` value after the height options, in units of 50 px. `max_height`
- * lowers it (unless a Sections view ignores it), then `min_height` raises it, so the
- * minimum wins when the 2 disagree, the same as in CSS.
- */
-export function boundedCardSize(
-  size: number,
-  maxHeight: number | undefined,
-  minHeight: number | undefined,
-  ignoreMax: boolean,
-): number {
-  const max = maxHeight ?? 0;
-  const min = minHeight ?? 0;
-  let out = size;
-  if (!ignoreMax && max > 0) out = Math.min(out, Math.ceil(max / CARD_SIZE_UNIT_PX));
-  if (min > 0) out = Math.max(out, Math.ceil(min / CARD_SIZE_UNIT_PX));
-  return out;
 }
 
 /**

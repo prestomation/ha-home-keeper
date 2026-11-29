@@ -3,21 +3,17 @@ import { openCardDashboard } from './tests/helpers';
 import { PHONE } from './viewports';
 
 /**
- * Capture the card size limits: the height limit, the Show more button, and the 2 new
- * fields of the card editor, at desktop and phone width. Run via:
+ * Capture the row limit with its Show more button, and the card in a Sections view, at
+ * desktop and phone width. Run via:
  *   SHOT_DIR=../../docs/images npx playwright test \
  *     screenshots-card-size.capture.ts --config=screenshots-card-size.config.ts
  */
 const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
+const SECTIONS_DASH = 'hk-sections-shot';
 
 type ConfigurableCard = HTMLElement & { setConfig(config: Record<string, unknown>): void };
 
-const LIMITED = {
-  type: 'custom:home-keeper-card',
-  title: 'Home maintenance',
-  max_items: 2,
-  max_height: 640,
-};
+const LIMITED = { type: 'custom:home-keeper-card', title: 'Home maintenance', max_items: 2 };
 
 /** Photograph the card at its own size, from its top. */
 async function shotCard(page: Page, card: Locator, path: string): Promise<void> {
@@ -28,73 +24,104 @@ async function shotCard(page: Page, card: Locator, path: string): Promise<void> 
   await page.screenshot({ path, clip: box });
 }
 
+/**
+ * Photograph the top of a card: its header and the first *rows* rows, cut at a row
+ * boundary. A card with every task is far taller than the screen.
+ */
+async function shotCardTop(page: Page, card: Locator, path: string, rows: number): Promise<void> {
+  // No scrollIntoView: it puts the card under the sticky header of Home Assistant.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const frame = await card.locator('ha-card').first().boundingBox();
+  const last = await card.locator('.hk-row').nth(rows - 1).boundingBox();
+  if (!frame || !last) throw new Error(`no bounding box for ${path}`);
+  const bottom = Math.min(last.y + last.height + 4, frame.y + frame.height);
+  await page.screenshot({ path, clip: { ...frame, height: bottom - frame.y } });
+}
+
 async function setConfig(card: Locator, config: Record<string, unknown>): Promise<void> {
   await card.evaluate((el: ConfigurableCard, c) => el.setConfig(c), config);
 }
 
-/** Photograph the 3 size fields of the editor: Max tasks shown, Max height, Min height. */
-async function shotEditorFields(page: Page, path: string): Promise<void> {
-  const fields = page.locator('#hk-shot-editor ha-selector-number');
-  await fields.nth(2).scrollIntoViewIfNeeded();
-  const first = await fields.nth(2).boundingBox();
-  const last = await fields.nth(4).boundingBox();
-  const frame = await page.locator('#hk-shot-editor').boundingBox();
-  if (!first || !last || !frame) throw new Error(`no editor boxes for ${path}`);
-  const top = Math.max(frame.y, first.y - 16);
-  await page.screenshot({
-    path,
-    clip: { x: frame.x, y: top, width: frame.width, height: last.y + last.height + 16 - top },
+async function ws(page: Page, msg: Record<string, unknown>): Promise<any> {
+  return page.evaluate(
+    (m) => (document.querySelector('home-assistant') as any).hass.callWS(m),
+    msg,
+  );
+}
+
+/** Make a Sections dashboard with one card in a small grid cell, open it, and shoot it. */
+async function shootSections(page: Page, file: string): Promise<void> {
+  const list: Array<{ url_path: string; id: string }> = await ws(page, {
+    type: 'lovelace/dashboards/list',
   });
+  let dash = list.find((d) => d.url_path === SECTIONS_DASH);
+  if (!dash) {
+    dash = await ws(page, {
+      type: 'lovelace/dashboards/create',
+      url_path: SECTIONS_DASH,
+      mode: 'storage',
+      title: 'Sections',
+      require_admin: true,
+      show_in_sidebar: false,
+    });
+  }
+  try {
+    await ws(page, {
+      type: 'lovelace/config/save',
+      url_path: SECTIONS_DASH,
+      config: {
+        views: [
+          {
+            type: 'sections',
+            title: 'Sections',
+            max_columns: 1,
+            sections: [
+              {
+                type: 'grid',
+                cards: [
+                  {
+                    type: 'custom:home-keeper-card',
+                    title: 'Home maintenance',
+                    grid_options: { columns: 12, rows: 5 },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    await page.goto(`/${SECTIONS_DASH}/0`, { waitUntil: 'domcontentloaded' });
+    const card = page.locator('home-keeper-card').first();
+    await expect(card.locator('.hk-row').first()).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('hui-sections-view')).toHaveCount(1);
+    // Scroll the list inside the card, so the shot shows that the list moves and the header stays.
+    await card.locator('.hk-body').evaluate((el) => el.scrollTo({ top: 260 }));
+    await page.waitForTimeout(400);
+    await shotCard(page, card, file);
+  } finally {
+    if (dash) await ws(page, { type: 'lovelace/dashboards/delete', dashboard_id: dash.id });
+  }
 }
 
-/** Open the card editor in a frame over the page, and wait for its form. */
-async function openEditor(page: Page): Promise<Locator> {
-  await page.evaluate((config) => {
-    const hass = (document.querySelector('home-assistant') as unknown as { hass: unknown }).hass;
-    const ed = document.createElement('home-keeper-card-editor') as HTMLElement & {
-      setConfig: (c: unknown) => void;
-      hass: unknown;
-    };
-    ed.id = 'hk-shot-editor';
-    ed.style.cssText =
-      'position:fixed;left:0;top:0;width:100%;max-width:520px;height:100vh;overflow:auto;z-index:99999;background:var(--card-background-color,#fff)';
-    document.body.appendChild(ed);
-    ed.setConfig(config);
-    ed.hass = hass;
-  }, LIMITED);
-  const form = page.locator('#hk-shot-editor ha-form').first();
-  await expect(form).toBeVisible();
-  // The number fields are, in order: collapse_above, horizon_days, max_items, max_height,
-  // min_height. The label is a property of the field, not a text node.
-  const field = page.locator('#hk-shot-editor ha-selector-number').nth(3);
-  await expect(field).toBeAttached();
-  expect(await field.evaluate((el: any) => el.label)).toBe('Max height (px, 0 = no limit)');
-  await field.scrollIntoViewIfNeeded();
-  await expect(field).toBeVisible();
-  return page.locator('#hk-shot-editor');
-}
-
-test('card size limits at desktop and phone width', async ({ page }) => {
-  test.setTimeout(150_000);
+test('row limit, Show more and a Sections view at desktop and phone width', async ({ page }) => {
+  test.setTimeout(180_000);
   const card = await openCardDashboard(page);
 
-  // 1. A limited card: 2 rows and a Show more button, in a card that stops at 640 px.
+  // 1. A limited card: 2 rows and a Show more button.
   await setConfig(card, LIMITED);
   await expect(card.locator('.hk-row')).toHaveCount(2);
   await expect(card.locator('button.hk-more-btn')).toBeVisible();
-  await shotCard(page, card, `${OUT}/card-size-limit.png`);
+  await shotCard(page, card, `${OUT}/card-size-more.png`);
 
   // 2. After Show more: the next rows are in place and the first new row has focus.
   await card.locator('button.hk-more-btn').click();
   await expect(card.locator('.hk-row').nth(2)).toBeFocused();
-  await card.locator('.hk-row').nth(2).scrollIntoViewIfNeeded();
-  await shotCard(page, card, `${OUT}/card-size-show-more.png`);
+  await shotCardTop(page, card, `${OUT}/card-size-after-more.png`, 3);
   await setConfig(card, LIMITED);
 
-  // 3. The 2 new editor fields.
-  await openEditor(page);
-  await shotEditorFields(page, `${OUT}/card-size-editor.png`);
-  await page.evaluate(() => document.getElementById('hk-shot-editor')?.remove());
+  // 3. The card in a small cell of a Sections view: the list scrolls inside the card.
+  await shootSections(page, `${OUT}/card-size-sections.png`);
 
   // 4. The same on a phone. Last in the file, since it changes the viewport.
   await page.setViewportSize(PHONE);
@@ -103,11 +130,10 @@ test('card size limits at desktop and phone width', async ({ page }) => {
   await expect(mobile.locator('button.hk-more-btn')).toBeVisible();
   const box = await mobile.locator('button.hk-more-btn').boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
-  await shotCard(page, mobile, `${OUT}/card-size-limit-mobile.png`);
+  await shotCard(page, mobile, `${OUT}/card-size-more-mobile.png`);
   await mobile.locator('button.hk-more-btn').click();
   await expect(mobile.locator('.hk-row').nth(2)).toBeFocused();
-  await shotCard(page, mobile, `${OUT}/card-size-show-more-mobile.png`);
+  await shotCardTop(page, mobile, `${OUT}/card-size-after-more-mobile.png`, 3);
   await setConfig(mobile, LIMITED);
-  await openEditor(page);
-  await shotEditorFields(page, `${OUT}/card-size-editor-mobile.png`);
+  await shootSections(page, `${OUT}/card-size-sections-mobile.png`);
 });

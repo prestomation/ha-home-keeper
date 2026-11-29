@@ -61,7 +61,6 @@
   "card.moreHidden.other": "+{n} til",
   "card.showMore": "Vis {n} til ({left} igjen)",
   "card.moreShown": "La til {n} oppgaver",
-  "card.listLabel": "Oppgaveliste",
   "card.profileMissing": "Profilen \"{name}\" finnes ikke. Rediger kortet og velg en annen profil.",
   "chip.archived": "Arkivert",
   "chip.viewOnly": "Kun visning",

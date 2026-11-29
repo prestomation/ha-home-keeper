@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../src/i18n.ts';
 import { endOfZonedDay } from '../src/utils.ts';
 import {
-  boundedCardSize,
   showMoreStep,
   nextShowLimit,
   DAY_MS,
@@ -469,18 +468,20 @@ describe('collapse options (issue #435)', () => {
     }
   });
 
-  it('accepts 0 or more for max_items, max_height and min_height, and refuses other values', () => {
-    for (const key of ['max_items', 'max_height', 'min_height']) {
-      expect(normalizeCardConfig({ type: 'x', [key]: 0 })[key]).toBe(0);
-      expect(normalizeCardConfig({ type: 'x', [key]: 520 })[key]).toBe(520);
-      expect(normalizeCardConfig({ type: 'x', [key]: null })[key]).toBeNull();
-      expect(normalizeCardConfig({ type: 'x' })[key]).toBeUndefined();
-      for (const bad of [-1, '3', NaN, Infinity, -Infinity, true, [], {}]) {
-        expect(() => normalizeCardConfig({ type: 'x', [key]: bad })).toThrow(
-          `Home Keeper card: ${key} must be a number of 0 or more`,
-        );
-      }
+  it('accepts 0 or more for max_items, and refuses other values', () => {
+    expect(normalizeCardConfig({ type: 'x', max_items: 0 }).max_items).toBe(0);
+    expect(normalizeCardConfig({ type: 'x', max_items: 520 }).max_items).toBe(520);
+    expect(normalizeCardConfig({ type: 'x', max_items: null }).max_items).toBeNull();
+    expect(normalizeCardConfig({ type: 'x' }).max_items).toBeUndefined();
+    for (const bad of [-1, '3', NaN, Infinity, -Infinity, true, [], {}]) {
+      expect(() => normalizeCardConfig({ type: 'x', max_items: bad })).toThrow(
+        'Home Keeper card: max_items must be a number of 0 or more',
+      );
     }
+  });
+
+  it('does not check keys that the card no longer has', () => {
+    expect(() => normalizeCardConfig({ type: 'x', max_height: 'tall', min_height: -1 })).not.toThrow();
   });
 
   it('uses a step of max_items, and never less than 10', () => {
@@ -496,26 +497,6 @@ describe('collapse options (issue #435)', () => {
     expect(nextShowLimit(25, 10, 25)).toBe(25);
     expect(nextShowLimit(3, 3, 100)).toBe(13);
     expect(nextShowLimit(30, 30, 100)).toBe(60);
-  });
-
-  it('bounds the card size by max_height and min_height in units of 50 px', () => {
-    expect(boundedCardSize(12, 0, 0, false)).toBe(12);
-    expect(boundedCardSize(12, 520, 0, false)).toBe(11);
-    expect(boundedCardSize(12, 500, 0, false)).toBe(10);
-    expect(boundedCardSize(3, 520, 0, false)).toBe(3);
-    expect(boundedCardSize(3, 0, 400, false)).toBe(8);
-    expect(boundedCardSize(3, 0, 401, false)).toBe(9);
-    // min wins over max, as in CSS
-    expect(boundedCardSize(12, 200, 400, false)).toBe(8);
-    // a Sections view ignores max_height
-    expect(boundedCardSize(12, 200, 0, true)).toBe(12);
-    expect(boundedCardSize(3, 200, 400, true)).toBe(8);
-    // zero, negative and missing values are off
-    expect(boundedCardSize(5, -100, -100, false)).toBe(5);
-    expect(boundedCardSize(5, 0, 0, false)).toBe(5);
-    expect(boundedCardSize(5, null, null, false)).toBe(5);
-    expect(boundedCardSize(5, -400, undefined, false)).toBe(5);
-    expect(boundedCardSize(5, undefined, undefined, false)).toBe(5);
   });
 
   const group = (key, n) => ({ key, label: key, items: new Array(n).fill(overdue) });

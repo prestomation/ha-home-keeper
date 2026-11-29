@@ -61,7 +61,6 @@
   "card.moreHidden.other": "+{n} more",
   "card.showMore": "Show {n} more ({left} left)",
   "card.moreShown": "Tasks added: {n}",
-  "card.listLabel": "Task list",
   "card.profileMissing": "The profile \"{name}\" does not exist. Edit the card and select a different profile.",
   "chip.archived": "Archived",
   "chip.viewOnly": "View only",

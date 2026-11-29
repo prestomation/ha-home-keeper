@@ -4,7 +4,6 @@ import {
   filterTasks,
   groupTasks,
   matchesCardLabels,
-  boundedCardSize,
   nextShowLimit,
   normalizeCardConfig,
   showMoreStep,
@@ -172,8 +171,6 @@ const S: Record<string, string> = {
   recurrence_types: 'Limit to recurrence types',
   horizon_days: 'Show tasks due within (days, 0 = no limit)',
   max_items: 'Max tasks shown (0 = unlimited)',
-  max_height: 'Max height (px, 0 = no limit)',
-  min_height: 'Min height (px)',
   show_add: 'Show add button',
   show_notes: 'Show notes',
   show_area: 'Show area / device',
@@ -238,9 +235,11 @@ const LABEL_MATCH_OPTS = [
 ];
 
 const STYLES = `
-  :host { display: block; height: 100%; }
+  /* The card takes the height its host gives it: a grid cell in a Sections view, or the
+     natural height of the list in a masonry view. The list then scrolls inside the card. */
+  :host { display: block; height: 100%; min-height: 0; }
   ha-card {
-    height: 100%; display: flex; flex-direction: column; overflow: hidden;
+    height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   }
   .hk-head {
     display: flex; align-items: center; gap: 8px;
@@ -250,11 +249,7 @@ const STYLES = `
   /* An open form or dialog shrinks to the card and scrolls inside it. Without this it
      keeps its full height, and the card clips the rest with no way to scroll. */
   #hk-form-host { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .hk-body {
-    flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px;
-    overscroll-behavior: auto;
-  }
-  .hk-body[tabindex]:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .hk-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; }
   .hk-row:focus { outline: none; }
   .hk-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
   .hk-sr {
@@ -478,9 +473,6 @@ export function todoEntityId(hass: Hass | undefined): string {
   return 'todo.home_keeper_tasks';
 }
 
-/** Elements that mean a Sections view holds the card. */
-const SECTIONS_TAGS = ['hui-section', 'hui-sections-view'];
-
 /** Most rows the card draws in a Home Assistant preview (the card picker). */
 export const PREVIEW_MAX_ITEMS = 3;
 
@@ -489,7 +481,7 @@ export const PREVIEW_MAX_ITEMS = 3;
  * makes its cards without a `hui-card` wrapper, so it never sets `preview`: the only
  * sign is the shadow root that holds the card. The preview caps its rows at
  * `PREVIEW_MAX_ITEMS`. The stub config of the picked card is a separate thing: Home
- * Assistant saves it, so `getStubConfig` sets `max_items` and `max_height` on purpose.
+ * Assistant saves it, so `getStubConfig` sets `max_items` on purpose.
  */
 function isInCardPicker(el: HTMLElement): boolean {
   const root = el.getRootNode();
@@ -651,14 +643,13 @@ export class HomeKeeperCard extends HTMLElement {
 
   static getStubConfig(): HomeKeeperCardConfig {
     // A new card starts bounded: a home with thousands of tasks must not draw them all.
-    // An existing card never gets these keys, because an absent key means off.
+    // An existing card never gets this key, because an absent key means off.
     return {
       type: 'custom:home-keeper-card',
       filter: 'all',
       sort: 'due',
       group_by: 'none',
       max_items: 10,
-      max_height: 520,
     };
   }
 
@@ -687,31 +678,10 @@ export class HomeKeeperCard extends HTMLElement {
 
   /** Estimated height in masonry/legacy views (≈ one unit per visible row). */
   getCardSize(): number {
-    const bound = (size: number): number =>
-      boundedCardSize(size, this._config.max_height, this._config.min_height, this._inSections());
-    if (!this._loaded) return bound(3);
+    if (!this._loaded) return 3;
     const n = this._visibleCount();
     if (this._isHiddenEmpty(n)) return 0;
-    return bound(Math.max(3, Math.min(n + 1, 12)));
-  }
-
-  /** Whether a Sections view holds the card. The grid cell sets the height there, so
-   *  `max_height` does nothing. The walk goes up through the shadow roots, because
-   *  `hui-card` and `hui-section` keep their children in shadow DOM. */
-  private _inSections(): boolean {
-    let node: Node | null = this;
-    while (node) {
-      if (node instanceof HTMLElement && SECTIONS_TAGS.includes(node.localName)) return true;
-      const parent: Node | null = node.parentNode;
-      node = parent instanceof ShadowRoot ? parent.host : parent;
-    }
-    return false;
-  }
-
-  /** The `max_height` in pixels, or 0 when it is off or a Sections view ignores it. */
-  private _maxHeight(): number {
-    const h = Number(this._config.max_height) || 0;
-    return h > 0 && !this._inSections() ? h : 0;
+    return Math.max(3, Math.min(n + 1, 12));
   }
 
   /** Make the card freely resizable in sections view (content scrolls). */
@@ -1287,24 +1257,12 @@ export class HomeKeeperCard extends HTMLElement {
            </div>`
         : '';
 
-    // `max_height` and `min_height` are plain pixel numbers: the config check refuses any
-    // other value. The scroller takes the keyboard only when `max_height` makes it scroll.
-    const maxH = this._maxHeight();
-    const minH = Number(this._config.min_height) || 0;
-    const heights = [maxH > 0 ? `max-height:${maxH}px` : '', minH > 0 ? `min-height:${minH}px` : '']
-      .filter(Boolean)
-      .join(';');
-    const style = heights ? ` style="${heights}"` : '';
-    const scroller =
-      maxH > 0
-        ? ` tabindex="0" role="region" aria-label="${escapeHTML(t('card.listLabel'))}"`
-        : '';
     this.shadowRoot.innerHTML = `
       <style>${STYLES}</style>
-      <ha-card${style}>
+      <ha-card>
         ${header}
         <div id="hk-form-host"></div>
-        <div class="hk-body"${scroller}>${body}</div>
+        <div class="hk-body">${body}</div>
         <div class="hk-sr hk-live" role="status" aria-live="polite"></div>
       </ha-card>`;
     this._hydrate();
@@ -2110,14 +2068,6 @@ export class HomeKeeperCardEditor extends HTMLElement {
         schema: [
           { name: 'horizon_days', selector: selNumber(0) },
           { name: 'max_items', selector: selNumber(0) },
-        ],
-      },
-      {
-        name: '',
-        type: 'grid',
-        schema: [
-          { name: 'max_height', selector: selNumber(0) },
-          { name: 'min_height', selector: selNumber(0) },
         ],
       },
       {

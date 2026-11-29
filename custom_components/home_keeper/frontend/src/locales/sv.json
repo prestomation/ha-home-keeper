@@ -61,7 +61,6 @@
   "card.moreHidden.other": "+{n} till",
   "card.showMore": "Visa {n} till ({left} kvar)",
   "card.moreShown": "{n} uppgifter tillagda",
-  "card.listLabel": "Uppgiftslista",
   "card.profileMissing": "Profilen \"{name}\" finns inte. Redigera kortet och välj en annan profil.",
   "chip.archived": "Arkiverad",
   "chip.viewOnly": "Endast visning",

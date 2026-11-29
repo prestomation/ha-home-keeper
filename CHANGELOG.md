@@ -10,10 +10,10 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[Card size limits](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#card-size-limits).**
-  A dashboard card now has a maximum height and a Show more button, so a home with thousands
-  of tasks no longer slows the dashboard. New cards start with 10 tasks and a 520 pixel limit,
-  and cards that you already have do not change.
+- **[Card task limit](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#limit-the-number-of-tasks).**
+  A dashboard card that shows many tasks now ends in a Show more button that adds the next
+  tasks in place. New cards start with a limit of 10 tasks, and cards that you already have
+  do not change.
 
 ## [0.38.0b7] - 2026-11-27
 

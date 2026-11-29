@@ -1465,7 +1465,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   //     first rows. Show more adds the next rows in place and moves focus to the first one.
   //     The card gets its old config back after, so the closing shot frames the same cards.
   const cardConfig = await hkCard.evaluate((el: any) => ({ ...el._config }));
-  await hkCard.evaluate((el: any, c) => el.setConfig({ ...c, max_items: 3, max_height: 420 }), cardConfig);
+  await hkCard.evaluate((el: any, c) => el.setConfig({ ...c, max_items: 3 }), cardConfig);
   const showMore = hkCard.locator('button.hk-more-btn');
   await expect(showMore).toBeVisible();
   await showMore.scrollIntoViewIfNeeded();

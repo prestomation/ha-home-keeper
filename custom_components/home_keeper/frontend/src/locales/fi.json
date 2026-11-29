@@ -61,7 +61,6 @@
   "card.moreHidden.other": "+{n} lisää",
   "card.showMore": "Näytä {n} lisää ({left} jäljellä)",
   "card.moreShown": "Lisätty tehtäviä: {n}",
-  "card.listLabel": "Tehtävälista",
   "card.profileMissing": "Profiilia \"{name}\" ei ole. Muokkaa korttia ja valitse toinen profiili.",
   "chip.archived": "Arkistoitu",
   "chip.viewOnly": "Vain luku",
