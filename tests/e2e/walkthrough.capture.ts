@@ -1578,7 +1578,9 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
     recurrence_type: 'one-off',
     due: daysFromNow(400),
   });
-  await panel.locator(`.detail-open[data-detail-id="${phoneFutureId}"]`).click();
+  // By its name, not by `data-detail-id`: the fixture scan reads that attribute as a
+  //   seeded record, and this task is made for the tour.
+  await panel.locator('.detail-open', { hasText: 'Walkthrough future task' }).click();
   await expect(panel.locator('#back-btn')).toBeVisible();
   await page.waitForTimeout(BEAT * 2);
   const phoneFutureActions = panel.locator('.hk-detail-actions');
