@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Appliances | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/docs/guide/appliances"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Appliances | Home Keeper"><meta data-rh="true" name="description" content="Home Keeper supports appliances for maintenance tasks and warranty records on"><meta data-rh="true" property="og:description" content="Home Keeper supports appliances for maintenance tasks and warranty records on"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-616/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/docs/guide/appliances"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/docs/guide/appliances" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/docs/guide/appliances" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appliances","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-616/docs/guide/appliances"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-616/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-616/assets/js/runtime~main.29fc42e7.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-616/assets/js/runtime~main.80310cb6.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-616/assets/js/main.8e1a5bab.js" defer="defer"></script>
 </head>
 <body>
@@ -75,7 +75,9 @@ new part opens by itself.</p>
 into view.</p>
 <p>A part can have a <strong>product URL</strong>. The part&#x27;s name on the appliance detail page then
 opens the product page in a new tab. A task that is linked to the part shows the
-same link on its detail page and on the dashboard card.</p>
+same link on its detail page and on the dashboard card. A buy task shows it as a
+<strong>Store</strong> row on its detail page, with the shop name in grey. On the card it is a
+<strong>Store: shop name</strong> chip.</p>
 <p>Each part can have 1 <strong>attached file</strong>, such as a receipt or a photo. Upload it from
 the part editor. Open or remove it from the same card.</p>
 <p>A part can track <strong>spare inventory</strong> with a <em>stock</em> count and a <em>reorder-at</em>
@@ -106,7 +108,7 @@ means 1 whole spare. A value of <code>0.33</code> means that 3 completions use 1
 </ul>
 <p>The stock fields and the <code>delta</code> field of <code>home_keeper.adjust_part_stock</code> accept
 decimals. A part with no unit and no per-use amount accepts whole spares only.</p>
-<p><img decoding="async" loading="lazy" alt="The part editor for a descaling solution measured in millilitres, with a stock unit and a used-per-completion amount" src="/ha-home-keeper/pr-preview/pr-616/assets/images/47-panel-part-measured-stock-406ea72e417f6d1d6bbae5e5a5a33c9d.png" width="440" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount" src="/ha-home-keeper/pr-preview/pr-616/assets/images/47-panel-part-measured-stock-406ea72e417f6d1d6bbae5e5a5a33c9d.png" width="440" height="720" class="img_ev3q"></p>
 <p><img decoding="async" loading="lazy" alt="The same part on the appliance page, its chips reading &amp;quot;In stock: 750 ml&amp;quot; and &amp;quot;Uses 250 ml per completion&amp;quot;" src="/ha-home-keeper/pr-preview/pr-616/assets/images/47b-panel-part-measured-chips-545c874f0f88dd0d521b91d3a3481354.png" width="670" height="151" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="count-uses-instead-of-months">Count uses instead of months<a href="#count-uses-instead-of-months" class="hash-link" aria-label="Direct link to Count uses instead of months" title="Direct link to Count uses instead of months" translate="no">​</a></h5>
 <p>Some things wear out with use and not with time. A rain jacket needs a new water
@@ -218,7 +220,7 @@ and restocks the part. The completed item remains on the list.</li>
 and switching Auto-create buy task off both count.</li>
 </ul>
 <p>Home Keeper manages the items it added. If an open item with the same name is
-already on the list, Home Keeper uses it and does not add a second item. A tick on
+already on the list, Home Keeper uses it and does not add a second item. A check on
 that item marks the part bought, but Home Keeper does not change or remove it. A
 completed item is not modified. Home Keeper keeps the name
 that you give an item on the list and still syncs the item. This works on a list
