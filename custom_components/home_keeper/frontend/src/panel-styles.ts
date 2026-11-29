@@ -423,6 +423,7 @@ export const STYLES = `
   }
   .hk-intro-head { display: flex; align-items: center; gap: 8px; }
   .hk-intro-head .hk-form-title { flex: 1; margin-bottom: 0; }
+  .hk-store-host { color: var(--secondary-text-color); font-size: 0.85rem; margin-inline-start: 6px; }
   .hk-intro-body { color: var(--secondary-text-color); font-size: 0.9rem; margin: 8px 0; }
   .hk-intro ul { margin: 8px 0 12px; padding-inline-start: 20px; }
   .hk-intro li { color: var(--secondary-text-color); font-size: 0.9rem; margin: 4px 0; line-height: 1.4; }
@@ -2672,6 +2673,13 @@ export const STYLES = `
   }
   .hk-decl-preset-desc { color: var(--secondary-text-color); font-size: 0.9rem; }
   .hk-decl-preset-req { color: var(--warning-color); font-size: 0.85rem; }
+  /* "From <companion>" on a preset that a companion registered. No border, so it
+     reads as a label and not as a control. */
+  .hk-preset-from {
+    display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 500; line-height: 1.5; white-space: nowrap;
+    vertical-align: middle; background: var(--hk-accent-soft); color: var(--hk-accent-ink);
+  }
   .hk-decl-preset-search {
     display: flex; align-items: center; gap: 8px; padding: 0 12px; margin-bottom: 12px;
     background: var(--input-fill-color, var(--secondary-background-color));

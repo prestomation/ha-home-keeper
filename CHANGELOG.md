@@ -15,6 +15,30 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   of tasks no longer slows the dashboard. New cards start with 10 tasks and a 520 pixel limit,
   and cards that you already have do not change.
 
+## [0.38.0b7] - 2026-11-27
+
+### Fixed
+
+- **Store link on Buy tasks.** A Buy task now shows a Store row on its page and a "Store:" chip on the
+  card, with the shop name. Before, it showed no link to the store of its part (Fixes #613)
+  (Thanks @mdarocha!).
+
+## [0.38.0b6] - 2026-11-24
+
+### Fixed
+
+- **Scrolling add form.** The add form in a card with a fixed height now scrolls, so you can
+  reach every field and the Save button on a touchscreen (Fixes #605).
+
+## [0.38.0b5] - 2026-11-24
+
+### Added
+
+- **[Companion presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  A companion integration can add its own presets to the preset picker and to the
+  suggestions on the Tasks tab, with the name of the companion on each one. A declarative
+  companion that you add from one of these presets stays when the companion is removed.
+
 ## [0.38.0b4] - 2026-11-24
 
 ### Changed

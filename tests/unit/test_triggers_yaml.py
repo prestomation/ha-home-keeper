@@ -31,7 +31,10 @@ def _yaml() -> dict:
 def _string_files() -> list[Path]:
     return [
         _COMPONENT_DIR / "strings.json",
-        *sorted(_COMPONENT_DIR.glob("translations/*.json")),
+        # en-GB is a partial table of British spellings; it holds no trigger text.
+        *sorted(
+            p for p in _COMPONENT_DIR.glob("translations/*.json") if p.stem != "en-GB"
+        ),
     ]
 
 
@@ -39,11 +42,13 @@ def test_each_fired_event_with_a_payload_has_1_trigger() -> None:
     fired = [
         spec
         for spec in api_surface.EVENTS
-        if spec.direction == "fired" and spec.payload != "none"
+        if spec.direction == "fired" and spec.payload != "none" and spec.mirrored
     ]
     assert [spec.event for spec in api_surface.TRIGGERS] == [s.name for s in fired]
     assert len(set(_KEYS)) == len(_KEYS)
     assert "register_companions" not in _KEYS
+    assert "presets_registered" not in _KEYS
+    assert "presets_removed" not in _KEYS
     assert "task_overdue" in _KEYS
 
 

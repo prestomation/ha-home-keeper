@@ -241,7 +241,7 @@ DUTY_NAMES: dict[str, dict[str, str]] = {
         "zh-Hans": "清空污水箱",
     },
     "empty_dustbin": {
-        "en": "Empty the dustbin",
+        "en": "Empty the dust bin",
         "ca": "Buidar el dipòsit de pols",
         "cs": "Vyprázdnit zásobník na prach",
         "da": "Tøm støvbeholderen",

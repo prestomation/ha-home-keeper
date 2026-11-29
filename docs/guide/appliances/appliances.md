@@ -82,7 +82,9 @@ into view.
 
 A part can have a **product URL**. The part's name on the appliance detail page then
 opens the product page in a new tab. A task that is linked to the part shows the
-same link on its detail page and on the dashboard card.
+same link on its detail page and on the dashboard card. A buy task shows it as a
+**Store** row on its detail page, with the shop name in grey. On the card it is a
+**Store: shop name** chip.
 
 Each part can have 1 **attached file**, such as a receipt or a photo. Upload it from
 the part editor. Open or remove it from the same card.
@@ -120,7 +122,7 @@ stock-tracked part set this up.
 The stock fields and the `delta` field of `home_keeper.adjust_part_stock` accept
 decimals. A part with no unit and no per-use amount accepts whole spares only.
 
-![The part editor for a descaling solution measured in millilitres, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
+![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 
 ![The same part on the appliance page, its chips reading "In stock: 750 ml" and "Uses 250 ml per completion"](../../images/47b-panel-part-measured-chips.png)
 
@@ -262,7 +264,7 @@ The sync works in both directions:
   and switching Auto-create buy task off both count.
 
 Home Keeper manages the items it added. If an open item with the same name is
-already on the list, Home Keeper uses it and does not add a second item. A tick on
+already on the list, Home Keeper uses it and does not add a second item. A check on
 that item marks the part bought, but Home Keeper does not change or remove it. A
 completed item is not modified. Home Keeper keeps the name
 that you give an item on the list and still syncs the item. This works on a list

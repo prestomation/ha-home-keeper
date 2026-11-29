@@ -775,12 +775,12 @@ function postUpload<T>(
       fail(`Upload failed (${xhr.status || 0})`, { status: xhr.status || 0, serverMessage: false });
     });
     xhr.addEventListener('abort', () => {
-      fail('Upload cancelled', { aborted: true });
+      fail('Upload canceled', { aborted: true });
     });
 
     if (opts?.signal) {
       if (opts.signal.aborted) {
-        fail('Upload cancelled', { aborted: true });
+        fail('Upload canceled', { aborted: true });
         return;
       }
       opts.signal.addEventListener('abort', () => xhr.abort(), { once: true });

@@ -18,6 +18,7 @@ import ru from './ru.json';
 import zhHans from './zh-Hans.json';
 import ca from './ca.json';
 import uk from './uk.json';
+import enGB from './en-GB.json';
 
 export const DEFAULT_LOCALE = 'en';
 
@@ -39,4 +40,5 @@ export const LOCALES: Record<string, Record<string, string>> = {
   'zh-Hans': zhHans,
   ca,
   uk,
+  'en-GB': enGB,
 };

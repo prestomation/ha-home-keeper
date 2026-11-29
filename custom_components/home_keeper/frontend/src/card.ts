@@ -99,7 +99,8 @@ import {
   guardWrite,
   setTimeZone,
   hkStateSignal,
-  stockLinks,
+  partLinksToShow,
+  urlHost,
 } from './utils';
 
 // mdi:check-circle-outline — the trailing "mark done" action on each row.
@@ -246,6 +247,9 @@ const STYLES = `
     padding: 12px 16px 8px; flex: none;
   }
   .hk-title { font-size: 1.25rem; font-weight: 400; flex: 1; min-width: 0; }
+  /* An open form or dialog shrinks to the card and scrolls inside it. Without this it
+     keeps its full height, and the card clips the rest with no way to scroll. */
+  #hk-form-host { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .hk-body {
     flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px;
     overscroll-behavior: auto;
@@ -938,7 +942,7 @@ export class HomeKeeperCard extends HTMLElement {
       // only when a task actually references one. A device chip also needs it, to
       // point at its appliance page.
       this._assets = this._tasks.some(
-        (tk) => tk.card_links?.length || stockLinks(tk).length || tk.device_id,
+        (tk) => tk.card_links?.length || partLinksToShow(tk).length || tk.device_id,
       )
         ? await api.getAssets(this._hass!).catch(() => [] as Asset[])
         : [];
@@ -1536,10 +1540,14 @@ export class HomeKeeperCard extends HTMLElement {
    */
   private _resolvePartLinks(task: Task): DocumentChip[] {
     const out: DocumentChip[] = [];
-    for (const link of stockLinks(task)) {
+    for (const link of partLinksToShow(task)) {
       const asset = this._assets.find((a) => a.id === link.asset_id);
       const part = asset?.parts?.find((p) => p.id === link.part_id);
-      if (part?.url) out.push({ name: part.name, url: part.url, icon: MDI_OPEN_IN_NEW_ICON });
+      if (!part?.url) continue;
+      // A buy reminder says what the link is: the store, by its host name.
+      const host = isBuyTask(task) ? urlHost(part.url) : '';
+      const name = host ? t('chip.store', { host }) : part.name;
+      out.push({ name, url: part.url, icon: MDI_OPEN_IN_NEW_ICON });
     }
     return out;
   }

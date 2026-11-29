@@ -116,7 +116,8 @@ def test_every_mirrored_event_type_has_a_label_in_every_language() -> None:
     want = set(api_surface.event_entity_events())
     files = [
         _COMPONENT_DIR / "strings.json",
-        *_COMPONENT_DIR.glob("translations/*.json"),
+        # en-GB is a partial table of British spellings; it holds no event labels.
+        *(p for p in _COMPONENT_DIR.glob("translations/*.json") if p.stem != "en-GB"),
     ]
     assert len(files) == 18
     for path in files:
@@ -131,10 +132,13 @@ def test_global_entity_mirrors_every_fired_event_with_a_payload() -> None:
     expected = {
         spec.name
         for spec in api_surface.EVENTS
-        if spec.direction == "fired" and spec.payload != "none"
+        if spec.direction == "fired" and spec.payload != "none" and spec.mirrored
     }
     assert set(event.GLOBAL_EVENTS.values()) == expected
     assert "home_keeper_register_companions" not in expected
+    # A preset registration is memory for the run: no event type, no logbook row.
+    assert "home_keeper_presets_registered" not in expected
+    assert "home_keeper_presets_removed" not in expected
     assert "home_keeper_companion_connected" in expected
 
 

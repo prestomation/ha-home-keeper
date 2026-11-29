@@ -43,8 +43,12 @@ def _locale(lang: str) -> dict[str, str]:
 
 
 def _panel_languages() -> list[str]:
-    """Every language the panel ships, by locale file."""
-    return sorted(p.stem for p in _LOCALES.glob("*.json"))
+    """Every full language the panel ships, by locale file.
+
+    ``en-GB`` is a partial table of British spellings. It has no task-name text of
+    its own: English supplies it.
+    """
+    return sorted(p.stem for p in _LOCALES.glob("*.json") if p.stem != "en-GB")
 
 
 def test_panel_ships_a_locale_for_every_backend_language() -> None:

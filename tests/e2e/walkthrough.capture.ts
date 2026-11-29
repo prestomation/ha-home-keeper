@@ -39,6 +39,9 @@ import { resolve } from 'path';
 import {
   authToken,
   callService,
+  createTask,
+  daysFromNow,
+  deleteTask,
   gotoTab,
   openListFilters,
   openPanel,
@@ -1411,9 +1414,21 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   //     real date, then Escape out so the closing shot frames the cards.
   //     Due today is on the rows of the tasks due in the future, so the card shows
   //     the verb the detail menu withholds on an overdue task.
+  //     A task of the tour's own supplies the future due date. A seeded task would not
+  //     do: its due date is fixed in the committed fixture, so it turns overdue on the
+  //     day that date passes, and an overdue task has no Due today.
   const hkCard = page.locator('home-keeper-card').first();
-  await expect(hkCard.locator('.hk-defer-snooze').first()).toBeVisible({ timeout: 40_000 });
-  await expect(hkCard.locator('.hk-defer-due-today').first()).toBeVisible();
+  const futureId = await createTask({
+    name: 'Walkthrough due-today probe',
+    recurrence_type: 'one-off',
+    due: daysFromNow(400),
+  });
+  try {
+    await expect(hkCard.locator('.hk-defer-snooze').first()).toBeVisible({ timeout: 40_000 });
+    await expect(hkCard.locator('.hk-defer-due-today').first()).toBeVisible();
+  } finally {
+    await deleteTask(futureId);
+  }
   await page.waitForTimeout(BEAT);
   // The medicine task is on a fixed schedule, so its dialog also lists the later
   // dates (#390): pick one, to show one date moving alone.
@@ -1567,12 +1582,21 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   // 4. A task detail is a page of its own — Schedule, Notes and History as tabs,
   //    so the history is one tap rather than a screen of scrolling — and Back
   //    returns to the list.
-  //    The furnace filter is the walked task here because it is due in the future,
-  //    which is the state that offers all 3 defer verbs: step 2a1 showed the menu
-  //    on an overdue task, where due today is withheld, so this beat is where the
-  //    third entry appears. Due today has no dialog of its own — it moves the date
-  //    on the tap — so the open menu is the only place the tour can show it.
-  await panel.locator(`.detail-open[data-detail-id="${TASK.furnaceFilter}"]`).click();
+  //    A task of the tour's own is the walked task here, due in the future, which is
+  //    the state that offers all 3 defer verbs: step 2a1 showed the menu on an
+  //    overdue task, where due today is withheld, so this beat is where the third
+  //    entry appears. A seeded task would not do: its due date is fixed in the
+  //    committed fixture, so it turns overdue on the day that date passes. Due today
+  //    has no dialog of its own — it moves the date on the tap — so the open menu is
+  //    the only place the tour can show it.
+  const phoneFutureId = await createTask({
+    name: 'Walkthrough future task',
+    recurrence_type: 'one-off',
+    due: daysFromNow(400),
+  });
+  // By its name, not by `data-detail-id`: the fixture scan reads that attribute as a
+  //   seeded record, and this task is made for the tour.
+  await panel.locator('.detail-open', { hasText: 'Walkthrough future task' }).click();
   await expect(panel.locator('#back-btn')).toBeVisible();
   await page.waitForTimeout(BEAT * 2);
   const phoneFutureActions = panel.locator('.hk-detail-actions');
@@ -1591,6 +1615,7 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   await page.waitForTimeout(BEAT * 2);
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
+  await deleteTask(phoneFutureId);
   await page.waitForTimeout(BEAT);
 
   // 5. Appliances. There is no room for the 268px list beside a detail, so the list
