@@ -76,6 +76,8 @@ describe('card form scroll', () => {
     const kids = Array.from(card.shadowRoot.querySelector('ha-card').children).map(
       (el) => el.id || el.className,
     );
-    expect(kids).toEqual(['hk-head', 'hk-form-host', 'hk-body']);
+    // The live region for Show more is the last child. It has no box, so the order of the
+    // header, the form host and the list is what this test pins.
+    expect(kids).toEqual(['hk-head', 'hk-form-host', 'hk-body', 'hk-sr hk-live']);
   });
 });
