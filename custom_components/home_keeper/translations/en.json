@@ -275,7 +275,7 @@
         },
         "origin": {
           "name": "Origin",
-          "description": "Optional free-form marker echoed back in the home_keeper_task_completed event so a contributing integration can recognise and ignore the completion it triggered (loop prevention), and Home Keeper never interprets it."
+          "description": "Optional free-form marker echoed back in the home_keeper_task_completed event so a contributing integration can recognize and ignore the completion it triggered (loop prevention), and Home Keeper never interprets it."
         },
         "note": {
           "name": "Note",
@@ -375,7 +375,7 @@
         },
         "origin": {
           "name": "Origin",
-          "description": "Optional free-form marker echoed back in the home_keeper_task_snoozed event so a contributing integration can recognise and ignore the snooze it triggered (loop prevention), and Home Keeper never interprets it."
+          "description": "Optional free-form marker echoed back in the home_keeper_task_snoozed event so a contributing integration can recognize and ignore the snooze it triggered (loop prevention), and Home Keeper never interprets it."
         }
       }
     },
@@ -401,7 +401,7 @@
         },
         "origin": {
           "name": "Origin",
-          "description": "Optional free-form marker echoed back in the home_keeper_task_skipped event so a contributing integration can recognise and ignore the skip it triggered (loop prevention), and Home Keeper never interprets it."
+          "description": "Optional free-form marker echoed back in the home_keeper_task_skipped event so a contributing integration can recognize and ignore the skip it triggered (loop prevention), and Home Keeper never interprets it."
         }
       }
     },
@@ -415,7 +415,7 @@
         },
         "origin": {
           "name": "Origin",
-          "description": "Optional free-form marker echoed back in the home_keeper_task_due_today_set event so a contributing integration can recognise and ignore the change it triggered (loop prevention), and Home Keeper never interprets it."
+          "description": "Optional free-form marker echoed back in the home_keeper_task_due_today_set event so a contributing integration can recognize and ignore the change it triggered (loop prevention), and Home Keeper never interprets it."
         }
       }
     },
@@ -437,7 +437,7 @@
         },
         "origin": {
           "name": "Origin",
-          "description": "Optional free-form marker echoed back in the home_keeper_task_occurrence_moved event so a contributing integration can recognise and ignore the change it triggered (loop prevention), and Home Keeper never interprets it."
+          "description": "Optional free-form marker echoed back in the home_keeper_task_occurrence_moved event so a contributing integration can recognize and ignore the change it triggered (loop prevention), and Home Keeper never interprets it."
         }
       }
     },
@@ -978,7 +978,7 @@
         },
         "origin": {
           "name": "Origin",
-          "description": "Optional free-form marker echoed back in the home_keeper_task_uncompleted event so a contributing integration can recognise and ignore the undo it triggered (loop prevention), and Home Keeper never interprets it."
+          "description": "Optional free-form marker echoed back in the home_keeper_task_uncompleted event so a contributing integration can recognize and ignore the undo it triggered (loop prevention), and Home Keeper never interprets it."
         }
       }
     },

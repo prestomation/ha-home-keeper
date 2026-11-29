@@ -129,6 +129,11 @@ for (const [lang, keys] of Object.entries(DECLARATIVE_COGNATES)) {
   COGNATE_IDENTICAL[lang] = [...(COGNATE_IDENTICAL[lang] ?? []), ...keys];
 }
 
+// The one partial locale. `en-GB` holds only the keys whose British spelling differs from
+// the American English in `en.json`; `t()` falls back to English for every other key.
+// Every other locale must stay complete, so this set names `en-GB` and nothing else.
+export const PARTIAL_LOCALES = new Set(['en-GB']);
+
 // Concatenate all panel TypeScript sources once for static key analysis.
 const SRC = (() => {
   // CI runs vitest from the repo root; fall back to the frontend dir if invoked
@@ -169,6 +174,12 @@ describe('locale key parity', () => {
     it(`${lang} contains every English key`, () => {
       const keys = new Set(Object.keys(table));
       const missing = enKeys.filter((k) => !keys.has(k));
+      if (PARTIAL_LOCALES.has(lang)) {
+        // Partial by design: it may omit keys, but never add one English lacks.
+        expect(Object.keys(table).filter((k) => LOCALES[DEFAULT_LOCALE][k] === undefined)).toEqual([]);
+        expect(missing.length).toBeGreaterThan(0);
+        return;
+      }
       expect(missing).toEqual([]);
     });
     it(`${lang} preserves placeholder tokens for shared keys`, () => {
@@ -189,12 +200,29 @@ describe('locale key parity', () => {
   }
 });
 
+describe('partial locale exemption', () => {
+  it('covers en-GB and no other locale', () => {
+    expect([...PARTIAL_LOCALES]).toEqual(['en-GB']);
+    for (const [lang, table] of Object.entries(LOCALES)) {
+      if (PARTIAL_LOCALES.has(lang)) continue;
+      const missing = Object.keys(LOCALES[DEFAULT_LOCALE]).filter((k) => table[k] === undefined);
+      expect({ lang, missing: lang === DEFAULT_LOCALE ? [] : missing }).toEqual({ lang, missing: [] });
+    }
+  });
+
+  it('en-GB differs from English in every key it holds', () => {
+    const gb = LOCALES['en-GB'];
+    expect(Object.keys(gb).length).toBeGreaterThan(0);
+    for (const [k, v] of Object.entries(gb)) expect(v).not.toBe(LOCALES[DEFAULT_LOCALE][k]);
+  });
+});
+
 describe('untranslated-string guard', () => {
   // A locale value equal to its English source is almost always an untranslated
   // leak. The only escape hatch is INTENTIONALLY_IDENTICAL (identical by design).
   const en = LOCALES[DEFAULT_LOCALE];
   for (const [lang, table] of Object.entries(LOCALES)) {
-    if (lang === DEFAULT_LOCALE) continue;
+    if (lang === DEFAULT_LOCALE || PARTIAL_LOCALES.has(lang)) continue;
     it(`${lang} ships no English-identical strings`, () => {
       const allowed = new Set([...INTENTIONALLY_IDENTICAL, ...(COGNATE_IDENTICAL[lang] || [])]);
       const leaks = Object.keys(en)
@@ -248,7 +276,7 @@ describe('plural-category completeness', () => {
     if (m) pluralBases.add(m[1]);
   }
   for (const [lang, table] of Object.entries(LOCALES)) {
-    if (lang === DEFAULT_LOCALE) continue;
+    if (lang === DEFAULT_LOCALE || PARTIAL_LOCALES.has(lang)) continue;
     it(`${lang} defines every plural category it uses`, () => {
       const cats = new Intl.PluralRules(lang).resolvedOptions().pluralCategories;
       const missing = [];

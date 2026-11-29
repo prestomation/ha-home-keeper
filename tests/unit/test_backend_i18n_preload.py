@@ -110,3 +110,13 @@ def test_preload_is_idempotent():
     backend_i18n.preload("fr")
 
     assert [table.cache_info().misses for table in _cached_tables()] == before
+
+
+def test_en_gb_falls_back_to_english_for_each_key_it_lacks():
+    """``en-GB`` is a partial table: a key it lacks resolves from ``en`` (per key)."""
+    key = next(iter(backend_i18n._exceptions("en")))
+    assert backend_i18n._exceptions("en-GB").get(key) is None
+    assert backend_i18n.resolve_exception(
+        "en-GB", key
+    ) == backend_i18n.resolve_exception("en", key)
+    assert backend_i18n.resolve_exception("en-GB", key) != key

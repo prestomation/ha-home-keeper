@@ -144,10 +144,20 @@ describe('setLanguage() locale resolution', () => {
   });
 
   it('matches case-insensitively and by base language', () => {
-    setLanguage('EN-GB');
+    setLanguage('EN-AU');
     expect(getLanguage()).toBe('en');
     setLanguage('de-AT');
     expect(getLanguage()).toBe('de');
+  });
+
+  it('en-GB gets its own British words and falls back to English per key', () => {
+    setLanguage('en-gb');
+    expect(getLanguage()).toBe('en-GB');
+    expect(t('help.stock_unit')).toContain('metres');
+    // A key that en-GB does not hold reads from the English table.
+    expect(t('app.title')).toBe(LOCALES.en['app.title']);
+    setLanguage('en');
+    expect(t('help.stock_unit')).toContain('meters');
   });
 
   it('falls back to the default for unknown or empty languages', () => {
