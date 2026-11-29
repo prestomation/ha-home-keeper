@@ -4,8 +4,8 @@
 
 | Name                                                             |    Stmts |     Miss |   Branch |   BrPart |   Cover |   Missing |
 |----------------------------------------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
-| custom\_components/home\_keeper/\_\_init\_\_.py                  |      682 |      682 |       86 |        0 |      0% |    8-2346 |
-| custom\_components/home\_keeper/api\_surface.py                  |      115 |        0 |        0 |        0 |    100% |           |
+| custom\_components/home\_keeper/\_\_init\_\_.py                  |      695 |      695 |       86 |        0 |      0% |    8-2389 |
+| custom\_components/home\_keeper/api\_surface.py                  |      117 |        0 |        0 |        0 |    100% |           |
 | custom\_components/home\_keeper/appliance\_report.py             |       68 |        0 |       14 |        0 |    100% |           |
 | custom\_components/home\_keeper/assets.py                        |      744 |       19 |      330 |       18 |     97% |166, 199, 218, 223, 267, 291, 294, 297, 400-\>399, 453, 636, 639, 650, 686, 803, 1468, 1741-1742, 1766-1767, 1769-\>1782 |
 | custom\_components/home\_keeper/backend\_i18n.py                 |       49 |        5 |        8 |        1 |     89% |76-77, 80, 108-109 |
@@ -15,16 +15,16 @@
 | custom\_components/home\_keeper/caller.py                        |       32 |        0 |        0 |        0 |    100% |           |
 | custom\_components/home\_keeper/card.py                          |       87 |        7 |       28 |        2 |     92% |87-89, 129-130, 134, 153 |
 | custom\_components/home\_keeper/card\_resource.py                |       29 |        0 |        2 |        0 |    100% |           |
-| custom\_components/home\_keeper/companions.py                    |       91 |       35 |       18 |        2 |     55% |62, 108, 138-\>140, 149, 165-169, 173, 189-212, 217-221, 227-229, 239, 245, 251, 257, 269-270 |
+| custom\_components/home\_keeper/companions.py                    |      137 |       64 |       30 |        2 |     46% |71, 130, 160-\>162, 171, 187-191, 195, 211-234, 239-243, 249-251, 261, 267, 273, 279, 291-292, 303-304, 309-313, 324-329, 341-343, 349, 355, 367-385 |
 | custom\_components/home\_keeper/companions\_catalog.py           |       40 |        1 |       12 |        0 |     98% |        61 |
 | custom\_components/home\_keeper/config\_flow.py                  |       30 |        7 |        4 |        1 |     71% |165-171, 177, 200 |
-| custom\_components/home\_keeper/const.py                         |      238 |        1 |       12 |        1 |     99% |      1120 |
+| custom\_components/home\_keeper/const.py                         |      241 |        1 |       12 |        1 |     99% |      1128 |
 | custom\_components/home\_keeper/coordinator.py                   |      245 |       48 |       90 |        7 |     79% |147-152, 161-211, 240, 244, 290, 300, 302-\>exit, 409-412, 427, 453-457, 472, 479, 532, 540, 550, 561, 574-584 |
 | custom\_components/home\_keeper/cost\_summary.py                 |       62 |        0 |       28 |        0 |    100% |           |
-| custom\_components/home\_keeper/declarative\_companion\_sync.py  |      235 |       94 |       52 |        1 |     60% |78-79, 122-162, 182-183, 240-245, 256-260, 270, 281-285, 289, 308, 339-343, 465-485, 493, 500, 507, 586, 592, 605-675, 690-697, 707-712 |
+| custom\_components/home\_keeper/declarative\_companion\_sync.py  |      238 |       97 |       52 |        1 |     59% |78-79, 122-163, 183-184, 241-246, 257-261, 271, 282-286, 290, 309, 340-344, 466-486, 494, 501, 508, 587, 593, 606-676, 694-700, 710-715 |
 | custom\_components/home\_keeper/declarative\_companions.py       |      405 |        3 |      202 |        3 |     99% |145, 271, 273 |
 | custom\_components/home\_keeper/declarative\_preset\_text.py     |        2 |        0 |        0 |        0 |    100% |           |
-| custom\_components/home\_keeper/declarative\_presets.py          |      161 |        0 |       60 |        0 |    100% |           |
+| custom\_components/home\_keeper/declarative\_presets.py          |      166 |        0 |       60 |        0 |    100% |           |
 | custom\_components/home\_keeper/declarative\_presets\_catalog.py |        3 |        0 |        0 |        0 |    100% |           |
 | custom\_components/home\_keeper/deprecations.py                  |       20 |        0 |        4 |        0 |    100% |           |
 | custom\_components/home\_keeper/device\_compat.py                |       52 |        0 |       20 |        0 |    100% |           |
@@ -34,7 +34,7 @@
 | custom\_components/home\_keeper/documents.py                     |       93 |        1 |       34 |        1 |     98% |       209 |
 | custom\_components/home\_keeper/entity.py                        |       52 |       28 |        8 |        0 |     40% |51-74, 80, 101-109, 113-114, 122-123, 141-146 |
 | custom\_components/home\_keeper/event.py                         |       43 |        0 |        6 |        0 |    100% |           |
-| custom\_components/home\_keeper/events.py                        |       94 |        0 |       42 |        0 |    100% |           |
+| custom\_components/home\_keeper/events.py                        |       96 |        0 |       42 |        0 |    100% |           |
 | custom\_components/home\_keeper/lifecycle.py                     |       26 |        0 |        2 |        0 |    100% |           |
 | custom\_components/home\_keeper/logbook.py                       |       22 |        0 |        2 |        0 |    100% |           |
 | custom\_components/home\_keeper/manuals.py                       |      513 |      144 |      116 |       25 |     69% |145-146, 195-198, 221-227, 247, 290, 308-310, 336-\>exit, 381, 405-414, 419, 424, 445, 472-474, 520-523, 561-568, 582-587, 620-621, 636, 638-639, 641, 648-649, 655-657, 661-\>663, 666-668, 696-\>698, 699-700, 701-\>707, 730-748, 769-770, 773-774, 777-778, 806-\>exit, 824-829, 847, 852, 861-863, 883-888, 904-909, 914-925, 953-958, 974, 977-980, 984, 991-993, 995, 1011-1014, 1034-1045, 1086-1087, 1113-1114, 1131, 1142, 1199-1202, 1233-1238 |
@@ -46,6 +46,7 @@
 | custom\_components/home\_keeper/panel.py                         |       29 |        2 |        6 |        0 |     89% |   110-111 |
 | custom\_components/home\_keeper/panel\_tabs.py                   |      145 |        0 |       64 |        0 |    100% |           |
 | custom\_components/home\_keeper/photo\_thumbs.py                 |       38 |        0 |        8 |        0 |    100% |           |
+| custom\_components/home\_keeper/preset\_registry.py              |      224 |        0 |       92 |        0 |    100% |           |
 | custom\_components/home\_keeper/problem\_sync.py                 |      153 |       30 |       50 |       10 |     76% |76, 99-112, 116-118, 123-129, 152, 156, 159, 161, 163, 167, 170, 214, 235, 307-309, 314-317 |
 | custom\_components/home\_keeper/problem\_tasks.py                |       77 |        0 |       30 |        0 |    100% |           |
 | custom\_components/home\_keeper/profiles.py                      |      106 |        1 |       50 |        1 |     99% |       132 |
@@ -79,8 +80,8 @@
 | custom\_components/home\_keeper/transitions.py                   |       64 |        0 |       26 |        0 |    100% |           |
 | custom\_components/home\_keeper/trigger.py                       |       58 |       58 |        8 |        0 |      0% |    21-143 |
 | custom\_components/home\_keeper/trigger\_targets.py              |       47 |        0 |       12 |        0 |    100% |           |
-| custom\_components/home\_keeper/websocket\_api.py                |      724 |      449 |      106 |        5 |     34% |64, 91, 101-105, 119-125, 171-207, 225-306, 318, 338-350, 370-385, 403-410, 426-427, 460-478, 487, 510-528, 551-555, 574-578, 596-600, 623-644, 660-683, 714-715, 718-726, 745-746, 764, 766, 781-796, 809-824, 839-854, 869-884, 898-913, 933-937, 955, 973-978, 999-1006, 1030-1033, 1051-1062, 1080-1091, 1119-1138, 1159-1168, 1187-1203, 1223-1238, 1257-1270, 1289-1303, 1322-1328, 1338-1360, 1378, 1396, 1427-1438, 1458-1464, 1490, 1528-1537, 1561, 1586-1594, 1628-1629, 1648, 1674-1675, 1695, 1714-1718, 1745-1762, 1783-1812, 1830-1840, 1865-1917, 1958-1985, 2009-2017, 2035-2043 |
-| **TOTAL**                                                        | **14297** | **2506** | **5104** |  **309** | **83%** |           |
+| custom\_components/home\_keeper/websocket\_api.py                |      731 |      455 |      108 |        5 |     34% |64, 91, 101-105, 119-125, 171-207, 225-306, 318, 338-350, 370-385, 403-410, 426-427, 460-478, 487, 510-528, 551-555, 574-578, 596-600, 623-644, 660-683, 714-715, 718-726, 745-746, 764, 766, 781-796, 809-824, 839-854, 869-884, 898-913, 933-937, 955, 973-978, 999-1006, 1030-1033, 1051-1062, 1080-1091, 1119-1138, 1159-1168, 1187-1203, 1223-1238, 1257-1270, 1289-1303, 1322-1328, 1338-1360, 1378, 1396, 1427-1438, 1458-1464, 1490, 1528-1537, 1561, 1586-1594, 1628-1629, 1648, 1674-1675, 1695, 1714-1718, 1745-1762, 1783-1812, 1830-1840, 1865-1928, 1935-1938, 1979-2006, 2030-2038, 2056-2064 |
+| **TOTAL**                                                        | **14602** | **2557** | **5210** |  **309** | **83%** |           |
 
 
 ## Setup coverage badge
