@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openPanel, trackPanelErrors } from './helpers';
+import { createTask, daysFromNow, deleteTask, openPanel, trackPanelErrors } from './helpers';
 import { TASK } from '../fixture-ids';
 
 /** Deep-link straight to a panel destination and wait for the element to attach. */
@@ -52,23 +52,34 @@ test.describe('Home Keeper panel — snooze and skip', { tag: '@responsive' }, (
     // stale render or a wrong `now` would not show up in jsdom.
     const errors = trackPanelErrors(page);
 
-    // The furnace filter is due months out, so all 3 verbs are on offer.
-    let panel = await gotoPanel(page, `/tasks/${TASK.furnaceFilter}`);
-    let caret = panel.locator('.hk-detail-actions .hk-split-caret');
-    await expect(caret).toBeVisible();
-    await caret.click();
-    let menu = panel.locator('.hk-detail-actions .hk-defer-menu');
-    await expect(menu.locator('.hk-defer-due-today')).toBeVisible();
-    await expect(menu.locator('.hk-defer-due-today .hk-defer-sub')).not.toBeEmpty();
+    // A task of this test's own, due more than a year out, so all 3 verbs are on offer.
+    // A seeded task would not do: its due date is fixed in the committed fixture, so it
+    // turns overdue on the day that date passes.
+    const futureId = await createTask({
+      name: 'E2E due-today probe',
+      recurrence_type: 'one-off',
+      due: daysFromNow(400),
+    });
+    try {
+      let panel = await gotoPanel(page, `/tasks/${futureId}`);
+      let caret = panel.locator('.hk-detail-actions .hk-split-caret');
+      await expect(caret).toBeVisible();
+      await caret.click();
+      let menu = panel.locator('.hk-detail-actions .hk-defer-menu');
+      await expect(menu.locator('.hk-defer-due-today')).toBeVisible();
+      await expect(menu.locator('.hk-defer-due-today .hk-defer-sub')).not.toBeEmpty();
 
-    // The water filter is overdue, so the same menu holds 2 entries, not 3.
-    panel = await gotoPanel(page, `/tasks/${TASK.waterFilter}`);
-    caret = panel.locator('.hk-detail-actions .hk-split-caret');
-    await expect(caret).toBeVisible();
-    await caret.click();
-    menu = panel.locator('.hk-detail-actions .hk-defer-menu');
-    await expect(menu.locator('.hk-defer-skip')).toBeVisible();
-    await expect(menu.locator('.hk-defer-due-today')).toHaveCount(0);
+      // The water filter is overdue, so the same menu holds 2 entries, not 3.
+      panel = await gotoPanel(page, `/tasks/${TASK.waterFilter}`);
+      caret = panel.locator('.hk-detail-actions .hk-split-caret');
+      await expect(caret).toBeVisible();
+      await caret.click();
+      menu = panel.locator('.hk-detail-actions .hk-defer-menu');
+      await expect(menu.locator('.hk-defer-skip')).toBeVisible();
+      await expect(menu.locator('.hk-defer-due-today')).toHaveCount(0);
+    } finally {
+      await deleteTask(futureId);
+    }
 
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
