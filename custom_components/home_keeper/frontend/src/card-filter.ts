@@ -202,11 +202,11 @@ export function boundedCardSize(
   minHeight: number | undefined,
   ignoreMax: boolean,
 ): number {
+  const max = maxHeight ?? 0;
+  const min = minHeight ?? 0;
   let out = size;
-  if (!ignoreMax && (maxHeight ?? 0) > 0) {
-    out = Math.min(out, Math.ceil(maxHeight / CARD_SIZE_UNIT_PX));
-  }
-  if ((minHeight ?? 0) > 0) out = Math.max(out, Math.ceil((minHeight ?? 0) / CARD_SIZE_UNIT_PX));
+  if (!ignoreMax && max > 0) out = Math.min(out, Math.ceil(max / CARD_SIZE_UNIT_PX));
+  if (min > 0) out = Math.max(out, Math.ceil(min / CARD_SIZE_UNIT_PX));
   return out;
 }
 
