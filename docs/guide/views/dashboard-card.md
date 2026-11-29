@@ -185,10 +185,12 @@ Because the card keeps the count only in memory, a reload shows **Max tasks show
 
 ##### Height of the card
 
-The card takes the height that its dashboard view gives it. In a masonry view, the card
-is as tall as its list. In a Sections view, the card fills its grid cell, and the list scrolls
-inside the card while the header stays. Set the height of the cell with the rows option
-of the card in the dashboard editor.
+The card takes the height that its dashboard view gives it. In a masonry view, the card is
+as tall as its list.
+
+In a Sections view, the card fills its grid cell and keeps its header in place while the
+list scrolls. Set the height of the cell with the rows option of the card in the dashboard
+editor.
 
 ![The card in a small cell of a Sections view, with the list scrolled](../../images/card-size-sections.png)
 
