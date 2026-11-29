@@ -70,6 +70,8 @@ import {
   isCompletedOneOff,
   consumableLinks,
   stockLinks,
+  partLinksToShow,
+  urlHost,
 } from '../src/utils.ts';
 import { setLanguage } from '../src/i18n';
 
@@ -2447,6 +2449,19 @@ describe('addedCompletion', () => {
 });
 
 
+describe('urlHost (#613)', () => {
+  it('reads the host and drops a leading www', () => {
+    expect(urlHost('https://www.shop.example/a/b?c=1')).toBe('shop.example');
+    expect(urlHost('http://store.example.com:8080/x')).toBe('store.example.com');
+    expect(urlHost('https://wwwx.example/')).toBe('wwwx.example');
+  });
+
+  it('gives an empty string for text that is not an address', () => {
+    expect(urlHost('not a url')).toBe('');
+    expect(urlHost('')).toBe('');
+  });
+});
+
 describe('consumableLinks and stockLinks (#493)', () => {
   const A = { asset_id: 'a', part_id: 'p1' };
   const B = { asset_id: 'b', part_id: 'p2', quantity: 2 };
@@ -2476,6 +2491,19 @@ describe('consumableLinks and stockLinks (#493)', () => {
     expect(stockLinks({ source: { part: A } })).toEqual([A]);
     expect(stockLinks({ source: { parts: [A, B] } })).toEqual([A, B]);
     expect(stockLinks({})).toEqual([]);
+  });
+
+  it('shows the part of a buy task, which draws no stock (#613)', () => {
+    const buy = { asset_id: 'a', part_id: 'p1', generated_name: 'Buy filter' };
+    expect(stockLinks({ source: { buy } })).toEqual([]);
+    expect(partLinksToShow({ source: { buy } })).toEqual([{ asset_id: 'a', part_id: 'p1' }]);
+  });
+
+  it('shows what the task draws when it is not a buy task', () => {
+    expect(partLinksToShow({ source: { part: A } })).toEqual([A]);
+    expect(partLinksToShow({ source: { parts: [A, B] } })).toEqual([A, B]);
+    expect(partLinksToShow({})).toEqual([]);
+    expect(partLinksToShow({ source: { buy: { asset_id: 'a' } } })).toEqual([]);
   });
 
   it('ranks each appliance whose part a task takes first', () => {
