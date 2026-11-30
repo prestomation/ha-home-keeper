@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/tag_listener.py
   - custom_components/home_keeper/repeats.py
 related: [recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: 0a9a7320f020
+source_hash: 3df48633472b
 ---
 
 # Completions
@@ -82,7 +82,7 @@ dialog (`defer.deferVerbs`). The card has no dialog, so a `required` task goes t
 a completion it shows the task cover ([task-photos](task-photos.md)), Completed at, note,
 cost, who (person picker) and, for a numeric sensor task, the live reading. In edit mode it
 hides Completed at, because an edit never moves `ts`. The photo field is `ha-picture-upload`.
-`loadPictureUpload` mounts a hidden media selector in the panel, below the context that HA
+`loadPictureUpload` mounts a hidden media selector on the panel element, below the context that HA
 gives the element, and the dialog has no photo field if the load fails in 8 seconds. In
 `optional` mode a Skip details button completes with no detail. The panel blocks Mark done
 while a required field is empty. `guardWrite` stops a double click from logging 2 entries.
