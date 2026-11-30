@@ -61,15 +61,22 @@ the feature:
   `website/scripts/doc-map.mjs` (`docs/INTEGRATING.md` → `/developer/integrating`) to
   `https://prestomation.github.io/ha-home-keeper`. The generated API reference is in
   `GENERATED_DEV_PAGES`, which gives its `route` directly.
-- **A link to a page that the release adds resolves only when a _stable_ ships.**
-  `deploy-docs` in `release.yml` runs only when `prerelease == 'false'`, so a beta does
-  not publish the site. Write the link in the feature PR anyway. Beta testers get a 404
-  until the stable ships, because the site shows only the latest stable. Prefer an
-  existing page when one covers the feature.
+- **A lead link to a page that the release adds works only after a _stable_.** The
+  live site shows only the latest stable. Write the link in the feature PR anyway, and
+  prefer an existing page when one covers the feature. The issue comment of a beta
+  links the [prerelease build](#prerelease-docs) instead.
 - **Nothing validates these URLs.** A typo gives a 404 with no gate to catch it. Compare
   the shape with a live page before you commit the bullet.
 - `### Fixed` and `### Changed` bullets can link the same way when a page covers the
   change. This is optional.
+
+## Prerelease docs
+
+`deploy-docs` publishes the live site at `https://prestomation.github.io/ha-home-keeper/`
+after each stable. `deploy-docs-next` publishes the build of each release, beta or
+stable, under `next/`. The `next/` build has a `noindex` tag and a bar with a link to the
+live site. To deploy by hand, run **Docs site — deploy** with a tag in `ref` and `target`
+set to `live` or `next`. The design is in [release](docs/design/release.md).
 
 ## Issue notifications
 
@@ -89,8 +96,7 @@ CHANGELOG section and finds every `(Fixes #N)`. For each one:
 
 Each comment also links the pages of the bullet's `Docs:` line
 ([the Docs trailer](.amazonq/rules/changelog-and-release.md#the-docs-trailer)): the live
-site on a stable, and the `next/` build of the release on a beta. The design is in
-[release](docs/design/release.md).
+site on a stable, and the [prerelease build](#prerelease-docs) on a beta.
 
 How the job behaves:
 

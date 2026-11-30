@@ -18,6 +18,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression` |
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
 | `release.yml` | tags and publishes on merge ([changelog-and-release.md](changelog-and-release.md)) |
+| `docs-deploy.yml` | publishes the live docs site after a stable, and the `next/` build after each release |
 
 - `lint.yml` also fails when the top CHANGELOG section names an unreleased version that
   `manifest.json` does not carry, or when `manifest.json` and `PANEL_VERSION` differ.
