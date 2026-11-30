@@ -52,21 +52,27 @@ runs:
         key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
 
     - name: Install Playwright Chromium
+      if: steps.pw-cache.outputs.cache-hit != 'true'
       shell: bash
       working-directory: tests/e2e
-      run: |
-        if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
-          npx playwright install-deps chromium
-        else
-          npx playwright install --with-deps chromium
-        fi
+      run: npx playwright install --with-deps chromium
+
+    - name: Install the system packages of the cached Chromium
+      if: steps.pw-cache.outputs.cache-hit == 'true'
+      shell: bash
+      working-directory: tests/e2e
+      run: npx playwright install-deps chromium
 
     # ci/capture-docs.sh starts Home Assistant again on a clean fixture before each
     # capture (ci/reset-e2e-ha.sh): the same compose file and HA_TAG default (stable)
     # as e2e.yml, with the fixture dates moved to today.
     - name: Run the captures
       shell: bash
-      run: bash ci/capture-docs.sh "${{ inputs.out-dir }}" "${{ inputs.shard }}"
+      env:
+        MANIFEST: ${{ inputs.manifest }}
+        OUT_DIR: ${{ inputs.out-dir }}
+        SHARD: ${{ inputs.shard }}
+      run: bash ci/capture-docs.sh "$OUT_DIR" "$SHARD"
 
     - name: Keep the traces of a failed capture
       if: failure()
