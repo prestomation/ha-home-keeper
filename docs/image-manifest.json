@@ -19,6 +19,14 @@
     ]
   },
   "images": {
+    "low-1-completion-edit-photo.png": {"kind": "evidence"},
+    "low-1b-mobile-completion-edit-photo.png": {"kind": "evidence"},
+    "low-2-card-focus-done.png": {"kind": "evidence"},
+    "low-2b-mobile-card-focus-done.png": {"kind": "evidence"},
+    "low-3-undo-task-gone.png": {"kind": "evidence"},
+    "low-3b-mobile-undo-task-gone.png": {"kind": "evidence"},
+    "low-4-failed-save-toast.png": {"kind": "evidence"},
+    "low-4b-mobile-failed-save-toast.png": {"kind": "evidence"},
     "0-panel-first-run-intro.png": {"kind": "evidence"},
     "1-i18n-panel-en.png": {"kind": "evidence"},
     "1-panel-device-chips.png": {"kind": "evidence"},

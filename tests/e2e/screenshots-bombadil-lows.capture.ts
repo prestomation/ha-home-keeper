@@ -21,9 +21,8 @@ import {
   trackPanelErrors,
 } from './tests/helpers';
 import { TASK } from './fixture-ids';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 
 /** A red box round *target* for the picture only. It is not part of the product. */
 async function highlight(target: Locator): Promise<void> {
@@ -39,7 +38,7 @@ test('capture the Bombadil low fixes', async ({ page }) => {
   const made: string[] = [];
   try {
     // 1. Edit completion dialog, with the photo field.
-    const shotEdit = async (path: string) => {
+    const shotEdit = async (mobile: boolean) => {
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       await panel.locator(`.detail-open[data-detail-id="${TASK.fridgeFilter}"]`).click();
@@ -51,13 +50,13 @@ test('capture the Bombadil low fixes', async ({ page }) => {
       await upload.scrollIntoViewIfNeeded();
       await highlight(upload);
       await page.waitForTimeout(600);
-      await page.screenshot({ path });
+      await docShot(page, mobile ? 'low-1b-mobile-completion-edit-photo' : 'low-1-completion-edit-photo');
       await dialog.getByRole('button', { name: 'Cancel' }).click();
       await expect(panel.locator('ha-dialog[open]')).toHaveCount(0);
     };
 
     // 2. Card: the confirmation closed with Escape, and the keyboard is on Done.
-    const shotCardFocus = async (path: string) => {
+    const shotCardFocus = async (mobile: boolean) => {
       const card = await openCardDashboard(page);
       const done = card.locator(`.hk-done[data-id="${TASK.doorBattery}"]`);
       await expect(done).toBeVisible();
@@ -73,11 +72,13 @@ test('capture the Bombadil low fixes', async ({ page }) => {
         .toBe(TASK.doorBattery);
       await done.scrollIntoViewIfNeeded();
       await page.waitForTimeout(400);
-      await card.locator('.hk-row', { hasText: 'Front door sensor' }).first().screenshot({ path });
+      await docShot(page, mobile ? 'low-2b-mobile-card-focus-done' : 'low-2-card-focus-done', {
+        element: card.locator('.hk-row', { hasText: 'Front door sensor' }).first(),
+      });
     };
 
     // 3. Undo after delete.
-    const shotUndoGone = async (path: string) => {
+    const shotUndoGone = async (mobile: boolean) => {
       const id = await createTask({
         name: 'Replace shed lock',
         recurrence_type: 'floating',
@@ -96,11 +97,11 @@ test('capture the Bombadil low fixes', async ({ page }) => {
         page.locator('ha-toast', { hasText: 'This task was deleted, so there is nothing to undo.' }),
       ).toBeVisible();
       await page.waitForTimeout(500);
-      await page.screenshot({ path });
+      await docShot(page, mobile ? 'low-3b-mobile-undo-task-gone' : 'low-3-undo-task-gone');
     };
 
     // 4. Failed save in the completion dialog.
-    const shotFailedSave = async (path: string) => {
+    const shotFailedSave = async (mobile: boolean) => {
       const id = await createTask({
         name: 'Clean the grill',
         recurrence_type: 'floating',
@@ -122,19 +123,19 @@ test('capture the Bombadil low fixes', async ({ page }) => {
       await expect(page.locator('ha-toast')).toBeVisible();
       await dialog.locator('ha-alert[alert-type="error"]').scrollIntoViewIfNeeded();
       await page.waitForTimeout(500);
-      await page.screenshot({ path });
+      await docShot(page, mobile ? 'low-4b-mobile-failed-save-toast' : 'low-4-failed-save-toast');
     };
 
-    await shotEdit(`${OUT}/bl-1-completion-edit-photo.png`);
-    await shotCardFocus(`${OUT}/bl-2-card-focus-done.png`);
-    await shotUndoGone(`${OUT}/bl-3-undo-task-gone.png`);
-    await shotFailedSave(`${OUT}/bl-4-failed-save-toast.png`);
+    await shotEdit(false);
+    await shotCardFocus(false);
+    await shotUndoGone(false);
+    await shotFailedSave(false);
 
     await page.setViewportSize(PHONE);
-    await shotEdit(`${OUT}/bl-1b-mobile-completion-edit-photo.png`);
-    await shotCardFocus(`${OUT}/bl-2b-mobile-card-focus-done.png`);
-    await shotUndoGone(`${OUT}/bl-3b-mobile-undo-task-gone.png`);
-    await shotFailedSave(`${OUT}/bl-4b-mobile-failed-save-toast.png`);
+    await shotEdit(true);
+    await shotCardFocus(true);
+    await shotUndoGone(true);
+    await shotFailedSave(true);
   } finally {
     await Promise.all(made.map(deleteTask));
   }
