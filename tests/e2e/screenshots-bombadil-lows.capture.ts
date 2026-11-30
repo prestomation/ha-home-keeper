@@ -90,7 +90,7 @@ test('capture the Bombadil low fixes', async ({ page }) => {
       const toast = page.locator('ha-toast');
       await expect(toast).toContainText('Replace shed lock is done.');
       await deleteTask(id);
-      await expect(panel.locator(`.detail-open[data-detail-id="${id}"]`)).toHaveCount(0, {
+      await expect(panel.locator(`.detail-open[data-detail-id='${id}']`)).toHaveCount(0, {
         timeout: 20_000,
       });
       await toast.getByText('Undo').click();
@@ -111,7 +111,7 @@ test('capture the Bombadil low fixes', async ({ page }) => {
       await callService('home_keeper', 'complete_task', { task_id: id });
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
-      await panel.locator(`.detail-open[data-detail-id="${id}"]`).click();
+      await panel.locator(`.detail-open[data-detail-id='${id}']`).click();
       await openTaskTab(panel, 'history');
       await panel.locator('.hk-hist-list li').first().locator('.hk-hist-edit').click();
       const dialog = panel.locator('ha-dialog[open]');
