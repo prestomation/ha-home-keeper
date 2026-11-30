@@ -643,6 +643,26 @@ def test_adjust_part_stock_service_clamps_and_restocks(ha):
     assert part["stock"] == 2
 
 
+def test_adjust_part_stock_service_keeps_working_after_many_calls(ha):
+    # Regression: probatio compiles a schema after about 30 calls. An infinite Range
+    # bound on `delta` then failed with NameError until Home Assistant restarted.
+    wh = _water_heater(ha)
+    part = next(p for p in wh["parts"] if p["name"] == "Anode rod")
+    for _ in range(120):
+        call_service(
+            ha,
+            "home_keeper",
+            "adjust_part_stock",
+            {"asset_id": wh["id"], "part_id": part["id"], "delta": 0.5},
+        )
+        call_service(
+            ha,
+            "home_keeper",
+            "adjust_part_stock",
+            {"asset_id": wh["id"], "part_id": part["id"], "delta": -0.5},
+        )
+
+
 def test_adjust_part_stock_rejects_unknown_part(ha):
     from conftest import HA_URL
 
