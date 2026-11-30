@@ -948,6 +948,7 @@
   "layout.short.today": "Heute",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} ist erledigt.",
+  "undo.taskGone": "Diese Aufgabe wurde gelöscht, daher gibt es nichts rückgängig zu machen.",
   "btn.undo": "Rückgängig",
   "layout.holdHint": "Tippen für Aktionen. Gedrückt halten, um die Aufgabe zu öffnen.",
   "layout.saveFailed": "Das Layout wurde nicht gespeichert. Beim nächsten Besuch gilt wieder das alte.",

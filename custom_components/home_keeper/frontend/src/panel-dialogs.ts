@@ -105,11 +105,13 @@ async function submitMoveCompletion(p: PanelHost, button?: Element | null): Prom
         await p._refresh();
       } catch (err) {
         const message = String((err as { message?: string })?.message || err);
+        // Inline next to the button while the dialog is open, and always in a toast
+        // (`frontend.md`, Forms): a screen reader hears the toast, and it stays after
+        // the dialog is gone.
+        toast(p, message);
         if (p._moveCompletion === m) {
           m.error = message;
           p._render();
-        } else {
-          toast(p, message);
         }
       }
     },
@@ -153,11 +155,13 @@ async function submitCompletion(p: PanelHost, button?: Element | null): Promise<
         await p._refresh();
       } catch (err) {
         const message = String((err as { message?: string })?.message || err);
+        // Inline next to the button while the dialog is open, and always in a toast
+        // (`frontend.md`, Forms): a screen reader hears the toast, and it stays after
+        // the dialog is gone.
+        toast(p, message);
         if (p._completion === c) {
           c.error = message;
           p._render();
-        } else {
-          toast(p, message);
         }
       }
     },
@@ -328,8 +332,13 @@ let pictureUploadLoad: Promise<boolean> | null = null;
  * page load the dialog had no photo field at all (#399). The media selector with
  * image upload brings it in, so a hidden one is mounted until the element is
  * defined. Resolves false when that does not happen within 8 seconds.
+ *
+ * The probe goes in `mountIn`, the panel element (a node inside the panel). Home Assistant gives
+ * `ha-picture-upload` its text through a context that the `home-assistant` element
+ * provides, so a probe on `document.body` is above the provider and its first
+ * render threw `Cannot read properties of undefined (reading 'localize')`.
  */
-export function loadPictureUpload(hass: Hass | undefined): Promise<boolean> {
+export function loadPictureUpload(hass: Hass | undefined, mountIn: Node): Promise<boolean> {
   if (customElements.get('ha-picture-upload')) return Promise.resolve(true);
   if (!pictureUploadLoad) {
     const probe = document.createElement('ha-selector') as HTMLElement & {
@@ -339,7 +348,7 @@ export function loadPictureUpload(hass: Hass | undefined): Promise<boolean> {
     probe.hass = hass;
     probe.selector = { media: { image_upload: true } };
     probe.hidden = true;
-    document.body.appendChild(probe);
+    mountIn.appendChild(probe);
     pictureUploadLoad = Promise.race([
       customElements.whenDefined('ha-picture-upload').then(() => true),
       new Promise<boolean>((r) => setTimeout(() => r(false), 8000)),
@@ -351,6 +360,16 @@ export function loadPictureUpload(hass: Hass | undefined): Promise<boolean> {
     });
   }
   return pictureUploadLoad;
+}
+
+/**
+ * Where the picture-upload probe goes: the panel element, not its shadow tree.
+ * `_render()` replaces the shadow tree, which would destroy a probe that is still
+ * loading. The panel element is under the context provider and is never rebuilt.
+ */
+function probeParent(host: HTMLElement): Node {
+  const root = host.getRootNode() as Partial<ShadowRoot>;
+  return root.host ?? host;
 }
 
 /** Build the completion-details dialog (log a new completion, or edit a past one). */
@@ -431,7 +450,7 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
   // loads, the rest of the dialog still works.
   if (!customElements.get('ha-picture-upload')) {
     const task = c.task;
-    void loadPictureUpload(p._hass).then((ok) => {
+    void loadPictureUpload(p._hass, probeParent(host)).then((ok) => {
       if (ok && p._isOpen('completion') && p._completion.task === task) p._render();
     });
   } else {

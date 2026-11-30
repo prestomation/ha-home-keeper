@@ -275,13 +275,41 @@ export async function expectOnTodoList(page: Page, name: string): Promise<void> 
   await expect(todo).toContainText(name);
 }
 
-/** Collect panel-relevant console/page errors. Attach BEFORE navigating. */
-export function trackPanelErrors(page: Page): string[] {
+/**
+ * Uncaught page errors that a test run may ignore. Each entry has a reason.
+ * An uncaught error of any other text fails the test that tracks errors.
+ */
+export type AllowedPageError = { match: RegExp; reason: string };
+export const ALLOWED_PAGE_ERRORS: ReadonlyArray<AllowedPageError> = [];
+
+/**
+ * For a spec that runs with `test.use({ serviceWorkers: 'block' })` only. Home
+ * Assistant's own update code (`app.*.js`) then calls `addEventListener` on the
+ * service worker registration that the block made undefined. The error is in HA code
+ * and no Home Keeper code runs in its stack. A spec that allows service workers does
+ * not pass this entry, so the same error there still fails.
+ */
+export const BLOCKED_SERVICE_WORKER_ERROR: AllowedPageError = {
+  match: /reading 'addEventListener'[\s\S]*frontend_latest\/app\./,
+  reason: 'HA service worker update code with serviceWorkers: block',
+};
+
+/**
+ * Collect panel-relevant console errors and ALL uncaught page errors. Attach
+ * BEFORE navigating. A page error is never filtered by its text: an error from
+ * Home Assistant code that Home Keeper causes (a missing `hass`) has no
+ * "home keeper" in its stack. Only `ALLOWED_PAGE_ERRORS` is skipped.
+ */
+export function trackPanelErrors(
+  page: Page,
+  allowed: ReadonlyArray<AllowedPageError> = [],
+): string[] {
   const errors: string[] = [];
   const isRelated = (s: string) => /home.?keeper/i.test(s);
   page.on('pageerror', (e) => {
     const text = `${e.message}\n${e.stack || ''}`;
-    if (isRelated(text)) errors.push(`pageerror: ${text}`);
+    if ([...ALLOWED_PAGE_ERRORS, ...allowed].some((a) => a.match.test(text))) return;
+    errors.push(`pageerror: ${text}`);
   });
   page.on('console', (msg) => {
     if (msg.type() === 'error' && isRelated(msg.text())) {

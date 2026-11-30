@@ -1008,6 +1008,7 @@
   "layout.short.today": "Dzisiaj",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} — wykonane.",
+  "undo.taskGone": "To zadanie zostało usunięte, więc nie ma czego cofnąć.",
   "btn.undo": "Cofnij",
   "layout.holdHint": "Dotknij, aby zobaczyć akcje. Przytrzymaj, aby otworzyć zadanie.",
   "layout.saveFailed": "Nie udało się zapisać układu. Przy następnej wizycie wróci poprzedni.",

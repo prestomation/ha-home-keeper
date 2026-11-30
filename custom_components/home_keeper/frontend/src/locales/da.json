@@ -948,6 +948,7 @@
   "layout.short.today": "I dag",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} er udført.",
+  "undo.taskGone": "Denne opgave er slettet, så der er intet at fortryde.",
   "btn.undo": "Fortryd",
   "layout.holdHint": "Tryk for handlinger. Hold nede for at åbne opgaven.",
   "layout.saveFailed": "Layoutet kunne ikke gemmes. Det skifter tilbage ved dit næste besøg.",

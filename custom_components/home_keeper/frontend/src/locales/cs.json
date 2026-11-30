@@ -1008,6 +1008,7 @@
   "layout.short.today": "Dnes",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} je hotovo.",
+  "undo.taskGone": "Tento úkol byl smazán, takže není co vrátit zpět.",
   "btn.undo": "Zpět",
   "layout.holdHint": "Klepnutím zobrazíte akce. Podržením otevřete úkol.",
   "layout.saveFailed": "Rozložení se nepodařilo uložit. Při příští návštěvě se vrátí původní.",

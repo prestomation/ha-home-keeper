@@ -1864,11 +1864,23 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** Remove the completion that Done just added, from the toast's Undo. */
   async _undoComplete(taskId: string, ts: string): Promise<void> {
     if (!this._hass) return;
+    // The toast outlives the task: a delete in the panel, or on another device, can come
+    // first. A task that is gone has nothing to undo, which is not a fault. The toast is
+    // Home Assistant's and keeps its button until it times out, so this says what
+    // happened. The list is checked first, and the backend answer covers a stale list.
+    if (!this._tasks.some((x) => x.id === taskId)) {
+      toast(this, t('undo.taskGone'));
+      return;
+    }
     try {
       await api.deleteCompletion(this._hass, taskId, ts);
     } catch (err) {
-      console.error('home-keeper: undo failed', err);
-      toast(this, t('error.actionFailed'));
+      if (api.isNotFound(err)) {
+        toast(this, t('undo.taskGone'));
+      } else {
+        console.error('home-keeper: undo failed', err);
+        toast(this, t('error.actionFailed'));
+      }
     }
     await this._refresh();
   }

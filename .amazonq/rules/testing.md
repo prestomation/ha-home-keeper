@@ -44,8 +44,7 @@ summary: Which test tier covers what, how to write a test that can fail, and the
   The job checks the HA version and greps the output to prove that the tests ran. Run it
   locally with `HK_SCHEMA_GATE=1 pytest tests/unit/test_generate_schema.py` after
   `pip install homeassistant voluptuous-openapi jsonschema` on a Python at HA's floor.
-- Give an opt-in gate a sibling in the lane that every PR runs
-  (`test_no_exported_value_is_null` for the schema gate).
+- Give an opt-in gate a sibling in the lane every PR runs (`test_no_exported_value_is_null`).
 - Never subtract the `EXCLUDED_*` keys from the published schema. They name what export
   omits, and import still accepts some of them. Keep `additionalProperties` open.
 
@@ -95,14 +94,15 @@ summary: Which test tier covers what, how to write a test that can fail, and the
   `tests/e2e/tests/card-registration.spec.ts` strips the card import from the shell and
   asserts that the card still renders. It blocks service workers and asserts that the
   unstripped shell had the import, so it cannot pass for the wrong reason.
-- Never commit a real `.storage` dump. Build fixtures from synthetic data, and use each
-  fixture in a test.
+- Never commit a real `.storage` dump. Build fixtures from synthetic data, and use each one.
 
 ## Browser tests
 
 - Auth and onboarding are in `tests/e2e/global-setup.ts`. It also writes `PRESET_NUDGE_SEEN` to
   `home_keeper_preset_nudge` and dismisses the first-run intro, so no spec meets either. A step
   that shows one clears its key and writes it back after (`tests/e2e/user-data.ts`).
+- **`trackPanelErrors` fails on any uncaught page error.** Allow one only in `ALLOWED_PAGE_ERRORS`
+  (`helpers.ts`), with a reason. Broken HA code has no Home Keeper name in its stack.
 - **A spec owns what it creates.** The container's task store is the committed seed
   fixture. Delete created ids in `afterEach` (`createTask`, `deleteTask` in `helpers.ts`)
   and give fixtures stable names, never a `Date.now()` suffix.

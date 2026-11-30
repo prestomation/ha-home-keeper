@@ -498,7 +498,10 @@ async function saveDeclarative(p: PanelHost, draft: DeclarativeCompanion): Promi
     p._closeOverlay('declarative');
     await p._refresh();
   } catch (err) {
-    p._declDialog.error = errorMessage(err);
+    // Inline next to the button, and in a toast (`frontend.md`, Forms).
+    const message = errorMessage(err);
+    toast(p, message);
+    p._declDialog.error = message;
     p._render();
   }
 }

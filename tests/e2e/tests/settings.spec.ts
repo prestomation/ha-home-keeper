@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+  BLOCKED_SERVICE_WORKER_ERROR,
   callService,
   createTask,
   deleteTask,
@@ -22,7 +23,7 @@ test.use({ serviceWorkers: 'block' });
 
 test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () => {
   test('Settings tab renders the options form and deep-links', async ({ page }) => {
-    const errors = trackPanelErrors(page);
+    const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
 
@@ -89,7 +90,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       ],
     });
     try {
-      const errors = trackPanelErrors(page);
+      const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       // Home Assistant raises its own "Home Assistant has started!" toast on a cold
@@ -230,7 +231,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       ],
     });
     try {
-      const errors = trackPanelErrors(page);
+      const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       await settleToasts(page);
@@ -335,7 +336,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
     });
     await callService('persistent_notification', 'dismiss_all', {});
     try {
-      const errors = trackPanelErrors(page);
+      const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       await settleToasts(page);
@@ -419,7 +420,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       })),
     });
     try {
-      const errors = trackPanelErrors(page);
+      const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       await settleToasts(page);
@@ -494,7 +495,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       ],
     });
     try {
-      const errors = trackPanelErrors(page);
+      const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       await settleToasts(page);
@@ -598,7 +599,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       ],
     });
     try {
-      const errors = trackPanelErrors(page);
+      const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
       await openPanel(page);
       const panel = page.locator('home-keeper-panel').first();
       await settleToasts(page);

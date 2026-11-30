@@ -948,6 +948,7 @@
   "layout.short.today": "Today",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} is done.",
+  "undo.taskGone": "This task was deleted, so there is nothing to undo.",
   "btn.undo": "Undo",
   "layout.holdHint": "Tap for actions. Press and hold to open the task.",
   "layout.saveFailed": "Could not save the layout. It changes back on your next visit.",
