@@ -1,0 +1,13 @@
+{
+  "name": "home-keeper-bombadil",
+  "private": true,
+  "description": "Bombadil property-based exploration of the Home Keeper panel and card.",
+  "type": "module",
+  "devDependencies": {
+    "@antithesishq/bombadil": "0.8.0",
+    "typescript": "6.0.3"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

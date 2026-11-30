@@ -1,0 +1,14 @@
+{
+  "spec": "home-keeper.spec.ts",
+  "compose_dir": "tests/integration",
+  "fixture": "tests/integration/ha_config",
+  "ha_url": "http://localhost:8123",
+  "targets": {
+    "panel": { "path": "/home-keeper", "allow": ["/home-keeper", "/home-keeper/*"] },
+    "card": { "path": "/home-keeper-e2e/card", "allow": ["/home-keeper-e2e/*"] }
+  },
+  "widths": {
+    "desktop": [1280, 720],
+    "phone": [390, 844]
+  }
+}
