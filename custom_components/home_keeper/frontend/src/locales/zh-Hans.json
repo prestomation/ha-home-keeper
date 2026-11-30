@@ -948,6 +948,7 @@
   "layout.short.today": "今天",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} 已完成。",
+  "undo.taskGone": "此任务已被删除，因此没有可撤销的内容。",
   "btn.undo": "撤销",
   "layout.holdHint": "轻点查看操作。长按打开任务。",
   "layout.saveFailed": "无法保存布局。下次访问时将恢复为之前的布局。",

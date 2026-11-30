@@ -6,6 +6,19 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.38.0b10] - 2026-11-30
+
+### Fixed
+
+- **Completion photo field.** The photo field of the completion dialog now loads without a
+  script error on a fresh page. Before, Home Assistant could not give it its text.
+- **Card keyboard focus.** The dashboard card keeps the keyboard on the Done button after
+  Done, and after its confirmation closes. Before, the keyboard went to the page.
+- **Undo after delete.** Undo on the Done message now says that the task was deleted. Before,
+  it showed an error that looked like a fault.
+- **Failed save messages.** The completion, move-date and companion dialogs now show a failed
+  save in a message too. Before, only a line in the dialog showed it.
+
 ## [0.38.0b8] - 2026-11-28
 
 ### Added

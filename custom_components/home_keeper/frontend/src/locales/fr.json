@@ -978,6 +978,7 @@
   "layout.short.today": "Aujourd'hui",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} est terminée.",
+  "undo.taskGone": "Cette tâche a été supprimée, il n'y a donc rien à annuler.",
   "btn.undo": "Annuler",
   "layout.holdHint": "Touchez pour les actions. Maintenez appuyé pour ouvrir la tâche.",
   "layout.saveFailed": "Impossible d'enregistrer la disposition. L'ancienne revient à votre prochaine visite.",

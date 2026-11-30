@@ -978,6 +978,7 @@
   "layout.short.today": "Avui",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} feta.",
+  "undo.taskGone": "Aquesta tasca s'ha eliminat, així que no hi ha res per desfer.",
   "btn.undo": "Desfés",
   "layout.holdHint": "Toca per veure les accions. Mantén premut per obrir la tasca.",
   "layout.saveFailed": "No s'ha pogut desar la disposició. Tornarà a l'anterior en la propera visita.",

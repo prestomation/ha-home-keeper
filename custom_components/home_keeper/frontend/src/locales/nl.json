@@ -948,6 +948,7 @@
   "layout.short.today": "Vandaag",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} is klaar.",
+  "undo.taskGone": "Deze taak is verwijderd, dus er valt niets ongedaan te maken.",
   "btn.undo": "Ongedaan maken",
   "layout.holdHint": "Tik voor acties. Houd ingedrukt om de taak te openen.",
   "layout.saveFailed": "De indeling is niet opgeslagen. Bij je volgende bezoek geldt weer de vorige.",

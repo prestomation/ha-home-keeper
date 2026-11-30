@@ -275,13 +275,25 @@ export async function expectOnTodoList(page: Page, name: string): Promise<void> 
   await expect(todo).toContainText(name);
 }
 
-/** Collect panel-relevant console/page errors. Attach BEFORE navigating. */
+/**
+ * Uncaught page errors that a test run may ignore. Each entry has a reason.
+ * An uncaught error of any other text fails the test that tracks errors.
+ */
+export const ALLOWED_PAGE_ERRORS: ReadonlyArray<{ match: RegExp; reason: string }> = [];
+
+/**
+ * Collect panel-relevant console errors and ALL uncaught page errors. Attach
+ * BEFORE navigating. A page error is never filtered by its text: an error from
+ * Home Assistant code that Home Keeper causes (a missing `hass`) has no
+ * "home keeper" in its stack. Only `ALLOWED_PAGE_ERRORS` is skipped.
+ */
 export function trackPanelErrors(page: Page): string[] {
   const errors: string[] = [];
   const isRelated = (s: string) => /home.?keeper/i.test(s);
   page.on('pageerror', (e) => {
     const text = `${e.message}\n${e.stack || ''}`;
-    if (isRelated(text)) errors.push(`pageerror: ${text}`);
+    if (ALLOWED_PAGE_ERRORS.some((a) => a.match.test(text))) return;
+    errors.push(`pageerror: ${text}`);
   });
   page.on('console', (msg) => {
     if (msg.type() === 'error' && isRelated(msg.text())) {

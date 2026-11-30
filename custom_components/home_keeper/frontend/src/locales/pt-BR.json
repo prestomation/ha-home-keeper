@@ -978,6 +978,7 @@
   "layout.short.today": "Hoje",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} concluída.",
+  "undo.taskGone": "Esta tarefa foi excluída, então não há nada para desfazer.",
   "btn.undo": "Desfazer",
   "layout.holdHint": "Toque para ver as ações. Mantenha pressionado para abrir a tarefa.",
   "layout.saveFailed": "Não foi possível salvar o layout. Ele volta ao anterior na próxima visita.",

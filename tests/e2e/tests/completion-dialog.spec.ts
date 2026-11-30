@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { openPanel, openTaskTab, trackPanelErrors } from './helpers';
+import {
+  callService,
+  createTask,
+  deleteTask,
+  openPanel,
+  openTaskTab,
+  trackPanelErrors,
+} from './helpers';
 import { TASK } from '../fixture-ids';
 
 test.describe('Home Keeper panel — completion dialog', { tag: '@responsive' }, () => {
@@ -49,6 +56,55 @@ test.describe('Home Keeper panel — completion dialog', { tag: '@responsive' },
     await expect(panel.locator('ha-dialog[open]')).toHaveCount(0, { timeout: 10_000 });
 
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
+  });
+
+  test('Edit on a fresh page load opens the photo field without a script error', async ({
+    page,
+  }) => {
+    // Any uncaught page error fails this test (`trackPanelErrors`): the photo field is
+    // Home Assistant code, so its stack never names Home Keeper. On a fresh page the
+    // element loads only when the dialog asks for it, through a hidden probe. A probe
+    // outside the panel is above the context that gives the element its text, and its
+    // first render threw "Cannot read properties of undefined (reading 'localize')".
+    const errors = trackPanelErrors(page);
+    await openPanel(page);
+    const panel = page.locator('home-keeper-panel').first();
+    await panel.locator(`.detail-open[data-detail-id="${TASK.fridgeFilter}"]`).click();
+    await openTaskTab(panel, 'history');
+    await panel.locator('.hk-hist-list li').first().locator('.hk-hist-edit').click();
+    const dialog = panel.locator('ha-dialog[open]');
+    await expect(dialog.locator('ha-picture-upload')).toBeVisible({ timeout: 15_000 });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(panel.locator('ha-dialog[open]')).toHaveCount(0);
+    expect(errors, `page errors:\n${errors.join('\n')}`).toHaveLength(0);
+  });
+
+  test('a failed save shows inline and in a toast', async ({ page }) => {
+    const id = await createTask({
+      name: 'Failed save probe',
+      recurrence_type: 'floating',
+      interval: 1,
+      unit: 'months',
+    });
+    try {
+      await callService('home_keeper', 'complete_task', { task_id: id });
+      await openPanel(page);
+      const panel = page.locator('home-keeper-panel').first();
+      await panel.locator(`.detail-open[data-detail-id="${id}"]`).click();
+      await openTaskTab(panel, 'history');
+      await panel.locator('.hk-hist-list li').first().locator('.hk-hist-edit').click();
+      const dialog = panel.locator('ha-dialog[open]');
+      await expect(dialog.locator('ha-selector-text').first()).toBeVisible({ timeout: 15_000 });
+      // The task goes while the dialog is open, so the save has nothing to change.
+      await deleteTask(id);
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(dialog.locator('ha-alert[alert-type="error"]')).toBeVisible();
+      await expect(page.locator('ha-toast')).toContainText(
+        await dialog.locator('ha-alert[alert-type="error"]').innerText(),
+      );
+    } finally {
+      await deleteTask(id);
+    }
   });
 
   test('the move-date dialog renders its action buttons and can be cancelled', async ({

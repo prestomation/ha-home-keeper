@@ -948,6 +948,7 @@
   "layout.short.today": "I dag",
   "layout.cardAria": "{name}, {status}",
   "done.toast": "{name} är klar.",
+  "undo.taskGone": "Den här uppgiften har raderats, så det finns inget att ångra.",
   "btn.undo": "Ångra",
   "layout.holdHint": "Tryck för åtgärder. Håll ned för att öppna uppgiften.",
   "layout.saveFailed": "Layouten kunde inte sparas. Den återställs vid nästa besök.",

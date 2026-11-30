@@ -42,6 +42,15 @@ export function isNotLoaded(err: unknown): boolean {
   return (err as { code?: string })?.code === 'not_loaded';
 }
 
+/**
+ * True for the websocket error that a command sends for an id that does not exist
+ * (`_with_coordinator(not_found=...)` in `websocket_api.py`): the task or appliance
+ * was deleted. A retry cannot work, so a caller says that the object is gone.
+ */
+export function isNotFound(err: unknown): boolean {
+  return (err as { code?: string })?.code === 'not_found';
+}
+
 /** Read the companion integrations for the Settings → Companions section. */
 export async function getCompanions(hass: Hass): Promise<Companion[]> {
   const res = await hass.callWS<{ companions: Companion[] }>({

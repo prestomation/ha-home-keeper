@@ -2338,6 +2338,72 @@ describe('Task layouts', () => {
     expect(undo).toMatchObject({ task_id: 't2', ts: '2026-09-24T07:00:00+00:00' });
   });
 
+  describe('Undo on the Done toast after the task was deleted', () => {
+    const GONE = 'This task was deleted, so there is nothing to undo.';
+    async function doneThenUndo(setup) {
+      const { panel, hass } = await mountAt('tiles');
+      const inner = hass.callWS.bind(hass);
+      const sent = [];
+      hass.callWS = (msg) => {
+        sent.push(msg);
+        if (msg.type === 'home_keeper/complete_task') {
+          return Promise.resolve({
+            task: { ...TASKS[1], completions: [{ ts: '2026-09-24T07:00:00+00:00' }] },
+          });
+        }
+        return setup(msg, inner, hass);
+      };
+      const toasts = [];
+      panel.addEventListener('hass-notification', (e) => toasts.push(e.detail));
+      await waitFor(() => tiles(panel).length === 3);
+      panel.shadowRoot.querySelector('.hk-tile[data-id="t2"]').click();
+      await waitFor(() => sheetRows(panel).length);
+      panel.shadowRoot.querySelector('.hk-sheet-row[data-action="done"]').click();
+      await waitFor(() => toasts.length);
+      return { panel, hass, sent, toasts };
+    }
+
+    it('says that the task is gone when the backend answers not_found', async () => {
+      const { sent, toasts } = await doneThenUndo((msg, inner) =>
+        msg.type === 'home_keeper/delete_completion'
+          ? Promise.reject({ code: 'not_found', message: 'Task t2 not found' })
+          : inner(msg),
+      );
+      toasts[0].action.action();
+      await waitFor(() => toasts.length > 1);
+      expect(sent.some((m) => m.type === 'home_keeper/delete_completion')).toBe(true);
+      expect(toasts[1].message).toBe(GONE);
+      expect(toasts[1].message).not.toBe('Something went wrong. Please try again.');
+    });
+
+    it('does not call the backend when the panel list no longer has the task', async () => {
+      const { hass, sent, toasts } = await doneThenUndo((msg, inner) => inner(msg));
+      // The list after the delete: the panel refreshed without t2.
+      const base = hass.callWS;
+      hass.callWS = (msg) =>
+        msg.type === 'home_keeper/get_tasks'
+          ? Promise.resolve({ tasks: TASKS.filter((t) => t.id !== 't2') })
+          : base(msg);
+      const panel = document.querySelector('home-keeper-panel');
+      await panel._refresh();
+      toasts[0].action.action();
+      await waitFor(() => toasts.length > 1);
+      expect(toasts[1].message).toBe(GONE);
+      expect(sent.some((m) => m.type === 'home_keeper/delete_completion')).toBe(false);
+    });
+
+    it('still reports a real failure as a failure', async () => {
+      const { toasts } = await doneThenUndo((msg, inner) =>
+        msg.type === 'home_keeper/delete_completion'
+          ? Promise.reject({ code: 'unknown_error', message: 'boom' })
+          : inner(msg),
+      );
+      toasts[0].action.action();
+      await waitFor(() => toasts.length > 1);
+      expect(toasts[1].message).toBe('Something went wrong. Please try again.');
+    });
+  });
+
   it('shows no Undo when the backend returns no new completion', async () => {
     // A completion the response does not carry cannot be named to delete_completion,
     // so the toast would offer an Undo that does nothing.

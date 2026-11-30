@@ -1245,6 +1245,9 @@ export class HomeKeeperCard extends HTMLElement {
     this._applyHiddenEmpty();
     this._ensureMarkdown();
     this._liveHassEls = [];
+    // The control that has the keyboard is about to be replaced. Note it, so the new
+    // one gets the keyboard back (the panel does the same in `_render`).
+    const kept = cardKeyFor((this.shadowRoot.activeElement as HTMLElement | null) ?? null);
     const title = this._config.title ?? t('tab.tasks');
     const showAdd = this._config.show_add !== false;
     const body = this._bodyHtml();
@@ -1267,11 +1270,44 @@ export class HomeKeeperCard extends HTMLElement {
       </ha-card>`;
     this._hydrate();
     // An overlay that closed gives the keyboard back to the control that opened it.
+    // Without one, the control that had it keeps it.
     const back = this._overlay.focus;
-    if (back !== null) {
-      this._overlay = overlayStep(this._overlay, { type: 'focused' });
-      this.shadowRoot.querySelector<HTMLElement>(back)?.focus();
-    }
+    if (back !== null) this._overlay = overlayStep(this._overlay, { type: 'focused' });
+    const target = back ?? kept;
+    if (target !== null) this._focus(target);
+  }
+
+  /**
+   * Give the keyboard to the control that *key* names, and try again on the next frame
+   * if it did not take it.
+   *
+   * A Home Assistant element takes the keyboard only once its own inner button has
+   * rendered, and an element that this render has just made is always still
+   * upgrading. The first call then does nothing, or throws. The retry finds the
+   * control by its key again, because another render can have replaced it in between.
+   * It runs only while the keyboard is on nothing or on that control, so it never
+   * takes it from a control that the user has moved to (the panel's `_focus` has the
+   * same rule).
+   */
+  private _focus(key: string): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const attempt = (): HTMLElement | null => {
+      const el = root.querySelector<HTMLElement>(key);
+      try {
+        el?.focus({ preventScroll: true });
+      } catch {
+        // Not ready to take focus yet. The retry below is the one that lands.
+      }
+      return el;
+    };
+    const el = attempt();
+    if (!el || root.activeElement === el || typeof requestAnimationFrame !== 'function') return;
+    requestAnimationFrame(() => {
+      const active = root.activeElement;
+      const now = root.querySelector<HTMLElement>(key);
+      if (now && (!active || active === now)) attempt();
+    });
   }
 
   /** Collapse the card when `hide_when_empty` applies (see getCardSize). */

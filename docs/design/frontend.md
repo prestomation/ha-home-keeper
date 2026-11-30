@@ -38,7 +38,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: be3b477126dc
+source_hash: 7a2a4f2b8627
 ---
 
 # Frontend
@@ -75,8 +75,8 @@ each admin-only control from a non-admin. Entry files check the registry before 
 lifecycle callbacks and the form lifecycles. Each other region is a flat `panel-*.ts` module of free
 functions over `PanelHost` (`panel-host.ts`), such as `panel-lists.tasksList`. A region that adds
 listeners exports `wireXxx(p, root)`; `_hydrate` calls these in a fixed order. `_render` rebuilds
-the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. It records
-the focused control (`_focusKey`) and restores it after the rebuild. The task form has sections
+the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. Panel and
+card record the focused control and restore it after the rebuild. The task form has sections
 (`forms.taskSchemaSections`), and each gets only its own fields (`forms.pickFormData`). A changed
 `forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog. Each
 form numbers its draft (`draft-step.ts`); a late save answer for a replaced draft is ignored.
