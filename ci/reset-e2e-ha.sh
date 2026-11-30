@@ -15,6 +15,16 @@ MANIFEST="${MANIFEST:-docs/image-manifest.json}"
 HA_URL="${HA_URL:-http://localhost:8123}"
 
 (cd tests/integration && docker compose down -v >/dev/null 2>&1) || true
+# The container runs as root, so the files it wrote in the bind mount belong to root.
+# On a CI runner the job user then cannot delete them. Give them back to this user
+# with the Home Assistant image, which is already pulled.
+if [ -d tests/integration/ha_config ] &&
+  find tests/integration/ha_config ! -user "$(id -u)" -print -quit | grep -q .; then
+  docker run --rm --entrypoint chown \
+    -v "$ROOT/tests/integration/ha_config:/config" \
+    "ghcr.io/home-assistant/home-assistant:${HA_TAG:-stable}" \
+    -R "$(id -u):$(id -g)" /config
+fi
 # 1. Delete what Home Assistant writes (ignored files: the database, the logs, .storage
 #    files that are not seeded). 2. Restore the seeded files. 3. Delete the files that a
 #    capture uploads under home_keeper/ (documents, photos): they are untracked, not
