@@ -21,6 +21,10 @@ How the surfaces work is in [events-api](../../docs/design/events-api.md). Integ
 - **Record the privilege of each new surface.** Set `admin_only` or `admin_methods` in
   `api_surface.py`, and give the reason in the PR's Security section
   ([architecture.md](architecture.md#how-to-decide)).
+- **Never use an infinite or NaN bound in a schema.** `vol.Range(min=-math.inf, ...)` breaks
+  under probatio (Home Assistant 2026.10 and later): its generated code fails with
+  `NameError` after about 30 calls, until a restart. Use `schema_validators.finite_float`.
+  `tests/unit/test_schema_validators.py` scans every schema for the pattern.
 - A websocket command is optional. If the service already does what the panel needs, the
   panel can call it through `call_service` with `return_response: true`. Settings,
   Notifications, **Test** (`api.runNotification`) does this on purpose.

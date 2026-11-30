@@ -1,0 +1,96 @@
+name: Bombadil (nightly exploration)
+
+# Bombadil explores the panel and the card with random clicks, typing and deep
+# links, and checks the properties in tests/bombadil/home-keeper.spec.ts on each
+# state. It runs nightly and on demand only. It is not a PR check, and no branch
+# protection rule names it. A violation fails the job, and the job summary lists
+# each distinct finding. The traces are an artifact: replay one with
+# `bash tests/bombadil/harness/run.sh --reproduce <trace>` (tests/bombadil/README.md).
+on:
+  schedule:
+    # 08:23 UTC daily, after ha-beta.yml.
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes for each target and width (4 runs)"
+        required: false
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  bombadil:
+    runs-on: ubuntu-latest
+    # 4 runs of 10 min, plus about 30 s each to start Home Assistant, plus setup.
+    timeout-minutes: 75
+    env:
+      MINUTES: ${{ github.event.inputs.minutes || '10' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Install frontend deps
+        run: npm ci --prefix custom_components/home_keeper/frontend
+
+      - name: Build panel JS
+        run: bash ci/build-panel.sh
+
+      - name: Install e2e deps
+        run: npm ci --prefix tests/e2e
+
+      - name: Install Playwright Chromium
+        working-directory: tests/e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Bombadil
+        run: npm ci --prefix tests/bombadil
+
+      - name: Type-check the specification
+        working-directory: tests/bombadil
+        run: npm run typecheck
+
+      - name: Run Bombadil
+        run: |
+          set -o pipefail
+          # Bombadil starts the browser in CHROME: use the Chromium of Playwright.
+          CHROME="$(cd tests/e2e && node -p "require('playwright').chromium.executablePath()")"
+          export CHROME
+          bash tests/bombadil/harness/run.sh --minutes "$MINUTES" --out "$RUNNER_TEMP/bombadil"
+
+      - name: Write the job summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/bombadil/summary.md" ]; then
+            cat "$RUNNER_TEMP/bombadil/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Bombadil wrote no summary. Read the run logs in the artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the summary and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bombadil-logs
+          path: |
+            ${{ runner.temp }}/bombadil/*.md
+            ${{ runner.temp }}/bombadil/*.log
+          retention-days: 14
+          if-no-files-found: warn
+
+      # A trace holds a screenshot of each state, about 18 MB a minute. Keep the
+      # traces only when a run found a violation or failed.
+      - name: Upload traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bombadil-traces
+          path: ${{ runner.temp }}/bombadil/*.bin
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: warn
+

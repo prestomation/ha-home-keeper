@@ -15,6 +15,7 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 | Browser | `tests/e2e` (Playwright) | `bash ci/e2e-up.sh` |
 | Upgrade | `tests/upgrade` | stage fixtures with `bash ci/fetch-glues.sh` first |
 | Noise budget | `tests/noise` (Docker HA) | `bash ci/test-noise.sh` |
+| Exploration | `tests/bombadil` (Bombadil, Docker HA) | `bash tests/bombadil/harness/run.sh` ([rules](ci-and-ha-versions.md#bombadil-exploration)) |
 
 - The pure unit lane needs only
   `pip install pytest PyYAML Babel hypothesis jsonschema python-dateutil Jinja2`.
@@ -196,5 +197,4 @@ Home Assistant logs `Detected blocking call` for a file read on the event loop (
 - for the frontend, that every `t()` and `tn()` key exists, and that every plural base
   has each CLDR category that the locale uses.
 
-`unused-keys-baseline.json` can only shrink. `python3 ci/i18n-coverage.py` prints coverage
-for information only.
+`unused-keys-baseline.json` can only shrink. `ci/i18n-coverage.py` only reports coverage.

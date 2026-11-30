@@ -6,6 +6,13 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.38.0b9] - 2026-11-30
+
+### Fixed
+
+- **Stock adjustments keep working.** Part stock changes from the panel and from automations no longer
+  fail after about 30 calls. Before, you had to restart Home Assistant to adjust stock again.
+
 ## [0.38.0b8] - 2026-11-28
 
 ### Added
