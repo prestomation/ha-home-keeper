@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Fixed schedules | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/fixed-schedules"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Fixed schedules | Home Keeper"><meta data-rh="true" name="description" content="Use a fixed schedule for a task on calendar dates, such as &quot;every Tuesday and Friday"><meta data-rh="true" property="og:description" content="Use a fixed schedule for a task on calendar dates, such as &quot;every Tuesday and Friday"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-621/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/fixed-schedules"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/fixed-schedules" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/fixed-schedules" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Fixed schedules","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/fixed-schedules"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-621/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/runtime~main.7ee2f6f7.js" defer="defer"></script>
-<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/main.7fb3979b.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/runtime~main.b6eb74ef.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/main.5a6c3aa7.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -28,7 +28,7 @@ every date.</li>
 </ol>
 <p>The box under the form shows the rule in words and the next 4 dates, so you can check
 the schedule before you save it.</p>
-<img decoding="async" loading="lazy" src="docs/images/71-panel-fixed-weekdays.png" alt="The task form with Frequency set to weekly and the Tuesday and Friday buttons pressed" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/71-panel-fixed-weekdays.png" alt="The task form with Frequency set to weekly and the Tuesday and Friday buttons pressed" width="820" class="img_ev3q">
 <p>Daily and yearly schedules need no days.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="days-of-the-month">Days of the month<a href="#days-of-the-month" class="hash-link" aria-label="Direct link to Days of the month" title="Direct link to Days of the month" translate="no">​</a></h2>
 <p>Set <strong>Frequency</strong> to monthly, then pick <strong>Monthly on</strong>. The choices come from the
@@ -41,7 +41,7 @@ first date, as in a calendar app. For a first date on Tuesday, October 13:</p>
 <p>For &quot;the first Tuesday of each month&quot;, set <strong>First date</strong> to a first Tuesday, then
 pick <strong>the first Tuesday</strong>. A task on the 29th, 30th or 31st uses the last day of a
 shorter month, then goes back to its own day.</p>
-<img decoding="async" loading="lazy" src="docs/images/75-panel-fixed-monthly.png" alt="The task form with Frequency set to monthly and Monthly on set to a weekday of the month" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/75-panel-fixed-monthly.png" alt="The task form with Frequency set to monthly and Monthly on set to a weekday of the month" width="820" class="img_ev3q">
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="custom-rules">Custom rules<a href="#custom-rules" class="hash-link" aria-label="Direct link to Custom rules" title="Direct link to Custom rules" translate="no">​</a></h2>
 <p>Open <strong>Custom rule (RRULE)</strong> to see the schedule as iCalendar text. The controls
 above it and the text are the same schedule: press a day and the text changes, type
@@ -72,7 +72,7 @@ a rule and the controls change.</p>
 <p>When the controls cannot show the rule, the form grays them out and shows <strong>Reset to
 simple</strong>, which goes back to a plain rule with the same frequency. The task then
 shows &quot;Custom schedule&quot;.</p>
-<img decoding="async" loading="lazy" src="docs/images/72-panel-fixed-custom-rule.png" alt="The task form with a custom rule for the 1st and the 15th of each month, the day buttons grayed out and a Reset to simple button" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/72-panel-fixed-custom-rule.png" alt="The task form with a custom rule for the 1st and the 15th of each month, the day buttons grayed out and a Reset to simple button" width="820" class="img_ev3q">
 <p>A rule cannot end, so <code>COUNT</code> and <code>UNTIL</code> are not allowed. A rule that is due more
 than once a day is not allowed either.</p>
 <p>A task on the first Tuesday stays on the first Tuesday. When you snooze it or do it
@@ -91,7 +91,7 @@ set its new date and time, and select <strong>Move</strong>. Only that date move
 <p>A moved date shows <strong>Moved</strong> and the date it came from. To put it back, select it:
 the new date starts on its own date, so <strong>Move</strong> undoes the move. The Home Assistant
 calendar shows each moved date on its new day.</p>
-<img decoding="async" loading="lazy" src="docs/images/74-panel-snooze-later-date.png" alt="The Snooze dialog of a trash task, with the due date first and a later date selected to move" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/74-panel-snooze-later-date.png" alt="The Snooze dialog of a trash task, with the due date first and a later date selected to move" width="820" class="img_ev3q">
 <p>A move goes away by itself after its date has passed. <strong>Snooze</strong> in <strong>Settings</strong>
 also turns off the moves in the dialog.</p>
 <p>An automation moves a date with the <code>home_keeper.move_occurrence</code> service. Give the

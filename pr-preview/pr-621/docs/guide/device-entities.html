@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Task entities on device pages | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/device-entities"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Task entities on device pages | Home Keeper"><meta data-rh="true" name="description" content="A task that you attach to a device adds entities to the page of that device:"><meta data-rh="true" property="og:description" content="A task that you attach to a device adds entities to the page of that device:"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-621/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/device-entities"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/device-entities" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/device-entities" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Device entities","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-621/docs/guide/device-entities"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-621/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/runtime~main.7ee2f6f7.js" defer="defer"></script>
-<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/main.7fb3979b.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/runtime~main.b6eb74ef.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-621/assets/js/main.5a6c3aa7.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -36,14 +36,14 @@
 <table><thead><tr><th>Entity</th><th>What it shows or does</th></tr></thead><tbody><tr><td><strong>Mark done</strong> button</td><td>A press completes the task.</td></tr><tr><td><strong>Next due</strong> sensor</td><td>The date and time when the task is due.</td></tr><tr><td><strong>Overdue</strong> binary sensor</td><td>On when the task is overdue. Its attributes give <code>due_soon</code> and <code>next_due</code>.</td></tr></tbody></table>
 <p>Use them on a dashboard, or as the trigger or condition of an automation. A task that
 only a tag scan or its sensor can complete has no <strong>Mark done</strong> button.</p>
-<img decoding="async" loading="lazy" src="../../images/96a-device-entities-on.png" alt="A device page with a Mark done button and next-due and overdue sensors for each task" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/96a-device-entities-on.png" alt="A device page with a Mark done button and next-due and overdue sensors for each task" width="820" class="img_ev3q">
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="turn-the-entities-off">Turn the entities off<a href="#turn-the-entities-off" class="hash-link" aria-label="Direct link to Turn the entities off" title="Direct link to Turn the entities off" translate="no">​</a></h2>
 <p>Many users do not use these entities. The panel, the
 <a class="" href="/ha-home-keeper/pr-preview/pr-621/docs/guide/notifications">notifications</a> and the to-do list do the same work. With many
 tasks on devices, the entities fill the device pages.</p>
 <p>To turn them off, go to <strong>Settings</strong>, open the <strong>General</strong> card, and turn off
 <strong>Enable task entities on device pages</strong>. You must be an administrator.</p>
-<img decoding="async" loading="lazy" src="../../images/96b-panel-settings-entities-off.png" alt="The General card of Settings with the switch Enable task entities on device pages turned off" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/96b-panel-settings-entities-off.png" alt="The General card of Settings with the switch Enable task entities on device pages turned off" width="820" class="img_ev3q">
 <p>When the switch is off:</p>
 <ul>
 <li class="">Home Keeper disables each task entity in the Home Assistant entity registry. The device
@@ -54,8 +54,8 @@ find the same entities.</li>
 <li class=""><a class="" href="/ha-home-keeper/pr-preview/pr-621/docs/guide/events">Events</a>, the logbook rows on the device page, the task count
 sensors and the notifications keep working. They do not use these entities.</li>
 </ul>
-<img decoding="async" loading="lazy" src="../../images/96c-device-entities-off.png" alt="The same device page with the task entities folded into disabled entities links" width="820" class="img_ev3q">
-<img decoding="async" loading="lazy" src="../../images/96d-device-mobile-entities-off.png" alt="The device page on a phone with the task entities disabled" width="390" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/96c-device-entities-off.png" alt="The same device page with the task entities folded into disabled entities links" width="820" class="img_ev3q">
+<img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-621/img/screenshots/96d-device-mobile-entities-off.png" alt="The device page on a phone with the task entities disabled" width="390" class="img_ev3q">
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="keep-only-some-entities">Keep only some entities<a href="#keep-only-some-entities" class="hash-link" aria-label="Direct link to Keep only some entities" title="Direct link to Keep only some entities" translate="no">​</a></h2>
 <p>Turn the switch off, then enable the entities that you use. On the device page, click
 <strong>+N disabled entities</strong>, open the entity, and turn on <strong>Enabled</strong> in its settings. After
