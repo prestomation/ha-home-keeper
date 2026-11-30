@@ -80,7 +80,7 @@ export interface HomeKeeperCardConfig {
   recurrence_types?: RecurrenceType[];
   /** Only show dated tasks due within this many days (0 = no limit). */
   horizon_days?: number;
-  /** Cap the number of rows shown (0 = unlimited). */
+  /** Cap the number of rows shown (0 = unlimited). A Show more button adds more rows. */
   max_items?: number;
   /** Hide tasks owned by another integration (managed_by). */
   hide_managed?: boolean;
@@ -160,13 +160,27 @@ export function normalizeCardConfig(config: HomeKeeperCardConfig): HomeKeeperCar
   if (collapsed !== undefined && collapsed !== null && typeof collapsed !== 'boolean') {
     throw new Error('Home Keeper card: collapsed must be true or false');
   }
-  const above = out.collapse_above;
-  if (above !== undefined && above !== null) {
-    if (typeof above !== 'number' || !Number.isFinite(above) || above < 0) {
-      throw new Error('Home Keeper card: collapse_above must be a number of 0 or more');
+  for (const key of ['collapse_above', 'max_items']) {
+    const value = out[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      throw new Error(`Home Keeper card: ${key} must be a number of 0 or more`);
     }
   }
   return out as unknown as HomeKeeperCardConfig;
+}
+
+/** The fewest rows that 1 press of Show more adds. */
+export const SHOW_MORE_MIN_STEP = 10;
+
+/** Rows that 1 press of Show more adds: `max_items`, and never fewer than 10. */
+export function showMoreStep(maxItems: number): number {
+  return Math.max(SHOW_MORE_MIN_STEP, maxItems);
+}
+
+/** The row limit after 1 press of Show more. It stops at the number of tasks. */
+export function nextShowLimit(limit: number, maxItems: number, total: number): number {
+  return Math.min(total, limit + showMoreStep(maxItems));
 }
 
 /**

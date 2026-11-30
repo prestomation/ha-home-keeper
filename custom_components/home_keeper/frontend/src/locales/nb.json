@@ -59,6 +59,8 @@
   "card.loadError": "Kunne ikke laste oppgaver. Er Home Keeper-integrasjonen satt opp?",
   "card.moreHidden.one": "+{n} til",
   "card.moreHidden.other": "+{n} til",
+  "card.showMore": "Vis {n} til ({left} igjen)",
+  "card.moreShown": "La til {n} oppgaver",
   "card.profileMissing": "Profilen \"{name}\" finnes ikke. Rediger kortet og velg en annen profil.",
   "chip.archived": "Arkivert",
   "chip.viewOnly": "Kun visning",

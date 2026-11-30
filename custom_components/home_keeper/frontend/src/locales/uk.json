@@ -67,6 +67,8 @@
   "card.moreHidden.few": "ще {n}",
   "card.moreHidden.many": "ще {n}",
   "card.moreHidden.other": "ще {n}",
+  "card.showMore": "Показати ще {n} (залишилось {left})",
+  "card.moreShown": "Додано завдань: {n}",
   "card.profileMissing": "Профіль «{name}» не існує. Відредагуйте картку та виберіть інший профіль.",
   "chip.archived": "Архівовано",
   "chip.viewOnly": "Тільки перегляд",

@@ -1494,7 +1494,133 @@ describe('HomeKeeperCard picker preview (#524)', () => {
     expect(card.getCardSize()).toBe(4);
   });
 
-  it('does not change the stub config', () => {
-    expect(HomeKeeperCard.getStubConfig().max_items).toBeUndefined();
+  it('gives a new card a limit of 10 tasks and no height key', () => {
+    const stub = HomeKeeperCard.getStubConfig();
+    expect(stub.max_items).toBe(10);
+    expect(Object.keys(stub).sort()).toEqual(['filter', 'group_by', 'max_items', 'sort', 'type']);
+  });
+});
+
+describe('HomeKeeperCard row limit and Show more', () => {
+  const many = Array.from({ length: 45 }, (_, i) => ({
+    id: `m${i}`,
+    name: `Task ${i}`,
+    recurrence_type: 'floating',
+    interval: 1,
+    unit: 'months',
+    next_due: new Date(Date.now() + (i + 1) * 86_400_000).toISOString(),
+    completions: [],
+  }));
+  const load = async (config, tasks = many, parent = null) => {
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card', ...config });
+    (parent ?? document.body).appendChild(card);
+    card.hass = { callWS: async () => ({ tasks }), language: 'en' };
+    await waitFor(() => sr(card)?.querySelector('.hk-row, .hk-empty'));
+    return card;
+  };
+  const rows = (card) => sr(card).querySelectorAll('.hk-row');
+  const btn = (card) => sr(card).querySelector('button.hk-more-btn');
+
+  it('shows a real button for the rows that max_items cuts', async () => {
+    const card = await load({ max_items: 10 });
+    expect(rows(card).length).toBe(10);
+    expect(btn(card).textContent.trim()).toBe('Show 10 more (35 left)');
+    expect(btn(card).getAttribute('type')).toBe('button');
+  });
+
+  it('uses a step of 10 when max_items is smaller', async () => {
+    const card = await load({ max_items: 3 });
+    expect(btn(card).textContent.trim()).toBe('Show 10 more (42 left)');
+    btn(card).click();
+    expect(rows(card).length).toBe(13);
+  });
+
+  it('uses max_items as the step when it is larger than 10', async () => {
+    const card = await load({ max_items: 20 });
+    expect(btn(card).textContent.trim()).toBe('Show 20 more (25 left)');
+  });
+
+  it('reveals the next rows in place, moves focus to the first new row and says how many', async () => {
+    const card = await load({ max_items: 10 });
+    btn(card).click();
+    expect(rows(card).length).toBe(20);
+    expect(sr(card).activeElement).toBe(rows(card)[10]);
+    expect(rows(card)[10].getAttribute('tabindex')).toBe('-1');
+    const live = sr(card).querySelector('[aria-live="polite"]');
+    expect(live.getAttribute('role')).toBe('status');
+    expect(live.textContent).toBe('Tasks added: 10');
+    expect(btn(card).textContent.trim()).toBe('Show 10 more (25 left)');
+  });
+
+  it('shows the last rows and then no button', async () => {
+    const card = await load({ max_items: 20 });
+    btn(card).click();
+    expect(rows(card).length).toBe(40);
+    expect(btn(card).textContent.trim()).toBe('Show 5 more (5 left)');
+    btn(card).click();
+    expect(rows(card).length).toBe(45);
+    expect(btn(card)).toBeNull();
+    expect(sr(card).querySelector('[aria-live="polite"]').textContent).toBe('Tasks added: 5');
+  });
+
+  it('starts over when max_items changes, and does not save the count', async () => {
+    const card = await load({ max_items: 10 });
+    btn(card).click();
+    expect(rows(card).length).toBe(20);
+    const config = { ...card._config };
+    card.setConfig({ ...config, max_items: 10 });
+    expect(rows(card).length).toBe(20);
+    card.setConfig({ ...config, max_items: 15 });
+    expect(rows(card).length).toBe(15);
+    expect(card._config.shown).toBeUndefined();
+    expect(Object.keys(card._config).sort()).toEqual(['max_items', 'type']);
+  });
+
+  it('keeps the revealed rows over a refresh', async () => {
+    const card = await load({ max_items: 10 });
+    btn(card).click();
+    card.hass = { callWS: async () => ({ tasks: many }), language: 'en' };
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rows(card).length).toBe(20);
+  });
+
+  it('keeps the text line in a preview', async () => {
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card', max_items: 10 });
+    card.preview = true;
+    document.body.appendChild(card);
+    card.hass = { callWS: async () => ({ tasks: many }), language: 'en' };
+    await waitFor(() => sr(card)?.querySelector('.hk-row'));
+    expect(btn(card)).toBeNull();
+    expect(sr(card).querySelector('.hk-more').textContent).toBe('+42 more');
+  });
+
+  it('sizes the card from the visible rows only', async () => {
+    const free = await load({});
+    expect(free.getCardSize()).toBe(12);
+    const cut = await load({ max_items: 5 });
+    expect(cut.getCardSize()).toBe(6);
+    const few = await load({ max_items: 1 });
+    expect(few.getCardSize()).toBe(3);
+    sr(cut).querySelector('button.hk-more-btn').click();
+    expect(cut.getCardSize()).toBe(12);
+  });
+
+  it('fills the height of its host and scrolls the list inside the card', async () => {
+    const card = await load({ max_items: 5 });
+    const css = sr(card).querySelector('style').textContent;
+    expect(css).toMatch(/:host\s*\{[^}]*height:\s*100%[^}]*min-height:\s*0/);
+    expect(css).toMatch(/ha-card\s*\{[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow:\s*hidden/);
+    expect(css).toMatch(/\.hk-body\s*\{[^}]*flex:\s*1[^}]*min-height:\s*0[^}]*overflow:\s*auto/);
+    // No height from the card config: the host decides.
+    expect(sr(card).querySelector('ha-card').getAttribute('style')).toBeNull();
+    expect(sr(card).querySelector('.hk-body').hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('gives a size of 0 to a card that hide_when_empty hides', async () => {
+    const card = await load({ hide_when_empty: true }, []);
+    expect(card.getCardSize()).toBe(0);
+    expect(card.style.display).toBe('none');
   });
 });

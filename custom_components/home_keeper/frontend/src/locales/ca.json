@@ -63,6 +63,8 @@
   "card.moreHidden.many": "+{n} més",
   "card.moreHidden.one": "+{n} més",
   "card.moreHidden.other": "+{n} més",
+  "card.showMore": "Mostra'n {n} més (en queden {left})",
+  "card.moreShown": "S'han afegit {n} tasques",
   "card.profileMissing": "El perfil \"{name}\" no existeix. Editeu la targeta i seleccioneu un altre perfil.",
   "chip.archived": "Arxivat",
   "chip.viewOnly": "Només lectura",

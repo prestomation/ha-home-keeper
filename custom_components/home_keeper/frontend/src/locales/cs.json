@@ -67,6 +67,8 @@
   "card.moreHidden.many": "+{n} dalších",
   "card.moreHidden.one": "+{n} další",
   "card.moreHidden.other": "+{n} dalších",
+  "card.showMore": "Zobrazit dalších {n} (zbývá {left})",
+  "card.moreShown": "Přidáno úkolů: {n}",
   "card.profileMissing": "Profil \"{name}\" neexistuje. Upravte kartu a vyberte jiný profil.",
   "chip.archived": "Archivováno",
   "chip.viewOnly": "Pouze pro čtení",

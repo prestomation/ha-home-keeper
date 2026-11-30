@@ -5,7 +5,9 @@ that lists tasks and completes them with a **Done** button. This is useful for a
 list on a dashboard or a wall tablet. The card resource is registered automatically.
 To add the card, select **Home Keeper Tasks** in the dashboard **Add card** picker. The
 picker shows at most 3 tasks in its preview, so it opens fast in a home with many tasks.
-The card on your dashboard shows all its tasks.
+A card that you add from the picker starts with a limit of 10 tasks. A card that you
+already have shows all its tasks, until you set a limit. See
+[Limit the number of tasks](#limit-the-number-of-tasks).
 
 From the card, a user can:
 
@@ -155,3 +157,52 @@ the label or if its attached device or area has the label.
 4. Optional. Enable **Show labels** to show each task's labels on its row.
 
 ![Home Keeper card filtered to the "dog" label, showing label chips on each row](../../images/card-label-filter.png)
+
+#### Limit the number of tasks
+
+A card that shows many tasks is slow to draw and long to scroll. Set **Max tasks shown**
+(`max_items`) to keep it short. A value of 0, or no value, shows every task. A new card
+from the card picker starts with `max_items: 10`. A card that you already have does not
+change.
+
+![Home Keeper card with 2 tasks and a Show more button](../../images/card-size-more.png)
+
+![The same card on a phone](../../images/card-size-more-mobile.png)
+
+##### Show more
+
+When **Max tasks shown** cuts the list, the card ends with a **Show more** button. The button
+says how many tasks it adds and how many are left, such as **Show 10 more (15 left)**.
+Select the button to show the next tasks in the card. The focus then moves to the first new
+task, and a screen reader says how many tasks the card added.
+
+The button adds the number of tasks in **Max tasks shown**, or 10 if that number is smaller.
+Because the card keeps the count only in memory, a reload shows **Max tasks shown** tasks again.
+
+![The card after Show more, with the first new task third in the list](../../images/card-size-after-more.png)
+
+![The same card on a phone](../../images/card-size-after-more-mobile.png)
+
+##### Height of the card
+
+The card takes the height that its dashboard view gives it. In a masonry view, the card is
+as tall as its list.
+
+In a Sections view, the card fills its grid cell and keeps its header in place while the
+list scrolls. Set the height of the cell with the rows option of the card in the dashboard
+editor.
+
+![The card in a small cell of a Sections view, with the list scrolled](../../images/card-size-sections.png)
+
+![The same card on a phone](../../images/card-size-sections-mobile.png)
+
+##### Known limit
+
+**Max tasks shown** limits the rows that the card draws. It does not limit the tasks that
+the card loads. Each card still loads all tasks from Home Assistant. A home with thousands of
+tasks loads slower than a home with a few tasks, also with a limit.
+
+```yaml
+type: custom:home-keeper-card
+max_items: 10
+```

@@ -59,6 +59,8 @@
   "card.loadError": "Kunne ikke indlæse opgaver. Er Home Keeper-integrationen konfigureret?",
   "card.moreHidden.one": "+{n} flere",
   "card.moreHidden.other": "+{n} flere",
+  "card.showMore": "Vis {n} flere ({left} tilbage)",
+  "card.moreShown": "{n} opgaver tilføjet",
   "card.profileMissing": "Profilen \"{name}\" findes ikke. Rediger kortet, og vælg en anden profil.",
   "chip.archived": "Arkiveret",
   "chip.viewOnly": "Kun visning",

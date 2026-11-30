@@ -67,6 +67,8 @@
   "card.moreHidden.many": "+{n} ещё",
   "card.moreHidden.one": "+{n} ещё",
   "card.moreHidden.other": "+{n} ещё",
+  "card.showMore": "Показать ещё {n} (осталось {left})",
+  "card.moreShown": "Добавлено задач: {n}",
   "card.profileMissing": "Профиль \"{name}\" не существует. Измените карточку и выберите другой профиль.",
   "chip.archived": "В архиве",
   "chip.viewOnly": "Только просмотр",

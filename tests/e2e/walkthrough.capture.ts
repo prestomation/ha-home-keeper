@@ -1461,6 +1461,22 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(page.locator('ha-dialog[open] .hk-note-body')).toHaveCount(0);
   await page.waitForTimeout(BEAT);
 
+  // 8c. Card size limits. A card that has a lot of tasks stops at a height and shows the
+  //     first rows. Show more adds the next rows in place and moves focus to the first one.
+  //     The card gets its old config back after, so the closing shot frames the same cards.
+  const cardConfig = await hkCard.evaluate((el: any) => ({ ...el._config }));
+  await hkCard.evaluate((el: any, c) => el.setConfig({ ...c, max_items: 3 }), cardConfig);
+  const showMore = hkCard.locator('button.hk-more-btn');
+  await expect(showMore).toBeVisible();
+  await showMore.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(BEAT * 2);
+  await showMore.click();
+  await expect(hkCard.locator('.hk-row').nth(3)).toBeFocused();
+  await page.waitForTimeout(BEAT * 3);
+  await hkCard.evaluate((el: any, c) => el.setConfig(c), cardConfig);
+  await expect(hkCard.locator('button.hk-more-btn')).toHaveCount(0);
+  await page.waitForTimeout(BEAT);
+
   const familyCard = page
     .locator('hui-todo-list-card, todo-list-card')
     .filter({ hasText: 'Family chores' })

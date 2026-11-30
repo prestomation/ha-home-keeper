@@ -59,6 +59,8 @@
   "card.loadError": "Couldn't load tasks. Is the Home Keeper integration set up?",
   "card.moreHidden.one": "+{n} more",
   "card.moreHidden.other": "+{n} more",
+  "card.showMore": "Show {n} more ({left} left)",
+  "card.moreShown": "Tasks added: {n}",
   "card.profileMissing": "The profile \"{name}\" does not exist. Edit the card and select a different profile.",
   "chip.archived": "Archived",
   "chip.viewOnly": "View only",

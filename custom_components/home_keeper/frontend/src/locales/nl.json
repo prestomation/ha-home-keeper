@@ -59,6 +59,8 @@
   "card.loadError": "Taken konden niet worden geladen. Is de Home Keeper-integratie ingesteld?",
   "card.moreHidden.one": "+{n} meer",
   "card.moreHidden.other": "+{n} meer",
+  "card.showMore": "Toon nog {n} ({left} over)",
+  "card.moreShown": "{n} taken toegevoegd",
   "card.profileMissing": "Het profiel \"{name}\" bestaat niet. Bewerk de kaart en kies een ander profiel.",
   "chip.archived": "Gearchiveerd",
   "chip.viewOnly": "Alleen weergeven",

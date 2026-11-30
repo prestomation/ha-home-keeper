@@ -249,6 +249,17 @@ const VIEWS: View[] = [
   // The dashboard card
   { name: 'Card', url: '/home-keeper-e2e/card', ready: cardReady },
   {
+    name: 'Card, Show more button',
+    url: '/home-keeper-e2e/card',
+    ready: cardReady,
+    before: async (page) => {
+      await card(page, 0).evaluate((el: any) =>
+        el.setConfig({ type: 'custom:home-keeper-card', max_items: 3 }),
+      );
+      await expect(card(page, 0).locator('button.hk-more-btn')).toBeVisible();
+    },
+  },
+  {
     name: 'Card, grouped',
     url: '/home-keeper-e2e/card',
     ready: cardReady,

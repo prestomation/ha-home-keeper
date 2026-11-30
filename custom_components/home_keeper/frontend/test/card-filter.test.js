@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../src/i18n.ts';
 import { endOfZonedDay } from '../src/utils.ts';
 import {
+  showMoreStep,
+  nextShowLimit,
   DAY_MS,
   SOON_DAYS,
   assetMatchesQuery,
@@ -464,6 +466,37 @@ describe('collapse options (issue #435)', () => {
         'Home Keeper card: collapse_above must be a number of 0 or more',
       );
     }
+  });
+
+  it('accepts 0 or more for max_items, and refuses other values', () => {
+    expect(normalizeCardConfig({ type: 'x', max_items: 0 }).max_items).toBe(0);
+    expect(normalizeCardConfig({ type: 'x', max_items: 520 }).max_items).toBe(520);
+    expect(normalizeCardConfig({ type: 'x', max_items: null }).max_items).toBeNull();
+    expect(normalizeCardConfig({ type: 'x' }).max_items).toBeUndefined();
+    for (const bad of [-1, '3', NaN, Infinity, -Infinity, true, [], {}]) {
+      expect(() => normalizeCardConfig({ type: 'x', max_items: bad })).toThrow(
+        'Home Keeper card: max_items must be a number of 0 or more',
+      );
+    }
+  });
+
+  it('does not check keys that the card no longer has', () => {
+    expect(() => normalizeCardConfig({ type: 'x', max_height: 'tall', min_height: -1 })).not.toThrow();
+  });
+
+  it('uses a step of max_items, and never less than 10', () => {
+    expect(showMoreStep(0)).toBe(10);
+    expect(showMoreStep(3)).toBe(10);
+    expect(showMoreStep(10)).toBe(10);
+    expect(showMoreStep(25)).toBe(25);
+  });
+
+  it('raises the shown limit by 1 step and stops at the total', () => {
+    expect(nextShowLimit(10, 10, 25)).toBe(20);
+    expect(nextShowLimit(20, 10, 25)).toBe(25);
+    expect(nextShowLimit(25, 10, 25)).toBe(25);
+    expect(nextShowLimit(3, 3, 100)).toBe(13);
+    expect(nextShowLimit(30, 30, 100)).toBe(60);
   });
 
   const group = (key, n) => ({ key, label: key, items: new Array(n).fill(overdue) });

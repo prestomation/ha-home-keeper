@@ -59,6 +59,8 @@
   "card.loadError": "Tehtävien lataus epäonnistui. Onko Home Keeper -integraatio määritetty?",
   "card.moreHidden.one": "+{n} lisää",
   "card.moreHidden.other": "+{n} lisää",
+  "card.showMore": "Näytä {n} lisää ({left} jäljellä)",
+  "card.moreShown": "Lisätty tehtäviä: {n}",
   "card.profileMissing": "Profiilia \"{name}\" ei ole. Muokkaa korttia ja valitse toinen profiili.",
   "chip.archived": "Arkistoitu",
   "chip.viewOnly": "Vain luku",

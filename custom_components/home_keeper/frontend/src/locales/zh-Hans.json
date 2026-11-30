@@ -59,6 +59,8 @@
   "card.loadError": "无法加载任务。Home Keeper 集成是否已设置？",
   "card.moreHidden.one": "还有 {n} 项",
   "card.moreHidden.other": "还有 {n} 项",
+  "card.showMore": "再显示 {n} 项（剩余 {left} 项）",
+  "card.moreShown": "已添加 {n} 项任务",
   "card.profileMissing": "配置文件“{name}”不存在。请编辑卡片并选择其他配置文件。",
   "chip.archived": "已归档",
   "chip.viewOnly": "仅查看",
