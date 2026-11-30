@@ -100,6 +100,7 @@ const panel = extract((state) => {
 export const {
   noUncaughtExceptions,
   noConsoleErrors,
+  harnessSeesWebsocket,
   noFailedHttpRequest,
   destructiveCommandIsConfirmed,
   failedCommandIsReported,

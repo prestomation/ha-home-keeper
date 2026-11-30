@@ -84,6 +84,7 @@ interface Bmb {
   http: string[];
   log: string[];
   bornAt: number;
+  wrapped: boolean;
   lastConfirmAt: number;
   lastToastAt: number;
   lastUrl: string;
@@ -164,6 +165,7 @@ function install(state: State, o: HarnessOptions): Bmb {
       http: [],
       log: [],
       bornAt: Date.now(),
+      wrapped: false,
       lastConfirmAt: 0,
       lastToastAt: 0,
       lastUrl: '',
@@ -213,6 +215,7 @@ function install(state: State, o: HarnessOptions): Bmb {
     | undefined;
   if (conn && !conn.__bmb) {
     conn.__bmb = true;
+    b.wrapped = true;
     const destructive = new RegExp(o.destructive);
     const reads = new RegExp(o.reads);
     const original = conn.sendMessagePromise.bind(conn);
@@ -231,6 +234,13 @@ function install(state: State, o: HarnessOptions): Bmb {
         if (lost && !confirmed && !undo) {
           entry.unconfirmed = true;
           push(b.unconfirmed, entry);
+        } else if (lost) {
+          // 1 confirmation covers the commands of 1 action, which go out together.
+          // 2 s after the first, a new delete needs a new confirmation.
+          // A start time of now - 8 s leaves 2 s of the 10 s window.
+          const shortened = Date.now() - 8000;
+          if (confirmed) b.lastConfirmAt = Math.min(b.lastConfirmAt, shortened);
+          if (undo) b.lastToastAt = Math.min(b.lastToastAt, shortened);
         }
         push(b.sent, entry);
         b.log.push(name);
@@ -238,7 +248,8 @@ function install(state: State, o: HarnessOptions): Bmb {
       const p = original(msg);
       if (ours && !reads.test(name)) {
         p.catch((err: { code?: string; message?: string }) => {
-          push(b.failed, { t: Date.now(), name, code: String(err?.code ?? err?.message ?? err) });
+          // No cap: each state drops the entries older than 5 s, so none is lost.
+          b.failed.push({ t: Date.now(), name, code: String(err?.code ?? err?.message ?? err) });
         });
       }
       return p;
@@ -278,6 +289,10 @@ export function haHarness(o: HarnessOptions) {
         .filter((f) => !toasted(f) && !f.code.startsWith('invalid_'))
         .map((f) => `${f.name}: ${f.code}`),
       http: b.http.splice(0),
+      // The probes see the websocket. If HA renames or reshapes `hass.connection`,
+      // the wrapper does not attach, and the websocket properties pass for no
+      // reason. 10 s after a page load with a `hass`, the wrapper must be on.
+      blind: !b.wrapped && t - b.bornAt > 10_000 && !!haHass(state.document),
       msSinceUrl: t - b.lastUrlAt,
     };
   });
@@ -366,6 +381,7 @@ export function haHarness(o: HarnessOptions) {
     noUncaughtExceptions: always(() => uncaught.current.length === 0),
     noConsoleErrors: always(() => consoleErrors.current.length === 0),
     noFailedHttpRequest: always(() => probe.current.http.length === 0),
+    harnessSeesWebsocket: always(() => !probe.current.blind),
     destructiveCommandIsConfirmed: always(() => probe.current.unconfirmed.length === 0),
     // A failed write shows a toast within 5 s.
     failedCommandIsReported: always(() => probe.current.unreported.length === 0),
@@ -500,6 +516,10 @@ export function haHarness(o: HarnessOptions) {
     goto,
     generators: { loginAction, clicks, typing, scroll, back, reload, wait },
   };
+}
+
+function haHass(d: Document): boolean {
+  return !!(d.querySelector('home-assistant') as unknown as { hass?: unknown } | null)?.hass;
 }
 
 function hasHost(el: Element, tag: string): boolean {

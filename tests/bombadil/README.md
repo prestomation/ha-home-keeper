@@ -69,8 +69,11 @@ The generic properties in `harness/ha.ts`:
 - `noUncaughtExceptions` and `noConsoleErrors`. These read every error, also an error with an
   HA stack. The e2e helper `trackPanelErrors` keeps only text that names Home Keeper.
 - `noFailedHttpRequest` reads the status of each request, also `fetch`.
+- `harnessSeesWebsocket`. 10 s after a page load, the websocket wrapper must be on. Without it,
+  the websocket properties below pass for no reason.
 - `destructiveCommandIsConfirmed`. A `delete_*`, `remove_*` or real `import_data` command must
-  follow a click on a confirmation button within 10 s. The Undo of the Done toast is the
+  follow a click on a confirmation button within 10 s. 2 s after the first such command, a
+  new one needs a new confirmation. The Undo of the Done toast is the
   exception. The page wraps `hass.connection` to see each command.
 - `failedCommandIsReported`. A failed write command shows a toast within 5 s. A read has its own
   retry and load error, and an `invalid_*` answer shows in its form.

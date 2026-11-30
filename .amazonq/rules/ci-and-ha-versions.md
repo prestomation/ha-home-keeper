@@ -53,6 +53,8 @@ at random in the panel and the card, and checks properties on each state.
 
 - **It is not a PR check.** `bombadil.yml` runs it nightly and on demand. Read its job summary.
   A violation fails the job, and the traces are an artifact.
+- **Triage a red nightly within a week.** A product bug gets an issue from the coordinator. A
+  fault of Home Assistant or of the test container gets a narrow allowlist entry.
 - **Confirm a finding outside Bombadil.** Write the minimal steps as a Playwright script. Fix a
   real bug in its own PR, with a spec in `tests/e2e/tests` that fails before the fix.
 - **Never weaken a property to get green.** Add a narrow pattern with a reason comment to an

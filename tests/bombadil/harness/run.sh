@@ -33,6 +33,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+case "$MINUTES" in
+  '' | *[!0-9]*) echo "run.sh: --minutes must be a whole number" >&2; exit 1 ;;
+esac
+
 cfg() { jq -r "$1" "$CONFIG"; }
 SPEC="$HERE/$(cfg .spec)"
 COMPOSE_DIR="$ROOT/$(cfg .compose_dir)"
@@ -63,11 +67,17 @@ start_ha() {
   WORK="$(mktemp -d)"
   cp -a "$FIXTURE/." "$WORK/"
   (cd "$COMPOSE_DIR" && HA_CONFIG="$WORK" docker compose up -d >/dev/null 2>&1)
+  local http_code=""
   for _ in $(seq 1 90); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' "$HA_URL/api/" || true)"
-    if [ "$code" = 200 ] || [ "$code" = 401 ]; then break; fi
+    http_code="$(curl -s -o /dev/null -w '%{http_code}' "$HA_URL/api/" || true)"
+    if [ "$http_code" = 200 ] || [ "$http_code" = 401 ]; then break; fi
     sleep 2
   done
+  if [ "$http_code" != 200 ] && [ "$http_code" != 401 ]; then
+    echo "run.sh: Home Assistant did not start in 180 s (HTTP $http_code)" >&2
+    (cd "$COMPOSE_DIR" && HA_CONFIG="$WORK" docker compose logs homeassistant) >&2 || true
+    exit 1
+  fi
   # The e2e global setup onboards, waits for the integration and logs in.
   (cd "$ROOT/tests/e2e" && CHROMIUM_EXEC="${CHROMIUM_EXEC:-$CHROME}" \
     npx playwright test --config "$HERE/harness/auth.config.ts" --pass-with-no-tests >/dev/null)
