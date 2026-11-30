@@ -8,6 +8,6 @@
     "typescript": "6.0.3"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "node harness/tokens.mjs --placeholder && tsc -p tsconfig.json"
   }
 }

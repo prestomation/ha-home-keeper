@@ -4,11 +4,22 @@
 // `hassTokens` value into localStorage with a custom action.
 //
 // Usage: node harness/tokens.mjs [state.json] [out.json]
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+//        node harness/tokens.mjs --placeholder
+// `--placeholder` writes a token that is not valid, only if no file exists.
+// The type check needs the file, and it runs before Home Assistant starts.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
+if (process.argv[2] === '--placeholder') {
+  const out = resolve(here, '../.auth/tokens.json');
+  if (!existsSync(out)) {
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, JSON.stringify({ hassTokens: 'placeholder' }), 'utf8');
+  }
+  process.exit(0);
+}
 const statePath = resolve(process.argv[2] ?? resolve(here, '../../e2e/.auth/state.json'));
 const outPath = resolve(process.argv[3] ?? resolve(here, '../.auth/tokens.json'));
 
