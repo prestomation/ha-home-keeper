@@ -15,8 +15,7 @@
 import { test, expect, Locator } from '@playwright/test';
 import { openPanel } from './tests/helpers';
 import { ASSET, TASK } from './fixture-ids';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
+import { docShot } from './shots';
 
 /** Click a chip and assert HA navigated to a device page. Returns to the panel. */
 async function expectChipOpensDevicePage(page: import('@playwright/test').Page, chip: Locator): Promise<void> {
@@ -37,13 +36,13 @@ test('capture + verify panel→device links', async ({ page }) => {
   await panel.locator('#tab-appliances').click();
   await expect(panel.locator('.hk-name').first()).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/device-link-appliance-list.png`, fullPage: true });
+  await docShot(page, 'device-link-appliance-list', { fullPage: true });
 
   // 2. Appliance detail header — same clickable chip next to the title.
   await panel.locator(`.detail-open[data-detail-id="${ASSET.waterHeater}"]`).click();
   await expect(panel.locator('.hk-detail-title')).toBeVisible();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/device-link-appliance-detail.png`, fullPage: true });
+  await docShot(page, 'device-link-appliance-detail', { fullPage: true });
 
   // Verify the detail chip actually opens the device page.
   await expectChipOpensDevicePage(page, panel.locator('.hk-detail-title ~ .hk-chips .hk-device-chip').first());

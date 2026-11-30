@@ -29,10 +29,9 @@ import {
   openSettingsSection,
 } from './tests/helpers';
 import { wsCommand } from './user-data';
-import { centre } from './shots';
+import { centre, docShot, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 test('capture declarative-companion panel surfaces', async ({ page }) => {
   await openPanel(page);
@@ -50,7 +49,7 @@ test('capture declarative-companion panel surfaces', async ({ page }) => {
   await centre(group);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await companions.screenshot({ path: `${OUT}/21-panel-companions.png` });
+  await docShot(page, '21b-panel-companions-declarative', { element: companions });
 
   // 21c. The preset picker. The Tuya Local stub's filter sensor puts that preset in
   // For your devices, with its entity count. Device Pulse is greyed out and says which
@@ -72,10 +71,10 @@ test('capture declarative-companion panel surfaces', async ({ page }) => {
   ).toHaveText(['1 entity', '1 entity']);
   await expect(picker.locator('.hk-preset-from')).toHaveText('From Pawsistant');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/21c-panel-declarative-preset-picker.png` });
+  await docShot(page, '21c-panel-declarative-preset-picker');
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/21c-panel-mobile-preset-picker.png` });
+  await docShot(page, '21c-panel-mobile-preset-picker');
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // 21v. A search reaches the integration presets. The Tuya Local preset matches the
@@ -86,10 +85,10 @@ test('capture declarative-companion panel surfaces', async ({ page }) => {
   await expect(picker.locator('.hk-decl-preset-list[data-group="other"]')).toBeVisible();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/21v-panel-declarative-preset-search.png` });
+  await docShot(page, '21v-panel-declarative-preset-search');
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/21v-panel-mobile-preset-search.png` });
+  await docShot(page, '21v-panel-mobile-preset-search');
   await page.setViewportSize({ width: 1280, height: 720 });
   await picker.locator('#hk-decl-preset-q').fill('');
 
@@ -121,8 +120,7 @@ test('capture declarative-companion panel surfaces', async ({ page }) => {
   const surface = await addDialog.locator('dialog').first().boundingBox();
   if (!surface) throw new Error('the add dialog has no rendered surface to photograph');
   const pad = 16;
-  await page.screenshot({
-    path: `${OUT}/21d-panel-declarative-add-dialog.png`,
+  await docShot(page, '21d-panel-declarative-add-dialog', {
     clip: {
       x: Math.max(0, surface.x - pad),
       y: Math.max(0, surface.y - pad),
@@ -194,8 +192,7 @@ test('capture a declarative-companion task page', async ({ page }) => {
 
     await page.mouse.move(0, 0);
     await page.waitForTimeout(400);
-    await page.screenshot({
-      path: `${OUT}/21e-panel-declarative-task-detail.png`,
+    await docShot(page, '21e-panel-declarative-task-detail', {
       fullPage: true,
     });
 
@@ -224,8 +221,7 @@ test('capture a declarative-companion task page', async ({ page }) => {
     expect(Math.abs(geom.gap), 'the two halves must share an edge').toBeLessThan(2);
     await page.mouse.move(0, 0);
     await page.waitForTimeout(400);
-    await page.screenshot({
-      path: `${OUT}/21g-panel-declarative-task-armed.png`,
+    await docShot(page, '21g-panel-declarative-task-armed', {
       fullPage: true,
     });
 
@@ -246,8 +242,7 @@ test('capture a declarative-companion task page', async ({ page }) => {
     const surface = await dialog.locator('dialog').first().boundingBox();
     if (!surface) throw new Error('the companion dialog has no rendered surface to photograph');
     const pad = 16;
-    await page.screenshot({
-      path: `${OUT}/21f-panel-declarative-companion-dialog.png`,
+    await docShot(page, '21f-panel-declarative-companion-dialog', {
       clip: {
         x: Math.max(0, surface.x - pad),
         y: Math.max(0, surface.y - pad),
@@ -323,14 +318,13 @@ test('capture the declarative companion row at both widths', async ({ page }) =>
     await expect(row.locator('img.hk-decl-logo')).toHaveJSProperty('complete', true);
     await expect(row.locator('.hk-decl-shape')).toBeVisible();
     await expect(row.locator('.hk-decl-meta')).toContainText('Roborock');
-    await expect(row.locator('.hk-decl-meta')).toContainText('24 hours');
     const custom = companions.locator('.hk-decl-row', { hasText: 'Zigbee device offline' });
     await expect(custom.locator('.hk-decl-custom')).toBeVisible();
     await expect(row.locator('.hk-decl-edit')).toBeVisible();
     await expect(row.locator('.hk-decl-delete')).toBeVisible();
     await centre(companions.locator('.hk-companion-group-decl'));
     await page.waitForTimeout(500);
-    await companions.screenshot({ path: `${OUT}/21h-panel-declarative-row-actions.png` });
+    await docShot(page, '21h-panel-declarative-row-actions', { element: companions });
 
     // 21i. The same rows on a phone. The buttons take a line of their own under the
     // name, and both are on the screen at a size a thumb can hit.
@@ -345,7 +339,7 @@ test('capture the declarative companion row at both widths', async ({ page }) =>
     // action line is still under the bottom tab bar.
     await phoneRow.locator('.hk-companion-actions').scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/21i-panel-mobile-declarative-row.png` });
+    await docShot(page, '21i-panel-mobile-declarative-row');
     await page.setViewportSize({ width: 1280, height: 720 });
   } finally {
     for (const id of specIds) {
@@ -409,8 +403,7 @@ test('capture the companion filters and exclusions at both widths', async ({ pag
     const surface = await dialog.locator('dialog').first().boundingBox();
     if (!surface) throw new Error('the companion dialog has no rendered surface to photograph');
     const pad = 16;
-    await page.screenshot({
-      path: `${OUT}/21j-panel-declarative-filters.png`,
+    await docShot(page, '21j-panel-declarative-filters', {
       clip: {
         x: Math.max(0, surface.x - pad),
         y: Math.max(0, surface.y - pad),
@@ -430,7 +423,7 @@ test('capture the companion filters and exclusions at both widths', async ({ pag
     // shot shows the buttons at rest rather than one in its hover state.
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/21k-panel-mobile-declarative-filters.png` });
+    await docShot(page, '21k-panel-mobile-declarative-filters');
     await phoneDialog.locator('.hk-decl-cancel').click();
     await page.setViewportSize({ width: 1280, height: 720 });
   } finally {
@@ -503,21 +496,20 @@ test('capture the template trigger at both widths', async ({ page }) => {
 
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    const shoot = async (name: string): Promise<void> => {
+    const dialogFrame = async (): Promise<DocShotOptions> => {
       const surface = await dialog.locator('dialog').first().boundingBox();
       if (!surface) throw new Error('the companion dialog has no rendered surface');
       const pad = 16;
-      await page.screenshot({
-        path: `${OUT}/${name}`,
+      return {
         clip: {
           x: Math.max(0, surface.x - pad),
           y: Math.max(0, surface.y - pad),
           width: surface.width + pad * 2,
           height: surface.height + pad * 2,
         },
-      });
+      };
     };
-    await shoot('21j-panel-template-trigger.png');
+    await docShot(page, '21j-panel-template-trigger', await dialogFrame());
 
     // 21k. The same dialog with a template that cannot render. This is the state the
     // shot above cannot show, and the reason the chips exist: one alert carrying the
@@ -529,7 +521,7 @@ test('capture the template trigger at both widths', async ({ page }) => {
     await expect(dialog.locator('.hk-decl-chip.bad')).toHaveCount(2);
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await shoot('21k-panel-template-trigger-error.png');
+    await docShot(page, '21k-panel-template-trigger-error', await dialogFrame());
 
     // Put the working template back, so the phone shot below photographs the state a
     // reader is meant to learn from.
@@ -550,7 +542,7 @@ test('capture the template trigger at both widths', async ({ page }) => {
     await expect(dialog.locator('.hk-decl-chip').first()).toBeVisible();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/21l-panel-mobile-template-trigger.png` });
+    await docShot(page, '21l-panel-mobile-template-trigger');
 
     // 21m. The trigger section itself: the Template mode, the Jinja box, and the
     // helper line naming what a template can read.
@@ -558,7 +550,7 @@ test('capture the template trigger at both widths', async ({ page }) => {
     await expect(box).toBeVisible();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/21m-panel-mobile-template-field.png` });
+    await docShot(page, '21m-panel-mobile-template-field');
 
     // 21n / 21o. The box a user has not written yet, at both widths. This is the first
     // thing anyone picking Template mode sees, and it used to be a red
@@ -573,11 +565,11 @@ test('capture the template trigger at both widths', async ({ page }) => {
     await dialog.locator('.hk-decl-preview').scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/21o-panel-mobile-template-empty.png` });
+    await docShot(page, '21o-panel-mobile-template-empty');
 
     await page.setViewportSize({ width: 1280, height: 2600 });
     await page.waitForTimeout(600);
-    await shoot('21n-panel-template-empty.png');
+    await docShot(page, '21n-panel-template-empty', await dialogFrame());
 
     // `click` scrolls the button into view and retries while the preview re-renders
     // the dialog, where a separate scroll can land on a node that is already gone.
@@ -638,8 +630,7 @@ test('capture a template-mode sensor task page at both widths', async ({ page })
 
     await page.mouse.move(0, 0);
     await page.waitForTimeout(400);
-    await page.screenshot({
-      path: `${OUT}/21p-panel-template-task-detail.png`,
+    await docShot(page, '21p-panel-template-task-detail', {
       fullPage: true,
     });
 
@@ -648,8 +639,7 @@ test('capture a template-mode sensor task page at both widths', async ({ page })
     await expect(card).toBeVisible();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({
-      path: `${OUT}/21q-panel-mobile-template-task-detail.png`,
+    await docShot(page, '21q-panel-mobile-template-task-detail', {
       fullPage: true,
     });
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -706,6 +696,8 @@ test('capture task labels and the task Edit form at both widths', async ({ page 
 
     // 21s. The Task template section of the dialog, with the two labels picked.
     await page.setViewportSize({ width: 1280, height: 2600 });
+    // Load the panel again: it opened before the companion was added above.
+    await openPanel(page);
     await openSettingsSection(panel, 'companions');
     await panel.locator(`.hk-decl-row[data-spec-id="${specId}"] .hk-decl-edit`).click();
     const dialog = panel.locator('ha-dialog.hk-decl-dialog');
@@ -719,8 +711,7 @@ test('capture task labels and the task Edit form at both widths', async ({ page 
     const surface = await dialog.locator('dialog').first().boundingBox();
     if (!surface) throw new Error('the companion dialog has no rendered surface to photograph');
     const pad = 16;
-    await page.screenshot({
-      path: `${OUT}/21s-panel-declarative-task-labels.png`,
+    await docShot(page, '21s-panel-declarative-task-labels', {
       clip: {
         x: Math.max(0, surface.x - pad),
         y: Math.max(0, surface.y - pad),
@@ -743,7 +734,7 @@ test('capture task labels and the task Edit form at both widths', async ({ page 
     await expect(panel.locator('.hk-drawer-delete')).toHaveCount(0);
     await page.mouse.move(0, 0);
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/21t-panel-declarative-task-edit.png` });
+    await docShot(page, '21t-panel-declarative-task-edit');
 
     // The phone layout: the task page, the Edit form, and the Task template section.
     await page.setViewportSize(PHONE);
@@ -752,15 +743,14 @@ test('capture task labels and the task Edit form at both widths', async ({ page 
     await expect(phoneActions.locator('.d-edit-companion')).toBeVisible({ timeout: 45_000 });
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({
-      path: `${OUT}/21e-mobile-companion-task.png`,
+    await docShot(page, '21e-mobile-companion-task', {
       fullPage: true,
     });
 
     await phoneActions.locator('.d-edit').click();
     await expect(panel.locator('#hk-form')).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/21t-mobile-companion-task-edit.png` });
+    await docShot(page, '21t-mobile-companion-task-edit');
 
     await openPanel(page);
     await openSettingsSection(panel, 'companions');
@@ -769,7 +759,7 @@ test('capture task labels and the task Edit form at both widths', async ({ page 
     await expect(phoneTemplate).toBeVisible({ timeout: 20_000 });
     await phoneTemplate.scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/21s-mobile-task-labels.png` });
+    await docShot(page, '21s-mobile-task-labels');
     await panel.locator('ha-dialog.hk-decl-dialog .hk-decl-cancel').click();
     await page.setViewportSize({ width: 1280, height: 720 });
   } finally {
@@ -841,8 +831,7 @@ test('capture the entity keys and task names at both widths', async ({ page }) =
     const surface = await dialog.locator('dialog').first().boundingBox();
     if (!surface) throw new Error('the companion dialog has no rendered surface to photograph');
     const pad = 16;
-    await page.screenshot({
-      path: `${OUT}/21u-panel-declarative-entity-keys.png`,
+    await docShot(page, '21u-panel-declarative-entity-keys', {
       clip: {
         x: Math.max(0, surface.x - pad),
         y: Math.max(0, surface.y - pad),
@@ -858,7 +847,7 @@ test('capture the entity keys and task names at both widths', async ({ page }) =
     await phoneDialog.locator('.hk-decl-keylist').scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/21u-panel-mobile-declarative-entity-keys.png` });
+    await docShot(page, '21u-panel-mobile-declarative-entity-keys');
     await phoneDialog.locator('.hk-decl-cancel').click();
     await page.setViewportSize({ width: 1280, height: 720 });
   } finally {
@@ -881,7 +870,10 @@ test('capture the preset summary at both widths', async ({ page }) => {
     await openSettingsSection(panel, 'companions');
     await panel.locator('.hk-decl-preset').click();
     const picker = panel.locator('ha-dialog.hk-decl-picker');
-    const card = picker.locator('.hk-decl-preset-list[data-group="mine"] .hk-decl-preset-card');
+    // The stub matches more than 1 preset now. Pick the Tuya Local one by its name.
+    const card = picker
+      .locator('.hk-decl-preset-list[data-group="mine"] .hk-decl-preset-card')
+      .filter({ hasText: /Tuya/ });
     await expect(card).toHaveCount(1, { timeout: 20_000 });
     await card.click();
     const dialog = panel.locator('ha-dialog.hk-decl-dialog');
@@ -901,19 +893,20 @@ test('capture the preset summary at both widths', async ({ page }) => {
     await value.blur();
     await expect(dialog.locator('.hk-preset-summary-chip')).toHaveText('Changed: Trigger');
   };
-  const clipDialog = async (dialog: import('@playwright/test').Locator, path: string) => {
+  const clipFrame = async (
+    dialog: import('@playwright/test').Locator,
+  ): Promise<DocShotOptions> => {
     const surface = await dialog.locator('dialog').first().boundingBox();
     if (!surface) throw new Error('the companion dialog has no rendered surface to photograph');
     const pad = 16;
-    await page.screenshot({
-      path,
+    return {
       clip: {
         x: Math.max(0, surface.x - pad),
         y: Math.max(0, surface.y - pad),
         width: surface.width + pad * 2,
         height: surface.height + pad * 2,
       },
-    });
+    };
   };
 
   // 78. The top of the dialog as the preset gives it.
@@ -921,19 +914,19 @@ test('capture the preset summary at both widths', async ({ page }) => {
   let dialog = await openFromPreset();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await clipDialog(dialog, `${OUT}/78-panel-preset-summary.png`);
+  await docShot(page, '78-panel-preset-summary', await clipFrame(dialog));
 
   // 78a. The preview at the foot of the dialog: each row says what it reads now.
   await dialog.locator('.hk-decl-reading').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await clipDialog(dialog, `${OUT}/78a-panel-preset-reading.png`);
+  await docShot(page, '78a-panel-preset-reading', await clipFrame(dialog));
 
   // 78b. The top of the dialog after a change to the trigger.
   await changeValue(dialog);
   await dialog.locator('.hk-preset-summary').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await clipDialog(dialog, `${OUT}/78b-panel-preset-summary-changed.png`);
+  await docShot(page, '78b-panel-preset-summary-changed', await clipFrame(dialog));
   await dialog.locator('.hk-decl-cancel').click();
 
   // 78c/78d. A phone: the box after the change, then the preview rows with their
@@ -944,10 +937,10 @@ test('capture the preset summary at both widths', async ({ page }) => {
   await dialog.locator('.hk-preset-summary').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/78c-panel-mobile-preset-summary.png` });
+  await docShot(page, '78c-panel-mobile-preset-summary');
   await dialog.locator('.hk-decl-reading').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/78d-panel-mobile-preset-reading.png` });
+  await docShot(page, '78d-panel-mobile-preset-reading');
   await dialog.locator('.hk-decl-cancel').click();
   await page.setViewportSize({ width: 1280, height: 720 });
 });

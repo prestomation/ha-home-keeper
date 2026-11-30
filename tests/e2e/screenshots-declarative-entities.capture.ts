@@ -17,9 +17,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { openPanel } from './tests/helpers';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const SENSOR = 'sensor.e2e_battery_device_battery';
 
 test('capture declarative companion entity names on a device page', async ({ page }) => {
@@ -110,12 +110,9 @@ test('capture declarative companion entity names on a device page', async ({ pag
   await expect(page.getByText('Low battery: Next due').first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('Replace battery: Mark done').first()).toBeVisible();
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: `${OUT}/21r-device-declarative-entity-names.png`, fullPage: true });
+  await docShot(page, '21r-device-declarative-entity-names', { fullPage: true });
 
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(2500);
-  await page.screenshot({
-    path: `${OUT}/21r-device-mobile-declarative-entity-names.png`,
-    fullPage: true,
-  });
+  await docShot(page, '21r-device-mobile-declarative-entity-names', { fullPage: true });
 });

@@ -1,15 +1,14 @@
 import { test, expect, Page } from '@playwright/test';
 import { callService, deleteTask, listTasks } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
 
 /**
  * Capture the Home Assistant card picker with the Home Keeper Tasks card in it, in a
  * home with many tasks (#524). Run via:
- *   SHOT_DIR=../../docs/images SHOT_NAME=picker-before npx playwright test \
+ *   SHOT_DIR=../../docs/images SHOT_TAG=before npx playwright test \
  *     --config=screenshots-card-picker.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-const NAME = process.env.SHOT_NAME || 'picker';
 const COUNT = Number(process.env.TASK_COUNT || 200);
 const DASH = 'hk-picker';
 
@@ -21,7 +20,7 @@ async function ws(page: Page, msg: Record<string, unknown>): Promise<any> {
 }
 
 /** Open the card picker on the edit dashboard, search for the card and shoot the dialog. */
-async function shootPicker(page: Page, file: string): Promise<void> {
+async function shootPicker(page: Page, phone: boolean): Promise<void> {
   await page.goto(`/${DASH}/0`, { waitUntil: 'domcontentloaded' });
   if ((page.viewportSize()?.width ?? 1280) < 700) {
     // On a phone the Edit button sits in the overflow menu at the top right.
@@ -42,11 +41,14 @@ async function shootPicker(page: Page, file: string): Promise<void> {
   const ms = Date.now() - started;
   const rows = await card.locator('.hk-row').count();
   const height = await card.evaluate((el) => Math.round(el.getBoundingClientRect().height));
-  console.log(`PICKER ${file}: ${rows} rows, card ${height}px high, ready in ${ms} ms`);
   // Scroll to the end of the card, so the shot shows where the preview stops.
   await card.locator('.hk-row, .hk-more').last().scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: `${OUT}/${file}` });
+  const file = await docShot(
+    page,
+    phone ? '524b-card-picker-mobile' : '524-card-picker',
+  );
+  console.log(`PICKER ${file}: ${rows} rows, card ${height}px high, ready in ${ms} ms`);
 }
 
 test('card picker preview with many tasks', async ({ page }) => {
@@ -81,9 +83,9 @@ test('card picker preview with many tasks', async ({ page }) => {
       url_path: DASH,
       config: { views: [{ title: 'Picker', cards: [{ type: 'markdown', content: 'Hello' }] }] },
     });
-    await shootPicker(page, `524-card-picker-${NAME}.png`);
+    await shootPicker(page, false);
     await page.setViewportSize(PHONE);
-    await shootPicker(page, `524b-card-picker-mobile-${NAME}.png`);
+    await shootPicker(page, true);
   } finally {
     await Promise.all(made.map(deleteTask));
   }

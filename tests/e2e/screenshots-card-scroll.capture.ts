@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { openCardDashboard } from './tests/helpers';
+import { docShot, type DocShotOptions } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
 /**
@@ -7,9 +8,8 @@ import { DESKTOP, PHONE } from './viewports';
  * the end of the form. The Save button must stay in reach (#605). Run via:
  *   SHOT_DIR=../../docs/images npx playwright test --config=screenshots-card-scroll.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-
-async function shoot(page: Page, file: string): Promise<void> {
+/** Put a fixed-height card on the page, open its add form, and scroll to the end. */
+async function scrolledFormFrame(page: Page): Promise<DocShotOptions> {
   await openCardDashboard(page);
   await page.evaluate(() => {
     document.getElementById('hk-scroll-slot')?.remove();
@@ -31,15 +31,12 @@ async function shoot(page: Page, file: string): Promise<void> {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 600);
   await page.waitForTimeout(500);
-  await page.screenshot({
-    path: `${OUT}/${file}`,
-    clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 350 },
-  });
+  return { clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 350 } };
 }
 
 test('the add form scrolls in a fixed-height card', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
-  await shoot(page, '605-card-add-form-scroll.png');
+  await docShot(page, '605-card-add-form-scroll', await scrolledFormFrame(page));
   await page.setViewportSize(PHONE);
-  await shoot(page, '605b-card-mobile-add-form-scroll.png');
+  await docShot(page, '605b-card-mobile-add-form-scroll', await scrolledFormFrame(page));
 });

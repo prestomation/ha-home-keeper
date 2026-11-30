@@ -17,8 +17,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { openPanel } from './tests/helpers';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
+import { docShot } from './shots';
 
 test('capture device-attachment UI', async ({ page }) => {
   await openPanel(page);
@@ -61,16 +60,16 @@ test('capture device-attachment UI', async ({ page }) => {
   await page.waitForTimeout(2800); // let the HA sidebar finish animating (avoid ghosting)
 
   // 1. Task list — multiple rows now carry the device chip (icon + device name).
-  await page.screenshot({ path: `${OUT}/1-panel-device-chips.png`, fullPage: true });
+  await docShot(page, '1-panel-device-chips', { fullPage: true });
 
   // Close-up of a single task row showing the device chip.
   const chipRow = panel.locator('.hk-card-row:has(.hk-device-chip)').first();
   await chipRow.scrollIntoViewIfNeeded();
-  await chipRow.screenshot({ path: `${OUT}/2-device-chip-closeup.png` });
+  await docShot(page, '2-device-chip-closeup', { element: chipRow });
 
   // 2. The device page — each task's mark-done button / next-due sensor / overdue
   // binary sensor is now prefixed with its task name instead of colliding.
   await page.goto(`/config/devices/device/${deviceId}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3000);
-  await page.screenshot({ path: `${OUT}/3-device-page-entities.png`, fullPage: true });
+  await docShot(page, '3-device-page-entities', { fullPage: true });
 });

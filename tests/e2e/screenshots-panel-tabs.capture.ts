@@ -17,9 +17,8 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PANEL_URL, callService, openSettingsSection } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 async function openTab(page: Page, panel: Locator): Promise<void> {
   await page.goto(`${PANEL_URL}/demo-tab/books`, { waitUntil: 'domcontentloaded' });
@@ -47,22 +46,22 @@ test('capture the companion panel tab', async ({ page }) => {
     const panel = page.locator('home-keeper-panel').first();
 
     await openTab(page, panel);
-    await page.screenshot({ path: `${OUT}/79-panel-companion-tab.png` });
+    await docShot(page, '79-panel-companion-tab');
 
     await companionRow(page, panel);
-    await panel.locator('#hk-companions').screenshot({
-      path: `${OUT}/79b-panel-companion-tab-settings.png`,
+    await docShot(page, '79b-panel-companion-tab-settings', {
+      element: panel.locator('#hk-companions'),
     });
 
     await page.setViewportSize(PHONE);
 
     await openTab(page, panel);
-    await page.screenshot({ path: `${OUT}/79c-panel-mobile-companion-tab.png` });
+    await docShot(page, '79c-panel-mobile-companion-tab');
 
     // The whole card, so the shot shows that the Configure buttons line up.
     await companionRow(page, panel);
-    await panel.locator('#hk-companions').screenshot({
-      path: `${OUT}/79d-panel-mobile-companion-tab-settings.png`,
+    await docShot(page, '79d-panel-mobile-companion-tab-settings', {
+      element: panel.locator('#hk-companions'),
     });
   } finally {
     await callService('home_keeper', 'set_options', { hidden_panel_tabs: ['demo-tab'] });

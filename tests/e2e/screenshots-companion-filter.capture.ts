@@ -11,9 +11,8 @@
  */
 import { expect, test } from '@playwright/test';
 import { callService, createTask, deleteTask, openPanel } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 
 /** Two owners, so the picker in the shot holds a real choice. */
 const OWNERS = [
@@ -102,17 +101,19 @@ test('capture the profile companion filter', async ({ page }) => {
   // buries the feature and drags HA's position:fixed sidebar into the middle of it.
   const card = await open();
   await card.scrollIntoViewIfNeeded();
-  await card.screenshot({ path: `${OUT}/profile-companion-filter.png` });
+  await docShot(page, 'profile-companion-filter', { element: card });
 
   // On a phone the bottom tab bar is fixed over the page, so an element shot of the
   // tall card draws it across the middle. Open the picker instead and photograph the
   // screen: the menu is what shows Home Keeper's own entries.
   await page.setViewportSize(PHONE);
   const phoneCard = await open();
-  const add = phoneCard.getByText('Companions', { exact: true }).first();
+  // The Companions picker is a multiple select: its first "Add" button opens the menu.
+  // The second "Add" belongs to Exclude companions.
+  const add = phoneCard.getByRole('button', { name: 'Add', exact: true }).first();
   await add.scrollIntoViewIfNeeded();
   await add.click();
   await expect(page.getByText('All Home Keeper tasks').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/profile-mobile-companion-filter.png` });
+  await docShot(page, 'profile-mobile-companion-filter');
 });

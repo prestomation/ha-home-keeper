@@ -86,6 +86,9 @@ your topic before you change code or push.
   Capture is a hard gate.
 - **A new major feature is documented in `docs/guide/`** in the same change, with
   screenshots. `README.md` stays short.
+- **Each guide image is in `docs/image-manifest.json` with the capture that makes it,**
+  and each capture shoots with `docShot()`. `ci/check_images.py` enforces it
+  ([dev-docs.md](.amazonq/rules/dev-docs.md#guide-images)).
 
 ### Mutation gate
 

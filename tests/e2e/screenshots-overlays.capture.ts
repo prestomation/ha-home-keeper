@@ -8,9 +8,8 @@
  * Desktop and phone.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 async function openTasks(page: Page): Promise<Locator> {
   await page.goto('/home-keeper/tasks', { waitUntil: 'domcontentloaded' });
@@ -31,12 +30,12 @@ async function reset(page: Page, panel: Locator): Promise<void> {
   await page.waitForTimeout(300);
 }
 
-async function shots(page: Page, panel: Locator, tag: string): Promise<void> {
+async function shots(page: Page, panel: Locator, phone: boolean): Promise<void> {
   // The deferral menu of the first row.
   await panel.locator('.hk-split-caret').first().click();
   await expect(panel.locator('.hk-defer-menu:not([hidden])').first()).toBeVisible();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/overlay-${tag}defer-menu.png` });
+  await docShot(page, phone ? 'overlay-mobile-defer-menu' : 'overlay-defer-menu');
   await reset(page, panel);
 
   // The action sheet of a tile.
@@ -44,14 +43,14 @@ async function shots(page: Page, panel: Locator, tag: string): Promise<void> {
   await panel.locator('.hk-press').first().click();
   await expect(panel.locator('#hk-dialog-host .hk-sheet-row').first()).toBeVisible();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/overlay-${tag}action-sheet.png` });
+  await docShot(page, phone ? 'overlay-mobile-action-sheet' : 'overlay-action-sheet');
   await reset(page, panel);
 
   // The spend sheet.
   await panel.evaluate((p: any) => p._openSpendSheet());
   await expect(panel.locator('.hk-spend-sheet')).toBeVisible();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/overlay-${tag}spend-sheet.png` });
+  await docShot(page, phone ? 'overlay-mobile-spend-sheet' : 'overlay-spend-sheet');
   await reset(page, panel);
 
   await reset(page, panel);
@@ -60,9 +59,9 @@ async function shots(page: Page, panel: Locator, tag: string): Promise<void> {
 test('capture the overlays of the Tasks list', async ({ page }) => {
   test.setTimeout(180_000);
   const panel = await openTasks(page);
-  await shots(page, panel, '');
+  await shots(page, panel, false);
 
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(500);
-  await shots(page, panel, 'mobile-');
+  await shots(page, panel, true);
 });

@@ -42,7 +42,7 @@ one. A window that wraps the new year (November through March) works the same wa
 The `home_keeper.add_task` and `update_task` actions take the same windows as a list
 of `{"start": "MM-DD", "end": "MM-DD"}` objects, so an automation can set a season.
 
-<img src="docs/images/3b-panel-create-season.png" alt="The task form with Active season on, showing two windows with month and day pickers" width="820">
+<img src="../../images/3b-panel-create-season.png" alt="The task form with Active season on, showing two windows with month and day pickers" width="820">
 
 An active season needs dates. For work that starts and stops on no fixed date, such
 as the tasks for a pool, disable the task instead. See

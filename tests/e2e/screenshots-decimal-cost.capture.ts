@@ -8,10 +8,8 @@
  */
 import { expect, test } from '@playwright/test';
 import { ASSET } from './fixture-ids';
-import { centre } from './shots';
+import { centre, docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 test('capture decimal part cost', async ({ page }) => {
   await page.goto(`/home-keeper/appliances/${ASSET.rainJacket}`, {
@@ -41,10 +39,10 @@ test('capture decimal part cost', async ({ page }) => {
   expect(await cost.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
   await centre(cost);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/539-panel-part-decimal-cost.png` });
+  await docShot(page, '539-panel-part-decimal-cost');
 
   await page.setViewportSize(PHONE);
   await centre(cost);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/539-panel-mobile-part-decimal-cost.png` });
+  await docShot(page, '539-panel-mobile-part-decimal-cost');
 });
