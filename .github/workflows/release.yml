@@ -193,6 +193,23 @@ jobs:
     with:
       ref: "v${{ needs.release.outputs.version }}"
 
+  # Deploy the docs of every release, beta or stable, to next/ on gh-pages. The live
+  # site shows only the last stable, so a beta issue comment links this build. A
+  # stable deploys here too, so next/ is never older than the live site. It waits for
+  # deploy-docs, which a beta skips, so the 2 deploys never push at the same time. A
+  # failed live deploy does not stop it.
+  deploy-docs-next:
+    needs: [release, publish, deploy-docs]
+    if: >-
+      !cancelled() &&
+      needs.publish.result == 'success'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/docs-deploy.yml
+    with:
+      ref: "v${{ needs.release.outputs.version }}"
+      target: next
+
   # Tell every issue this release fixes which version carries the fix. Merging a PR
   # doesn't put anything in a user's Home Assistant, and closing-on-merge is off for
   # this repo, so issues survive past merge on their own; the issue closes here, when
