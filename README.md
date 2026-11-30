@@ -103,7 +103,8 @@ stored locally in a single JSON document, `.storage/home_keeper`.
   TypeScript and Rollup.
 - Tests: `pytest` unit tests in `tests/unit`, Docker integration tests in
   `tests/integration`, Playwright end-to-end tests in `tests/e2e`, and vitest
-  frontend tests.
+  frontend tests. A nightly Bombadil run in `tests/bombadil` explores the panel
+  and the card.
 - Typing: `mypy custom_components/home_keeper`, configured in `pyproject.toml`
   and enforced by `lint.yml`. Home Assistant must be installed for its types to
   resolve.

@@ -14,12 +14,13 @@ implements:
   - custom_components/home_keeper/api_surface.py
   - custom_components/home_keeper/resolve.py
   - custom_components/home_keeper/service_errors.py
+  - custom_components/home_keeper/schema_validators.py
   - custom_components/home_keeper/deprecations.py
   - custom_components/home_keeper/websocket_api.py
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: b31cc6e5ee44
+source_hash: a56e55efe67d
 ---
 
 # Events and API surface
@@ -28,7 +29,6 @@ Services (`home_keeper.*` actions) change or export data. Bus events
 (`home_keeper_<noun>_<verb>`) report each change after it occurs. The panel uses websocket
 commands, which call the same store methods. `api_surface.py` declares all of these
 surfaces, and tests compare that model with the source.
-
 Payloads: [EVENTS.md](../EVENTS.md). Contract: [INTEGRATING.md](../INTEGRATING.md).
 
 ## Goals

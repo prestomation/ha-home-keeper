@@ -16,6 +16,8 @@ on:
       - 'custom_components/home_keeper/services.yaml'
       - 'custom_components/home_keeper/strings.json'
       - 'ci/generate_api_docs.py'
+      # The Docs lines of the CHANGELOG are checked against the built site.
+      - 'ci/release-issues.py'
       # The published JSON Schema is converted from the integration's own service
       # schemas and the document's record shapes, so a change to either changes the
       # file the site serves (ci/generate_schema.py).
@@ -55,9 +57,7 @@ jobs:
   # that can change them. Else the preview is built with no screenshots.
   scope:
     runs-on: ubuntu-latest
-    if: >
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.action != 'closed'
+    if: github.event.action != 'closed'
     permissions:
       contents: read
     outputs:
@@ -115,12 +115,12 @@ jobs:
   preview:
     needs: [scope, shots]
     runs-on: ubuntu-latest
-    # Forked PRs cannot get a preview (no write token for `publish`); skip them
-    # gracefully. A closed PR has nothing to build; `publish` removes the preview.
-    # `shots` is skipped when the PR changes no file that changes the guide images.
+    # A forked PR builds too, with this read-only token, so the build and the Docs
+    # check gate it. Only `publish` skips a fork (no write token there). A closed PR
+    # has nothing to build; `publish` removes the preview. `shots` is skipped when the
+    # PR changes no file that changes the guide images.
     if: >
       !cancelled() &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.action != 'closed' &&
       needs.scope.result == 'success' &&
       (needs.shots.result == 'success' || needs.shots.result == 'skipped')
@@ -186,6 +186,12 @@ jobs:
         env:
           DOCS_BASE_URL: /ha-home-keeper/pr-preview/pr-${{ github.event.number }}/
         run: npm run build
+
+      # Each page that a `Docs:` line of the top CHANGELOG section names must be a
+      # page of this build. This proves the route map of ci/release-issues.py
+      # against the real Docusaurus output.
+      - name: Check the Docs lines of the CHANGELOG against the built site
+        run: python3 ci/release-issues.py --check-docs --site-dir website/build
 
       - name: Compute changed doc pages
         id: changed
