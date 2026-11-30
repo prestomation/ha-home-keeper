@@ -92,7 +92,11 @@ for target in "${target_list[@]}"; do
     start_ha
     mode=(--time-limit "${MINUTES}m")
     [ -n "$REPRODUCE" ] && mode=(--reproduce "$REPRODUCE")
-    echo "[bombadil] $name: ${REPRODUCE:+replay of $REPRODUCE}${REPRODUCE:-$MINUTES min}"
+    if [ -n "$REPRODUCE" ]; then
+      echo "[bombadil] $name: replay of $REPRODUCE"
+    else
+      echo "[bombadil] $name: $MINUTES min"
+    fi
     set +e
     (cd "$HERE" && npx bombadil browser test "$HA_URL$path" "$SPEC" \
       --headless --no-sandbox --width "$w" --height "$h" "${allow[@]}" "${mode[@]}" \

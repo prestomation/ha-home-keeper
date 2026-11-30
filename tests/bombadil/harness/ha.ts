@@ -273,7 +273,10 @@ export function haHarness(o: HarnessOptions) {
     return {
       unconfirmed: b.unconfirmed.splice(0).map((e) => e.name),
       // A failed product command that is older than 5 s and that no toast followed.
-      unreported: due.filter((f) => !toasted(f)).map((f) => `${f.name}: ${f.code}`),
+      // A validation answer (`invalid_*`) shows in the form that sent it.
+      unreported: due
+        .filter((f) => !toasted(f) && !f.code.startsWith('invalid_'))
+        .map((f) => `${f.name}: ${f.code}`),
       http: b.http.splice(0),
       msSinceUrl: t - b.lastUrlAt,
     };
