@@ -60,7 +60,7 @@ if [ "${#failed[@]}" -gt 0 ]; then
   for cap in "${failed[@]}"; do
     shots=$(python3 - "$MANIFEST" "$cap" <<'PY'
 import json, sys
-images = json.load(open(sys.argv[1]))["images"]
+images = json.load(open(sys.argv[1], encoding="utf-8"))["images"]
 print(" ".join(n for n, e in sorted(images.items()) if e.get("capture") == sys.argv[2]))
 PY
 )

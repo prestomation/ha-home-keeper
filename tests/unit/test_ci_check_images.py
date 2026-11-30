@@ -97,6 +97,12 @@ def test_a_site_prefix_and_a_code_fence(tmp_path: Path) -> None:
     assert _errors(root) == []
 
 
+def test_a_site_path_with_a_directory_fails(tmp_path: Path) -> None:
+    page = GOOD_PAGE + '<img src="/img/screenshots/../x/a-shot.png">\n'
+    root = _repo(tmp_path, images=GUIDE, page=page, capture=GOOD_CAPTURE)
+    assert any("does not resolve to docs/images/" in e for e in _errors(root))
+
+
 def test_a_badge_is_not_a_guide_image(tmp_path: Path) -> None:
     page = GOOD_PAGE + "![b](https://img.shields.io/badge/x.svg)\n"
     root = _repo(tmp_path, images=GUIDE, page=page, capture=GOOD_CAPTURE)
