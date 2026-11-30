@@ -135,7 +135,9 @@ def resolve(page: str, target: str, images_dir: str, prefixes: list[str]) -> str
     """Return the name of a guide image, '' for a bad local path, None for others."""
     for prefix in prefixes:
         if target.startswith(prefix):
-            return target[len(prefix) :]
+            name = target[len(prefix) :]
+            # A name with a directory part (`../x.png`) is not under the site prefix.
+            return "" if "/" in name else name
     if re.match(r"^[a-z]+:", target) or target.startswith("//"):
         return None  # an external image, such as a badge
     if not target.lower().endswith(IMAGE_EXT):

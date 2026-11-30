@@ -15,6 +15,10 @@ MANIFEST="${MANIFEST:-docs/image-manifest.json}"
 HA_URL="${HA_URL:-http://localhost:8123}"
 
 (cd tests/integration && docker compose down -v >/dev/null 2>&1) || true
+# 1. Delete what Home Assistant writes (ignored files: the database, the logs, .storage
+#    files that are not seeded). 2. Restore the seeded files. 3. Delete the files that a
+#    capture uploads under home_keeper/ (documents, photos): they are untracked, not
+#    ignored. Untracked files in other folders stay.
 git clean -fdXq tests/integration/ha_config/
 git checkout -q -- tests/integration/ha_config/
 git clean -fdq tests/integration/ha_config/home_keeper/
