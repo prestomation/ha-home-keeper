@@ -86,6 +86,8 @@ def test_x06_2_jobs_read_the_decision() -> None:
     )
     assert "publish" in jobs["deploy-docs"]["needs"]
     assert "needs.publish.result == 'success'" in jobs["deploy-docs"]["if"]
+    assert "publish" in jobs["deploy-docs-next"]["needs"]
+    assert "needs.publish.result == 'success'" in jobs["deploy-docs-next"]["if"]
     assert "publish" in jobs["notify-issues"]["needs"]
     assert "needs.publish.result == 'success'" in jobs["notify-issues"]["if"]
 
@@ -101,7 +103,7 @@ def test_only_the_publish_jobs_can_write_contents() -> None:
         for name, job in jobs.items()
         if job.get("permissions", {}).get("contents") == "write"
     }
-    assert writers == {"publish", "deploy-docs"}
+    assert writers == {"publish", "deploy-docs", "deploy-docs-next"}
     # The publish job runs no build step: it attaches what the build job uploaded.
     for step in jobs["publish"]["steps"]:
         assert "npm" not in step.get("run", ""), step

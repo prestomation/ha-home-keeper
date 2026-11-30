@@ -14,6 +14,11 @@ on:
         description: Git ref (release tag) to build the docs from.
         required: false
         type: string
+      target:
+        description: "live (the site root, a stable) or next (the next/ folder, any release)"
+        required: false
+        type: string
+        default: live
   # Manual deploys: emergency fixes, or the one-time recovery of a release that
   # shipped before this pipeline was wired up. Pass `ref` (e.g. v0.7.0) to pin
   # to a tag; omit it to build from the default branch HEAD.
@@ -23,21 +28,33 @@ on:
         description: Git ref (release tag) to build the docs from. Defaults to the branch HEAD.
         required: false
         type: string
+      target:
+        description: "live (the site root) or next (the next/ folder)"
+        required: false
+        type: choice
+        options: [live, next]
+        default: live
 
-# Production publishes to the root of the gh-pages branch. PR previews live under
-# pr-preview/ (docs) and pr-preview-media/ (walkthrough videos) on the same branch,
-# so clean-exclude keeps them from being wiped.
+# The live site of the last stable publishes to the root of the gh-pages branch. The
+# build of the last release, beta or stable, publishes to next/, so a beta issue
+# comment can link a page that the beta adds. PR previews live under pr-preview/
+# (docs) and pr-preview-media/ (walkthrough videos) on the same branch. clean-exclude
+# keeps next/ and the previews when the root deploys, and a next deploy cleans only
+# next/.
 #
 # Read-only by default. Only `build-deploy` gets a write token. The `shots` jobs run
 # the captures of the release tag (ci/capture-docs.sh) and hand the guide images to
 # `build-deploy` as artifacts of this run. If a capture fails, `build-deploy` does not
-# run, so gh-pages keeps the last good site.
+# run, so gh-pages keeps the last good site. Both targets run the captures.
 permissions:
   contents: read
 
+# 1 deploy at a time for each target. A newer deploy waits and is not cancelled, so
+# each release reaches gh-pages. release.yml runs the next deploy after the live
+# deploy, so the 2 targets do not push to gh-pages at the same time.
 concurrency:
-  group: docs-deploy
-  cancel-in-progress: true
+  group: docs-deploy-${{ inputs.target || 'live' }}
+  cancel-in-progress: false
 
 jobs:
   # The guide images, made by the tag's own captures against the e2e Home Assistant.
@@ -90,7 +107,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      TARGET: ${{ inputs.target || 'live' }}
     steps:
+      - name: Check the target
+        run: |
+          case "$TARGET" in
+            live|next) echo "Deploy target: $TARGET" ;;
+            *) echo "::error::target '$TARGET' is not live or next."; exit 1 ;;
+          esac
+
       - uses: actions/checkout@v7
         with:
           # Build from the release tag passed by the caller (workflow_call) or by
@@ -151,11 +177,15 @@ jobs:
       - name: Build
         working-directory: website
         env:
-          DOCS_BASE_URL: /ha-home-keeper/
+          # The site lives under /<repo>/, so a fork needs no edit here. The next
+          # build lives under /<repo>/next/.
+          DOCS_BASE_URL: /${{ github.event.repository.name }}/${{ env.TARGET == 'next' && 'next/' || '' }}
           DOCS_VERSION: ${{ steps.version.outputs.version }}
+          DOCS_CHANNEL: ${{ env.TARGET }}
         run: npm run build
 
-      - name: Deploy to gh-pages
+      - name: Deploy the live site to gh-pages
+        if: env.TARGET == 'live'
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           branch: gh-pages
@@ -164,3 +194,14 @@ jobs:
           clean-exclude: |
             pr-preview/
             pr-preview-media/
+            next/
+
+      # target-folder limits the clean to next/, so the root and the previews stay.
+      - name: Deploy the next build to gh-pages
+        if: env.TARGET == 'next'
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        with:
+          branch: gh-pages
+          folder: website/build
+          target-folder: next
+          clean: true

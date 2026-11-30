@@ -41,10 +41,10 @@ feature PR must follow so that its work ships.
   `USER_SECTIONS` entry in `website/scripts/doc-map.mjs`. Link the nearest page that says
   what the feature does, never the README.
 - A `### Fixed` or `### Changed` lead can link the same way. It does not have to.
-- Nothing validates these URLs, so copy the shape of a link that is already live. A link
-  to a page that the release adds 404s for beta testers until a stable ships, because
-  `deploy-docs` in `release.yml` runs only for a stable. Write the link in the feature PR
-  anyway.
+- Nothing validates these URLs, so copy the shape of a link that is already live. The
+  live site changes only on a stable, so a lead link to a page that a beta adds gives a
+  404 until the stable. Write the link in the feature PR anyway. The issue comment of a
+  beta links the `next/` build ([the Docs trailer](#the-docs-trailer)).
 
 ### Issues and credits
 

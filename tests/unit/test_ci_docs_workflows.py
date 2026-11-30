@@ -41,7 +41,11 @@ def test_deploy_checks_the_images_and_builds_from_them() -> None:
     check = names.index("Check that each guide image is there")
     assert "--produced" in steps[check]["run"]
     assert "DOCS_SHOT_DIR=" in steps[check]["run"]
-    assert check < names.index("Build") < names.index("Deploy to gh-pages")
+    build = names.index("Build")
+    assert check < build
+    # Both targets (live and next) deploy only after the build.
+    deploys = [i for i, n in enumerate(names) if n.startswith("Deploy ")]
+    assert len(deploys) == 2 and min(deploys) > build
 
 
 def test_shots_build_from_the_same_ref_as_the_site() -> None:
