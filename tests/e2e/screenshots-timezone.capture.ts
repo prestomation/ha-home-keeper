@@ -11,10 +11,8 @@
  */
 import { expect, Page, test } from '@playwright/test';
 import { callService, createTask, deleteTask, openPanel, openTaskTab } from './tests/helpers';
-import { shotWithDrawer } from './shots';
+import { docShot, drawerFrame } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 
 // 09:30 in New York is 23:30 the same day in Tokyo.
 const ANCHOR = '2026-11-02T09:30:00-05:00';
@@ -81,16 +79,16 @@ test('capture times in the Home Assistant zone', async ({ page }) => {
   await openPanel(page);
 
   await openHistory(page);
-  await page.screenshot({ path: `${OUT}/75-panel-timezone-task-history.png`, fullPage: true });
+  await docShot(page, '75-panel-timezone-task-history', { fullPage: true });
 
   await openForm(page);
-  await shotWithDrawer(page, `${OUT}/74-panel-timezone-task-form.png`);
+  await docShot(page, '74-panel-timezone-task-form', await drawerFrame(page));
 
   await page.setViewportSize(PHONE);
 
   await openHistory(page);
-  await page.screenshot({ path: `${OUT}/75c-panel-mobile-zone-completions.png`, fullPage: true });
+  await docShot(page, '75c-panel-mobile-zone-completions', { fullPage: true });
 
   await openForm(page);
-  await page.screenshot({ path: `${OUT}/74c-panel-mobile-timezone-task-form.png` });
+  await docShot(page, '74c-panel-mobile-timezone-task-form');
 });

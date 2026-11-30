@@ -1,16 +1,14 @@
 import { test, expect } from '@playwright/test';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
 /**
  * Capture the pill groups of the Appliances page: the controls row on a desktop, and
  * the Appliances | Parts switch on a phone. The ends of each pill must keep their whole
- * outline. Set SHOT_SUFFIX to name a run, for example `before` or `after`. Run via:
- *   SHOT_DIR=../../docs/images SHOT_SUFFIX=after \
+ * outline. Set SHOT_TAG to name a run, for example `before` or `after`. Run via:
+ *   SHOT_DIR=../../docs/images \
  *     npx playwright test --config=screenshots-pill-borders.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-const SUFFIX = process.env.SHOT_SUFFIX || 'after';
-
 test.use({ deviceScaleFactor: 2 });
 
 test('pill groups keep their outline', async ({ page }) => {
@@ -25,13 +23,13 @@ test('pill groups keep their outline', async ({ page }) => {
   const last = (await segs.last().boundingBox())!;
   const top = Math.min(first.y, last.y) - 12;
   const bottom = Math.max(first.y + first.height, last.y + last.height) + 12;
-  await page.screenshot({
-    path: `${OUT}/554-panel-pill-borders-${SUFFIX}.png`,
+  await docShot(page, '554-panel-pill-borders', {
     clip: { x: first.x - 12, y: top, width: last.x + last.width - first.x + 24, height: bottom - top },
   });
 
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(500);
   await expect(panel.locator('.hk-mode .hk-seg')).toBeVisible();
-  await panel.locator('.hk-mode').screenshot({ path: `${OUT}/554b-panel-mobile-pill-borders-${SUFFIX}.png` });
+  const mode = panel.locator('.hk-mode');
+  await docShot(page, '554b-panel-mobile-pill-borders', { element: mode });
 });

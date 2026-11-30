@@ -30,9 +30,9 @@ On a fixed schedule, **Done** or **Skip** after a snooze or a due today moves th
 task past the date that it showed before. A task due each Saturday that is done on
 Wednesday after **Due today** is next due on the Saturday after that.
 
-<img src="docs/images/51-panel-skip-snooze-menu.png" alt="A task's Done button with its caret open, showing Snooze, Skip and Due today with a line each explaining what they do" width="820">
+<img src="../../images/51-panel-skip-snooze-menu.png" alt="A task's Done button with its caret open, showing Snooze, Skip and Due today with a line each explaining what they do" width="820">
 
-<img src="docs/images/52-panel-snooze-dialog.png" alt="The snooze dialog: a duration dropdown and a line stating the date the due date moves to" width="820">
+<img src="../../images/52-panel-snooze-dialog.png" alt="The snooze dialog: a duration dropdown and a line stating the date the due date moves to" width="820">
 
 ## Snooze length for each task
 
@@ -46,7 +46,7 @@ When a task has a snooze length, the snooze dialog opens on that length. The
 of the notification. A month is 30 days on a notification button. Set the field
 to **Usual length** to use the usual lengths again.
 
-<img src="docs/images/71-panel-task-snooze-length.png" alt="The Completion section of the task form, with the Snooze length field open on its list of lengths" width="820">
+<img src="../../images/71-panel-task-snooze-length.png" alt="The Completion section of the task form, with the Snooze length field open on its list of lengths" width="820">
 
 The `snooze_hours` field of `home_keeper.add_task` and `home_keeper.update_task`
 sets the same length in hours. Send an empty value to clear it.
@@ -60,7 +60,7 @@ completions. A skip is never counted as a completion, so the completion tally an
 the average interval do not include it. Each entry stores a note and the person
 who made the decision.
 
-<img src="docs/images/53-panel-skip-in-history.png" alt="A task's history with a skipped occurrence marked as skipped, sitting between two completions" width="820">
+<img src="../../images/53-panel-skip-in-history.png" alt="A task's history with a skipped occurrence marked as skipped, sitting between two completions" width="820">
 
 Snooze, skip and due today are also services, so an automation moves a task
 without the panel:
@@ -81,7 +81,7 @@ without the panel:
 The dashboard card supports all three, on the row of each task, and opens the same
 dialogs as the panel. Due today acts immediately, so it has no dialog to open.
 
-<img src="docs/images/card-skip-snooze-row.png" alt="A dashboard card whose rows show snooze, skip and due today buttons ahead of the accent Done button" width="330">
+<img src="../../images/card-skip-snooze-row.png" alt="A dashboard card whose rows show snooze, skip and due today buttons ahead of the accent Done button" width="330">
 
 To turn snooze, skip or due today off, open **Settings** and then
 **Snooze, skip and due today**. All three start on. Home Keeper removes Snooze or
@@ -92,4 +92,4 @@ or overdue. Turning it off removes it only from the panel and the card. The
 `home_keeper.set_due_today` services continue to work, so an existing
 automation is not affected.
 
-<img src="docs/images/45c-panel-settings-skipsnooze.png" alt="The Snooze, skip and due today settings card, with a switch for each" width="500">
+<img src="../../images/45c-panel-settings-skipsnooze.png" alt="The Snooze, skip and due today settings card, with a switch for each" width="500">

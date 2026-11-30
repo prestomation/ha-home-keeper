@@ -27,11 +27,10 @@
  */
 import { expect, test } from '@playwright/test';
 import { ASSET, TASK } from './fixture-ids';
-import { centre } from './shots';
+import { centre, docShot, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 import { openCardDashboard, openListFilters, openPanel } from './tests/helpers';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 /** Open an appliance's edit drawer, expanded on its parts. */
 async function openPartEditor(page: import('@playwright/test').Page) {
@@ -59,17 +58,16 @@ async function openPartEditor(page: import('@playwright/test').Page) {
 }
 
 /**
- * Photograph the seeded `group_by: status` card, clipped to its own `ha-card`.
+ * The frame for the seeded `group_by: status` card, clipped to its own `ha-card`.
  *
  * Clipped at scroll-0 rather than through `element.screenshot`, which auto-scrolls
  * and lets Home Assistant's sticky view header paint over the card's heading. The
  * dashboard carries 2 Home Keeper cards and the grouped one is the second.
  */
-async function captureGroupedCard(
+async function groupedCardFrame(
   page: import('@playwright/test').Page,
-  path: string,
   width: number,
-): Promise<void> {
+): Promise<DocShotOptions> {
   // Tall viewport plus `fullPage`, because the clip is measured at scroll-0 and the
   // grouped card is long: a viewport-only shot clips to an area outside the image and
   // fails, and a short viewport cuts the Counted section off the bottom.
@@ -80,9 +78,9 @@ async function captureGroupedCard(
   await expect(grouped).toContainText('of 25 wears');
   await page.waitForTimeout(500);
   const box = await grouped.locator('ha-card').first().boundingBox();
-  if (!box) throw new Error(`no bounding box for ${path}`);
+  if (!box) throw new Error('no bounding box for the grouped card');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path, clip: box, fullPage: true });
+  return { clip: box, fullPage: true };
 }
 
 /**
@@ -95,7 +93,12 @@ async function openMonitoredRow(
   page: import('@playwright/test').Page,
   panel: import('@playwright/test').Locator,
 ): Promise<void> {
-  await page.evaluate(() => localStorage.setItem('home-keeper.groupBy', 'none'));
+  // The panel keeps the last scope pill. Step 61 leaves it on Counted, where the
+  // replacement task is not in the list, so go back to All.
+  await page.evaluate(() => {
+    localStorage.setItem('home-keeper.groupBy', 'none');
+    localStorage.removeItem('home-keeper.filter');
+  });
   await page.goto('/home-keeper/tasks', { waitUntil: 'domcontentloaded' });
   await panel.waitFor({ state: 'attached', timeout: 45_000 });
   const row = panel.locator(`ha-card.hk-card[data-id="${TASK.renewDwr}"]`);
@@ -125,7 +128,7 @@ test('capture counted wear items', async ({ page }) => {
   await expect(row).toBeVisible();
   await expect(row).toContainText('of 25 wears');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/61-panel-counted-tasks.png`, fullPage: true });
+  await docShot(page, '61-panel-counted-tasks', { fullPage: true });
 
   // ── 62. The part editor, with the counting fields revealed ──────────────────
   {
@@ -147,7 +150,7 @@ test('capture counted wear items', async ({ page }) => {
     await page.mouse.move(1040, 500);
     await page.mouse.wheel(0, 240);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/62-panel-counted-part-editor.png` });
+    await docShot(page, '62-panel-counted-part-editor');
 
     // ── 62d. The preview box at the foot of the same part ─────────────────────
     // A counted wear item creates 2 tasks and the form never said so. The box is at
@@ -163,7 +166,7 @@ test('capture counted wear items', async ({ page }) => {
     await centre(preview);
     await page.mouse.move(0, 0);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/62d-panel-wear-preview.png` });
+    await docShot(page, '62d-panel-wear-preview');
     await page.keyboard.press('Escape');
   }
 
@@ -177,7 +180,7 @@ test('capture counted wear items', async ({ page }) => {
   // Both limits, or the shot is documenting the bug rather than the fix.
   await expect(panel.locator('.hk-part-cadence')).toContainText('or every 12 months');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/63-panel-counted-part-row.png`, fullPage: true });
+  await docShot(page, '63-panel-counted-part-row', { fullPage: true });
 
   // ── 64. The use task page, whose due row is a word rather than a dash ───────
   await page.goto(`/home-keeper/tasks/${TASK.wearJacket}`, {
@@ -188,10 +191,10 @@ test('capture counted wear items', async ({ page }) => {
     'Counting',
   );
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/64-panel-counted-task-page.png`, fullPage: true });
+  await docShot(page, '64-panel-counted-task-page', { fullPage: true });
 
   // ── 65. The dashboard card's Counted section ────────────────────────────────
-  await captureGroupedCard(page, `${OUT}/65-card-counted-section.png`, 1280);
+  await docShot(page, '65-card-counted-section', await groupedCardFrame(page, 1280));
 
   // ── 66. The replacement task's page, with the Done it used to withhold ──────
   await page.goto(`/home-keeper/tasks/${TASK.renewDwr}`, {
@@ -202,7 +205,7 @@ test('capture counted wear items', async ({ page }) => {
   await page.waitForTimeout(400);
   // Not fullPage: this page is short, and fullPage pads it out to the sidebar's height
   // with 1300px of empty ground that documents nothing.
-  await page.screenshot({ path: `${OUT}/66-panel-counted-replacement-page.png` });
+  await docShot(page, '66-panel-counted-replacement-page');
 
   // ── 67. The same task's list row, in the Monitored section ──────────────────
   //
@@ -213,7 +216,7 @@ test('capture counted wear items', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1340 });
   await openMonitoredRow(page, panel);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/67-panel-counted-replacement-row.png` });
+  await docShot(page, '67-panel-counted-replacement-row');
 
   // ── The phone layout, which is a different layout and not a narrower one ─────
   await page.setViewportSize(PHONE);
@@ -232,7 +235,7 @@ test('capture counted wear items', async ({ page }) => {
   await expect(row).toBeVisible();
   await expect(row).toContainText('of 25 wears');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/61c-panel-mobile-counted-tasks.png` });
+  await docShot(page, '61c-panel-mobile-counted-tasks');
 
   // 62c. The part editor on a phone, where the field grids stack to one column.
   {
@@ -247,7 +250,7 @@ test('capture counted wear items', async ({ page }) => {
     await page.mouse.move(195, 500);
     await page.mouse.wheel(0, 430);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/62c-panel-mobile-counted-part-editor.png` });
+    await docShot(page, '62c-panel-mobile-counted-part-editor');
 
     // 62e. The preview box on a phone. It is the tallest thing the part editor adds,
     // 5 lines for a counted item, so the phone shot is what shows whether it reads as
@@ -261,7 +264,7 @@ test('capture counted wear items', async ({ page }) => {
     await centre(previewPhone);
     await page.mouse.move(0, 0);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/62e-panel-mobile-wear-preview.png` });
+    await docShot(page, '62e-panel-mobile-wear-preview');
     await page.keyboard.press('Escape');
   }
 
@@ -275,7 +278,7 @@ test('capture counted wear items', async ({ page }) => {
   await expect(panel.locator('.hk-use-meter').first()).toBeVisible();
   await expect(panel.locator('.hk-part-cadence')).toContainText('or every 12 months');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/63c-panel-mobile-counted-part-row.png` });
+  await docShot(page, '63c-panel-mobile-counted-part-row');
 
   // 64c. The same page on a phone, where the detail rows stack label over value.
   await page.goto(`/home-keeper/tasks/${TASK.wearJacket}`, {
@@ -286,10 +289,14 @@ test('capture counted wear items', async ({ page }) => {
     'Counting',
   );
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/64c-panel-mobile-counted-task-page.png` });
+  await docShot(page, '64c-panel-mobile-counted-task-page');
 
   // 65c. The grouped card on a phone, where a row stacks and its actions take a line.
-  await captureGroupedCard(page, `${OUT}/65c-card-mobile-counted-section.png`, PHONE.width);
+  await docShot(
+    page,
+    '65c-card-mobile-counted-section',
+    await groupedCardFrame(page, PHONE.width),
+  );
 
   // 66c. The replacement task's page on a phone.
   await page.setViewportSize(PHONE);
@@ -299,10 +306,10 @@ test('capture counted wear items', async ({ page }) => {
   await panel.waitFor({ state: 'attached', timeout: 45_000 });
   await expect(panel.locator('.d-done')).toBeVisible();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/66c-panel-mobile-renew-task-page.png` });
+  await docShot(page, '66c-panel-mobile-renew-task-page');
 
   // 67c. Its row on a phone, where the row stacks and Done takes its own line.
   await openMonitoredRow(page, panel);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/67c-panel-mobile-renew-task-row.png` });
+  await docShot(page, '67c-panel-mobile-renew-task-row');
 });

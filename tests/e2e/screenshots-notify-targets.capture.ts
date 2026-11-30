@@ -9,9 +9,8 @@
  */
 import { expect, test } from '@playwright/test';
 import { callService, openPanel } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 
 let savedProfiles: unknown[] = [];
 
@@ -67,7 +66,7 @@ test('capture the Send to picker', async ({ page }) => {
   await form.getByText('Send to', { exact: true }).first().click();
   await expect(page.getByText('persistent_notification').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/22d-panel-notify-targets.png` });
+  await docShot(page, '22d-panel-notify-targets');
   await page.keyboard.press('Escape');
   void card;
 
@@ -76,5 +75,5 @@ test('capture the Send to picker', async ({ page }) => {
   await phone.form.getByText('Send to', { exact: true }).first().click();
   await expect(page.getByText('persistent_notification').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/22d-panel-mobile-notify-targets.png` });
+  await docShot(page, '22d-panel-mobile-notify-targets');
 });

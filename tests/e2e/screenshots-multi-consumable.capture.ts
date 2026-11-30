@@ -20,12 +20,11 @@
  * before any other capture runs.
  */
 import { expect, Locator, Page, test } from '@playwright/test';
-import { centre, shotWithDrawer } from './shots';
+import { centre, docShot, drawerFrame, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 import { openListFilters, openPanel } from './tests/helpers';
 import { WATER, WaterIds, callWhenReady, removeWaterSystem, seedWaterSystem } from './water-system';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const MANY = '2 parts · Low stock';
 const LONG = 'Water soften… · 8 left';
 const NO_DEVICE = 'Check softener salt';
@@ -38,7 +37,7 @@ async function openTask(page: Page, ids: WaterIds): Promise<Locator> {
   return panel;
 }
 
-async function shootForm(page: Page, panel: Locator, path: string): Promise<void> {
+async function formFrame(page: Page, panel: Locator): Promise<DocShotOptions> {
   await panel.locator('.d-edit').click();
   const form = panel.locator('#hk-task-form');
   await expect(form).toBeVisible();
@@ -47,18 +46,21 @@ async function shootForm(page: Page, panel: Locator, path: string): Promise<void
   await centre(amount);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await shotWithDrawer(page, path);
+  return drawerFrame(page);
+}
+
+/** Close the task form that formFrame or noDeviceFormFrame opened. */
+async function closeForm(panel: Locator): Promise<void> {
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
 }
 
-async function shootRow(
+async function rowFrame(
   page: Page,
-  path: string,
   taskId: string,
   query: string,
   label: string,
-): Promise<void> {
+): Promise<DocShotOptions> {
   await openPanel(page);
   const panel = page.locator('home-keeper-panel').first();
   // Dismiss the first-run banner if it is up, so the row is in frame.
@@ -74,12 +76,17 @@ async function shootRow(
   await row.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await page.screenshot({ path });
+  return {};
+}
+
+/** Clear the search that rowFrame typed. */
+async function clearSearch(page: Page): Promise<void> {
+  const panel = page.locator('home-keeper-panel').first();
   await panel.locator('.hk-search-input').fill('');
 }
 
 /** The Remove part confirm, which names the task that takes the part. */
-async function shootRemoveConfirm(page: Page, path: string, ids: WaterIds): Promise<void> {
+async function removeConfirmFrame(page: Page, ids: WaterIds): Promise<DocShotOptions> {
   await page.goto(`/home-keeper/appliances/${ids.assetId}`, { waitUntil: 'domcontentloaded' });
   const panel = page.locator('home-keeper-panel').first();
   await panel.locator('#part-edit-0').click();
@@ -90,14 +97,19 @@ async function shootRemoveConfirm(page: Page, path: string, ids: WaterIds): Prom
   await expect(scrim.locator('#hk-confirm-body')).toContainText(WATER.task);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path });
+  return {};
+}
+
+/** Close the confirm that removeConfirmFrame opened, then the appliance form. */
+async function closeRemoveConfirm(page: Page): Promise<void> {
+  const panel = page.locator('home-keeper-panel').first();
   await page.keyboard.press('Escape');
-  await expect(scrim).toHaveCount(0);
+  await expect(page.locator('.hk-confirm-scrim')).toHaveCount(0);
   await panel.locator('#a-cancel').click();
 }
 
 /** The picker of a task with no device: its link shows as "Part · Appliance". */
-async function shootNoDeviceForm(page: Page, path: string, taskId: string): Promise<void> {
+async function noDeviceFormFrame(page: Page, taskId: string): Promise<DocShotOptions> {
   await page.goto(`/home-keeper/tasks/${taskId}`, { waitUntil: 'domcontentloaded' });
   const panel = page.locator('home-keeper-panel').first();
   await panel.locator('.d-edit').click();
@@ -109,9 +121,7 @@ async function shootNoDeviceForm(page: Page, path: string, taskId: string): Prom
   await centre(amount);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await shotWithDrawer(page, path);
-  await panel.locator('#f-cancel').click();
-  await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
+  return drawerFrame(page);
 }
 
 test('capture several consumables on 1 task', async ({ page }) => {
@@ -134,29 +144,65 @@ test('capture several consumables on 1 task', async ({ page }) => {
     // ── desktop ──
     let panel = await openTask(page, ids);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/34d-panel-multi-consumable-detail.png`, fullPage: true });
-    await shootForm(page, panel, `${OUT}/34b-panel-multi-consumable-form.png`);
-    await shootRow(page, `${OUT}/34e-panel-multi-consumable-list.png`, ids.taskId, 'filter', MANY);
-    await shootRow(page, `${OUT}/34h-panel-multi-consumable-long-name.png`, ids.saltTaskId, 'salt', LONG);
-    await shootRemoveConfirm(page, `${OUT}/34j-panel-multi-consumable-remove-part.png`, ids);
-    await shootNoDeviceForm(page, `${OUT}/34l-panel-multi-consumable-no-device.png`, looseId);
+    await docShot(page, '34d-panel-multi-consumable-detail', { fullPage: true });
+    await docShot(page, '34b-panel-multi-consumable-form', await formFrame(page, panel));
+    await closeForm(panel);
+    await docShot(
+      page,
+      '34e-panel-multi-consumable-list',
+      await rowFrame(page, ids.taskId, 'filter', MANY),
+    );
+    await clearSearch(page);
+    await docShot(
+      page,
+      '34h-panel-multi-consumable-long-name',
+      await rowFrame(page, ids.saltTaskId, 'salt', LONG),
+    );
+    await clearSearch(page);
+    await docShot(
+      page,
+      '34j-panel-multi-consumable-remove-part',
+      await removeConfirmFrame(page, ids),
+    );
+    await closeRemoveConfirm(page);
+    await docShot(
+      page,
+      '34l-panel-multi-consumable-no-device',
+      await noDeviceFormFrame(page, looseId),
+    );
+    await closeForm(page.locator('home-keeper-panel').first());
 
     // ── phone ──
     await page.setViewportSize(PHONE);
     panel = await openTask(page, ids);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/34f-panel-mobile-multi-consumable-detail.png` });
-    await shootForm(page, panel, `${OUT}/34c-panel-mobile-multi-consumable-form.png`);
-    await shootRow(page, `${OUT}/34g-panel-mobile-multi-consumable-list.png`, ids.taskId, 'filter', MANY);
-    await shootRow(
+    await docShot(page, '34f-panel-mobile-multi-consumable-detail');
+    await docShot(page, '34c-panel-mobile-multi-consumable-form', await formFrame(page, panel));
+    await closeForm(panel);
+    await docShot(
       page,
-      `${OUT}/34i-panel-mobile-multi-consumable-long-name.png`,
-      ids.saltTaskId,
-      'salt',
-      LONG,
+      '34g-panel-mobile-multi-consumable-list',
+      await rowFrame(page, ids.taskId, 'filter', MANY),
     );
-    await shootRemoveConfirm(page, `${OUT}/34k-panel-mobile-multi-consumable-remove-part.png`, ids);
-    await shootNoDeviceForm(page, `${OUT}/34m-panel-mobile-multi-consumable-no-device.png`, looseId);
+    await clearSearch(page);
+    await docShot(
+      page,
+      '34i-panel-mobile-multi-consumable-long-name',
+      await rowFrame(page, ids.saltTaskId, 'salt', LONG),
+    );
+    await clearSearch(page);
+    await docShot(
+      page,
+      '34k-panel-mobile-multi-consumable-remove-part',
+      await removeConfirmFrame(page, ids),
+    );
+    await closeRemoveConfirm(page);
+    await docShot(
+      page,
+      '34m-panel-mobile-multi-consumable-no-device',
+      await noDeviceFormFrame(page, looseId),
+    );
+    await closeForm(page.locator('home-keeper-panel').first());
   } finally {
     if (looseId) await callWhenReady('delete_task', { task_id: looseId }).catch(() => undefined);
     await removeWaterSystem(ids);

@@ -1,17 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { callService, openAppliance, openPanel } from './tests/helpers';
 import { ASSET } from './fixture-ids';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
 /**
  * Capture the Appliances tab after a press on a row near the bottom of the list beside
  * the open appliance. The list must keep its scroll, and the open row must be in view.
- * Set SHOT_SUFFIX to name a run, for example `before` or `after`. Run via:
- *   SHOT_DIR=../../docs/images SHOT_SUFFIX=after \
+ * Set SHOT_TAG to name a run, for example `before` or `after`. Run via:
+ *   SHOT_DIR=../../docs/images \
  *     npx playwright test --config=screenshots-appliance-scroll.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-const SUFFIX = process.env.SHOT_SUFFIX || 'after';
 const EXTRA = Array.from({ length: 14 }, (_, i) => `Scroll appliance ${String(i + 1).padStart(2, '0')}`);
 
 test('appliance list keeps its scroll after a press on a row', async ({ page }) => {
@@ -30,12 +29,12 @@ test('appliance list keeps its scroll after a press on a row', async ({ page }) 
     await last.locator('.detail-open').click();
     await expect(panel.locator('.hk-master ha-card.hk-selected .hk-name')).toHaveText(name);
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/586-panel-appliance-scroll-${SUFFIX}.png` });
+    await docShot(page, '586-panel-appliance-scroll');
 
     // A phone has no list beside the appliance, so this shot shows the page as it is.
     await page.setViewportSize(PHONE);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/586b-panel-mobile-appliance-scroll-${SUFFIX}.png` });
+    await docShot(page, '586b-panel-mobile-appliance-scroll');
   } finally {
     const assets = (await callService('home_keeper', 'list_assets', {}, true)) as any;
     for (const a of assets?.assets ?? []) {

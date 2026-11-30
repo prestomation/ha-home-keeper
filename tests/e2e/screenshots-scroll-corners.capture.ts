@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { callService, openAppliance, openPanel } from './tests/helpers';
 import { ASSET } from './fixture-ids';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
 
 /**
@@ -9,7 +10,6 @@ import { PHONE } from './viewports';
  * must show their left border (#554). Run via:
  *   SHOT_DIR=../../docs/images npx playwright test --config=screenshots-scroll-corners.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const WINDOW = { width: 1015, height: 904 };
 const EXTRA = Array.from({ length: 14 }, (_, i) => `Spare appliance ${i + 1}`);
 
@@ -25,13 +25,12 @@ test('appliance list fits the window and cards keep their border', async ({ page
     await page.mouse.move(700, 500);
     await page.mouse.wheel(0, 3000);
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/551-panel-appliance-list.png` });
+    await docShot(page, '551-panel-appliance-list');
     // The left edge of the list, enlarged, for the card borders.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     const box = (await panel.locator('.hk-master').boundingBox())!;
-    await page.screenshot({
-      path: `${OUT}/554-panel-card-border.png`,
+    await docShot(page, '554-panel-card-border', {
       clip: { x: box.x - 12, y: box.y, width: 120, height: 300 },
     });
 
@@ -40,9 +39,8 @@ test('appliance list fits the window and cards keep their border', async ({ page
     await page.goto('/home-keeper/appliances', { waitUntil: 'domcontentloaded' });
     await expect(panel.locator('ha-card.hk-card').first()).toBeVisible();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${OUT}/551b-panel-mobile-appliance-list.png` });
-    await page.screenshot({
-      path: `${OUT}/554b-panel-mobile-card-border.png`,
+    await docShot(page, '551b-panel-mobile-appliance-list');
+    await docShot(page, '554b-panel-mobile-card-border', {
       clip: { x: 0, y: 260, width: 140, height: 300 },
     });
   } finally {

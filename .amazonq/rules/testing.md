@@ -99,8 +99,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 ## Browser tests
 
 - Auth and onboarding are in `tests/e2e/global-setup.ts`. It also writes `PRESET_NUDGE_SEEN` to
-  `home_keeper_preset_nudge`, so no spec meets the preset dialog. A step that shows the suggestions
-  clears the key and writes it back after (`tests/e2e/user-data.ts`).
+  `home_keeper_preset_nudge` and dismisses the first-run intro, so no spec meets either. A step
+  that shows one clears its key and writes it back after (`tests/e2e/user-data.ts`).
 - **`trackPanelErrors` fails on any uncaught page error.** Allow one only in `ALLOWED_PAGE_ERRORS`
   (`helpers.ts`), with a reason. Broken HA code has no Home Keeper name in its stack.
 - **A spec owns what it creates.** The container's task store is the committed seed

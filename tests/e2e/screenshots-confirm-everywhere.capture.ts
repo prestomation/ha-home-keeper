@@ -23,21 +23,24 @@ import {
   openSettingsSection,
 } from './tests/helpers';
 import { ASSET, TASK } from './fixture-ids';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const scrim = (page: Page) => page.locator('.hk-confirm-scrim');
 
-/** Open a dialog at each width, photograph it, and cancel. */
+/**
+ * Open a dialog at each width, photograph it with *snap*, and cancel. *snap* gets true
+ * for the phone shot.
+ */
 async function shoot(
   page: Page,
-  name: string,
+  snap: (phone: boolean) => Promise<string>,
   open: () => Promise<void>,
   check: (body: Locator) => Promise<void>,
 ): Promise<void> {
-  for (const [size, file] of [
-    [DESKTOP, `${name}.png`],
-    [PHONE, `${name.replace(/^(\d+)-panel-/, '$1b-panel-mobile-')}.png`],
+  for (const [size, phone] of [
+    [DESKTOP, false],
+    [PHONE, true],
   ] as const) {
     await page.setViewportSize(size);
     await open();
@@ -45,7 +48,7 @@ async function shoot(
     await check(scrim(page).locator('#hk-confirm-body'));
     await page.mouse.move(0, 0);
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/${file}` });
+    await snap(phone);
     await page.keyboard.press('Escape');
     await expect(scrim(page)).toHaveCount(0);
   }
@@ -81,7 +84,11 @@ test('capture the delete confirmations', async ({ page }) => {
     };
     await shoot(
       page,
-      '90-panel-history-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '90b-panel-mobile-history-delete-confirm' : '90-panel-history-delete-confirm',
+        ),
       async () => {
         const panel = await history();
         await panel.locator('.hk-hist-del').first().click();
@@ -90,7 +97,11 @@ test('capture the delete confirmations', async ({ page }) => {
     );
     await shoot(
       page,
-      '97-panel-skip-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '97b-panel-mobile-skip-delete-confirm' : '97-panel-skip-delete-confirm',
+        ),
       async () => {
         const panel = await history();
         await panel.locator('.hk-hist-skip-del').first().click();
@@ -101,7 +112,11 @@ test('capture the delete confirmations', async ({ page }) => {
     // 98. The task delete: its history goes with it, and the dialog says so.
     await shoot(
       page,
-      '98-panel-task-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '98b-panel-mobile-task-delete-confirm' : '98-panel-task-delete-confirm',
+        ),
       async () => {
         const panel = await openPage(page, `/home-keeper/tasks/${made.task}`);
         await panel.locator('.d-del').click();
@@ -124,7 +139,11 @@ test('capture the delete confirmations', async ({ page }) => {
     await callService('home_keeper', 'delete_task', { task_id: owned });
     await shoot(
       page,
-      '99-panel-appliance-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '99b-panel-mobile-appliance-delete-confirm' : '99-panel-appliance-delete-confirm',
+        ),
       async () => {
         const panel = await openPage(page, `/home-keeper/appliances/${asset.id}`);
         await panel.locator('.d-del').click();
@@ -153,7 +172,12 @@ test('capture the delete confirmations', async ({ page }) => {
     });
     await shoot(
       page,
-      '100-panel-notification-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '100b-panel-mobile-notification-delete-confirm'
+            : '100-panel-notification-delete-confirm',
+        ),
       async () => {
         await openPanel(page);
         const panel = panelOf(page);
@@ -169,7 +193,11 @@ test('capture the delete confirmations', async ({ page }) => {
     // 101. The import: the counts of the preview, and the export as the backup.
     await shoot(
       page,
-      '101-panel-import-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '101b-panel-mobile-import-confirm' : '101-panel-import-confirm',
+        ),
       async () => {
         await openPanel(page);
         const panel = panelOf(page);
@@ -197,7 +225,11 @@ test('capture the delete confirmations', async ({ page }) => {
     // 102. The seeded orphaned task: the bulk delete.
     await shoot(
       page,
-      '102-panel-orphan-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '102b-panel-mobile-orphan-delete-confirm' : '102-panel-orphan-delete-confirm',
+        ),
       async () => {
         await openPanel(page);
         await panelOf(page).locator('#cleanup-orphans-btn').click();
@@ -208,7 +240,11 @@ test('capture the delete confirmations', async ({ page }) => {
     // 103. A task photo (the seeded fridge filter has photos).
     await shoot(
       page,
-      '103-panel-photo-remove-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '103b-panel-mobile-photo-remove-confirm' : '103-panel-photo-remove-confirm',
+        ),
       async () => {
         const panel = await openPage(page, `/home-keeper/tasks/${TASK.fridgeFilter}`);
         await panel.locator('.hk-photo-remove').first().click();
@@ -230,7 +266,11 @@ test('capture the delete confirmations', async ({ page }) => {
     };
     await shoot(
       page,
-      '105-panel-remove-document-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '105b-panel-mobile-remove-document-confirm' : '105-panel-remove-document-confirm',
+        ),
       async () => {
         const panel = await drawer();
         await panel.locator('ha-icon-button[label="Remove document"]').first().click();
@@ -239,7 +279,12 @@ test('capture the delete confirmations', async ({ page }) => {
     );
     await shoot(
       page,
-      '106-panel-remove-part-file-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '106b-panel-mobile-remove-part-file-confirm'
+            : '106-panel-remove-part-file-confirm',
+        ),
       async () => {
         const panel = await drawer();
         await panel.locator('.hk-part ha-icon-button[label="Remove file"]').first().click();
@@ -248,7 +293,11 @@ test('capture the delete confirmations', async ({ page }) => {
     );
     await shoot(
       page,
-      '107-panel-remove-field-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '107b-panel-mobile-remove-field-confirm' : '107-panel-remove-field-confirm',
+        ),
       async () => {
         const panel = await drawer();
         await panel.locator('.hk-entry ha-icon-button[label="Remove field"]').first().click();
@@ -271,7 +320,12 @@ test('capture the delete confirmations', async ({ page }) => {
     made.companion = companion.companion.id as string;
     await shoot(
       page,
-      '108-panel-companion-delete-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '108b-panel-mobile-companion-delete-confirm'
+            : '108-panel-companion-delete-confirm',
+        ),
       async () => {
         await openPanel(page);
         const panel = panelOf(page);
@@ -284,7 +338,11 @@ test('capture the delete confirmations', async ({ page }) => {
     // 104. The card asks "mark done?" in the same dialog (the primary button).
     await shoot(
       page,
-      '104-panel-card-mark-done-confirm',
+      (phone) =>
+        docShot(
+          page,
+          phone ? '104b-panel-mobile-card-mark-done-confirm' : '104-panel-card-mark-done-confirm',
+        ),
       async () => {
         const card = await openCardDashboard(page);
         await card.evaluate((el: any) => el.setConfig({ ...el._config, confirm_complete: true }));

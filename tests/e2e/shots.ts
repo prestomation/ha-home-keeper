@@ -1,12 +1,81 @@
 /**
  * Shared screenshot helpers for the capture harnesses.
  *
- * The panel's edit drawer scrolls its own content inside a `100vh` sticky column,
- * which breaks the obvious `page.screenshot({ fullPage: true })` in two ways at once
- * (see `shotWithDrawer`). Both capture files hit it, so the handling lives here
- * rather than being written twice and drifting.
+ * `docShot` is the only function that writes a screenshot. Every `*.capture.ts` calls
+ * it with a static name, so `ci/check_images.py` can map each guide image in
+ * `docs/image-manifest.json` to the capture that makes it. The `*Frame` helpers only
+ * prepare the page and return the options for `docShot`.
  */
 import { expect, Locator, Page } from '@playwright/test';
+import * as path from 'path';
+
+/** Where `docShot` writes. The docs build sets it; a local run defaults to /tmp. */
+export const SHOT_DIR = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
+
+/**
+ * A tag that `docShot` adds to each name, for example `before` or `after` in a PR
+ * evidence pair. The docs build does not set it, so guide names stay as written.
+ */
+const SHOT_TAG = process.env.SHOT_TAG || '';
+
+/** What part of the page a shot shows. Leave all unset for the viewport. */
+export interface DocShotOptions {
+  fullPage?: boolean;
+  clip?: { x: number; y: number; width: number; height: number };
+  /** Shoot this element only, with Playwright's element screenshot. */
+  element?: Locator;
+  animations?: 'disabled' | 'allow';
+}
+
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * Hide the version stamp in the panel footer. It changes with each release, and a
+ * guide image must show the same pixels for the same UI. The panel draws it again on
+ * the next render, so the stamp comes back after the shot.
+ */
+async function hideVersionStamp(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    // The panel sits several shadow roots deep in the Home Assistant shell.
+    const walk = (root: Document | ShadowRoot): void => {
+      root
+        .querySelectorAll<HTMLElement>('home-keeper-panel')
+        .forEach((panel) =>
+          panel.shadowRoot
+            ?.querySelectorAll<HTMLElement>('.ver, .hk-rail-ver')
+            .forEach((el) => (el.style.visibility = 'hidden')),
+        );
+      root.querySelectorAll('*').forEach((el) => {
+        if (el.shadowRoot) walk(el.shadowRoot);
+      });
+    };
+    walk(document);
+  });
+}
+
+/**
+ * Write the screenshot *name*.png into SHOT_DIR and return its path.
+ *
+ * Give *name* as a string literal (or a ternary of 2 literals) at the call site.
+ * `ci/check_images.py` reads the call sites to find the producer of each guide image,
+ * and it fails on a name that it cannot read.
+ */
+export async function docShot(
+  page: Page,
+  name: string,
+  opts: DocShotOptions = {},
+): Promise<string> {
+  if (!NAME.test(name)) throw new Error(`docShot: bad name ${JSON.stringify(name)}`);
+  const file = path.join(SHOT_DIR, `${name}${SHOT_TAG ? `-${SHOT_TAG}` : ''}.png`);
+  await hideVersionStamp(page);
+  const { element, ...shot } = opts;
+  if (element) {
+    await element.screenshot({ path: file, animations: shot.animations });
+  } else {
+    await page.screenshot({ path: file, ...shot });
+  }
+  return file;
+}
 
 /** Scroll *el* to the middle of whatever scrolls it, rather than just barely into view. */
 export async function centre(el: Locator): Promise<void> {
@@ -14,8 +83,8 @@ export async function centre(el: Locator): Promise<void> {
 }
 
 /**
- * Screenshot a surface with the edit drawer open, full-page where that works and
- * viewport-only where it doesn't.
+ * The frame for a surface with the edit drawer open: full-page where that works and
+ * viewport-only where it does not.
  *
  * Two things make a naive `fullPage: true` wrong here. The drawer is
  * `position: sticky`, so it renders at the *page's* scroll offset — anywhere
@@ -28,7 +97,7 @@ export async function centre(el: Locator): Promise<void> {
  * So: put the page back at the top, and if the drawer is scrolled, photograph the
  * viewport — which is what a person looking at that field would see anyway.
  */
-export async function shotWithDrawer(page: Page, path: string): Promise<void> {
+export async function drawerFrame(page: Page): Promise<DocShotOptions> {
   await page.evaluate(() => {
     document.scrollingElement?.scrollTo({ top: 0 });
   });
@@ -39,7 +108,7 @@ export async function shotWithDrawer(page: Page, path: string): Promise<void> {
       (el) =>
         ((el.shadowRoot?.querySelector('.hk-drawer-sticky') as HTMLElement)?.scrollTop ?? 0) > 4,
     );
-  await page.screenshot({ path, fullPage: !drawerScrolled });
+  return { fullPage: !drawerScrolled };
 }
 
 /**
@@ -76,7 +145,7 @@ export async function settleToasts(page: Page): Promise<void> {
 }
 
 /**
- * Screenshot the part of *el* that is actually on screen.
+ * The frame for the part of *el* that is actually on screen.
  *
  * A plain element screenshot captures the element's whole box, and any of it clipped
  * by a scrollable ancestor comes out blank. That is what the edit drawer is: it
@@ -84,17 +153,17 @@ export async function settleToasts(page: Page): Promise<void> {
  * band of content between two empty margins. Clipping to the intersection of the
  * element and the viewport captures what a person would actually see.
  */
-export async function shotVisible(page: Page, el: Locator, path: string): Promise<void> {
+export async function visibleFrame(page: Page, el: Locator): Promise<DocShotOptions> {
   await el.scrollIntoViewIfNeeded();
   const box = await el.boundingBox();
-  if (!box) throw new Error(`no bounding box for ${path}`);
+  if (!box) throw new Error('visibleFrame: the element has no bounding box');
   const view = page.viewportSize();
-  if (!view) throw new Error('no viewport size');
+  if (!view) throw new Error('visibleFrame: the page has no viewport size');
   const x = Math.max(0, box.x);
   const y = Math.max(0, box.y);
   const width = Math.min(box.x + box.width, view.width) - x;
   const height = Math.min(box.y + box.height, view.height) - y;
-  await page.screenshot({ path, clip: { x, y, width, height } });
+  return { clip: { x, y, width, height } };
 }
 
 /**
@@ -150,3 +219,4 @@ export async function openRow(page: Page, panel: Locator, rowSelector: string): 
     )
     .toBe(true);
 }
+

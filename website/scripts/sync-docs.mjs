@@ -50,9 +50,26 @@ const REPO_URL = 'https://github.com/prestomation/ha-home-keeper';
 // the reader to production.
 const SITE_URL = 'https://prestomation.github.io/ha-home-keeper';
 
+// The site's base URL. Docusaurus adds it to a Markdown image, but not to the `src`
+// of a raw HTML <img>, so rewriteImgTags adds it.
+const BASE_URL = process.env.DOCS_BASE_URL ?? '/ha-home-keeper/';
+
+// Rewrite the `src` of each HTML <img> that points into docs/images to the mirrored
+// static tree (see sync-assets.mjs), with the base URL in front.
+function rewriteImgTags(md, sourceDir) {
+  return md.replace(/(<img\b[^>]*?\bsrc=")([^"]+)(")/g, (whole, head, url, tail) => {
+    if (/^(https?:|\/)/.test(url)) return whole;
+    const rel = posix.normalize(posix.join(sourceDir, url)).replace(/^\.\//, '');
+    const img = rel.match(/(?:^|\/)images\/(.+)$/);
+    if (!img) return whole;
+    return `${head}${BASE_URL}img/screenshots/${img[1]}${tail}`;
+  });
+}
+
 // Rewrite every Markdown link/image target. `sourceDir` is the canonical file's
 // directory relative to the repo root, so relative links resolve correctly.
 function rewriteLinks(md, sourceDir) {
+  md = rewriteImgTags(md, sourceDir);
   return md.replace(/\]\(([^)]+)\)/g, (whole, url) => {
     const hashIndex = url.indexOf('#');
     const path = hashIndex === -1 ? url : url.slice(0, hashIndex);

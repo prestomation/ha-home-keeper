@@ -20,9 +20,9 @@
 import { expect, test, Locator, Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { callService } from './tests/helpers';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const VIEWER_STATE = resolve(__dirname, '.auth/viewer-state.json');
 
 const panelOf = (page: Page): Locator => page.locator('home-keeper-panel').first();
@@ -35,22 +35,24 @@ async function openParts(page: Page): Promise<Locator> {
   return panel;
 }
 
-async function shot(page: Page, name: string): Promise<void> {
+/** Let the page settle before a shot. */
+async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/${name}.png` });
 }
 
 /** The Parts view in the default scope and with the Low stock chip on. */
-async function mainShots(page: Page, names: [string, string]): Promise<void> {
+async function mainShots(page: Page, phone: boolean): Promise<void> {
   const panel = await openParts(page);
-  await shot(page, names[0]);
+  await settle(page);
+  await docShot(page, phone ? '547e-panel-mobile-parts' : '547-panel-parts');
   await panel.locator('.hk-pt-filters [data-seg-val="low"]').click();
   await expect(panel.locator('.hk-pt-row')).toHaveCount(2);
-  await shot(page, names[1]);
+  await settle(page);
+  await docShot(page, phone ? '547f-panel-mobile-parts-low' : '547b-panel-parts-low');
   await panel.locator('.hk-pt-filters [data-seg-val="all"]').click();
 }
 
-async function archivedShot(page: Page, name: string): Promise<void> {
+async function archivedShot(page: Page, phone: boolean): Promise<void> {
   await callService('home_keeper', 'add_asset', {
     name: 'Old dishwasher',
     parts: [
@@ -65,25 +67,33 @@ async function archivedShot(page: Page, name: string): Promise<void> {
     const panel = await openParts(page);
     await panel.locator('.hk-seg[data-seg="assetFilter"] [data-seg-val="archived"]').click();
     await expect(panel.locator('.hk-pt-row')).toHaveCount(2);
-    await shot(page, name);
+    await settle(page);
+    await docShot(
+      page,
+      phone ? '547h-panel-mobile-parts-archived' : '547d-panel-parts-archived',
+    );
     await panel.locator('.hk-seg[data-seg="assetFilter"] [data-seg-val="active"]').click();
   } finally {
     await callService('home_keeper', 'delete_asset', { asset_id: asset.id });
   }
 }
 
-async function switchShot(page: Page, name: string): Promise<void> {
+async function switchShot(page: Page, phone: boolean): Promise<void> {
   // The URL, not the tab: the tab opens in the mode that the browser used last.
   await page.goto('/home-keeper/appliances', { waitUntil: 'domcontentloaded' });
   const panel = panelOf(page);
   await expect(panel.locator('.hk-mode')).toBeVisible({ timeout: 45_000 });
   await expect(panel.locator('.hk-card[data-id]').first()).toBeVisible();
-  await shot(page, name);
+  await settle(page);
+  await docShot(
+    page,
+    phone ? '547j-panel-mobile-appliances-switch' : '547i-panel-appliances-switch',
+  );
 }
 
 test('capture the Parts view', async ({ page, browser, baseURL }) => {
   test.setTimeout(240_000);
-  const viewer = async (size: { width: number; height: number }, name: string) => {
+  const viewer = async (size: { width: number; height: number }, phone: boolean) => {
     const ctx = await browser.newContext({
       baseURL,
       storageState: VIEWER_STATE,
@@ -94,21 +104,22 @@ test('capture the Parts view', async ({ page, browser, baseURL }) => {
       const panel = await openParts(vp);
       await expect(panel.locator('.hk-view-only-banner')).toBeVisible();
       await expect(panel.locator('.hk-stock')).toHaveCount(0);
-      await shot(vp, name);
+      await settle(vp);
+      await docShot(vp, phone ? '547g-panel-mobile-parts-viewer' : '547c-panel-parts-viewer');
     } finally {
       await ctx.close();
     }
   };
 
   await page.setViewportSize(DESKTOP);
-  await mainShots(page, ['547-panel-parts', '547b-panel-parts-low']);
-  await viewer(DESKTOP, '547c-panel-parts-viewer');
-  await archivedShot(page, '547d-panel-parts-archived');
-  await switchShot(page, '547i-panel-appliances-switch');
+  await mainShots(page, false);
+  await viewer(DESKTOP, false);
+  await archivedShot(page, false);
+  await switchShot(page, false);
 
   await page.setViewportSize(PHONE);
-  await mainShots(page, ['547e-panel-mobile-parts', '547f-panel-mobile-parts-low']);
-  await viewer(PHONE, '547g-panel-mobile-parts-viewer');
-  await archivedShot(page, '547h-panel-mobile-parts-archived');
-  await switchShot(page, '547j-panel-mobile-appliances-switch');
+  await mainShots(page, true);
+  await viewer(PHONE, true);
+  await archivedShot(page, true);
+  await switchShot(page, true);
 });

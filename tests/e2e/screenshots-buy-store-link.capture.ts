@@ -9,6 +9,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { callService, openCardDashboard, openPanel } from './tests/helpers';
+import { docShot, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 
 /**
@@ -23,8 +24,6 @@ async function highlight(target: import('@playwright/test').Locator): Promise<vo
     e.style.borderRadius = '6px';
   });
 }
-
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 
 const ASSET = 'Garage water heater';
 /** The part that gets a store link and runs low. */
@@ -106,7 +105,7 @@ test('capture the store link on a buy reminder', async ({ page }) => {
   const reminder = tasks.find((t: Record<string, any>) => t.source?.buy && t.name.includes(WHOLE));
 
   // 1. The reminder's own page: the linked part row names the part as a store link.
-  const shotDetail = async (path: string) => {
+  const detailFrame = async (): Promise<DocShotOptions> => {
     await page.goto(`/home-keeper/tasks/${reminder.id}`, { waitUntil: 'domcontentloaded' });
     await expect(panel.locator('.hk-detail-actions').first()).toBeVisible({ timeout: 30_000 });
     // The Store row: label, link and host. The red box is added for the picture.
@@ -115,12 +114,12 @@ test('capture the store link on a buy reminder', async ({ page }) => {
     await expect(storeRow.locator('.hk-store-host')).toHaveText('shop.example.com');
     await highlight(storeRow);
     await page.waitForTimeout(500);
-    await page.screenshot({ path, fullPage: true });
+    return { fullPage: true };
   };
-  await shotDetail(`${OUT}/613-panel-buy-store-link.png`);
+  await docShot(page, '613-panel-buy-store-link', await detailFrame());
 
   // 2. The dashboard card: a link chip beside the Low stock chip.
-  const shotCard = async (path: string) => {
+  const cardFrame = async (): Promise<DocShotOptions> => {
     await openCardDashboard(page);
     // The "By status" card groups the reminder under Shopping; the first card cuts its list short.
     const row = page.locator('home-keeper-card').nth(1).locator('.hk-row', { hasText: `Buy ${WHOLE}` });
@@ -133,12 +132,12 @@ test('capture the store link on a buy reminder', async ({ page }) => {
     await page.waitForTimeout(500);
     // The chip is an inline anchor around the chip element, so box the chip element.
     await highlight(chip.locator('ha-assist-chip'));
-    await row.screenshot({ path });
+    return { element: row };
   };
-  await shotCard(`${OUT}/613b-card-buy-store-link.png`);
+  await docShot(page, '613b-card-buy-store-link', await cardFrame());
 
   // Phone width.
   await page.setViewportSize(PHONE);
-  await shotDetail(`${OUT}/613c-panel-mobile-buy-store-link.png`);
-  await shotCard(`${OUT}/613d-card-mobile-buy-store-link.png`);
+  await docShot(page, '613c-panel-mobile-buy-store-link', await detailFrame());
+  await docShot(page, '613d-card-mobile-buy-store-link', await cardFrame());
 });

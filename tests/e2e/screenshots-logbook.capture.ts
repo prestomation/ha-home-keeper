@@ -1,11 +1,11 @@
 /**
  * One-off screenshot capture of the Home Assistant logbook views for task events
  * (#467). Not part of the e2e suite (the filename does not match *.spec.ts). Run with:
- *   SHOT_DIR=../../docs/images SHOT_PREFIX=after npx playwright test \
+ *   SHOT_DIR=../../docs/images npx playwright test \
  *     --config=screenshots-logbook.config.ts
  *
- * SHOT_PREFIX names the set: "before" for a run on the code without logbook.py, and
- * "after" for a run on the code with it. The capture completes, skips and snoozes
+ * The names hold "after", for a run on the code with logbook.py. For a run on the code
+ * without it, set SHOT_TAG=before. The capture completes, skips and snoozes
  * tasks, and adds a task that is overdue. Then it photographs 4 views at desktop and
  * phone width:
  *  - the Logbook panel, filtered to the Home Keeper to-do list
@@ -19,10 +19,8 @@
 import { test, expect, Page } from '@playwright/test';
 import { callService, createTask, deleteTask, TODO_ENTITY } from './tests/helpers';
 import { TASK } from './fixture-ids';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-const PREFIX = process.env.SHOT_PREFIX || 'after';
 
 let overdueTask: string | undefined;
 
@@ -53,28 +51,18 @@ async function openMoreInfo(page: Page, entityId: string): Promise<void> {
 }
 
 /**
- * Take the desktop shot, then the phone shot of the same view. A dialog view takes a
- * viewport shot, because a full-page shot of the panel behind it is mostly the task
- * list.
+ * Set the viewport, open the view and let it settle. Each view is shot at desktop, then
+ * at phone width. A dialog view takes a viewport shot, because a full-page shot of the
+ * panel behind it is mostly the task list.
  */
-async function shoot(
+async function show(
   page: Page,
-  name: string,
+  size: { width: number; height: number },
   open: () => Promise<void>,
-  fullPage = true,
 ): Promise<void> {
-  for (const [size, suffix] of [
-    [DESKTOP, ''],
-    [PHONE, '-mobile'],
-  ] as const) {
-    await page.setViewportSize(size);
-    await open();
-    await page.waitForTimeout(4000);
-    await page.screenshot({
-      path: `${OUT}/logbook-${PREFIX}${suffix}-${name}.png`,
-      fullPage,
-    });
-  }
+  await page.setViewportSize(size);
+  await open();
+  await page.waitForTimeout(4000);
 }
 
 test('capture the logbook views of task events', async ({ page }) => {
@@ -117,15 +105,25 @@ test('capture the logbook views of task events', async ({ page }) => {
   const deviceId = nextDue!.device_id;
   expect(deviceId, 'the anode task must be on a device').toBeTruthy();
 
-  await shoot(page, 'panel', async () => {
+  const logbook = async () => {
     await page.goto(`/logbook?entity_id=${TODO_ENTITY}`, { waitUntil: 'domcontentloaded' });
-  });
-  await shoot(page, 'todo-more-info', async () => {
+  };
+  await show(page, DESKTOP, logbook);
+  await docShot(page, 'logbook-after-panel', { fullPage: true });
+  await show(page, PHONE, logbook);
+  await docShot(page, 'logbook-after-mobile-panel', { fullPage: true });
+
+  const todoMoreInfo = async () => {
     await page.goto('/home-keeper', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3000);
     await openMoreInfo(page, TODO_ENTITY);
-  }, false);
-  await shoot(page, 'device', async () => {
+  };
+  await show(page, DESKTOP, todoMoreInfo);
+  await docShot(page, 'logbook-after-todo-more-info', { fullPage: false });
+  await show(page, PHONE, todoMoreInfo);
+  await docShot(page, 'logbook-after-mobile-todo-more-info', { fullPage: false });
+
+  const device = async () => {
     await page.goto(`/config/devices/device/${deviceId}`, { waitUntil: 'domcontentloaded' });
     // On a phone the page scrolls in an inner element, so a full-page shot stops
     // before the activity card. Scroll the card into view.
@@ -133,10 +131,19 @@ test('capture the logbook views of task events', async ({ page }) => {
     await card.waitFor({ timeout: 30000 });
     await page.waitForTimeout(2000);
     await card.scrollIntoViewIfNeeded();
-  });
-  await shoot(page, 'sensor-more-info', async () => {
+  };
+  await show(page, DESKTOP, device);
+  await docShot(page, 'logbook-after-device', { fullPage: true });
+  await show(page, PHONE, device);
+  await docShot(page, 'logbook-after-mobile-device', { fullPage: true });
+
+  const sensorMoreInfo = async () => {
     await page.goto('/home-keeper', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3000);
     await openMoreInfo(page, nextDue!.entity_id);
-  }, false);
+  };
+  await show(page, DESKTOP, sensorMoreInfo);
+  await docShot(page, 'logbook-after-sensor-more-info', { fullPage: false });
+  await show(page, PHONE, sensorMoreInfo);
+  await docShot(page, 'logbook-after-mobile-sensor-more-info', { fullPage: false });
 });

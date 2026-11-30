@@ -28,7 +28,7 @@ A user writes Markdown in 2 places:
 - **In the edit form.** The task, appliance, part, and completion editors have
   a notes field with the same live preview.
 
-<img src="docs/images/41-panel-note-editor-preview.png" alt="The inline note editor on a task detail page: a textarea containing Markdown, with a live preview below it rendering the heading and bullet list" width="820">
+<img src="../../images/41-panel-note-editor-preview.png" alt="The inline note editor on a task detail page: a textarea containing Markdown, with a live preview below it rendering the heading and bullet list" width="820">
 
 Home Keeper stores notes as **Markdown source**, not HTML. The raw text is
 sent to:

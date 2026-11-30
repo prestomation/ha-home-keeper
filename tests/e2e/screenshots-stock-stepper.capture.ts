@@ -8,9 +8,8 @@
  * back, and 2 more taps show the merged count while the save runs. Desktop and phone.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 /** Hold back each stock save for *ms*, so the shot shows the stepper while it runs. */
 async function slowStockSaves(panel: Locator, ms: number): Promise<void> {
@@ -28,7 +27,8 @@ async function slowStockSaves(panel: Locator, ms: number): Promise<void> {
   }, ms);
 }
 
-async function shoot(page: Page, panel: Locator, name: string): Promise<void> {
+/** Tap the stepper 3 times while the first save is held back. Returns the count before. */
+async function tapWhileSaving(page: Page, panel: Locator): Promise<number> {
   await page.evaluate(() => ((window as any).__hkDeltas = []));
   const box = panel.locator('.hk-stock[data-part]').first();
   await expect(box).toBeVisible();
@@ -44,7 +44,11 @@ async function shoot(page: Page, panel: Locator, name: string): Promise<void> {
   await expect(now).toHaveAttribute('data-busy', '');
   await now.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/${name}` });
+  return before;
+}
+
+/** Wait for the saves to end, and check that the later taps merged into 1 save. */
+async function expectMerged(page: Page, panel: Locator, before: number): Promise<void> {
   // The saves end, and the store holds the merged count.
   await expect(panel.locator('.hk-stock[data-part]').first()).not.toHaveAttribute('data-busy', '', {
     timeout: 30_000,
@@ -70,10 +74,14 @@ test('capture the stock stepper while a save runs', async ({ page }) => {
   await panel.waitFor({ state: 'attached', timeout: 45_000 });
   await expect(panel.locator('.hk-stock[data-part]').first()).toBeVisible({ timeout: 45_000 });
   await slowStockSaves(panel, 4000);
-  await shoot(page, panel, 'stock-stepper-merged.png');
+  let before = await tapWhileSaving(page, panel);
+  await docShot(page, 'stock-stepper-merged');
+  await expectMerged(page, panel, before);
 
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(500);
   await slowStockSaves(panel, 4000);
-  await shoot(page, panel, 'stock-stepper-mobile-merged.png');
+  before = await tapWhileSaving(page, panel);
+  await docShot(page, 'stock-stepper-mobile-merged');
+  await expectMerged(page, panel, before);
 });

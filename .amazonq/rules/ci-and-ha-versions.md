@@ -9,7 +9,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 
 | Workflow | What it does |
 |---|---|
-| `lint.yml` | ruff, mypy (HA installed), vale, `docs-audit` (also `python3 ci/parity.py check`), `changelog-release-gap` |
+| `lint.yml` | ruff, mypy (HA installed), vale, `docs-audit` (also `python3 ci/parity.py check`), `changelog-release-gap` (also `python3 ci/release-issues.py --check-docs`) |
 | `test.yml` | vitest, pytest unit, HACS validation, hassfest |
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
@@ -19,6 +19,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `bombadil.yml` | nightly and on demand; Bombadil explores the panel and the card; gates nothing ([Bombadil exploration](#bombadil-exploration)) |
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
 | `release.yml` | tags and publishes on merge ([changelog-and-release.md](changelog-and-release.md)) |
+| `docs-deploy.yml` | publishes the live docs site after a stable, and the `next/` build after each release |
 
 - `lint.yml` also fails when the top CHANGELOG section names an unreleased version that
   `manifest.json` does not carry, or when `manifest.json` and `PANEL_VERSION` differ.

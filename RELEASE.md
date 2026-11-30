@@ -61,15 +61,22 @@ the feature:
   `website/scripts/doc-map.mjs` (`docs/INTEGRATING.md` → `/developer/integrating`) to
   `https://prestomation.github.io/ha-home-keeper`. The generated API reference is in
   `GENERATED_DEV_PAGES`, which gives its `route` directly.
-- **A link to a page that the release adds resolves only when a _stable_ ships.**
-  `deploy-docs` in `release.yml` runs only when `prerelease == 'false'`, so a beta does
-  not publish the site. Write the link in the feature PR anyway. Beta testers get a 404
-  until the stable ships, because the site shows only the latest stable. Prefer an
-  existing page when one covers the feature.
+- **A lead link to a page that the release adds works only after a _stable_.** The
+  live site shows only the latest stable. Write the link in the feature PR anyway, and
+  prefer an existing page when one covers the feature. The issue comment of a beta
+  links the [prerelease build](#prerelease-docs) instead.
 - **Nothing validates these URLs.** A typo gives a 404 with no gate to catch it. Compare
   the shape with a live page before you commit the bullet.
 - `### Fixed` and `### Changed` bullets can link the same way when a page covers the
   change. This is optional.
+
+## Prerelease docs
+
+`deploy-docs` publishes the live site at `https://prestomation.github.io/ha-home-keeper/`
+after each stable. `deploy-docs-next` publishes the build of each release, beta or
+stable, under `next/`. The `next/` build has a `noindex` tag and a bar with a link to the
+live site. To deploy by hand, run **Docs site — deploy** with a tag in `ref` and `target`
+set to `live` or `next`. The design is in [release](docs/design/release.md).
 
 ## Issue notifications
 
@@ -86,6 +93,10 @@ CHANGELOG section and finds every `(Fixes #N)`. For each one:
   versions" steps. The issue stays **open**.
 - **On a stable**, it comments that the fix shipped, quotes the changelog bullet, and
   closes the issue as `completed`.
+
+Each comment also links the pages of the bullet's `Docs:` line
+([the Docs trailer](.amazonq/rules/changelog-and-release.md#the-docs-trailer)): the live
+site on a stable, and the [prerelease build](#prerelease-docs) on a beta.
 
 How the job behaves:
 
@@ -108,7 +119,8 @@ How the job behaves:
 
 Run the workflow manually (Actions → Release → Run workflow). Select **notify_dry_run**
 and set **notify_version** to a past release, for example `0.15.0`. The job finds the
-same issue list and writes the plan to the run summary. It posts and closes nothing. A
+same issue list and writes the plan and the full text of each comment to the run
+summary and the log. It posts and closes nothing. A
 dry run never tags, publishes, or deploys. Only a push to `main`, or a dispatch on
 `main` with **notify_dry_run** cleared, does that.
 
@@ -117,6 +129,9 @@ dry run never tags, publishes, or deploys. Only a push to `main`, or a dispatch 
 ```bash
 python3 ci/release-issues.py --version 0.15.0 --json    # issues it would notify
 python3 ci/release-issues.py --version 0.15.0 --notes   # the release body
+python3 ci/release-issues.py --check-docs              # the Docs lines of the top section
+python3 ci/release-issues.py --version 0.15.0 --comments --prerelease false \
+  --release-url https://github.com/prestomation/ha-home-keeper/releases/tag/v0.15.0
 ```
 
 ## Beta and pre-release releases

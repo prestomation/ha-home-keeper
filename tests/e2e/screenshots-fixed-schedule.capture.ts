@@ -16,11 +16,9 @@
  * The task is deleted at the end, so the fixture is untouched for any later capture.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { centre, shotWithDrawer } from './shots';
+import { centre, docShot, drawerFrame, type DocShotOptions } from './shots';
 import { callService, createTask, deleteTask, openCardDashboard, openPanel } from './tests/helpers';
 import { DESKTOP, PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 /**
  * 07:00 on the next Tuesday that is at least 2 days out, plus *days*. The time has no
@@ -35,7 +33,7 @@ function nextTuesday(days = 0): string {
 }
 
 /** Clip a dialog to its own surface, as the card capture does. */
-async function shotDialog(page: Page, dialog: Locator, path: string): Promise<void> {
+async function dialogFrame(page: Page, dialog: Locator): Promise<DocShotOptions> {
   const PAD = 22;
   const box = await dialog.evaluate((el) => {
     let x0 = Infinity;
@@ -55,15 +53,14 @@ async function shotDialog(page: Page, dialog: Locator, path: string): Promise<vo
   const view = page.viewportSize() ?? { width: box.width, height: box.height };
   const x = Math.max(0, box.x - PAD);
   const y = Math.max(0, box.y - PAD);
-  await page.screenshot({
-    path,
+  return {
     clip: {
       x,
       y,
       width: Math.min(view.width - x, box.width + PAD * 2),
       height: Math.min(view.height - y, box.height + PAD * 2),
     },
-  });
+  };
 }
 
 async function openTask(page: Page, id: string): Promise<Locator> {
@@ -75,7 +72,7 @@ async function openTask(page: Page, id: string): Promise<Locator> {
 }
 
 /** 71 and 72: the form with the day buttons, then with a custom rule. */
-async function formShots(page: Page, id: string, suffix: string): Promise<void> {
+async function formShots(page: Page, id: string, phone: boolean): Promise<void> {
   const panel = await openTask(page, id);
   await panel.locator('.d-edit').click();
   const days = panel.locator('#hk-rule-days');
@@ -83,7 +80,11 @@ async function formShots(page: Page, id: string, suffix: string): Promise<void> 
   await expect(panel.locator('#hk-form-next')).toContainText('Fri', { timeout: 10_000 });
   await centre(days);
   await page.waitForTimeout(500);
-  await shotWithDrawer(page, `${OUT}/71${suffix}-fixed-weekdays.png`);
+  await docShot(
+    page,
+    phone ? '71c-panel-mobile-fixed-weekdays' : '71-panel-fixed-weekdays',
+    await drawerFrame(page),
+  );
 
   // Monthly, on the weekday of the month that the first date falls on.
   const cadence = panel.locator('#hk-task-form-cadence');
@@ -97,7 +98,11 @@ async function formShots(page: Page, id: string, suffix: string): Promise<void> 
   await expect(panel.locator('#hk-form-next')).toContainText('Tue', { timeout: 10_000 });
   await centre(cadence);
   await page.waitForTimeout(500);
-  await shotWithDrawer(page, `${OUT}/75${suffix}-fixed-monthly.png`);
+  await docShot(
+    page,
+    phone ? '75c-panel-mobile-fixed-monthly' : '75-panel-fixed-monthly',
+    await drawerFrame(page),
+  );
 
   const ruleForm = panel.locator('#hk-task-form-rule');
   await ruleForm.locator('ha-expansion-panel').click();
@@ -108,13 +113,17 @@ async function formShots(page: Page, id: string, suffix: string): Promise<void> 
   await box.blur();
   await centre(panel.locator('#hk-rule-days'));
   await page.waitForTimeout(500);
-  await shotWithDrawer(page, `${OUT}/72${suffix}-fixed-custom-rule.png`);
+  await docShot(
+    page,
+    phone ? '72c-panel-mobile-fixed-custom-rule' : '72-panel-fixed-custom-rule',
+    await drawerFrame(page),
+  );
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
 }
 
 /** 74: the snooze dialog from the task page, its fourth later date picked. */
-async function snoozeShot(page: Page, id: string, suffix: string): Promise<void> {
+async function snoozeShot(page: Page, id: string, phone: boolean): Promise<void> {
   const panel = await openTask(page, id);
   await panel.locator('.hk-detail-actions .hk-split-caret').click();
   await panel.locator('.hk-detail-actions .hk-defer-snooze').click();
@@ -125,13 +134,17 @@ async function snoozeShot(page: Page, id: string, suffix: string): Promise<void>
   // Off the rows, so no row shows its hover color in the shot.
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await shotDialog(page, dialog, `${OUT}/74${suffix}-snooze-later-date.png`);
+  await docShot(
+    page,
+    phone ? '74c-panel-mobile-snooze-later-date' : '74-panel-snooze-later-date',
+    await dialogFrame(page, dialog),
+  );
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(panel.locator('ha-dialog[open]')).toHaveCount(0, { timeout: 10_000 });
 }
 
-/** The card's snooze dialog, with a later date picked to move. */
-async function cardShot(page: Page, id: string, path: string): Promise<void> {
+/** Open the card's snooze dialog and pick a later date to move. Returns the dialog. */
+async function openCardSnooze(page: Page, id: string): Promise<Locator> {
   const card = await openCardDashboard(page);
   const snooze = card.locator(`.hk-defer-snooze[data-id="${id}"]`);
   await snooze.scrollIntoViewIfNeeded();
@@ -143,7 +156,17 @@ async function cardShot(page: Page, id: string, path: string): Promise<void> {
   // Off the rows, so no row shows its hover color in the shot.
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
-  await shotDialog(page, dialog, path);
+  return dialog;
+}
+
+/** The card's snooze dialog, with a later date picked to move. */
+async function cardShot(page: Page, id: string, phone: boolean): Promise<void> {
+  const dialog = await openCardSnooze(page, id);
+  await docShot(
+    page,
+    phone ? 'card-snooze-later-date-mobile' : 'card-snooze-later-date',
+    await dialogFrame(page, dialog),
+  );
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 }
 
@@ -165,15 +188,15 @@ test('capture fixed schedules and moving one date', async ({ page }) => {
     });
 
     await page.setViewportSize(DESKTOP);
-    await formShots(page, id, '-panel');
-    await snoozeShot(page, id, '-panel');
+    await formShots(page, id, false);
+    await snoozeShot(page, id, false);
     await page.setViewportSize({ width: 1280, height: 2400 });
-    await cardShot(page, id, `${OUT}/card-snooze-later-date.png`);
+    await cardShot(page, id, false);
 
     await page.setViewportSize(PHONE);
-    await formShots(page, id, 'c-panel-mobile');
-    await snoozeShot(page, id, 'c-panel-mobile');
-    await cardShot(page, id, `${OUT}/card-snooze-later-date-mobile.png`);
+    await formShots(page, id, true);
+    await snoozeShot(page, id, true);
+    await cardShot(page, id, true);
   } finally {
     await page.setViewportSize(DESKTOP);
     await deleteTask(id);

@@ -10,9 +10,9 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { callService, createTask, deleteTask, openPanel } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
 const LABEL = 'hk_shot_sent_521';
 
 let taskId = '';
@@ -37,7 +37,7 @@ test.afterAll(async () => {
 });
 
 /** Seed a notification with no target, pick one in the form, and press Test. */
-async function sendFromPicker(page: Page, panelShot: string): Promise<void> {
+async function sendFromPicker(page: Page, phone: boolean): Promise<void> {
   await callService('home_keeper', 'set_options', {
     profiles: [
       {
@@ -82,24 +82,24 @@ async function sendFromPicker(page: Page, panelShot: string): Promise<void> {
   await expect(form.getByText('persistent_notification', { exact: true })).toBeVisible();
   await form.getByText('Send to', { exact: true }).first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: panelShot });
+  await docShot(page, phone ? '22e-panel-mobile-notify-sent' : '22e-panel-notify-sent');
   await row.locator('.hk-notify-test').click();
   await expect(page.locator('.message')).toContainText('Notification sent.');
 }
 
 test('capture the delivered notification', async ({ page }) => {
-  await sendFromPicker(page, `${OUT}/22e-panel-notify-sent.png`);
+  await sendFromPicker(page, false);
 
   await page.locator('ha-sidebar').getByText('Notifications', { exact: true }).click();
   await expect(page.getByText('Rinse the compost bin').first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Due now.').first()).toBeVisible();
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/22f-ha-notification-delivered.png` });
+  await docShot(page, '22f-ha-notification-delivered');
 });
 
 test('capture the delivered notification on a phone', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await sendFromPicker(page, `${OUT}/22e-panel-mobile-notify-sent.png`);
+  await sendFromPicker(page, true);
 
   // The sidebar is a drawer on a phone: open it with the menu button first.
   await page.locator('ha-menu-button').first().click();
@@ -107,5 +107,5 @@ test('capture the delivered notification on a phone', async ({ page }) => {
   await expect(page.getByText('Rinse the compost bin').first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Due now.').first()).toBeVisible();
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/22f-ha-mobile-notification-delivered.png` });
+  await docShot(page, '22f-ha-mobile-notification-delivered');
 });

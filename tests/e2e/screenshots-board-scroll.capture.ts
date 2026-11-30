@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { openPanel, setTaskLayout } from './tests/helpers';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
 /**
@@ -7,9 +8,8 @@ import { DESKTOP, PHONE } from './viewports';
  * stay at the column that it was scrolled to. Run via:
  *   SHOT_DIR=../../docs/images npx playwright test --config=screenshots-board-scroll.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-
-async function shoot(page: Page, file: string): Promise<void> {
+/** Scroll the board to its last column and open a card there. */
+async function openLastCard(page: Page): Promise<void> {
   await openPanel(page);
   const panel = page.locator('home-keeper-panel').first();
   await expect(panel.locator('.hk-board-col .hk-bcard').first()).toBeVisible();
@@ -25,8 +25,6 @@ async function shoot(page: Page, file: string): Promise<void> {
   await panel.locator('.hk-board-col:last-child .hk-bcard').first().click();
   await expect(panel.locator('ha-adaptive-dialog[open]')).toHaveCount(1);
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/${file}` });
-  await page.keyboard.press('Escape');
 }
 
 test('board keeps its scroll after a press on a card', async ({ page }) => {
@@ -34,9 +32,13 @@ test('board keeps its scroll after a press on a card', async ({ page }) => {
   await openPanel(page);
   await setTaskLayout(page, 'board');
   try {
-    await shoot(page, '534-panel-board-scroll.png');
+    await openLastCard(page);
+    await docShot(page, '534-panel-board-scroll');
+    await page.keyboard.press('Escape');
     await page.setViewportSize(PHONE);
-    await shoot(page, '534b-panel-mobile-board-scroll.png');
+    await openLastCard(page);
+    await docShot(page, '534b-panel-mobile-board-scroll');
+    await page.keyboard.press('Escape');
   } finally {
     await setTaskLayout(page, 'rows');
   }

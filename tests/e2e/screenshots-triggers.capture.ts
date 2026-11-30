@@ -20,8 +20,8 @@ import {
   triggerRow,
 } from './automation-triggers';
 import { DESKTOP, PHONE } from './viewports';
+import { docShot } from './shots';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 /** The registry device id of an entity, read through the frontend connection. */
 async function deviceIdOf(page: Page, entityId: string): Promise<string> {
@@ -77,27 +77,27 @@ test('capture the Home Keeper triggers in the automation editor', async ({ page 
   let dialog = await openAddTrigger(page);
   await showDeviceTriggers(dialog, 'Garage water heater');
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/79-automation-trigger-by-target.png` });
+  await docShot(page, '79-automation-trigger-by-target');
 
   dialog = await openAddTrigger(page);
   await showHomeKeeperByType(dialog);
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/79b-automation-trigger-by-type.png` });
+  await docShot(page, '79b-automation-trigger-by-type');
 
   dialog = await openAddTrigger(page);
   await searchTriggers(dialog, 'overdue');
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/79c-automation-trigger-search.png` });
+  await docShot(page, '79c-automation-trigger-search');
 
   dialog = await openAddTrigger(page);
   await showDeviceTriggers(dialog, 'Garage water heater');
   await triggerRow(dialog, 'Task became overdue').click();
   await expect(page.getByText('Triggers when a task becomes overdue.').first()).toBeVisible();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: `${OUT}/79d-automation-trigger-added.png` });
+  await docShot(page, '79d-automation-trigger-added');
 
   await serviceDevice(page, service);
-  await page.screenshot({ path: `${OUT}/79e-device-service-events.png`, fullPage: true });
+  await docShot(page, '79e-device-service-events', { fullPage: true });
 
   // Phone. The dialog fills the screen, and By target opens 1 step at a time.
   await page.setViewportSize(PHONE);
@@ -105,27 +105,27 @@ test('capture the Home Keeper triggers in the automation editor', async ({ page 
     dialog = await openAddTrigger(page);
     await showDeviceTriggers(dialog, 'Garage water heater');
     await scrollToHomeKeeper(page);
-    await page.screenshot({ path: `${OUT}/79-automation-mobile-trigger-by-target.png` });
+    await docShot(page, '79-automation-mobile-trigger-by-target');
 
     dialog = await openAddTrigger(page);
     await showHomeKeeperByType(dialog);
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/79b-automation-mobile-trigger-by-type.png` });
+    await docShot(page, '79b-automation-mobile-trigger-by-type');
 
     dialog = await openAddTrigger(page);
     await searchTriggers(dialog, 'overdue');
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/79c-automation-mobile-trigger-search.png` });
+    await docShot(page, '79c-automation-mobile-trigger-search');
 
     dialog = await openAddTrigger(page);
     await showDeviceTriggers(dialog, 'Garage water heater');
     await triggerRow(dialog, 'Task became overdue').click();
     await expect(page.getByText('Triggers when a task becomes overdue.').first()).toBeVisible();
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: `${OUT}/79d-automation-mobile-trigger-added.png` });
+    await docShot(page, '79d-automation-mobile-trigger-added');
 
     await serviceDevice(page, service);
-    await page.screenshot({ path: `${OUT}/79e-device-mobile-service-events.png` });
+    await docShot(page, '79e-device-mobile-service-events');
   } finally {
     await page.setViewportSize(DESKTOP);
   }

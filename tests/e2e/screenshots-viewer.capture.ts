@@ -15,11 +15,10 @@
 import { test, expect, Locator, Page } from '@playwright/test';
 import { gotoTab, openAppliance, openPanel } from './tests/helpers';
 import { ASSET } from './fixture-ids';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-
-async function shots(page: Page, names: [string, string, string, string]): Promise<void> {
+async function shots(page: Page, phone: boolean): Promise<void> {
   await openPanel(page);
   const panel: Locator = page.locator('home-keeper-panel').first();
 
@@ -27,38 +26,31 @@ async function shots(page: Page, names: [string, string, string, string]): Promi
   await expect(panel.locator('.hk-view-only-banner')).toBeVisible();
   await expect(panel.locator('#add-btn')).toBeHidden();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/${names[0]}.png` });
+  await docShot(page, phone ? '80e-panel-mobile-viewer-appliances' : '80-panel-viewer-appliances');
 
   await openAppliance(page, ASSET.waterHeater, 'documents');
   await expect(panel.locator('ha-assist-chip.hk-view-only')).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/${names[1]}.png` });
+  await docShot(
+    page,
+    phone ? '80f-panel-mobile-viewer-appliance-detail' : '80b-panel-viewer-appliance-detail',
+  );
 
   await gotoTab(panel, 'settings');
   await expect(panel.locator('.hk-admin-only')).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/${names[2]}.png` });
+  await docShot(page, phone ? '80g-panel-mobile-viewer-settings' : '80c-panel-viewer-settings');
 
   await gotoTab(panel, 'tasks');
   await expect(panel.locator('#hk-list')).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/${names[3]}.png` });
+  await docShot(page, phone ? '80h-panel-mobile-viewer-tasks' : '80d-panel-viewer-tasks');
 }
 
 test('capture the view-only panel', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
-  await shots(page, [
-    '80-panel-viewer-appliances',
-    '80b-panel-viewer-appliance-detail',
-    '80c-panel-viewer-settings',
-    '80d-panel-viewer-tasks',
-  ]);
+  await shots(page, false);
 
   await page.setViewportSize(PHONE);
-  await shots(page, [
-    '80e-panel-mobile-viewer-appliances',
-    '80f-panel-mobile-viewer-appliance-detail',
-    '80g-panel-mobile-viewer-settings',
-    '80h-panel-mobile-viewer-tasks',
-  ]);
+  await shots(page, true);
 });
