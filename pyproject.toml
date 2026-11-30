@@ -197,7 +197,12 @@ code_dirs = [
 code_ref_ignore = ["**/dist/**", "dist/**", "docs/videos/**"]
 # Files whose text is searched for a `docs/...md` path that must exist.
 # Test fixtures name docs that do not exist on purpose.
-doc_ref_skip = ["tests/frontend/**", "tests/unit/test_docs_cli.py"]
+doc_ref_skip = [
+    "tests/frontend/**",
+    "tests/unit/test_docs_cli.py",
+    # Wrong `Docs:` paths, on purpose.
+    "tests/unit/test_release_docs.py",
+]
 doc_ref_suffixes = [".py", ".ts", ".js", ".mjs", ".md", ".yml", ".yaml", ".toml", ".sh", ".ini", ".json"]
 budgets = [{ files = ["CLAUDE.md", "AGENTS.md"], max_lines = 250 }]
 kinds = [

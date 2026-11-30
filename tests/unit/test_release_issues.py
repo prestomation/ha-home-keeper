@@ -151,7 +151,7 @@ class TestIssues:
 
     def test_first_mention_wins_the_summary(self):
         found = issues("- **First.** (Fixes #5)\n- **Second.** (Fixes #5)")
-        assert found == [{"number": 5, "summary": "**First.** (Fixes #5)"}]
+        assert found == [{"number": 5, "summary": "**First.** (Fixes #5)", "docs": []}]
 
     def test_summary_travels_with_its_own_bullet(self):
         found = issues(section(CHANGELOG, "0.15.0"))
@@ -288,7 +288,7 @@ class TestOrderedLists:
 
     def test_a_reference_in_a_numbered_item_is_found(self):
         assert issues("1. **First.** (Fixes #5)") == [
-            {"number": 5, "summary": "**First.** (Fixes #5)"}
+            {"number": 5, "summary": "**First.** (Fixes #5)", "docs": []}
         ]
 
     def test_multi_digit_numbering(self):
@@ -323,13 +323,13 @@ class TestNestedBullets:
     def test_nested_reference_gets_its_own_summary(self):
         text = "- **Parent headline.** Prose.\n  - **Child headline.** (Fixes #8)"
         assert issues(text) == [
-            {"number": 8, "summary": "**Child headline.** (Fixes #8)"}
+            {"number": 8, "summary": "**Child headline.** (Fixes #8)", "docs": []}
         ]
 
     def test_parent_reference_is_unaffected_by_a_nested_bullet(self):
         text = "- **Parent headline.** (Fixes #9)\n  - **Child headline.** Detail."
         assert issues(text) == [
-            {"number": 9, "summary": "**Parent headline.** (Fixes #9)"}
+            {"number": 9, "summary": "**Parent headline.** (Fixes #9)", "docs": []}
         ]
 
     def test_continuation_lines_still_join(self):
