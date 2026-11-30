@@ -167,6 +167,18 @@ def test_a_release_notifies_with_the_release_jobs_own_prerelease(tmp_path) -> No
         assert f"prerelease={prerelease}" in out.split()
 
 
+def test_a_release_with_matching_flag_and_version_keeps_the_flag(tmp_path) -> None:
+    for version, prerelease in (("0.2.0", "false"), ("0.2.0b1", "true")):
+        status, out = _target(
+            tmp_path,
+            DISPATCH_VERSION="",
+            RELEASE_VERSION=version,
+            RELEASE_PRERELEASE=prerelease,
+        )
+        assert status == 0
+        assert f"prerelease={prerelease}" in out.split()
+
+
 def test_a_release_without_a_prerelease_flag_notifies_nobody(tmp_path) -> None:
     status, out = _target(
         tmp_path, DISPATCH_VERSION="", RELEASE_VERSION="0.2.0", RELEASE_PRERELEASE=""
