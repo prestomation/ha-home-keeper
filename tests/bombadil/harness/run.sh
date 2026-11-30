@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
 done
 
 case "$MINUTES" in
-  '' | *[!0-9]*) echo "run.sh: --minutes must be a whole number" >&2; exit 1 ;;
+  '' | *[!0-9]* | 0 | 00*) echo "run.sh: --minutes must be a whole number above 0" >&2; exit 1 ;;
 esac
 
 cfg() { jq -r "$1" "$CONFIG"; }
