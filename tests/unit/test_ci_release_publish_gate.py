@@ -86,6 +86,8 @@ def test_x06_2_jobs_read_the_decision() -> None:
     )
     assert "publish" in jobs["deploy-docs"]["needs"]
     assert "needs.publish.result == 'success'" in jobs["deploy-docs"]["if"]
+    assert "publish" in jobs["deploy-docs-next"]["needs"]
+    assert "needs.publish.result == 'success'" in jobs["deploy-docs-next"]["if"]
     assert "publish" in jobs["notify-issues"]["needs"]
     assert "needs.publish.result == 'success'" in jobs["notify-issues"]["if"]
 
