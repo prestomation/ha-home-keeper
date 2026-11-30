@@ -87,6 +87,11 @@ CHANGELOG section and finds every `(Fixes #N)`. For each one:
 - **On a stable**, it comments that the fix shipped, quotes the changelog bullet, and
   closes the issue as `completed`.
 
+Each comment also links the pages of the bullet's `Docs:` line
+([the Docs trailer](.amazonq/rules/changelog-and-release.md#the-docs-trailer)): the live
+site on a stable, and the `next/` build of the release on a beta. The design is in
+[release](docs/design/release.md).
+
 How the job behaves:
 
 - **Only `(Fixes #N)` in the changelog notifies an issue.** If you forget it, the issue
@@ -108,7 +113,8 @@ How the job behaves:
 
 Run the workflow manually (Actions → Release → Run workflow). Select **notify_dry_run**
 and set **notify_version** to a past release, for example `0.15.0`. The job finds the
-same issue list and writes the plan to the run summary. It posts and closes nothing. A
+same issue list and writes the plan and the full text of each comment to the run
+summary and the log. It posts and closes nothing. A
 dry run never tags, publishes, or deploys. Only a push to `main`, or a dispatch on
 `main` with **notify_dry_run** cleared, does that.
 
@@ -117,6 +123,9 @@ dry run never tags, publishes, or deploys. Only a push to `main`, or a dispatch 
 ```bash
 python3 ci/release-issues.py --version 0.15.0 --json    # issues it would notify
 python3 ci/release-issues.py --version 0.15.0 --notes   # the release body
+python3 ci/release-issues.py --check-docs              # the Docs lines of the top section
+python3 ci/release-issues.py --version 0.15.0 --comments --prerelease false \
+  --release-url https://github.com/prestomation/ha-home-keeper/releases/tag/v0.15.0
 ```
 
 ## Beta and pre-release releases

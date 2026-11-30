@@ -225,6 +225,7 @@ jobs:
         env:
           DISPATCH_VERSION: ${{ inputs.notify_version }}
           RELEASE_VERSION: ${{ needs.release.outputs.version }}
+          RELEASE_PRERELEASE: ${{ needs.release.outputs.prerelease }}
         run: |
           VERSION="${DISPATCH_VERSION:-$RELEASE_VERSION}"
 
@@ -236,14 +237,24 @@ jobs:
           # word — VERSION arrives as an env var and every use below is quoted — so
           # this is about output forgery, not command injection.
           #
-          # prerelease is re-derived rather than taken from the release job so a dry
-          # run can target any past version without depending on that job's outputs.
+          # A real release takes prerelease from the release job, which published the
+          # GitHub release with that flag: one source of truth, so a beta can never
+          # close an issue. Only a dry run for another version derives it from that
+          # version, because the release job's outputs describe the current manifest.
           if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(a|b|rc)[0-9]+$ ]]; then
-            PRERELEASE=true
+            DERIVED=true
           elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            PRERELEASE=false
+            DERIVED=false
           else
             echo "::error::version '$VERSION' is malformed — expected X.Y.Z or X.Y.Z{a|b|rc}N."
+            exit 1
+          fi
+          if [ -n "$DISPATCH_VERSION" ]; then
+            PRERELEASE="$DERIVED"
+          elif [ "$RELEASE_PRERELEASE" = "true" ] || [ "$RELEASE_PRERELEASE" = "false" ]; then
+            PRERELEASE="$RELEASE_PRERELEASE"
+          else
+            echo "::error::the release job gave no prerelease flag ('$RELEASE_PRERELEASE')."
             exit 1
           fi
 
@@ -266,11 +277,26 @@ jobs:
         id: collect
         env:
           VERSION: ${{ steps.target.outputs.version }}
+          PRERELEASE: ${{ steps.target.outputs.prerelease }}
           REF: ${{ steps.target.outputs.ref }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          SERVER: ${{ github.server_url }}
         run: |
-          ISSUES=$(python3 ci/release-issues.py --version "$VERSION" --changelog /tmp/changelog.md --json)
-          echo "issues=$ISSUES" >> "$GITHUB_OUTPUT"
-          echo "Changelog references: $ISSUES"
+          # The docs links go to the rendered site. A stable links the live site. A
+          # beta links the prerelease build under next/, because the live site shows
+          # only the last stable. The comment text is built by render_comment() in
+          # ci/release-issues.py, so the unit tests pin the exact text.
+          SITE="https://${OWNER,,}.github.io/${REPO}/"
+          if [ "$PRERELEASE" = "true" ]; then DOCS_BASE="${SITE}next/"; else DOCS_BASE="$SITE"; fi
+          # The bodies go to a file, not to $GITHUB_OUTPUT, so their size has no
+          # output limit. The next step of this job reads the file.
+          python3 ci/release-issues.py --version "$VERSION" \
+            --changelog /tmp/changelog.md --comments --docs-base "$DOCS_BASE" \
+            --prerelease "$PRERELEASE" \
+            --release-url "$SERVER/$OWNER/$REPO/releases/tag/v$VERSION" > /tmp/comments.json
+          echo "Docs links go to $DOCS_BASE"
+          echo "Changelog references: $(cat /tmp/comments.json)"
 
           # Cross-check: an issue referenced by a shipped commit but absent from the
           # changelog section will never be notified and never close. That is the one
@@ -308,7 +334,7 @@ jobs:
       - name: Comment and close
         uses: actions/github-script@v9
         env:
-          ISSUES: ${{ steps.collect.outputs.issues }}
+          COMMENTS_FILE: /tmp/comments.json
           MISSING: ${{ steps.collect.outputs.missing }}
           VERSION: ${{ steps.target.outputs.version }}
           PRERELEASE: ${{ steps.target.outputs.prerelease }}
@@ -318,27 +344,15 @@ jobs:
             const version = process.env.VERSION;
             const isBeta = process.env.PRERELEASE === 'true';
             const dryRun = process.env.DRY_RUN === 'true';
-            const entries = JSON.parse(process.env.ISSUES || '[]');
+            const entries = JSON.parse(require('fs').readFileSync(process.env.COMMENTS_FILE, 'utf8'));
             const missing = JSON.parse(process.env.MISSING || '[]');
 
-            // Re-running the workflow must not post a second time.
+            // Re-running the workflow must not post a second time. Each body starts
+            // with this marker (render_comment in ci/release-issues.py).
             const marker = `<!-- home-keeper-release v${version} -->`;
-            const releaseUrl =
-              `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/releases/tag/v${version}`;
-
-            const body = (summary) => {
-              const quote = summary ? `\n> ${summary}\n` : '';
-              return isBeta
-                ? `${marker}\n**Fixed in Home Keeper v${version}**, out now as a beta.\n${quote}\n` +
-                  `To try it before it ships to everyone, turn on **Show beta versions** for ` +
-                  `Home Keeper in HACS and update. This issue stays open until the fix reaches ` +
-                  `a stable release.\n\n[Release notes](${releaseUrl})`
-                : `${marker}\n**Shipped in Home Keeper v${version}.** Update through HACS to get it.\n${quote}\n` +
-                  `Closing this out. If you still run into it after updating, reopen the issue ` +
-                  `or leave a comment and it'll be picked back up.\n\n[Release notes](${releaseUrl})`;
-            };
 
             const rows = [];
+            const drafts = [];
             for (const entry of entries) {
               const number = entry.number;
               // One bad number must never fail a release that is already published.
@@ -366,11 +380,15 @@ jobs:
 
                 if (dryRun) {
                   rows.push([`#${number}`, 'dry run', isBeta ? 'would comment' : 'would comment and close']);
+                  drafts.push([number, entry.body]);
+                  core.startGroup(`Comment for #${number} (dry run)`);
+                  core.info(entry.body);
+                  core.endGroup();
                   continue;
                 }
 
                 await github.rest.issues.createComment({
-                  ...context.repo, issue_number: number, body: body(entry.summary),
+                  ...context.repo, issue_number: number, body: entry.body,
                 });
 
                 if (isBeta) {
@@ -410,5 +428,8 @@ jobs:
               ]);
             } else {
               summary.addRaw('No issue references found in this version\'s changelog section.');
+            }
+            for (const [number, text] of drafts) {
+              summary.addHeading(`Comment for #${number}`, 4).addCodeBlock(text, 'markdown');
             }
             await summary.write();
