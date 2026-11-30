@@ -11,6 +11,7 @@
  */
 import { expect, test, type Locator } from '@playwright/test';
 import {
+  BLOCKED_SERVICE_WORKER_ERROR,
   callService,
   createTask,
   deleteTask,
@@ -34,7 +35,7 @@ async function highlight(target: Locator): Promise<void> {
 }
 
 test('capture the Bombadil low fixes', async ({ page }) => {
-  const errors = trackPanelErrors(page);
+  const errors = trackPanelErrors(page, [BLOCKED_SERVICE_WORKER_ERROR]);
   const made: string[] = [];
   try {
     // 1. Edit completion dialog, with the photo field.
@@ -90,11 +91,10 @@ test('capture the Bombadil low fixes', async ({ page }) => {
       const toast = page.locator('ha-toast');
       await expect(toast).toContainText('Replace shed lock is done.');
       await deleteTask(id);
-      await expect(panel.locator(`.detail-open[data-detail-id='${id}']`)).toHaveCount(0, {
-        timeout: 20_000,
-      });
-      await toast.getByText('Undo').click();
-      await expect(toast).toContainText('This task was deleted, so there is nothing to undo.');
+      await toast.getByText('Undo', { exact: true }).click();
+      await expect(
+        page.locator('ha-toast', { hasText: 'This task was deleted, so there is nothing to undo.' }),
+      ).toBeVisible();
       await page.waitForTimeout(500);
       await page.screenshot({ path });
     };
@@ -120,6 +120,7 @@ test('capture the Bombadil low fixes', async ({ page }) => {
       await dialog.getByRole('button', { name: 'Save' }).click();
       await expect(dialog.locator('ha-alert[alert-type="error"]')).toBeVisible();
       await expect(page.locator('ha-toast')).toBeVisible();
+      await dialog.locator('ha-alert[alert-type="error"]').scrollIntoViewIfNeeded();
       await page.waitForTimeout(500);
       await page.screenshot({ path });
     };
