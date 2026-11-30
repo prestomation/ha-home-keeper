@@ -60,9 +60,11 @@ npm run typecheck
 
 `npm run sync` runs before `start`, `build`, and `typecheck`. It does 2 things:
 
-- `scripts/sync-assets.mjs` copies the screenshots from `../docs/images` into
-  `static/img/screenshots/`. Refer to them as `/img/screenshots/<file>.png`.
-  `docs/images` stays the only home for screenshots.
+- `scripts/sync-assets.mjs` copies the guide images into `static/img/screenshots/`.
+  Refer to them as `/img/screenshots/<file>.png`. The captures make them: run
+  `bash ci/capture-docs.sh /tmp/shots` and set `DOCS_SHOT_DIR=/tmp/shots`. With no
+  `DOCS_SHOT_DIR`, a local build has no guide images and warns. PR evidence images are
+  not copied.
 - `scripts/sync-docs.mjs` generates the content pages (see above).
 
 ## Deployment
@@ -71,15 +73,19 @@ npm run typecheck
   in `release.yml` calls it after a **stable** release. It checks out the release tag
   from the `ref` input, sets `DOCS_VERSION` from `manifest.json` (the version badge in
   the navbar), and publishes to the root of the `gh-pages` branch. Thus the live site
-  always shows the latest stable release.
+  always shows the latest stable release. 3 `shots` jobs first run the captures of that
+  tag (`.github/actions/docs-shots`), and the build takes the guide images from them. If
+  a capture fails, the deploy does not run and the live site stays as it was.
   - It does not use the `release: [released]` event. `release.yml` creates the release
     with the default `GITHUB_TOKEN`, and an event from `GITHUB_TOKEN` never starts a new
     workflow run. A direct call runs in the same run.
   - `workflow_dispatch` is available for an urgent manual deploy or a recovery. Pass a
     `ref` (for example `v0.7.0`) to build a release tag, or omit it to build the branch
     HEAD.
-- **`docs-preview.yml`** runs on PRs that change `website/**`, `CHANGELOG.md`, or
-  `docs/**`. It publishes a preview under `pr-preview/pr-<n>/` on the `gh-pages` branch
+- **`docs-preview.yml`** runs on PRs that change `website/**`, `CHANGELOG.md`,
+  `docs/**`, the panel source, `tests/e2e/**` or the capture tools. It runs the captures
+  only if the PR changes a file that can change the guide images. Else the preview has
+  no screenshots. It publishes a preview under `pr-preview/pr-<n>/` on the `gh-pages` branch
   and posts a sticky comment with the URL. A second sticky comment links to each doc
   page that the PR changed. `scripts/changed-pages.mjs` finds those pages with the same
   source-to-page map, `scripts/doc-map.mjs`, that `sync-docs.mjs` uses. The preview is

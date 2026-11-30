@@ -27,16 +27,69 @@ on:
 # Production publishes to the root of the gh-pages branch. PR previews live under
 # pr-preview/ (docs) and pr-preview-media/ (walkthrough videos) on the same branch,
 # so clean-exclude keeps them from being wiped.
+#
+# Read-only by default. Only `build-deploy` gets a write token. The `shots` jobs run
+# the captures of the release tag (ci/capture-docs.sh) and hand the guide images to
+# `build-deploy` as artifacts of this run. If a capture fails, `build-deploy` does not
+# run, so gh-pages keeps the last good site.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: docs-deploy
   cancel-in-progress: true
 
 jobs:
-  build-deploy:
+  # The guide images, made by the tag's own captures against the e2e Home Assistant.
+  # 3 shards of about the same run time (ci/check_images.py --shard), each on its own
+  # runner and its own Home Assistant.
+  shots:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+
+      # A release from before docs/image-manifest.json has its guide images committed.
+      - name: Find the image manifest
+        id: manifest
+        run: |
+          if [ -f docs/image-manifest.json ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run the guide captures
+        if: steps.manifest.outputs.found == 'true'
+        uses: ./.github/actions/docs-shots
+        with:
+          out-dir: ${{ runner.temp }}/docs-shots
+          shard: ${{ matrix.shard }}/3
+          trace-artifact: docs-shots-traces-${{ matrix.shard }}
+
+      - name: Upload the guide images
+        if: steps.manifest.outputs.found == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-shots-${{ matrix.shard }}
+          path: ${{ runner.temp }}/docs-shots
+          retention-days: 1
+          if-no-files-found: error
+
+  build-deploy:
+    needs: shots
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,6 +97,20 @@ jobs:
           # a manual dispatch. Falls back to the default branch HEAD when no ref
           # is given (plain workflow_dispatch).
           ref: ${{ inputs.ref || github.ref }}
+
+      - name: Download the guide images
+        if: hashFiles('docs/image-manifest.json') != ''
+        uses: actions/download-artifact@v8
+        with:
+          pattern: docs-shots-[0-9]*
+          merge-multiple: true
+          path: ${{ runner.temp }}/docs-shots
+
+      - name: Check that each guide image is there
+        if: hashFiles('docs/image-manifest.json') != ''
+        run: |
+          python3 ci/check_images.py --produced "$RUNNER_TEMP/docs-shots"
+          echo "DOCS_SHOT_DIR=$RUNNER_TEMP/docs-shots" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v7
         with:
