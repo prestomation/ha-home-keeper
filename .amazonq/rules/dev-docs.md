@@ -61,6 +61,25 @@ summary: How the dev docs are typed, capped and checked, and how to keep a desig
   a fact in 1 place and link to it.
 - `lint.yml`'s `docs-audit` job runs `python3 ci/docs.py check --base origin/main`.
 
+## Guide images
+
+- **Each image in a guide page or the README is in `docs/image-manifest.json`.** A guide
+  image names the capture that makes it: `{"kind": "guide", "capture": "<name>"}` for
+  `tests/e2e/<name>.capture.ts`. A PR evidence image is `evidence` and no page shows it.
+  An image that a person makes by hand is `asset`.
+- **A capture writes each screenshot with `docShot(page, '<name>', opts)`** from
+  `tests/e2e/shots.ts`. The name is a string literal, or a ternary of 2 literals, and
+  is the file name without `.png`. A `*Frame` helper prepares the page and returns the
+  options. `SHOT_TAG` adds a suffix for a before and after pair.
+- `python3 ci/check_images.py` checks the manifest, the pages and the `docShot` calls with
+  no Home Assistant. `docs-audit` runs it.
+- `bash ci/capture-docs.sh OUT_DIR` runs the guide captures. It starts Home Assistant again
+  on a clean fixture before each one (`ci/reset-e2e-ha.sh`), and moves the fixture dates
+  so that the fixture looks as it did on `fixture.epoch`. Then it checks that each guide
+  image is in `OUT_DIR`.
+- The README links its image by the published URL under `/img/screenshots/`, so GitHub
+  and HACS show the image of the last stable release.
+
 ## Keep the rules current
 
 - When a convention is set or changed, in a conversation, a review, or a PR, update the

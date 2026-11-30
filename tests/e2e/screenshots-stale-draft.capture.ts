@@ -8,9 +8,8 @@
  * open with the text. Desktop and phone.
  */
 import { expect, test } from '@playwright/test';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 test('capture the New task form after a reopen', async ({ page }) => {
   await page.goto('/home-keeper/tasks', { waitUntil: 'domcontentloaded' });
@@ -24,9 +23,9 @@ test('capture the New task form after a reopen', async ({ page }) => {
   await panel.locator('#add-btn').click();
   await expect(form).toBeVisible();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/stale-draft-panel-task-form.png` });
+  await docShot(page, 'stale-draft-panel-task-form');
 
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/stale-draft-panel-mobile-task-form.png` });
+  await docShot(page, 'stale-draft-panel-mobile-task-form');
 });

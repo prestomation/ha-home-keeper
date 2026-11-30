@@ -15,10 +15,8 @@
  */
 import { test, expect } from '@playwright/test';
 import { openPanel } from './tests/helpers';
-import { centre, shotWithDrawer } from './shots';
+import { centre, docShot, drawerFrame } from './shots';
 import { TASK } from './fixture-ids';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 test('capture NFC tag picker + chips', async ({ page }) => {
   await openPanel(page);
@@ -61,7 +59,7 @@ test('capture NFC tag picker + chips', async ({ page }) => {
 
   // 44b. The list: fridge filter wears the NFC chip, furnace filter the lock (its
   // Done button greyed out).
-  await page.screenshot({ path: `${OUT}/44b-panel-task-nfc-chip.png`, fullPage: true });
+  await docShot(page, '44b-panel-task-nfc-chip', { fullPage: true });
 
   // 44. The edit form: the tag picker holding "Fridge filter" and the require-scan
   // toggle below it.
@@ -79,7 +77,7 @@ test('capture NFC tag picker + chips', async ({ page }) => {
   // of the pair, so centring it keeps both on screen.
   await centre(panel.locator('#hk-task-form ha-selector-boolean').first());
   await page.waitForTimeout(600);
-  await shotWithDrawer(page, `${OUT}/44-panel-task-tag-form.png`);
+  await docShot(page, '44-panel-task-tag-form', await drawerFrame(page));
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
 

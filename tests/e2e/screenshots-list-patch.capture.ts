@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { callService, deleteTask, openPanel } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
 
 /**
@@ -8,7 +9,6 @@ import { PHONE } from './viewports';
  * so the shots must look as they did before. Run via:
  *   SHOT_DIR=../../docs/images npx playwright test --config=screenshots-list-patch.config.ts
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const COUNT = Number(process.env.TASK_COUNT || 120);
 const BASES = ['Replace furnace filter', 'Clean dryer vent', 'Test smoke alarm', 'Descale kettle'];
 
@@ -35,7 +35,7 @@ test('task list search and refresh in a home with many tasks', async ({ page }) 
     await expect(panel.locator(`.hk-card[data-id="${made[0]}"]`)).toBeVisible();
     await expect(panel.locator(`.hk-card[data-id="${made[1]}"]`)).toHaveCount(0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/526-panel-list-search.png` });
+    await docShot(page, '526-panel-list-search');
 
     // A task completes on another surface. The list loads again and shows it done.
     const card = panel.locator(`.hk-card[data-id="${made[0]}"]`);
@@ -46,7 +46,7 @@ test('task list search and refresh in a home with many tasks', async ({ page }) 
 
     await page.setViewportSize(PHONE);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/526b-panel-mobile-list-search.png` });
+    await docShot(page, '526b-panel-mobile-list-search');
   } finally {
     await Promise.all(made.map(deleteTask));
   }

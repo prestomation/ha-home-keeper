@@ -8,11 +8,11 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openCardDashboard } from './tests/helpers';
+import { docShot } from './shots';
 import { PHONE } from './viewports';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-
-async function shoot(page: Page, card: Locator, name: string): Promise<void> {
+/** Open the New task form and put its buttons in the middle of the window. */
+async function openForm(page: Page, card: Locator): Promise<void> {
   await card.locator('#hk-add').click();
   const create = card.locator('#hk-create');
   await expect(create).toBeVisible();
@@ -22,15 +22,16 @@ async function shoot(page: Page, card: Locator, name: string): Promise<void> {
   // its middle, so Create and Cancel show beside the fields above them.
   await create.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/${name}` });
 }
 
 test('capture the buttons of the card form', async ({ page }) => {
   test.setTimeout(180_000);
   const card = await openCardDashboard(page);
-  await shoot(page, card, 'card-form-buttons.png');
+  await openForm(page, card);
+  await docShot(page, 'card-form-buttons');
 
   await page.setViewportSize(PHONE);
   const phone = await openCardDashboard(page);
-  await shoot(page, phone, 'card-form-mobile-buttons.png');
+  await openForm(page, phone);
+  await docShot(page, 'card-form-mobile-buttons');
 });

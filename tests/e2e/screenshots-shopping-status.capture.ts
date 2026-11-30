@@ -19,8 +19,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { callService, openPanel } from './tests/helpers';
-
-const OUT = process.env.SHOT_DIR || '/tmp/hk-shots';
+import { docShot } from './shots';
 
 const ASSET = 'Garage water heater';
 /** Measured in a unit, so the shopping line also shows the amount to buy. */
@@ -123,7 +122,7 @@ test('capture a buy reminder off the task list', async ({ page }) => {
   await expect(panel.locator('.hk-chips ha-assist-chip.hk-shopping').first()).toBeVisible();
   await expect(panel.locator('.d-dup-blocked')).toBeVisible();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/45b-panel-shopping-detail.png`, fullPage: true });
+  await docShot(page, '45b-panel-shopping-detail', { fullPage: true });
 
   // 2. The appliance's Tasks tab, where the reminders sit under the parts list that
   // already says the part is low. Real maintenance keeps its red "Overdue" in the same
@@ -133,5 +132,5 @@ test('capture a buy reminder off the task list', async ({ page }) => {
   await expect(panel.locator('.hk-rel ha-assist-chip.hk-shopping').first()).toBeVisible();
   await expect(panel.locator('.hk-rel ha-assist-chip.hk-overdue').first()).toBeVisible();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/45c-panel-appliance-tasks.png`, fullPage: true });
+  await docShot(page, '45c-panel-appliance-tasks', { fullPage: true });
 });

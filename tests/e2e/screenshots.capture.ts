@@ -33,11 +33,12 @@ import {
 } from './user-data';
 import {
   centre,
+  docShot,
+  drawerFrame,
   expandGroup,
   openRow,
   settleToasts,
-  shotVisible,
-  shotWithDrawer,
+  visibleFrame,
 } from './shots';
 import { ASSET, PART, PHOTO, TASK } from './fixture-ids';
 import { DESKTOP, PHONE } from './viewports';
@@ -87,8 +88,6 @@ async function withOrphanedAppliance(page: Page, body: () => Promise<void>): Pro
     }, ORPHANED_APPLIANCE);
   }
 }
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 
 /**
  * Export a bundle from the Import and export card with the settings on, choose that
@@ -158,9 +157,7 @@ async function captureFormPhotos(page: Page, panel: Locator, phone: boolean): Pr
   await centre(section);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: `${OUT}/${phone ? '58l-panel-mobile-task-form-photos' : '58k-panel-task-form-photos'}.png`,
-  });
+  await docShot(page, phone ? '58l-panel-mobile-task-form-photos' : '58k-panel-task-form-photos');
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-task-form')).toHaveCount(0, { timeout: 10_000 });
 }
@@ -173,8 +170,6 @@ async function captureFormPhotos(page: Page, panel: Locator, phone: boolean): Pr
  * names; the caller sets the viewport.
  */
 async function captureAfterPhotos(page: Page, panel: Locator, phone: boolean): Promise<void> {
-  const name = (n: string, desktop: string, mobile: string): string =>
-    `${OUT}/${n}${phone ? mobile : desktop}.png`;
   const loaded = async (img: Locator): Promise<void> => {
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), {
@@ -191,9 +186,10 @@ async function captureAfterPhotos(page: Page, panel: Locator, phone: boolean): P
   // The menu hangs below the row, so bring all of it into view.
   await split.locator('.hk-defer-menu [role="menuitem"]').last().scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: name(phone ? '58f' : '58e', '-panel-done-menu-details', '-panel-mobile-done-menu-details'),
-  });
+  await docShot(
+    page,
+    phone ? '58f-panel-mobile-done-menu-details' : '58e-panel-done-menu-details',
+  );
   await page.keyboard.press('Escape');
   await expect(split.locator('.hk-defer-menu')).toBeHidden();
 
@@ -207,13 +203,10 @@ async function captureAfterPhotos(page: Page, panel: Locator, phone: boolean): P
   await centre(after);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: name(
-      phone ? '58j' : '58i',
-      '-panel-completed-after-photo',
-      '-panel-mobile-completed-row-photo',
-    ),
-  });
+  await docShot(
+    page,
+    phone ? '58j-panel-mobile-completed-row-photo' : '58i-panel-completed-after-photo',
+  );
   // The open state is kept per browser, and later shots expect the group closed.
   if (await completed.evaluate((el: HTMLDetailsElement) => el.open)) {
     await completed.locator('summary').click();
@@ -225,9 +218,10 @@ async function captureAfterPhotos(page: Page, panel: Locator, phone: boolean): P
   for (const img of await tiles.all()) await loaded(img);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: name(phone ? '58h' : '58g', '-panel-task-before-after', '-panel-mobile-task-before-after'),
-  });
+  await docShot(
+    page,
+    phone ? '58h-panel-mobile-task-before-after' : '58g-panel-task-before-after',
+  );
 }
 
 async function fillText(scope: Locator, nth: number, value: string): Promise<void> {
@@ -450,13 +444,9 @@ async function chooseEntity(
  * Photograph the preset suggestion dialog, then the card that Not now leaves, then put
  * the key back so no later shot meets either one. The companion preset of the
  * Pawsistant stub shows next to Firmware update available, with its "From" badge.
+ * *phone* picks the file names; the caller sets the viewport.
  */
-async function showPresetSuggestions(
-  page: Page,
-  panel: Locator,
-  dialogShot: string,
-  cardShot: string,
-): Promise<void> {
+async function showPresetSuggestions(page: Page, panel: Locator, phone: boolean): Promise<void> {
   await suggestOnly(authToken(), [FIRMWARE_PRESET, COMPANION_PRESET]);
   try {
     await openPanel(page);
@@ -464,14 +454,14 @@ async function showPresetSuggestions(
     await expect(dialog.locator('label.hk-preset-pick')).toHaveCount(2, { timeout: 20_000 });
     await expect(dialog.locator('.hk-preset-from')).toHaveText('From Pawsistant');
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/${dialogShot}.png` });
+    await docShot(page, phone ? '76c-panel-mobile-preset-dialog' : '76-panel-preset-dialog');
     await dialog.locator('ha-button.hk-preset-dialog-later').click();
     await expect(dialog).toHaveCount(0);
     const card = panel.locator('.hk-preset-nudge');
     await expect(card).toBeVisible();
     await expect(card.locator('.hk-preset-from')).toHaveText('From Pawsistant');
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/${cardShot}.png` });
+    await docShot(page, phone ? '77c-panel-mobile-preset-card' : '77-panel-preset-card');
   } finally {
     await markAllPresetsSeen(authToken());
   }
@@ -563,7 +553,7 @@ test('capture the task list and the task page', async () => {
   // 0. First-run orientation banner — shown above the list until dismissed. Capture
   // it, then dismiss so the remaining task-list shots keep their established framing.
   await expect(panel.locator('.hk-intro')).toBeVisible();
-  await page.screenshot({ path: `${OUT}/0-panel-first-run-intro.png`, fullPage: true });
+  await docShot(page, '0-panel-first-run-intro', { fullPage: true });
   await panel.locator('ha-button.hk-intro-dismiss').click();
   await expect(panel.locator('.hk-intro')).toHaveCount(0);
 
@@ -572,9 +562,9 @@ test('capture the task list and the task page', async () => {
   // that, and the dialog opens on the next load (the intro is dismissed now). Not now
   // leaves the card above the list. The key is put back after, so the later shots
   // keep their framing.
-  await showPresetSuggestions(page, panel, '76-panel-preset-dialog', '77-panel-preset-card');
+  await showPresetSuggestions(page, panel, false);
 
-  await page.screenshot({ path: `${OUT}/1-panel-task-list.png`, fullPage: true });
+  await docShot(page, '1-panel-task-list', { fullPage: true });
 
   // 57. The text filter, beside the scope pills. Typing narrows the list and the
   // pills' counts follow it, so what a pill promises stays what the list shows
@@ -582,7 +572,7 @@ test('capture the task list and the task page', async () => {
   await panel.locator('.hk-search-input').fill('filter');
   await expect(panel.locator('#hk-list ha-card.hk-card')).not.toHaveCount(0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/57-panel-task-search.png`, fullPage: true });
+  await docShot(page, '57-panel-task-search', { fullPage: true });
   await panel.locator('.hk-search-clear').click();
   await expect(panel.locator('.hk-search-input')).toHaveValue('');
 
@@ -599,7 +589,7 @@ test('capture the task list and the task page', async () => {
   await centre(coverRow);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/58b-panel-task-photo-row.png` });
+  await docShot(page, '58b-panel-task-photo-row');
 
   // 1a2. Completion-details dialog — a task whose capture mode is "optional" or
   // "required" opens this dialog on Done so you can record a note, cost, who and a
@@ -615,7 +605,7 @@ test('capture the task list and the task page', async () => {
   // The dialog loads Home Assistant's picture upload, then draws the photo field.
   await expect(panel.locator('ha-dialog[open] ha-picture-upload')).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/11-panel-completion-dialog.png`, fullPage: true });
+  await docShot(page, '11-panel-completion-dialog', { fullPage: true });
   // Dismiss via Escape (closes ha-dialog) so the capture records no extra completion.
   await page.keyboard.press('Escape');
   await expect(panel.locator('ha-dialog[open]')).toHaveCount(0, { timeout: 10_000 });
@@ -629,7 +619,7 @@ test('capture the task list and the task page', async () => {
   await expect(panel.locator('.hk-subtab[data-tab="schedule"].active')).toBeVisible();
   await expect(panel.locator('.hk-detail-row', { hasText: 'Next due' })).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/7-panel-task-detail.png`, fullPage: true });
+  await docShot(page, '7-panel-task-detail', { fullPage: true });
 
   // 58. Task photos (#399): the cover beside the name and the strip first in the
   // Schedule tab. Wait for the signed thumbnails, or the shot shows empty boxes.
@@ -643,7 +633,7 @@ test('capture the task list and the task page', async () => {
   await expect(panel.locator(`[data-photo-tile="${PHOTO.filterHousing}"] .hk-photo-badge`)).toBeVisible();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/58-panel-task-photos.png` });
+  await docShot(page, '58-panel-task-photos');
 
   // 58e/58g/58i. After photos (#399), desktop.
   await captureAfterPhotos(page, panel, false);
@@ -662,12 +652,12 @@ test('capture the task list and the task page', async () => {
   });
   await expect(panel.locator('.hk-detail-inner ha-markdown ol li').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/7b-panel-task-notes-tab.png`, fullPage: true });
+  await docShot(page, '7b-panel-task-notes-tab', { fullPage: true });
   // 7c. The History tab, with the completions the shots below act on.
   await openTaskTab(panel, 'history');
   await expect(panel.locator('.hk-hist-list li').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/7c-panel-task-history-tab.png`, fullPage: true });
+  await docShot(page, '7c-panel-task-history-tab', { fullPage: true });
   await openTaskTab(panel, 'schedule');
 
   // 1a1. Editing beside the page. Edit opens the form in the drawer next to the task's
@@ -677,7 +667,7 @@ test('capture the task list and the task page', async () => {
   await panel.locator('.d-edit').click();
   await expect(panel.locator('#hk-task-form')).toBeVisible();
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/54-panel-task-detail-edit.png`);
+  await docShot(page, '54-panel-task-detail-edit', await drawerFrame(page));
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
   await expect(panel.locator('.d-edit')).toBeVisible();
@@ -693,7 +683,7 @@ test('capture the task list and the task page', async () => {
   await centre(snoozeField);
   await chooseSnoozeLength(page, snoozeField, '1 hour', '1', async () => {
     await page.waitForTimeout(400);
-    await shotWithDrawer(page, `${OUT}/71-panel-task-snooze-length.png`);
+    await docShot(page, '71-panel-task-snooze-length', await drawerFrame(page));
   });
   await panel.locator('#f-save').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
@@ -706,7 +696,7 @@ test('capture the task list and the task page', async () => {
     .poll(() => selectValue(panel.locator('ha-dialog[open] ha-selector-select').first()))
     .toBe('1h');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/71b-panel-snooze-dialog-task-length.png`, fullPage: true });
+  await docShot(page, '71b-panel-snooze-dialog-task-length', { fullPage: true });
   await page.keyboard.press('Escape');
   await expect(panel.locator('ha-dialog[open]')).toHaveCount(0, { timeout: 10_000 });
   // Clear it again, so every later shot sees the seeded task unchanged.
@@ -723,7 +713,7 @@ test('capture the task list and the task page', async () => {
     /\(copy\)$/,
   );
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/56-panel-task-duplicate-drawer.png`);
+  await docShot(page, '56-panel-task-duplicate-drawer', await drawerFrame(page));
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
 
@@ -739,7 +729,7 @@ test('capture the task list and the task page', async () => {
   );
   // The preview is debounced, so wait for the rendered output rather than a timeout.
   await expect(panel.locator('.hk-md-preview ha-markdown h2')).toBeVisible({ timeout: 15_000 });
-  await page.screenshot({ path: `${OUT}/41-panel-note-editor-preview.png`, fullPage: true });
+  await docShot(page, '41-panel-note-editor-preview', { fullPage: true });
   // Cancel so the capture leaves the seeded note untouched for later shots.
   await panel.locator('.d-note-cancel').click();
   await expect(panel.locator('.d-note-edit')).toBeVisible();
@@ -758,7 +748,7 @@ test('capture the task list and the task page', async () => {
   await expect(detailActions.locator('.hk-defer-menu .hk-defer-skip')).toBeVisible();
   await expect(detailActions.locator('.hk-defer-menu .hk-defer-due-today')).toBeVisible();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/51-panel-skip-snooze-menu.png`, fullPage: true });
+  await docShot(page, '51-panel-skip-snooze-menu', { fullPage: true });
 
   // 1b1b. The snooze dialog, with the line resolving the chosen preset to a real date
   // — the user reads the answer rather than doing the arithmetic.
@@ -767,7 +757,7 @@ test('capture the task list and the task page', async () => {
     timeout: 15_000,
   });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/52-panel-snooze-dialog.png`, fullPage: true });
+  await docShot(page, '52-panel-snooze-dialog', { fullPage: true });
   await page.keyboard.press('Escape');
   await expect(panel.locator('ha-dialog[open]')).toHaveCount(0, { timeout: 10_000 });
 
@@ -792,7 +782,7 @@ test('capture the task list and the task page', async () => {
     timeout: 10_000,
   });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/53-panel-skip-in-history.png`, fullPage: true });
+  await docShot(page, '53-panel-skip-in-history', { fullPage: true });
   // Undo it, so the shots after this one see the seeded history unchanged.
   await panel.locator('.hk-hist-skip-del').first().click();
   await page.locator('.hk-confirm-scrim ha-button[data-hk-weight="danger-primary"]').click();
@@ -808,7 +798,7 @@ test('capture the task list and the task page', async () => {
     .first();
   await moveDateField.waitFor({ state: 'visible', timeout: 15_000 });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/40-panel-history-move-date.png`, fullPage: true });
+  await docShot(page, '40-panel-history-move-date', { fullPage: true });
   // Dismiss via Escape so the capture records no actual move.
   await page.keyboard.press('Escape');
   await expect(panel.locator('ha-dialog[open]')).toHaveCount(0, { timeout: 10_000 });
@@ -828,14 +818,14 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // its live Edit — this shot documents that pairing, so assert it rather than trust it.
   await expect(panel.locator('.d-dup-blocked')).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/9-panel-managed-detail.png`, fullPage: true });
+  await docShot(page, '9-panel-managed-detail', { fullPage: true });
 
   // 1d. Edit form of a managed task — the integration-locked fields (name and
   // attach-to-device) are omitted; only the unlocked fields are editable.
   await panel.locator('.d-edit').click();
   await expect(panel.locator('#hk-task-form')).toBeVisible();
   await page.waitForTimeout(300);
-  await shotWithDrawer(page, `${OUT}/10-panel-managed-edit-locked.png`);
+  await docShot(page, '10-panel-managed-edit-locked', await drawerFrame(page));
   // The form opens beside the page it was pressed on, so Cancel lands back on that
   // page (see `_openEdit`) — the way to the list is the page's own Back.
   await panel.locator('#f-cancel').click();
@@ -848,7 +838,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await panel.locator('select[data-seg-select="group"]').selectOption('integration');
   await expect(panel.locator('details.hk-group').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/11-panel-grouped-by-integration.png`, fullPage: true });
+  await docShot(page, '11-panel-grouped-by-integration', { fullPage: true });
   // Reset grouping so later list shots are unaffected.
   await panel.locator('select[data-seg-select="group"]').selectOption('status');
   await expect(panel.locator('#add-btn')).toBeVisible();
@@ -859,7 +849,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(panel.locator('.hk-orphan-banner')).toBeVisible();
   await expect(panel.locator('ha-assist-chip.hk-orphaned').first()).toBeVisible();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/12-panel-orphan-cleanup.png`, fullPage: true });
+  await docShot(page, '12-panel-orphan-cleanup', { fullPage: true });
 
   // 1g. Orphaned task detail — the Delete button returns (protection lifts) with an
   // explanation that the owning integration is gone.
@@ -867,7 +857,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(panel.locator('ha-assist-chip.hk-orphaned').first()).toBeVisible();
   await expect(panel.locator('.d-del')).toBeVisible();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/13-panel-orphan-detail.png`, fullPage: true });
+  await docShot(page, '13-panel-orphan-detail', { fullPage: true });
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#add-btn')).toBeVisible();
 
@@ -880,7 +870,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await openTaskTab(panel, 'history');
   await expect(panel.locator('.hk-hist-list li').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/14-panel-battery-detail.png`, fullPage: true });
+  await docShot(page, '14-panel-battery-detail', { fullPage: true });
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#add-btn')).toBeVisible();
 
@@ -897,7 +887,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(panel.locator('.hk-detail-actions')).toContainText('sets every field');
   await expect(panel.locator('.d-edit')).toHaveCount(0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/61-panel-fully-managed-task.png`, fullPage: true });
+  await docShot(page, '61-panel-fully-managed-task', { fullPage: true });
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#add-btn')).toBeVisible();
 
@@ -926,12 +916,12 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(nozzleDueChip).toHaveAttribute('label', 'in 180 h');
   await nozzleDueChip.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/1c-panel-usage-countdown.png`, fullPage: true });
+  await docShot(page, '1c-panel-usage-countdown', { fullPage: true });
 
   await openRow(page, panel, `.detail-open[data-detail-id="${TASK.nozzleUsage}"]`);
   await expect(panel.locator('.hk-meter').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/14b-panel-usage-progress.png`, fullPage: true });
+  await docShot(page, '14b-panel-usage-progress', { fullPage: true });
 
   // 48. The same page's history, now carrying the meter reading each completion was
   // logged at (#235) — the number a mileage- or hours-based service actually turns
@@ -949,10 +939,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(panel.locator('.hk-hist-usage')).toContainText('270 h');
   await usageHistoryRow.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.screenshot({
-    path: `${OUT}/48-panel-history-meter-reading.png`,
-    fullPage: true,
-  });
+  await docShot(page, '48-panel-history-meter-reading', { fullPage: true });
 
   // 48b. Editing that reading. The pencil opens the same dialog that edits a note or
   // cost, with the reading seeded from the completion — and on a usage task, saving a
@@ -971,10 +958,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // has because its task is bound to a numeric sensor. A non-sensor task shows one.
   await expect(readingDialog.locator('ha-selector-number')).toHaveCount(2);
   await page.waitForTimeout(500);
-  await page.screenshot({
-    path: `${OUT}/48b-panel-history-edit-reading.png`,
-    fullPage: true,
-  });
+  await docShot(page, '48b-panel-history-edit-reading', { fullPage: true });
   await page.keyboard.press('Escape');
   await expect(panel.locator('ha-dialog[open]')).toHaveCount(0);
 
@@ -986,13 +970,13 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   const batteryCard = panel.locator(`.hk-card[data-id="${TASK.doorBattery}"]`);
   await expect(batteryCard).toBeVisible();
   await page.waitForTimeout(300);
-  await batteryCard.screenshot({ path: `${OUT}/37-panel-battery-chip-row.png` });
+  await docShot(page, '37-panel-battery-chip-row', { element: batteryCard });
 
   // 37b. Battery task detail with chip visible in header chips row.
   await panel.locator(`.detail-open[data-detail-id="${TASK.doorBattery}"]`).click();
   await expect(panel.locator('ha-assist-chip.hk-managed').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/37b-panel-battery-chip-detail.png`, fullPage: true });
+  await docShot(page, '37b-panel-battery-chip-detail', { fullPage: true });
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#add-btn')).toBeVisible();
 
@@ -1006,7 +990,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(panel.locator('.hk-managed-prompt')).toBeVisible();
   await expect(panel.locator('.d-done-blocked-wrap')).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/16-panel-problem-sensor-detail.png`, fullPage: true });
+  await docShot(page, '16-panel-problem-sensor-detail', { fullPage: true });
   // 18b. A durable note on the synced problem task. There's no device to model here,
   // so the note is the place to jot what to remember next time this problem fires; it
   // persists across the mirror clearing/re-arming (and even being recreated). Open the
@@ -1023,7 +1007,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
     'Reset the pump breaker in the garage panel, then prime it. Spare float switch: part #SFS-200 in the utility drawer.',
   );
   await page.waitForTimeout(400); // the preview is debounced
-  await page.screenshot({ path: `${OUT}/18-panel-problem-sensor-note.png`, fullPage: true });
+  await docShot(page, '18-panel-problem-sensor-note', { fullPage: true });
   await panel.locator('.d-note-save').click();
   await expect(panel.locator('.d-note-edit')).toBeVisible();
   await openTaskTab(panel, 'schedule');
@@ -1032,7 +1016,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // here (best-effort capture — the toast is transient).
   await panel.locator('.d-done-blocked-wrap').click();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/16b-panel-problem-sensor-blocked-toast.png`, fullPage: true });
+  await docShot(page, '16b-panel-problem-sensor-blocked-toast', { fullPage: true });
 
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#add-btn')).toBeVisible();
@@ -1044,7 +1028,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(sumpCard.locator('.hk-auto-clear')).toHaveCount(1);
   await sumpCard.locator('.hk-auto-clear').click();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/18-panel-tasks-blocked-done.png`, fullPage: true });
+  await docShot(page, '18-panel-tasks-blocked-done', { fullPage: true });
   // (healthy batteries) — collapsed by default to stay out of the way, one click
   // to browse. Expand it for the shot — guarded, because step 14b above already
   // expands this same group to reach the usage task and a blind click would close
@@ -1056,7 +1040,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // the section this shot is about — two of them stacked, since it was clicked twice.
   await settleToasts(page);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/15-panel-monitored-section.png`, fullPage: true });
+  await docShot(page, '15-panel-monitored-section', { fullPage: true });
 
   // 19. The Completed section — a one-off (do-once) task drops here once it's done,
   // leaving the active list but keeping its completion history. Collapsed by default
@@ -1066,7 +1050,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(completed.locator('.hk-card').first()).toBeVisible();
   await settleToasts(page);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/19-panel-completed-section.png`, fullPage: true });
+  await docShot(page, '19-panel-completed-section', { fullPage: true });
 
   // 42. Placing a task in a room (issue #204). `area_id` has always been a task field
   // in the store and the services, and the panel groups and filters on it — but the
@@ -1101,7 +1085,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
     timeout: 10_000,
   });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/42-panel-task-area-detail.png`, fullPage: true });
+  await docShot(page, '42-panel-task-area-detail', { fullPage: true });
 
   // The Area picker in the task's edit form, holding the saved room. The form opens
   // in the drawer beside the task's own page.
@@ -1112,7 +1096,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // bring it into frame — `toBeVisible` only means it is in the DOM and painted.
   await centre(panel.locator('#hk-task-form ha-selector-area'));
   await page.waitForTimeout(600);
-  await shotWithDrawer(page, `${OUT}/42b-panel-task-area-form.png`);
+  await docShot(page, '42b-panel-task-area-form', await drawerFrame(page));
   // The task form is an inline card, not an `ha-dialog` — Escape leaves it open and
   // it would then sit on top of the grouped-list shot below. Close it properly, then
   // leave the task's page: the grouping control below belongs to the list.
@@ -1128,7 +1112,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
     timeout: 10_000,
   });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/42c-panel-tasks-grouped-by-area.png`, fullPage: true });
+  await docShot(page, '42c-panel-tasks-grouped-by-area', { fullPage: true });
   // Reset grouping so later list shots are unaffected.
   await panel.locator('select[data-seg-select="group"]').selectOption('status');
 
@@ -1143,7 +1127,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // Viewport, not full page: a full-page capture of this panel paints Home
   // Assistant's fixed sidebar twice (see 71c).
   await page.evaluate(() => document.scrollingElement?.scrollTo({ top: 0, left: 0 }));
-  await page.screenshot({ path: `${OUT}/71-panel-task-tiles.png` });
+  await docShot(page, '71-panel-task-tiles');
 
   // 71b. Board — one column per Group by group, read across rather than down. The
   // grouping is status here, so the columns are the sections the list already has.
@@ -1153,7 +1137,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // Viewport, not full page: a full-page capture of this panel paints Home
   // Assistant's fixed sidebar twice (see 71c).
   await page.evaluate(() => document.scrollingElement?.scrollTo({ top: 0, left: 0 }));
-  await page.screenshot({ path: `${OUT}/71b-panel-task-board.png` });
+  await docShot(page, '71b-panel-task-board');
 
   // 71c. The action sheet a press on a tile or a board card opens: Done, the two
   // deferrals, Due today and Open task. It is where the actions a row carries
@@ -1170,7 +1154,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   });
   await page.waitForTimeout(400);
   await page.evaluate(() => document.scrollingElement?.scrollTo({ top: 0, left: 0 }));
-  await page.screenshot({ path: `${OUT}/71c-panel-task-action-sheet.png` });
+  await docShot(page, '71c-panel-task-action-sheet');
   await page.keyboard.press('Escape');
   await expect(panel.locator(':is(ha-dialog, ha-adaptive-dialog)[open]')).toHaveCount(0, { timeout: 10_000 });
   // Back to rows. The choice is stored per user, so a layout left behind here is
@@ -1184,12 +1168,12 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await panel.locator('#add-btn').click();
   await expect(panel.locator('#hk-form')).toBeVisible();
   await fillText(panel.locator('#hk-task-form'), 0, 'Replace dishwasher filter');
-  await shotWithDrawer(page, `${OUT}/2-panel-create-floating.png`);
+  await docShot(page, '2-panel-create-floating', await drawerFrame(page));
 
   // 3. Create form switched to a fixed (anchored) schedule.
   await chooseHaSelect(panel.locator('#hk-task-form ha-select').first(), /fixed schedule/i);
   await expect(panel.locator('#hk-task-form ha-selector-datetime').first()).toBeVisible();
-  await shotWithDrawer(page, `${OUT}/3-panel-create-fixed.png`);
+  await docShot(page, '3-panel-create-fixed', await drawerFrame(page));
 
   // 3b. Active season on the floating task form — the season holds a repeating task
   // to the part of the year it belongs in. Switch back to floating, turn the season
@@ -1213,7 +1197,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
     .evaluate((node: Element) => node.scrollIntoView({ block: 'start' }));
   await page.evaluate(() => document.scrollingElement?.scrollTo({ top: 0, left: 0 }));
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/3b-panel-create-season.png` });
+  await docShot(page, '3b-panel-create-season');
 
   // Turn season off for the next shot.
   if (await seasonSwitch.evaluate((el: HTMLInputElement) => el.checked)) {
@@ -1225,7 +1209,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // Due date picker. Completing it later sends it to the Completed section.
   await chooseHaSelect(panel.locator('#hk-task-form ha-select').first(), /Just once/);
   await expect(panel.locator('#hk-task-form ha-selector-datetime').first()).toBeVisible();
-  await shotWithDrawer(page, `${OUT}/20-panel-create-one-off.png`);
+  await docShot(page, '20-panel-create-one-off', await drawerFrame(page));
 
   // 30. Create form switched to a sensor-based task (usage / meter) — an entity
   // picker, a mode toggle, and a target replace the clock cadence. Home Keeper arms
@@ -1247,7 +1231,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await expect(panel.locator('#hk-sensor-hint')).toBeVisible();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/30-panel-create-sensor-task.png`);
+  await docShot(page, '30-panel-create-sensor-task', await drawerFrame(page));
 
 
   // 30b. The same usage form with a **time backstop** — "every 100 h, or every 6
@@ -1272,7 +1256,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await centre(panel.locator('#hk-task-form ha-selector-number').nth(2));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/30b-panel-sensor-backstop.png` });
+  await docShot(page, '30b-panel-sensor-backstop');
   // 30c. The rule box itself, centred, with the Create button under it. Every other
   // task-form shot centres on a field, which leaves the box below the fold, so no
   // desktop shot showed the label or the rule it states. The label is 2 words and a
@@ -1281,7 +1265,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await centre(panel.locator('.hk-form-summary'));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/30c-panel-form-rule-box.png` });
+  await docShot(page, '30c-panel-form-rule-box');
   // Put it back to a pure meter so the threshold shot below starts from a clean form.
   await setBackstop(panel, false);
 
@@ -1300,7 +1284,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await centre(panel.locator('#hk-sensor-hint'));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/31-panel-create-sensor-threshold.png` });
+  await docShot(page, '31-panel-create-sensor-threshold');
 
   // 43. The same form in **state** mode — the binary-sensor case. A robot vacuum's
   // "water tank low" or a device's battery_almost_empty reports on/off and has no
@@ -1330,7 +1314,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   );
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/43-panel-create-sensor-state.png`);
+  await docShot(page, '43-panel-create-sensor-state', await drawerFrame(page));
 
   // 47. A usage form with a **starting reading** (#235). Anchoring at "now" starts a
   // task for an already-serviced machine a whole interval late, so this field says
@@ -1368,7 +1352,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await centre(panel.locator('#hk-sensor-hint'));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/47-panel-sensor-starting-reading.png` });
+  await docShot(page, '47-panel-sensor-starting-reading');
 
   // 33 + 34. Linked consumable (sensor-driven reorder). Attach a task to an appliance,
   // then its "Linked consumable" picker is scoped to that appliance's consumables;
@@ -1411,10 +1395,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
     panel.locator('.hk-detail-row', { hasText: 'Sediment pre-filter' }),
   ).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: `${OUT}/33-panel-linked-consumable-detail.png`,
-    fullPage: true,
-  });
+  await docShot(page, '33-panel-linked-consumable-detail', { fullPage: true });
 
   // 34. Editing the task: the "Linked consumable" picker is scoped to the consumables
   // of the appliance the task is attached to (not every appliance's spares).
@@ -1432,7 +1413,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await centre(consumableLabel);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/34-panel-create-linked-consumable.png`);
+  await docShot(page, '34-panel-create-linked-consumable', await drawerFrame(page));
 
   // 36. The same edit form also offers "Links to show on card" — a multi-select of
   // the attached appliance's document/metadata links. The seeded task pins two, which
@@ -1446,7 +1427,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await centre(cardLinksLabel);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/36-panel-task-card-links.png`);
+  await docShot(page, '36-panel-task-card-links', await drawerFrame(page));
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
   await panel.locator('#back-btn').click();
@@ -1457,14 +1438,14 @@ test('capture the appliances, parts and stock', async () => {
   // 5. Appliances tab — the asset list with the seeded virtual device.
   await panel.locator('#tab-appliances').click();
   await expect(panel.locator('.hk-name').first()).toBeVisible();
-  await page.screenshot({ path: `${OUT}/5-panel-appliances-list.png`, fullPage: true });
+  await docShot(page, '5-panel-appliances-list', { fullPage: true });
 
   // 57b. The same text filter on the Appliances tab. It is one box for both lists, so
   // a word typed on Tasks is still in it here.
   await panel.locator('.hk-search-input').fill('water');
   await expect(panel.locator('#hk-list ha-card.hk-card')).not.toHaveCount(0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/57b-panel-appliance-search.png`, fullPage: true });
+  await docShot(page, '57b-panel-appliance-search', { fullPage: true });
   await panel.locator('.hk-search-clear').click();
   await expect(panel.locator('.hk-search-input')).toHaveValue('');
 
@@ -1473,7 +1454,7 @@ test('capture the appliances, parts and stock', async () => {
   await panel.locator('.hk-seg[data-seg="assetView"] .hk-seg-btn[data-seg-val="tree"]').click();
   await expect(panel.locator('.hk-tree-child').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/5c-panel-appliances-tree-view.png`, fullPage: true });
+  await docShot(page, '5c-panel-appliances-tree-view', { fullPage: true });
   // Switch back to flat so the rest of the capture script sees the default view.
   await panel.locator('.hk-seg[data-seg="assetView"] .hk-seg-btn[data-seg-val="flat"]').click();
   await expect(panel.locator('.hk-name').first()).toBeVisible();
@@ -1487,7 +1468,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(panel.locator('ha-card.hk-card.hk-selected')).toBeVisible();
   await expect(panel.locator('.hk-part-notes ha-markdown strong').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/8-panel-appliance-detail.png`, fullPage: true });
+  await docShot(page, '8-panel-appliance-detail', { fullPage: true });
 
   // 8a0. Editing beside the appliance. The form is a second column, not a third: the
   // list the appliance was opened from steps aside for as long as the form is up, so
@@ -1496,7 +1477,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(panel.locator('#hk-asset-form')).toBeVisible();
   await expect(panel.locator('.hk-master')).toBeHidden();
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/55-panel-appliance-detail-edit.png`);
+  await docShot(page, '55-panel-appliance-detail-edit', await drawerFrame(page));
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
   await expect(panel.locator('.hk-master')).toBeVisible();
@@ -1507,11 +1488,11 @@ test('capture the appliances, parts and stock', async () => {
   await panel.locator('.hk-subtab[data-tab="details"]').click();
   await expect(panel.locator('ha-markdown table').first()).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/8d-panel-appliance-details-tab.png`, fullPage: true });
+  await docShot(page, '8d-panel-appliance-details-tab', { fullPage: true });
   await panel.locator('.hk-subtab[data-tab="history"]').click();
   await expect(panel.locator('.hk-hist-group').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/8e-panel-appliance-history-tab.png`, fullPage: true });
+  await docShot(page, '8e-panel-appliance-history-tab', { fullPage: true });
 
   // 8b. Delete now asks for confirmation, and the confirm carries the one solid red
   // fill in the panel — `danger-primary`, the weight reserved for a surface whose
@@ -1548,7 +1529,7 @@ test('capture the appliances, parts and stock', async () => {
   await panel.locator('.d-archive').click();
   await expect(panel.locator('.d-restore')).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/8c-panel-appliance-archived-detail.png`, fullPage: true });
+  await docShot(page, '8c-panel-appliance-archived-detail', { fullPage: true });
   await panel.locator('#back-btn').click();
 
   // The Active filter hides the archived appliance; switching to Archived shows it
@@ -1559,7 +1540,7 @@ test('capture the appliances, parts and stock', async () => {
     .click();
   await expect(panel.locator('ha-assist-chip.hk-archived').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/5b-panel-appliances-archived-list.png`, fullPage: true });
+  await docShot(page, '5b-panel-appliances-archived-list', { fullPage: true });
   // Reset to Active so the remaining appliance shots see the normal list.
   await panel.locator('.hk-seg[data-seg="assetFilter"] button', { hasText: 'Active' }).click();
 
@@ -1574,7 +1555,7 @@ test('capture the appliances, parts and stock', async () => {
     await expect(panel.locator('.d-del')).toBeVisible();
     await expect(panel.locator('.d-edit')).toHaveCount(0);
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/8f-panel-orphaned-appliance.png`, fullPage: true });
+    await docShot(page, '8f-panel-orphaned-appliance', { fullPage: true });
     await panel.locator('#back-btn').click();
   });
 
@@ -1607,7 +1588,7 @@ test('capture the appliances, parts and stock', async () => {
   ]);
   await centre(anodeTagToggle);
   await page.waitForTimeout(600);
-  await shotWithDrawer(page, `${OUT}/70-panel-part-tag-field.png`);
+  await docShot(page, '70-panel-part-tag-field', await drawerFrame(page));
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
   await panel.locator('#back-btn').click();
@@ -1668,7 +1649,7 @@ test('capture the appliances, parts and stock', async () => {
   // The metadata seeds and the documents "add a document" area both use .hk-meta-seeds;
   // assert on the metadata one specifically (it carries the seed buttons we just used).
   await expect(assetForm.locator('.hk-meta-seeds').first()).toBeVisible();
-  await shotWithDrawer(page, `${OUT}/6-panel-appliance-create.png`);
+  await docShot(page, '6-panel-appliance-create', await drawerFrame(page));
 
   // 6b. Appliance create form — existing device. Previously this only offered a
   // device picker; it now gets the same manufacturer/model/serial/icon fields a
@@ -1696,7 +1677,7 @@ test('capture the appliances, parts and stock', async () => {
   // Manufacturer is the first field after name in the identity schema — confirms the
   // prefill actually landed before the shot is taken.
   await expect(existingForm.locator('ha-selector-text').nth(1).locator('input')).toHaveValue('Lutron');
-  await shotWithDrawer(page, `${OUT}/6b-panel-appliance-create-existing.png`);
+  await docShot(page, '6b-panel-appliance-create-existing', await drawerFrame(page));
 
   // 21. Appliance documents (offline manuals) — editing a saved appliance shows the
   // "Manuals & documents" editor: each existing document is a card (name + details)
@@ -1719,10 +1700,7 @@ test('capture the appliances, parts and stock', async () => {
   // page, which would show the top of the form instead of the section this documents.
   await docForm.getByText('Manuals & documents').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: `${OUT}/32-panel-appliance-documents.png`,
-    fullPage: false,
-  });
+  await docShot(page, '32-panel-appliance-documents');
 
   // 32b. Upload rejected before it starts — picking a file over the 100 MB ceiling
   // fails instantly, and the error renders right under the Upload file button
@@ -1746,7 +1724,7 @@ test('capture the appliances, parts and stock', async () => {
   // shrinks the error to a few unreadable pixels.
   await docForm.locator('.hk-doc-add').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/32b-panel-appliance-upload-error.png` });
+  await docShot(page, '32b-panel-appliance-upload-error');
 
   // 32c. Upload in progress — the bar, percentage/byte counter and Cancel upload.
   // Upload throughput is throttled via CDP and the file is ~2 MB, so the bar shows
@@ -1776,7 +1754,7 @@ test('capture the appliances, parts and stock', async () => {
   const uploadLabel = docForm.locator('.hk-upload-label');
   await expect(uploadLabel).toContainText('%', { timeout: 20_000 });
   await docForm.locator('.hk-doc-add').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${OUT}/32c-panel-appliance-upload-progress.png` });
+  await docShot(page, '32c-panel-appliance-upload-progress');
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
     latency: 0,
@@ -1806,7 +1784,7 @@ test('capture the appliances, parts and stock', async () => {
   await centre(docAdd);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/73-panel-document-link-error.png` });
+  await docShot(page, '73-panel-document-link-error');
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
   await settleToasts(page);
@@ -1837,7 +1815,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(partsDetails.locator('.hk-part-acc-sum').first()).toContainText('Low stock: 2');
   await partsDetails.locator('.hk-part').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/35b-panel-parts-accordion.png`);
+  await docShot(page, '35b-panel-parts-accordion', await drawerFrame(page));
   // Parts are folded rows (issue #296): open the first, then its Remove part (at the
   // foot of the open row — scoped to the Parts section so the Custom Fields rows,
   // which share a class, are excluded).
@@ -1850,7 +1828,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(partsDetails.locator('.hk-part').first().locator('.hk-doc-card')).toBeVisible();
   await centre(partsDetails.locator('.hk-part').first().locator('.hk-doc-card'));
   await page.waitForTimeout(400);
-  await shotWithDrawer(page, `${OUT}/38-panel-part-file.png`);
+  await docShot(page, '38-panel-part-file', await drawerFrame(page));
 
   // 39. Auto-create buy task: a stock-tracked part with a reorder threshold can opt
   // into an auto-created "Buy {part}" reminder when it runs low. Enabling the toggle
@@ -1867,7 +1845,7 @@ test('capture the appliances, parts and stock', async () => {
   await buyPart.locator('ha-selector-number').nth(buyNumbers - 1).locator('input').fill('4');
   await page.waitForTimeout(400);
   await buyPart.scrollIntoViewIfNeeded();
-  await shotVisible(page, buyPart, `${OUT}/39-panel-part-auto-buy.png`);
+  await docShot(page, '39-panel-part-auto-buy', await visibleFrame(page, buyPart));
 
   // 47. Stock measured rather than counted (issue #220): the seeded "Descaling
   // solution" part (third, the only one with a unit) keeps its stock in millilitres
@@ -1879,7 +1857,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(measuredPart.getByText('Stock unit', { exact: false })).toBeVisible();
   await expect(measuredPart.getByText('Used per completion', { exact: false })).toBeVisible();
   await page.waitForTimeout(400);
-  await shotVisible(page, measuredPart, `${OUT}/47-panel-part-measured-stock.png`);
+  await docShot(page, '47-panel-part-measured-stock', await visibleFrame(page, measuredPart));
 
   // 47b. The same part in the appliance's read view: the unit rides with the amount
   // on both the on-hand chip and the per-completion chip.
@@ -1893,7 +1871,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(measuredRow.getByRole('spinbutton', { name: 'In stock: 750 ml' })).toHaveValue('750');
   await expect(measuredRow.locator('.hk-stock-unit')).toHaveText('ml');
   await page.waitForTimeout(400);
-  await measuredRow.screenshot({ path: `${OUT}/47b-panel-part-measured-chips.png` });
+  await docShot(page, '47b-panel-part-measured-chips', { element: measuredRow });
 
   // 47c. The stepper in use: one tap of − takes one completion's worth (250 ml) off
   // through the same `adjust_part_stock` path the device page uses, and the row
@@ -1901,7 +1879,7 @@ test('capture the appliances, parts and stock', async () => {
   await measuredRow.locator('.hk-stock-dec').click();
   await expect(measuredRow.locator('.hk-stock-input')).toHaveValue('500', { timeout: 10_000 });
   await page.waitForTimeout(400);
-  await measuredRow.screenshot({ path: `${OUT}/47c-panel-part-stepper.png` });
+  await docShot(page, '47c-panel-part-stepper', { element: measuredRow });
   await measuredRow.locator('.hk-stock-inc').click();
   await expect(measuredRow.locator('.hk-stock-input')).toHaveValue('750', { timeout: 10_000 });
 
@@ -1914,7 +1892,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(editedPart).toHaveAttribute('open', '');
   await expect(panel.locator('#hk-asset-form details.hk-part[open]')).toHaveCount(1);
   await page.waitForTimeout(600);
-  await shotWithDrawer(page, `${OUT}/47d-panel-part-edit-from-tab.png`);
+  await docShot(page, '47d-panel-part-edit-from-tab', await drawerFrame(page));
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
 
@@ -1930,14 +1908,14 @@ test('capture the appliances, parts and stock', async () => {
   await expect(panel.locator('.d-add-part')).toHaveCount(0);
   await expect(panel.locator('.hk-part-row')).toHaveCount(3);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/70-panel-managed-appliance.png`, fullPage: true });
+  await docShot(page, '70-panel-managed-appliance', { fullPage: true });
 
   // 70b. A part the owner added that nobody has counted yet. It starts untracked, so
   // it raises no buy reminder until the user enters a count, and the row offers
   // "Start counting" where the stepper will be.
   const coinCellRow = panel.locator('.hk-part-row').filter({ hasText: 'CR2032' });
   await expect(coinCellRow.locator('.hk-start-counting')).toBeVisible();
-  await coinCellRow.screenshot({ path: `${OUT}/70b-panel-managed-part-row.png` });
+  await docShot(page, '70b-panel-managed-part-row', { element: coinCellRow });
 
   // 70c. Start counting opens the part editor on that part, and the editor shows
   // only the stock fields: the name, type and notes belong to the owner.
@@ -1945,7 +1923,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(panel.locator('#hk-asset-form details.hk-part[open]')).toHaveCount(1);
   await expect(panel.locator('#a-add-part')).toHaveCount(0);
   await page.waitForTimeout(600);
-  await shotWithDrawer(page, `${OUT}/70c-panel-managed-part-editor.png`);
+  await docShot(page, '70c-panel-managed-part-editor', await drawerFrame(page));
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
 
@@ -1956,7 +1934,7 @@ test('capture the appliances, parts and stock', async () => {
   const doorRow = panel.locator(`.hk-card[data-id="${TASK.doorBattery}"]`);
   await expect(doorRow.locator('ha-assist-chip.hk-counted', { hasText: 'left' })).toBeVisible();
   await page.waitForTimeout(300);
-  await doorRow.screenshot({ path: `${OUT}/70d-panel-battery-consumable-chip.png` });
+  await docShot(page, '70d-panel-battery-consumable-chip', { element: doorRow });
 
   // 70h. The chip is a link to the part. A click opens the Batteries appliance on its
   // parts tab, scrolled to the AAA row and marked.
@@ -1965,7 +1943,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(focusedAaa).toHaveClass(/hk-part-focus/);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(900);
-  await page.screenshot({ path: `${OUT}/70h-panel-part-chip-focus.png` });
+  await docShot(page, '70h-panel-part-chip-focus');
 
   // 17-pre. Point the buy-reminder mirror at the household shopping list and opt
   // the seeded anode rod (already sitting at its reorder point) into auto-buy, so
@@ -2038,12 +2016,12 @@ test('capture the appliances, parts and stock', async () => {
   await openPanel(page);
   await panel.locator('#tab-tasks').click();
   await expect(panel.locator('details.hk-group[data-bucket="shopping"]')).toBeVisible();
-  await page.screenshot({ path: `${OUT}/45-panel-shopping-section.png`, fullPage: true });
+  await docShot(page, '45-panel-shopping-section', { fullPage: true });
 
   // 16c. …and the Shopping filter on its own, now that it has something to filter to.
   await panel.locator('.hk-seg[data-seg="filter"] .hk-seg-btn', { hasText: 'Shopping' }).click();
   await expect(panel.locator('ha-card.hk-card')).not.toHaveCount(0);
-  await page.screenshot({ path: `${OUT}/44-panel-shopping-filter.png`, fullPage: true });
+  await docShot(page, '44-panel-shopping-filter', { fullPage: true });
   await panel.locator('.hk-seg[data-seg="filter"] .hk-seg-btn', { hasText: 'All' }).click();
 });
 
@@ -2056,7 +2034,7 @@ test('capture Settings and the usage surfaces', async () => {
   await spend.locator('[data-spend="all"]').click();
   await expect(panel.locator('.hk-spend-row').first()).toBeVisible();
   await page.waitForTimeout(400);
-  await panel.locator('.hk-spend').screenshot({ path: `${OUT}/72-panel-spend.png` });
+  await docShot(page, '72-panel-spend', { element: panel.locator('.hk-spend') });
   await panel.locator('.hk-spend [data-spend="all"]').click();
   await expect(panel.locator('.hk-spend-row')).toHaveCount(0);
 
@@ -2065,13 +2043,13 @@ test('capture Settings and the usage surfaces', async () => {
   await openPanel(page);
   await expect(panel.locator('#hk-list .hk-spend-compact')).toBeVisible();
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/81-panel-task-bar.png` });
+  await docShot(page, '81-panel-task-bar');
   // 81b. The same bar pinned to the top after a scroll, with the Overdue scope on:
   // the Filters button and its chip show only while the bar is pinned.
   await panel.locator('.hk-seg[data-seg="filter"] .hk-seg-btn[data-seg-val="overdue"]').click();
   await pinListBar(page, panel);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/81b-panel-task-bar-pinned.png` });
+  await docShot(page, '81b-panel-task-bar-pinned');
   await panel.locator('[data-clear-filter="scope"]').click();
   await expect(panel.locator('.hk-filter-chip')).toHaveCount(0);
 
@@ -2085,7 +2063,7 @@ test('capture Settings and the usage surfaces', async () => {
   await expect(panel.locator('#hk-settings ha-form').first()).toBeVisible();
   await expect(panel.locator('#hk-settings-shopping ha-form')).toBeVisible();
   await page.waitForTimeout(700);
-  await page.screenshot({ path: `${OUT}/17-panel-settings.png`, fullPage: true });
+  await docShot(page, '17-panel-settings', { fullPage: true });
 
   // 17s. The Shopping list card on its own, for the guide section about mirroring
   // buy reminders onto an existing to-do list. "Product only" is picked so the shot
@@ -2107,22 +2085,22 @@ test('capture Settings and the usage surfaces', async () => {
     timeout: 30_000,
   });
   await page.waitForTimeout(600);
-  await shoppingSettings.screenshot({ path: `${OUT}/45-panel-settings-shopping.png` });
+  await docShot(page, '45-panel-settings-shopping', { element: shoppingSettings });
 
   // 17t. The Skip, snooze & pull forward card on its own — now 3 switches, Pull
   // forward being the newest.
   await panel.locator('#hk-settings-skipsnooze').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await panel
-    .locator('#hk-settings-skipsnooze')
-    .screenshot({ path: `${OUT}/45c-panel-settings-skipsnooze.png` });
+  await docShot(page, '45c-panel-settings-skipsnooze', {
+    element: panel.locator('#hk-settings-skipsnooze'),
+  });
 
   // 45f. The Due time card with a set time chosen (#438). The choice autosaves and
   // moves the stored floating dates, so it is put back at once: the shots below show
   // the default.
   await setDueTimeMode(panel, 'At a set time');
-  await panel.locator('#hk-settings-duetime').screenshot({
-    path: `${OUT}/45f-panel-settings-duetime.png`,
+  await docShot(page, '45f-panel-settings-duetime', {
+    element: panel.locator('#hk-settings-duetime'),
   });
   await setDueTimeMode(panel, 'At the time of completion');
 
@@ -2132,16 +2110,14 @@ test('capture Settings and the usage surfaces', async () => {
     'Enable task entities on device pages',
   );
   await page.waitForTimeout(400);
-  await panel
-    .locator('#hk-settings-general')
-    .screenshot({ path: `${OUT}/45h-panel-settings-general.png` });
+  await docShot(page, '45h-panel-settings-general', {
+    element: panel.locator('#hk-settings-general'),
+  });
 
   // 72b. The Cost tracking card (#460): the spend periods and the panel switch.
   await panel.locator('#hk-settings-cost').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
-  await panel
-    .locator('#hk-settings-cost')
-    .screenshot({ path: `${OUT}/72b-panel-settings-cost.png` });
+  await docShot(page, '72b-panel-settings-cost', { element: panel.locator('#hk-settings-cost') });
 
   // 17a. Settings → Profiles + Notifications. A Profile is a standalone saved filter;
   // a Notification is a delivery binding that references one. Seed one of each via the
@@ -2269,7 +2245,7 @@ test('capture Settings and the usage surfaces', async () => {
   }
   await expect(panel.locator('#hk-profiles .hk-item-body ha-form').first()).toBeVisible();
   await page.waitForTimeout(700);
-  await panel.locator('#hk-profiles').screenshot({ path: `${OUT}/profiles-card.png` });
+  await docShot(page, 'profiles-card', { element: panel.locator('#hk-profiles') });
   // Settings → Notifications — delivery bindings that each reference a Profile.
   // Scoped to the card rather than the page: Settings is long enough after the rail
   // redesign that a full-page shot renders this editor's fields too small to read,
@@ -2292,7 +2268,7 @@ test('capture Settings and the usage surfaces', async () => {
     timeout: 15_000,
   });
   await page.waitForTimeout(300);
-  await panel.locator('#hk-notifications').screenshot({ path: `${OUT}/22-panel-notifications.png` });
+  await docShot(page, '22-panel-notifications', { element: panel.locator('#hk-notifications') });
 
   // 17a1. The same card with every row folded. This is where the icon and the color
   // earn their place: collapsed, the list is a legend of what each reminder is about,
@@ -2305,9 +2281,9 @@ test('capture Settings and the usage surfaces', async () => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.waitForTimeout(300);
-  await panel
-    .locator('#hk-notifications')
-    .screenshot({ path: `${OUT}/52-panel-notification-icons.png` });
+  await docShot(page, '52-panel-notification-icons', {
+    element: panel.locator('#hk-notifications'),
+  });
 
   // 17a2. The Tasks tab Profile dropdown — pick a saved Profile to filter the admin list.
   await openPanel(page);
@@ -2317,11 +2293,11 @@ test('capture Settings and the usage surfaces', async () => {
   // can't prove the popup is themed too.
   await panel.locator('select[data-profile-filter]').click();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/23b-panel-profile-dropdown-open.png` });
+  await docShot(page, '23b-panel-profile-dropdown-open');
   await page.keyboard.press('Escape');
   await panel.locator('select[data-profile-filter]').selectOption('demo_me');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/23-panel-profile-filter.png`, fullPage: true });
+  await docShot(page, '23-panel-profile-filter', { fullPage: true });
 
   // 17b. Settings → Companions — integrations that work with Home Keeper. The e2e
   // container ships two stub companion integrations (tests/integration/stubs) that
@@ -2333,7 +2309,7 @@ test('capture Settings and the usage surfaces', async () => {
   await expect(panel.locator('#hk-companions')).toBeVisible();
   await expect(panel.locator('.hk-comp-configure').first()).toBeVisible();
   await page.waitForTimeout(700);
-  await page.screenshot({ path: `${OUT}/21-panel-companions.png`, fullPage: true });
+  await docShot(page, '21-panel-companions', { fullPage: true });
 
   // 60f. Settings → Import and export on a fresh load, with the box still empty. A
   // fresh page has loaded no other Home Assistant page. A lazy Home Assistant element
@@ -2346,7 +2322,7 @@ test('capture Settings and the usage surfaces', async () => {
   await panel.locator('#hk-transfer').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
-  await panel.locator('#hk-transfer').screenshot({ path: `${OUT}/60f-panel-transfer-paste.png` });
+  await docShot(page, '60f-panel-transfer-paste', { element: panel.locator('#hk-transfer') });
 
   // 60. Settings → Import and export — the whole surface at once: the export list
   // with the companion row (the stub Pawsistant registers `import_export`), the 2
@@ -2363,7 +2339,7 @@ test('capture Settings and the usage surfaces', async () => {
   await panel.locator('#hk-transfer').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
-  await panel.locator('#hk-transfer').screenshot({ path: `${OUT}/60-panel-transfer.png` });
+  await docShot(page, '60-panel-transfer', { element: panel.locator('#hk-transfer') });
   // Back to the text box for the next shot.
   await panel.locator('#transfer-clear').click();
   await expect(panel.locator('#transfer-text')).toHaveCount(1);
@@ -2384,9 +2360,7 @@ test('capture Settings and the usage surfaces', async () => {
   await panel.locator('#hk-transfer').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
-  await panel
-    .locator('#hk-transfer')
-    .screenshot({ path: `${OUT}/60c-panel-transfer-too-large.png` });
+  await docShot(page, '60c-panel-transfer-too-large', { element: panel.locator('#hk-transfer') });
 
   // 60h. A chosen file that is not text and not a bundle. Its bytes stay out of the
   // box, and the card says what to choose.
@@ -2394,12 +2368,12 @@ test('capture Settings and the usage surfaces', async () => {
   await panel.locator('#hk-transfer').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
-  await panel.locator('#hk-transfer').screenshot({ path: `${OUT}/60h-panel-transfer-binary.png` });
+  await docShot(page, '60h-panel-transfer-binary', { element: panel.locator('#hk-transfer') });
 
   // 60j. A real import that failed after its write: part of the document is in.
   await showPartialImport(panel);
   await page.waitForTimeout(300);
-  await panel.locator('#hk-transfer').screenshot({ path: `${OUT}/60j-panel-transfer-partial.png` });
+  await docShot(page, '60j-panel-transfer-partial', { element: panel.locator('#hk-transfer') });
   await panel.evaluate((el) => {
     const p = el as unknown as { _transfer: Record<string, unknown>; _render: () => void };
     p._transfer.report = null;
@@ -2437,7 +2411,7 @@ test('capture Settings and the usage surfaces', async () => {
   await syncedProfile.scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);
   await openSyncedProfile();
-  await syncedProfile.screenshot({ path: `${OUT}/47-panel-profile-sync.png` });
+  await docShot(page, '47-panel-profile-sync', { element: syncedProfile });
 
   // 48. The payoff: the synced chores sitting on the family's own to-do list, each
   // with the due date that makes it actionable on somebody's phone.
@@ -2457,7 +2431,7 @@ test('capture Settings and the usage surfaces', async () => {
     familyCard.locator('ha-list-item-option, ha-check-list-item, ha-md-list-item').first(),
   ).toBeVisible({ timeout: 40_000 });
   await page.waitForTimeout(600);
-  await familyCard.screenshot({ path: `${OUT}/48-todo-sync-synced-task.png` });
+  await docShot(page, '48-todo-sync-synced-task', { element: familyCard });
   await page.setViewportSize(DESKTOP);
 
   // 46. The payoff: the buy reminder sitting on the household's own shopping list,
@@ -2471,12 +2445,12 @@ test('capture Settings and the usage surfaces', async () => {
   await expect(shoppingCard).toContainText('Anode rod', { timeout: 30_000 });
   await expect(shoppingCard).not.toContainText('Buy Anode rod', { timeout: 30_000 });
   await page.waitForTimeout(600);
-  await shoppingCard.screenshot({ path: `${OUT}/46-shopping-list-buy-reminder.png` });
+  await docShot(page, '46-shopping-list-buy-reminder', { element: shoppingCard });
 
   // 4. The usage surfaces — native to-do list + calendar on a dashboard.
   await openDashboard(page);
   await page.waitForTimeout(1500); // let cards settle
-  await page.screenshot({ path: `${OUT}/4-usage-todo-and-calendar.png`, fullPage: true });
+  await docShot(page, '4-usage-todo-and-calendar', { fullPage: true });
 
   // 68/69. A switched-off task (issue #344). `enabled` is a field on
   // `home_keeper.update_task`, so an automation on a helper can take a pool's tasks
@@ -2509,13 +2483,13 @@ test('capture Settings and the usage surfaces', async () => {
     disabledGroup.locator('ha-assist-chip.hk-disabled').first(),
   ).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/68-panel-task-disabled-list.png`, fullPage: true });
+  await docShot(page, '68-panel-task-disabled-list', { fullPage: true });
 
   await openRow(page, panel, `.detail-open[data-detail-id="${TASK.waterFilter}"]`);
   await expect(panel.locator('.hk-disabled-banner')).toBeVisible();
   await expect(panel.locator('.d-enable')).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/69-panel-task-enable-banner.png`, fullPage: true });
+  await docShot(page, '69-panel-task-enable-banner', { fullPage: true });
 
   // Enable is the panel's own control, so use it rather than a second action call:
   // the button is the thing under test, and pressing it proves the way back works.
@@ -2551,7 +2525,7 @@ test('capture the phone layout', async () => {
   // The pointer off the bar, so no button shows its hover state.
   await page.mouse.move(1, PHONE.height - 1);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/81d-panel-mobile-task-bar-open.png` });
+  await docShot(page, '81d-panel-mobile-task-bar-open');
   // 52 and 81c. Folded, which is where a phone starts: Search, Filters and the spend
   // button in 1 bar, and the list right under it.
   await panel.locator('#hk-filters-btn').click();
@@ -2561,8 +2535,8 @@ test('capture the phone layout', async () => {
   // The pointer off the bar, so no button shows its hover state.
   await page.mouse.move(1, PHONE.height - 1);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/52-panel-mobile-tasks.png` });
-  await page.screenshot({ path: `${OUT}/81c-panel-mobile-task-bar.png` });
+  await docShot(page, '52-panel-mobile-tasks');
+  await docShot(page, '81c-panel-mobile-task-bar');
 
   // 81e. 2 filters on: a chip for each, the count on Filters, and Clear all.
   await openListFilters(panel);
@@ -2573,13 +2547,13 @@ test('capture the phone layout', async () => {
   // The pointer off the bar, so no button shows its hover state.
   await page.mouse.move(1, PHONE.height - 1);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/81e-panel-mobile-task-bar-chips.png` });
+  await docShot(page, '81e-panel-mobile-task-bar-chips');
 
   // 81f. The bar pinned to the top after a scroll, chips and all.
   await panel.locator('.hk-search-input').fill('');
   await pinListBar(page, panel);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/81f-panel-mobile-task-bar-pinned.png` });
+  await docShot(page, '81f-panel-mobile-task-bar-pinned');
   await panel.locator('[data-clear-filter="scope"]').click();
   await expect(panel.locator('.hk-filter-chip')).toHaveCount(0);
 
@@ -2592,7 +2566,7 @@ test('capture the phone layout', async () => {
   await sheet.locator('[data-spend="all"]').click();
   await expect(sheet.locator('.hk-spend-row').first()).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/72c-panel-mobile-spend.png` });
+  await docShot(page, '72c-panel-mobile-spend');
   await page.keyboard.press('Escape');
   await expect(panel.locator('.hk-spend-sheet')).toHaveCount(0);
   await openListFilters(panel);
@@ -2604,7 +2578,7 @@ test('capture the phone layout', async () => {
   await phoneLayoutMenu.selectOption('tiles');
   await expect(panel.locator('.hk-tiles .hk-tile').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/71d-panel-mobile-task-tiles.png` });
+  await docShot(page, '71d-panel-mobile-task-tiles');
 
   // 71f. The action sheet on a phone. Below 700px it is a bottom sheet, so
   // the status and the meta line above the actions are the first thing a press
@@ -2612,7 +2586,7 @@ test('capture the phone layout', async () => {
   await panel.locator(`.hk-tile[data-id="${TASK.furnaceFilter}"]`).click();
   await expect(panel.locator(':is(ha-dialog, ha-adaptive-dialog)[open] .hk-sheet-summary')).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/71f-panel-mobile-task-action-sheet.png` });
+  await docShot(page, '71f-panel-mobile-task-action-sheet');
   await page.keyboard.press('Escape');
   await expect(panel.locator(':is(ha-dialog, ha-adaptive-dialog)[open]')).toHaveCount(0, { timeout: 10_000 });
 
@@ -2622,7 +2596,7 @@ test('capture the phone layout', async () => {
   await phoneLayoutMenu.selectOption('board');
   await expect(panel.locator('.hk-board-col .hk-bcard').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/71e-panel-mobile-task-board.png` });
+  await docShot(page, '71e-panel-mobile-task-board');
   // Back to rows for the phone shots below, which are all of the list.
   await phoneLayoutMenu.selectOption('rows');
   await expect(panel.locator('#hk-list ha-card.hk-card').first()).toBeVisible({ timeout: 10_000 });
@@ -2647,7 +2621,7 @@ test('capture the phone layout', async () => {
   await centre(docAddPhone);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/73c-panel-mobile-document-link-error.png` });
+  await docShot(page, '73c-panel-mobile-document-link-error');
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
   await settleToasts(page);
@@ -2655,12 +2629,7 @@ test('capture the phone layout', async () => {
 
   // 76c/77c. The preset suggestions on a phone: the dialog, then the card, where each
   // preset takes the full width.
-  await showPresetSuggestions(
-    page,
-    panel,
-    '76c-panel-mobile-preset-dialog',
-    '77c-panel-mobile-preset-card',
-  );
+  await showPresetSuggestions(page, panel, true);
 
   // 8f (phone). The orphaned appliance's actions on a phone, where the action row
   // wraps under the head.
@@ -2671,7 +2640,7 @@ test('capture the phone layout', async () => {
     await expect(panel.locator('.d-del')).toBeVisible();
     await expect(panel.locator('.d-edit')).toHaveCount(0);
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/8f-panel-mobile-orphaned-appliance.png` });
+    await docShot(page, '8f-panel-mobile-orphaned-appliance');
     await panel.locator('#back-btn').click();
   });
   await openPanel(page);
@@ -2682,7 +2651,7 @@ test('capture the phone layout', async () => {
   await panel.locator('.hk-search-input').fill('filter');
   await expect(panel.locator('#hk-list ha-card.hk-card')).not.toHaveCount(0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/57c-panel-mobile-task-search.png` });
+  await docShot(page, '57c-panel-mobile-task-search');
   await panel.locator('.hk-search-clear').click();
   await expect(panel.locator('.hk-search-input')).toHaveValue('');
 
@@ -2698,7 +2667,7 @@ test('capture the phone layout', async () => {
   await centre(panel.locator('.hk-form-summary'));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/62-panel-mobile-form-summary.png` });
+  await docShot(page, '62-panel-mobile-form-summary');
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
 
@@ -2713,7 +2682,7 @@ test('capture the phone layout', async () => {
   await centre(phoneSnoozeField);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/71c-panel-mobile-task-snooze-length.png` });
+  await docShot(page, '71c-panel-mobile-task-snooze-length');
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
   await openPanel(page);
@@ -2722,14 +2691,14 @@ test('capture the phone layout', async () => {
   await panel.locator('#mtab-appliances').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/53-panel-mobile-appliances.png` });
+  await docShot(page, '53-panel-mobile-appliances');
 
   // 5d. The tree view on a phone. The expand control is a real button with a
   // tap-size ring here (X11-4).
   await panel.locator('.hk-seg[data-seg="assetView"] .hk-seg-btn[data-seg-val="tree"]').click();
   await expect(panel.locator('.hk-tree-child').first()).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/5d-panel-mobile-appliances-tree.png` });
+  await docShot(page, '5d-panel-mobile-appliances-tree');
   await panel.locator('.hk-seg[data-seg="assetView"] .hk-seg-btn[data-seg-val="flat"]').click();
   await expect(panel.locator('.hk-tree-child')).toHaveCount(0);
 
@@ -2738,7 +2707,7 @@ test('capture the phone layout', async () => {
   await panel.locator('.hk-search-input').fill('water');
   await expect(panel.locator('#hk-list ha-card.hk-card')).not.toHaveCount(0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/57d-panel-mobile-appliance-search.png` });
+  await docShot(page, '57d-panel-mobile-appliance-search');
   await panel.locator('.hk-search-clear').click();
   await expect(panel.locator('.hk-search-input')).toHaveValue('');
 
@@ -2756,7 +2725,7 @@ test('capture the phone layout', async () => {
     '+285 h',
   );
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/48c-panel-mobile-usage-intervals.png` });
+  await docShot(page, '48c-panel-mobile-usage-intervals');
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
 
@@ -2769,20 +2738,20 @@ test('capture the phone layout', async () => {
   await openRow(page, panel, `.detail-open[data-detail-id="${TASK.thermostatBattery}"]`);
   await expect(panel.locator('.hk-detail-actions')).toContainText('sets every field');
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/61b-panel-mobile-fully-managed-task.png` });
+  await docShot(page, '61b-panel-mobile-fully-managed-task');
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
 
   await panel.locator('#mtab-settings').click();
   await expect(panel.locator('.hk-index-row').first()).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/50-panel-mobile-settings-index.png` });
+  await docShot(page, '50-panel-mobile-settings-index');
 
   await panel.locator('.hk-index-row[data-section="problem"]').click();
   await expect(panel.locator('#hk-settings')).toBeVisible();
   await expect(panel.locator('.hk-settings-backbar')).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/51-panel-mobile-settings-section.png` });
+  await docShot(page, '51-panel-mobile-settings-section');
 
   // 45d. The Skip, snooze & pull forward section on its own index page — same 3
   // switches as the desktop card, one screen at a time like every other section here.
@@ -2791,7 +2760,7 @@ test('capture the phone layout', async () => {
   await panel.locator('.hk-index-row[data-section="skipsnooze"]').click();
   await expect(panel.locator('#hk-settings-skipsnooze')).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/45d-panel-mobile-settings-skipsnooze.png` });
+  await docShot(page, '45d-panel-mobile-settings-skipsnooze');
 
   // 45e. The Shopping list section on a phone: the list picker, the line style below
   // it, and the preview, one under the other in a single column.
@@ -2800,14 +2769,14 @@ test('capture the phone layout', async () => {
   await panel.locator('.hk-index-row[data-section="shopping"]').click();
   await expect(panel.locator('#hk-settings-shopping .hk-shopping-preview')).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/45e-panel-mobile-settings-shopping.png` });
+  await docShot(page, '45e-panel-mobile-settings-shopping');
 
   // 45g. The Due time section on a phone, with a set time chosen and then put back.
   await panel.locator('#settings-back').click();
   await expect(panel.locator('.hk-index-row').first()).toBeVisible();
   await panel.locator('.hk-index-row[data-section="duetime"]').click();
   await setDueTimeMode(panel, 'At a set time');
-  await page.screenshot({ path: `${OUT}/45g-panel-mobile-settings-duetime.png` });
+  await docShot(page, '45g-panel-mobile-settings-duetime');
   await setDueTimeMode(panel, 'At the time of completion');
 
   // 45i. The General section on a phone, with the task entities switch (#496).
@@ -2818,7 +2787,7 @@ test('capture the phone layout', async () => {
     'Enable task entities on device pages',
   );
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/45i-panel-mobile-settings-general.png` });
+  await docShot(page, '45i-panel-mobile-settings-general');
 
   // 22b. One notification open on a phone. This is where the pair that #313 confused
   // has to read: the line under the profile picker naming what that profile sends, and
@@ -2832,7 +2801,7 @@ test('capture the phone layout', async () => {
   // 52c. The notification list on a phone, with each badge glyph in the ink that
   // reads on its colour (X11-6).
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/52c-panel-mobile-notification-icons.png` });
+  await docShot(page, '52c-panel-mobile-notification-icons');
   await panel.locator('#hk-notifications .hk-item-header').first().click();
   const scopeLine = panel.locator('#hk-notifications .hk-notify-scope').first();
   const triggerGroup = panel.locator('#hk-notifications .hk-indent').first();
@@ -2845,11 +2814,11 @@ test('capture the phone layout', async () => {
   // itself across the middle of the card, hiding a field behind it.
   await scopeLine.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/22b-panel-mobile-notify-scope.png` });
+  await docShot(page, '22b-panel-mobile-notify-scope');
 
   await triggerGroup.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/22c-panel-mobile-notify-triggers.png` });
+  await docShot(page, '22c-panel-mobile-notify-triggers');
 
   // 60b. Import and export on a phone. Below 700px the section opens on its own with
   // the back bar, the export buttons and the tags take their short labels, and each
@@ -2861,7 +2830,7 @@ test('capture the phone layout', async () => {
   // The export half first: the list of sources and the 2 buttons.
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/60e-panel-mobile-transfer-export.png` });
+  await docShot(page, '60e-panel-mobile-transfer-export');
   await previewOwnBundle(page, panel);
   // Wheel the table into frame rather than `scrollIntoViewIfNeeded`, which does
   // nothing here: the panel sits inside Home Assistant's own scroller, so the
@@ -2878,7 +2847,7 @@ test('capture the phone layout', async () => {
   await expect(panel.locator('#transfer-import')).toBeInViewport();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/60b-panel-mobile-transfer.png` });
+  await docShot(page, '60b-panel-mobile-transfer');
   await panel.locator('#transfer-clear').click();
   await expect(panel.locator('#transfer-text')).toHaveCount(1);
 
@@ -2894,17 +2863,17 @@ test('capture the phone layout', async () => {
   await expect(tooLarge).toBeVisible();
   await tooLarge.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/60d-panel-mobile-transfer-too-large.png` });
+  await docShot(page, '60d-panel-mobile-transfer-too-large');
 
   // 60i and 60k. The binary file refusal and the partial import on a phone.
   await pickBinaryFile(page, panel);
   await panel.locator('.hk-transfer-error').scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/60i-panel-mobile-transfer-binary.png` });
+  await docShot(page, '60i-panel-mobile-transfer-binary');
   await showPartialImport(panel);
   await panel.locator('.hk-transfer-report').scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/60k-panel-mobile-transfer-partial.png` });
+  await docShot(page, '60k-panel-mobile-transfer-partial');
   await panel.evaluate((el) => {
     const p = el as unknown as { _transfer: Record<string, unknown>; _render: () => void };
     p._transfer.report = null;
@@ -2927,7 +2896,7 @@ test('capture the phone layout', async () => {
   await expect(panel.locator('#transfer-text')).toBeInViewport();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/60g-panel-mobile-transfer-paste.png` });
+  await docShot(page, '60g-panel-mobile-transfer-paste');
 
   // 70e. The managed appliance on a phone. The owner chip wraps under the title, the
   // actions row holds Archive alone, and the three part rows stack with their
@@ -2939,14 +2908,14 @@ test('capture the phone layout', async () => {
   await expect(panel.locator('.hk-asset-head ha-assist-chip.hk-managed')).toBeVisible();
   await expect(panel.locator('.hk-part-row')).toHaveCount(3);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/70e-panel-mobile-managed-appliance.png` });
+  await docShot(page, '70e-panel-mobile-managed-appliance');
 
   // 70f. Start counting on a phone: the editor is a page rather than a drawer, and it
   // holds only the stock fields.
   await panel.locator('.hk-part-row').filter({ hasText: 'CR2032' }).locator('.hk-start-counting').click();
   await expect(panel.locator('#hk-asset-form details.hk-part[open]')).toHaveCount(1);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/70f-panel-mobile-managed-part-editor.png` });
+  await docShot(page, '70f-panel-mobile-managed-part-editor');
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
 
@@ -2961,7 +2930,7 @@ test('capture the phone layout', async () => {
   await expect(doorRowPhone.locator('ha-assist-chip.hk-counted', { hasText: 'left' })).toBeVisible();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
-  await doorRowPhone.screenshot({ path: `${OUT}/70g-panel-mobile-battery-stock-chip.png` });
+  await docShot(page, '70g-panel-mobile-battery-stock-chip', { element: doorRowPhone });
 
   // 70i. The same chip on a phone opens the part the same way.
   await doorRowPhone.locator('ha-assist-chip.hk-part-chip').click();
@@ -2969,7 +2938,7 @@ test('capture the phone layout', async () => {
   await expect(focusedAaaPhone).toHaveClass(/hk-part-focus/);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(900);
-  await page.screenshot({ path: `${OUT}/70i-panel-mobile-part-chip-focus.png` });
+  await docShot(page, '70i-panel-mobile-part-chip-focus');
 
   // 68c/69c. The switched-off task on a phone. Below 700px the Disabled label and the
   // row's name share a column that the desktop row splits into three, and the banner's
@@ -2992,13 +2961,13 @@ test('capture the phone layout', async () => {
   await expect(disabledPhone.locator('ha-assist-chip.hk-disabled').first()).toBeVisible();
   await disabledPhone.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/68c-panel-mobile-task-disabled.png` });
+  await docShot(page, '68c-panel-mobile-task-disabled');
 
   await openRow(page, panel, `.detail-open[data-detail-id="${TASK.waterFilter}"]`);
   await expect(panel.locator('.hk-disabled-banner')).toBeVisible();
   await expect(panel.locator('.d-enable')).toBeVisible();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/69c-panel-mobile-task-enable-banner.png` });
+  await docShot(page, '69c-panel-mobile-task-enable-banner');
   await panel.locator('.d-enable').click();
   await expect(panel.locator('.hk-disabled-banner')).toHaveCount(0);
 
@@ -3028,7 +2997,7 @@ test('capture the phone layout', async () => {
   await centre(anodeTagTogglePhone);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/70c-panel-mobile-part-tag-field.png` });
+  await docShot(page, '70c-panel-mobile-part-tag-field');
   await panel.locator('#a-cancel').click();
   await expect(panel.locator('#hk-asset-form')).toHaveCount(0, { timeout: 10_000 });
   await setAnodeTag(page, null);
@@ -3043,7 +3012,7 @@ test('capture the phone layout', async () => {
   await centre(coverRowPhone);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/58d-panel-mobile-task-photo-row.png` });
+  await docShot(page, '58d-panel-mobile-task-photo-row');
   await panel.locator(`.detail-open[data-detail-id="${TASK.fridgeFilter}"]`).click();
   await expect(panel.locator('.hk-photo')).toHaveCount(2);
   for (const img of await panel.locator('.hk-task-cover-img, .hk-photo-img').all()) {
@@ -3053,7 +3022,7 @@ test('capture the phone layout', async () => {
       .toBe(true);
   }
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/58c-panel-mobile-task-photos.png`, fullPage: true });
+  await docShot(page, '58c-panel-mobile-task-photos', { fullPage: true });
 
   // 58f/58h/58j. After photos (#399), phone.
   await captureAfterPhotos(page, panel, true);

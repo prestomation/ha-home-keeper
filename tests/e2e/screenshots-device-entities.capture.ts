@@ -15,8 +15,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { callService, deleteTask, openPanel, openSettingsSection } from './tests/helpers';
 import { DESKTOP, PHONE } from './viewports';
+import { docShot } from './shots';
 
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
 const NAMES = ['Flush sediment tank', 'Inspect burner assembly', 'Check relief valve'];
 
 async function ws<T>(page: Page, msg: Record<string, unknown>): Promise<T> {
@@ -60,7 +60,7 @@ test('capture the task entities switch', async ({ page }) => {
       timeout: 30_000,
     });
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${OUT}/96a-device-entities-on.png`, fullPage: true });
+    await docShot(page, '96a-device-entities-on', { fullPage: true });
 
     // 2. The switch off in the General card. The save disables the entities.
     await openPanel(page);
@@ -70,24 +70,24 @@ test('capture the task entities switch', async ({ page }) => {
     await expect(card.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
     await page.mouse.move(0, 0);
     await page.waitForTimeout(800);
-    await card.screenshot({ path: `${OUT}/96b-panel-settings-entities-off.png` });
+    await docShot(page, '96b-panel-settings-entities-off', { element: card });
 
     // 3. The device page with the switch off.
     await page.goto(devicePage, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(/disabled entit/).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Flush sediment tank: Mark done')).toHaveCount(0);
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${OUT}/96c-device-entities-off.png`, fullPage: true });
+    await docShot(page, '96c-device-entities-off', { fullPage: true });
 
     // The phone shots.
     await page.setViewportSize(PHONE);
     await page.waitForTimeout(2000);
-    await page.screenshot({ path: `${OUT}/96d-device-mobile-entities-off.png` });
+    await docShot(page, '96d-device-mobile-entities-off');
     await openPanel(page);
     await openSettingsSection(panel, 'general');
     await expect(panel.locator('#hk-settings-general')).toBeVisible();
     await page.waitForTimeout(1000);
-    await page.screenshot({ path: `${OUT}/96e-panel-mobile-settings-entities-off.png` });
+    await docShot(page, '96e-panel-mobile-settings-entities-off');
   } finally {
     await callService('home_keeper', 'set_options', { task_device_entities: true });
     for (const id of created) await deleteTask(id);

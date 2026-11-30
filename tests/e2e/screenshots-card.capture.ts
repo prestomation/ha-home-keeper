@@ -3,6 +3,7 @@ import * as path from 'path';
 import { test, expect, Locator, Page } from '@playwright/test';
 import { callService, openCardDashboard } from './tests/helpers';
 import { TASK } from './fixture-ids';
+import { docShot, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 
 /**
@@ -11,8 +12,6 @@ import { PHONE } from './viewports';
  *     screenshots-card.capture.ts --config=screenshots-card.config.ts
  * Kept out of the *.spec.ts suite so it doesn't run as a normal test.
  */
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-
 // A Profile that selects every task, so only the card's own labels narrow the list (#492).
 const ALL_PROFILE = {
   id: 'shot_all',
@@ -49,20 +48,20 @@ async function fillText(scope: Locator, nth: number, value: string): Promise<voi
 }
 
 /**
- * Clip a tight screenshot of a card's inner `ha-card`. We clip by bounding box at
+ * The frame for a tight shot of a card's inner `ha-card`. We clip by bounding box at
  * scroll-0 (rather than element.screenshot, which auto-scrolls and lets HA's
  * sticky view header overlay the card's own header) with a tall viewport so the
  * whole card fits above the fold.
  */
-async function shotCard(page: Page, card: Locator, path: string): Promise<void> {
+async function cardFrame(page: Page, card: Locator): Promise<DocShotOptions> {
   const box = await card.locator('ha-card').first().boundingBox();
-  if (!box) throw new Error(`no bounding box for ${path}`);
+  if (!box) throw new Error('no bounding box for the card');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path, clip: box });
+  return { clip: box };
 }
 
 /**
- * Photograph the top of a card: its header and the first *rows* rows, cut at a row
+ * The frame for the top of a card: its header and the first *rows* rows, cut at a row
  * boundary rather than at an arbitrary pixel.
  *
  * The whole card is the right shot when the subject is the list. It is the wrong one
@@ -70,30 +69,25 @@ async function shotCard(page: Page, card: Locator, path: string): Promise<void> 
  * shot of it is a strip 8 times taller than it is wide, and the thing it is meant to
  * show is a detail somewhere down it.
  */
-async function shotCardTop(
-  page: Page,
-  card: Locator,
-  path: string,
-  rows: number,
-): Promise<void> {
+async function cardTopFrame(page: Page, card: Locator, rows: number): Promise<DocShotOptions> {
   // Scroll first, then measure. A bounding box is viewport-relative, so measuring
   // before the scroll and clipping after it puts the clip somewhere else entirely —
   // and Playwright rejects a clip that lands outside the image rather than guessing.
   await page.evaluate(() => window.scrollTo(0, 0));
   const box = await card.locator('ha-card').first().boundingBox();
-  if (!box) throw new Error(`no bounding box for ${path}`);
+  if (!box) throw new Error('no bounding box for the card');
   const last = await card.locator('.hk-row').nth(rows - 1).boundingBox();
-  if (!last) throw new Error(`card has fewer than ${rows} rows for ${path}`);
+  if (!last) throw new Error(`card has fewer than ${rows} rows`);
   // `page.screenshot` photographs the viewport, so the clip has to stay inside it.
   // At phone width the rows are taller and 3 of them can run past the fold.
   const view = page.viewportSize();
   const wanted = last.y + last.height - box.y;
   const room = (view?.height ?? wanted + box.y) - box.y;
-  await page.screenshot({ path, clip: { ...box, height: Math.min(wanted, room) } });
+  return { clip: { ...box, height: Math.min(wanted, room) } };
 }
 
 /**
- * Photograph a dialog, clipped to the dialog rather than the page. A full-page shot
+ * The frame for a dialog, clipped to the dialog rather than the page. A full-page shot
  * leaves a ~400px dialog adrift in a 1280x3400 image, which documents nothing.
  *
  * `ha-dialog` has no box of its own and its surface lives in its shadow root, so
@@ -102,7 +96,7 @@ async function shotCardTop(
  * footer — which is the surface, less its padding. `PAD` puts that padding and a
  * little of the scrim back.
  */
-async function shotDialog(page: Page, dialog: Locator, path: string): Promise<void> {
+async function dialogFrame(page: Page, dialog: Locator): Promise<DocShotOptions> {
   const PAD = 22;
   const box = await dialog.evaluate((el) => {
     let x0 = Infinity;
@@ -120,20 +114,19 @@ async function shotDialog(page: Page, dialog: Locator, path: string): Promise<vo
     return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
   });
   if (!Number.isFinite(box.width) || !Number.isFinite(box.height)) {
-    throw new Error(`no measurable dialog content for ${path}`);
+    throw new Error('no measurable dialog content');
   }
   const view = page.viewportSize() ?? { width: box.width, height: box.height };
   const x = Math.max(0, box.x - PAD);
   const y = Math.max(0, box.y - PAD);
-  await page.screenshot({
-    path,
+  return {
     clip: {
       x,
       y,
       width: Math.min(view.width - x, box.width + PAD * 2),
       height: Math.min(view.height - y, box.height + PAD * 2),
     },
-  });
+  };
 }
 
 /**
@@ -211,16 +204,16 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await page.waitForTimeout(500); // let layout / chips settle
 
   // 1. The whole dashboard view (default card + grouped card + native cards).
-  await page.screenshot({ path: `${OUT}/card-dashboard.png`, fullPage: true });
+  await docShot(page, 'card-dashboard', { fullPage: true });
 
   // 2. The default card on its own. The seeded water-filter task pins some of its
   // appliance's documents, so this clip also shows the per-task document chips.
-  await shotCard(page, card, `${OUT}/card-default.png`);
+  await docShot(page, 'card-default', await cardFrame(page, card));
 
   // 2b. Same card, named for the per-task "documents to show on card" feature — the
   // water-filter row carries "Owner's manual", "Reorder filter" and a file chip.
   await expect(card.locator('a.hk-link-chip').first()).toBeVisible();
-  await shotCard(page, card, `${OUT}/card-task-links.png`);
+  await docShot(page, 'card-task-links', await cardFrame(page, card));
 
   // 2c. Snooze, skip and pull forward, on the row (#268, then pull forward
   // alongside them). All 3 sit ahead of Done as their own buttons, so the default
@@ -228,12 +221,12 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   // snooze/skip open get their own below (pull forward acts immediately, no dialog).
   await expect(card.locator('.hk-defer-snooze').first()).toBeVisible();
   await expect(card.locator('.hk-defer-due-today').first()).toBeVisible();
-  await shotCard(page, card, `${OUT}/card-skip-snooze-row.png`);
+  await docShot(page, 'card-skip-snooze-row', await cardFrame(page, card));
 
   // 3. The grouped-by-status card.
   const grouped = page.locator('home-keeper-card').nth(1);
   await expect(grouped.locator('details.hk-group').first()).toBeVisible();
-  await shotCard(page, grouped, `${OUT}/card-grouped.png`);
+  await docShot(page, 'card-grouped', await cardFrame(page, grouped));
 
   // 3a. The same grouped card with the groups started closed (#435). Compare with
   // card-grouped.png: the headers and the counts stay, the rows wait behind a tap.
@@ -249,7 +242,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
     groupedConfig,
   );
   await expect(grouped.locator('details.hk-group[open]')).toHaveCount(0);
-  await shotCard(page, grouped, `${OUT}/card-groups-collapsed.png`);
+  await docShot(page, 'card-groups-collapsed', await cardFrame(page, grouped));
   await grouped.evaluate((el: ConfigurableCard, c) => el.setConfig(c), groupedConfig);
 
   // 3b. The label-filtered "Dog" card — only tasks carrying the `dog` label, with
@@ -257,7 +250,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   const labelCard = page.locator('home-keeper-card').nth(2);
   await expect(labelCard.locator('.hk-name').first()).toBeVisible();
   await expect(labelCard.locator('ha-assist-chip.hk-label').first()).toBeVisible();
-  await shotCard(page, labelCard, `${OUT}/card-label-filter.png`);
+  await docShot(page, 'card-label-filter', await cardFrame(page, labelCard));
 
   // 4. The inline add/edit form opened from the card header.
   await card.locator('#hk-add').click();
@@ -265,7 +258,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await expect(form.locator('ha-form').first()).toBeVisible();
   await fillText(form, 0, 'Replace dishwasher filter');
   await page.waitForTimeout(400);
-  await shotCard(page, card, `${OUT}/card-add-form.png`);
+  await docShot(page, 'card-add-form', await cardFrame(page, card));
 
   // 4b. Photos in the card's New task form (#399), and the cover on a task row. The
   // shot takes no Create, so the store does not change.
@@ -276,7 +269,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
     .poll(() => coverImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
     .toBe(true);
   await page.waitForTimeout(400);
-  await shotCard(page, card, `${OUT}/card-add-form-photos.png`);
+  await docShot(page, 'card-add-form-photos', await cardFrame(page, card));
   await form.locator('ha-button', { hasText: 'Cancel' }).click();
   await expect(card.locator('.hk-form')).toHaveCount(0);
   await card.locator('#hk-add').click();
@@ -293,7 +286,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
     el.setConfig({ type: 'custom:home-keeper-card', labels: ['no-such-label-xyz'] }),
   );
   await expect(labelCard.locator('.hk-empty')).toBeVisible();
-  await shotCard(page, labelCard, `${OUT}/card-title-fallback.png`);
+  await docShot(page, 'card-title-fallback', await cardFrame(page, labelCard));
 
   // 5b. Same non-matching filter, but with hide_when_empty: true — the card
   // collapses out of the dashboard layout entirely instead of showing the "No
@@ -307,7 +300,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
     }),
   );
   await expect(labelCard).toBeHidden();
-  await page.screenshot({ path: `${OUT}/card-hide-empty.png`, fullPage: true });
+  await docShot(page, 'card-hide-empty', { fullPage: true });
 
   // 5c. A card whose profile was deleted shows a warning, not an empty list, and
   // hide_when_empty does not hide it (F05-4).
@@ -319,7 +312,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
     }),
   );
   await expect(labelCard.locator('ha-alert[alert-type="warning"]')).toBeVisible();
-  await shotCard(page, labelCard, `${OUT}/card-profile-missing.png`);
+  await docShot(page, 'card-profile-missing', await cardFrame(page, labelCard));
 
   // 5d. A Profile and Limit to labels together: the labels still narrow the Profile (#492).
   await callService('home_keeper', 'set_options', { profiles: [ALL_PROFILE] });
@@ -327,9 +320,9 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await expect(labelCard.locator('.hk-name').first()).toBeVisible();
   await expect(labelCard.locator('.hk-name', { hasText: 'Buddy: Medicine' })).toBeVisible();
   await expect(labelCard.locator('.hk-name', { hasText: 'Replace fridge filter' })).toHaveCount(0);
-  await shotCard(page, labelCard, `${OUT}/card-profile-labels.png`);
+  await docShot(page, 'card-profile-labels', await cardFrame(page, labelCard));
 
-  // 6. Truncated list ("+N more" — previously an untranslated template literal).
+  // 6. Truncated list: a real card ends in a Show more button.
   // Close the add form from step 4, then reconfigure the default card to a small
   // max_items so the seeded task set (well over a dozen) overflows.
   await card.locator('.hk-form ha-button', { hasText: 'Cancel' }).click();
@@ -337,8 +330,8 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await card.evaluate((el: ConfigurableCard) =>
     el.setConfig({ type: 'custom:home-keeper-card', title: 'Home maintenance', max_items: 3 }),
   );
-  await expect(card.locator('.hk-more')).toBeVisible();
-  await shotCard(page, card, `${OUT}/card-more-hidden.png`);
+  await expect(card.locator('.hk-more-btn')).toBeVisible();
+  await docShot(page, 'card-more-hidden', await cardFrame(page, card));
 
   // 7. Note quick-view (#340): a task with a note shows a Note chip on its row, and
   // the chip opens the full note in a read-only dialog, rendered as Markdown.
@@ -356,7 +349,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await expect(noteChip).toBeVisible();
   // 3 rows: the anode rod with no note, then the water filter, whose Note chip sits
   // beside its document chips and shows what the styling is borrowed from.
-  await shotCardTop(page, card, `${OUT}/card-note-chip.png`, 3);
+  await docShot(page, 'card-note-chip', await cardTopFrame(page, card, 3));
   await noteChip.click();
   // Assert on content inside the dialog, not on `ha-dialog` itself — the host
   // element has no box of its own (see card-defer.spec.ts / card-note.spec.ts).
@@ -365,7 +358,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await page.waitForTimeout(300);
   // Clip to the dialog's own surface. A full-page shot puts a ~400px dialog in the
   // middle of a 1280x3400 page, where it documents nothing.
-  await shotDialog(page, noteDialog, `${OUT}/card-note-dialog.png`);
+  await docShot(page, 'card-note-dialog', await dialogFrame(page, noteDialog));
   // `ha-button`, not getByRole: `ha-dialog`'s own header close icon also has an
   // accessible name of "Close" and would otherwise match too (see card-note.spec.ts).
   await noteDialog.locator('ha-button', { hasText: 'Close' }).click();
@@ -379,7 +372,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   const roomChip = card.locator('.hk-row ha-assist-chip[label="Living Room"]');
   await expect(roomChip).toHaveCount(1);
   await expect(card.locator('.hk-device-chip').first()).toBeVisible();
-  await shotCardTop(page, card, `${OUT}/card-device-chip.png`, 3);
+  await docShot(page, 'card-device-chip', await cardTopFrame(page, card, 3));
   await placeTopRows(page, false);
   await expect(roomChip).toHaveCount(0);
 
@@ -393,7 +386,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   };
   await card.evaluate((el: ConfigurableCard, c) => el.setConfig(c), compact);
   await expect(card.locator('.hk-meta')).toHaveCount(0);
-  await shotCardTop(page, card, `${OUT}/card-row-compact.png`, 3);
+  await docShot(page, 'card-row-compact', await cardTopFrame(page, card, 3));
   await card.evaluate((el: ConfigurableCard) =>
     el.setConfig({ type: 'custom:home-keeper-card', title: 'Home maintenance' }),
   );
@@ -405,12 +398,12 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   const mobileCard = await openCardDashboard(page);
   const mobileNoteChip = mobileCard.locator(`.hk-note-chip[data-id="${TASK.fridgeFilter}"]`);
   await expect(mobileNoteChip).toBeVisible();
-  await shotCardTop(page, mobileCard, `${OUT}/card-note-chip-mobile.png`, 3);
+  await docShot(page, 'card-note-chip-mobile', await cardTopFrame(page, mobileCard, 3));
   await mobileNoteChip.click();
   const mobileNoteDialog = page.locator('ha-dialog[open]').first();
   await expect(mobileNoteDialog.locator('.hk-note-body')).toBeVisible();
   await page.waitForTimeout(300);
-  await shotDialog(page, mobileNoteDialog, `${OUT}/card-note-dialog-mobile.png`);
+  await docShot(page, 'card-note-dialog-mobile', await dialogFrame(page, mobileNoteDialog));
   await mobileNoteDialog.locator('ha-button', { hasText: 'Close' }).click();
   await expect(page.locator('ha-dialog[open]')).toHaveCount(0);
 
@@ -419,14 +412,14 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   const mobileRoomChip = mobileCard.locator('.hk-row ha-assist-chip[label="Living Room"]');
   await expect(mobileRoomChip).toHaveCount(1);
   await expect(mobileCard.locator('.hk-device-chip').first()).toBeVisible();
-  await shotCardTop(page, mobileCard, `${OUT}/card-device-chip-mobile.png`, 3);
+  await docShot(page, 'card-device-chip-mobile', await cardTopFrame(page, mobileCard, 3));
   await placeTopRows(page, false);
   await expect(mobileRoomChip).toHaveCount(0);
 
   // 7b2. The compact rows from step 7a at phone width (#432).
   await mobileCard.evaluate((el: ConfigurableCard, c) => el.setConfig(c), compact);
   await expect(mobileCard.locator('.hk-meta')).toHaveCount(0);
-  await shotCardTop(page, mobileCard, `${OUT}/card-row-compact-mobile.png`, 3);
+  await docShot(page, 'card-row-compact-mobile', await cardTopFrame(page, mobileCard, 3));
   await mobileCard.evaluate((el: ConfigurableCard) =>
     el.setConfig({ type: 'custom:home-keeper-card', title: 'Home maintenance' }),
   );
@@ -441,7 +434,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await mobileCard.evaluate((el: ConfigurableCard, c) => el.setConfig(c), mobileGrouped);
   await expect(mobileCard.locator('details.hk-group').first()).toBeVisible();
   await expect(mobileCard.locator('details.hk-group[open]')).toHaveCount(0);
-  await shotCard(page, mobileCard, `${OUT}/card-groups-collapsed-mobile.png`);
+  await docShot(page, 'card-groups-collapsed-mobile', await cardFrame(page, mobileCard));
   await mobileCard.evaluate((el: ConfigurableCard) =>
     el.setConfig({ type: 'custom:home-keeper-card', title: 'Home maintenance' }),
   );
@@ -455,29 +448,27 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await page.waitForTimeout(400);
   // The form is taller than a phone screen, so shoot the form element itself: the
   // element shot scrolls and stitches, and it ends at Create and Cancel.
-  await mobileForm.screenshot({ path: `${OUT}/card-mobile-add-form.png` });
+  await docShot(page, 'card-mobile-add-form', { element: mobileForm });
   // 7d. The same form with a photo picked (#399).
   await pickFormPhoto(mobileForm);
   await page.waitForTimeout(400);
-  await mobileForm.screenshot({ path: `${OUT}/card-mobile-add-form-photos.png` });
+  await docShot(page, 'card-mobile-add-form-photos', { element: mobileForm });
 
   // 7e. Profile plus Limit to labels on a phone (#492).
   await mobileForm.locator('ha-button', { hasText: 'Cancel' }).click();
   await mobileCard.evaluate((el: ConfigurableCard, c) => el.setConfig(c), PROFILE_LABELS);
   await expect(mobileCard.locator('.hk-name', { hasText: 'Buddy: Medicine' })).toBeVisible();
   await expect(mobileCard.locator('.hk-name', { hasText: 'Replace fridge filter' })).toHaveCount(0);
-  await mobileCard
-    .locator('ha-card')
-    .first()
-    .screenshot({ path: `${OUT}/card-mobile-profile-labels.png` });
+  await docShot(page, 'card-mobile-profile-labels', {
+    element: mobileCard.locator('ha-card').first(),
+  });
 
   // The deleted-profile warning on a phone (F05-4).
   await mobileCard.evaluate((el: { setConfig: (c: Record<string, unknown>) => void }) =>
     el.setConfig({ type: 'custom:home-keeper-card', profile: 'deleted-profile' }),
   );
   await expect(mobileCard.locator('ha-alert[alert-type="warning"]')).toBeVisible();
-  await mobileCard
-    .locator('ha-card')
-    .first()
-    .screenshot({ path: `${OUT}/card-mobile-profile-missing.png` });
+  await docShot(page, 'card-mobile-profile-missing', {
+    element: mobileCard.locator('ha-card').first(),
+  });
 });

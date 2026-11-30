@@ -108,6 +108,10 @@ jobs:
         run: python3 ci/docs.py check --base origin/${{ github.base_ref || 'main' }}
       - name: Check the parity registry (rules in Python and in TypeScript)
         run: python3 ci/parity.py check
+      # docs/image-manifest.json against the pages and the captures, with no Home
+      # Assistant, so a typo in an image name fails here in seconds.
+      - name: Check the guide images (manifest, pages, docShot names)
+        run: python3 ci/check_images.py
 
   changelog-release-gap:
     runs-on: ubuntu-latest

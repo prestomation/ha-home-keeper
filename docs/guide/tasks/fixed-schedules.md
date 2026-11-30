@@ -21,7 +21,7 @@ and Friday mornings:
 The box under the form shows the rule in words and the next 4 dates, so you can check
 the schedule before you save it.
 
-<img src="docs/images/71-panel-fixed-weekdays.png" alt="The task form with Frequency set to weekly and the Tuesday and Friday buttons pressed" width="820">
+<img src="../../images/71-panel-fixed-weekdays.png" alt="The task form with Frequency set to weekly and the Tuesday and Friday buttons pressed" width="820">
 
 Daily and yearly schedules need no days.
 
@@ -38,7 +38,7 @@ For "the first Tuesday of each month", set **First date** to a first Tuesday, th
 pick **the first Tuesday**. A task on the 29th, 30th or 31st uses the last day of a
 shorter month, then goes back to its own day.
 
-<img src="docs/images/75-panel-fixed-monthly.png" alt="The task form with Frequency set to monthly and Monthly on set to a weekday of the month" width="820">
+<img src="../../images/75-panel-fixed-monthly.png" alt="The task form with Frequency set to monthly and Monthly on set to a weekday of the month" width="820">
 
 ## Custom rules
 
@@ -58,7 +58,7 @@ When the controls cannot show the rule, the form grays them out and shows **Rese
 simple**, which goes back to a plain rule with the same frequency. The task then
 shows "Custom schedule".
 
-<img src="docs/images/72-panel-fixed-custom-rule.png" alt="The task form with a custom rule for the 1st and the 15th of each month, the day buttons grayed out and a Reset to simple button" width="820">
+<img src="../../images/72-panel-fixed-custom-rule.png" alt="The task form with a custom rule for the 1st and the 15th of each month, the day buttons grayed out and a Reset to simple button" width="820">
 
 A rule cannot end, so `COUNT` and `UNTIL` are not allowed. A rule that is due more
 than once a day is not allowed either.
@@ -83,7 +83,7 @@ A moved date shows **Moved** and the date it came from. To put it back, select i
 the new date starts on its own date, so **Move** undoes the move. The Home Assistant
 calendar shows each moved date on its new day.
 
-<img src="docs/images/74-panel-snooze-later-date.png" alt="The Snooze dialog of a trash task, with the due date first and a later date selected to move" width="820">
+<img src="../../images/74-panel-snooze-later-date.png" alt="The Snooze dialog of a trash task, with the due date first and a later date selected to move" width="820">
 
 A move goes away by itself after its date has passed. **Snooze** in **Settings**
 also turns off the moves in the dialog.

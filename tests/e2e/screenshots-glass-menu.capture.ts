@@ -1,21 +1,19 @@
 /**
  * One-off screenshot capture of the Done menu under a glass theme (#497). Not part of
  * the e2e suite (the filename does not match *.spec.ts). Run with:
- *   SHOT_DIR=../../docs/images SHOT_PREFIX=after npx playwright test \
+ *   SHOT_DIR=../../docs/images npx playwright test \
  *     --config=screenshots-glass-menu.config.ts
  *
- * SHOT_PREFIX is "before" on the code without the top-layer menu and "after" on the
- * code with it. The Liquid Glass Tinted theme is not installed: the capture adds the
+ * The names end in "after", for the code with the top-layer menu. On the code without
+ * it, set SHOT_TAG=before. The Liquid Glass Tinted theme is not installed: the capture adds the
  * card rules that cause the fault (a blur behind each card, and a clip).
  * It opens the Done menu on the task list and on the task page, at desktop and phone
  * width.
  */
 import { test, expect, Page } from '@playwright/test';
 import { TASK } from './fixture-ids';
+import { docShot } from './shots';
 import { DESKTOP, PHONE } from './viewports';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
-const PREFIX = process.env.SHOT_PREFIX || 'after';
 
 const GLASS = `
   ha-card {
@@ -41,12 +39,13 @@ async function gotoPanel(page: Page, path: string) {
   return panel;
 }
 
-for (const [name, viewport, tag] of [
-  ['desktop', DESKTOP, ''],
-  ['phone', PHONE, 'mobile-'],
+for (const [name, viewport] of [
+  ['desktop', DESKTOP],
+  ['phone', PHONE],
 ] as const) {
   test(`glass menu at ${name} width`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    const phone = name === 'phone';
 
     let panel = await gotoPanel(page, '/tasks');
     const row = panel
@@ -57,12 +56,15 @@ for (const [name, viewport, tag] of [
     await row.locator('.hk-split-caret').first().click();
     await expect(row.locator('.hk-defer-skip')).toBeVisible();
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${OUT}/glass-menu-${tag}list-${PREFIX}.png` });
+    await docShot(page, phone ? 'glass-menu-mobile-list-after' : 'glass-menu-list-after');
 
     panel = await gotoPanel(page, `/tasks/${TASK.waterFilter}`);
     await panel.locator('.hk-detail-actions .hk-split-caret').click();
     await expect(panel.locator('.hk-detail-actions .hk-defer-skip')).toBeVisible();
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${OUT}/glass-menu-${tag}detail-${PREFIX}.png` });
+    await docShot(
+      page,
+      phone ? 'glass-menu-mobile-detail-after' : 'glass-menu-detail-after',
+    );
   });
 }

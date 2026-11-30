@@ -24,8 +24,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { callService, openPanel, openSettingsSection } from './tests/helpers';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
+import { docShot } from './shots';
 
 const FILTER = { status: 'overdue', labels: [], areas: [], devices: [] };
 
@@ -77,7 +76,7 @@ test('capture the profile delete dialogs', async ({ page }) => {
     await expect(scrim).toBeVisible();
     await expect(scrim).toContainText('Walk my chores');
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/58-panel-profile-delete-blocked.png` });
+    await docShot(page, '58-panel-profile-delete-blocked');
     await scrim.locator('ha-button').click();
     await expect(scrim).toBeHidden();
 
@@ -88,7 +87,7 @@ test('capture the profile delete dialogs', async ({ page }) => {
     await expect(scrim).toBeVisible();
     await expect(scrim.locator('ha-button')).toHaveCount(2);
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/58b-panel-profile-delete-confirm.png` });
+    await docShot(page, '58b-panel-profile-delete-confirm');
     await scrim.locator('ha-button', { hasText: 'Cancel' }).click();
     await expect(scrim).toBeHidden();
 
@@ -103,7 +102,7 @@ test('capture the profile delete dialogs', async ({ page }) => {
     await expect(scrim).toBeVisible();
     await expect(scrim).toContainText('Walk my chores');
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/58c-panel-mobile-profile-held.png` });
+    await docShot(page, '58c-panel-mobile-profile-held');
     await scrim.locator('ha-button').click();
     await expect(scrim).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 720 });

@@ -179,6 +179,10 @@ export default async function globalSetup(): Promise<void> {
   const token = await ensureOnboarded();
   await waitForTasks(token);
   await markAllPresetsSeen(token);
+  // Dismiss the first-run intro, so no capture or spec meets it by chance. A Home
+  // Assistant that the docs build starts fresh for each capture shows it otherwise.
+  // The capture of the intro itself sets it back to false first.
+  await setUserData(token, INTRO_KEY, true);
 
   const viewerToken = await ensureViewer(token);
   await markAllPresetsSeen(viewerToken);

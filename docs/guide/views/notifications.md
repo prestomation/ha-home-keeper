@@ -109,7 +109,7 @@ picked does not appear on the phone.
 fills the circle behind it. The notification then uses the style that a message uses,
 so it also shows the name of the task as the sender.
 
-<img src="docs/images/52-panel-notification-icons.png" alt="The Notifications page with an icon and a color on each notification" width="820">
+<img src="../../images/52-panel-notification-icons.png" alt="The Notifications page with an icon and a color on each notification" width="820">
 
 #### Language
 

@@ -17,8 +17,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { openPanel } from './tests/helpers';
-
-const OUT = process.env.SHOT_DIR || '/tmp/home-keeper-shots';
+import { docShot } from './shots';
 
 test('capture appliance device page enrichment', async ({ page }) => {
   await openPanel(page);
@@ -47,13 +46,13 @@ test('capture appliance device page enrichment', async ({ page }) => {
   // link into the panel) plus every Home Keeper entity grouped under the appliance:
   // per-task next-due / overdue / mark-done, tracked-date sensors, and the new per-part
   // spare-stock numbers + low-stock problem sensors.
-  await page.screenshot({ path: `${OUT}/device-page-appliance.png`, fullPage: true });
+  await docShot(page, 'device-page-appliance', { fullPage: true });
 
   // 2. Close-up of the device-info card (best-effort): make / model / serial number.
   const infoCard = page.locator('ha-device-info-card').first();
   if (await infoCard.count()) {
     await infoCard.scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
-    await infoCard.screenshot({ path: `${OUT}/device-page-info-block.png` });
+    await docShot(page, 'device-page-info-block', { element: infoCard });
   }
 });

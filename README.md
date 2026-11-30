@@ -21,7 +21,7 @@ else that recurs.
 > **<https://prestomation.github.io/ha-home-keeper/>**. The site is generated from
 > `docs/`, so the two never drift.
 
-![Home Keeper task list](docs/images/1-panel-task-list.png)
+![Home Keeper task list](https://prestomation.github.io/ha-home-keeper/img/screenshots/1-panel-task-list.png)
 
 ## What people say
 

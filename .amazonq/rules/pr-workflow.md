@@ -77,11 +77,15 @@ unreviewed.
    Add the phone step to the `page.setViewportSize(PHONE)` block in the last test,
    and name it with a `-mobile-` segment so the pair sorts together:
    `57-panel-task-search.png` and `57c-panel-mobile-task-search.png`.
+   Shoot with `docShot(page, '<name>')`, never `page.screenshot`
+   ([dev-docs.md](dev-docs.md#guide-images)).
 4. **Open every PNG with the Read tool before you commit it.** Make sure that the changed
    surface shows: dialogs have their heading and buttons, lists are full, and no content
    is blank or clipped. Fix the cause of a bad shot.
-5. Commit the PNGs under `docs/images/`. A screenshot documents a surface. It does not
-   test it, so make sure that a spec in `tests/e2e/tests/` asserts on each new surface.
+5. Commit the PNGs under `docs/images/`, and add each one to `docs/image-manifest.json`:
+   `guide` with its capture if a page shows it, else `evidence`. A screenshot documents a
+   surface. It does not test it, so make sure that a spec in `tests/e2e/tests/` asserts
+   on each new surface.
 
 Embed each image with an HTML tag, `<img src="…" alt="…" width="820">`, not Markdown
 `![](…)`. The `src` is a `raw.githubusercontent.com/<owner>/<repo>/<sha>/docs/images/<file>.png`
