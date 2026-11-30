@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import copy
 import functools
-import math
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -52,6 +51,7 @@ from .coordinator import (
 )
 from .models import TaskValidationError
 from .reconcile import has_link_form, refuse_mixed_link_forms
+from .schema_validators import finite_float
 from .shopping_sync import own_todo_entity_ids
 from .task_entities import update_needs_reload
 from .transfer_runner import (
@@ -1097,14 +1097,10 @@ async def ws_restore_asset(
         vol.Required("asset_id"): str,
         vol.Required("part_id"): str,
         # Fractional, like stock itself — 0.33 of a bottle is a real adjustment.
-        # Open bounds at the infinities refuse NaN and both infinities, which
-        # Coerce(float) accepts from the text "nan" and "inf" (B05-5).
-        vol.Required("delta"): vol.All(
-            vol.Coerce(float),
-            vol.Range(
-                min=-math.inf, max=math.inf, min_included=False, max_included=False
-            ),
-        ),
+        # ``finite_float`` refuses NaN and both infinities, which Coerce(float)
+        # accepts from the text "nan" and "inf" (B05-5). Never use infinite
+        # Range bounds: probatio's generated code fails on them.
+        vol.Required("delta"): finite_float,
     }
 )
 @websocket_api.require_admin

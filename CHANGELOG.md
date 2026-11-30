@@ -19,6 +19,13 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Failed save messages.** The completion, move-date and companion dialogs now show a failed
   save in a message too. Before, only a line in the dialog showed it.
 
+## [0.38.0b9] - 2026-11-30
+
+### Fixed
+
+- **Stock adjustments keep working.** Part stock changes from the panel and from automations no longer
+  fail after about 30 calls. Before, you had to restart Home Assistant to adjust stock again.
+
 ## [0.38.0b8] - 2026-11-28
 
 ### Added

@@ -8,7 +8,6 @@ panel; usage (viewing/completing tasks) is surfaced through native HA entities
 from __future__ import annotations
 
 import logging
-import math
 from datetime import timedelta
 from typing import Any
 
@@ -114,6 +113,7 @@ from .resolve import (
     resolve_part_id,
     resolve_task_id,
 )
+from .schema_validators import finite_float
 from .sensor_watcher import (
     SensorTaskWatcher,
     async_discard_edge_state,
@@ -640,14 +640,10 @@ ADJUST_PART_STOCK_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Required("part_id"): cv.string,
-        # Open bounds at the infinities refuse NaN and both infinities, which
-        # Coerce(float) accepts from the text "nan" and "inf" (B05-5).
-        vol.Required("delta"): vol.All(
-            vol.Coerce(float),
-            vol.Range(
-                min=-math.inf, max=math.inf, min_included=False, max_included=False
-            ),
-        ),
+        # ``finite_float`` refuses NaN and both infinities, which Coerce(float)
+        # accepts from the text "nan" and "inf" (B05-5). Never use infinite
+        # Range bounds: probatio's generated code fails on them.
+        vol.Required("delta"): finite_float,
     }
 )
 # Detach a part's attached file (upload is HTTP-only — see manuals.py — since a
