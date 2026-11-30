@@ -82,10 +82,11 @@ unreviewed.
 4. **Open every PNG with the Read tool before you commit it.** Make sure that the changed
    surface shows: dialogs have their heading and buttons, lists are full, and no content
    is blank or clipped. Fix the cause of a bad shot.
-5. Commit the PNGs under `docs/images/`, and add each one to `docs/image-manifest.json`:
-   `guide` with its capture if a page shows it, else `evidence`. A screenshot documents a
-   surface. It does not test it, so make sure that a spec in `tests/e2e/tests/` asserts
-   on each new surface.
+5. Commit the PR evidence PNGs under `docs/images/` and add each one to
+   `docs/image-manifest.json` as `evidence`. Do not commit a guide image: add it as `guide`
+   with its capture, and the docs build makes it. A screenshot documents a surface. It
+   does not test it, so make sure that a spec in `tests/e2e/tests/` asserts on each new
+   surface.
 
 Embed each image with an HTML tag, `<img src="…" alt="…" width="820">`, not Markdown
 `![](…)`. The `src` is a `raw.githubusercontent.com/<owner>/<repo>/<sha>/docs/images/<file>.png`

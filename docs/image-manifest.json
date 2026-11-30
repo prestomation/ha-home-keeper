@@ -11,7 +11,7 @@
     "https://prestomation.github.io/ha-home-keeper/img/screenshots/"
   ],
   "captures_dir": "tests/e2e",
-  "commit_guide_images": true,
+  "commit_guide_images": false,
   "fixture": {
     "epoch": "2026-09-15",
     "files": [

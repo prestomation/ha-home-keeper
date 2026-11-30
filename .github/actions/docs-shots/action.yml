@@ -1,0 +1,96 @@
+name: Docs screenshots
+description: >
+  Start the e2e Home Assistant, run the captures that docs/image-manifest.json names,
+  and write the guide images to out-dir. Fails with the shot names and keeps the
+  traces as an artifact when a capture fails after its 2 retries.
+
+inputs:
+  out-dir:
+    description: Directory for the PNG files.
+    required: true
+  shard:
+    description: Run only shard I/N of the captures. Empty runs all and checks the set.
+    required: false
+    default: ''
+  trace-artifact:
+    description: The artifact name for the traces of a failed capture. Unique per job.
+    required: false
+    default: docs-shots-traces
+  manifest:
+    description: The image manifest.
+    required: false
+    default: docs/image-manifest.json
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: "20"
+
+    # --ignore-scripts: no package in these lockfiles needs an install script.
+    - name: Install the panel and e2e packages
+      shell: bash
+      run: |
+        npm ci --ignore-scripts --prefix custom_components/home_keeper/frontend
+        npm ci --ignore-scripts --prefix tests/e2e
+
+    - name: Build the panel JS
+      shell: bash
+      run: bash ci/build-panel.sh
+
+    - name: Find the Playwright version
+      id: pw
+      shell: bash
+      run: echo "version=$(node -p "require('./tests/e2e/node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the Playwright browser
+      id: pw-cache
+      uses: actions/cache@v5
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+    - name: Install Playwright Chromium
+      if: steps.pw-cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: tests/e2e
+      run: npx playwright install --with-deps chromium
+
+    - name: Install the system packages of the cached Chromium
+      if: steps.pw-cache.outputs.cache-hit == 'true'
+      shell: bash
+      working-directory: tests/e2e
+      run: npx playwright install-deps chromium
+
+    # ci/capture-docs.sh starts Home Assistant again on a clean fixture before each
+    # capture (ci/reset-e2e-ha.sh): the same compose file and HA_TAG default (stable)
+    # as e2e.yml, with the fixture dates moved to today.
+    - name: Run the captures
+      shell: bash
+      env:
+        MANIFEST: ${{ inputs.manifest }}
+        OUT_DIR: ${{ inputs.out-dir }}
+        SHARD: ${{ inputs.shard }}
+      run: bash ci/capture-docs.sh "$OUT_DIR" "$SHARD"
+
+    - name: Keep the traces of a failed capture
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.trace-artifact }}
+        path: tests/e2e/test-results/
+        retention-days: 7
+        if-no-files-found: ignore
+
+    - name: Show the Home Assistant log of a failed capture
+      if: failure()
+      shell: bash
+      working-directory: tests/integration
+      run: docker compose logs homeassistant | tail -200
+
+    - name: Stop Home Assistant
+      if: always()
+      shell: bash
+      working-directory: tests/integration
+      run: docker compose down -v

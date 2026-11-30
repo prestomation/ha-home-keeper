@@ -77,8 +77,13 @@ summary: How the dev docs are typed, capped and checked, and how to keep a desig
   on a clean fixture before each one (`ci/reset-e2e-ha.sh`), and moves the fixture dates
   so that the fixture looks as it did on `fixture.epoch`. Then it checks that each guide
   image is in `OUT_DIR`.
+- **The docs build makes the guide images. Do not commit them.** `docs-deploy.yml` and
+  `docs-preview.yml` run the captures in 3 shards (`.github/actions/docs-shots`), check the
+  output and build the site from it. A failed capture fails the build, and the live site
+  stays as it was. `website/scripts/sync-assets.mjs` copies guide and asset images only.
 - The README links its image by the published URL under `/img/screenshots/`, so GitHub
-  and HACS show the image of the last stable release.
+  and HACS show the image of the last stable release. On github.com, a guide page shows
+  no images: the docs site is the rendered guide.
 
 ## Keep the rules current
 

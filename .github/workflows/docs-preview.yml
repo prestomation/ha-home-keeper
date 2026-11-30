@@ -25,6 +25,16 @@ on:
       - 'custom_components/home_keeper/transfer.py'
       - 'ci/generate_schema.py'
       - '.github/workflows/docs-preview.yml'
+      # The guide images: the docs build runs the captures (ci/capture-docs.sh), so a
+      # change to the UI, the captures, the fixture or the capture tools changes them.
+      - 'custom_components/home_keeper/frontend/src/**'
+      - 'tests/e2e/**'
+      - 'tests/integration/ha_config/**'
+      - 'ci/check_images.py'
+      - 'ci/capture-docs.sh'
+      - 'ci/reset-e2e-ha.sh'
+      - 'ci/shift_fixture_dates.py'
+      - '.github/actions/docs-shots/**'
 
 # Previews deploy to pr-preview/pr-<n>/ on the gh-pages branch and two sticky
 # comments are posted on the PR: the preview URL (pr-preview-action) and a list
@@ -43,14 +53,77 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decide if the guide images must be made again: only when the PR changes a file
+  # that can change them. Else the preview is built with no screenshots.
+  scope:
+    runs-on: ubuntu-latest
+    if: github.event.action != 'closed'
+    permissions:
+      contents: read
+    outputs:
+      capture: ${{ steps.scope.outputs.capture }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the files that change the guide images
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA"...HEAD | grep -qE \
+            '^(custom_components/home_keeper/frontend/src/|docs/guide/|docs/image-manifest\.json$|tests/e2e/|tests/integration/ha_config/|ci/(check_images\.py|capture-docs\.sh|reset-e2e-ha\.sh|shift_fixture_dates\.py)$|\.github/actions/docs-shots/)'; then
+            echo "capture=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "capture=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The guide images, made by this PR's captures. 3 shards, each on its own runner
+  # and its own Home Assistant (ci/check_images.py --shard).
+  shots:
+    needs: scope
+    if: needs.scope.outputs.capture == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run the guide captures
+        uses: ./.github/actions/docs-shots
+        with:
+          out-dir: ${{ runner.temp }}/docs-shots
+          shard: ${{ matrix.shard }}/3
+          trace-artifact: docs-shots-traces-${{ matrix.shard }}
+      - name: Upload the guide images
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-shots-${{ matrix.shard }}
+          path: ${{ runner.temp }}/docs-shots
+          retention-days: 1
+          if-no-files-found: error
+
   # Build: the job name stays `preview`, so a build failure still shows as the
   # `preview` check.
   preview:
+    needs: [scope, shots]
     runs-on: ubuntu-latest
     # A forked PR builds too, with this read-only token, so the build and the Docs
     # check gate it. Only `publish` skips a fork (no write token there). A closed PR
-    # has nothing to build; `publish` removes the preview.
-    if: github.event.action != 'closed'
+    # has nothing to build; `publish` removes the preview. `shots` is skipped when the
+    # PR changes no file that changes the guide images.
+    if: >
+      !cancelled() &&
+      github.event.action != 'closed' &&
+      needs.scope.result == 'success' &&
+      (needs.shots.result == 'success' || needs.shots.result == 'skipped')
     permissions:
       contents: read
     outputs:
@@ -94,6 +167,20 @@ jobs:
       - name: Install the schema generator's converter, as Home Assistant pins it
         run: bash ci/install-schema-deps.sh
 
+      - name: Download the guide images
+        if: needs.scope.outputs.capture == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: docs-shots-[0-9]*
+          merge-multiple: true
+          path: ${{ runner.temp }}/docs-shots
+
+      - name: Check that each guide image is there
+        if: needs.scope.outputs.capture == 'true'
+        run: |
+          python3 ci/check_images.py --produced "$RUNNER_TEMP/docs-shots"
+          echo "DOCS_SHOT_DIR=$RUNNER_TEMP/docs-shots" >> "$GITHUB_ENV"
+
       - name: Build
         working-directory: website
         env:
@@ -117,6 +204,10 @@ jobs:
           mkdir -p _changed_pages
           CHANGED_FILES="$(cat /tmp/changed.txt)" \
             node website/scripts/changed-pages.mjs > _changed_pages/changed-pages.md
+          if [ "${{ needs.scope.outputs.capture }}" != "true" ]; then
+            printf '\n_This PR changes no file that changes the guide images, so this preview has no screenshots._\n' \
+              >> _changed_pages/changed-pages.md
+          fi
           if grep -q '^- \[' _changed_pages/changed-pages.md; then
             echo "has_pages=true" >> "$GITHUB_OUTPUT"
           else
