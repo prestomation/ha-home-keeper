@@ -12,9 +12,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **[Appliance presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
   The presets now open tasks for Candy salt, rinse aid, detergent, softener and filter
-  needs, and for Candy dishwasher maintenance counters. They also cover the Miele hood
+  needs, and for Candy dishwasher maintenance counters. Miele hood
   filters, the Electrolux robot vacuum, the Levoit humidifier filter and 2 more Samsung
-  (Local Things) air purifier filters.
+  (Local Things) air purifier filters get tasks too.
 - **[Companion presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
   A companion integration can add its own presets to the preset picker and to the
   suggestions on the Tasks tab, with the name of the companion on each one. A declarative
