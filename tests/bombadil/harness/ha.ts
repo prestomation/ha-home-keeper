@@ -30,6 +30,9 @@ import {
   type State,
 } from '@antithesishq/bombadil/browser';
 import tokens from '../.auth/tokens.json';
+import { REPORT_WITHIN_MS, dialogErrorCount, queryAll, unreported } from './reported';
+
+export { queryAll };
 
 export interface HarnessOptions {
   /** Tag names of the product elements, for example `my-panel` and `my-card`. */
@@ -81,6 +84,8 @@ interface Bmb {
   unconfirmed: SentEntry[];
   failed: FailEntry[];
   notes: number[];
+  /** Times at which an error alert was visible in an open dialog. */
+  alerts: number[];
   http: string[];
   log: string[];
   bornAt: number;
@@ -101,20 +106,6 @@ const push = <T>(list: T[], item: T) => {
 // ── DOM helpers ──────────────────────────────────────────────────────────────
 // `@antithesishq/bombadil/browser/dom` has the same helpers, but the package does
 // not export that module, so a release can move it. These are local copies.
-
-/** Like `querySelectorAll`, but also in shadow roots and slotted elements. */
-export function queryAll(root: Element, selector: string): Element[] {
-  const queue: Element[] = [root];
-  const found: Element[] = [];
-  while (queue.length > 0) {
-    const el = queue.pop()!;
-    if (el.matches(selector)) found.push(el);
-    if (el.shadowRoot) queue.push(...Array.from(el.shadowRoot.children));
-    else if (el instanceof HTMLSlotElement) queue.push(...el.assignedElements({ flatten: true }));
-    else queue.push(...Array.from(el.children));
-  }
-  return found;
-}
 
 function clickablePoint(el: Element): { x: number; y: number } | null {
   const r = el.getBoundingClientRect();
@@ -162,6 +153,7 @@ function install(state: State, o: HarnessOptions): Bmb {
       unconfirmed: [],
       failed: [],
       notes: [],
+      alerts: [],
       http: [],
       log: [],
       bornAt: Date.now(),
@@ -277,17 +269,22 @@ export function haHarness(o: HarnessOptions) {
   const probe = extract((state) => {
     const b = install(state, o);
     const t = Date.now();
+    // A failed command that shows an error alert in an open dialog is reported. Note
+    // the time of each state that has such an alert; `unreported` compares it.
+    const alertShown =
+      dialogErrorCount(state.document, o.openOverlays, (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && isVisible(state.window, el);
+      }) > 0;
+    if (alertShown) push(b.alerts, t);
     // Each entry is reported in 1 state only, so 1 fault is 1 violation.
-    const toasted = (f: FailEntry) => b.notes.some((n) => n >= f.t && n <= f.t + 5000);
-    const due = b.failed.filter((f) => t - f.t > 5000);
-    b.failed = b.failed.filter((f) => t - f.t <= 5000);
+    const due = b.failed.filter((f) => t - f.t > REPORT_WITHIN_MS);
+    b.failed = b.failed.filter((f) => t - f.t <= REPORT_WITHIN_MS);
     return {
       unconfirmed: b.unconfirmed.splice(0).map((e) => e.name),
-      // A failed product command that is older than 5 s and that no toast followed.
-      // A validation answer (`invalid_*`) shows in the form that sent it.
-      unreported: due
-        .filter((f) => !toasted(f) && !f.code.startsWith('invalid_'))
-        .map((f) => `${f.name}: ${f.code}`),
+      // A failed product command that is older than 5 s and that the user did not see:
+      // no toast, no error alert in an open dialog, and no validation answer.
+      unreported: unreported(due, t, b.notes, b.alerts).map((f) => `${f.name}: ${f.code}`),
       http: b.http.splice(0),
       // The probes see the websocket. If HA renames or reshapes `hass.connection`,
       // the wrapper does not attach, and the websocket properties pass for no
@@ -383,7 +380,7 @@ export function haHarness(o: HarnessOptions) {
     noFailedHttpRequest: always(() => probe.current.http.length === 0),
     harnessSeesWebsocket: always(() => !probe.current.blind),
     destructiveCommandIsConfirmed: always(() => probe.current.unconfirmed.length === 0),
-    // A failed write shows a toast within 5 s.
+    // A failed write shows a toast or an error in an open dialog within 5 s.
     failedCommandIsReported: always(() => probe.current.unreported.length === 0),
     userTextNeverRendersAsHtml: always(() => injected.current.length === 0),
     noHorizontalOverflow: always(() => overflow.current.length === 0),
