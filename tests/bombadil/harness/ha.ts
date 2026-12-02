@@ -30,7 +30,7 @@ import {
   type State,
 } from '@antithesishq/bombadil/browser';
 import tokens from '../.auth/tokens.json';
-import { REPORT_WITHIN_MS, dialogErrorCount, queryAll, unreported } from './reported';
+import { REPORT_WITHIN_MS, dialogErrorCount, queryAll, unreported } from './reported.ts';
 
 export { queryAll };
 
