@@ -32,7 +32,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **iPhone notifications to many targets.** A notification sent to many targets
+- **Multi-target iPhone notifications.** A notification sent to many targets
   now reaches an iPhone. Before, the tag was too long and the iPhone refused it. A short
   tag does not change. (Thanks @krissell!)
 - **History delete confirmation.** Deleting a history entry now needs a second tap on
@@ -41,17 +41,17 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Scrolling add form.** The add form in a card with a fixed height now scrolls, so you can
   reach every field and the Save button on a touchscreen (Fixes #605).
   Docs: docs/guide/views/dashboard-card.md
-- **Store link on Buy tasks.** A Buy task now shows a Store row on its page and a "Store:" chip on the
+- **Buy task store link.** A Buy task now shows a Store row on its page and a "Store:" chip on the
   card, with the shop name. Before, it showed no link to the store of its part (Fixes #613)
   (Thanks @mdarocha!).
   Docs: docs/guide/appliances/parts-overview.md, docs/guide/views/dashboard-card.md
-- **Stock adjustments keep working.** Part stock changes from the panel and from automations no longer
+- **Part stock adjustments.** Part stock changes from the panel and from automations no longer
   fail after about 30 calls. Before, you had to restart Home Assistant to adjust stock again.
 - **Completion photo field.** The photo field of the completion dialog now loads without a
   script error on a fresh page. Before, Home Assistant could not give it its text.
 - **Card keyboard focus.** The dashboard card keeps the keyboard on the Done button after
   Done, and after its confirmation closes. Before, the keyboard went to the page.
-- **Undo after delete.** Undo on the Done message now says that the task was deleted. Before,
+- **Delete undo message.** Undo on the Done message now says that the task was deleted. Before,
   it showed an error that looked like a fault.
 - **Failed save messages.** The completion, move-date and companion dialogs now show a failed
   save in a message too. Before, only a line in the dialog showed it.
