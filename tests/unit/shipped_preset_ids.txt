@@ -63,6 +63,7 @@ mammotion_wear_high
 matter_percent_low
 midea_percent_low
 miele_percent_low
+miele_reading_high
 mos_reading_high
 mydolphin_plus_alert_full
 myskoda_life_low

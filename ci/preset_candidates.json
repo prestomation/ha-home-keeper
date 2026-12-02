@@ -311,6 +311,10 @@
       ],
       "reason": "car service, not a preset target"
     },
+    "hacs:0xwilko/ha-fleeta": {
+      "keys": [],
+      "reason": "not a duty: dashcam events and cloud status"
+    },
     "hacs:100-ton-robot/ha-lunae": {
       "keys": [],
       "reason": "not a duty: moon position and phase data"
@@ -347,6 +351,14 @@
       "keys": [],
       "reason": "not a duty: no wear or maintenance keys"
     },
+    "hacs:3735943886/rf_converter": {
+      "keys": [],
+      "reason": "not a duty: no entity keys"
+    },
+    "hacs:3735943886/rusthinq-local": {
+      "keys": [],
+      "reason": "not added: the filter sensors come from the device at run time, with no unit in the code"
+    },
     "hacs:3735943886/rustuya-local": {
       "keys": [],
       "reason": "not a duty: no wear or maintenance keys"
@@ -367,9 +379,37 @@
       "keys": [],
       "reason": "rack display state and faults, no maintenance duty"
     },
+    "hacs:4sayken/bin-collection-toowoomba-qld": {
+      "keys": [],
+      "reason": "not a duty: bin collection dates"
+    },
     "hacs:83noit/ha-mira-ble": {
       "keys": [],
       "reason": "not a duty: shower controls, running and fault state, water use"
+    },
+    "hacs:a1fred0/ha-cbus": {
+      "keys": [],
+      "reason": "not a duty: lighting bus control"
+    },
+    "hacs:aalexcoding/haier-smartair2-cloud-for-homeassistant-leroy-machine": {
+      "keys": [],
+      "reason": "not a duty: air conditioner control, no filter key"
+    },
+    "hacs:abpostelnicu/sonoff2hue-homeassistant": {
+      "keys": [],
+      "reason": "not a duty: light bridge"
+    },
+    "hacs:abroeders/7day-ahead-price-forecast": {
+      "keys": [],
+      "reason": "not a duty: energy price forecast"
+    },
+    "hacs:abroeders/smart-shutter-control": {
+      "keys": [],
+      "reason": "not a duty: shutter automation"
+    },
+    "hacs:acaonweb/irrigazione-ai": {
+      "keys": [],
+      "reason": "not a duty: remaining is the irrigation run time"
     },
     "hacs:ace4rr/home-assistant-jules": {
       "keys": [],

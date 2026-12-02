@@ -49,6 +49,10 @@ const config: Config = {
     format: 'detect',
     hooks: {
       onBrokenMarkdownLinks: 'warn',
+      // A build with no guide captures (DOCS_SHOT_DIR not set: a local build, or a PR
+      // preview that changes no image) has no guide images, so it only warns. A build
+      // with captures fails on a missing image.
+      onBrokenMarkdownImages: process.env.DOCS_SHOT_DIR ? 'throw' : 'warn',
     },
   },
 

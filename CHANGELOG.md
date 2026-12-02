@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.38.0b11] - 2026-11-30
+
+### Added
+
+- **[More appliance presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  The presets now open a task for the Miele hood grease and charcoal filters, the
+  Electrolux robot vacuum filter and brushes, and the Levoit humidifier filter. They also
+  watch 2 more Samsung (Local Things) air purifier filters and the Candy dishwasher
+  maintenance counters.
+
 ## [0.38.0b10] - 2026-11-30
 
 ### Fixed
