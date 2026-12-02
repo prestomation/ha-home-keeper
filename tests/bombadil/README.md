@@ -54,6 +54,7 @@ the minimal steps as a short Playwright script, and add a spec to `tests/e2e/tes
 | `home-keeper.spec.ts` | product | The Home Keeper properties, routes and options of the harness |
 | `targets.json` | product | The start URLs, the allowed URLs and the widths |
 | `harness/ha.ts` | generic | Properties and actions for any Home Assistant panel or card |
+| `harness/reported.ts` | generic | The pure test of `failedCommandIsReported`; a unit test loads it |
 | `harness/run.sh` | generic | Fresh Home Assistant, login, the runs and the summary |
 | `harness/summary.mjs` | generic | Groups the violations of the traces into distinct findings |
 | `harness/tokens.mjs` | generic | Copies the login of the e2e global setup for the specification |
