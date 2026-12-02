@@ -319,7 +319,16 @@ class TestCheckDocs:
 
     def test_the_current_changelog_passes(self):
         text = (_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        assert _mod.check_docs(text, set()) == []
+        tracked = set(
+            subprocess.run(
+                ["git", "ls-files", "docs/guide"],
+                cwd=_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.split()
+        )
+        assert _mod.check_docs(text, tracked) == []
 
     def test_a_good_section_passes(self):
         body = f"""\
