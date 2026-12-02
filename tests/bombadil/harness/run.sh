@@ -55,10 +55,23 @@ fi
 [ -d "$ROOT/tests/e2e/node_modules" ] || (cd "$ROOT/tests/e2e" && npm ci --no-audit --no-fund)
 
 WORK=""
+# Stop Home Assistant and delete the fixture copy. A clean-up error must never change the
+# exit status of a run, so each step here is allowed to fail.
 stop_ha() {
   (cd "$COMPOSE_DIR" && HA_CONFIG="${WORK:-/nonexistent}" docker compose down -v >/dev/null 2>&1) || true
-  [ -n "$WORK" ] && rm -rf "$WORK"
+  if [ -n "$WORK" ]; then
+    # The container runs as root, so the files it wrote in the bind mount belong to root.
+    # On a CI runner the job user cannot delete them. Give them back to this user with
+    # the Home Assistant image, which is already pulled (as in ci/reset-e2e-ha.sh).
+    if find "$WORK" ! -user "$(id -u)" -print -quit 2>/dev/null | grep -q .; then
+      docker run --rm --entrypoint chown -v "$WORK:/config" \
+        "ghcr.io/home-assistant/home-assistant:${HA_TAG:-stable}" \
+        -R "$(id -u):$(id -g)" /config >/dev/null 2>&1 || true
+    fi
+    rm -rf "$WORK" || echo "run.sh: could not delete $WORK (ignored)" >&2
+  fi
   WORK=""
+  return 0
 }
 trap stop_ha EXIT
 
