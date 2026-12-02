@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Release Notes | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/docs/release-notes"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Release Notes | Home Keeper"><meta data-rh="true" name="description" content="All notable changes to Home Keeper are documented here. The format follows"><meta data-rh="true" property="og:description" content="All notable changes to Home Keeper are documented here. The format follows"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-627/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/docs/release-notes"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/docs/release-notes" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/docs/release-notes" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Release Notes","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-627/docs/release-notes"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-627/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-627/assets/js/runtime~main.6b480de2.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-627/assets/js/runtime~main.faf3cbf2.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-627/assets/js/main.7b74a726.js" defer="defer"></script>
 </head>
 <body>
@@ -39,7 +39,7 @@ as the history of a task or the tasks of an appliance.</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed">Fixed<a href="#fixed" class="hash-link" aria-label="Direct link to Fixed" title="Direct link to Fixed" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>iPhone notifications to many targets.</strong> A notification sent to many targets
+<li class=""><strong>Multi-target iPhone notifications.</strong> A notification sent to many targets
 now reaches an iPhone. Before, the tag was too long and the iPhone refused it. A short
 tag does not change. (Thanks @krissell!)</li>
 <li class=""><strong>History delete confirmation.</strong> Deleting a history entry now needs a second tap on
@@ -48,17 +48,17 @@ Docs: docs/guide/tasks/completions.md</li>
 <li class=""><strong>Scrolling add form.</strong> The add form in a card with a fixed height now scrolls, so you can
 reach every field and the Save button on a touchscreen (Fixes #605).
 Docs: docs/guide/views/dashboard-card.md</li>
-<li class=""><strong>Store link on Buy tasks.</strong> A Buy task now shows a Store row on its page and a &quot;Store:&quot; chip on the
+<li class=""><strong>Buy task store link.</strong> A Buy task now shows a Store row on its page and a &quot;Store:&quot; chip on the
 card, with the shop name. Before, it showed no link to the store of its part (Fixes #613)
 (Thanks @mdarocha!).
 Docs: docs/guide/appliances/parts-overview.md, docs/guide/views/dashboard-card.md</li>
-<li class=""><strong>Stock adjustments keep working.</strong> Part stock changes from the panel and from automations no longer
+<li class=""><strong>Part stock adjustments.</strong> Part stock changes from the panel and from automations no longer
 fail after about 30 calls. Before, you had to restart Home Assistant to adjust stock again.</li>
 <li class=""><strong>Completion photo field.</strong> The photo field of the completion dialog now loads without a
 script error on a fresh page. Before, Home Assistant could not give it its text.</li>
 <li class=""><strong>Card keyboard focus.</strong> The dashboard card keeps the keyboard on the Done button after
 Done, and after its confirmation closes. Before, the keyboard went to the page.</li>
-<li class=""><strong>Undo after delete.</strong> Undo on the Done message now says that the task was deleted. Before,
+<li class=""><strong>Delete undo message.</strong> Undo on the Done message now says that the task was deleted. Before,
 it showed an error that looked like a fault.</li>
 <li class=""><strong>Failed save messages.</strong> The completion, move-date and companion dialogs now show a failed
 save in a message too. Before, only a line in the dialog showed it.</li>
