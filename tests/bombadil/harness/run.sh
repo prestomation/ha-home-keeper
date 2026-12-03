@@ -22,6 +22,8 @@ TARGETS=""
 WIDTHS=""
 OUT="$HERE/out"
 REPRODUCE=""
+# A run that ends with "no actions available" starts again at most this many times.
+MAX_RESTARTS=5
 while [ $# -gt 0 ]; do
   case "$1" in
     --minutes) MINUTES="$2"; shift 2 ;;
@@ -110,32 +112,57 @@ for target in "${target_list[@]}"; do
   for width in "${width_list[@]}"; do
     w="$(cfg ".widths.\"$width\"[0]")"
     h="$(cfg ".widths.\"$width\"[1]")"
-    name="$target-$width-$(date -u +%Y%m%dT%H%M%S)"
-    echo "[bombadil] $name: starting Home Assistant on a fresh fixture"
-    start_ha
-    mode=(--time-limit "${MINUTES}m")
-    [ -n "$REPRODUCE" ] && mode=(--reproduce "$REPRODUCE")
-    if [ -n "$REPRODUCE" ]; then
-      echo "[bombadil] $name: replay of $REPRODUCE"
-    else
-      echo "[bombadil] $name: $MINUTES min"
-    fi
-    set +e
-    (cd "$HERE" && npx bombadil browser test "$HA_URL$path" "$SPEC" \
-      --headless --no-sandbox --width "$w" --height "$h" "${allow[@]}" "${mode[@]}" \
-      --output-path "$OUT/$name.bin" --output-path-overwrite) >"$OUT/$name.log" 2>&1
-    code=$?
-    set -e
-    echo "[bombadil] $name: exit $code"
-    # Keep the Home Assistant log next to the trace, for a finding on the backend.
-    (cd "$COMPOSE_DIR" && HA_CONFIG="$WORK" docker compose logs homeassistant) \
-      >"$OUT/$name.ha.log" 2>&1 || true
-    # 0 is a clean run and 2 is a violation. Any other code is a harness error.
-    if [ "$code" != 0 ] && [ "$code" != 2 ]; then
-      tail -20 "$OUT/$name.log" >&2
-      status=1
-    fi
-    [ -f "$OUT/$name.bin" ] && TRACES+=("$OUT/$name.bin")
+    run_start=$SECONDS
+    attempt=1
+    while :; do
+      name="$target-$width-$(date -u +%Y%m%dT%H%M%S)"
+      echo "[bombadil] $name: starting Home Assistant on a fresh fixture"
+      start_ha
+      mode=(--time-limit "${MINUTES}m")
+      if [ -n "$REPRODUCE" ]; then
+        mode=(--reproduce "$REPRODUCE")
+        echo "[bombadil] $name: replay of $REPRODUCE"
+      else
+        # After a restart, run only for the time that is left.
+        left=$(((MINUTES * 60 - (SECONDS - run_start) + 59) / 60))
+        mode=(--time-limit "${left}m")
+        echo "[bombadil] $name: $left min"
+      fi
+      set +e
+      (cd "$HERE" && npx bombadil browser test "$HA_URL$path" "$SPEC" \
+        --headless --no-sandbox --width "$w" --height "$h" "${allow[@]}" "${mode[@]}" \
+        --output-path "$OUT/$name.bin" --output-path-overwrite) >"$OUT/$name.log" 2>&1
+      code=$?
+      set -e
+      echo "[bombadil] $name: exit $code"
+      # Keep the Home Assistant log next to the trace, for a finding on the backend.
+      (cd "$COMPOSE_DIR" && HA_CONFIG="$WORK" docker compose logs homeassistant) \
+        >"$OUT/$name.ha.log" 2>&1 || true
+      [ -f "$OUT/$name.bin" ] && TRACES+=("$OUT/$name.bin")
+      # Bombadil offers no action on
+      # about:blank, for example after a Back. It then stops with this error. It is not a finding
+      # (a page of the product always has the Wait action). Start again on a fresh
+      # Home Assistant for the time that is left.
+      if [ "$code" = 1 ] && [ -z "$REPRODUCE" ] && grep -q '^Error: no actions available' "$OUT/$name.log"; then
+        left=$(((MINUTES * 60 - (SECONDS - run_start)) / 60))
+        if [ "$left" -lt 1 ]; then
+          echo "[bombadil] $name: no actions available; the time limit is almost reached"
+          break
+        fi
+        if [ "$attempt" -lt "$MAX_RESTARTS" ]; then
+          echo "[bombadil] $name: no actions available (page outside the product); starting again"
+          attempt=$((attempt + 1))
+          continue
+        fi
+        echo "[bombadil] $name: no actions available $MAX_RESTARTS times; giving up" >&2
+      fi
+      # 0 is a clean run and 2 is a violation. Any other code is a harness error.
+      if [ "$code" != 0 ] && [ "$code" != 2 ]; then
+        tail -20 "$OUT/$name.log" >&2
+        status=1
+      fi
+      break
+    done
   done
 done
 stop_ha

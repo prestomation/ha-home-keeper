@@ -489,10 +489,18 @@ export function haHarness(o: HarnessOptions) {
   });
 
   // Back only to a page of the product. Back to the login page or to the blank
-  // page before the first load tests the browser, not the product.
+  // page before the first load tests the browser, not the product. Bombadil offers no
+  // action on `about:blank` and stops with "no actions available". Home Assistant
+  // The nightly run of 3 Dec 2026 went back to `about:blank` although the entry
+  // before was a page of the product. So keep a margin: go back only when the 3
+  // entries behind are pages of the product. `run.sh` also handles the error.
   const history = extract((state) => {
-    const prev = state.navigationHistory.back.at(-1)?.url ?? '';
-    return prev.startsWith(state.window.location.origin) && !prev.includes('/auth/');
+    const behind = state.navigationHistory.back.slice(-3);
+    const origin = state.window.location.origin;
+    return (
+      behind.length === 3 &&
+      behind.every((e) => e.url.startsWith(origin) && !e.url.includes('/auth/'))
+    );
   });
   const back = actions(() => (loggedIn() && history.current ? ['Back'] : []));
   const reload = actions(() => (loggedIn() ? ['Reload'] : []));

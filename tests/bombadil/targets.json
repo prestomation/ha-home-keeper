@@ -5,7 +5,10 @@
   "ha_url": "http://localhost:8123",
   "targets": {
     "panel": { "path": "/home-keeper", "allow": ["/home-keeper", "/home-keeper/*"] },
-    "card": { "path": "/home-keeper-e2e/card", "allow": ["/home-keeper-e2e/*"] }
+    "card": {
+      "path": "/home-keeper-e2e/card",
+      "allow": ["/home-keeper-e2e/*", "/home-keeper", "/home-keeper/*"]
+    }
   },
   "widths": {
     "desktop": [1280, 720],

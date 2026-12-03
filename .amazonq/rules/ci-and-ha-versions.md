@@ -62,6 +62,9 @@ at random in the panel and the card, and checks properties on each state.
   allowlist in `tests/bombadil/home-keeper.spec.ts`, only for a fault outside Home Keeper.
 - **Keep the harness generic.** `tests/bombadil/harness/` names no Home Keeper element. The
   product properties, routes and targets live in `home-keeper.spec.ts` and `targets.json`.
+- **Allow each URL that the product links to.** Bombadil offers no action on a page that it
+  does not allow or on `about:blank`, and stops with `no actions available`. The card links to
+  the panel, so the card target allows `/home-keeper`. `run.sh` starts such a run again.
 - Pin the npm package to an exact version. Each release can change the trace format.
 
 ## Mutation testing

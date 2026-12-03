@@ -28,6 +28,11 @@ Options:
 `run.sh` starts Home Assistant on a temporary copy of `tests/integration/ha_config` for each run.
 The committed fixture does not change. Stop a container that is already on port 8123 first.
 
+Bombadil offers no action on `about:blank` (tested with v0.8.0), and stops
+with `Error: no actions available`. `run.sh` then starts that run again on a fresh Home Assistant
+for the time that is left, up to 5 times. A page of the product always has the Wait action, so
+this error is never a finding about the product.
+
 ## Read and replay a finding
 
 ```bash
