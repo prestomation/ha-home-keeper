@@ -22,6 +22,9 @@ import {
 import { DESKTOP, PHONE } from './viewports';
 import { docShot } from './shots';
 
+// A step that cannot act fails in 20 s with its own message. The whole test keeps its
+// 5 minute limit. Without this, 1 blocked click waited for that limit, 3 times.
+test.use({ actionTimeout: 20000 });
 
 /** The registry device id of an entity, read through the frontend connection. */
 async function deviceIdOf(page: Page, entityId: string): Promise<string> {

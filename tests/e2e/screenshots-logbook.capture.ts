@@ -92,7 +92,8 @@ test('capture the logbook views of task events', async ({ page }) => {
     recurrence_type: 'floating',
     interval: 90,
     unit: 'days',
-    last_completed: '2026-01-01T09:00:00+00:00',
+    // 100 days ago on a 90-day interval: always 10 days overdue, on any run date.
+    last_completed: new Date(Date.now() - 100 * 24 * 3600 * 1000).toISOString(),
   });
   await page.waitForTimeout(5000);
 
