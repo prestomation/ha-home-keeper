@@ -54,6 +54,7 @@ the minimal steps as a short Playwright script, and add a spec to `tests/e2e/tes
 | `home-keeper.spec.ts` | product | The Home Keeper properties, routes and options of the harness |
 | `targets.json` | product | The start URLs, the allowed URLs and the widths |
 | `harness/ha.ts` | generic | Properties and actions for any Home Assistant panel or card |
+| `harness/reported.ts` | generic | The pure test of `failedCommandIsReported`; a unit test loads it |
 | `harness/run.sh` | generic | Fresh Home Assistant, login, the runs and the summary |
 | `harness/summary.mjs` | generic | Groups the violations of the traces into distinct findings |
 | `harness/tokens.mjs` | generic | Copies the login of the e2e global setup for the specification |
@@ -75,7 +76,9 @@ The generic properties in `harness/ha.ts`:
   follow a click on a confirmation button within 10 s. 2 s after the first such command, a
   new one needs a new confirmation. The Undo of the Done toast is the
   exception. The page wraps `hass.connection` to see each command.
-- `failedCommandIsReported`. A failed write command shows a toast within 5 s. A read has its own
+- `failedCommandIsReported`. A failed write command shows a toast or an error `ha-alert` in an
+  open dialog within 5 s. The backend sends `not_allowed` for a task validation error too, so
+  the code alone does not decide. A read has its own
   retry and load error, and an `invalid_*` answer shows in its form.
 - `userTextNeverRendersAsHtml`. The typing action enters `<i data-bmb-probe="1">…</i>`. No such
   element can exist outside `ha-markdown`.
