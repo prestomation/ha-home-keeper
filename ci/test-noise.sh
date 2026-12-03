@@ -48,6 +48,41 @@ trap cleanup EXIT
 cp -a "$ROOT/tests/integration/ha_config/." "$CONFIG/"
 (cd "$ROOT/tests/integration/ha_config" && git ls-files --others --ignored --exclude-standard) \
   | while read -r f; do rm -rf "${CONFIG:?}/$f"; done
+# The fixture dates are fixed, so a task with a time limit ("also every 6 months") turns due
+# on a calendar day and the cold start then fires its events. Move the last completion of
+# such a task, and the last replacement of such a part, to 30 days ago, in the copy only,
+# so the run does not depend on the date.
+python3 - "$CONFIG/.storage/home_keeper" <<'PY'
+import json
+import sys
+from datetime import UTC, datetime, timedelta
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    doc = json.load(f)
+ago = datetime.now(UTC) - timedelta(days=30)
+stamp = ago.isoformat()
+
+
+def walk(node):
+    if isinstance(node, dict):
+        if node.get("replace_also_every") and node.get("last_replaced"):
+            node["last_replaced"] = ago.date().isoformat()
+        for value in node.values():
+            walk(value)
+    elif isinstance(node, list):
+        for value in node:
+            walk(value)
+
+
+walk(doc["data"])
+for task in doc["data"]["tasks"].values():
+    if (task.get("sensor") or {}).get("also_every") and task.get("completions"):
+        task["last_completed"] = stamp
+        task["completions"][-1]["ts"] = stamp
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(doc, f, indent=2)
+PY
 mkdir -p "$CONFIG/custom_components"
 cp -a "$ROOT/tests/noise/hk_noise_probe" "$CONFIG/custom_components/"
 printf '\nhk_noise_probe:\n' >> "$CONFIG/configuration.yaml"
