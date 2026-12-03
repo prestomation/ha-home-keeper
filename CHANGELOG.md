@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.39.0b1] - 2026-12-03
+
+### Fixed
+
+- **Move error messages.** The card now shows an error when a Move is refused after you
+  closed its dialog. Before, nothing showed.
+  Docs: none
+
 ## [0.38.0] - 2026-12-02
 
 ### Added
