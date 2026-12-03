@@ -24,10 +24,23 @@ export function triggerRow(dialog: Locator, name: string): Locator {
   return dialog.getByRole('button', { name: new RegExp(`^${name}`) }).first();
 }
 
+/**
+ * Click a list item (phone) or tree item (desktop) by its label. Click the item, not its text. In Home Assistant
+ * 2026.12 the text sits inside the item, and another item's hit area catches a click
+ * on the text (most often at phone width). Fail in 15 s with the label in the message.
+ */
+async function clickItem(dialog: Locator, label: string): Promise<void> {
+  const item = dialog
+    .locator('[role="listitem"], [role="treeitem"]')
+    .filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) })
+    .first();
+  await item.click({ timeout: 15000 });
+}
+
 /** By target: open the device, so the dialog lists its triggers. */
 export async function showDeviceTriggers(dialog: Locator, device: string): Promise<void> {
-  await dialog.getByText('Devices', { exact: true }).click();
-  await dialog.getByText(device, { exact: true }).first().click();
+  await clickItem(dialog, 'Devices');
+  await clickItem(dialog, device);
   await expect(triggerRow(dialog, 'Task became overdue')).toBeAttached({ timeout: 15000 });
 }
 

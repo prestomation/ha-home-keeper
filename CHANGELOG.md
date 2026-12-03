@@ -6,70 +6,23 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.38.0b11] - 2026-11-30
+## [0.38.0] - 2026-12-02
 
 ### Added
 
-- **[More appliance presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  The presets now open a task for the Miele hood grease and charcoal filters, the
-  Electrolux robot vacuum filter and brushes, and the Levoit humidifier filter. They also
-  watch 2 more Samsung (Local Things) air purifier filters and the Candy dishwasher
-  maintenance counters.
-
-## [0.38.0b10] - 2026-11-30
-
-### Fixed
-
-- **Completion photo field.** The photo field of the completion dialog now loads without a
-  script error on a fresh page. Before, Home Assistant could not give it its text.
-- **Card keyboard focus.** The dashboard card keeps the keyboard on the Done button after
-  Done, and after its confirmation closes. Before, the keyboard went to the page.
-- **Undo after delete.** Undo on the Done message now says that the task was deleted. Before,
-  it showed an error that looked like a fault.
-- **Failed save messages.** The completion, move-date and companion dialogs now show a failed
-  save in a message too. Before, only a line in the dialog showed it.
-
-## [0.38.0b9] - 2026-11-30
-
-### Fixed
-
-- **Stock adjustments keep working.** Part stock changes from the panel and from automations no longer
-  fail after about 30 calls. Before, you had to restart Home Assistant to adjust stock again.
-
-## [0.38.0b8] - 2026-11-28
-
-### Added
-
-- **[Card task limit](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#limit-the-number-of-tasks).**
-  A dashboard card that shows many tasks now ends in a Show more button that adds the next
-  tasks in place. New cards start with a limit of 10 tasks, and cards that you already have
-  do not change.
-
-## [0.38.0b7] - 2026-11-27
-
-### Fixed
-
-- **Store link on Buy tasks.** A Buy task now shows a Store row on its page and a "Store:" chip on the
-  card, with the shop name. Before, it showed no link to the store of its part (Fixes #613)
-  (Thanks @mdarocha!).
-
-## [0.38.0b6] - 2026-11-24
-
-### Fixed
-
-- **Scrolling add form.** The add form in a card with a fixed height now scrolls, so you can
-  reach every field and the Save button on a touchscreen (Fixes #605).
-
-## [0.38.0b5] - 2026-11-24
-
-### Added
-
+- **[Appliance presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  The presets now open tasks for Candy salt, rinse aid, detergent, softener and filter
+  needs, and for Candy dishwasher maintenance counters. Miele hood
+  filters, the Electrolux robot vacuum, the Levoit humidifier filter and 2 more Samsung
+  (Local Things) air purifier filters get tasks too.
 - **[Companion presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
   A companion integration can add its own presets to the preset picker and to the
   suggestions on the Tasks tab, with the name of the companion on each one. A declarative
   companion that you add from one of these presets stays when the companion is removed.
-
-## [0.38.0b4] - 2026-11-24
+- **[Card task limit](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#limit-the-number-of-tasks).**
+  A dashboard card that shows many tasks now ends in a Show more button that adds the next
+  tasks in place. New cards start with a limit of 10 tasks, and cards that you already have
+  do not change.
 
 ### Changed
 
@@ -77,29 +30,31 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   same dialog. The red button says what it does, and the text says what goes with it, such
   as the history of a task or the tasks of an appliance.
 
-## [0.38.0b3] - 2026-11-24
-
 ### Fixed
 
-- **History delete confirmation.** Deleting a history entry now needs a second tap on
-  Delete. The dialog gives the date, reading and note of the entry (Fixes #597).
-
-## [0.38.0b2] - 2026-11-23
-
-### Added
-
-- **[Candy appliance presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  The Candy Simply-Fi preset now opens a task when a dishwasher needs salt or rinse aid,
-  when a washer needs detergent or fabric softener, and when a dryer filter needs
-  cleaning.
-
-## [0.38.0b1] - 2026-11-22
-
-### Fixed
-
-- **iPhone notifications to many targets.** A notification sent to many targets
+- **Multi-target iPhone notifications.** A notification sent to many targets
   now reaches an iPhone. Before, the tag was too long and the iPhone refused it. A short
   tag does not change. (Thanks @krissell!)
+- **History delete confirmation.** Deleting a history entry now needs a second tap on
+  Delete. The dialog gives the date, reading and note of the entry (Fixes #597).
+  Docs: docs/guide/tasks/completions.md
+- **Scrolling add form.** The add form in a card with a fixed height now scrolls, so you can
+  reach every field and the Save button on a touchscreen (Fixes #605).
+  Docs: docs/guide/views/dashboard-card.md
+- **Buy task store link.** A Buy task now shows a Store row on its page and a "Store:" chip on the
+  card, with the shop name. Before, it showed no link to the store of its part (Fixes #613)
+  (Thanks @mdarocha!).
+  Docs: docs/guide/appliances/parts-overview.md, docs/guide/views/dashboard-card.md
+- **Part stock adjustments.** Part stock changes from the panel and from automations no longer
+  fail after about 30 calls. Before, you had to restart Home Assistant to adjust stock again.
+- **Completion photo field.** The photo field of the completion dialog now loads without a
+  script error on a fresh page. Before, Home Assistant could not give it its text.
+- **Card keyboard focus.** The dashboard card keeps the keyboard on the Done button after
+  Done, and after its confirmation closes. Before, the keyboard went to the page.
+- **Delete undo message.** Undo on the Done message now says that the task was deleted. Before,
+  it showed an error that looked like a fault.
+- **Failed save messages.** The completion, move-date and companion dialogs now show a failed
+  save in a message too. Before, only a line in the dialog showed it.
 
 ## [0.37.0] - 2026-11-22
 
