@@ -19,6 +19,8 @@
     ]
   },
   "images": {
+    "card-move-error-toast.png": {"kind": "evidence"},
+    "card-move-error-mobile-toast.png": {"kind": "evidence"},
     "low-1-completion-edit-photo.png": {"kind": "evidence"},
     "low-1b-mobile-completion-edit-photo.png": {"kind": "evidence"},
     "low-2-card-focus-done.png": {"kind": "evidence"},

@@ -575,8 +575,7 @@ export async function submitMove(
         close();
         await host.refresh();
       } catch (err) {
-        s.error = String((err as { message?: string })?.message || err);
-        host.rerender();
+        reportError(host, s, err);
       }
     },
     button,

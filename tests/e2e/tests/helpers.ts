@@ -483,3 +483,27 @@ export async function holdsFocus(el: Locator): Promise<boolean> {
     return false;
   });
 }
+
+/**
+ * Fail every command of 1 type with the code that the backend uses for a refusal. When
+ * *gate* is true the failure waits for `window.__release()`, so a test can close the
+ * dialog while the command is in flight.
+ */
+export async function failCommand(page: Page, type: string, gate = false): Promise<void> {
+  await page.evaluate(
+    ({ wanted, hold }) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const w = window as any;
+      const conn = (document.querySelector('home-assistant') as any).hass.connection;
+      const orig = conn.sendMessagePromise.bind(conn);
+      const open = new Promise<void>((resolve) => (w.__release = resolve));
+      conn.sendMessagePromise = (msg: any) =>
+        msg?.type === wanted
+          ? (hold ? open : Promise.resolve()).then(() =>
+              Promise.reject({ code: 'not_allowed', message: 'Refused on purpose' }),
+            )
+          : orig(msg);
+    },
+    { wanted: type, hold: gate },
+  );
+}
