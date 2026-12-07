@@ -470,28 +470,47 @@ async function showPresetSuggestions(page: Page, panel: Locator, phone: boolean)
 }
 
 /**
- * Make sure that the fridge filter task is due in about 4 weeks, not overdue.
+ * Make sure that a seeded task is due in more than 7 days, not overdue.
  *
- * The seed has fixed dates, and this monthly task becomes overdue 1 month after its
- * last completion. The shots of its page show the Due today entry, which an overdue
- * task does not get, so the capture failed on each day after that due date. This
- * moves the last completion to 2 days ago, through the public service. The history
- * keeps the same entries.
+ * The seed has fixed dates, and a task becomes overdue after its interval from its
+ * last completion. The shots of the fridge filter page show the Due today entry, which
+ * an overdue task does not get. The nozzle task has an "every 6 months" backstop, so its
+ * chip shows "Overdue" and not "in 180 h" once that date passes. The capture failed on
+ * each day after such a date. This moves the last completion to 2 days ago, through the
+ * public service. It does nothing when the task is already due later, so the docs build,
+ * which moves the fixture dates, is not changed.
+ *
+ * A time-based task: the service moves the last completion. A sensor task latches its
+ * due time when the backstop date passes, and a move does not clear it. So pass the
+ * meter `reading` that the task has now (its baseline): the capture then completes the
+ * task 2 days ago and removes the old last completion. Both ways, the history keeps
+ * the same number of entries, and the meter progress stays the same.
  */
-async function keepFridgeFilterDueLater(): Promise<void> {
-  const task = (await listTasks()).find((t) => t.id === TASK.fridgeFilter);
-  if (!task) throw new Error('no seeded fridge filter task');
+async function keepDueLater(taskId: string, name: string, reading?: number): Promise<void> {
+  const task = (await listTasks()).find((t) => t.id === taskId);
+  if (!task) throw new Error(`no seeded task: ${name}`);
   const soon = Date.now() + 7 * 24 * 3600 * 1000;
-  if (task.next_due && new Date(task.next_due).getTime() > soon) return;
+  // A dormant sensor task has no due time (null), so it is not overdue.
+  if (task.next_due == null || new Date(task.next_due).getTime() > soon) return;
   const completions = (task.completions ?? []) as Array<{ ts: string }>;
   const latest = completions.reduce((a, b) => (new Date(a.ts) > new Date(b.ts) ? a : b));
-  await callService('home_keeper', 'move_completion', {
-    task_id: TASK.fridgeFilter,
-    old_ts: latest.ts,
-    new_completed_at: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
-  });
-  const moved = (await listTasks()).find((t) => t.id === TASK.fridgeFilter);
-  expect(new Date(moved?.next_due).getTime()).toBeGreaterThan(soon);
+  const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+  if (reading === undefined) {
+    await callService('home_keeper', 'move_completion', {
+      task_id: taskId,
+      old_ts: latest.ts,
+      new_completed_at: twoDaysAgo,
+    });
+  } else {
+    await callService('home_keeper', 'complete_task', {
+      task_id: taskId,
+      completed_at: twoDaysAgo,
+      reading,
+    });
+    await callService('home_keeper', 'delete_completion', { task_id: taskId, ts: latest.ts });
+  }
+  const moved = (await listTasks()).find((t) => t.id === taskId);
+  if (moved?.next_due != null) expect(new Date(moved.next_due).getTime()).toBeGreaterThan(soon);
 }
 
 /**
@@ -522,7 +541,8 @@ test.beforeAll(async ({ browser }, testInfo) => {
   });
   page = await context.newPage();
   panel = page.locator('home-keeper-panel').first();
-  await keepFridgeFilterDueLater();
+  await keepDueLater(TASK.fridgeFilter, 'fridge filter');
+  await keepDueLater(TASK.nozzleUsage, 'printer nozzle', 660);
 });
 
 test.afterAll(async () => {
