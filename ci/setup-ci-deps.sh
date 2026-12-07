@@ -33,8 +33,8 @@ LOCK_DIR="${LOCK_DIR:-$ROOT/.setup-ci-deps.lock}"
 
 # CI pins the vale binary in its own action, and AGENTS.md says a local vale can
 # miss what CI reports. So this version is the local one, and there is no CI pin
-# to read it from. The ai-tells style package needs no pin here: .vale.ini holds
-# the release URL, and "vale sync" reads it.
+# to read it from. The ai-tells and STE style packages need no pin here: .vale.ini holds
+# the release URLs, and "vale sync" reads them.
 VALE_VERSION="${VALE_VERSION:-3.9.1}"
 
 # Read the pins that CI already holds, so this script cannot go stale on its own.
@@ -310,15 +310,16 @@ else
     fi
   fi
 fi
-# The ai-tells package that .vale.ini declares.
+# The ai-tells and STE packages that .vale.ini declares.
 if [ "$SKIP_VALE" != 1 ] && { have vale || [ -x "$BIN_DIR/vale" ]; }; then
   # A directory alone is not proof: an interrupted sync leaves an empty one.
-  if [ "$FORCE" = 0 ] && [ -n "$(ls -A styles/ai-tells 2>/dev/null)" ]; then
-    skip "vale styles (ai-tells)"
+  if [ "$FORCE" = 0 ] && [ -n "$(ls -A styles/ai-tells 2>/dev/null)" ] \
+    && [ -n "$(ls -A styles/STE 2>/dev/null)" ]; then
+    skip "vale styles (ai-tells, STE)"
   else
     log "Getting the vale styles..."
     PATH="$BIN_DIR:$PATH" vale sync >/dev/null 2>&1 \
-      && ok "vale styles (ai-tells)" || fail "vale styles (ai-tells)"
+      && ok "vale styles (ai-tells, STE)" || fail "vale styles (ai-tells, STE)"
   fi
 fi
 
