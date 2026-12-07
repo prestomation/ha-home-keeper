@@ -493,6 +493,7 @@ async function keepDueLater(taskId: string, name: string, reading?: number): Pro
   // A dormant sensor task has no due time (null), so it is not overdue.
   if (task.next_due == null || new Date(task.next_due).getTime() > soon) return;
   const completions = (task.completions ?? []) as Array<{ ts: string }>;
+  if (completions.length === 0) throw new Error(`no completions on seeded task: ${name}`);
   const latest = completions.reduce((a, b) => (new Date(a.ts) > new Date(b.ts) ? a : b));
   const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
   if (reading === undefined) {
