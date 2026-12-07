@@ -25,6 +25,8 @@ duux_percent_low
 ecovacs_percent_low
 eheimdigital_life_low
 electrolux_alert_Change
+electrolux_custom_alert_Change
+electrolux_custom_percent_low
 electrolux_percent_low
 firmware_update_available
 fjaraskupan_alert_binary_sensor_on
@@ -41,6 +43,7 @@ hass_dyson_life_low
 hass_dyson_percent_low
 helty_cloud_alert_binary_sensor_on
 home_connect_alert_present
+home_print_percent_low
 homeconnect_ws_reading_high
 homeconnect_ws_reading_low
 homee_alert_binary_sensor_on
