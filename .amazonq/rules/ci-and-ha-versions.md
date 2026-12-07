@@ -139,7 +139,8 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
 
 ## Vale
 
-- The `vale` job runs the pinned `ai-tells` style and the `HomeKeeper` style over the
+- The `vale` job runs the pinned `ai-tells` style, the shared `STE` style and the local
+  `HomeKeeper` style ([writing-style.md](writing-style.md#vale)) over the
   files that `.vale.ini` names: `README.md`, `CHANGELOG.md`, `docs/guide/**/*.md`, the
   canonical `docs/*.md`, `docs/design/architecture.md`, `website/docs/intro.md`,
   `strings.json`, `services.yaml` and `locales/en.json`.
@@ -151,7 +152,10 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
   1 comma in a bullet after a modal or a pronoun, or `VerbTricolon` can fire.
 - Run `vale sync && vale <paths>` locally. Disable an accepted false positive in
   `.vale.ini` (`ai-tells.RuleName = NO`) or inline with `<!-- vale ai-tells.RuleName = NO -->`.
+  Use the same form for the other styles, such as `STE.Personification = NO`.
 - No bot bumps the pinned `ai-tells.zip` in `.vale.ini`. Bump it by hand now and then.
+- `STE.zip` is not pinned. `.vale.ini` reads the `latest` release of
+  `prestomation/style-guides`, so a change to a shared rule reaches this repository at once.
 
 ## Preset upkeep
 
