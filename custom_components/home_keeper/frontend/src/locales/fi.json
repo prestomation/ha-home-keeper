@@ -840,7 +840,7 @@
   "notify.test_no_target": "Valitse ensin laite kohdassa \"{field}\".",
   "notify.test_sent": "Ilmoitus lähetetty.",
   "notify.urgency": "Kiireellisyys",
-  "notify.urgency_help": "Android-kanava säilyttää asetukset, joilla se luotiin. Anna kanavalle uusi nimi, jos haluat muuttaa niitä. Kriittinen edellyttää, että kriittiset ilmoitukset on sallittu Home Assistantille iPhonessa.",
+  "notify.urgency_help": "Android ei muuta kanavaa sen luomisen jälkeen. Voit muuttaa kiireellisyyttä antamalla kanavalle uuden nimen. Kriittinen edellyttää, että kriittiset ilmoitukset on sallittu Home Assistantille iPhonessa.",
   "opt.action.clean": "Puhdista",
   "opt.action.inspect": "Tarkasta",
   "opt.action.renew": "Uusi",

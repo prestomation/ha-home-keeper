@@ -840,7 +840,7 @@
   "notify.test_no_target": "请先在“{field}”中选择一个设备。",
   "notify.test_sent": "通知已发送。",
   "notify.urgency": "紧急程度",
-  "notify.urgency_help": "Android 渠道会沿用创建时的设置。若要更改，请为渠道指定新名称。“严重”需要在 iPhone 上为 Home Assistant 允许重要警报。",
+  "notify.urgency_help": "Android 创建渠道后不会更改该渠道。若要更改紧急程度，请为渠道指定新名称。“严重”需要在 iPhone 上为 Home Assistant 允许重要警报。",
   "opt.action.clean": "清洁",
   "opt.action.inspect": "检查",
   "opt.action.renew": "翻新",

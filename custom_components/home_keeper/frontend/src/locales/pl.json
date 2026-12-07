@@ -892,7 +892,7 @@
   "notify.test_no_target": "Najpierw wybierz urządzenie w polu „{field}”.",
   "notify.test_sent": "Powiadomienie wysłane.",
   "notify.urgency": "Pilność",
-  "notify.urgency_help": "Kanał Androida zachowuje ustawienia, z którymi został utworzony. Nadaj kanałowi nową nazwę, aby je zmienić. Krytyczny wymaga zezwolenia na alerty krytyczne dla Home Assistant na iPhonie.",
+  "notify.urgency_help": "Android nie zmienia kanału po jego utworzeniu. Aby zmienić pilność, nadaj kanałowi nową nazwę. Krytyczny wymaga zezwolenia na alerty krytyczne dla Home Assistant na iPhonie.",
   "opt.action.clean": "Wyczyść",
   "opt.action.inspect": "Sprawdź",
   "opt.action.renew": "Odnów",
