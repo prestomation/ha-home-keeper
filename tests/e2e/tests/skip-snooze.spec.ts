@@ -222,7 +222,7 @@ test.describe('Home Keeper panel — snooze and skip', { tag: '@responsive' }, (
     const card = panel.locator('#hk-settings-skipsnooze');
     await expect(card).toBeVisible();
     // Both default on, so the summary says so before anything is touched.
-    await expect(card).toContainText(/available/i);
+    await expect(card).toContainText(/still works when its switch/i);
 
     const skipSwitch = card.locator('ha-selector-boolean ha-switch, ha-switch').nth(1);
     await skipSwitch.click();
@@ -235,7 +235,7 @@ test.describe('Home Keeper panel — snooze and skip', { tag: '@responsive' }, (
     // Put it back — the seeded options are shared with the other specs.
     await gotoPanel(page, '/settings/skipsnooze');
     await panel.locator('#hk-settings-skipsnooze ha-switch').nth(1).click();
-    await expect(panel.locator('#hk-settings-skipsnooze')).toContainText(/available/i);
+    await expect(panel.locator('#hk-settings-skipsnooze')).toContainText(/still works when its switch/i);
 
     // Saving an option reloads the config entry, so a fetch landing inside that
     // window is answered `not_loaded`. That is the panel reporting a known transient
