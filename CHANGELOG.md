@@ -12,8 +12,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **[Printer and Electrolux presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
   The presets now open a task when the ink or toner of a Home Print printer is low. They
-  also open filter, brush and water filter tasks for Electrolux Custom, the new name of
-  the Electrolux (OCP API) integration.
+  also open filter and brush tasks for Electrolux Custom, the new name of the Electrolux
+  (OCP API) integration.
 
 ## [0.38.0] - 2026-12-02
 
