@@ -37,10 +37,10 @@ tests/integration/ha_config/custom_components/
 # Runtime state, not a fixture.
 tests/integration/ha_config/.shopping_list.json
 
-# Vale style packages fetched by `vale sync` per .vale.ini. This is a synced
-# dependency, not source: errata-ai/vale-action fetches its own copy in CI.
+# Vale style packages fetched by `vale sync` per .vale.ini (ai-tells and STE).
+# They are synced dependencies, not source. vale-action fetches its own copy in CI.
 styles/*
-# The house style is source, not a synced package.
+# The Home Keeper project words are source, not a synced package.
 !styles/HomeKeeper/
 build/
 

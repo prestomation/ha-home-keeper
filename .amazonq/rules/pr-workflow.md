@@ -5,6 +5,11 @@ summary: The branch, review, screenshot, walkthrough and documentation gates tha
 
 # PR workflow
 
+The text rules for PR titles, PR bodies, commit messages and review comments are R-01 to
+R-11 in the shared
+[PR guide](https://github.com/prestomation/style-guides/blob/main/oss/pull-requests.md).
+This file sets the Home Keeper PR body layout (R-03) and the process.
+
 ## Branches, checks and merges
 
 - Never push to `main`. Work on a feature branch, open a PR, and squash merge it.
@@ -36,10 +41,10 @@ summary: The branch, review, screenshot, walkthrough and documentation gates tha
   `api_surface.py`, to `docs/SECURITY.md` and to `tests/integration/test_admin_gates.py`.
   If no surface changes, write "No surface changed".
 - **Ask Amazon Q for a review after each push and when you open the PR.** Post a PR
-  comment `/q review {request}`. Ask for critical, skeptical feedback, most serious
-  first, and name the topics: correctness (edge cases, time zones, error paths),
+  comment `/q review {request}`. Follow R-09: ask for skeptical feedback, most serious
+  first. Name these topics: correctness (edge cases, time zones, error paths),
   maintainability, performance, security, and Home Assistant practice. Fix the valid
-  findings. Reply with a reason to a false positive.
+  findings. Answer a false positive as R-08 says.
 - **Never comment on a GitHub issue.** Issues are where users talk to the maintainer.
   Findings and status go in the PR or in the reply to the person who asked. The PR links
   the issue with `Fixes #N` and the release closes it. PR comments, `/q review` and
@@ -47,10 +52,10 @@ summary: The branch, review, screenshot, walkthrough and documentation gates tha
   template (`notify-issues` in `release.yml`, the `ha-beta.yml` reporter) is allowed.
   There is 1 exception: the preview-build note of the `preview-comment` skill
   (`.claude/skills/preview-comment/SKILL.md`). The maintainer must ask for it in the current
-  session. The agent shows the exact final text first, and posts it unchanged only after the
-  maintainer approves that text.
-- Commit messages, PR bodies and code comments follow STE, but the CHANGELOG budget and
-  vale do not apply to them.
+  conversation. The agent shows the exact final text first, and posts it unchanged only
+  after the maintainer approves that text. Y-03 sets the voice of that note.
+- Vale does not check commit messages, PR bodies or code comments. The base rules still
+  apply to them.
 
 ## Screenshots: desktop and phone
 
@@ -137,7 +142,7 @@ the video. You never commit one: `docs/videos/` is gitignored.
   cases and how to use it, with screenshots embedded by a relative `../../images/…` path.
 - A new guide page needs a `USER_SECTIONS` entry in `website/scripts/doc-map.mjs`, or the
   site build fails.
-- `README.md` is the repository front page and stays short. Feature detail does not go there.
+- `README.md` is the repository front page. Keep it short (D-06).
 - Edit the canonical sources (`docs/guide/**/*.md`, `docs/*.md`). Never edit the
   generated `website/docs/guide/` or `website/developer/`.
 - **A UI change with a subjective visual choice starts with an artifact.** Mock up the
