@@ -866,7 +866,7 @@
   "notify.test_no_target": "Primeiro escolha um dispositivo em \"{field}\".",
   "notify.test_sent": "Notificação enviada.",
   "notify.urgency": "Urgência",
-  "notify.urgency_help": "Um canal do Android mantém as configurações com que foi criado. Dê um novo nome ao canal para alterá-las. Crítica exige que os alertas críticos estejam permitidos para o Home Assistant no iPhone.",
+  "notify.urgency_help": "O Android não altera um canal depois de criá-lo. Para mudar a urgência, dê um novo nome ao canal. Crítica exige que os alertas críticos estejam permitidos para o Home Assistant no iPhone.",
   "opt.action.clean": "Limpar",
   "opt.action.inspect": "Inspecionar",
   "opt.action.renew": "Renovar",

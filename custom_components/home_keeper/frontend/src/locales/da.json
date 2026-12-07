@@ -840,7 +840,7 @@
   "notify.test_no_target": "Vælg først en enhed under \"{field}\".",
   "notify.test_sent": "Notifikation sendt.",
   "notify.urgency": "Vigtighed",
-  "notify.urgency_help": "En Android-kanal beholder de indstillinger, den blev oprettet med. Giv kanalen et nyt navn for at ændre dem. Kritisk kræver, at kritiske notifikationer er tilladt for Home Assistant på en iPhone.",
+  "notify.urgency_help": "Android ændrer ikke en kanal, når den er oprettet. Giv kanalen et nyt navn for at ændre vigtigheden. Kritisk kræver, at kritiske notifikationer er tilladt for Home Assistant på en iPhone.",
   "opt.action.clean": "Rengør",
   "opt.action.inspect": "Efterse",
   "opt.action.renew": "Forny",

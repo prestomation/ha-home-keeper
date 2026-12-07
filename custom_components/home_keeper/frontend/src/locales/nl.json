@@ -840,7 +840,7 @@
   "notify.test_no_target": "Kies eerst een apparaat bij \"{field}\".",
   "notify.test_sent": "Melding verzonden.",
   "notify.urgency": "Urgentie",
-  "notify.urgency_help": "Een Android-kanaal behoudt de instellingen waarmee het is gemaakt. Geef het kanaal een nieuwe naam om ze te wijzigen. Kritiek vereist dat kritieke meldingen zijn toegestaan voor Home Assistant op een iPhone.",
+  "notify.urgency_help": "Android wijzigt een kanaal niet nadat het is gemaakt. Geef het kanaal een nieuwe naam om de urgentie te wijzigen. Kritiek vereist dat kritieke meldingen zijn toegestaan voor Home Assistant op een iPhone.",
   "opt.action.clean": "Reinigen",
   "opt.action.inspect": "Inspecteren",
   "opt.action.renew": "Vernieuwen",

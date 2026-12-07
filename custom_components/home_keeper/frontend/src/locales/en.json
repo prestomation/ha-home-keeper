@@ -840,7 +840,7 @@
   "notify.test_no_target": "Choose a device in \"{field}\" first.",
   "notify.test_sent": "Notification sent.",
   "notify.urgency": "Urgency",
-  "notify.urgency_help": "An Android channel keeps the settings it was created with, so give the channel a new name to change it. Critical urgency needs Critical Alerts allowed for Home Assistant on iPhone.",
+  "notify.urgency_help": "Android does not change a channel after it creates the channel. To change the urgency, give the channel a new name. Critical urgency needs Critical Alerts allowed for Home Assistant on iPhone.",
   "opt.action.clean": "Clean",
   "opt.action.inspect": "Inspect",
   "opt.action.renew": "Renew",

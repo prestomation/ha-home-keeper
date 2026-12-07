@@ -19,6 +19,8 @@
     ]
   },
   "images": {
+    "urgency-1-help-text.png": {"kind": "evidence"},
+    "urgency-1b-mobile-help-text.png": {"kind": "evidence"},
     "card-move-error-toast.png": {"kind": "evidence"},
     "card-move-error-mobile-toast.png": {"kind": "evidence"},
     "low-1-completion-edit-photo.png": {"kind": "evidence"},

@@ -840,7 +840,7 @@
   "notify.test_no_target": "Wähle zuerst ein Gerät unter „{field}“ aus.",
   "notify.test_sent": "Benachrichtigung gesendet.",
   "notify.urgency": "Dringlichkeit",
-  "notify.urgency_help": "Ein Android-Kanal behält die Einstellungen, mit denen er angelegt wurde. Gib dem Kanal einen neuen Namen, um sie zu ändern. Kritisch setzt auf dem iPhone erlaubte kritische Hinweise für Home Assistant voraus.",
+  "notify.urgency_help": "Android ändert einen Kanal nicht mehr, nachdem er angelegt ist. Gib dem Kanal einen neuen Namen, um die Dringlichkeit zu ändern. Kritisch setzt auf dem iPhone erlaubte kritische Hinweise für Home Assistant voraus.",
   "opt.action.clean": "Reinigen",
   "opt.action.inspect": "Prüfen",
   "opt.action.renew": "Erneuern",
