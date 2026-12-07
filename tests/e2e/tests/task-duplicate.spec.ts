@@ -53,7 +53,7 @@ test.describe('Home Keeper panel — duplicating a task', () => {
     // "Counting from 660 h…", so its absence is what proves the anchor did not ride
     // along. Asserting the sentence beats asserting an input index alone.
     await expect(panel.locator('#hk-sensor-hint')).toBeVisible();
-    await expect(panel.locator('#hk-sensor-hint')).not.toContainText('Counting from');
+    await expect(panel.locator('#hk-sensor-hint')).not.toContainText('The count starts from');
 
     let copyId: string | undefined;
     try {
