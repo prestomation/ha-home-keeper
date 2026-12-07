@@ -6,13 +6,6 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.39.0b1] - 2026-12-07
-
-### Fixed
-
-- **Urgency help text.** The help text now says that Android does not change a channel after
-  it creates the channel. To change the urgency, give the channel a new name.
-
 ## [0.38.0] - 2026-12-02
 
 ### Added
