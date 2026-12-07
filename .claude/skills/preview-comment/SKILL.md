@@ -97,8 +97,9 @@ The maintainer's earlier comments of this kind, for the voice:
   out and provide feedback"
 
 This is the maintainer's voice, so the ASD-STE100 rules for project text do not apply
-to it. Do not add the Claude Code footer: the comment is posted for the maintainer, in
-their words.
+to it. Rule Y-03 of the shared style guides permits this only after the maintainer
+approves the exact text. Do not add the Claude Code footer: the comment is posted for
+the maintainer, in their words.
 
 ## 3. Confirm, then post
 

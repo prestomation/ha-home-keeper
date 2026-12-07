@@ -10,32 +10,25 @@ feature PR must follow so that its work ships.
 
 ## CHANGELOG entries
 
-- Update `CHANGELOG.md` for every user-facing change. Developer-only changes (CI config,
-  `AGENTS.md`, `IDEAS.md`, the rules) need no entry.
-- **One bullet, 3 sentences at most, for the whole bullet.** The bold lead counts as the
-  first sentence. Then write what a user notices. Then a caveat or `(Fixes #N)` if one is
-  needed. Never write a second paragraph.
-- Cut the worked example, the before-and-after story, the list of surfaces that show the
-  new value, and the inventory of new service fields and attributes. That detail goes in
-  `docs/guide/`, `docs/`, or the PR body.
-- **The bullet says what a user gets.** Do not narrate the mechanism: which buttons the
-  feature hides or shows, what it rewrites, which fields it adds. If a trimmed bullet
-  loses a real fact, split it into 2 bullets. Do not grow 1 bullet.
-- Every bullet is user-facing text. It follows [writing-style.md](writing-style.md)
-  and the vale `ai-tells` style.
+The text rules are C-01 to C-11 in the shared
+[changelog guide](https://github.com/prestomation/style-guides/blob/main/oss/changelog.md).
+The base rules apply too ([writing-style.md](writing-style.md)). This section adds the
+Home Keeper rules.
 
-### The bold lead
+- **C-01 order.** After the bold lead, write what a user notices. Then a caveat or
+  `(Fixes #N)` if one is needed. Never write a second paragraph.
+- **C-02 lead.** Drop the articles and the prepositions. Write `**Seasonal tasks.**`
+  for a task with seasons. If a lead still has "a", "the", "of", "on" or "for", try
+  again.
+- **C-04 reason.** `summarize()` in `ci/release-issues.py` quotes the whole bullet into the
+  comment that an issue reporter gets, and the lead comes first.
+- **C-05 detail.** Put the worked example, the list of surfaces and the inventory of new
+  fields in `docs/guide/`, `docs/` or the PR body.
 
-- **The lead is a label.** It is a short noun phrase of 2 to 5 words, 8 at most:
-  `**Declarative companions.**`, `**Snooze and skip.**`.
-- **Write it as a heading.** Drop the articles and prepositions: `**Seasonal tasks.**`,
-  not `**Seasons on a task.**`. If a lead still has "a", "the", "of", "on", or "for",
-  try again.
-- A lead that opens `Home Keeper can now…`, `A user can now…`, `The panel now…` or
-  `Give a task…` narrates. Cut it back to the noun.
-- The lead must stand alone. `summarize()` in `ci/release-issues.py` quotes the whole
-  bullet into the comment that an issue reporter gets, and the lead comes first.
-- **An `### Added` lead links its documentation**, with the bold outside the link:
+### Lead links
+
+- **C-11 link form.** An `### Added` lead links its documentation, with the bold outside
+  the link:
   `**[Import and export](https://prestomation.github.io/ha-home-keeper/docs/guide/import-export).**`.
   Use the absolute site URL. A guide page is `.../docs/guide/<slug>`, where the slug is the
   `USER_SECTIONS` entry in `website/scripts/doc-map.mjs`. Link the nearest page that says
@@ -55,8 +48,7 @@ feature PR must follow so that its work ships.
   because `(#N)` is also the squash-merge PR number.
 - Put `(Fixes #N)` in the bullet's **first** paragraph. `ci/release-issues.py` quotes the
   bullet where the reference first appears. Change the format there, not in the workflow.
-- **Credit an outside contributor** with `(Thanks @user!)` at the end of the bullet,
-  after `(Fixes #N)`. The credit is outside the 3-sentence budget. An outside contributor
+- **C-09 credit.** Put `(Thanks @user!)` after `(Fixes #N)`. An outside contributor
   has no write access when the PR opens. If a maintainer and a contributor share the work,
   the contributor gets the credit. `summarize()` removes the credit from the issue comment.
 - **Link an issue from a PR with `Fixes #N`.** Closing on merge is off for this
@@ -96,10 +88,9 @@ feature PR must follow so that its work ships.
 - **The PR body says so.** Its **One-way doors** section has a **Breaking** line for each
   such surface: the old form, the new form, and who is affected. If nothing breaks, write
   "Breaking: none".
-- **A breaking change has its own bullet under `### Changed`.** The lead is a normal noun
-  phrase, with no "Breaking" marker, because the lead rule above stays the same. The
-  bullet says what the user must change. The 3-sentence limit applies. A stable section
-  repeats these bullets, so an upgrader sees them. Example:
+- **C-08 bullet.** The lead of a breaking bullet under `### Changed` is a normal noun
+  phrase, with no "Breaking" marker. A stable section repeats these bullets, so an
+  upgrader sees them. Example:
   `- **Consumable links in task data.** Task events and list_tasks now show the linked
   parts of a task in the source.parts list, so change an automation that reads
   source.part. The asset_id and part_id fields of home_keeper.set_task_consumable still
@@ -116,9 +107,8 @@ feature PR must follow so that its work ships.
 
 ## Stable sections
 
-- A stable `## [X.Y.Z]` section describes the changes since the last **stable**, for a
-  user who upgrades from it. Roll the beta work into Added, Changed and Fixed as that user
-  sees it. A feature that the betas introduced is **Added**, even if a later beta changed it.
+- C-10 sets what a stable `## [X.Y.Z]` section describes. A feature that the betas
+  introduced is **Added**, even if a later beta changed it.
 - Include a `### Fixed` section with every issue that commits since the last stable fixed.
   Search the git log for `(Fixes #N)` and write each one as `(Fixes #N)`. `notify-issues`
   posts a CI warning for an issue that a commit named and the section forgot.
