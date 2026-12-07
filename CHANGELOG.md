@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.39.0b1] - 2026-12-07
+
+### Added
+
+- **[Printer and Electrolux presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  The presets now open a task when the ink or toner of a Home Print printer is low. They
+  also open filter and brush tasks for Electrolux Custom, the new name of the Electrolux
+  (OCP API) integration.
+
 ## [0.38.0] - 2026-12-02
 
 ### Added

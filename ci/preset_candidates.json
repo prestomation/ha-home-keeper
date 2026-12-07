@@ -419,9 +419,33 @@
       "keys": [],
       "reason": "not a duty: river water temperature"
     },
+    "hacs:ada-kilinc/home-print": {
+      "keys": [],
+      "reason": "added"
+    },
     "hacs:adeaux/windmillpurifier": {
       "keys": [],
       "reason": "no filter entity and no translation keys"
+    },
+    "hacs:aderik/ha-automation-api": {
+      "keys": [],
+      "reason": "no entity translation keys"
+    },
+    "hacs:adkulik/ha-birdfy": {
+      "keys": [],
+      "reason": "bird feeder camera: visits and battery, no maintenance duty"
+    },
+    "hacs:adkulik/ha-weather-station-uploader": {
+      "keys": [],
+      "reason": "upload status only, no maintenance duty"
+    },
+    "hacs:adonixis/narodmon_publish_ha": {
+      "keys": [],
+      "reason": "no entity translation keys"
+    },
+    "hacs:adriantionut/airseekers-tron-ha": {
+      "keys": [],
+      "reason": "no entity translation keys"
     },
     "hacs:aetf/hass-hackrf-proxy": {
       "keys": [],
@@ -430,6 +454,22 @@
     "hacs:agapovmax/ha-energomera-ble": {
       "keys": [],
       "reason": "energy meter readings, no maintenance duty"
+    },
+    "hacs:aggro600/doorcall-intercom": {
+      "keys": [],
+      "reason": "no entity translation keys"
+    },
+    "hacs:aggro600/switchbot-keypad-manager": {
+      "keys": [],
+      "reason": "lock and keypad settings, no maintenance duty"
+    },
+    "hacs:aghulas/ha-tuya-pilot-wire": {
+      "keys": [],
+      "reason": "heater status and settings, no maintenance duty"
+    },
+    "hacs:ajcorrea/ha-weg-solar-portal": {
+      "keys": [],
+      "reason": "solar output and alarms, no maintenance duty"
     },
     "hacs:ajtudela/hass-smartbox": {
       "keys": [],
