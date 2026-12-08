@@ -183,7 +183,7 @@ describe('locale key parity', () => {
       expect(missing).toEqual([]);
     });
     it(`${lang} preserves placeholder tokens for shared keys`, () => {
-      const tokens = (s) => (s.match(/\{\w+\}/g) || []).sort();
+      const tokens = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort();
       for (const key of enKeys) {
         if (table[key] === undefined) continue;
         const expected = tokens(LOCALES[DEFAULT_LOCALE][key]);

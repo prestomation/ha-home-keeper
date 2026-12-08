@@ -1364,10 +1364,10 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
     'demo_printer_hours',
     /Demo printer hours/,
   );
-  await expect(panel.locator('#hk-sensor-hint')).toContainText('This sensor reads 780 h now');
+  await expect(panel.locator('#hk-sensor-hint')).toContainText('The sensor reads 780 h now');
   await fillNumber(panel.locator('#hk-task-form'), 1, '700');
   await expect(panel.locator('#hk-sensor-hint')).toContainText(
-    'Counting from 700 h, so 80 h of 100 h is already used and the task becomes due at 800 h.',
+    'The count starts from 700 h. 80 h of 100 h is already used. The task becomes due at 800 h.',
   );
   // Viewport, not full page, centred on the hint — same reason as shot 31.
   await centre(panel.locator('#hk-sensor-hint'));
