@@ -28,10 +28,9 @@ integration is the one that you want to connect to Home Keeper. Use glue when:
 
 Then decide with the owner of the upstream integration:
 
-1. **The owner agrees and needs no test phase.** This includes you, if you own the upstream
-   integration. Do not write glue. Put the code in the upstream integration. It registers as
-   a companion, and it adds its own tasks and appliances with the services in
-   [INTEGRATING.md](INTEGRATING.md).
+1. **The owner agrees and needs no test phase.** Do not write glue. Put the code in the
+   upstream integration. It registers as a companion, and it adds its own tasks and
+   appliances with the services in [INTEGRATING.md](INTEGRATING.md).
 2. **The owner agrees but wants a test phase, or you do not own the upstream integration.**
    Start as glue. Glue is a place to test the ideas with no change to the upstream
    integration. The best end state is that the code moves into the upstream integration.
