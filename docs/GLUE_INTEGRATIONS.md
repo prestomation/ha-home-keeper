@@ -16,20 +16,30 @@ The reference example is
 which connects [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) to
 Home Keeper.
 
-## When to use a glue integration
+## When a glue integration fits
 
-Use the glue pattern when:
+A glue integration is for an author who does **not own** the upstream integration. The upstream
+integration is the one that you want to connect to Home Keeper. Use glue when:
 
-- The source integration **already shows the state you need**, as an event or a sensor,
+- The upstream integration **already shows the state you need**, as an event or a sensor,
   but does not know about Home Keeper.
-- You **cannot or do not want to change** the source integration: it is third-party,
-  or the Home Keeper link is optional and must not be a hard dependency.
 - The mapping is *"when this condition is true, a task is due; when it is resolved, the
   task is done."*
 
-If you own the source integration, you do not need glue. Call the Home Keeper services
-directly from it (see [INTEGRATING.md](INTEGRATING.md)). Glue is for the case where the
-2 sides must stay separate.
+Then decide with the owner of the upstream integration:
+
+1. **The owner agrees and needs no test phase.** Do not write glue. Put the code in the
+   upstream integration. It registers as a companion, and it adds its own tasks and
+   appliances with the services in [INTEGRATING.md](INTEGRATING.md).
+2. **The owner agrees but wants a test phase, or you do not own the upstream integration.**
+   Start as glue. Glue is a place to test the ideas with no change to the upstream
+   integration. Move the code into the upstream integration when the owner is ready.
+3. **The owner does not want the code in the upstream integration.**
+   Glue is then the long-term home of the code.
+
+Glue that calls `register_companion` shows as connected in Settings → Companions.
+`companions_catalog.py` is a fixed list that lets Home Keeper suggest glue for an upstream
+integration. When the upstream integration registers itself, the catalog entry stays.
 
 ## The shape of the glue
 
