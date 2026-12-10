@@ -33,12 +33,13 @@ Then decide with the owner of the upstream integration:
    appliances with the services in [INTEGRATING.md](INTEGRATING.md).
 2. **The owner agrees but wants a test phase, or you do not own the upstream integration.**
    Start as glue. Glue is a place to test the ideas with no change to the upstream
-   integration. The best end state is that the code moves into the upstream integration.
+   integration. Move the code into the upstream integration when the owner is ready.
 3. **The owner does not want the code in the upstream integration.**
    Glue is then the long-term home of the code.
 
-The glue entry in `companions_catalog.py` is a fixed list. When the code moves, Home Keeper
-does not check if the upstream integration now registers itself.
+Glue that calls `register_companion` shows as connected in Settings → Companions.
+`companions_catalog.py` is a fixed list that lets Home Keeper suggest glue for an upstream
+integration. When the upstream integration registers itself, the catalog entry stays.
 
 ## The shape of the glue
 

@@ -310,8 +310,8 @@ await hass.services.async_call(DOMAIN_HK, "register_presets", {
 - A user who adds one of your presets gets a normal declarative companion with a copy of the
   spec. It stays when your presets go.
 
-Write a glue integration if you do not own the upstream integration. Write one too to keep state.
-See [When glue fits](GLUE_INTEGRATIONS.md#when-a-glue-integration-fits) for the choice.
+Write a glue integration if you do not own the upstream integration, or if you must write back
+on completion. See [When glue fits](GLUE_INTEGRATIONS.md#when-a-glue-integration-fits).
 
 ## 10. Add a panel tab
 
