@@ -137,7 +137,7 @@ jobs:
             } catch (e) { if (e.status !== 404 && e.status !== 422) throw e; }
 
       - name: Publish ephemeral pre-release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.build.outputs.tag }}
           target_commitish: ${{ github.event.pull_request.head.sha }}
