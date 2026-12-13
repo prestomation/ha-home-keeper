@@ -526,6 +526,12 @@
     "stale-draft-panel-mobile-task-form.png": {"kind": "evidence"},
     "stale-draft-panel-task-form.png": {"kind": "evidence"},
     "stock-stepper-merged.png": {"kind": "evidence"},
-    "stock-stepper-mobile-merged.png": {"kind": "evidence"}
+    "stock-stepper-mobile-merged.png": {"kind": "evidence"},
+    "help-text-mobile-sensor-form.png": {"kind": "evidence"},
+    "help-text-mobile-settings-general.png": {"kind": "evidence"},
+    "help-text-mobile-settings-problem.png": {"kind": "evidence"},
+    "help-text-sensor-form.png": {"kind": "evidence"},
+    "help-text-settings-general.png": {"kind": "evidence"},
+    "help-text-settings-problem.png": {"kind": "evidence"}
   }
 }

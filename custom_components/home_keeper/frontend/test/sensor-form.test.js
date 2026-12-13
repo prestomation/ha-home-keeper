@@ -957,7 +957,7 @@ describe('sensorHintText — the starting-reading arithmetic', () => {
     expect(hint).toContain('55000');
     // With no live value there is nothing to say about what's already used — the
     // with-reading wording would be a claim the panel can't back up.
-    expect(hint).toMatch(/that's 10000 of use/i);
+    expect(hint).toMatch(/which is 10000 of use/i);
     expect(hint).not.toMatch(/already used/i);
   });
 
@@ -971,7 +971,7 @@ describe('sensorHintText — the starting-reading arithmetic', () => {
       expect(hint, `blank=${String(blank)}`).toContain('58000');
       // ...and never the anchored wording, which at a phantom baseline of 0 would
       // read "counting from 0, the sensor is already 48000 past it".
-      expect(hint, `blank=${String(blank)}`).not.toMatch(/counting from/i);
+      expect(hint, `blank=${String(blank)}`).not.toMatch(/count starts from/i);
     }
   });
 
@@ -980,20 +980,20 @@ describe('sensorHintText — the starting-reading arithmetic', () => {
     const hint = sensorHintText(usage({ sensor_target: 3000, sensor_baseline: 45000 }), {
       reading: 48000,
     });
-    expect(hint).toMatch(/as soon as you save/i);
+    expect(hint).toMatch(/becomes due when you save it/i);
   });
 
   it('distinguishes the already-used wording from the plain due-point wording', () => {
     const hint = sensorHintText(usage({ sensor_baseline: 45000 }), { reading: 48000 });
     expect(hint).toMatch(/already used/i);
-    expect(hint).not.toMatch(/as soon as you save/i);
+    expect(hint).not.toMatch(/becomes due when you save it/i);
   });
 
   it('warns when the starting reading is above the live one', () => {
     // The watcher treats reading < baseline as a meter reset and re-anchors, so a
     // typo silently loses the number. Say so before it is saved.
     const hint = sensorHintText(usage({ sensor_baseline: 50000 }), { reading: 48000 });
-    expect(hint).toMatch(/above what the sensor reads now/i);
+    expect(hint).toMatch(/which is lower/i);
     expect(hint).toContain('50000');
     expect(hint).toContain('48000');
   });
@@ -1003,13 +1003,13 @@ describe('sensorHintText — the starting-reading arithmetic', () => {
     const hint = sensorHintText(usage({ sensor_target: 1000, sensor_baseline: 45000 }), {
       reading: 48000,
     });
-    expect(hint).toMatch(/as soon as you save/i);
+    expect(hint).toMatch(/becomes due when you save it/i);
     expect(hint).toContain('3000');
   });
 
   it('treats a baseline equal to the reading as zero used, not as a reset', () => {
     const hint = sensorHintText(usage({ sensor_baseline: 48000 }), { reading: 48000 });
-    expect(hint).not.toMatch(/above what the sensor reads now/i);
+    expect(hint).not.toMatch(/which is lower/i);
     expect(hint).toContain('58000');
   });
 

@@ -729,7 +729,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // actually is ("counting from 700, 80 of 300 already used, due at 1000"). That
   // rewrite is the argument for the field, and only motion shows it.
   await numberAt(1).fill('700'); // Starting reading
-  await expect(panel.locator('#hk-sensor-hint')).toContainText('Counting from 700');
+  await expect(panel.locator('#hk-sensor-hint')).toContainText('The count starts from 700');
   await page.waitForTimeout(BEAT * 3);
   // Flip "Also come due on a schedule" — the three backstop fields appear, already
   // seeded, and the summary gains its second half. That reveal is the beat.

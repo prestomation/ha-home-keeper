@@ -556,15 +556,15 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
 
   test('the problem-sensor toggle explains what clears a synced task', async ({ page }) => {
     // The consequences of the toggle aren't guessable from its label: such a task
-    // clears only when its source integration resolves the problem, so its reminders
+    // closes only when its source integration clears the problem, so its reminders
     // offer Snooze rather than Mark done. The helper says so in place.
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
     await openSettingsSection(panel, 'problem');
     const card = panel.locator('#hk-settings');
     await expect(card.locator('ha-form').first()).toBeVisible();
-    await expect(card).toContainText(/clears only when the source integration/i);
-    await expect(card).toContainText(/offer Snooze in place of Mark done/i);
+    await expect(card).toContainText(/closes only when the source integration/i);
+    await expect(card).toContainText(/offers Snooze in place of Mark done/i);
   });
 
   test('a notification says what its profile sends, and heads its switches Triggers', async ({
