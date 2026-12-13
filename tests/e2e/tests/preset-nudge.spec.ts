@@ -22,8 +22,8 @@ import {
 /**
  * The preset suggestions on the Tasks tab, end to end.
  *
- * The e2e container has one `update.*` entity, so Firmware update available matches
- * 1 entity. global-setup marks every preset seen and hidden, so no other spec meets
+ * The e2e container has 2 `update.*` entities, so Firmware update available matches
+ * 2 entities. global-setup marks every preset seen and hidden, so no other spec meets
  * the dialog. Each test here hides every preset but that one (`suggestOnly`), which
  * keeps the spec about one preset whatever else the container matches, and
  * `afterEach` puts back the intro answer, the companions and the hidden state.

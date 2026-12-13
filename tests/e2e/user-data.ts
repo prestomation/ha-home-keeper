@@ -12,7 +12,7 @@ import WebSocket from 'ws';
 /** The preset suggestions' key. */
 export const PRESET_NUDGE_KEY = 'home_keeper_preset_nudge';
 export const INTRO_KEY = 'home_keeper_intro_dismissed';
-/** The one preset the e2e container matches: it has a single update entity. */
+/** The one preset the e2e container matches: it has 2 update entities. */
 export const FIRMWARE_PRESET = 'firmware_update_available';
 /** The preset that the Pawsistant stub registers (`home_keeper.register_presets`). */
 export const COMPANION_PRESET = 'pawsistant/home_keeper_battery_notes_percent_low';

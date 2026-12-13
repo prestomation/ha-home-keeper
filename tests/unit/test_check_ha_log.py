@@ -719,3 +719,64 @@ def test_cli_takes_a_slow_callback_limit(tmp_path):
     )
     assert strict.returncode == 1
     assert "slow callback" in strict.stdout
+
+
+# ---------------------------------------------------------------------------
+# Template variable warnings (#653)
+# ---------------------------------------------------------------------------
+
+TEMPLATE_WARNING = (
+    f"{TS} WARNING (MainThread) [homeassistant.helpers.template] "
+    "Template variable warning: 'dict object' has no attribute 'latest_version' "
+    "when rendering 'Latest version: {{ attributes.latest_version or 'unknown' }}'"
+)
+
+
+def test_template_variable_warning_is_a_finding_without_the_domain_name():
+    # The record comes from Home Assistant's logger and quotes only the template, so
+    # nothing in it names home_keeper. It must still fail the gate.
+    findings = run(CLEAN_LOG + TEMPLATE_WARNING + "\n")
+    assert len(findings) == 1
+    assert findings[0].rule == check_ha_log.TEMPLATE_VARIABLE_LABEL
+
+
+def test_template_variable_error_is_a_finding():
+    error = TEMPLATE_WARNING.replace("WARNING", "ERROR").replace(
+        "Template variable warning", "Template variable error"
+    )
+    assert len(run(error)) == 1
+
+
+def test_template_variable_record_is_a_finding_for_any_domain():
+    assert len(run(TEMPLATE_WARNING, domain="other_domain")) == 1
+
+
+def test_template_variable_text_in_a_debug_record_is_not_a_finding():
+    debug = TEMPLATE_WARNING.replace("WARNING", "DEBUG")
+    assert run(debug) == []
+
+
+def test_other_warning_of_the_template_logger_is_not_a_finding():
+    other = TEMPLATE_WARNING.replace("Template variable warning", "Slow render")
+    assert run(other) == []
+
+
+def test_template_variable_text_in_a_trace_line_is_not_a_finding():
+    # Only the first line of a record is the message. A traceback line that quotes
+    # the phrase does not make a finding of a record that is not one.
+    log = (
+        f"{TS} WARNING (MainThread) [homeassistant.components.foo] Other warning\n"
+        "    Template variable warning: quoted in a trace line\n"
+    )
+    assert run(log) == []
+
+
+def test_allowlist_can_hide_a_template_variable_warning(tmp_path):
+    path = tmp_path / "allow.txt"
+    path.write_text(
+        "# A fixture template reads a missing key on purpose.\n"
+        r"Template variable warning: .* 'latest_version'" + "\n",
+        encoding="utf-8",
+    )
+    allow = check_ha_log.load_allowlist(path)
+    assert run(TEMPLATE_WARNING, allowlist=allow) == []

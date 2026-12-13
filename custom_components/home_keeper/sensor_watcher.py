@@ -281,9 +281,10 @@ def render_template_result(
     as in ``{{ stat | float(0) }}``, which is what made this look covered.) Strict
     undefined turns the typo back into the error the indeterminate contract is for.
 
-    The task name and notes renderer stays lax on purpose: ``{{ attributes.foo or
+    The task name and notes renderer stays lax on purpose: ``{{ attributes.get('foo') or
     'unknown' }}`` is a reasonable thing to write for a name, and a name that renders
-    oddly is cosmetic where a trigger that renders wrongly closes people's work.
+    oddly is cosmetic where a trigger that renders wrongly closes people's work. It must
+    use ``.get()``: a dot access to a missing key logs a Home Assistant warning.
 
     Split out of the watcher class so the companion preview can render exactly what the
     watcher will, without standing one up.

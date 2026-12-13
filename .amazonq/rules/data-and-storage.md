@@ -70,6 +70,11 @@ Details are in [companions-presets](../../docs/design/companions-presets.md).
   pass, and its service waits for the pass and the reload before it answers.
 - A declarative companion owns the notes only when it has a notes template. Re-render the
   notes at the arm transition, before `trigger_task`.
+- **A preset or companion template reads an attribute only with `.get()`**:
+  `attributes.get('latest_version')`, never `attributes.latest_version`. Home Assistant logs
+  a "Template variable warning" for each dot access to a key that an entity lacks.
+  `tests/unit/test_preset_templates_render.py` renders every preset in every language
+  against an entity with no attributes, and `ci/check_ha_log.py` fails on the record.
 - Template labels are added and removed only on a spec save. The reconcile pass never
   writes labels on a task that exists.
 

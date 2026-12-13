@@ -56,7 +56,7 @@ from .declarative_companions import effective_area_id
 # Keyed by ``(strict, source)`` rather than by source alone. ``Template`` asserts that
 # ``strict`` never changes for one object, and the two callers disagree: a trigger
 # renders strict so a typo cannot read as false, while a task name renders lax so
-# ``{{ attributes.latest_version or 'unknown' }}`` keeps working. Sharing one object
+# ``{{ attributes.get('latest_version') or 'unknown' }}`` falls back. Sharing one object
 # between them would trip that assertion the first time a user wrote the same text in
 # both boxes.
 _TEMPLATE_CACHE: HassKey[dict[tuple[bool, str], Template]] = HassKey(
@@ -133,8 +133,10 @@ def template_variables(hass: HomeAssistant, entry: dict[str, Any]) -> dict[str, 
     The context flattens registry + state + device + area lookups so a template writer
     only ever sees ``{{ device_name }}`` — never ``{{ device.name_by_user or
     device.name }}``. Attribute access on the entity's state is exposed as
-    ``attributes.<key>`` so a Firmware Update template can say
-    ``{{ attributes.latest_version }}``.
+    ``attributes.get('<key>')`` so a Firmware Update template can say
+    ``{{ attributes.get('latest_version') }}``. Read an attribute with ``.get()``, never
+    with a dot: Home Assistant logs a "Template variable warning" for each dot access
+    to a key that the entity does not have, even in a lax render.
 
     These names are a public contract: they appear in the panel's helper text, in the
     User Guide, and in every declarative companion a user has already saved. Add to

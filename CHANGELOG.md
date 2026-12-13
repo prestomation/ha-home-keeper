@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.39.0b2] - 2026-12-13
+
+### Fixed
+
+- **Quiet firmware update logs.** The Firmware update available preset no longer fills the
+  Home Assistant log with "Template variable warning" lines for an update entity that has no
+  latest version (Fixes #653). Presets that show a unit no longer log it either (Thanks @nohn!).
+  Docs: none
+
 ## [0.39.0b1] - 2026-12-07
 
 ### Added
