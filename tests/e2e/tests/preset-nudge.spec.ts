@@ -22,8 +22,8 @@ import {
 /**
  * The preset suggestions on the Tasks tab, end to end.
  *
- * The e2e container has one `update.*` entity, so Firmware update available matches
- * 1 entity. global-setup marks every preset seen and hidden, so no other spec meets
+ * The e2e container has 2 `update.*` entities, so Firmware update available matches
+ * 2 entities. global-setup marks every preset seen and hidden, so no other spec meets
  * the dialog. Each test here hides every preset but that one (`suggestOnly`), which
  * keeps the spec about one preset whatever else the container matches, and
  * `afterEach` puts back the intro answer, the companions and the hidden state.
@@ -75,7 +75,7 @@ test.describe('Home Keeper panel — preset suggestions', { tag: '@responsive' }
     await expect(row).toHaveCount(1, { timeout: 20_000 });
     await expect(row).toBeVisible();
     await expect(row).toContainText('Firmware update available');
-    await expect(row).toContainText('1 entity matches');
+    await expect(row).toContainText('2 entities match');
     await expect(row.getByRole('checkbox')).toBeChecked();
     const add = dialog.locator('ha-button.hk-preset-dialog-add');
     const later = dialog.locator('ha-button.hk-preset-dialog-later');
@@ -89,7 +89,7 @@ test.describe('Home Keeper panel — preset suggestions', { tag: '@responsive' }
     await expect(card).toBeVisible();
     const cardRow = card.locator('.hk-preset-nudge-row');
     await expect(cardRow).toHaveCount(1);
-    await expect(cardRow).toContainText('1 entity matches');
+    await expect(cardRow).toContainText('2 entities match');
     // The row sits inside its card: no clipped Set up at any width.
     const cardBox = await card.boundingBox();
     const setupBox = await cardRow.locator('.hk-preset-nudge-setup').boundingBox();

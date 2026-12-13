@@ -1807,8 +1807,30 @@ def test_an_unchanged_english_template_renders_in_german():
     template = presets.localized_task_template(_preset_spec(), "de")
     assert template["name_template"] == "{{ friendly_name }} aktualisieren"
     assert template["notes_template"] == (
-        "Neueste Version: {{ attributes.latest_version or 'unbekannt' }}"
+        "Neueste Version: {{ attributes.get('latest_version') or 'unbekannt' }}"
     )
+
+
+def test_a_companion_saved_with_the_dot_form_renders_with_get():
+    # A companion saved before #653 holds the old text, which logs a Home Assistant
+    # warning on each render. It is still the preset's text, so it takes the new one.
+    spec = _preset_spec(
+        notes_template="Latest version: {{ attributes.latest_version or 'unknown' }}"
+    )
+    template = presets.localized_task_template(spec, "en")
+    assert template["notes_template"] == (
+        "Latest version: {{ attributes.get('latest_version') or 'unknown' }}"
+    )
+    german = presets.localized_task_template(spec, "de")
+    assert "attributes.get('latest_version')" in german["notes_template"]
+    assert german["notes_template"].startswith("Neueste Version")
+
+
+def test_an_edited_dot_form_template_is_rendered_as_written():
+    # Only the preset's own text is healed. A template the user wrote stays theirs.
+    spec = _preset_spec(notes_template="v{{ attributes.latest_version }}")
+    template = presets.localized_task_template(spec, "en")
+    assert template["notes_template"] == "v{{ attributes.latest_version }}"
 
 
 def test_an_unchanged_template_in_another_language_follows_a_language_change():

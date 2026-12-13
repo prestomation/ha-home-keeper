@@ -45,7 +45,7 @@ default settings. You can change each one later in **Settings**, **Companions**.
 preset that matches more than 50 entities is not in the dialog. It shows on the card,
 where **Set up** lets you narrow it before you save.
 
-![The Presets you can use dialog, with one checked row for Firmware update available and 1 entity matches](../../images/76-panel-preset-dialog.png)
+![The Presets you can use dialog with 2 checked rows, Firmware update available (2 entities match) and a Pawsistant preset](../../images/76-panel-preset-dialog.png)
 
 Press **Not now** to close the dialog. A card above the task list then keeps the
 presets. On the card:

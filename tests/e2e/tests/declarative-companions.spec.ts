@@ -13,9 +13,10 @@ import { COMPANION_PRESET } from '../user-data';
  *
  * A declarative companion is a spec rather than an integration: it matches entities
  * by integration/domain/device-class/regex and materializes one managed sensor task
- * per match. The e2e container seeds exactly one `update.*` entity
- * (`update.hk_demo_router_firmware`, always `on`), so the bundled **Firmware update
- * available** preset matches one entity and the preview and the task count are both
+ * per match. The e2e container seeds exactly 2 `update.*` entities
+ * (`update.hk_demo_router_firmware`, always `on`, and `update.hk_demo_bare_firmware`,
+ * never available), so the bundled **Firmware update available** preset matches 2
+ * entities and the preview and the task count are both
  * knowable. Device Pulse is *not* installed there, so its preset card is the disabled
  * case, and it is the only one of the three shipped presets that is gated.
  *
@@ -30,7 +31,7 @@ import { COMPANION_PRESET } from '../user-data';
  * back "sensor.comparison is not valid for a state-mode sensor task".
  */
 
-/** The one entity the Firmware update available preset matches in the e2e container. */
+/** An entity the Firmware update available preset matches in the e2e container. */
 const DEMO_UPDATE = 'update.hk_demo_router_firmware';
 /** A battery flag the container also seeds; the mode-switch test narrows onto it. */
 const DEMO_BATTERY = 'binary_sensor.hk_demo_remote_battery';
@@ -216,7 +217,7 @@ test.describe('Home Keeper panel — declarative companions', () => {
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
 
-  test('the Firmware update preset previews one match and materializes one task', async ({
+  test('the Firmware update preset previews 2 matches and materializes 2 tasks', async ({
     page,
   }) => {
     const errors = trackPanelErrors(page);
@@ -230,9 +231,9 @@ test.describe('Home Keeper panel — declarative companions', () => {
     const dialog = panel.locator('ha-dialog.hk-decl-dialog');
     await expectDialogOpen(dialog, '[data-decl-section="identity"]');
     // The preview is debounced and then round-trips to the backend, so it lands a
-    // moment after the dialog. One update entity is seeded, and only one.
+    // moment after the dialog. 2 update entities are seeded, and only 2.
     await expect(dialog.locator('.hk-decl-preview-header')).toHaveText(
-      'Showing 1 of 1 matches',
+      'Showing 2 of 2 matches',
       { timeout: 20_000 },
     );
     await expect(dialog.locator('.hk-decl-preview')).toContainText(DEMO_UPDATE);
@@ -255,7 +256,7 @@ test.describe('Home Keeper panel — declarative companions', () => {
           ).length,
         { timeout: 30_000 },
       )
-      .toBe(1);
+      .toBe(2);
 
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });

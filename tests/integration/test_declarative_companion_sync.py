@@ -17,8 +17,10 @@ The container config ships two template binary sensors this suite drives:
 
 The config also ships one template update entity,
 ``update.hk_demo_router_firmware``, whose latest version differs from its installed
-version. It is the only ``update`` entity in the container, so the shipped
-**Firmware update available** preset matches it and nothing else.
+version. A second one, ``update.hk_demo_bare_firmware``, is never available, so it has
+no ``latest_version`` attribute (#653). They are the only 2 ``update`` entities in the
+container, so the shipped **Firmware update available** preset matches both and
+nothing else.
 
 None of the 3 has a device, so a task made from any of them owns no per-task entities
 and the reconciler asks the coordinator for a refresh instead of reloading the entry.
@@ -44,9 +46,11 @@ from presets_loader import load_declarative_presets
 TANK = "binary_sensor.hk_demo_water_tank_low"
 BATTERY = "binary_sensor.hk_demo_remote_battery"
 FLAG = "input_boolean.hk_demo_flag"
-# The one update entity in the container. The Firmware update available preset
-# selects the whole ``update`` domain, so this is the only entity it can match.
+# The available update entity in the container. The Firmware update available preset
+# selects the whole ``update`` domain, so it also matches ``FIRMWARE_BARE``.
 FIRMWARE = "update.hk_demo_router_firmware"
+# An update that is never available, so it has no ``latest_version`` attribute.
+FIRMWARE_BARE = "update.hk_demo_bare_firmware"
 # The one entity in the container that has a real device AND is not Home Keeper's own.
 DEVICE_BATTERY = "sensor.e2e_battery_device_battery"
 
@@ -345,8 +349,14 @@ def test_the_bound_sensor_arms_the_task_and_recovery_clears_it(ha, specs):
 
     # The tank empties: a genuine off -> on crossing arms the task.
     _set_flag(ha, True)
-    armed = _poll_task(ha, spec["id"], lambda t: t.get("next_due") is not None)
-    assert armed["id"] == task["id"], "arming must not replace the task"
+    armed = _poll_spec_tasks(
+        ha,
+        spec["id"],
+        lambda tasks: any(
+            t["id"] == task["id"] and t.get("next_due") is not None for t in tasks
+        ),
+    )
+    assert any(t["id"] == task["id"] for t in armed), "arming must not replace the task"
 
     # Somebody fills it. ``clear_on_recover`` completes the task itself and records
     # a real completion, so the work still shows in history.
@@ -986,16 +996,21 @@ def test_a_shipped_preset_installs_and_materializes_as_the_picker_installs_it(
     test covers the other half: the companion materializes a task on a live registry,
     and the task arms.
 
-    ``update.hk_demo_router_firmware`` is the one update entity in the container. It
-    reports ``on`` from the start, because its latest version differs from its
-    installed version.
+    ``update.hk_demo_router_firmware`` reports ``on`` from the start, because its latest
+    version differs from its installed version. ``update.hk_demo_bare_firmware`` is the
+    second update entity: it has no ``latest_version``, so its notes say "unknown" and
+    Home Assistant must not log a template warning for it (#653).
     """
     preset = declarative_presets.preset_by_id("firmware_update_available")
     assert preset is not None, "the firmware_update_available preset must ship"
     spec = specs(dict(preset["default_spec"]))
     assert spec["preset_id"] == "firmware_update_available"
 
-    task = _one_task(ha, spec["id"])
+    both = _poll_spec_tasks(ha, spec["id"], lambda tasks: len(tasks) == 2)
+    by_entity = {t["source"]["declarative_companion"]["entity_id"]: t for t in both}
+    assert set(by_entity) == {FIRMWARE, FIRMWARE_BARE}
+    assert by_entity[FIRMWARE_BARE]["notes"] == "Latest version: unknown"
+    task = by_entity[FIRMWARE]
     src = task["source"]["declarative_companion"]
     assert src["entity_id"] == FIRMWARE
     # What the preset's own ``name_template`` renders for this entity.
@@ -1007,8 +1022,14 @@ def test_a_shipped_preset_installs_and_materializes_as_the_picker_installs_it(
         "clear_on_recover": True,
     }
 
-    armed = _poll_task(ha, spec["id"], lambda t: t.get("next_due") is not None)
-    assert armed["id"] == task["id"]
+    armed = _poll_spec_tasks(
+        ha,
+        spec["id"],
+        lambda tasks: any(
+            t["id"] == task["id"] and t.get("next_due") is not None for t in tasks
+        ),
+    )
+    assert any(t["id"] == task["id"] for t in armed)
 
 
 # ── (f) lifecycle: disabled entities and a deleted device-backed companion ─────
@@ -1127,7 +1148,7 @@ def test_the_preset_list_counts_the_entities_each_preset_matches(ha):
 
     The Tasks tab suggests a preset only when it matches something, so the count has
     to come from Home Assistant's real entity registry, for the general presets as
-    well as the integration ones. The container has one update entity, no Device
+    well as the integration ones. The container has two update entities, no Device
     Pulse and no ``_last_seen`` sensor.
     """
     token = ha.headers["Authorization"].split(" ", 1)[1]
@@ -1139,6 +1160,6 @@ def test_the_preset_list_counts_the_entities_each_preset_matches(ha):
     }
     assert counts == {
         "device_pulse": 0,
-        "firmware_update_available": 1,
+        "firmware_update_available": 2,
         "device_stopped_reporting": 0,
     }
