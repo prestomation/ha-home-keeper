@@ -75,7 +75,7 @@ test.describe('Home Keeper panel — preset suggestions', { tag: '@responsive' }
     await expect(row).toHaveCount(1, { timeout: 20_000 });
     await expect(row).toBeVisible();
     await expect(row).toContainText('Firmware update available');
-    await expect(row).toContainText('1 entity matches');
+    await expect(row).toContainText('2 entities match');
     await expect(row.getByRole('checkbox')).toBeChecked();
     const add = dialog.locator('ha-button.hk-preset-dialog-add');
     const later = dialog.locator('ha-button.hk-preset-dialog-later');
@@ -89,7 +89,7 @@ test.describe('Home Keeper panel — preset suggestions', { tag: '@responsive' }
     await expect(card).toBeVisible();
     const cardRow = card.locator('.hk-preset-nudge-row');
     await expect(cardRow).toHaveCount(1);
-    await expect(cardRow).toContainText('1 entity matches');
+    await expect(cardRow).toContainText('2 entities match');
     // The row sits inside its card: no clipped Set up at any width.
     const cardBox = await card.boundingBox();
     const setupBox = await cardRow.locator('.hk-preset-nudge-setup').boundingBox();
