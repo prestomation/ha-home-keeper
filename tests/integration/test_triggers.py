@@ -117,8 +117,9 @@ def _automation(ha, automation_id: str, triggers: list[dict]):
     url = f"{HA_URL}/api/config/automation/config/{automation_id}"
     value = (
         "{{ (states('" + CAPTURE + "') ~ ' ' ~ trigger.id ~ ':' ~ "
-        "(trigger.event.data.task_id or trigger.event.data.part_id or "
-        "trigger.event.data.asset_id or trigger.event.data.kind or '')[:8])"
+        "(trigger.event.data.get('task_id') or trigger.event.data.get('part_id') or "
+        "trigger.event.data.get('asset_id') or trigger.event.data.get('kind') or "
+        "'')[:8])"
         "[-250:] }}"
     )
     config = {

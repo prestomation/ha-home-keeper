@@ -1022,8 +1022,14 @@ def test_a_shipped_preset_installs_and_materializes_as_the_picker_installs_it(
         "clear_on_recover": True,
     }
 
-    armed = _poll_task(ha, spec["id"], lambda t: t.get("next_due") is not None)
-    assert armed["id"] == task["id"]
+    armed = _poll_spec_tasks(
+        ha,
+        spec["id"],
+        lambda tasks: any(
+            t["id"] == task["id"] and t.get("next_due") is not None for t in tasks
+        ),
+    )
+    assert any(t["id"] == task["id"] for t in armed)
 
 
 # ── (f) lifecycle: disabled entities and a deleted device-backed companion ─────
