@@ -32,6 +32,7 @@ mutation gate down instead of reporting a score.
 """
 
 import logging
+import types
 
 import pytest
 
@@ -46,10 +47,23 @@ TASK = {"name": "Service the printer"}
 CFG = {"entity_id": "sensor.demo_printer_hours"}
 
 
-def _watcher() -> sensor_watcher.SensorTaskWatcher:
-    """A watcher with only the field under test, and no Home Assistant behind it."""
+class _States:
+    """The one part of ``hass.states`` that the report reads."""
+
+    def __init__(self, state: str | None) -> None:
+        self._state = state
+
+    def get(self, entity_id: str):
+        if self._state is None:
+            return None
+        return types.SimpleNamespace(entity_id=entity_id, state=self._state)
+
+
+def _watcher(entity_state: str | None = "on") -> sensor_watcher.SensorTaskWatcher:
+    """A watcher with the fields under test, and a ``hass`` that holds 1 state."""
     watcher = sensor_watcher.SensorTaskWatcher.__new__(sensor_watcher.SensorTaskWatcher)
     watcher._template_errors = {}
+    watcher._hass = types.SimpleNamespace(states=_States(entity_state))
     return watcher
 
 
@@ -111,3 +125,49 @@ def test_a_render_that_works_logs_nothing(caplog):
     with caplog.at_level(logging.WARNING, logger=sensor_watcher.__name__):
         watcher._report_template_error("t1", TASK, CFG, None)
     assert _warnings(caplog) == []
+
+
+def _debug_and_warnings(caplog):
+    return (
+        [r for r in caplog.records if r.levelno == logging.DEBUG],
+        [r for r in caplog.records if r.levelno == logging.WARNING],
+    )
+
+
+@pytest.mark.parametrize("state", ["unavailable", "unknown"])
+def test_a_dead_entity_is_logged_at_debug_not_warning(caplog, state):
+    # A device that stopped reporting is the expected case for a template trigger: the
+    # task stays undecided, and a warning for each quiet device buried the log (#653).
+    watcher = _watcher(state)
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        watcher._report_template_error("t1", TASK, CFG, "'stat' is undefined")
+    debug, warnings = _debug_and_warnings(caplog)
+    assert warnings == []
+    assert len(debug) == 1
+    assert "Service the printer" in debug[0].getMessage()
+
+
+def test_a_live_entity_with_a_broken_template_is_still_a_warning(caplog):
+    watcher = _watcher("on")
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        watcher._report_template_error("t1", TASK, CFG, "'stat' is undefined")
+    debug, warnings = _debug_and_warnings(caplog)
+    assert len(warnings) == 1
+    assert debug == []
+
+
+def test_a_missing_entity_with_a_broken_template_is_still_a_warning(caplog):
+    # No state object at all is not the "device went quiet" case: the template names
+    # an entity that does not exist, which a user needs to hear about.
+    watcher = _watcher(None)
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        watcher._report_template_error("t1", TASK, CFG, "'stat' is undefined")
+    assert len(_debug_and_warnings(caplog)[1]) == 1
+
+
+def test_a_dead_entity_error_is_logged_once(caplog):
+    watcher = _watcher("unavailable")
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        for _ in range(4):
+            watcher._report_template_error("t1", TASK, CFG, "'stat' is undefined")
+    assert len(_debug_and_warnings(caplog)[0]) == 1

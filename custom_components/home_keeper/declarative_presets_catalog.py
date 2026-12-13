@@ -54,8 +54,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/actron_air/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -73,8 +73,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/compit/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -93,7 +93,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/Tvalley71/dantherm/main/custom_components/dantherm/translations/en.json",
         "verified": {
             "ref": "bbb7ba5c835d0ad18f515447979bb15befba25f1",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -110,8 +110,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/JeffSteinbok/hass-dreo/main/custom_components/dreo/translations/en.json",
         "verified": {
-            "ref": "034e784b20021b4cfb36a36f6f570acca180ab37",
-            "date": "2026-11-30",
+            "ref": "f61c3c61aac4609faf80d93e97898d4d01b6ef6b",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -128,8 +128,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/duco/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -147,7 +147,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/SSmale/Duux-Home-Assistant/master/custom_components/duux/translations/en.json",
         "verified": {
             "ref": "981b619f92c9da4b0278b32e83eb0fa2e0d968a8",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -164,8 +164,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/cmgrayb/hass-dyson/main/custom_components/hass_dyson/translations/en.json",
         "verified": {
-            "ref": "28e38e9f13cf0eb13593b5255bf7516dfefbd774",
-            "date": "2026-11-30",
+            "ref": "0e59daa9f635718517d7d75b64a1c9dd6311af94",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -188,8 +188,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/flexit/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -206,8 +206,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/flexit_bacnet/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -225,7 +225,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/superrob/genvexconnect/main/custom_components/genvex_connect/translations/en.json",
         "verified": {
             "ref": "70a1c5527ff35c6604265044ac246a785b4af3f9",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -248,8 +248,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/lasswellt/govee-homeassistant/main/custom_components/govee/translations/en.json",
         "verified": {
-            "ref": "da54dfb8c10e28f76799a1e27411f567cf7adb34",
-            "date": "2026-11-30",
+            "ref": "7fdedf17f4a4c9a35803a19f489062113d032a37",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -266,8 +266,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/tradfri/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -285,7 +285,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/tronikos/nest_legacy/main/custom_components/nest_legacy/translations/en.json",
         "verified": {
             "ref": "b02a772dcc559f89a1dca01ca767a20d59e7be17",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -303,7 +303,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/veista/nilan/master/custom_components/nilan/translations/en.json",
         "verified": {
             "ref": "6cdbbfef87b4da6eb5a96c0fe2b74b724cf147ad",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -321,7 +321,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/kongo09/philips-airpurifier-coap/master/custom_components/philips_airpurifier_coap/translations/en.json",
         "verified": {
             "ref": "964ef214fc7de1aa6d98f9e392b7c404426f6ee5",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -351,7 +351,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/Tvalley71/pluggit/main/custom_components/pluggit/translations/en.json",
         "verified": {
             "ref": "99128cd875d202cd5fdcceead6c45eae745fd77d",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -368,8 +368,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/natekspencer/ha-pura/main/custom_components/pura/translations/en.json",
         "verified": {
-            "ref": "64a4c41980b8d768620997e261a31a0741679a1e",
-            "date": "2026-11-30",
+            "ref": "a2a56b22913245341b3d476aa77ebe4629f12f90",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -392,8 +392,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/renson/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -410,8 +410,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/mbillow/localthings/main/custom_components/localthings/translations/en.json",
         "verified": {
-            "ref": "6795aea3cfa2e2b1415a1cfa2f373c1ad8c9b9e9",
-            "date": "2026-11-30",
+            "ref": "0e85f8a306f67cd14e82cc12dadcf0462d7039f4",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -444,8 +444,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/make-all/tuya-local/main/custom_components/tuya_local/translations/en.json",
         "verified": {
-            "ref": "9f3493f0a76384c6d2b1297bab41ac5c8cb550b8",
-            "date": "2026-11-30",
+            "ref": "71607fc57309bc40f08498c1fe68741baf8d4a31",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -462,8 +462,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/venstar/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -480,8 +480,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/vesync/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -498,8 +498,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/helty_cloud/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -518,7 +518,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/iprak/winix/main/custom_components/winix/translations/en.json",
         "verified": {
             "ref": "ba69884de457dd2b3d2b63c291ba51eb4cfeea27",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -536,7 +536,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/hstrohmaier/ha_comfoconnectpro/main/custom_components/ha_comfoconnectpro/translations/en.json",
         "verified": {
             "ref": "e03e4b627bcdcd8c1049ed25f8f97a24c5d37aa5",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -553,8 +553,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/coolmaster/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -572,8 +572,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/fjaraskupan/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -598,8 +598,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/homee/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -617,8 +617,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/intelliclima/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -636,8 +636,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/sensibo/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -655,8 +655,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/switchbot/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -674,8 +674,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:car-wrench",
         "source": "https://raw.githubusercontent.com/Xunil99/ha-bosch-ebike/main/custom_components/ha_bosch_ebike/translations/en.json",
         "verified": {
-            "ref": "96147f87352aa4f9d5df54f1426e74196c5e8a2b",
-            "date": "2026-11-30",
+            "ref": "9c0df311244c221f9d0c6b888028f75060455dd6",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -692,8 +692,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:car-wrench",
         "source": "https://raw.githubusercontent.com/marq24/ha-fordconnect-query/main/custom_components/fordconnect_query/translations/en.json",
         "verified": {
-            "ref": "1bba7360553861f881881d49444fe9a43a3988a9",
-            "date": "2026-11-30",
+            "ref": "adaaf7bc31d9a1b763f4458b95e90098a67cf5f2",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -711,7 +711,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/CJNE/ha-porscheconnect/main/custom_components/porscheconnect/translations/en.json",
         "verified": {
             "ref": "b4c5319045c6a5c512aa29103fb645445f884e44",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -735,7 +735,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/DasBasti/SmartHashtag/main/custom_components/smarthashtag/translations/en.json",
         "verified": {
             "ref": "37e5222fabbef028af8919c8f7d6045d4fce9432",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -752,8 +752,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:car-wrench",
         "source": "https://raw.githubusercontent.com/andreadegiovine/homeassistant-stellantis-vehicles/develop/custom_components/stellantis_vehicles/translations/en.json",
         "verified": {
-            "ref": "ae9929291382ba5af7e59c3a01dceab5a5fef24f",
-            "date": "2026-11-30",
+            "ref": "82a97439665df21ae052579361821fb0365e3cd6",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -770,8 +770,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:car-wrench",
         "source": "https://raw.githubusercontent.com/skodaconnect/homeassistant-myskoda/main/custom_components/myskoda/translations/en.json",
         "verified": {
-            "ref": "b82a45d56b46ce9902c3f1817ed147e98eadb811",
-            "date": "2026-11-30",
+            "ref": "fc2e7a92aef2f9713cb4401f3fe077104991d095",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -795,8 +795,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/hotspring/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -819,8 +819,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/husqvarna_automower/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -837,8 +837,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/mikey0000/Mammotion-HA/main/custom_components/mammotion/translations/en.json",
         "verified": {
-            "ref": "14e2b8e296534529e2bac0048dc8d614f8cfc811",
-            "date": "2026-11-30",
+            "ref": "c8066fca9bfca422bc5fb97234c1024a12a730cb",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -855,8 +855,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/ondilo_ico/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -873,8 +873,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/screenlogic/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -892,7 +892,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/geertmeersman/robonect/main/custom_components/robonect/translations/en.json",
         "verified": {
             "ref": "3ccd5a1df8fa44a34d790a9460fb6b06cc2cc511",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -909,8 +909,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/Sdahl1234/Sunseeker-lawn-mower/main/custom_components/sunseeker/translations/en.json",
         "verified": {
-            "ref": "a6277a844becc6df6a4e94bbdf7550a304613751",
-            "date": "2026-11-30",
+            "ref": "534658b7e21a208983890049bf613490f7e81fae",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -951,8 +951,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-mower",
         "source": "https://raw.githubusercontent.com/MTrab/landroid_cloud/master/custom_components/landroid_cloud/translations/en.json",
         "verified": {
-            "ref": "1096eef059eb7a9b35e7102528665223c0f6a393",
-            "date": "2026-11-30",
+            "ref": "93fd7709aab4d4bb47ac689e8aa42a87e43594f3",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -970,7 +970,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/ADNPolymerase/ha-landroid-vision/main/custom_components/worx_vision_cloud/translations/en.json",
         "verified": {
             "ref": "ac114d39989e71c82c0a9f2efb42e1470b5ed616",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -988,8 +988,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/aquacell/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1016,7 +1016,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/Micka41/bwt-aqa-perla-ble/main/custom_components/bwt_aqa_perla_ble/translations/en.json",
         "verified": {
             "ref": "df600d3507aae8b043cc72206d457b93554e34dd",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1033,8 +1033,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/dkarv/ha-bwt-perla/main/custom_components/bwt_perla/translations/en.json",
         "verified": {
-            "ref": "7e1c582fc5737aaa991e9fb9b42571b4eaf1d276",
-            "date": "2026-11-30",
+            "ref": "9f7d51741ee6f4dec7b651caf3ec6137bed3b015",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1057,8 +1057,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/drop_connect/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1082,8 +1082,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/fumis/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1101,7 +1101,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/mutilator/homeassistant-iqua-softener/master/custom_components/iqua_softener/translations/en.json",
         "verified": {
             "ref": "89638f6fbebd102766c79e5157d901e9b9e4573b",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1118,8 +1118,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/opentherm_gw/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1136,8 +1136,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/plugwise/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1154,8 +1154,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/rehlko/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1173,7 +1173,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/Lemcke-solutions/Salt-sentry-ha-integration/main/custom_components/salt_sentry/translations/en.json",
         "verified": {
             "ref": "411edcc1c1eb986d93f0c32bd0db35e9d888f592",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1190,8 +1190,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/pail23/stiebel_eltron_isg_component/main/custom_components/stiebel_eltron_isg/translations/en.json",
         "verified": {
-            "ref": "a137ca30abc34de9810d13ec79b4cadb400b2fe2",
-            "date": "2026-11-30",
+            "ref": "2a24b0a19b0f825c9e8da27dfc0e8e4f1640d376",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1209,8 +1209,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/alexhass/syr_connect/main/custom_components/syr_connect/translations/en.json",
         "verified": {
-            "ref": "788a547f427bfd23832feea0058be2cc7f21108e",
-            "date": "2026-11-30",
+            "ref": "11a46a524140e11d6d5600cf34479526d864a490",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1228,7 +1228,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/mirkin-pixel/ha-unique-waterontharders/main/custom_components/unique_waterontharder/translations/en.json",
         "verified": {
             "ref": "78dc48c2de1aa9bf1bfb96b3ab79e960a1a94f27",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1245,8 +1245,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/victron_gx/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1263,8 +1263,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:radiator",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/vicare/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1288,8 +1288,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:nas",
         "source": "https://raw.githubusercontent.com/anym001/ha-mos/main/custom_components/mos/translations/en.json",
         "verified": {
-            "ref": "d33c41949761e863ebf8afab2014c6770e63f51e",
-            "date": "2026-11-30",
+            "ref": "b6a906fc5be695db83ea1c028b7bff33b495c067",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1306,8 +1306,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:nas",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/qnap/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1326,8 +1326,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:nas",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/synology_dsm/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1344,8 +1344,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:nas",
         "source": "https://raw.githubusercontent.com/LayerTM/unifi-unas-ha/main/custom_components/unifi_unas_rest/translations/en.json",
         "verified": {
-            "ref": "8c7cc592f2a2e6e93db953d8641b1fe5fb3e7118",
-            "date": "2026-11-30",
+            "ref": "6a8cdedce07ac9367eec2ad1145571464c9558c6",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1362,8 +1362,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:nas",
         "source": "https://raw.githubusercontent.com/ruaan-deysel/ha-unraid/main/custom_components/unraid/translations/en.json",
         "verified": {
-            "ref": "6aea65d76123967ce0f1f16337acafe3e6e5d7f9",
-            "date": "2026-11-30",
+            "ref": "4aeb49e2300cd12101ccd916c277dcd5d7b7ced9",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1381,7 +1381,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/chris-mc1/unraid_api/main/custom_components/unraid_api/translations/en.json",
         "verified": {
             "ref": "8b0041f893c8e58c44e6029dc857cdf99ed7bbe0",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1398,8 +1398,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:nas",
         "source": "https://raw.githubusercontent.com/ruaan-deysel/ha-unraid-management-agent/main/custom_components/unraid_management_agent/translations/en.json",
         "verified": {
-            "ref": "0f3f926d811e0efbd08ba3d1bb1e686f5708d54d",
-            "date": "2026-11-30",
+            "ref": "0099c6e9765f1330c2bde9e6c5e650e72a732e6d",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1417,8 +1417,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/bigmoby/home-assistant-candy/main/custom_components/candy/translations/en.json",
         "verified": {
-            "ref": "d114991a6fbc9189925118aa4085e699b4dfab19",
-            "date": "2026-11-30",
+            "ref": "f479b9339a498a2373494f97045b9f4b433a4d41",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1483,8 +1483,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/oyvindwe/connectlife-ha/main/custom_components/connectlife/translations/en.json",
         "verified": {
-            "ref": "4eed664011d5589ff66cec96d23460d3d7644bde",
-            "date": "2026-11-30",
+            "ref": "38b47e9bea6e7e7fc131139a6126d0bc185af044",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1560,13 +1560,60 @@ INTEGRATIONS: list[dict[str, Any]] = [
         ],
     },
     {
+        "domain": "electrolux_custom",
+        "brand": "Electrolux Custom (OCP API)",
+        "icon": "mdi:dishwasher",
+        "source": "https://raw.githubusercontent.com/TTLucian/ha-electrolux/main/custom_components/electrolux_custom/translations/en.json",
+        "verified": {
+            "ref": "557c8eedf9c7031fc63ab2cb6a0c66ff4002aa66",
+            "date": "2026-12-07",
+        },
+        "duties": [
+            {
+                "duty": "replace_filter",
+                "shape": "percent_low",
+                "keys": [
+                    "filterlife",
+                    "filterlife_1",
+                    "filterlife_2",
+                    "filterremaining",
+                ],
+                "limit": 10,
+            },
+            {
+                "duty": "replace_main_brush",
+                "shape": "percent_low",
+                "keys": ["mainbrushremaining"],
+                "limit": 10,
+            },
+            {
+                "duty": "replace_side_brush",
+                "shape": "percent_low",
+                "keys": ["sidebrushremaining"],
+                "limit": 10,
+            },
+            {
+                "duty": "replace_water_filter",
+                "shape": "alert",
+                "keys": ["waterfilterstate"],
+                "state": "Change",
+            },
+            {
+                "duty": "replace_filter",
+                "shape": "alert",
+                "keys": ["airfilterstate", "hepafilterstate"],
+                "state": "Change",
+            },
+        ],
+    },
+    {
         "domain": "hon",
         "brand": "Haier hOn (Haier/Candy/Hoover)",
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/Andre0512/hon/main/custom_components/hon/translations/en.json",
         "verified": {
             "ref": "70eb6c0111436b5f83fb20ee9dad69fe8407bb31",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1589,8 +1636,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/home_connect/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1663,7 +1710,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/chris-mc1/homeconnect_local_hass/main/custom_components/homeconnect_ws/translations/en.json",
         "verified": {
             "ref": "baa64d14a53c5e4777512117790b81d272361858",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1710,8 +1757,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant-HomeWhiz/home-assistant-HomeWhiz/main/custom_components/homewhiz/translations/en.json",
         "verified": {
-            "ref": "0046a63beaaff080348a4610f6532285ab771280",
-            "date": "2026-11-30",
+            "ref": "dcbccc2efd57b7f6e3056a4aea7093627a4362da",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1764,8 +1811,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/lg_thinq/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1806,8 +1853,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/midea/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1824,8 +1871,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/miele/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1866,8 +1913,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/whirlpool/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1885,8 +1932,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:toothbrush-electric",
         "source": "https://raw.githubusercontent.com/mtheli/philips_shaver/main/custom_components/philips_shaver/translations/en.json",
         "verified": {
-            "ref": "3666141aad88a6f8547248a3c7723205a8bacc60",
-            "date": "2026-11-30",
+            "ref": "e47ad5d00a8bfd5214026ecb81c571cee29e534d",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1909,8 +1956,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:toothbrush-electric",
         "source": "https://raw.githubusercontent.com/mtheli/philips_sonicare_ble/master/custom_components/philips_sonicare_ble/translations/en.json",
         "verified": {
-            "ref": "7187ee0ac7d183da630d6ee5dc1a3ce069f19b45",
-            "date": "2026-11-30",
+            "ref": "e57e9455451245dab7d2927bab669c63c3841517",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1928,8 +1975,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:paw",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/eheimdigital/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1946,8 +1993,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:paw",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/litterrobot/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -1970,8 +2017,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:paw",
         "source": "https://raw.githubusercontent.com/Jezza34000/homeassistant_petkit/main/custom_components/petkit/translations/en.json",
         "verified": {
-            "ref": "3add88e8bb51875828a430d96cfc70d6d001a5ac",
-            "date": "2026-11-30",
+            "ref": "f988c8d864914446ea95d8b41fc211bac3207c65",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2004,7 +2051,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/jjjonesjr33/petlibro/dev/custom_components/petlibro/translations/en.json",
         "verified": {
             "ref": "132e68d22898467b6b7da9db46e1d8da056a0d31",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2034,8 +2081,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:printer",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/brother/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2111,7 +2158,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/elad-bar/ha-hpprinter/master/custom_components/hpprinter/translations/en.json",
         "verified": {
             "ref": "f534fdae96e645f42f58092e37bef38b04623fef",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2128,8 +2175,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:printer",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/syncthru/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2146,6 +2193,30 @@ INTEGRATIONS: list[dict[str, Any]] = [
             },
         ],
     },
+    {
+        "domain": "home_print",
+        "brand": "Home Print",
+        "icon": "mdi:printer",
+        "source": "https://raw.githubusercontent.com/ada-kilinc/home-print/main/custom_components/home_print/translations/en.json",
+        "verified": {
+            "ref": "e2947683c35468efed59c6725215575259590388",
+            "date": "2026-12-07",
+        },
+        "duties": [
+            {
+                "duty": "replace_ink_or_toner",
+                "shape": "percent_low",
+                "keys": [
+                    "marker_black",
+                    "marker_color",
+                    "marker_cyan",
+                    "marker_magenta",
+                    "marker_yellow",
+                ],
+                "limit": 10,
+            },
+        ],
+    },
     # ── matter and zigbee (air purifier filters) ──────────────────────────────────────
     {
         "domain": "matter",
@@ -2153,8 +2224,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/matter/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2177,8 +2248,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:air-filter",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/zha/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2196,8 +2267,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/ecovacs/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2307,8 +2378,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/roomba/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2327,7 +2398,7 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "source": "https://raw.githubusercontent.com/sh00t2kill/dolphin-robot/main/custom_components/mydolphin_plus/translations/en.json",
         "verified": {
             "ref": "50fe915b705e10f0dd74747a542825bdde1c4be5",
-            "date": "2026-11-30",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2344,8 +2415,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/roborock/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2405,8 +2476,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/johnnyh1975/ha_roomba_plus/main/custom_components/roomba_plus/translations/en.json",
         "verified": {
-            "ref": "a0479ee06e544e386ac6402d5abcfaf4f79c87b8",
-            "date": "2026-11-30",
+            "ref": "99fd3878bd8e033d6457a400fcd07bdab70f0a29",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2441,8 +2512,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/smartthings/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2472,8 +2543,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/tplink/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2514,8 +2585,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/tuya/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2550,8 +2621,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/xiaomi_miio/strings.json",
         "verified": {
-            "ref": "830836cff3702d6b5d2091c0db59d7d8ab094993",
-            "date": "2026-11-30",
+            "ref": "7e2a0abf978a9a9791551b177abeb3a7a887d442",
+            "date": "2026-12-07",
         },
         "duties": [
             {
@@ -2596,8 +2667,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:robot-vacuum",
         "source": "https://raw.githubusercontent.com/roquerodrigo/ha-xiaomi-vacuum/main/custom_components/xiaomi_vacuum/translations/en.json",
         "verified": {
-            "ref": "88f98bfad4e00987b11bca5e4068e0e988a65e81",
-            "date": "2026-11-30",
+            "ref": "2b20b657b5b3507f3790bc17ecaba5e9f628185a",
+            "date": "2026-12-07",
         },
         "duties": [
             {

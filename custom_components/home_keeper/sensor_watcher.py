@@ -283,13 +283,20 @@ def render_template_result(
 
     The task name and notes renderer stays lax on purpose: ``{{ attributes.foo or
     'unknown' }}`` is a reasonable thing to write for a name, and a name that renders
-    oddly is cosmetic where a trigger that renders wrongly closes people's work.
+    oddly is cosmetic where a trigger that renders wrongly closes people's work. Its
+    ``attributes`` answers ``None`` for a missing key (``template_context.Attributes``).
+    This renderer does not use that object: it gets a plain dict, so a missing key is an
+    error and the task stays undecided. ``{{ attributes.level | float(0) > 5 }}`` on a
+    device with no ``level`` would otherwise read ``0``, answer false, and complete an
+    armed task on ``clear_on_recover``.
 
     Split out of the watcher class so the companion preview can render exactly what the
     watcher will, without standing one up.
     """
     if not source:
         return None, "sensor.template is empty"
+    if isinstance(variables.get("attributes"), template_context.Attributes):
+        variables = {**variables, "attributes": dict(variables["attributes"])}
     try:
         rendered = template_context.cached_template(
             hass, source, strict=True
@@ -963,7 +970,16 @@ class SensorTaskWatcher:
         if self._template_errors.get(tid) == error:
             return
         self._template_errors[tid] = error
-        _LOGGER.warning(
+        # A template is free to read an entity that is not reporting, and a dead device
+        # is the expected case: the task stays undecided and nothing is wrong with the
+        # template. That is for debugging. Any other failure is a template to fix.
+        entity_state = self._hass.states.get(str(cfg.get("entity_id") or ""))
+        quiet = entity_state is not None and entity_state.state in (
+            STATE_UNAVAILABLE,
+            STATE_UNKNOWN,
+        )
+        _LOGGER.log(
+            logging.DEBUG if quiet else logging.WARNING,
             "Template trigger for %s (%s) did not render: %s",
             task.get("name"),
             cfg.get("entity_id"),

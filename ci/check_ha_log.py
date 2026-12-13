@@ -26,6 +26,13 @@ follow it, such as a traceback):
    --slow-callback-min), "Unclosed" resources,
    or a deprecation notice.
 
+4. A "Template variable warning" or "Template variable error" record. Home
+   Assistant writes it from ``homeassistant.helpers.template``, not from our
+   logger, and it may quote only the template text, so it need not name the domain.
+   Our lanes run Home Keeper's templates and the test fixture's, so any such
+   record is a finding. It says that a template reads a missing variable or
+   attribute, for example ``attributes.latest_version`` on an entity with none.
+
 A record "names the domain" when it contains ``custom_components/<domain>``,
 ``custom_components.<domain>`` or ``integration '<domain>'``.
 
@@ -94,6 +101,12 @@ BAD_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 BLOCKING_CALL = re.compile(r"Detected blocking call")
+
+# Home Assistant logs this for a template that reads an undefined name or key, in a
+# lax render too. The record belongs to Home Assistant's logger and can carry only the
+# template text, so it is a finding whether or not it names the domain (#653).
+TEMPLATE_VARIABLE = re.compile(r"Template variable (?:warning|error)")
+TEMPLATE_VARIABLE_LABEL = "template variable warning"
 
 # asyncio debug mode reports each loop step that takes more than 0.1 s. On a shared
 # CI runner an ordinary step, such as the reload of an entry, reaches 0.3 s, and the
@@ -265,6 +278,10 @@ def check_records(
             rules.append(f"{record.level} from logger {logger}")
         if BLOCKING_CALL.search(text) and names_domain(text, domain):
             rules.append("blocking call in the event loop")
+        if record.level in BAD_LEVELS and TEMPLATE_VARIABLE.search(
+            text.split("\n", 1)[0]
+        ):
+            rules.append(TEMPLATE_VARIABLE_LABEL)
         if names_domain(text, domain):
             for label, pattern in BAD_PATTERNS:
                 if not pattern.search(text):

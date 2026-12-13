@@ -578,7 +578,7 @@ test('capture the task list and the task page', async () => {
   await panel.locator('ha-button.hk-intro-dismiss').click();
   await expect(panel.locator('.hk-intro')).toHaveCount(0);
 
-  // 76/77. Preset suggestions. The container has one update entity, so Firmware update
+  // 76/77. Preset suggestions. The container has 2 update entities, so Firmware update
   // available is the one usable preset. global-setup marks every preset seen; clear
   // that, and the dialog opens on the next load (the intro is dismissed now). Not now
   // leaves the card above the list. The key is put back after, so the later shots

@@ -99,17 +99,28 @@ template:
         unit_of_measurement: "d"
         device_class: duration
         state: "{{ 3 }}"
-  # An update that is always available, so the bundled **Firmware update available**
-  # declarative companion has one entity to match. The preset picker's preview and
-  # the declarative-companions e2e spec both read "1 match" off it. This is the only
-  # `update` entity in the fixture on purpose, so that count stays knowable. Both
-  # versions are constant, so the entity reports "on" on every run and a screenshot
-  # of it is deterministic.
+  # Two updates, so the bundled **Firmware update available** declarative companion
+  # has 2 entities to match. The preset picker's preview and the declarative-companions
+  # e2e spec read "2 matches" off them. Keep them the only `update` entities, so that
+  # count stays knowable.
+  #
+  # The router is always available and always "on": both versions are constant, so a
+  # screenshot of it is deterministic.
+  #
+  # The bare one is never available, so Home Assistant gives it no `latest_version`
+  # attribute. That is the case of #653: a preset template that reads
+  # `attributes.latest_version` with a dot logs a "Template variable warning" for it,
+  # and the log gate (ci/check_ha_log.py) fails the integration lane on that.
   - update:
       - name: "HK demo router firmware"
         unique_id: hk_demo_router_firmware
         installed_version: "1.2.0"
         latest_version: "1.3.1"
+      - name: "HK demo bare firmware"
+        unique_id: hk_demo_bare_firmware
+        installed_version: "1.0.0"
+        latest_version: "1.0.0"
+        availability: "{{ false }}"
 
 # Dedicated YAML dashboard used by the Playwright e2e suite. The default
 # (storage-mode) dashboard from onboarding is left untouched. The Home Keeper

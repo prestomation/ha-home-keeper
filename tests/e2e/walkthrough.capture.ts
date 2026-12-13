@@ -214,7 +214,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(panel.locator('#add-btn')).toBeVisible();
   await page.waitForTimeout(BEAT);
 
-  // 1a. Preset suggestions. The container's one update entity matches the Firmware
+  // 1a. Preset suggestions. The container's 2 update entities match the Firmware
   //     update available preset, so after the intro the panel offers it once in a
   //     dialog. Not now leaves a card above the list, and the card's Not now hides
   //     it. global-setup marks every preset seen, so clear that first, and put it back

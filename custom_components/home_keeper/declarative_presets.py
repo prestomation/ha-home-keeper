@@ -39,6 +39,7 @@ through ``backend_i18n.resolve_string`` at request time).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from typing import Any, NotRequired, TypedDict
 
@@ -162,7 +163,8 @@ CATALOG_PRESETS: list[PresetDefinition] = [
             "task_template": {
                 "name_template": "Update {{ friendly_name }}",
                 "notes_template": (
-                    "Latest version: {{ attributes.latest_version or 'unknown' }}"
+                    "Latest version: "
+                    "{{ attributes.get('latest_version') or 'unknown' }}"
                 ),
                 "labels": [],
             },
@@ -388,25 +390,53 @@ PRESET_TASK_TEXT: dict[str, dict[str, dict[str, Any]]] = {
             "zh-Hans": "更新 {{ friendly_name }}",
         },
         "notes_template": {
-            "en": "Latest version: {{ attributes.latest_version or 'unknown' }}",
-            "ca": "Darrera versió: {{ attributes.latest_version or 'desconeguda' }}",
-            "cs": "Nejnovější verze: {{ attributes.latest_version or 'neznámá' }}",
-            "da": "Nyeste version: {{ attributes.latest_version or 'ukendt' }}",
-            "de": "Neueste Version: {{ attributes.latest_version or 'unbekannt' }}",
-            "es": "Última versión: {{ attributes.latest_version or 'desconocida' }}",
-            "fi": "Uusin versio: {{ attributes.latest_version or 'tuntematon' }}",
-            "fr": "Dernière version : {{ attributes.latest_version or 'inconnue' }}",
-            "it": "Ultima versione: {{ attributes.latest_version or 'sconosciuta' }}",
-            "nb": "Nyeste versjon: {{ attributes.latest_version or 'ukjent' }}",
-            "nl": "Nieuwste versie: {{ attributes.latest_version or 'onbekend' }}",
-            "pl": "Najnowsza wersja: {{ attributes.latest_version or 'nieznana' }}",
-            "pt-BR": (
-                "Versão mais recente: {{ attributes.latest_version or 'desconhecida' }}"
+            "en": "Latest version: {{ attributes.get('latest_version') or 'unknown' }}",
+            "ca": (
+                "Darrera versió: "
+                "{{ attributes.get('latest_version') or 'desconeguda' }}"
             ),
-            "ru": "Последняя версия: {{ attributes.latest_version or 'неизвестна' }}",
-            "sv": "Senaste version: {{ attributes.latest_version or 'okänd' }}",
-            "uk": "Найновіша версія: {{ attributes.latest_version or 'невідома' }}",
-            "zh-Hans": "最新版本：{{ attributes.latest_version or '未知' }}",  # noqa: RUF001
+            "cs": (
+                "Nejnovější verze: {{ attributes.get('latest_version') or 'neznámá' }}"
+            ),
+            "da": "Nyeste version: {{ attributes.get('latest_version') or 'ukendt' }}",
+            "de": (
+                "Neueste Version: {{ attributes.get('latest_version') or 'unbekannt' }}"
+            ),
+            "es": (
+                "Última versión: "
+                "{{ attributes.get('latest_version') or 'desconocida' }}"
+            ),
+            "fi": (
+                "Uusin versio: {{ attributes.get('latest_version') or 'tuntematon' }}"
+            ),
+            "fr": (
+                "Dernière version : "
+                "{{ attributes.get('latest_version') or 'inconnue' }}"
+            ),
+            "it": (
+                "Ultima versione: "
+                "{{ attributes.get('latest_version') or 'sconosciuta' }}"
+            ),
+            "nb": "Nyeste versjon: {{ attributes.get('latest_version') or 'ukjent' }}",
+            "nl": (
+                "Nieuwste versie: {{ attributes.get('latest_version') or 'onbekend' }}"
+            ),
+            "pl": (
+                "Najnowsza wersja: {{ attributes.get('latest_version') or 'nieznana' }}"
+            ),
+            "pt-BR": (
+                "Versão mais recente: "
+                "{{ attributes.get('latest_version') or 'desconhecida' }}"
+            ),
+            "ru": (
+                "Последняя версия: "
+                "{{ attributes.get('latest_version') or 'неизвестна' }}"
+            ),
+            "sv": "Senaste version: {{ attributes.get('latest_version') or 'okänd' }}",
+            "uk": (
+                "Найновіша версія: {{ attributes.get('latest_version') or 'невідома' }}"
+            ),
+            "zh-Hans": "最新版本：{{ attributes.get('latest_version') or '未知' }}",  # noqa: RUF001
         },
     },
 }
@@ -503,6 +533,22 @@ def _pick(table: dict[str, Any], lang: str | None) -> Any:
     return table[_DEFAULT_LANG]
 
 
+_ATTRIBUTE_DOT = re.compile(r"\battributes\.(?!get\b)([A-Za-z_]\w*)")
+
+
+def _read_with_get(text: Any) -> Any:
+    """*text* with each ``attributes.x`` read written as ``attributes.get('x')``.
+
+    A companion saved before #653 holds the dot form of a preset's text. Home Assistant
+    logs a warning for it on every render when the entity lacks the key. The saved
+    text is compared in this form, so it still counts as the preset's own text and
+    takes the current one.
+    """
+    if not isinstance(text, str):
+        return text
+    return _ATTRIBUTE_DOT.sub(r"attributes.get('\1')", text)
+
+
 def localized_task_template(spec: dict[str, Any], lang: str | None) -> dict[str, Any]:
     """*spec*'s task template, with unchanged preset text put into *lang*.
 
@@ -519,7 +565,7 @@ def localized_task_template(spec: dict[str, Any], lang: str | None) -> dict[str,
     for field in _TEMPLATE_FIELDS:
         for table in (texts, legacy):
             variants = table.get(field)
-            if variants and template.get(field) in variants.values():
+            if variants and _read_with_get(template.get(field)) in variants.values():
                 template[field] = _pick(variants, lang)
                 break
     stored = template.get("task_names")
@@ -611,8 +657,8 @@ _NAME_BY_DEVICE = "{{ task_name }}: {{ device_name or friendly_name }}"
 _NAME_BY_ENTITY = "{{ task_name }}: {{ friendly_name }}"
 _NOTES = (
     "{{ friendly_name }}: {{ state }}"
-    "{{ ' ' ~ attributes.unit_of_measurement "
-    "if attributes.unit_of_measurement else '' }}"
+    "{{ ' ' ~ attributes.get('unit_of_measurement') "
+    "if attributes.get('unit_of_measurement') else '' }}"
 )
 
 

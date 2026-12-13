@@ -70,6 +70,12 @@ Details are in [companions-presets](../../docs/design/companions-presets.md).
   pass, and its service waits for the pass and the reload before it answers.
 - A declarative companion owns the notes only when it has a notes template. Re-render the
   notes at the arm transition, before `trigger_task`.
+- **A preset or companion template reads an attribute only with `.get()`**:
+  `attributes.get('latest_version')`. The name and notes render gives `attributes` as
+  `template_context.Attributes`, where a missing key reads `None` with no warning, so a
+  saved `attributes.x` is quiet too. `.get()` is the second guard. The strict trigger
+  render takes a plain dict: a missing key there is an error. A test renders every preset
+  against an entity with no attributes (`tests/unit/test_preset_templates_render.py`).
 - Template labels are added and removed only on a spec save. The reconcile pass never
   writes labels on a task that exists.
 
