@@ -56,7 +56,7 @@ from .declarative_companions import effective_area_id
 # Keyed by ``(strict, source)`` rather than by source alone. ``Template`` asserts that
 # ``strict`` never changes for one object, and the two callers disagree: a trigger
 # renders strict so a typo cannot read as false, while a task name renders lax so
-# ``{{ attributes.get('latest_version') or 'unknown' }}`` falls back. Sharing one object
+# ``{{ attributes.latest_version or 'unknown' }}`` falls back. Sharing one object
 # between them would trip that assertion the first time a user wrote the same text in
 # both boxes.
 _TEMPLATE_CACHE: HassKey[dict[tuple[bool, str], Template]] = HassKey(
@@ -123,6 +123,24 @@ def registry_projection(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
     }
 
 
+class Attributes(dict[str, Any]):
+    """The ``attributes`` of a task template: a dict where a missing key reads ``None``.
+
+    Home Assistant logs a "Template variable warning" for each read of a key that a
+    plain dict lacks, so ``{{ attributes.latest_version or 'unknown' }}`` filled the log
+    for an update entity with no such attribute (#653). Here ``attributes.foo`` and
+    ``attributes['foo']`` give ``None`` and log nothing, and ``.get()``, ``in``,
+    iteration and real keys work as on a dict. Reading a key does not add it.
+
+    Only the lax name and notes render gets this object. A strict trigger render takes
+    a plain dict (``sensor_watcher.render_template_result``): there a missing key is the
+    indeterminate case and must stay an error, not read as ``0`` or ``False``.
+    """
+
+    def __missing__(self, key: str) -> None:
+        return None
+
+
 def template_variables(hass: HomeAssistant, entry: dict[str, Any]) -> dict[str, Any]:
     """Assemble the Jinja render context for one entity.
 
@@ -133,10 +151,9 @@ def template_variables(hass: HomeAssistant, entry: dict[str, Any]) -> dict[str, 
     The context flattens registry + state + device + area lookups so a template writer
     only ever sees ``{{ device_name }}`` — never ``{{ device.name_by_user or
     device.name }}``. Attribute access on the entity's state is exposed as
-    ``attributes.get('<key>')`` so a Firmware Update template can say
-    ``{{ attributes.get('latest_version') }}``. Read an attribute with ``.get()``, never
-    with a dot: Home Assistant logs a "Template variable warning" for each dot access
-    to a key that the entity does not have, even in a lax render.
+    ``attributes.<key>`` so a Firmware Update template can say
+    ``{{ attributes.latest_version }}``. A missing key reads ``None`` and logs nothing
+    (:class:`Attributes`). Shipped presets still use ``.get()``, as a second guard.
 
     These names are a public contract: they appear in the panel's helper text, in the
     User Guide, and in every declarative companion a user has already saved. Add to
@@ -146,10 +163,10 @@ def template_variables(hass: HomeAssistant, entry: dict[str, Any]) -> dict[str, 
     state = hass.states.get(entity_id)
     friendly = None
     state_value: Any = None
-    attributes: dict[str, Any] = {}
+    attributes = Attributes()
     if state is not None:
         state_value = state.state
-        attributes = dict(state.attributes)
+        attributes = Attributes(state.attributes)
         friendly = attributes.get("friendly_name")
     friendly = friendly or entry.get("name") or entry.get("original_name") or entity_id
     device_name = None

@@ -80,7 +80,7 @@ A spec change (`SIGNAL_DECLARATIVE_SPECS_CHANGED`) gets its own pass. For each e
 1. `declarative_companions.expand_spec` matches the registry snapshot by
    `(spec_id, entity_registry_id)`, so a rename keeps the task. Disabled entities and Home
    Keeper entities never match. More than `MAX_DECLARATIVE_MATCH_HARD` matches is an error.
-2. Jinja renders name and notes (`template_variables`), attributes by `.get()`. No state: `stale`.
+2. Jinja renders name and notes (`template_variables`); no attribute: `None`. No state: `stale`.
 3. `declarative_companions.reconcile_declarative_tasks` adds a dormant task for a new match,
    writes the owned fields, deletes a lost key's task, and pauses or deletes a disabled
    entity's task by `has_history`. A `stale` key or a blank name keeps name and notes.

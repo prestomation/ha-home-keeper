@@ -10,9 +10,10 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Quiet firmware update logs.** The Firmware update available preset no longer fills the
-  Home Assistant log with "Template variable warning" lines for an update entity that has no
-  latest version (Fixes #653). Presets that show a unit no longer log it either (Thanks @nohn!).
+- **Quieter template logs.** An update or sensor entity with a missing attribute no longer
+  fills the Home Assistant log with "Template variable warning" lines, and a device that
+  stopped reporting no longer logs a warning for each template trigger (Fixes #653). Task
+  names and notes that you saved already follow this fix (Thanks @nohn!).
   Docs: none
 
 ## [0.39.0b1] - 2026-12-07

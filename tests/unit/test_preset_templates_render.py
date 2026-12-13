@@ -69,8 +69,9 @@ def test_no_preset_template_reads_an_attribute_with_a_dot():
         for m in DOT_ACCESS.finditer(text)
     ]
     assert not bad, (
-        "Home Assistant logs a 'Template variable warning' for a dot access to an "
-        "attribute that an entity does not have. Read it with .get():\n"
+        "A preset reads an attribute with .get(), never with a dot. Home Assistant "
+        "logs a 'Template variable warning' for a dot access to a key that an entity "
+        "lacks, and the shipped text must not rely on any other guard:\n"
         + "\n".join(bad)
     )
 
@@ -82,6 +83,10 @@ async def test_every_preset_template_renders_without_a_warning(hass, caplog, dom
     entry = {"entity_id": entity_id, "platform": "demo"}
     variables = template_context.template_variables(hass, entry)
     assert variables["attributes"] == {}
+    # A plain dict, as Home Assistant itself gives a template: the shipped text must
+    # not lean on ``template_context.Attributes`` to stay quiet. That object is a second
+    # guard (test_template_attributes.py).
+    variables["attributes"] = dict(variables["attributes"])
     variables["task_name"] = "Task"
     caplog.set_level(logging.DEBUG)
     for where, source in preset_template_texts():
