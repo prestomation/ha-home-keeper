@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Integrating with Home Keeper | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/developer/integrating"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-developer-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-developer-current"><meta data-rh="true" property="og:title" content="Integrating with Home Keeper | Home Keeper"><meta data-rh="true" name="description" content="This guide is for authors of other Home Assistant integrations that push recurring tasks"><meta data-rh="true" property="og:description" content="This guide is for authors of other Home Assistant integrations that push recurring tasks"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-642/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/developer/integrating"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/developer/integrating" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/developer/integrating" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Integrating","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-642/developer/integrating"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-642/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-642/assets/js/runtime~main.ecfa61d3.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-642/assets/js/runtime~main.501af186.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-642/assets/js/main.55ce32af.js" defer="defer"></script>
 </head>
 <body>
@@ -306,8 +306,8 @@ and <code>preset_ids</code>. They fire only after start and only on a change. Th
 spec. It stays when your presets go.</p>
 </li>
 </ul>
-<p>Write a glue integration instead when you must write back to the upstream integration on
-completion, or keep state across completions. See <a class="" href="/ha-home-keeper/pr-preview/pr-642/developer/glue-integrations">GLUE_INTEGRATIONS.md</a>.</p>
+<p>Write a glue integration if you do not own the upstream integration, or if you must write back
+on completion. See <a class="" href="/ha-home-keeper/pr-preview/pr-642/developer/glue-integrations#when-a-glue-integration-fits">When glue fits</a>.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="10-add-a-panel-tab">10. Add a panel tab<a href="#10-add-a-panel-tab" class="hash-link" aria-label="Direct link to 10. Add a panel tab" title="Direct link to 10. Add a panel tab" translate="no">​</a></h2>
 <p>A companion integration can add an admin tab to the Home Keeper panel at <code>/home-keeper/&lt;id&gt;/...</code>.
 The tab runs JavaScript in the admin panel. So only Python code in the Home Assistant process
