@@ -1358,10 +1358,14 @@ def _register_services(hass: HomeAssistant) -> None:
         _check_area(call.data)
         with _store_errors():
             task = await coord.store.add_task(dict(call.data))
-        # A task with per-task entities: wait until the platforms have added them, so
-        # the caller's next call sees them. Otherwise a debounced refresh is enough
-        # (a companion that seeds many device-less tasks gets 1 refresh).
-        if task_has_entities(task):
+        # A contributed task can be a copy for the other half of a split device: the
+        # repair merges it. A task with per-task entities: wait until the platforms
+        # have added them, so the caller's next call sees them. Otherwise a debounced
+        # refresh is enough (a companion that seeds many device-less tasks gets 1).
+        healed = await devices.async_heal_after_contribution(
+            hass, coord.entry, coord.store, task
+        )
+        if healed or task_has_entities(task):
             await coord.async_refresh_entities()
         else:
             await coord.async_request_refresh()

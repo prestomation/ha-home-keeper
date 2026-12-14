@@ -375,8 +375,9 @@ async def async_heal_split_device_ids(
         _LOGGER.info("Merged %s duplicate contributed task(s) after the split", merged)
 
     if mapping:
-        # Setup has not added the update listener yet, so the options write does
-        # not reload.
+        # At setup the update listener is not there yet, so the options write does
+        # not reload. After setup it applies the options live: a device id in a
+        # filter changes no entity.
         changed_tasks, changed_assets = await _async_repoint_device_ids(
             hass, entry, store, mapping
         )
@@ -387,6 +388,30 @@ async def async_heal_split_device_ids(
             changed_assets,
             len(mapping),
         )
+
+
+async def async_heal_after_contribution(
+    hass: HomeAssistant, entry: ConfigEntry, store: HomeKeeperStore, task: dict
+) -> bool:
+    """Run the split repair after an integration adds *task*. True when it ran.
+
+    The repair merges a task that a contributor made again for the other half of a
+    split device (``HomeKeeperStore.async_merge_split_duplicates``). Setup runs it,
+    and an add of a task on a device once reloaded the entry, so setup ran it again
+    right after the contributor made the copy. A data change no longer reloads, so
+    the add runs it here. A task with no ``source`` came from no integration
+    (``add_task`` refuses Home Keeper's own namespaces), so it needs no repair. The
+    repair is idempotent, and a failure leaves the task as it was added.
+    """
+    if not task.get("source"):
+        return False
+    try:
+        await async_heal_split_device_ids(hass, entry, store)
+    except Exception:
+        _LOGGER.exception(
+            "Could not repair device references after a contributed task was added"
+        )
+    return True
 
 
 async def async_detach_legacy_merged_devices(

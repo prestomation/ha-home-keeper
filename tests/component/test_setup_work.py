@@ -86,3 +86,37 @@ async def test_a_new_task_reaches_the_synced_list(hass: HomeAssistant, hk) -> No
     summaries = [item["summary"] for item in items["todo.shopping_list"]["items"]]
     assert "Descale" in summaries
     assert coordinator(hass) is first
+
+
+async def test_a_contributed_task_runs_the_split_repair(
+    hass: HomeAssistant, hk
+) -> None:
+    """The split repair, with its merge of contributed copies, runs after an add.
+
+    A contributor that matches its task on its own copy of a device id makes a
+    second task for the other half of a split device. Setup merges such copies, and
+    an add of a task on a device once reloaded the entry, so setup ran right after
+    the contributor made the copy. Now the add runs the repair itself. A task that
+    no integration contributed (no ``source``) needs no repair.
+    """
+    with patch(
+        "custom_components.home_keeper.devices.async_heal_split_device_ids",
+        AsyncMock(),
+    ) as heal:
+        for data in (
+            {"name": "Own task", "interval": 1, "unit": "weeks"},
+            {
+                "name": "Replace battery",
+                "interval": 1,
+                "unit": "weeks",
+                "source": {"battery_glue": {"device_id": "abc"}},
+            },
+        ):
+            await hass.services.async_call(
+                "home_keeper",
+                "add_task",
+                data,
+                blocking=True,
+                return_response=True,
+            )
+    assert heal.await_count == 1

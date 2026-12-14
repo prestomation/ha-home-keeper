@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 0db5ec8ec312
+source_hash: aa2ac8405da1
 ---
 
 # Appliances and parts
@@ -74,13 +74,13 @@ foreign device through `device_entry`. 2 setup steps repair data from the merge 
 
 - `devices.async_detach_legacy_merged_devices` removes our entry from a foreign device that
   has another entry, so the split has nothing of ours to divide.
-- `devices.async_heal_split_device_ids` maps each stale id to a live device. A stale id
-  still resolves to a composite, so `devices._split_successor` takes its split that is not
-  ours, or an appliance snapshot match. Tasks, appliances and options share 1 mapping.
-  `store.async_merge_split_duplicates` merges contributor tasks that the split duplicated.
+- `devices.async_heal_split_device_ids` (setup, and `async_heal_after_contribution` after a
+  contributed add) maps each stale id to a live device. A stale id still resolves to a
+  composite, so `devices._split_successor` takes its split that is not ours, or an appliance
+  snapshot match. Tasks, appliances and options share 1 mapping. It first merges the
+  contributor tasks that the split duplicated (`store.async_merge_split_duplicates`).
 
-`device_compat.py` holds every registry read whose shape changed between releases, such as
-`device_compat.resolve_device`. Its imports are `TYPE_CHECKING`-only.
+`device_compat.py` (imports `TYPE_CHECKING`-only) holds each registry read that changed shape.
 
 ### Parts and spares
 

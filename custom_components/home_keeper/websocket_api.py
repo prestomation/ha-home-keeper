@@ -342,8 +342,13 @@ async def ws_add_task(
     if not _area_ok(hass, connection, msg, fields):
         return
     task = await coord.store.add_task(fields)
-    # Wait for the entities only when the new task owns some; else a refresh suffices.
-    if task_has_entities(task):
+    # The same split repair as the service (``devices.async_heal_after_contribution``).
+    # Wait for the entities when the repair ran or the new task owns some; else a
+    # refresh suffices.
+    healed = await devices.async_heal_after_contribution(
+        hass, coord.entry, coord.store, task
+    )
+    if healed or task_has_entities(task):
         await coord.async_refresh_entities()
     else:
         await coord.async_request_refresh()
