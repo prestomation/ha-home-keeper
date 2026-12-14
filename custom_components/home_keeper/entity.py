@@ -16,8 +16,8 @@ Two families live on a device page, and each has a base here:
 
 The name placeholder is fixed at construction via the supported
 ``_attr_translation_placeholders`` attribute. Home Assistant caches an entity's
-computed ``name``, so a rename takes effect by reloading the config entry (see
-:func:`task_entities.entity_set_key`), which recreates these entities with the new name.
+computed ``name``, so a rename takes effect when :class:`DynamicEntities` makes the
+entity again (its signature holds :func:`task_entities.entity_set_key`).
 
 :func:`prune_registry_entries` is the other half of the platforms' shared shape: every
 one of them drops the registry entries whose source (task, part, metadata entry) is
@@ -26,20 +26,63 @@ gone before adding the live ones.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import Callable, Hashable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity import Entity
+from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPlatform
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import assets as asset_model
-from .const import OPTION_TASK_DEVICE_ENTITIES, SIGNAL_PART_STOCK_CHANGED
+from . import devices
+from .const import DOMAIN, OPTION_TASK_DEVICE_ENTITIES, SIGNAL_PART_STOCK_CHANGED
 from .coordinator import HomeKeeperCoordinator
-from .task_entities import entity_name_prefix
+from .task_entities import (
+    entity_name_prefix,
+    entity_set_key,
+    task_entity_unique_id,
+)
+
+
+def task_name_prefix(
+    coordinator: HomeKeeperCoordinator,
+    task: dict[str, Any],
+    device: dr.DeviceEntry | None,
+) -> str:
+    """The ``task_name`` placeholder of a per-task entity on *device*.
+
+    Empty on a self-owned task device, which is named after the task already.
+    """
+    if device is None:
+        return ""
+    label = entity_name_prefix(
+        task, device.name_by_user or device.name, coordinator.data.values()
+    )
+    return f"{label}: " if label else ""
+
+
+def task_entity_signature(coordinator: HomeKeeperCoordinator, task_id: str) -> Hashable:
+    """What a per-task entity fixes when it is made.
+
+    The tracker makes the entity again when this changes. Home Assistant caches
+    the name, so a rename, a move to another device or a new name prefix needs a
+    new entity.
+    """
+    task = coordinator.data.get(task_id, {})
+    _info, device = coordinator.device_link_for_task(task)
+    return (
+        entity_set_key(task),
+        device.id if device is not None else None,
+        task_name_prefix(coordinator, task, device),
+    )
 
 
 class HomeKeeperTaskEntity(CoordinatorEntity[HomeKeeperCoordinator]):
@@ -58,15 +101,7 @@ class HomeKeeperTaskEntity(CoordinatorEntity[HomeKeeperCoordinator]):
         self._attr_device_info, self.device_entry = coordinator.device_link_for_task(
             task
         )
-        prefix = ""
-        if self.device_entry is not None:
-            device = self.device_entry
-            label = entity_name_prefix(
-                task,
-                device.name_by_user or device.name,
-                coordinator.data.values(),
-            )
-            prefix = f"{label}: " if label else ""
+        prefix = task_name_prefix(coordinator, task, self.device_entry)
         self._attr_translation_placeholders = {"task_name": prefix}
         # Home Assistant reads this only when it registers the entity the first time.
         # With the option off, a new task's entities start disabled (#496). The
@@ -144,3 +179,212 @@ def prune_registry_entries(
             continue
         if keep(entity_entry.unique_id or "") is False:
             reg.async_remove(entity_entry.entity_id)
+
+
+@dataclass(frozen=True)
+class EntityFamily:
+    """1 kind of per-task, per-part or per-asset entity on a platform.
+
+    *owns* says if a unique id is of this family, so the tracker never touches the
+    entities of another family. *desired* gives each unique id that must exist now,
+    with its signature: what the entity fixes when it is made. *build* makes the
+    entity for 1 unique id.
+    """
+
+    owns: Callable[[str], bool]
+    desired: Callable[[], dict[str, Hashable]]
+    build: Callable[[str], Entity]
+
+
+class DynamicEntities:
+    """Keeps the entities of some families equal to the data, with no entry reload.
+
+    Made by :func:`async_track_dynamic_entities`. On each coordinator update it adds
+    the entities that the data now asks for, removes the ones whose task, part or
+    appliance is gone (also from the entity registry), and makes an entity again when
+    its signature changed (the registry entry, and so the ``entity_id``, stays).
+
+    Passes run 1 at a time and read the data when they start, so a burst of updates
+    ends on the latest data. The coordinator keeps the task of each pass, so a
+    service handler can wait until the entities are in place
+    (``HomeKeeperCoordinator.async_settle_entities``).
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        coordinator: HomeKeeperCoordinator,
+        domain: str,
+        families: Sequence[EntityFamily],
+    ) -> None:
+        self._hass = hass
+        self._entry = entry
+        self._coordinator = coordinator
+        self._domain = domain
+        self._families = tuple(families)
+        self._live: dict[str, tuple[Hashable, Entity]] = {}
+        self._lock = asyncio.Lock()
+        self._platform: EntityPlatform | None = None
+
+    def _desired(self) -> dict[str, tuple[EntityFamily, Hashable]]:
+        out: dict[str, tuple[EntityFamily, Hashable]] = {}
+        for family in self._families:
+            for uid, signature in family.desired().items():
+                out[uid] = (family, signature)
+        return out
+
+    def _owned(self, uid: str) -> bool:
+        return any(family.owns(uid) for family in self._families)
+
+    def initial(self) -> list[Entity]:
+        """Prune the registry and make the entities that the data asks for now."""
+        desired = self._desired()
+
+        def keep(uid: str) -> bool | None:
+            return (uid in desired) if self._owned(uid) else None
+
+        prune_registry_entries(self._hass, self._entry, self._domain, keep)
+        entities: list[Entity] = []
+        for uid, (family, signature) in desired.items():
+            entity = family.build(uid)
+            self._live[uid] = (signature, entity)
+            entities.append(entity)
+        self._platform = entity_platform.async_get_current_platform()
+        return entities
+
+    @callback
+    def async_schedule(self) -> None:
+        """Start a pass for the data of this coordinator update."""
+        self._coordinator.track_entity_pass(
+            self._hass.async_create_task(
+                self._async_pass(), f"home_keeper {self._domain} entities"
+            )
+        )
+
+    async def _async_pass(self) -> None:
+        """Bring the entities in line with the data.
+
+        A removed entity can leave Home Keeper on a device with no entity of its
+        own. So a pass that removed one runs the device prune that setup runs. Each
+        platform has its own pass, and the last one to remove an entity of a device
+        finds it empty.
+        """
+        async with self._lock:
+            desired = self._desired()
+            gone = [uid for uid in self._live if uid not in desired]
+            stale = [
+                uid
+                for uid, (signature, _entity) in self._live.items()
+                if uid in desired and desired[uid][1] != signature
+            ]
+            new = [uid for uid in desired if uid not in self._live]
+            if not (gone or stale or new):
+                return
+            registry = er.async_get(self._hass)
+            for uid in gone + stale:
+                _signature, entity = self._live.pop(uid)
+                entity_id = entity.entity_id
+                if entity.hass is not None:
+                    await entity.async_remove(force_remove=True)
+                if uid in gone and entity_id and registry.async_get(entity_id):
+                    registry.async_remove(entity_id)
+            to_add: list[Entity] = []
+            for uid in stale + new:
+                family, signature = desired[uid]
+                entity = family.build(uid)
+                self._live[uid] = (signature, entity)
+                to_add.append(entity)
+            if to_add and self._platform is not None:
+                await self._platform.async_add_entities(to_add)
+            if gone:
+                await devices.async_prune_orphaned_devices(self._hass, self._entry)
+
+
+def async_track_dynamic_entities(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+    domain: str,
+    families: Sequence[EntityFamily],
+    *,
+    static: Sequence[Entity] = (),
+) -> None:
+    """Add a platform's entities, and keep its per-task and per-asset ones current.
+
+    This is the only way a platform adds entities that belong to a task, a part or
+    an appliance. A change to the data then adds, removes or makes such an entity
+    again with no config entry reload, so the other entities never go unavailable.
+    *static* entities (the counts, the calendar) are added as they are.
+    ``tests/unit/test_architecture.py`` fails a platform that adds those entities by
+    hand.
+    """
+    coordinator: HomeKeeperCoordinator = entry.runtime_data
+    tracker = DynamicEntities(hass, entry, coordinator, domain, families)
+    entities = tracker.initial()
+    entry.async_on_unload(coordinator.async_add_listener(tracker.async_schedule))
+    async_add_entities([*entities, *static])
+
+
+def task_entity_family(
+    coordinator: HomeKeeperCoordinator,
+    kind: str,
+    build: Callable[[HomeKeeperCoordinator, str], Entity],
+    *,
+    wants: Callable[[dict[str, Any]], bool] = lambda _task: True,
+) -> EntityFamily:
+    """The *kind* entities of the device-attached tasks that *wants* accepts."""
+    prefix = f"{DOMAIN}_"
+    suffix = f"_{kind}"
+
+    def owns(uid: str) -> bool:
+        return uid.startswith(prefix) and uid.endswith(suffix)
+
+    def desired() -> dict[str, Hashable]:
+        return {
+            task_entity_unique_id(task_id, kind): task_entity_signature(
+                coordinator, task_id
+            )
+            for task_id in coordinator.device_attached_task_ids()
+            if wants(coordinator.data[task_id])
+        }
+
+    return EntityFamily(
+        owns=owns,
+        desired=desired,
+        build=lambda uid: build(coordinator, uid[len(prefix) : -len(suffix)]),
+    )
+
+
+def part_entity_family(
+    coordinator: HomeKeeperCoordinator,
+    predicate: Callable[[dict[str, Any]], bool],
+    unique_id: Callable[[str, str], str],
+    owns: Callable[[str], bool],
+    build: Callable[
+        [HomeKeeperCoordinator, str, dict[str, Any], dr.DeviceEntry], Entity
+    ],
+) -> EntityFamily:
+    """The entities of the parts that *predicate* accepts, on virtual appliances.
+
+    *unique_id* gives the unique id of an ``(asset id, part id)`` pair. The part
+    name is fixed at construction, so a rename makes the entity again.
+    """
+
+    def rows() -> dict[str, tuple[dict[str, Any], dict[str, Any], dr.DeviceEntry]]:
+        return {
+            unique_id(asset["id"], part["id"]): (asset, part, device)
+            for asset, part, device in coordinator.virtual_asset_parts(predicate)
+        }
+
+    def desired() -> dict[str, Hashable]:
+        return {
+            uid: (device.id, part.get("name") or "")
+            for uid, (_asset, part, device) in rows().items()
+        }
+
+    def make(uid: str) -> Entity:
+        asset, part, device = rows()[uid]
+        return build(coordinator, asset["id"], part, device)
+
+    return EntityFamily(owns=owns, desired=desired, build=make)

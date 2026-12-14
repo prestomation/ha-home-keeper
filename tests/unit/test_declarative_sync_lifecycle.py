@@ -125,9 +125,9 @@ def test_b12_2_a_disabled_spec_pauses_and_the_pass_goes_on():
     assert (changed, created) == (True, ["task_b"])
 
 
-def test_a_paused_spec_with_device_entities_asks_for_a_reload():
-    # A paused task is disabled, so its device-page entities must go. Only a reload
-    # removes them, and the pass said that the entity set had not changed.
+def test_a_paused_spec_with_device_entities_changes_the_entity_set():
+    # A paused task is disabled, so its device-page entities must go. The pass once
+    # said that the entity set had not changed, so nothing removed them.
     store = _Store({"a": _spec("a", enabled=False)}, pause_changes_entities=True)
     sync = _sync(store, [_entity("sensor.x")], {"sensor.x": _live()})
     assert asyncio.run(sync._reconcile_all()) == (True, [])
@@ -190,9 +190,9 @@ def test_the_blank_name_record_stays_bounded(monkeypatch):
     assert len(sync._blank_names) <= 2
 
 
-# ── a spec change waits for its reload ───────────────────────────────────────
-class _ReloadHass:
-    """The part of Home Assistant a pass and its reload touch."""
+# ── a spec change waits for its entities ─────────────────────────────────────
+class _PassHass:
+    """The part of Home Assistant a pass touches. It must not reload the entry."""
 
     def __init__(self, log):
         self.log = log
@@ -203,24 +203,29 @@ class _ReloadHass:
         return asyncio.get_running_loop().create_task(coro)
 
     async def _reload(self, entry_id):
-        self.log.append(("reload start", entry_id))
-        await asyncio.sleep(0.01)
-        self.log.append(("reload end", entry_id))
+        self.log.append(("reload", entry_id))
 
 
 def _spec_sync(log, *, changed=True):
     sync = sync_mod.DeclarativeCompanionSync.__new__(sync_mod.DeclarativeCompanionSync)
-    sync._hass = _ReloadHass(log)
+    sync._hass = _PassHass(log)
     sync._entry = SimpleNamespace(entry_id="entry1")
     sync._pass_lock = asyncio.Lock()
     sync._spec_pass = None
-    sync._reload_task = None
+    sync._entities_task = None
     sync._stopped = False
 
     async def _refresh():
         log.append(("refresh",))
 
-    sync._coordinator = SimpleNamespace(async_request_refresh=_refresh)
+    async def _refresh_entities():
+        log.append(("entities start",))
+        await asyncio.sleep(0.01)
+        log.append(("entities end",))
+
+    sync._coordinator = SimpleNamespace(
+        async_request_refresh=_refresh, async_refresh_entities=_refresh_entities
+    )
 
     async def _reconcile_all():
         log.append(("pass start",))
@@ -232,10 +237,10 @@ def _spec_sync(log, *, changed=True):
     return sync
 
 
-def test_a_spec_change_waits_for_its_pass_and_the_reload_it_asks_for(monkeypatch):
-    # The service answered before the reload its pass asked for, so the next call of
-    # the same script came during the reload and failed as "not loaded".
-    monkeypatch.setattr(sync_mod.sensor_watcher, "async_mark_tasks_new", lambda *a: 0)
+def test_a_spec_change_waits_for_its_pass_and_its_entities():
+    # The service once answered before the reload its pass asked for, so the next
+    # call of the same script came during the reload and failed as "not loaded". Now
+    # there is no reload, and the call answers once the entities are in place.
     log = []
 
     async def _scenario():
@@ -248,8 +253,8 @@ def test_a_spec_change_waits_for_its_pass_and_the_reload_it_asks_for(monkeypatch
     assert log == [
         ("pass start",),
         ("pass end",),
-        ("reload start", "entry1"),
-        ("reload end", "entry1"),
+        ("entities start",),
+        ("entities end",),
         ("answered",),
     ]
 
@@ -318,8 +323,7 @@ def test_a_pass_after_the_unload_does_nothing():
     assert log == []
 
 
-def test_one_reload_for_passes_that_overlap_it(monkeypatch):
-    monkeypatch.setattr(sync_mod.sensor_watcher, "async_mark_tasks_new", lambda *a: 0)
+def test_one_entity_update_for_passes_that_overlap_it():
     log = []
 
     async def _scenario():
@@ -329,19 +333,22 @@ def test_one_reload_for_passes_that_overlap_it(monkeypatch):
         await sync.async_wait_for_spec_change()
 
     asyncio.run(_scenario())
-    assert log.count(("reload start", "entry1")) == 1
+    assert log.count(("entities start",)) == 1
+    assert ("reload", "entry1") not in log
 
 
-def test_a_failed_reload_is_logged_and_the_wait_ends(caplog):
+def test_a_failed_entity_update_is_logged_and_the_wait_ends(caplog):
     log = []
 
-    async def _fail(entry_id):
+    async def _fail():
         raise RuntimeError("entry is in the wrong state")
 
     async def _scenario():
         sync = _spec_sync(log)
-        sync._hass.config_entries.async_reload = _fail
-        sync._reload_task = asyncio.get_running_loop().create_task(sync._async_reload())
+        sync._coordinator.async_refresh_entities = _fail
+        sync._entities_task = asyncio.get_running_loop().create_task(
+            sync._async_settle_entities()
+        )
         await sync.async_wait_for_spec_change()
 
     with caplog.at_level(logging.ERROR, logger=sync_mod.__name__):

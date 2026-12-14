@@ -58,12 +58,12 @@ jobs:
       - name: Run hassfest
         uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
-  loop-steps:
-    # The event-loop step budget of the service calls (tests/unit/
-    # test_service_loop_steps.py). It boots the real integration in Home Assistant's
-    # test harness, so it needs a Home Assistant new enough to import it. The `test`
-    # job's Python makes pip go back to an old one, so the test skips there on
-    # purpose and runs here. Python 3.14 is at Home Assistant's floor.
+  component:
+    # The component tier (tests/component): the real integration in Home Assistant's
+    # test harness, with the autouse loop-step budget and log check. It needs a
+    # Home Assistant new enough to import the integration. The `test` job's Python
+    # makes pip go back to an old one, so the tier runs here, on Python 3.14, which
+    # is at Home Assistant's floor.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -77,18 +77,15 @@ jobs:
       - name: Report the Home Assistant version
         # pytest-homeassistant-custom-component pins Home Assistant, and it can be a
         # release behind the newest, so ci/check-ha-version.py would fail here. A
-        # Home Assistant too old to load the integration fails the harness, and so
-        # the test, not a skip.
+        # Home Assistant too old to load the integration fails the tier, not a skip.
         run: python -c "from homeassistant.const import __version__; print('HA', __version__)"
-      - name: Loop-step budget of the service calls
-        # HK_LOOP_STEPS_GATE opts the file in. The greps stop this gate from
-        # skipping, or from failing while it reports green.
-        env:
-          HK_LOOP_STEPS_GATE: "1"
+      - name: Component tests
+        # The greps stop this tier from skipping, or from failing while it reports
+        # green.
         run: |
           set -o pipefail
-          python -m pytest tests/unit/test_service_loop_steps.py -v -p no:cacheprovider | tee /tmp/steps.log
-          grep -qE "[0-9]+ passed" /tmp/steps.log
-          if grep -qE "[0-9]+ skipped" /tmp/steps.log; then
-            echo "::error::the loop-step gate skipped instead of running"; exit 1
+          bash ci/test-python-component.sh -v | tee /tmp/component.log
+          grep -qE "[0-9]+ passed" /tmp/component.log
+          if grep -qE "[0-9]+ skipped" /tmp/component.log; then
+            echo "::error::a component test skipped instead of running"; exit 1
           fi

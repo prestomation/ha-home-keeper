@@ -101,7 +101,7 @@ from .reconcile import reconcile_part_tasks as _reconcile_part_tasks
 from .reconcile import settle_use_tasks as _settle_use_tasks
 from .reconcile import stock_links as _stock_links
 from .reconcile import stray_part_tags as _stray_part_tags
-from .task_entities import owns_entities, update_needs_reload
+from .task_entities import owns_entities, update_changes_entities
 
 # Stock transition -> the bus event it fires (STOCK_NONE maps to nothing).
 _STOCK_EVENT = {
@@ -727,10 +727,12 @@ class HomeKeeperStore:
             return
         # Imported here so the pure unit tests, which stub Home Assistant, can load
         # this module without the template engine.
-        from homeassistant.helpers.template import Template, TemplateError
+        from homeassistant.helpers.template import TemplateError
+
+        from . import template_context
 
         try:
-            Template(str(sensor.get("template") or ""), self._hass).ensure_valid()
+            template_context.ensure_valid(self._hass, str(sensor.get("template") or ""))
         except TemplateError as err:
             raise models.TaskValidationError(
                 f"sensor.template is not a valid template: {err}"
@@ -2502,7 +2504,7 @@ class HomeKeeperStore:
                         task, extra={"changed_fields": _changed_fields(old, task)}
                     ),
                 )
-                if update_needs_reload(old, task):
+                if update_changes_entities(old, task):
                     entity_set_changed = True
             elif kind == "armed":
                 self._fire(EVENT_TASK_TRIGGERED, self._task_event_data(task))
@@ -2775,7 +2777,7 @@ class HomeKeeperStore:
                 # A new rendered name, a companion rename or a new ``clear_on_recover``
                 # changes the names or the button on the device page, which only an
                 # entry reload makes again.
-                if update_needs_reload(old, task):
+                if update_changes_entities(old, task):
                     entity_set_changed = True
         return entity_set_changed, created_ids
 

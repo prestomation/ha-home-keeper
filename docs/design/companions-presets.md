@@ -17,7 +17,7 @@ implements:
   - custom_components/home_keeper/frontend/src/preset-summary.ts
   - custom_components/home_keeper/frontend/src/panel-preset-nudge.ts
 related: [sensor-tasks, store, events-api, transfer, frontend]
-source_hash: 6a74055f19b9
+source_hash: 1b57235b00dd
 ---
 
 # Companions and presets
@@ -84,12 +84,12 @@ A spec change (`SIGNAL_DECLARATIVE_SPECS_CHANGED`) gets its own pass. For each e
 3. `declarative_companions.reconcile_declarative_tasks` adds a dormant task for a new match,
    writes the owned fields, deletes a lost key's task, and pauses or deletes a disabled
    entity's task by `has_history`. A `stale` key or a blank name keeps name and notes.
-4. When the task set changed, the pass marks new ids (`sensor_watcher.async_mark_tasks_new`)
-   and reloads the entry for the device-page entities. Else it refreshes the coordinator.
+4. When the task set changed, the pass waits for the device-page entities
+   (`coordinator.async_refresh_entities`). Else it refreshes the coordinator.
 
 A disabled spec pauses its tasks (`declarative_companions.pause_spec_tasks`) with a `paused`
 marker in `source`, and enable switches on the marked ones. A task a person switched off stays
-off. A deleted spec removes its tasks. A spec change awaits `async_settle` and the reload.
+off. A deleted spec removes its tasks. A spec change awaits `async_settle` and the entities.
 
 ### Ownership on a task
 

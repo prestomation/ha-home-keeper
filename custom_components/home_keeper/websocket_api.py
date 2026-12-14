@@ -2,7 +2,7 @@
 
 The admin panel uses these typed commands for snappy reads and CRUD without
 round-tripping through entities. Each mutation refreshes the coordinator (and
-reloads the entry on add/delete so per-task entities appear/disappear).
+waits on add/delete until the per-task entities appear or disappear).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ from .models import TaskValidationError
 from .reconcile import has_link_form, refuse_mixed_link_forms
 from .schema_validators import finite_float
 from .shopping_sync import own_todo_entity_ids
-from .task_entities import update_needs_reload
+from .task_entities import update_changes_entities
 from .transfer_runner import (
     async_export_document,
     async_import_document,
@@ -342,9 +342,9 @@ async def ws_add_task(
     if not _area_ok(hass, connection, msg, fields):
         return
     task = await coord.store.add_task(fields)
-    # Reload only when the new task owns per-task entities; else a refresh suffices.
+    # Wait for the entities only when the new task owns some; else a refresh suffices.
     if task_has_entities(task):
-        await hass.config_entries.async_reload(coord.entry.entry_id)
+        await coord.async_refresh_entities()
     else:
         await coord.async_request_refresh()
     connection.send_result(msg["id"], {"task": task})
@@ -376,10 +376,10 @@ async def ws_update_task(
         return
     before = coord.store.get_task(msg["task_id"])
     task = await coord.store.update_task(msg["task_id"], fields)
-    # Only a change of the per-task entities of a task on a device needs a
-    # reload; otherwise a coordinator refresh is enough.
-    if update_needs_reload(before, task):
-        await hass.config_entries.async_reload(coord.entry.entry_id)
+    # Only a change of the per-task entities of a task on a device waits for the
+    # platforms; otherwise a coordinator refresh is enough.
+    if update_changes_entities(before, task):
+        await coord.async_refresh_entities()
     else:
         await coord.async_request_refresh()
     connection.send_result(msg["id"], {"task": task})
@@ -402,9 +402,9 @@ async def ws_delete_task(
 ) -> None:
     existing = coord.store.get_task(msg["task_id"])
     await coord.store.delete_task(msg["task_id"], force=msg.get("force", False))
-    # Reload only if the deleted task owned per-task entities that must be removed.
+    # Wait for the platforms only if the deleted task owned per-task entities.
     if task_has_entities(existing):
-        await hass.config_entries.async_reload(coord.entry.entry_id)
+        await coord.async_refresh_entities()
     else:
         await coord.async_request_refresh()
     connection.send_result(msg["id"], {"ok": True})
@@ -1000,7 +1000,7 @@ async def ws_update_asset(
         return
     before = dict(coord.store.get_asset(msg["asset_id"]) or {})
     asset = await coord.store.update_asset(msg["asset_id"], msg["updates"])
-    # A no-op edit must not reload the config entry (#467 audit, R2).
+    # A no-op edit must not reconcile the devices and entities (#467 audit, R2).
     if asset != before:
         await devices.async_apply_asset_change(hass, coord.entry, coord.store)
     connection.send_result(
@@ -1735,7 +1735,7 @@ async def ws_add_declarative_companion(
     """Persist a new declarative-companion spec (delegates to the service path).
 
     Admin-only: creates deletion-protected managed tasks bound to the config
-    entry and triggers a re-reconcile that may reload the entry. Mirrors the
+    entry and triggers a re-reconcile that may add entities. Mirrors the
     ``home_keeper.add_declarative_companion`` service.
     """
     coord = _coordinator(hass)
@@ -1829,10 +1829,10 @@ async def ws_delete_declarative_companion(
         return
     removed = await coord.store.async_delete_declarative_companion(msg["companion_id"])
     await declarative_companion_sync.async_settle(coord)
-    # B03-2: the removed tasks' device-page entities go only on a reload, because the
-    # platforms prune the entity registry at setup.
+    # B03-2: wait until the platforms remove the device-page entities of the removed
+    # tasks.
     if removed:
-        await hass.config_entries.async_reload(coord.entry.entry_id)
+        await coord.async_refresh_entities()
     connection.send_result(msg["id"], {"ok": True, "entity_set_changed": removed})
 
 

@@ -108,20 +108,21 @@ def _is_asset_device(device: dr.DeviceEntry) -> bool:
 async def async_apply_asset_change(
     hass: HomeAssistant, entry: ConfigEntry, store: HomeKeeperStore
 ) -> None:
-    """Reconcile devices then reload the entry after an asset mutation.
+    """Reconcile devices and derived tasks after an asset mutation, then the entities.
 
     Shared by the service and websocket handlers so both refresh the registry and
-    the per-asset/per-task entity set identically. The reload re-runs setup
-    reconciliation, but that pass is idempotent (get_or_create returns the existing
-    device; snapshot writes are skipped when unchanged).
+    the per-asset/per-task entity set identically. The device pass is idempotent
+    (get_or_create returns the existing device; snapshot writes are skipped when
+    unchanged). It returns when the platforms have added, removed or made again the
+    entities of the change.
     """
     await async_reconcile_assets(hass, entry, store)
     # Wear parts may have created/removed derived maintenance tasks, and an edit may
-    # have turned auto-buy on/off or changed a threshold; sync both before the reload
-    # rebuilds the per-task entity set.
+    # have turned auto-buy on/off or changed a threshold; sync both before the
+    # platforms bring the per-task entity set in line.
     await store.reconcile_part_tasks()
     await store.reconcile_buy_tasks()
-    await hass.config_entries.async_reload(entry.entry_id)
+    await entry.runtime_data.async_refresh_entities()
 
 
 async def async_reconcile_assets(
