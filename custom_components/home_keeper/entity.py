@@ -42,7 +42,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback, EntityPla
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import assets as asset_model
-from . import devices
 from .const import DOMAIN, OPTION_TASK_DEVICE_ENTITIES, SIGNAL_PART_STOCK_CHANGED
 from .coordinator import HomeKeeperCoordinator
 from .task_entities import (
@@ -300,6 +299,10 @@ class DynamicEntities:
             if to_add and self._platform is not None:
                 await self._platform.async_add_entities(to_add)
             if gone:
+                # Imported here: ``devices`` reaches most of Home Assistant, and the
+                # platform unit tests load this module over a small stub tree.
+                from . import devices
+
                 await devices.async_prune_orphaned_devices(self._hass, self._entry)
 
 
