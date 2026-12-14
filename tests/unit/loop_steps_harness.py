@@ -24,7 +24,6 @@ import cProfile
 import json
 import os
 import pstats
-import socket
 import sys
 import tempfile
 import time
@@ -33,7 +32,7 @@ from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 _ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
@@ -95,12 +94,6 @@ class StepClock:
             yield
         finally:
             self.on = False
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
 
 
 def _describe(handle: asyncio.events.Handle, owner: Any) -> str:
@@ -200,12 +193,11 @@ async def _run(config_dir: Path) -> dict[str, Any]:
 
     async with async_test_home_assistant(config_dir=str(config_dir)) as hass:
         hass.data.pop(loader.DATA_CUSTOM_COMPONENTS)
-        hass.config.components.add("frontend")
-        assert await async_setup_component(
-            hass,
-            "http",
-            {"http": {"server_host": "127.0.0.1", "server_port": _free_port()}},
-        )
+        # The calendar and the shopping list register HTTP views. A mock takes
+        # them: a real server would need a free port, and a port picked before the
+        # bind can be taken by another process in between.
+        hass.http = MagicMock()
+        hass.config.components.update({"http", "frontend"})
         # A to-do list that 1 profile syncs onto, so each task change also runs
         # the profile sync, as on a real install with a synced list.
         MockConfigEntry(domain="shopping_list").add_to_hass(hass)
