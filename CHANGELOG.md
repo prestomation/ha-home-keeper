@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b1]
+
+### Fixed
+
+- **Faster task and appliance changes.** When you add, change or delete a task or an
+  appliance, Home Assistant now stops for less time, most of all in a home with many
+  tasks. An integration that syncs into Home Keeper logs fewer slow callbacks.
+  Docs: none
+
 ## [0.39.0] - 2026-12-13
 
 ### Added

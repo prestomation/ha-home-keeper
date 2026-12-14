@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: fccdfa38e7bc
+source_hash: 91c7f846ada7
 ---
 
 # Coordinator and entities
@@ -119,8 +119,8 @@ with a payload. It listens on the bus, so a reload can lose an event. Automation
 ### Count sensors and the service device
 
 `sensor.py` always makes `home_keeper_tasks` (state: overdue tasks), plus
-`home_keeper_profile_<profile_id>_tasks` per profile. `task_counts.count_tasks` computes the
-state with the profile status filter, and over the scope with status `all` the attributes
+`home_keeper_profile_<profile_id>_tasks` per profile. `task_counts.count_tasks` filters 1 time,
+to the scope (status `all`). The state is the scope tasks that pass the status, and the attributes
 `total`, `overdue`, `due_soon` (in the window, not overdue), `due_today` (local calendar date),
 `next_due`, `next_task_name`, `next_task_id` and `most_overdue_days`. Tasks pass through
 `notifier.effective_filter_tasks`, so inherited labels and areas count. The state class is
