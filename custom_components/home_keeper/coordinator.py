@@ -692,6 +692,25 @@ def find_coordinator(hass: HomeAssistant) -> HomeKeeperCoordinator | None:
     return None
 
 
+def entry_is_reloading(hass: HomeAssistant) -> bool:
+    """Whether an enabled Home Keeper entry is on its way to ``LOADED``.
+
+    A reload passes through ``UNLOAD_IN_PROGRESS``, ``NOT_LOADED`` and
+    ``SETUP_IN_PROGRESS``. In that gap :func:`find_coordinator` finds nothing, but
+    a caller that can wait should wait. A disabled entry, an entry that failed and an
+    integration with no entry never come back by themselves, so they do not count.
+    """
+    transient = (
+        ConfigEntryState.UNLOAD_IN_PROGRESS,
+        ConfigEntryState.NOT_LOADED,
+        ConfigEntryState.SETUP_IN_PROGRESS,
+    )
+    return any(
+        entry.disabled_by is None and entry.state in transient
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    )
+
+
 async def async_apply_entry_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Apply *entry*'s options, from the config-entry update listener (#467).
 
