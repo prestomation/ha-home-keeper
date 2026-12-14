@@ -17,6 +17,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.home_keeper.const import DOMAIN, EVENT_REGISTER_COMPANIONS
+from custom_components.home_keeper.entity import DynamicEntities, EntityFamily
 
 from .conftest import coordinator
 
@@ -201,3 +202,33 @@ async def test_a_tracked_date_gets_a_sensor_and_loses_it(hass: HomeAssistant, hk
     assert hass.states.get(entity_id) is not None
     await _call(hass, "update_asset", {"asset_id": asset["id"], "metadata": []})
     assert reg.async_get_entity_id("sensor", DOMAIN, uid) is None
+
+
+async def test_a_build_that_raises_leaves_the_entities_as_they_were(
+    hass: HomeAssistant, hk
+) -> None:
+    """A pass builds its new entities before it removes any.
+
+    The removals await, and the data can change in between, so a build from the
+    data that the pass read must come first. A build that raises then removes
+    nothing, and the tracker still knows each entity.
+    """
+
+    class Old:
+        hass = None
+        entity_id = None
+
+    def build(uid: str) -> Any:
+        raise RuntimeError(f"no data for {uid}")
+
+    family = EntityFamily(
+        owns=lambda uid: uid.startswith("probe_"),
+        desired=lambda: {"probe_1": "new signature"},
+        build=build,
+    )
+    tracker = DynamicEntities(hass, hk, coordinator(hass), "sensor", [family])
+    old = Old()
+    tracker._live["probe_1"] = ("old signature", old)
+    with pytest.raises(RuntimeError):
+        await tracker._async_pass()
+    assert tracker._live == {"probe_1": ("old signature", old)}

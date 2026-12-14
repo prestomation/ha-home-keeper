@@ -281,6 +281,10 @@ class DynamicEntities:
             new = [uid for uid in desired if uid not in self._live]
             if not (gone or stale or new):
                 return
+            # Build first, from the data that was just read: the removals below
+            # await, and the data can change in between. A build that raises
+            # leaves every entity as it was.
+            built = {uid: desired[uid][0].build(uid) for uid in stale + new}
             registry = er.async_get(self._hass)
             for uid in gone + stale:
                 _signature, entity = self._live.pop(uid)
@@ -290,10 +294,8 @@ class DynamicEntities:
                 if uid in gone and entity_id and registry.async_get(entity_id):
                     registry.async_remove(entity_id)
             to_add: list[Entity] = []
-            for uid in stale + new:
-                family, signature = desired[uid]
-                entity = family.build(uid)
-                self._live[uid] = (signature, entity)
+            for uid, entity in built.items():
+                self._live[uid] = (desired[uid][1], entity)
                 to_add.append(entity)
             if to_add and self._platform is not None:
                 await self._platform.async_add_entities(to_add)

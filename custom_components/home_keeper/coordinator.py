@@ -142,9 +142,7 @@ def task_has_entities(task: dict[str, Any] | None) -> bool:
     return owns_entities(task)
 
 
-async def async_delete_orphaned_tasks(
-    hass: HomeAssistant, coord: HomeKeeperCoordinator
-) -> list[str]:
+async def async_delete_orphaned_tasks(coord: HomeKeeperCoordinator) -> list[str]:
     """Delete every orphaned managed task, then refresh once (X08-1).
 
     Shared by the ``delete_orphaned_tasks`` service and its websocket twin. One store

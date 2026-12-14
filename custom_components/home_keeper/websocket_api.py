@@ -423,7 +423,7 @@ async def ws_delete_orphaned_tasks(
     coord: HomeKeeperCoordinator,
 ) -> None:
     # Admin-only, like its service twin: it deletes tasks in bulk.
-    deleted = await async_delete_orphaned_tasks(hass, coord)
+    deleted = await async_delete_orphaned_tasks(coord)
     connection.send_result(msg["id"], {"deleted": deleted})
 
 

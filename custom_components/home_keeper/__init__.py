@@ -1400,7 +1400,7 @@ def _register_services(hass: HomeAssistant) -> None:
         # Admin-only: it deletes tasks in bulk. Mirrors
         # ``ws_delete_orphaned_tasks``'s ``require_admin``.
         await _verify_admin(call)
-        deleted = await async_delete_orphaned_tasks(hass, _coordinator())
+        deleted = await async_delete_orphaned_tasks(_coordinator())
         return {"deleted": deleted}
 
     def _completion_metadata(data: dict) -> dict[str, Any]:
