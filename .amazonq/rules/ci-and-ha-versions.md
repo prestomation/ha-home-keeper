@@ -10,7 +10,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | Workflow | What it does |
 |---|---|
 | `lint.yml` | ruff, mypy (HA installed), vale, `docs-audit` (also `python3 ci/parity.py check`), `changelog-release-gap` (also `python3 ci/release-issues.py --check-docs`) |
-| `test.yml` | vitest, pytest unit, HACS validation, hassfest |
+| `test.yml` | vitest, pytest unit, HACS validation, hassfest; `loop-steps` runs the loop-step budget ([testing.md](testing.md#blocking-calls-and-the-log-gate)) on a current Home Assistant |
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
 | `e2e.yml` | Docker and Playwright; uploads the report on a failure. The job limit is 25 min: shard the suite when a run takes more than 22 min, and never raise the limit again |

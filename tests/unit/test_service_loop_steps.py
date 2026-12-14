@@ -8,6 +8,7 @@ change the entity set reload the config entry, and the reload adds every Home Ke
 entity again in 1 step. That step is mostly Home Assistant's own work for each
 entity, so the test cannot fail on it alone: it fails when Home Keeper's share grows.
 
+It runs in the ``loop-steps`` job of ``test.yml`` (see the gate below).
 ``loop_steps_harness.py`` does the measurement in a fresh interpreter (see its
 docstring) with asyncio debug mode on, on a store of 300 tasks and 30 appliances.
 
@@ -33,6 +34,15 @@ from pathlib import Path
 
 import pytest
 
+# The harness loads the real integration, which needs a current Home Assistant. The
+# unit lane's Python makes pip go back to an old one, so this file runs only where
+# HK_LOOP_STEPS_GATE is set: the `loop-steps` job in test.yml, which checks that it
+# ran. The exact tests of the work it guards run in the unit lane.
+if not os.environ.get("HK_LOOP_STEPS_GATE"):
+    pytest.skip(
+        "opt-in gate: set HK_LOOP_STEPS_GATE=1 (the loop-steps job does)",
+        allow_module_level=True,
+    )
 pytest.importorskip("pytest_homeassistant_custom_component")
 
 HARNESS = Path(__file__).with_name("loop_steps_harness.py")
