@@ -363,6 +363,10 @@
       "keys": [],
       "reason": "not a duty: no wear or maintenance keys"
     },
+    "hacs:3djupp/ha-medela-pump": {
+      "keys": [],
+      "reason": "breast pump session sensors, no duty"
+    },
     "hacs:3djupp/lukeroberts-homeassistant": {
       "keys": [],
       "reason": "not a duty: no wear or maintenance keys"
@@ -395,6 +399,10 @@
       "keys": [],
       "reason": "not a duty: air conditioner control, no filter key"
     },
+    "hacs:abovecolin/ha-liberty-global-gateway": {
+      "keys": [],
+      "reason": "network gateway status, no duty"
+    },
     "hacs:abpostelnicu/sonoff2hue-homeassistant": {
       "keys": [],
       "reason": "not a duty: light bridge"
@@ -402,6 +410,10 @@
     "hacs:abroeders/7day-ahead-price-forecast": {
       "keys": [],
       "reason": "not a duty: energy price forecast"
+    },
+    "hacs:abroeders/pond-heatpump-price-planner": {
+      "keys": [],
+      "reason": "price planner, no duty"
     },
     "hacs:abroeders/smart-shutter-control": {
       "keys": [],
@@ -451,6 +463,10 @@
       "keys": [],
       "reason": "radio proxy status, no maintenance duty"
     },
+    "hacs:aetf/hass-proflame": {
+      "keys": [],
+      "reason": "fireplace control, no duty"
+    },
     "hacs:agapovmax/ha-energomera-ble": {
       "keys": [],
       "reason": "energy meter readings, no maintenance duty"
@@ -467,13 +483,37 @@
       "keys": [],
       "reason": "heater status and settings, no maintenance duty"
     },
+    "hacs:aixmoyu/ha-epson-ef-projector": {
+      "keys": [],
+      "reason": "laser light hours only, no replaceable part"
+    },
     "hacs:ajcorrea/ha-weg-solar-portal": {
       "keys": [],
       "reason": "solar output and alarms, no maintenance duty"
     },
+    "hacs:ajfriesen/canon-ccapi": {
+      "keys": [],
+      "reason": "no entity translation keys"
+    },
     "hacs:ajtudela/hass-smartbox": {
       "keys": [],
       "reason": "heater status and settings, no maintenance duty"
+    },
+    "hacs:ak111pro/ha-fddb": {
+      "keys": [],
+      "reason": "nutrition data, no duty"
+    },
+    "hacs:akentner/homeassistant-traefik-proxy-integration": {
+      "keys": [],
+      "reason": "proxy status, no duty"
+    },
+    "hacs:akmarinov/toplofikacia-ha": {
+      "keys": [],
+      "reason": "district heating billing, no duty"
+    },
+    "hacs:akoonet-homeassistant/freebox_pvr": {
+      "keys": [],
+      "reason": "TV recorder status, no duty"
     },
     "hacs:alarmatwork/ha-solar-floor-boost": {
       "keys": [],
