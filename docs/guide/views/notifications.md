@@ -151,7 +151,8 @@ nothing in that condition by default.
 #### Automation examples
 
 Use a Home Assistant automation to send a notification again until the task is
-complete. See [When notifications are sent](#when-notifications-are-sent). The `home_keeper.notify` service sends nothing when
+complete. See [When notifications are sent](#when-notifications-are-sent).
+The `home_keeper.notify` service sends nothing when
 no task matches, unless the call sets `when_empty: all_clear`. A schedule that runs
 all day costs nothing on a day with no due task. Build these automations in
 **Settings → Automations & scenes**.
