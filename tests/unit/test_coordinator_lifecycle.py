@@ -71,9 +71,7 @@ def test_x13_2_a_loaded_entry_without_a_coordinator_gives_none():
 
 
 # ── Reload gap ───────────────────────────────────────────────────────────────
-@pytest.mark.parametrize(
-    "state", ["UNLOAD_IN_PROGRESS", "NOT_LOADED", "SETUP_IN_PROGRESS"]
-)
+@pytest.mark.parametrize("state", ["NOT_LOADED", "SETUP_IN_PROGRESS"])
 def test_an_enabled_entry_in_a_reload_gap_is_reloading(state):
     entry = SimpleNamespace(
         state=getattr(coordinator.ConfigEntryState, state), disabled_by=None
