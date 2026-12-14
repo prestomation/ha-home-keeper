@@ -18,9 +18,8 @@ notification then do nothing, so the task does not move again.
 
 #### When notifications are sent
 
-Home Keeper sends a notification when something changes for that profile. A task
-becomes overdue, or a task becomes due soon. Home Keeper sends each notification once.
-If nobody taps a button, nothing more happens and no reminder repeats. To repeat a
+Home Keeper sends a notification when a task in the profile becomes overdue or becomes
+due soon. Home Keeper sends each notification once. If nobody taps a button, nothing more happens and no reminder repeats. To repeat a
 reminder, use a Home Assistant automation. See the
 [automation examples](#automation-examples) for a repeat every 2 hours and a repeat
 every 15 minutes.
