@@ -6,13 +6,21 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.40.0b3]
+## [0.40.0b4]
 
 ### Fixed
 
 - **Photos during reloads.** A task photo or an appliance file that you open while Home
   Keeper reloads now opens, and no longer shows as missing.
   Docs: none
+
+## [0.40.0b1] - 2026-12-14
+
+### Added
+
+- **[Electrolux filter presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  The presets now open a task when an air filter or a water filter of the Home Assistant
+  Electrolux integration needs changing.
 
 ## [0.39.0] - 2026-12-13
 
