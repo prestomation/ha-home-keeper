@@ -25,6 +25,7 @@ duux_percent_low
 ecovacs_percent_low
 eheimdigital_life_low
 electrolux_alert_Change
+electrolux_alert_change
 electrolux_custom_alert_Change
 electrolux_custom_percent_low
 electrolux_percent_low
