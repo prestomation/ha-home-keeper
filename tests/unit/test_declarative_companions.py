@@ -2667,6 +2667,18 @@ def test_every_catalog_duty_has_a_known_shape_and_a_numeric_limit():
                     assert limit < 100, where
 
 
+def test_electrolux_covers_the_core_filter_state_sensors():
+    # Core Electrolux has enum sensors `filter_state_air` and `filter_state_water`.
+    # An enum sensor reports the option key, which is lower case: `change`.
+    catalog = __import__("hk_declarative_presets_catalog").INTEGRATIONS
+    entry = next(e for e in catalog if e["domain"] == "electrolux")
+    assert "home-assistant/core" in entry["source"]
+    by_duty = {d["duty"]: d for d in entry["duties"] if d.get("state") == "change"}
+    assert by_duty["replace_filter"]["keys"] == ["filter_state_air"]
+    assert by_duty["replace_water_filter"]["keys"] == ["filter_state_water"]
+    assert "electrolux_alert_change" in {p["id"] for p in presets.CATALOG_PRESETS}
+
+
 def test_vicare_preset_opens_a_salt_task_two_weeks_before_the_salt_runs_out():
     catalog = __import__("hk_declarative_presets_catalog").INTEGRATIONS
     vicare = next(e for e in catalog if e["domain"] == "vicare")
