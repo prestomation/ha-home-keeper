@@ -1514,12 +1514,12 @@ INTEGRATIONS: list[dict[str, Any]] = [
     },
     {
         "domain": "electrolux",
-        "brand": "Electrolux (OCP API)",
+        "brand": "Electrolux",
         "icon": "mdi:dishwasher",
-        "source": "https://raw.githubusercontent.com/TTLucian/ha-electrolux/main/custom_components/electrolux/translations/en.json",
+        "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/electrolux/strings.json",
         "verified": {
-            "ref": "829417e8d242cda64010934e7151218b26519931",
-            "date": "2026-11-30",
+            "ref": "559ba0c31e1af9d89936bf9a4e6757d45f10db4b",
+            "date": "2026-12-14",
         },
         "duties": [
             {
@@ -1556,6 +1556,18 @@ INTEGRATIONS: list[dict[str, Any]] = [
                 "shape": "alert",
                 "keys": ["airfilterstate", "hepafilterstate"],
                 "state": "Change",
+            },
+            {
+                "duty": "replace_water_filter",
+                "shape": "alert",
+                "keys": ["filter_state_water"],
+                "state": "change",
+            },
+            {
+                "duty": "replace_filter",
+                "shape": "alert",
+                "keys": ["filter_state_air"],
+                "state": "change",
             },
         ],
     },
