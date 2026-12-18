@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@rollup/plugin-json": "^6.2.0",
-    "@rollup/plugin-typescript": "^12.3.1",
+    "@rollup/plugin-typescript": "^12.4.0",
     "@rollup/plugin-virtual": "^3.1.0",
     "rollup": "^4.71.0",
     "tslib": "^2.9.1",
