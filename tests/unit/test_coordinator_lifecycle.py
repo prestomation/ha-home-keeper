@@ -70,6 +70,34 @@ def test_x13_2_a_loaded_entry_without_a_coordinator_gives_none():
     assert coordinator.find_coordinator(_hass(entry)) is None
 
 
+# ── Reload gap ───────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("state", ["NOT_LOADED", "SETUP_IN_PROGRESS"])
+def test_an_enabled_entry_in_a_reload_gap_is_reloading(state):
+    entry = SimpleNamespace(
+        state=getattr(coordinator.ConfigEntryState, state), disabled_by=None
+    )
+    assert coordinator.entry_is_reloading(_hass(entry)) is True
+
+
+@pytest.mark.parametrize(
+    ("state", "disabled_by"),
+    [
+        ("LOADED", None),
+        ("SETUP_ERROR", None),
+        ("NOT_LOADED", "user"),
+    ],
+)
+def test_an_entry_that_does_not_come_back_is_not_reloading(state, disabled_by):
+    entry = SimpleNamespace(
+        state=getattr(coordinator.ConfigEntryState, state), disabled_by=disabled_by
+    )
+    assert coordinator.entry_is_reloading(_hass(entry)) is False
+
+
+def test_no_entry_is_not_reloading():
+    assert coordinator.entry_is_reloading(_hass()) is False
+
+
 # ── B18-6 ────────────────────────────────────────────────────────────────────
 def _hass_with_edges() -> SimpleNamespace:
     hass = _hass()
