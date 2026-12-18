@@ -80,6 +80,12 @@ also_copy = [
     "README.md",
     # tests/unit/test_noise_check.py loads tests/noise/conftest.py by path.
     "tests/noise",
+    # test_ci_docs_deploy.py reads the site config, and test_ci_docs_workflows.py
+    # reads the docs-shots action. The same trap: no PR that ran mutmut had changed
+    # mutable Python since they landed. The parent of the config file is there from
+    # "website/scripts" above.
+    "website/docusaurus.config.ts",
+    ".github/actions",
 ]
 # The mutable surface: the pure core, which the fast `tests/unit` tier covers
 # directly. Everything else in the integration imports Home Assistant and is

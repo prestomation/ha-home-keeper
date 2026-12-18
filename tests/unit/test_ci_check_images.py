@@ -261,3 +261,34 @@ def test_this_repository_passes() -> None:
     rep = ci.Report()
     ci.check(root, "docs/image-manifest.json", None, rep)
     assert rep.errors == []
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=cwd,
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_a_copy_under_an_ignored_folder_lists_its_files(tmp_path: Path) -> None:
+    """The mutation gate runs the tests in ``mutants/``, which git ignores.
+
+    There ``git ls-files`` lists nothing, so the check reads the files on disk. At the
+    top of the checkout, git decides: a file that is not committed is not listed.
+    """
+    _git(tmp_path, "init", "-q")
+    (tmp_path / ".gitignore").write_text("mutants/\n")
+    images = tmp_path / "docs" / "images"
+    images.mkdir(parents=True)
+    (images / "a.png").write_bytes(b"png")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-q", "-m", "seed")
+    (images / "loose.png").write_bytes(b"png")
+    copy = tmp_path / "mutants" / "docs" / "images"
+    copy.mkdir(parents=True)
+    (copy / "a.png").write_bytes(b"png")
+
+    assert ci.committed_images(tmp_path, "docs/images") == ["a.png"]
+    assert ci.committed_images(tmp_path / "mutants", "docs/images") == ["a.png"]
