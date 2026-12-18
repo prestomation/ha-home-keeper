@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: a814f04bab80
+source_hash: 8e282bfabc9b
 ---
 
 # Sensor tasks and problem sensors
@@ -93,9 +93,9 @@ Only the test for "condition met" differs. The watcher carries `condition_met`,
 - **Baseline.** Each edge task records its current condition as met with no crossing,
   or `None` if the entity has no state or only a `restored` placeholder. The first
   definite reading after `None` is a baseline too. A task with kept edge state skips it.
-- **New tasks.** `sensor_watcher.async_mark_tasks_new` keeps ids in `hass.data`, because
-  the companion reload destroys the watcher. The baseline consumes the set and leaves
-  their edge unset, so a new task arms on a condition that is true.
+- **New tasks.** At setup the first companion pass marks its new ids (`async_mark_tasks_new`),
+  and the baseline leaves their edge unset. A later task has no edge either, so it arms on a
+  condition that is true.
 - **Triggers.** A state listener evaluates the tasks bound to the changed entity, or a template
   that names it. The 5-minute tick evaluates all tasks. A hold books a timer. 1 pass runs at a
   time. A request during a pass adds 1 more. A task that raises is logged and skipped.
@@ -130,7 +130,7 @@ ordered ops (`created`, `deleted`, `updated`, `armed`, `cleared`) and a changed 
 `completion_blocked`. `store._reject_synced_problem` refuses complete, skip and trigger from
 users; snooze is allowed. `notes` is editable and kept by entity id in `problem_notes`.
 `problem_tasks.rename_problem_entity` moves a mirror to a renamed id. A created or deleted
-mirror, or a new name or device, reloads once (also after an options change); else refresh.
+mirror, or a new name or device, waits for the entities (also after an options change).
 
 ## Trade-offs
 

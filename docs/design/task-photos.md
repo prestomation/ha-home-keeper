@@ -98,8 +98,8 @@ first gives no save and no event. `store.remove_task_photo` deletes the 2 files 
 
 `store._save` keeps the ids of the tasks that have photos. After each save, it removes the
 folder of each such task that the save dropped, whatever path deleted the task. The files
-go only after a save that succeeds. At setup, `manuals.async_sweep_task_photos` removes each
-folder with no live task, and each file that no photo and no upload in flight names.
+go only after a save that succeeds. `manuals.async_sweep_task_photos` (setup, and daily) removes
+each folder with no live task, and each file that no photo and no upload in flight names.
 
 ### Panel and card
 

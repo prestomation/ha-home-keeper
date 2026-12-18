@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: c8afe4fc1b8f
+source_hash: f73a184c6c1e
 ---
 
 # Store
@@ -125,8 +125,8 @@ save writes the full state, so a later save also carries an earlier change.
 ### How the coordinator learns of a change
 
 The store does not import the coordinator. The caller of a mutation calls the
-coordinator's `async_request_refresh`, or reloads the entry when the per-task entity set
-changed (`task_entities.update_needs_reload`). Reconciler return values and the tasks that
+coordinator's `async_request_refresh`, or `async_refresh_entities` when the per-task entity
+set changed (`task_entities.update_changes_entities`). Reconciler return values and the tasks that
 bulk deletes return tell the caller which one to do. An edit that changes no field is not saved.
 
 ## Trade-offs
@@ -138,8 +138,8 @@ bulk deletes return tell the caller which one to do. An edit that changes no fie
 - **Load shims** over version bumps: an older file always loads, with no migrate function.
 - **A closed flag that raises** over a lock or a generation check: one boolean stops
   every stale pass, and the failure is loud.
-- **Caller-driven refresh** over a store that refreshes: only the caller knows if the
-  entity set needs a reload. It also prevents an import cycle.
+- **Caller-driven refresh** over a store that refreshes: only the caller knows if it must
+  wait for the entities. It also prevents an import cycle.
 
 ## One-way doors
 

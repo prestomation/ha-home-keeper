@@ -772,3 +772,67 @@ def test_a_due_outside_the_window_gives_no_event(monkeypatch, due):
     entity = _entity({"t_far": task})
     assert entity.event is None
     assert entity._collect_events(_dt(2026, 6, 1), _dt(2026, 7, 1)) == []
+
+
+# --- the next event across many tasks ---------------------------------------
+
+
+def _many_tasks(now: datetime) -> dict:
+    """Floating and fixed tasks, a disabled one and a triggered one."""
+    tasks: dict = {}
+    for i in range(20):
+        tasks[f"f{i}"] = _floating_task(
+            now + timedelta(days=3 + i), id=f"f{i}", name=f"Floating {i}"
+        )
+    tasks["x_disabled"] = _floating_task(
+        now + timedelta(hours=2), id="x_disabled", enabled=False
+    )
+    tasks["x_trig"] = _floating_task(
+        now + timedelta(hours=2), id="x_trig", recurrence_type="triggered"
+    )
+    tasks["x_fixed"] = _fixed_task(
+        _dt(2026, 6, 1, 9), freq="WEEKLY", id="x_fixed", name="Weekly"
+    )
+    return tasks
+
+
+def test_the_event_is_the_soonest_of_many_tasks(monkeypatch):
+    now = _dt(2026, 6, 15, 12)
+    monkeypatch.setattr(cal.dt_util, "now", lambda: now)
+    event = _entity(_many_tasks(now)).event
+    # The first floating task is on 18 June and the weekly task on 22 June. The
+    # disabled and the triggered tasks at 14:00 today do not count.
+    assert event.summary == "Floating 0"
+    assert event.start == now + timedelta(days=3)
+
+
+def test_a_tie_keeps_the_first_task(monkeypatch):
+    now = _dt(2026, 6, 15, 12)
+    monkeypatch.setattr(cal.dt_util, "now", lambda: now)
+    due = now + timedelta(days=1)
+    tasks = {
+        "a": _floating_task(due, id="a", name="First"),
+        "b": _floating_task(due, id="b", name="Second"),
+    }
+    assert _entity(tasks).event.summary == "First"
+
+
+def test_the_event_builds_1_calendar_event(monkeypatch):
+    """Only the soonest task becomes a ``CalendarEvent``.
+
+    Home Assistant reads ``event`` more than once for each state write, and a config
+    entry reload writes the state. Building an event for each task made a service
+    call that reloads hold the event loop for a long step.
+    """
+    now = _dt(2026, 6, 15, 12)
+    monkeypatch.setattr(cal.dt_util, "now", lambda: now)
+    built = []
+    real = cal.CalendarEvent
+
+    def counting(**kwargs):
+        built.append(kwargs["summary"])
+        return real(**kwargs)
+
+    monkeypatch.setattr(cal, "CalendarEvent", counting)
+    assert _entity(_many_tasks(now)).event.summary == "Floating 0"
+    assert built == ["Floating 0"]

@@ -32,7 +32,7 @@ from .coordinator import HomeKeeperCoordinator
 from .models import TaskValidationError
 from .recurrence import one_off_completed, stored_moment
 from .service_device import service_device_info
-from .task_entities import update_needs_reload
+from .task_entities import update_changes_entities
 
 
 async def async_setup_entry(
@@ -183,14 +183,10 @@ class HomeKeeperTodoListEntity(
                 translation_key="invalid_task",
                 translation_placeholders={"error": str(err)},
             ) from err
-        if update_needs_reload(task, updated):
-            # A rename changes the names of the device-page entities, and only a
-            # reload makes them again (B15-6). A task with no device has no such
-            # entities. The reload removes this entity too, so it runs as a
-            # separate task after this call returns.
-            hass = self.coordinator.hass
-            hass.async_create_task(
-                hass.config_entries.async_reload(self.coordinator.entry.entry_id)
-            )
+        if update_changes_entities(task, updated):
+            # A rename changes the names of the device-page entities, and the
+            # platforms make them again (B15-6). A task with no device has no such
+            # entities.
+            await self.coordinator.async_refresh_entities()
             return
         await self.coordinator.async_request_refresh()

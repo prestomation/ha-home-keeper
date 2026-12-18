@@ -108,20 +108,21 @@ def _is_asset_device(device: dr.DeviceEntry) -> bool:
 async def async_apply_asset_change(
     hass: HomeAssistant, entry: ConfigEntry, store: HomeKeeperStore
 ) -> None:
-    """Reconcile devices then reload the entry after an asset mutation.
+    """Reconcile devices and derived tasks after an asset mutation, then the entities.
 
     Shared by the service and websocket handlers so both refresh the registry and
-    the per-asset/per-task entity set identically. The reload re-runs setup
-    reconciliation, but that pass is idempotent (get_or_create returns the existing
-    device; snapshot writes are skipped when unchanged).
+    the per-asset/per-task entity set identically. The device pass is idempotent
+    (get_or_create returns the existing device; snapshot writes are skipped when
+    unchanged). It returns when the platforms have added, removed or made again the
+    entities of the change.
     """
     await async_reconcile_assets(hass, entry, store)
     # Wear parts may have created/removed derived maintenance tasks, and an edit may
-    # have turned auto-buy on/off or changed a threshold; sync both before the reload
-    # rebuilds the per-task entity set.
+    # have turned auto-buy on/off or changed a threshold; sync both before the
+    # platforms bring the per-task entity set in line.
     await store.reconcile_part_tasks()
     await store.reconcile_buy_tasks()
-    await hass.config_entries.async_reload(entry.entry_id)
+    await entry.runtime_data.async_refresh_entities()
 
 
 async def async_reconcile_assets(
@@ -374,8 +375,9 @@ async def async_heal_split_device_ids(
         _LOGGER.info("Merged %s duplicate contributed task(s) after the split", merged)
 
     if mapping:
-        # Setup has not added the update listener yet, so the options write does
-        # not reload.
+        # At setup the update listener is not there yet, so the options write does
+        # not reload. After setup it applies the options live: a device id in a
+        # filter changes no entity.
         changed_tasks, changed_assets = await _async_repoint_device_ids(
             hass, entry, store, mapping
         )
@@ -386,6 +388,30 @@ async def async_heal_split_device_ids(
             changed_assets,
             len(mapping),
         )
+
+
+async def async_heal_after_contribution(
+    hass: HomeAssistant, entry: ConfigEntry, store: HomeKeeperStore, task: dict
+) -> bool:
+    """Run the split repair after an integration adds *task*. True when it ran.
+
+    The repair merges a task that a contributor made again for the other half of a
+    split device (``HomeKeeperStore.async_merge_split_duplicates``). Setup runs it,
+    and an add of a task on a device once reloaded the entry, so setup ran it again
+    right after the contributor made the copy. A data change no longer reloads, so
+    the add runs it here. A task with no ``source`` came from no integration
+    (``add_task`` refuses Home Keeper's own namespaces), so it needs no repair. The
+    repair is idempotent, and a failure leaves the task as it was added.
+    """
+    if not task.get("source"):
+        return False
+    try:
+        await async_heal_split_device_ids(hass, entry, store)
+    except Exception:
+        _LOGGER.exception(
+            "Could not repair device references after a contributed task was added"
+        )
+    return True
 
 
 async def async_detach_legacy_merged_devices(

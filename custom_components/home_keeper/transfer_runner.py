@@ -1037,11 +1037,11 @@ async def async_import_document(
     else:
         file_problems = [p for p in extra if p.section == transfer.FILES_SECTION]
     if plan.records or files_created:
-        # Imported parts may imply derived tasks, and the entity set has to be rebuilt
-        # for everything that arrived — the same finish an asset mutation does.
+        # Imported parts may imply derived tasks, and the platforms add the entities
+        # of everything that arrived — the same finish an asset mutation does.
         await coord.store.reconcile_part_tasks()
         await coord.store.reconcile_buy_tasks()
-        await hass.config_entries.async_reload(coord.entry.entry_id)
+        await coord.async_refresh_entities()
     if settings_plan is not None and settings_plan.updates:
         try:
             await options.async_set_options(hass, coord.entry, settings_plan.updates)

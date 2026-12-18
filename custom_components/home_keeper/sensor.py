@@ -42,7 +42,13 @@ from .const import (
     SENSOR_MODE_USAGE,
 )
 from .coordinator import HomeKeeperCoordinator
-from .entity import HomeKeeperTaskEntity, prune_registry_entries
+from .entity import (
+    EntityFamily,
+    HomeKeeperTaskEntity,
+    async_track_dynamic_entities,
+    prune_registry_entries,
+    task_entity_family,
+)
 from .options import current_options
 from .sensor_watcher import read_sensor_value
 from .service_device import service_device_info
@@ -64,6 +70,13 @@ _PROFILE_COUNT_SUFFIX = "_tasks"
 _SPEND_PREFIX = f"{DOMAIN}_spend_"
 _SPEND_ALL_UID = f"{DOMAIN}_spend_all"
 _PURCHASES_UID = f"{DOMAIN}_purchases"
+# unique-id shape of an asset-date sensor: ``{DOMAIN}_asset_<asset>_meta_<entry>``.
+_ASSET_META_PREFIX = f"{DOMAIN}_asset_"
+_ASSET_META_INFIX = "_meta_"
+
+
+def _asset_meta_uid(asset_id: str, entry_id: str) -> str:
+    return f"{_ASSET_META_PREFIX}{asset_id}{_ASSET_META_INFIX}{entry_id}"
 
 
 def _spend_window_uid(days: int) -> str:
@@ -94,35 +107,9 @@ async def async_setup_entry(
     count_entities, live_count_uids = _count_entities(coordinator, entry)
     cost_entities, live_cost_uids = _cost_entities(coordinator, entry)
 
-    task_ids = coordinator.device_attached_task_ids()
-    live_task_ids = set(task_ids)
-
-    # Build the set of live asset-date sensor unique-ids (only for assets that have
-    # a resolvable device and tracked date entries with a value set).
-    live_asset_meta_uids: set[str] = set()
-    asset_entities: list[SensorEntity] = []
-    for asset in coordinator.store.list_assets():
-        device = coordinator.device_entry_for_device_id(asset.get("device_id"))
-        if device is None:
-            continue
-        for meta in _tracked_dates(asset):
-            uid = f"{DOMAIN}_asset_{asset['id']}_meta_{meta['id']}"
-            live_asset_meta_uids.add(uid)
-            asset_entities.append(
-                HomeKeeperAssetDateSensor(coordinator, asset["id"], meta, device)
-            )
-
-    # Remove entity-registry entries for sensors whose source no longer exists:
-    # • per-task next-due sensors for deleted/detached tasks
-    # • asset date sensors for removed or un-tracked metadata entries
-    task_prefix = f"{DOMAIN}_"
-    task_suffix = "_next_due"
-    asset_prefix = f"{DOMAIN}_asset_"
-    asset_infix = "_meta_"
-
-    def keep(uid: str) -> bool | None:
-        # The count branches come first so the intent reads in order. They cannot
-        # collide with the task branch below, which requires the ``_next_due`` suffix.
+    # The count and spend sensors follow the options, and an options change that
+    # adds or removes one reloads the entry. So prune them here, at setup.
+    def keep_static(uid: str) -> bool | None:
         if uid == _ALL_COUNT_UID:
             return True
         if uid.startswith(_PROFILE_COUNT_PREFIX) and uid.endswith(
@@ -131,18 +118,56 @@ async def async_setup_entry(
             return uid in live_count_uids
         if uid == _PURCHASES_UID or uid.startswith(_SPEND_PREFIX):
             return uid in live_cost_uids
-        if uid.startswith(task_prefix) and uid.endswith(task_suffix):
-            return uid[len(task_prefix) : -len(task_suffix)] in live_task_ids
-        if uid.startswith(asset_prefix) and asset_infix in uid:
-            return uid in live_asset_meta_uids
         return None
 
-    prune_registry_entries(hass, entry, "sensor", keep)
+    prune_registry_entries(hass, entry, "sensor", keep_static)
 
-    task_entities: list[SensorEntity] = [
-        HomeKeeperNextDueSensor(coordinator, task_id) for task_id in task_ids
-    ]
-    async_add_entities(task_entities + asset_entities + count_entities + cost_entities)
+    def asset_dates() -> dict[str, tuple[str, dict[str, Any], dr.DeviceEntry]]:
+        """The asset-date sensors: tracked date entries with a value, on a device."""
+        out: dict[str, tuple[str, dict[str, Any], dr.DeviceEntry]] = {}
+        for asset in coordinator.store.list_assets():
+            device = coordinator.device_entry_for_device_id(asset.get("device_id"))
+            if device is None:
+                continue
+            for meta in _tracked_dates(asset):
+                out[_asset_meta_uid(asset["id"], meta["id"])] = (
+                    asset["id"],
+                    meta,
+                    device,
+                )
+        return out
+
+    def build_asset_date(uid: str) -> HomeKeeperAssetDateSensor:
+        asset_id, meta, device = asset_dates()[uid]
+        return HomeKeeperAssetDateSensor(coordinator, asset_id, meta, device)
+
+    async_track_dynamic_entities(
+        hass,
+        entry,
+        async_add_entities,
+        "sensor",
+        [
+            task_entity_family(
+                coordinator, TASK_ENTITY_NEXT_DUE, HomeKeeperNextDueSensor
+            ),
+            EntityFamily(
+                owns=lambda uid: (
+                    uid.startswith(_ASSET_META_PREFIX) and _ASSET_META_INFIX in uid
+                ),
+                # The label and the icon are fixed when the sensor is made.
+                desired=lambda: {
+                    uid: (
+                        device.id,
+                        meta.get("label"),
+                        (coordinator.store.get_asset(asset_id) or {}).get("icon"),
+                    )
+                    for uid, (asset_id, meta, device) in asset_dates().items()
+                },
+                build=build_asset_date,
+            ),
+        ],
+        static=[*count_entities, *cost_entities],
+    )
 
 
 def _cost_entities(
@@ -413,9 +438,10 @@ class HomeKeeperAssetDateSensor(CoordinatorEntity[HomeKeeperCoordinator], Sensor
     """A single tracked ``date`` metadata entry for an asset, on its device page.
 
     The value lives in the asset's free-form ``metadata`` list (not the task map);
-    asset edits reload the config entry, which recreates these entities, so a plain
-    coordinator read is enough to stay current. The entity is named from the entry's
-    user-supplied ``label`` (not a translation, since labels are free-form).
+    an edit of the label or the icon makes the entity again (its family's
+    signature), so a plain coordinator read is enough to stay current. The entity is
+    named from the entry's user-supplied ``label`` (not a translation, since labels
+    are free-form).
     """
 
     _attr_has_entity_name = True
@@ -436,7 +462,7 @@ class HomeKeeperAssetDateSensor(CoordinatorEntity[HomeKeeperCoordinator], Sensor
         # A user-chosen appliance icon overrides the default.
         asset = coordinator.store.get_asset(asset_id) or {}
         self._attr_icon = asset.get("icon") or _DATE_ICON
-        self._attr_unique_id = f"{DOMAIN}_asset_{asset_id}_meta_{entry['id']}"
+        self._attr_unique_id = _asset_meta_uid(asset_id, entry["id"])
         # Linked, not owned: the appliance device belongs to whoever created it.
         self.device_entry = device
 

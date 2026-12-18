@@ -99,9 +99,14 @@ How the entities work is in [coordinator-entities](../../docs/design/coordinator
   `configuration_url`. Enrich only Home Keeper's own virtual appliance devices.
 - A virtual device's `configuration_url` is `homeassistant://home-keeper/appliances/<id>`,
   with no `navigate/` segment. Do not set `entry_type=service` on an appliance device.
-- On `update_task`, reload the entry only when `task_entities.entity_set_key` changes.
-  Otherwise refresh the coordinator. `add_task` and `delete_task` of a task with
-  entities reload.
+- **A data change never reloads the entry.** A platform adds every entity of a task, a part
+  or an appliance through `entity.async_track_dynamic_entities`, with an `EntityFamily` that
+  reads the data. The tracker adds, removes and makes them again on each coordinator update.
+  A handler that changes the entity set awaits `coordinator.async_refresh_entities`, so it
+  answers when the entities are in place. Else it calls `async_request_refresh`.
+- Only an options change may reload. `tests/unit/test_architecture.py` holds the allowed
+  places, each with a reason, and fails on a new `async_reload`, on a platform that calls
+  `async_add_entities` by hand, and on a `Template(` outside `template_context.py`.
 - **Read the device registry only through `device_compat.py`.** HA 2026.9 can answer with a
   `ChildDeviceEntry`, and `DeviceRegistry.devices` changed shape. A child device is a valid
   link target. Add a helper there for each new attribute that you read.

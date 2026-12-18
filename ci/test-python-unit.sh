@@ -10,6 +10,8 @@ find custom_components -name "*.py" -exec python -m py_compile {} +
 # tests/integration, tests/upgrade and tests/noise all drive a real Home Assistant
 # container: the first needs one running, the second needs `bash ci/fetch-glues.sh`
 # staged and boots two of its own, and the third boots its own through
-# ci/test-noise.sh. None belongs in the unit lane.
+# ci/test-noise.sh. None belongs in the unit lane. tests/component loads the real
+# integration, which cannot load beside the stubs of tests/conftest.py, so
+# ci/test-python-component.sh runs it on its own.
 python -m pytest tests/ -v --ignore=tests/integration --ignore=tests/upgrade \
-  --ignore=tests/noise
+  --ignore=tests/noise --ignore=tests/component
