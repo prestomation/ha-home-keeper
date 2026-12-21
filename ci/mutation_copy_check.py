@@ -13,17 +13,31 @@ that a script under test builds.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 # mutmut always copies these 2, with no entry in `also_copy`.
 ALWAYS_COPIED = ("tests", "pyproject.toml")
+# pytest-cov and coverage measure each child process when these variables are set.
+COVERAGE_PREFIXES = ("COV_CORE_", "COVERAGE_PROCESS_")
+
+
+def without_coverage(environ: Mapping[str, str]) -> dict[str, str]:
+    """Return *environ* without the variables that start coverage in a child process.
+
+    A run in a copy measures the copy, and it reads another configuration. Its data in
+    the data file of the parent stops the parent with ``Can't combine statement
+    coverage data with branch data``.
+    """
+    return {k: v for k, v in environ.items() if not k.startswith(COVERAGE_PREFIXES)}
 
 
 def copy_like_mutmut(root: Path, target: Path, config: dict[str, Any]) -> None:
@@ -67,6 +81,7 @@ def check(root: Path) -> int:
                 "no:cacheprovider",
             ],
             cwd=tmp,
+            env=without_coverage(os.environ),
             check=False,
         ).returncode
     if code:

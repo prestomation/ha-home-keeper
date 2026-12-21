@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -59,6 +60,24 @@ def test_a_bare_file_before_its_directory_fails(tmp_path: Path) -> None:
         copy_check.check(root)
 
 
+def test_the_run_in_the_copy_starts_no_coverage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The child must not write its data to the data file of a parent coverage run."""
+    root = _repo(tmp_path, '["site/scripts", "site/config.ts"]')
+    (root / "tests" / "unit" / "test_environ.py").write_text(
+        "import os\n\n\n"
+        "def test_environ():\n"
+        "    assert os.environ['KEPT'] == 'x'\n"
+        "    assert 'COV_CORE_DATAFILE' not in os.environ\n"
+        "    assert 'COVERAGE_PROCESS_START' not in os.environ\n"
+    )
+    monkeypatch.setenv("KEPT", "x")
+    monkeypatch.setenv("COV_CORE_DATAFILE", str(tmp_path / ".coverage"))
+    monkeypatch.setenv("COVERAGE_PROCESS_START", str(tmp_path / "none.toml"))
+    assert copy_check.check(root) == 0
+
+
 def test_the_mutation_script_runs_the_check_with_no_mutable_change(
     tmp_path: Path,
 ) -> None:
@@ -72,6 +91,7 @@ def test_the_mutation_script_runs_the_check_with_no_mutable_change(
     result = subprocess.run(
         ["bash", "ci/test-mutation-python.sh"],
         cwd=tmp_path,
+        env=copy_check.without_coverage(os.environ),
         capture_output=True,
         text=True,
         check=False,
