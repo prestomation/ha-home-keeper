@@ -2679,6 +2679,19 @@ def test_electrolux_covers_the_core_filter_state_sensors():
     assert "electrolux_alert_change" in {p["id"] for p in presets.CATALOG_PRESETS}
 
 
+def test_connectlife_alert_covers_the_dryer_and_the_washer_dryer_filter():
+    # A tumble dryer (type 030) reports `Clean_Filter`. The washer-dryer
+    # 025-1wfj1200087d reports `DryFilterRemindFlag`.
+    by_id = {p["id"]: p for p in presets.CATALOG_PRESETS}
+    spec = by_id["connectlife_alert_binary_sensor_on"]["default_spec"]
+    names = spec["task_template"]["task_names"]
+    assert names["clean_filter"] == "Clean the filter"
+    assert names["dryfilterremindflag"] == "Clean the lint filter"
+    assert set(names) == set(spec["selection"]["translation_keys"])
+    # Each key has its own task name, so the device name is enough in the title.
+    assert "device_name" in spec["task_template"]["name_template"]
+
+
 def test_vicare_preset_opens_a_salt_task_two_weeks_before_the_salt_runs_out():
     catalog = __import__("hk_declarative_presets_catalog").INTEGRATIONS
     vicare = next(e for e in catalog if e["domain"] == "vicare")
