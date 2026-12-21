@@ -61,10 +61,13 @@ from .const import (
     TASK_SOURCE_PARTS,
 )
 from .reconcile import is_use_task, stock_links
+from .service_errors import store_errors
 from .store import _changed_fields as _store_changed_fields
+from .store import _check_deletable, _reject_completion_blocked
 
-# Permissive schema: the fake mirrors behaviour, not validation. Your integration's
-# real calls still flow through Home Keeper's strict schemas in production.
+# Permissive schema: the fake mirrors behaviour, not field validation. Your
+# integration's real calls still flow through Home Keeper's strict schemas in
+# production.
 _ANY = vol.Schema({}, extra=vol.ALLOW_EXTRA)
 
 # Stock transition -> the bus event it fires, as ``store.py`` maps them.
@@ -125,8 +128,14 @@ class FakeHomeKeeper:
             )
 
     async def _delete_task(self, call: ServiceCall) -> None:
-        task = self.tasks.pop(call.data["task_id"], None)
+        # The store's own guard, so a delete that the real service refuses is refused
+        # here with the same error: a ``deletion_protected`` task whose owner is loaded
+        # needs ``force``.
+        task = self.tasks.get(call.data["task_id"])
         if task is not None:
+            with store_errors():
+                _check_deletable(self.hass, task, force=call.data.get("force", False))
+            del self.tasks[task["id"]]
             self.hass.bus.async_fire(EVENT_TASK_DELETED, events.task_event_data(task))
 
     async def _complete_task(self, call: ServiceCall) -> None:
@@ -346,6 +355,10 @@ class FakeHomeKeeper:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(task_id)
+        # Only the owner's ``origin`` completes a ``completion_blocked`` task. A user
+        # cannot, so ``fire_user_completion`` is refused too.
+        with store_errors():
+            _reject_completion_blocked(task, origin)
         now = dt_util.now()
         when = completed_at or now
         # The real complete_task service coerces completed_at via cv.datetime before

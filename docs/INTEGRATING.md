@@ -97,9 +97,9 @@ A call you make comes back to your listener as an event. Use **two guards** to s
 
 ## 5. Lifecycle
 
-- **Your config is removed:** call `home_keeper.delete_task` for the ids you stored. A call
-  for an id that is already deleted succeeds. A name that matches no task fails with
-  `task_not_found`.
+- **Your config is removed:** call `home_keeper.delete_task` for the ids you stored. Pass
+  `force: true` when the task is `deletion_protected` (§6). A call for an id that is already
+  deleted succeeds. A name that matches no task fails with `task_not_found`.
 - **The user deletes a task in Home Keeper:** `home_keeper_task_deleted` fires with your
   `source`. Also reconcile at setup with `list_tasks`, for deletions while you were stopped.
 
@@ -117,7 +117,7 @@ task. Home Keeper reads `managed_by` and acts on it.
 | `config_entry_id` | Orphan detection, and an **Edit in {name}** link on the task page. |
 | `completion_prompt` | A short hint near the **Done** button. |
 | `completion_blocked` | No surface offers **Done**. `complete_task` and `skip_task` accept the task only with your domain as `origin`. Use it only for a read-only mirror. |
-| `deletion_protected` | The panel shows "Delete from {name} instead", and `delete_task` rejects the call while your entry is loaded. Requires `config_entry_id`. |
+| `deletion_protected` | The panel shows "Delete from {name} instead", and `delete_task` rejects a call without `force: true` while your entry is loaded. Requires `config_entry_id`. |
 
 - Set `managed_by` once, on `add_task`. The `update_task` service has no `managed_by`
   field, so a call that sends one fails validation.
@@ -445,6 +445,6 @@ async def test_two_way_sync(hass):
     await hass.async_block_till_done()  # then assert your record, with no loop
 ```
 
-`FakeHomeKeeper` also has `.tasks`. It uses the real model, recurrence and event payload code
-(`home_keeper.events.completion_event_data`), so it cannot drift from production.
+`FakeHomeKeeper` also has `.tasks`. It uses the real model, recurrence and event payload code.
+It refuses the calls that `deletion_protected` and `completion_blocked` stop, with the real error.
 [Pawsistant](https://github.com/prestomation/pawsistant) is one client of this contract.

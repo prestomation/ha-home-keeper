@@ -20,7 +20,7 @@ implements:
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: a56e55efe67d
+source_hash: 0d1c547ba9e8
 ---
 
 # Events and API surface
@@ -126,7 +126,7 @@ the source against the model with `ast`, and `tests/integration/test_api_surface
 running instance. `ci/generate_api_docs.py` renders the API page from the model.
 
 `testing.async_setup_fake_home_keeper` registers a `FakeHomeKeeper` under the real service names.
-It uses `models.build_task` and the `events.py` builders, but no overdue events.
+It uses `models.build_task`, the `events.py` builders and 2 store guards, but no overdue events.
 
 ## Trade-offs
 
