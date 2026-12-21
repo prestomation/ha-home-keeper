@@ -73,7 +73,7 @@ jobs:
       - name: Install the test harness and Home Assistant
         run: |
           pip install -r requirements-test.txt
-          pip install pytest-homeassistant-custom-component
+          pip install -c constraints-test.txt pytest-homeassistant-custom-component
       - name: Report the Home Assistant version
         # pytest-homeassistant-custom-component pins Home Assistant, and it can be a
         # release behind the newest, so ci/check-ha-version.py would fail here. A

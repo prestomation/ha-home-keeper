@@ -179,7 +179,7 @@ make_venv() {
   # ci/install-deps.sh installs these in two steps: the second one moves pytest
   # to the version the Home Assistant fixtures need.
   vpip -r requirements-test.txt >/dev/null 2>&1 || return 1
-  vpip pytest-homeassistant-custom-component >/dev/null 2>&1 || return 1
+  vpip -c constraints-test.txt pytest-homeassistant-custom-component >/dev/null 2>&1 || return 1
   venv_smoke
 }
 
