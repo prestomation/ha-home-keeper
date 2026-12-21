@@ -47,6 +47,10 @@ if summary:
     with open(summary, "a", encoding="utf-8") as handle:
         handle.write(message + "\n")
 PY
+    # mutmut does not run, so run the unit tier in the same copy that it makes. A
+    # test that reads a file outside `also_copy` then fails this PR, not a later one.
+    echo "[mutation] checking that the unit tier passes in the mutmut copy"
+    python ci/mutation_copy_check.py
     exit 0
   fi
   echo "[mutation] scope:"
