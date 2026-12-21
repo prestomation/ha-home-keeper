@@ -91,6 +91,8 @@ npm run typecheck
   source-to-page map, `scripts/doc-map.mjs`, that `sync-docs.mjs` uses. The preview is
   deleted when the PR closes.
 
-Both workflows publish to the `gh-pages` branch. Thus **GitHub Pages must be set to
-"Deploy from a branch" → `gh-pages` / root** in the repository settings. The production
-deploy uses `clean-exclude: pr-preview/`, so it never deletes open previews.
+Both workflows, and `walkthrough-preview.yml`, publish to the `gh-pages` branch. A push
+that loses to another one gets the new commits and tries again, with no forced push.
+Thus **GitHub Pages must be set to "Deploy from a branch" → `gh-pages` / root** in the
+repository settings. The production deploy uses `clean-exclude: pr-preview/`, so it
+never deletes open previews.

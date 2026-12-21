@@ -37,7 +37,7 @@ on:
       - '.github/actions/docs-shots/**'
 
 # Previews deploy to pr-preview/pr-<n>/ on the gh-pages branch and two sticky
-# comments are posted on the PR: the preview URL (pr-preview-action) and a list
+# comments are posted on the PR: the preview URL and a list
 # of deep links to the doc pages this PR changed (changed-pages.mjs).
 #
 # Read-only by default. `preview` runs `npm ci`, `pip install` and the PR's own
@@ -65,15 +65,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          # The PR's merge commit and its parents. The first parent is the base.
+          # Never 0 here: that fetches every branch, and gh-pages is many GB.
+          fetch-depth: 2
           persist-credentials: false
       - name: Find the files that change the guide images
         id: scope
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --name-only "$BASE_SHA"...HEAD | grep -qE \
-            '^(custom_components/home_keeper/frontend/src/|docs/guide/|docs/image-manifest\.json$|tests/e2e/|tests/integration/ha_config/|ci/(check_images\.py|capture-docs\.sh|reset-e2e-ha\.sh|shift_fixture_dates\.py)$|\.github/actions/docs-shots/)'; then
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if grep -qE \
+            '^(custom_components/home_keeper/frontend/src/|docs/guide/|docs/image-manifest\.json$|tests/e2e/|tests/integration/ha_config/|ci/(check_images\.py|capture-docs\.sh|reset-e2e-ha\.sh|shift_fixture_dates\.py)$|\.github/actions/docs-shots/)' \
+            <<< "$changed"; then
             echo "capture=true" >> "$GITHUB_OUTPUT"
           else
             echo "capture=false" >> "$GITHUB_OUTPUT"
@@ -131,8 +133,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Need history back to the PR base so we can diff which docs changed.
-          fetch-depth: 0
+          # The base is the first parent of the merge commit, see `scope`.
+          fetch-depth: 2
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -197,10 +199,9 @@ jobs:
         id: changed
         env:
           PREVIEW_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          # Files this PR changed (three-dot: since divergence from base).
-          git diff --name-only "$BASE_SHA"...HEAD > /tmp/changed.txt
+          # Files this PR changed: the merge commit against the base.
+          git diff --name-only HEAD^1 HEAD > /tmp/changed.txt
           mkdir -p _changed_pages
           CHANGED_FILES="$(cat /tmp/changed.txt)" \
             node website/scripts/changed-pages.mjs > _changed_pages/changed-pages.md
@@ -245,7 +246,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -266,12 +267,52 @@ jobs:
           name: docs-preview-changed-pages
           path: _changed_pages
 
-      - name: Deploy preview
-        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
+      - name: Make an empty folder, to remove a preview
+        if: github.event.action == 'closed'
+        run: mkdir -p _empty_preview
+
+      # attempt-limit: deploys of other PRs push to gh-pages at the same time. See the
+      # same step in walkthrough-preview.yml.
+      - name: Deploy or remove the preview
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
-          source-dir: website/build
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
+          branch: gh-pages
+          folder: ${{ github.event.action == 'closed' && '_empty_preview' || 'website/build' }}
+          target-folder: pr-preview/pr-${{ github.event.number }}
+          commit-message: ${{ github.event.action == 'closed' && 'Remove' || 'Deploy' }} preview for PR ${{ github.event.number }}
+          clean: true
+          force: false
+          attempt-limit: 30
+
+      - name: Sticky comment with the preview URL
+        uses: actions/github-script@v9
+        env:
+          EVENT_ACTION: ${{ github.event.action }}
+        with:
+          script: |
+            // The marker of the comments that open PRs already have.
+            const marker = '<!-- Sticky Pull Request Commentpr-preview -->';
+            const { owner, repo } = context.repo;
+            const n = context.issue.number;
+            const closed = process.env.EVENT_ACTION === 'closed';
+            const url = `https://${owner.toLowerCase()}.github.io/${repo}/pr-preview/pr-${n}/`;
+            const body = [
+              '### 🚀 Docs preview',
+              '',
+              closed
+                ? '_Preview removed — the PR is closed._'
+                : `${url}\n\nThe page is ready when the [GitHub Pages deployment](https://github.com/${owner}/${repo}/deployments) is complete.`,
+              marker,
+            ].join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: n, per_page: 100 });
+            // Only a comment from this workflow's bot counts.
+            const existing = comments.find((c) =>
+              c.user && c.user.login === 'github-actions[bot]' && c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else if (!closed) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
+            }
 
       - name: Find existing changed-pages comment
         id: find

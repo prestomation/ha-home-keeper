@@ -184,6 +184,9 @@ jobs:
           DOCS_CHANNEL: ${{ env.TARGET }}
         run: npm run build
 
+      # force: false, because the default is a forced push. That push removes each PR
+      # preview that landed after this job read the branch, and reports success.
+      # attempt-limit: see the deploy step in walkthrough-preview.yml.
       - name: Deploy the live site to gh-pages
         if: env.TARGET == 'live'
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
@@ -191,6 +194,8 @@ jobs:
           branch: gh-pages
           folder: website/build
           clean: true
+          force: false
+          attempt-limit: 30
           clean-exclude: |
             pr-preview/
             pr-preview-media/
@@ -205,3 +210,5 @@ jobs:
           folder: website/build
           target-folder: next
           clean: true
+          force: false
+          attempt-limit: 30

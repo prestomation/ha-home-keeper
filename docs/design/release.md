@@ -6,7 +6,7 @@ implements:
   - .github/workflows/release.yml
   - .github/workflows/docs-deploy.yml
 related: [architecture]
-source_hash: 2deab1823573
+source_hash: 616c64c1f8e2
 ---
 
 # Release and issue notices
@@ -92,7 +92,8 @@ A file has no size limit, as a step output has.
 A stable links the live site root. A beta links the prerelease build under `next/`,
 because the live site shows only the last stable. `docs-deploy.yml` builds `next/` with
 its own base URL, a `noindex` tag and a bar with a link to the live site. A live deploy
-keeps `next/` and the PR previews, and a next deploy cleans only `next/`. Each target has
+keeps `next/` and the PR previews, and a next deploy cleans only `next/`. No deploy forces
+its push, so a PR preview that lands at the same time stays. Each target has
 its own queue, and a deploy waits and is never cancelled. Each target first runs the
 tag's guide captures in 3 read-only `shots` jobs. The `build-deploy` job, the only one
 that can write, builds from their images

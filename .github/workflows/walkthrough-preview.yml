@@ -6,6 +6,11 @@ name: Walkthrough video — PR preview
 # Pages), so they embed in the comment without bloating the repo's git history. The
 # preview is re-published on each push and removed when the PR closes.
 #
+# The tour runs on every PR, because a change to the test installs can break it too. The
+# media is published only when the PR changes a file that can change the panel: each
+# publish adds the files to the history of gh-pages for good. ci/transcode-video.sh
+# keeps each file small and fails the capture when one is above its limit.
+#
 # Capture is a *hard* gate. The capture step itself keeps continue-on-error so the
 # log dump, the cleanup and the sticky comment all still run and say what went wrong;
 # the final step then fails the check. Before that, a failed capture reported the job
@@ -48,10 +53,28 @@ jobs:
       capture: ${{ steps.capture.outcome }}
       walkthrough: ${{ steps.variants.outputs.walkthrough }}
       walkthrough_phone: ${{ steps.variants.outputs.walkthrough_phone }}
+      publish: ${{ steps.scope.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
         with:
+          # The PR's merge commit and its parents. The first parent is the base.
+          # Never 0 here: that fetches every branch, and gh-pages is many GB.
+          fetch-depth: 2
           persist-credentials: false
+
+      # This decides only if the media is published. The capture always runs.
+      - name: Find the files that can change the panel
+        id: scope
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if grep -qE \
+            '^(custom_components/home_keeper/|tests/e2e/([^/]+\.ts$|tests/helpers\.ts$|brands/)|tests/integration/(ha_config/|stubs/|docker-compose\.yml$)|ci/(build-panel|capture-video|transcode-video)\.sh$|\.github/workflows/walkthrough-preview\.yml$)' \
+            <<< "$changed"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No changed file can change the panel. The tour runs, but no media is published."
+          fi
 
       - uses: actions/setup-node@v7
         with:
@@ -135,7 +158,7 @@ jobs:
       # Hand the media to `publish`. Only a good capture is uploaded, so `publish`
       # never deploys a partial set.
       - name: Upload the walkthrough media
-        if: steps.capture.outcome == 'success'
+        if: steps.capture.outcome == 'success' && steps.scope.outputs.publish == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: walkthrough-media
@@ -179,7 +202,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -187,23 +210,42 @@ jobs:
           persist-credentials: false
 
       - name: Download the walkthrough media
-        if: github.event.action != 'closed' && needs.walkthrough.outputs.capture == 'success'
+        if: >
+          github.event.action != 'closed' &&
+          needs.walkthrough.outputs.capture == 'success' &&
+          needs.walkthrough.outputs.publish == 'true'
         uses: actions/download-artifact@v8
         with:
           name: walkthrough-media
           path: _walkthrough_out
 
+      - name: Make an empty folder, to remove a preview
+        if: github.event.action == 'closed'
+        run: mkdir -p _empty_preview
+
       # Deploy on open/sync (when capture succeeded); remove on close. A separate
       # umbrella from the docs preview so the two don't fight over pr-<n>/.
+      #
+      # Several PRs push to gh-pages at the same time, and Git accepts 1 push at a time.
+      # A push that loses gets the new commits, rebases and tries again. Each lost try
+      # means that another deploy got in, so 30 tries let 30 deploys finish. The default
+      # is 3, and a preview was lost. Do not replace this with a shared concurrency
+      # group: GitHub cancels the older pending run of a group, and that preview is lost.
       - name: Publish / remove preview
-        if: github.event.action == 'closed' || needs.walkthrough.outputs.capture == 'success'
-        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
+        id: deploy
+        if: >
+          github.event.action == 'closed' ||
+          (needs.walkthrough.outputs.capture == 'success' &&
+           needs.walkthrough.outputs.publish == 'true')
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
-          source-dir: ./_walkthrough_out
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview-media
-          # We post our own comment with the embedded gif below.
-          comment: false
+          branch: gh-pages
+          folder: ${{ github.event.action == 'closed' && '_empty_preview' || '_walkthrough_out' }}
+          target-folder: pr-preview-media/pr-${{ github.event.number }}
+          commit-message: ${{ github.event.action == 'closed' && 'Remove' || 'Deploy' }} walkthrough for PR ${{ github.event.number }}
+          clean: true
+          force: false
+          attempt-limit: 30
 
       - name: Sticky comment with the walkthrough
         # `!cancelled()` rather than `always()`: this job's concurrency group cancels
@@ -216,6 +258,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/github-script@v9
         env:
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLISH: ${{ needs.walkthrough.outputs.publish }}
           CAPTURE_OUTCOME: ${{ needs.walkthrough.outputs.capture }}
           HAS_DESKTOP: ${{ needs.walkthrough.outputs.walkthrough }}
           HAS_PHONE: ${{ needs.walkthrough.outputs.walkthrough_phone }}
@@ -229,6 +273,8 @@ jobs:
             const n = context.issue.number;
             const action = process.env.EVENT_ACTION;
             const outcome = process.env.CAPTURE_OUTCOME;
+            const deployed = process.env.DEPLOY_OUTCOME === 'success';
+            const publish = process.env.PUBLISH === 'true';
 
             // GitHub Pages serves the project site at <owner>.github.io/<repo>/ (owner lowercased).
             const base = `https://${owner.toLowerCase()}.github.io/${repo}/pr-preview-media/pr-${n}`;
@@ -238,16 +284,33 @@ jobs:
             const mp4Phone = `${base}/walkthrough-phone.mp4`;
 
             let body;
+            // A PR that has no walkthrough comment does not get one with no news in it.
+            let updateOnly = false;
             if (action === 'closed') {
               // Preview was torn down; leave a tombstone rather than a broken image.
               body = [marker, '### 🎥 Panel walkthrough', '', '_Preview removed — the PR is closed._'].join('\n');
+            } else if (outcome === 'success' && !publish) {
+              updateOnly = true;
+              body = [
+                marker,
+                '### 🎥 Panel walkthrough',
+                '',
+                '_The tour ran clean. This PR changes no file that can change the panel, so no video is published._',
+              ].join('\n');
+            } else if (outcome === 'success' && !deployed) {
+              body = [
+                marker,
+                '### 🎥 Panel walkthrough',
+                '',
+                `⚠️ The tour ran clean, but the video was not published — see the [run logs](${process.env.RUN_URL}).`,
+              ].join('\n');
             } else if (outcome === 'success') {
               const lines = [marker, '### 🎥 Panel walkthrough', ''];
               if (process.env.HAS_DESKTOP === 'yes') {
                 lines.push(
-                  `<img src="${gif}" alt="Home Keeper panel walkthrough" width="820">`,
+                  `<a href="${mp4}"><img src="${gif}" alt="Home Keeper panel walkthrough, sped up" width="640"></a>`,
                   '',
-                  `▶️ [Higher-quality MP4](${mp4})`,
+                  `▶️ [Watch the full tour at normal speed (MP4)](${mp4})`,
                   '',
                 );
               }
@@ -255,14 +318,14 @@ jobs:
                 lines.push(
                   '#### On a phone',
                   '',
-                  `<img src="${gifPhone}" alt="Home Keeper panel walkthrough on a phone" width="300">`,
+                  `<a href="${mp4Phone}"><img src="${gifPhone}" alt="Home Keeper panel walkthrough on a phone, sped up" width="300"></a>`,
                   '',
-                  `▶️ [Higher-quality MP4](${mp4Phone})`,
+                  `▶️ [Watch the full phone tour at normal speed (MP4)](${mp4Phone})`,
                   '',
                 );
               }
               lines.push(
-                'Auto-generated from this PR\'s HEAD by `walkthrough-preview.yml` — updated on every push, removed when the PR closes. (A committed `<video>` tag is stripped by GitHub\'s sanitizer, so the gif carries the motion and the mp4 is linked.)',
+                'Auto-generated from this PR\'s HEAD by `walkthrough-preview.yml` — updated on every push, removed when the PR closes. (A committed `<video>` tag is stripped by GitHub\'s sanitizer, so the gif is a sped-up preview and the mp4 is linked.)',
               );
               body = lines.join('\n');
             } else {
@@ -270,7 +333,7 @@ jobs:
                 marker,
                 '### 🎥 Panel walkthrough',
                 '',
-                `⚠️ The walkthrough capture failed for this push — see the [run logs](${process.env.RUN_URL}). This check is red until the tour runs clean: fix the tour, or push again if it was a flake.`,
+                `⚠️ The walkthrough capture failed for this push, or a media file is too large — see the [run logs](${process.env.RUN_URL}). This check is red until the tour runs clean: fix the tour, or push again if it was a flake.`,
               ].join('\n');
             }
 
@@ -281,6 +344,6 @@ jobs:
               c.user && c.user.login === 'github-actions[bot]' && c.body && c.body.includes(marker));
             if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
-            } else {
+            } else if (!updateOnly) {
               await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
             }

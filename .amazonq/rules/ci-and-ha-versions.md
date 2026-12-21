@@ -14,7 +14,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
 | `e2e.yml` | Docker and Playwright; uploads the report on a failure. The job limit is 25 min: shard the suite when a run takes more than 22 min, and never raise the limit again |
-| `walkthrough-preview.yml` | the walkthrough gif comment ([pr-workflow.md](pr-workflow.md#walkthrough-video)) |
+| `walkthrough-preview.yml` | records the walkthrough, and publishes it for a panel change ([pr-workflow.md](pr-workflow.md#walkthrough-video)) |
 | `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression` |
 | `bombadil.yml` | nightly and on demand; Bombadil explores the panel and the card; gates nothing ([Bombadil exploration](#bombadil-exploration)) |
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
@@ -30,6 +30,11 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 - **The workflow token is read-only by default.** Each workflow sets
   `permissions: contents: read` (or `{}`). A write scope goes on the 1 job that
   publishes, and that job runs no PR code: it gets the build output as an artifact.
+- **A push to `gh-pages` uses `force: false` and `attempt-limit: 30`.** Several PRs push at
+  the same time. A forced push removes the preview of another PR, and a shared concurrency
+  group cancels a pending one.
+- **A preview job never uses `fetch-depth: 0`.** That fetches `gh-pages`, which is many GB.
+  With `fetch-depth: 2`, `git diff HEAD^1 HEAD` gives the files of the PR.
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker
   and the author, so another user cannot hide or take over a bot comment.
 - **Text from a fork artifact is untrusted.** A `workflow_run` job never checks out or
