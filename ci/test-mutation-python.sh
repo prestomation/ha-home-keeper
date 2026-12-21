@@ -22,7 +22,10 @@ export HK_HYPOTHESIS_PROFILE="${HK_HYPOTHESIS_PROFILE:-mutmut}"
 
 MODE="${1:---changed}"
 BASE="${MUTATION_BASE_REF:-origin/main}"
-MUTMUT=(python -m mutmut)
+# The interpreter that has pytest and mutmut: setup-python in CI, the active .venv
+# locally. The scripts that need only the standard library use python3.
+PYTHON=python
+MUTMUT=("$PYTHON" -m mutmut)
 
 SCOPE_FILE="$(mktemp)"
 trap 'rm -f "$SCOPE_FILE"' EXIT
@@ -50,7 +53,7 @@ PY
     # mutmut does not run, so run the unit tier in the same copy that it makes. A
     # test that reads a file outside `also_copy` then fails this PR, not a later one.
     echo "[mutation] checking that the unit tier passes in the mutmut copy"
-    python ci/mutation_copy_check.py
+    "$PYTHON" ci/mutation_copy_check.py
     exit 0
   fi
   echo "[mutation] scope:"
