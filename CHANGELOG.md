@@ -10,8 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[ConnectLife lint filter preset](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  The presets now open a task when a ConnectLife dryer tells you to clean the lint filter.
+- **[ConnectLife dryer filter presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  The presets now open a task when a ConnectLife dryer or washer-dryer tells you to clean
+  its filter.
 
 ## [0.40.0b1] - 2026-12-14
 

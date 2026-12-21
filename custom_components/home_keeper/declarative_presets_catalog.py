@@ -1511,6 +1511,13 @@ INTEGRATIONS: list[dict[str, Any]] = [
                 "state": "on",
             },
             {
+                "duty": "filter_cleaning",
+                "shape": "alert",
+                "platform": "binary_sensor",
+                "keys": ["clean_filter"],
+                "state": "on",
+            },
+            {
                 "duty": "lint_filter_cleaning",
                 "shape": "alert",
                 "platform": "binary_sensor",
