@@ -26,6 +26,6 @@
     "vitest": "^4.1.11"
   },
   "dependencies": {
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.3.0"
   }
 }

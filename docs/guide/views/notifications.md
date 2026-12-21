@@ -16,6 +16,14 @@ A notification can stay on the phone after the task changes, such as when a user
 completes the task in the panel. Mark done, Snooze, and Skip on that old
 notification then do nothing, so the task does not move again.
 
+#### When notifications are sent
+
+Home Keeper sends a notification when a task in the profile becomes overdue or becomes
+due soon. Home Keeper sends each notification once. If nobody taps a button, nothing
+more happens and no reminder repeats. To repeat a reminder, use a Home Assistant
+automation. See the [automation examples](#automation-examples) for a repeat every
+2 hours and a repeat every 15 minutes.
+
 #### Configuration
 
 Configure notifications in **Settings → Notifications**. Each notification has these
@@ -141,8 +149,9 @@ nothing in that condition by default.
 
 #### Automation examples
 
-Home Keeper sends a notification once. Use a Home Assistant automation to send it
-again until the task is complete. The `home_keeper.notify` service sends nothing when
+Use a Home Assistant automation to send a notification again until the task is
+complete. See [When notifications are sent](#when-notifications-are-sent).
+The `home_keeper.notify` service sends nothing when
 no task matches, unless the call sets `when_empty: all_clear`. A schedule that runs
 all day costs nothing on a day with no due task. Build these automations in
 **Settings → Automations & scenes**.
