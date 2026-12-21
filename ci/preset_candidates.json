@@ -399,6 +399,10 @@
       "keys": [],
       "reason": "not a duty: air conditioner control, no filter key"
     },
+    "hacs:aarklendoia/ha-tempo-planner": {
+      "keys": [],
+      "reason": "electricity tariff planner, no maintenance key"
+    },
     "hacs:abovecolin/ha-liberty-global-gateway": {
       "keys": [],
       "reason": "network gateway status, no duty"
@@ -467,6 +471,14 @@
       "keys": [],
       "reason": "fireplace control, no duty"
     },
+    "hacs:aewnor/ha-casa-plano": {
+      "keys": [],
+      "reason": "floor plan view, no maintenance key"
+    },
+    "hacs:afterdesign/ha-rcem": {
+      "keys": [],
+      "reason": "energy readings, no maintenance key"
+    },
     "hacs:agapovmax/ha-energomera-ble": {
       "keys": [],
       "reason": "energy meter readings, no maintenance duty"
@@ -486,6 +498,10 @@
     "hacs:aixmoyu/ha-epson-ef-projector": {
       "keys": [],
       "reason": "laser light hours only, no replaceable part"
+    },
+    "hacs:ajaya/ha-defined-networking": {
+      "keys": [],
+      "reason": "network status, no maintenance key"
     },
     "hacs:ajcorrea/ha-weg-solar-portal": {
       "keys": [],
@@ -515,9 +531,33 @@
       "keys": [],
       "reason": "TV recorder status, no duty"
     },
+    "hacs:akoonet-homeassistant/messes-info": {
+      "keys": [],
+      "reason": "church event times, no maintenance key"
+    },
+    "hacs:akoonet-homeassistant/protocole_alarme": {
+      "keys": [],
+      "reason": "alarm panel, no maintenance key"
+    },
+    "hacs:akosin/airversa-ha": {
+      "keys": [],
+      "reason": "purifier with no translated entity keys, no filter key"
+    },
+    "hacs:alacart-io/alacart-homeassistant": {
+      "keys": [],
+      "reason": "to-do and shopping service, no entity keys"
+    },
+    "hacs:alarmatwork/ha-heat-flex": {
+      "keys": [],
+      "reason": "floor heating control, no maintenance key"
+    },
     "hacs:alarmatwork/ha-solar-floor-boost": {
       "keys": [],
       "reason": "not a duty: heating boost and setback controls"
+    },
+    "hacs:alatas/ha-rtsp-motion": {
+      "keys": [],
+      "reason": "camera motion detection, no maintenance key"
     },
     "hacs:aldweb/ha-egl-water": {
       "keys": [],
