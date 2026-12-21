@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Notifications | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/docs/guide/notifications"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Notifications | Home Keeper"><meta data-rh="true" name="description" content="Home Keeper supports sending a mobile-app notification for due tasks, with the"><meta data-rh="true" property="og:description" content="Home Keeper supports sending a mobile-app notification for due tasks, with the"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-657/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/docs/guide/notifications"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/docs/guide/notifications" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/docs/guide/notifications" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Notifications","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-657/docs/guide/notifications"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-657/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-657/assets/js/runtime~main.0e520ed4.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-657/assets/js/runtime~main.d1545476.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-657/assets/js/main.6a6da7a1.js" defer="defer"></script>
 </head>
 <body>
@@ -26,6 +26,12 @@ uses that length.</li>
 <p>A notification can stay on the phone after the task changes, such as when a user
 completes the task in the panel. Mark done, Snooze, and Skip on that old
 notification then do nothing, so the task does not move again.</p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="when-notifications-are-sent">When notifications are sent<a href="#when-notifications-are-sent" class="hash-link" aria-label="Direct link to When notifications are sent" title="Direct link to When notifications are sent" translate="no">​</a></h4>
+<p>Home Keeper sends a notification when a task in the profile becomes overdue or becomes
+due soon. Home Keeper sends each notification once. If nobody taps a button, nothing
+more happens and no reminder repeats. To repeat a reminder, use a Home Assistant
+automation. See the <a href="#automation-examples" class="">automation examples</a> for a repeat every
+2 hours and a repeat every 15 minutes.</p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="configuration">Configuration<a href="#configuration" class="hash-link" aria-label="Direct link to Configuration" title="Direct link to Configuration" translate="no">​</a></h4>
 <p>Configure notifications in <strong>Settings → Notifications</strong>. Each notification has these
 fields:</p>
@@ -149,8 +155,9 @@ automations can use. See <a class="" href="/ha-home-keeper/pr-preview/pr-657/doc
 call, so <code>all</code> sends every task the Profile holds without a second Profile. <code>when_empty: all_clear</code> sends the &quot;All caught up&quot; card when no task matches. Home Keeper sends
 nothing in that condition by default.</p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="automation-examples">Automation examples<a href="#automation-examples" class="hash-link" aria-label="Direct link to Automation examples" title="Direct link to Automation examples" translate="no">​</a></h4>
-<p>Home Keeper sends a notification once. Use a Home Assistant automation to send it
-again until the task is complete. The <code>home_keeper.notify</code> service sends nothing when
+<p>Use a Home Assistant automation to send a notification again until the task is
+complete. See <a href="#when-notifications-are-sent" class="">When notifications are sent</a>.
+The <code>home_keeper.notify</code> service sends nothing when
 no task matches, unless the call sets <code>when_empty: all_clear</code>. A schedule that runs
 all day costs nothing on a day with no due task. Build these automations in
 <strong>Settings → Automations &amp; scenes</strong>.</p>
