@@ -446,5 +446,5 @@ async def test_two_way_sync(hass):
 ```
 
 `FakeHomeKeeper` also has `.tasks`. It uses the real model, recurrence and event payload code.
-It refuses the calls that `deletion_protected` and `completion_blocked` stop, with the real error.
+A call that `deletion_protected` or `completion_blocked` stops fails with the real error.
 [Pawsistant](https://github.com/prestomation/pawsistant) is one client of this contract.

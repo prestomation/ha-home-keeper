@@ -10,9 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Test fake protection.** The `home_keeper.testing` fake now refuses to delete a protected
-  task without `force: true`, and to complete a task that only its owner can complete. If you
-  maintain an integration, your tests now find a call that Home Keeper refuses.
+- **Test fake protection.** In tests with the `home_keeper.testing` fake, a delete of a protected
+  task without `force: true` now fails, as it does in a real installation. A completion fails
+  too if only the owner of the task can complete it.
 
 ## [0.40.0b1] - 2026-12-14
 
