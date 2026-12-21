@@ -6,7 +6,7 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.40.0b3]
+## [0.40.0b4] - 2026-12-21
 
 ### Changed
 
@@ -16,7 +16,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   less time.
   Docs: docs/guide/automation/events.md
 
-## [0.40.0b2]
+## [0.40.0b3] - 2026-12-21
 
 ### Fixed
 
@@ -24,6 +24,14 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   appliance, Home Assistant now stops for less time, most of all in a home with many
   tasks. An integration that syncs into Home Keeper logs fewer slow callbacks.
   Docs: none
+
+## [0.40.0b2] - 2026-12-21
+
+### Added
+
+- **[ConnectLife dryer filter presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  The presets now open a task when a ConnectLife dryer or washer-dryer tells you to clean
+  its filter.
 
 ## [0.40.0b1] - 2026-12-14
 
