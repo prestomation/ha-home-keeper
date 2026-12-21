@@ -7,6 +7,7 @@ workflow files and run their shell steps, because no PR run shows a lost preview
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -154,6 +155,33 @@ def test_media_is_published_only_for_a_change_to_the_panel(
     assert out == f"publish={publish}"
 
 
+def _tour_files() -> set[str]:
+    """Each local file that the walkthrough imports, direct or through another file."""
+    e2e = ROOT / "tests" / "e2e"
+    todo = [e2e / "walkthrough.capture.ts", e2e / "walkthrough.config.ts"]
+    seen: set[Path] = set()
+    pattern = r"""(?:from|import|require(?:\.resolve)?\()\s*['"](\.[^'"]+)['"]"""
+    while todo:
+        file = todo.pop()
+        if file in seen:
+            continue
+        seen.add(file)
+        for name in re.findall(pattern, file.read_text(encoding="utf-8")):
+            todo.append((file.parent / f"{name.removesuffix('.ts')}.ts").resolve())
+    return {str(f.relative_to(ROOT)) for f in seen}
+
+
+def test_the_publish_list_has_each_file_that_the_tour_imports() -> None:
+    files = _tour_files()
+    # Found through the config, and through a second level of imports.
+    assert "tests/e2e/global-setup.ts" in files
+    assert "tests/e2e/tests/helpers.ts" in files
+    run = _step("walkthrough-preview.yml", "walkthrough", "scope")["run"]
+    listed = re.search(r"'(\^\(.*\))'", run)
+    assert listed
+    assert {f for f in files if not re.search(listed[1], f)} == set()
+
+
 @pytest.mark.parametrize(
     ("changed", "capture"),
     [("docs/guide/user/tasks.txt", "true"), ("CHANGELOG.md", "false")],
@@ -166,13 +194,17 @@ def test_the_docs_scope_reads_the_merge_commit(
 
 
 def _transcode(
-    tmp_path: Path, tours: tuple[str, ...], size: int, **limits: str
+    tmp_path: Path, tours: tuple[str, ...], gif: int = 1000, mp4: int = 2000
 ) -> subprocess.CompletedProcess[str]:
-    """Run the script with a fake ffmpeg that writes *size* bytes."""
+    """Run the script with a fake ffmpeg that writes *gif* or *mp4* bytes."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     ffmpeg = bin_dir / "ffmpeg"
-    ffmpeg.write_text(f'#!/bin/bash\nhead -c {size} /dev/zero > "${{!#}}"\n')
+    ffmpeg.write_text(
+        '#!/bin/bash\nout="${!#}"\n'
+        f'case "$out" in *.gif) n={gif};; *.mp4) n={mp4};; *) n=1;; esac\n'
+        'head -c "$n" /dev/zero > "$out"\n'
+    )
     ffmpeg.chmod(0o755)
     media = tmp_path / "media"
     media.mkdir()
@@ -180,14 +212,14 @@ def _transcode(
         (media / f"{tour}.webm").write_bytes(b"x")
     return subprocess.run(
         ["bash", str(ROOT / "ci" / "transcode-video.sh"), str(media)],
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **limits},
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
         capture_output=True,
         text=True,
     )
 
 
 def test_small_media_passes(tmp_path: Path) -> None:
-    done = _transcode(tmp_path, ("walkthrough", "walkthrough-phone"), 1000)
+    done = _transcode(tmp_path, ("walkthrough", "walkthrough-phone"))
     assert done.returncode == 0, done.stderr
     names = {p.name for p in (tmp_path / "media").iterdir() if p.suffix != ".webm"}
     assert names == {
@@ -199,24 +231,25 @@ def test_small_media_passes(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("size", "code", "named"),
+    ("gif", "mp4", "named"),
     [
-        (5_000_000, 0, []),
-        (5_000_001, 1, ["walkthrough.gif"]),
-        (8_000_001, 1, ["walkthrough.gif", "walkthrough.mp4"]),
+        (5_000_000, 8_000_000, []),
+        (5_000_001, 8_000_000, ["walkthrough.gif"]),
+        (5_000_000, 8_000_001, ["walkthrough.mp4"]),
+        (5_000_001, 8_000_001, ["walkthrough.gif", "walkthrough.mp4"]),
     ],
 )
 def test_a_file_above_its_limit_fails(
-    tmp_path: Path, size: int, code: int, named: list[str]
+    tmp_path: Path, gif: int, mp4: int, named: list[str]
 ) -> None:
-    done = _transcode(tmp_path, ("walkthrough",), size)
-    assert done.returncode == code
+    done = _transcode(tmp_path, ("walkthrough",), gif, mp4)
+    assert done.returncode == (1 if named else 0)
     errors = [ln for ln in done.stdout.splitlines() if ln.startswith("::error::")]
     assert sorted(e.split("::")[2].split(" ")[0] for e in errors) == named
 
 
 def test_no_recording_at_all_fails(tmp_path: Path) -> None:
-    assert _transcode(tmp_path, (), 10).returncode == 1
+    assert _transcode(tmp_path, ()).returncode == 1
 
 
 def test_the_capture_script_uses_the_checked_transcode() -> None:

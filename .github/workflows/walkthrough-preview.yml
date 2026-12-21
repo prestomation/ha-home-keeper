@@ -63,12 +63,15 @@ jobs:
           persist-credentials: false
 
       # This decides only if the media is published. The capture always runs.
+      # From tests/e2e/, the tour uses only the .ts files at the top and
+      # tests/helpers.ts. The specs and package-lock.json do not change the panel. A test
+      # follows the imports of the tour and fails when the list misses a file.
       - name: Find the files that can change the panel
         id: scope
         run: |
           changed="$(git diff --name-only HEAD^1 HEAD)"
           if grep -qE \
-            '^(custom_components/home_keeper/|tests/e2e/([^/]+\.ts$|tests/helpers\.ts$|brands/)|tests/integration/(ha_config/|stubs/|docker-compose\.yml$)|ci/(build-panel|capture-video|transcode-video)\.sh$|\.github/workflows/walkthrough-preview\.yml$)' \
+            '^(custom_components/home_keeper/|tests/e2e/([^/]+\.ts$|tests/helpers\.ts$)|tests/integration/(ha_config/|stubs/|docker-compose\.yml$)|ci/(build-panel|capture-video|transcode-video)\.sh$|\.github/workflows/walkthrough-preview\.yml$)' \
             <<< "$changed"; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
