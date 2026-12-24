@@ -14,6 +14,7 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 | Integration | `tests/integration` (Docker HA) | `bash ci/test-python-integration.sh` |
 | Browser | `tests/e2e` (Playwright) | `bash ci/e2e-up.sh` |
 | Upgrade | `tests/upgrade` | stage fixtures with `bash ci/fetch-glues.sh` first |
+| Companion contract | the repos of our companions | `python3 ci/companion_contract.py <name>` ([rules](ci-and-ha-versions.md#companion-contract-tests)) |
 | Noise budget | `tests/noise` (Docker HA) | `bash ci/test-noise.sh` |
 | Exploration | `tests/bombadil` (Bombadil, Docker HA) | `bash tests/bombadil/harness/run.sh` ([rules](ci-and-ha-versions.md#bombadil-exploration)) |
 | Component | `tests/component` (real integration, HA test harness) | `bash ci/test-python-component.sh` |
@@ -21,8 +22,7 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 - The pure unit lane needs only
   `pip install pytest PyYAML Babel hypothesis jsonschema python-dateutil Jinja2`.
   The full unit suite adds `pytest-homeassistant-custom-component`. `ci/setup-ci-deps.sh`
-  installs everything into `.venv`. The SessionStart hook puts `.venv/bin` first on `PATH`.
-  Elsewhere, run `source .venv/bin/activate` first.
+  installs all in `.venv`. A SessionStart hook puts it on `PATH`. Elsewhere, activate it first.
 - `tests/conftest.py` runs each pure module under its real dotted name
   (`custom_components.home_keeper.<mod>`) with stub parent packages, and registers
   `hk.<mod>` and `hk_<mod>` as aliases. Keep the real name: mutmut matches a mutant key to

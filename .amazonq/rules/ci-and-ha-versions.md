@@ -13,6 +13,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `test.yml` | vitest, pytest unit, HACS validation, hassfest; `component` runs `tests/component` ([testing.md](testing.md#blocking-calls-and-the-log-gate)) on a current Home Assistant and fails on a skip |
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
+| `companions.yml` | the Home Keeper tests of our companions against the PR ([Companion contract tests](#companion-contract-tests)) |
 | `e2e.yml` | Docker and Playwright; uploads the report on a failure. The job limit is 25 min: shard the suite when a run takes more than 22 min, and never raise the limit again |
 | `walkthrough-preview.yml` | the walkthrough gif comment ([pr-workflow.md](pr-workflow.md#walkthrough-video)) |
 | `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression` |
@@ -46,6 +47,24 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
   ffmpeg, Docker, Chromium). It is idempotent and safe to run again; `FORCE=1` reinstalls
   and `SKIP_*` leaves a part alone. A SessionStart hook runs it; the log is
   `/tmp/setup-ci-deps.log`.
+
+## Companion contract tests
+
+`companions.yml` runs `ci/companion_contract.py` once for each companion in its `COMPANIONS`
+table. The script clones the companion at `main`, installs this tree as its Home Keeper, and
+runs its tests that use Home Keeper code and no Docker. The docstring gives the options.
+
+- **A red job blocks the merge, also when the failure is on `main` too.** The job summary
+  marks each failure as new or as also on `main`. Never add `continue-on-error`.
+- **For a new failure, keep the old form**
+  ([breaking changes](changelog-and-release.md#breaking-changes)). If that is not possible,
+  first merge a companion change that reads both forms.
+- **For a failure that is also on `main`, correct the companion in its own PR**, then run
+  the job again.
+- **The Library has no row, and Car Keeper has only its preset check.** Their component tiers
+  use a Home Keeper fake of their own, so a change here cannot make them fail. Add a tier
+  when it uses `home_keeper.testing`.
+- The upgrade suite is a different check. It uses companions at fixed commits.
 
 ## Bombadil exploration
 
