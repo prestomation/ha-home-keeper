@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: d6bdf1a9fdb7
+source_hash: fcfd6b07e634
 ---
 
 # To-do, calendar and list sync
@@ -65,7 +65,7 @@ is its own event. `event` builds 1 event, the soonest. Range queries run in an e
 `todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds
 ops plus the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op.
 The base class `todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard and the
-4-pass budget (`async_sync`), `_read_lists`, `_gone_lists`, `_call`, `_capabilities` and
+4-pass budget (`_run_passes`), `_read_lists`, `_gone_lists`, `_call`, `_capabilities` and
 `_warn_once`. A list that is unavailable or does not answer is left out of the snapshot.
 The planner then keeps its entries, so an unreadable list never reads as an empty one.
 No driver syncs onto Home Keeper's own entity (`shopping_sync.own_todo_entity_ids`).
@@ -127,17 +127,17 @@ runs the mirror before and after the reconcile. `shopping-preview.ts` is the pan
 
 ### When a pass runs
 
-The first pass waits for Home Assistant to start. After a task event or a settle, a pass
-reads the lists only if `needs_pass` finds drift. A list state change and the 5-minute
-sweep force a read; only the sweep sees a task fall due or a hold end.
-An options change moves the watch (`TodoSyncDriver._watch_lists`). A pass follows after the start.
+The first pass waits for Home Assistant to start. After a task event or a settle, a pass reads the
+lists only if `needs_pass` finds drift. A list state change and the 5-minute sweep force a read;
+only the sweep sees a task fall due or a hold end. A burst can use the budget with a change still
+unread, so 1 follow-up run starts after `FOLLOW_UP_DELAY`. Only a follow-up that uses its budget
+too warns. An options change moves the watch (`_watch_lists`). A pass follows after the start.
 
 ## Trade-offs
 
 - **A sync inside a profile** over **a sync record**: a sync never points at a missing filter.
 - **A wall-clock grace** over **a pass count or a forced refresh**: a pass count runs out in
-  milliseconds. A forced refresh costs a round trip on each pass and still races the
-  background refresh.
+  milliseconds. A forced refresh costs a round trip and still races the background refresh.
 - **Vanish means done, with a uid only** over **vanish means deleted**: Todoist needs it.
 - **Retry** over **compensating writes**: a failed call keeps its entry, so no item is orphaned.
 

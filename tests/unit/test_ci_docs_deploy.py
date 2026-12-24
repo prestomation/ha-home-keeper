@@ -7,6 +7,7 @@ it. A deploy of 1 target must never delete the files of another.
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 
 import yaml
@@ -23,6 +24,12 @@ def _steps() -> dict[str, dict]:
     return {step.get("name"): step for step in job["steps"]}
 
 
+def _publish_args(step: dict) -> list[str]:
+    args = shlex.split(step["run"].replace("\\\n", " "))
+    assert args[:2] == ["bash", "_publish/ci/publish-gh-pages.sh"]
+    return args[2:]
+
+
 def test_the_target_input_defaults_to_live() -> None:
     # PyYAML reads the `on:` key as True.
     triggers = _load("docs-deploy.yml")[True]
@@ -36,19 +43,34 @@ def test_the_target_input_defaults_to_live() -> None:
 def test_the_live_deploy_keeps_next_and_the_previews() -> None:
     live = _steps()["Deploy the live site to gh-pages"]
     assert live["if"] == "env.TARGET == 'live'"
-    assert live["with"]["clean"] is True
-    assert "target-folder" not in live["with"]
-    kept = set(live["with"]["clean-exclude"].split())
-    assert kept == {"pr-preview/", "pr-preview-media/", "next/"}
+    args = _publish_args(live)
+    assert "--root" in args
+    assert "--target" not in args
+    kept = {args[i + 1] for i, arg in enumerate(args) if arg == "--keep"}
+    assert kept == {"pr-preview", "pr-preview-media", "next"}
+    assert args[args.index("--folder") + 1] == "website/build"
 
 
 def test_the_next_deploy_cleans_only_next() -> None:
     nxt = _steps()["Deploy the next build to gh-pages"]
     assert nxt["if"] == "env.TARGET == 'next'"
-    assert nxt["with"]["target-folder"] == "next"
-    assert nxt["with"]["folder"] == "website/build"
-    # The clean removes the files of an older release from next/.
-    assert nxt["with"]["clean"] is True
+    args = _publish_args(nxt)
+    assert "--root" not in args
+    assert args[args.index("--target") + 1] == "next"
+    assert args[args.index("--folder") + 1] == "website/build"
+
+
+def test_the_script_comes_from_the_commit_of_the_workflow() -> None:
+    # The build can be of an old release tag, which has no script.
+    steps = _load("docs-deploy.yml")["jobs"]["build-deploy"]["steps"]
+    checkouts = [
+        s["with"] for s in steps if s.get("uses", "").startswith("actions/checkout@")
+    ]
+    build, script = checkouts
+    assert "path" not in build
+    assert (script["path"], script["ref"]) == ("_publish", "${{ github.sha }}")
+    # The npm packages of the build do not get the write token.
+    assert build["persist-credentials"] is script["persist-credentials"] is False
 
 
 def test_the_next_build_has_its_own_base_url() -> None:
