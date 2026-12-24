@@ -321,6 +321,7 @@ Each integration can have up to 6 presets, one for each type of reading:
 - **Parts and supplies running low**: a percentage falls below 10%.
 - **Parts near the end of their life**: the time left on a part falls below a limit.
   The preset reads the time in any unit, from seconds to weeks.
+  If a sensor reports no unit, its task never comes due.
 - **Wear counters**: a counter that the device resets passes a service limit.
 - **Readings too low** and **readings too high**: a measurement, such as the water
   pressure of a boiler, passes its service level.

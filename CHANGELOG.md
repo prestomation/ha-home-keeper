@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b9] - 2026-12-24
+
+### Fixed
+
+- **Quieter sensor presets.** A preset on a sensor that reports no unit, or that has no state yet,
+  no longer writes a "Template trigger did not render" warning to the log. The task stays as it is
+  until the sensor gives a reading that the preset can compare.
+
 ## [0.40.0b7] - 2026-12-21
 
 ### Fixed

@@ -2508,6 +2508,19 @@ def test_the_time_triggers_compare_in_hours():
     assert wear["clear_on_recover"] is True
 
 
+def test_a_life_trigger_with_no_unit_is_found():
+    life = presets._trigger("life_low", [{"keys": ["a"], "limit": 24}])["template"]
+    per_key = [{"keys": ["a"], "limit": 24}, {"keys": ["b"], "limit": 48}]
+    for template in (life, presets._trigger("life_low", per_key)["template"]):
+        assert presets.lacks_life_unit(template, {})
+        assert presets.lacks_life_unit(template, {"unit_of_measurement": None})
+        assert not presets.lacks_life_unit(template, {"unit_of_measurement": "h"})
+        assert not presets.lacks_life_unit(template, {"unit_of_measurement": "%"})
+    wear = presets._trigger("wear_high", [{"keys": ["a"], "limit": 100}])["template"]
+    assert not presets.lacks_life_unit(wear, {})
+    assert not presets.lacks_life_unit("{{ attributes.levl > 3 }}", {})
+
+
 def test_an_alert_watches_its_state():
     assert presets._trigger("alert", [{"keys": ["a"], "state": "present"}]) == {
         "mode": "state",

@@ -647,6 +647,14 @@ _TIME_FACTORS = (
 # The level below which a part or supply reported as a percentage is low.
 _PERCENT_FLOOR = 10
 
+# The start of each ``life_low`` template. ``lacks_life_unit`` finds the template by it,
+# in a saved companion too, so a change here must keep the old text recognized.
+_LIFE_HEAD = (
+    f"{{{{ state | float < {_PERCENT_FLOOR} "
+    "if attributes.unit_of_measurement == '%' "
+    "else state | float * "
+)
+
 # Every integration preset shares these two templates. ``{{ task_name }}`` is the duty,
 # and the device says which appliance. When one preset has 2 keys with the same task
 # name (the colour cartridges of a printer), the device alone cannot tell the tasks
@@ -690,9 +698,7 @@ def _trigger(shape: str, duties: list[dict[str, Any]]) -> dict[str, Any]:
         # others as a time, under the same key. A percentage is compared with the
         # percentage floor, and a time in hours.
         template = (
-            f"{{{{ state | float < {_PERCENT_FLOOR} "
-            "if attributes.unit_of_measurement == '%' "
-            f"else state | float * {_TIME_FACTORS}[attributes.unit_of_measurement]"
+            f"{_LIFE_HEAD}{_TIME_FACTORS}[attributes.unit_of_measurement]"
             f" < {limit} }}}}"
         )
         return {"mode": "template", "template": template, "clear_on_recover": True}
@@ -713,6 +719,15 @@ def _trigger(shape: str, duties: list[dict[str, Any]]) -> dict[str, Any]:
         "value": number,
         "clear_on_recover": True,
     }
+
+
+def lacks_life_unit(template: str, attributes: Mapping[str, Any]) -> bool:
+    """Whether *template* is a ``life_low`` trigger and the entity reports no unit.
+
+    The trigger cannot tell a percentage from a time then, so it decides nothing. The
+    user cannot correct that: the preset wrote the template, and the entity has no unit.
+    """
+    return template.startswith(_LIFE_HEAD) and not attributes.get("unit_of_measurement")
 
 
 def _preset_limit(shape: str, duties: list[dict[str, Any]]) -> PresetLimit | None:
