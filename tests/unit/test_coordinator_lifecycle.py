@@ -70,6 +70,37 @@ def test_x13_2_a_loaded_entry_without_a_coordinator_gives_none():
     assert coordinator.find_coordinator(_hass(entry)) is None
 
 
+# ── Reload gap ───────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("state", ["NOT_LOADED", "SETUP_IN_PROGRESS"])
+def test_an_enabled_entry_in_a_reload_gap_is_reloading(state):
+    entry = SimpleNamespace(
+        state=getattr(coordinator.ConfigEntryState, state), disabled_by=None
+    )
+    assert coordinator.entry_is_reloading(_hass(entry)) is True
+
+
+@pytest.mark.parametrize(
+    ("state", "disabled_by"),
+    [
+        ("LOADED", None),
+        ("SETUP_ERROR", None),
+        ("SETUP_RETRY", None),
+        ("MIGRATION_ERROR", None),
+        ("FAILED_UNLOAD", None),
+        ("NOT_LOADED", "user"),
+    ],
+)
+def test_an_entry_that_does_not_come_back_is_not_reloading(state, disabled_by):
+    entry = SimpleNamespace(
+        state=getattr(coordinator.ConfigEntryState, state), disabled_by=disabled_by
+    )
+    assert coordinator.entry_is_reloading(_hass(entry)) is False
+
+
+def test_no_entry_is_not_reloading():
+    assert coordinator.entry_is_reloading(_hass()) is False
+
+
 # ── B18-6 ────────────────────────────────────────────────────────────────────
 def _hass_with_edges() -> SimpleNamespace:
     hass = _hass()
@@ -154,7 +185,6 @@ def _stock_coord(part: dict, monkeypatch):
     coord.store = _StockStore(part)
     coord.hass = _SettleHass()
     coord.shopping_sync = None
-    coord._buy_reload_scheduled = False
     log: list = []
 
     def _update_listeners():
@@ -163,8 +193,12 @@ def _stock_coord(part: dict, monkeypatch):
     async def _refresh():
         log.append("refresh")
 
+    async def _refresh_entities():
+        log.append("refresh_entities")
+
     coord.async_update_listeners = _update_listeners
     coord.async_request_refresh = _refresh
+    coord.async_refresh_entities = _refresh_entities
     monkeypatch.setattr(
         coordinator,
         "async_dispatcher_send",
@@ -192,12 +226,14 @@ def test_b15_5_part_entity_kinds_of_a_missing_part():
     assert coordinator.part_entity_kinds({"parts": []}, "p1") == (False, False)
 
 
-def test_b15_5_a_part_that_starts_its_count_reloads_the_entry(monkeypatch):
+def test_b15_5_a_part_that_starts_its_count_waits_for_its_entities(monkeypatch):
+    """The part now needs a spares number: the call waits until it is there."""
     coord, log = _stock_coord({"id": "p1", "reorder_at": 1}, monkeypatch)
     report = asyncio.run(coord.async_adjust_part_stock("a1", "p1", 2))
     assert report == {"stock": 2, "applied_delta": 2}
-    assert len(coord.hass.created) == 1
-    assert log == []
+    assert coord.hass.created == []
+    signal = ("signal", coordinator.SIGNAL_PART_STOCK_CHANGED)
+    assert log == [signal, "refresh_entities"]
 
 
 def test_b15_5_a_tracked_part_only_refreshes(monkeypatch):
@@ -214,12 +250,14 @@ def test_x08_5_the_settle_writes_only_the_part_entities_early(monkeypatch):
     assert log == [("signal", coordinator.SIGNAL_PART_STOCK_CHANGED), "refresh"]
 
 
-def test_x08_5_a_buy_task_change_reloads_without_a_signal(monkeypatch):
+def test_x08_5_a_buy_task_change_waits_for_its_entities(monkeypatch):
+    """A new or gone buy task changes the entity set: no reload, the call waits."""
     coord, log = _stock_coord({"id": "p1", "stock": 3}, monkeypatch)
     coord.store.buy_changed = True
     asyncio.run(coord.async_settle_buy_tasks())
-    assert len(coord.hass.created) == 1
-    assert log == []
+    assert coord.hass.created == []
+    signal = ("signal", coordinator.SIGNAL_PART_STOCK_CHANGED)
+    assert log == [signal, "refresh_entities"]
 
 
 def test_x08_5_the_part_entities_listen_for_the_signal():

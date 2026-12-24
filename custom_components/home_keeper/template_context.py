@@ -95,6 +95,15 @@ def cached_template(
     return template
 
 
+def ensure_valid(hass: HomeAssistant, source: str) -> None:
+    """Raise ``TemplateError`` when *source* does not compile.
+
+    A check only, so it uses no cache entry: a draft that is never saved must not
+    push a saved template out of the cache.
+    """
+    Template(source, hass).ensure_valid()
+
+
 def registry_projection(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
     """The registry fields :func:`template_variables` needs, for *entity_id*.
 

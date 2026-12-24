@@ -125,15 +125,15 @@ def _function(tree: ast.AST, name: str) -> ast.AsyncFunctionDef:
     )
 
 
-def _reloads_when_delete_says_so(func: ast.AsyncFunctionDef) -> bool:
-    """Whether *func* reloads the entry under a test of the delete's result."""
+def _updates_entities_when_delete_says_so(func: ast.AsyncFunctionDef) -> bool:
+    """Whether *func* waits for the entities under a test of the delete's result."""
     for node in ast.walk(func):
         if not isinstance(node, ast.If):
             continue
         test = ast.unparse(node.test)
         body = ast.unparse(ast.Module(body=node.body, type_ignores=[]))
         if ("async_delete_declarative_companion" in test or test == "removed") and (
-            "config_entries.async_reload" in body
+            "async_refresh_entities" in body
         ):
             return True
     return False
@@ -146,13 +146,13 @@ def _reloads_when_delete_says_so(func: ast.AsyncFunctionDef) -> bool:
         ("__init__.py", "handle_delete_declarative_companion"),
     ],
 )
-def test_b03_2_deleting_a_companion_reloads_when_the_entity_set_changed(
+def test_b03_2_deleting_a_companion_updates_the_entities_when_the_set_changed(
     module: str, handler: str
 ) -> None:
     # The store returns whether a removed task had device-page entities. The
     # handlers ignored it, so those entities stayed until an unrelated reload.
     tree = ast.parse((_COMPONENT / module).read_text(encoding="utf-8"))
-    assert _reloads_when_delete_says_so(_function(tree, handler))
+    assert _updates_entities_when_delete_says_so(_function(tree, handler))
 
 
 # ── a spec change answers after its reload ───────────────────────────────────

@@ -76,6 +76,22 @@ def _days_overdue(task: dict[str, Any], now: datetime) -> float:
     return round((now - due).total_seconds() / _DAY_SECONDS, 1)
 
 
+def _in_status(status: Any, *, is_overdue: bool, is_due_soon: bool) -> bool:
+    """The status test of ``profiles.matches_filter``, for a task that passed the rest.
+
+    Keep it the same as that test: ``none`` matches nothing, ``overdue`` needs an
+    overdue task, ``due_soon`` an overdue or due-soon one, and any other status
+    matches every task.
+    """
+    if status == profiles.STATUS_NONE:
+        return False
+    if status == profiles.STATUS_OVERDUE:
+        return is_overdue
+    if status == profiles.STATUS_DUE_SOON:
+        return is_overdue or is_due_soon
+    return True
+
+
 def count_tasks(
     tasks: list[dict[str, Any]],
     filt: dict[str, Any],
@@ -103,21 +119,29 @@ def count_tasks(
     # scheduled task whatever the window says, so passing one here would read as if it
     # mattered.
     scope = profiles.due_queue(tasks, scope_filt, now=now)
-    overdue = [task for task in scope if recurrence.is_overdue(task, now=now)]
+    # 1 pass over the scope. Every scope task already matches *filt* except for its
+    # status, so the state needs only the status test of ``profiles.matches_filter``,
+    # not the whole filter again. A count sensor runs this on each state write, and a
+    # config entry reload writes them all in 1 event-loop step.
+    status = filt.get("status", profiles.STATUS_OVERDUE)
     today = now.date()
+    overdue: list[dict[str, Any]] = []
+    state = due_soon = due_today = 0
+    for task in scope:
+        is_overdue = recurrence.is_overdue(task, now=now)
+        is_due_soon = recurrence.is_due_soon(task, window, now=now)
+        if is_overdue:
+            overdue.append(task)
+        due_soon += is_due_soon
+        due_today += _due_date(task, now) == today
+        state += _in_status(status, is_overdue=is_overdue, is_due_soon=is_due_soon)
     upcoming = scope[0] if scope else None
     return {
-        "state": sum(
-            1
-            for task in scope
-            if profiles.matches_filter(task, filt, now=now, window=window)
-        ),
+        "state": state,
         "total": len(scope),
         "overdue": len(overdue),
-        "due_soon": sum(
-            1 for task in scope if recurrence.is_due_soon(task, window, now=now)
-        ),
-        "due_today": sum(1 for task in scope if _due_date(task, now) == today),
+        "due_soon": due_soon,
+        "due_today": due_today,
         "next_due": upcoming.get("next_due") if upcoming else None,
         "next_task_name": upcoming.get("name") if upcoming else None,
         "next_task_id": upcoming.get("id") if upcoming else None,

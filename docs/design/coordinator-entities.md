@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: fccdfa38e7bc
+source_hash: 7483654c68dd
 ---
 
 # Coordinator and entities
@@ -30,7 +30,8 @@ tasks, counts, part stock and events as entities on device pages.
   device page, and Home Keeper does not claim a device that another integration owns.
 - **G4. Stable identity.** A rename keeps the `entity_id` that a dashboard or automation uses.
 - **G5. Attributes are a contract.** Attribute names and meanings stay stable for templates.
-- **G6. Few reloads.** A mutation reloads the entry only when the entity set changes.
+- **G6. No reload for data.** A data change adds, removes or makes again entities with no
+  entry reload, so no other entity goes unavailable. Only an options change can reload.
 
 ## Non-goals
 
@@ -63,21 +64,19 @@ state) the refresh adopts the state as a silent baseline. After a reload it keep
 state, so a crossing during the reload fires after setup. A disabled entry drops it and the sensor
 watcher's (`coordinator.discard_edge_state_if_disabled`), or a re-enable fires each crossing.
 
-### Reload or refresh
+### Entities follow the data
 
-Platforms add entities only at setup, and Home Assistant caches names. So these reload:
+Each platform adds its entities through `entity.async_track_dynamic_entities`. An
+`entity.EntityFamily` gives the unique ids that the data asks for, each with a signature:
+what the entity fixes when it is made (`entity.task_entity_signature`: `entity_set_key`, the
+device and the name prefix; a part: device and name). `entity.DynamicEntities` listens to the
+coordinator. On each update it adds new entities, removes gone ones and their registry entries,
+and makes an entity again when its signature changed. The `entity_id` stays. A pass that removes
+runs `devices.async_prune_orphaned_devices`. The count and spend sensors go in `static`.
 
-- `task_entities.owns_entities`: an enabled task with a `device_id` owns entities. An add
-  or delete of such a task reloads. `task_entities.update_needs_reload`: an update reloads
-  only if the task owns entities before or after it and `entity_set_key` changed. The key
-  holds `device_id`, `enabled`, the names, `completion_blocked` and `require_tag_scan`.
-- `coordinator.async_settle_buy_tasks` reloads when a buy task with entities comes or goes,
-  or a part gains or loses stock entities (`coordinator.part_entity_kinds`). An
-  `async_create_task` and a guard flag defer it, so several changes start 1 reload. Else it
-  sends `SIGNAL_PART_STOCK_CHANGED`, so part entities show a new count before the refresh.
-- An options change reloads for a new `options.options_entity_key`, an unloaded entry, a live
-  step that raises, or a problem-sensor reconcile that changes the entity set.
-  An `update_task` or `update_asset` that changes no field does not save, fire or reload.
+`coordinator.async_refresh_entities` refreshes and waits for the passes, so a call answers when its
+entities are in place. Handlers use it when the entity set changes, else `async_request_refresh`.
+Only an options change reloads: a new `options.options_entity_key`, no entry or a failed step.
 
 ### Per-task entities and device links
 
@@ -119,8 +118,8 @@ with a payload. It listens on the bus, so a reload can lose an event. Automation
 ### Count sensors and the service device
 
 `sensor.py` always makes `home_keeper_tasks` (state: overdue tasks), plus
-`home_keeper_profile_<profile_id>_tasks` per profile. `task_counts.count_tasks` computes the
-state with the profile status filter, and over the scope with status `all` the attributes
+`home_keeper_profile_<profile_id>_tasks` per profile. `task_counts.count_tasks` filters 1 time,
+to the scope (status `all`). The state is the scope tasks that pass the status, and the attributes
 `total`, `overdue`, `due_soon` (in the window, not overdue), `due_today` (local calendar date),
 `next_due`, `next_task_name`, `next_task_id` and `most_overdue_days`. Tasks pass through
 `notifier.effective_filter_tasks`, so inherited labels and areas count. The state class is
@@ -134,7 +133,8 @@ the calendar and the [cost](cost-summary.md) sensors. The all-tasks sensor is al
 - **Entity-level device links** over a copy of the device identifiers: copied identifiers fork
   a duplicate device. Cost: device triggers and per-device diagnostics are absent on a device
   that Home Keeper does not own, because Home Assistant reads them from `config_entries`.
-- **Entry reload** for name changes over live renames: Home Assistant caches entity names.
+- **A new entity** for a name change over a live rename: Home Assistant caches entity names.
+- **Diff the data** over a change list from each store method: no write path can forget it.
 - **Pure `task_counts.py`** over counts in the entity: unit tests need no Home Assistant, and
   the count uses the same `profiles` filter as the panel.
 - **Disable in the registry** over no entities: ids stay and 1 can come back. Cost: "+N disabled".
