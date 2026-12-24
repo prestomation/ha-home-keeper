@@ -13,6 +13,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Quieter sensor presets.** A preset on a sensor that reports no unit, or that has no state yet,
   no longer writes a "Template trigger did not render" warning to the log. The task stays as it is
   until the sensor gives a reading that the preset can compare.
+- **Notes of new sensor tasks.** A task that a companion makes before its sensor has a state no
+  longer shows "None" in its name or notes. It gets its normal text a few seconds after the first
+  state arrives, and a task that already shows "None" gets it too.
 
 ## [0.40.0b7] - 2026-12-21
 

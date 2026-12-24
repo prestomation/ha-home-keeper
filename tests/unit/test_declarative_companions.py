@@ -1527,6 +1527,39 @@ def test_b12_2_a_blank_name_keeps_the_stored_name():
 # --- B12-3: a render without live state --------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("source", "reads"),
+    [
+        ("{{ friendly_name }}: {{ state }}", True),
+        ("{{ attributes.get('latest_version') or 'unknown' }}", True),
+        ("{{ states(entity_id) }}", True),
+        ("{{ state_attr(entity_id, 'x') }}", True),
+        ("{{ friendly_name }} in {{ area_name }}", False),
+        ("Restate the {{ device_name }}", False),
+        ("", False),
+    ],
+)
+def test_a_template_that_reads_the_state_is_found(source, reads):
+    assert dc.reads_live_state(source) is reads
+
+
+def test_the_text_of_an_entity_with_no_state():
+    # "None" is the render of a state that is not there. It is no text for a user.
+    assert dc.text_without_state("{{ state }} left", "None left", "Filter") == "Filter"
+    assert dc.text_without_state("Buy a filter", "Buy a filter", "") == "Buy a filter"
+
+
+def test_only_a_text_written_with_no_state_waits_for_one():
+    source = "Filter: {{ state }}"
+    assert dc.awaits_state(source, "", "", "Filter: None")
+    assert dc.awaits_state(source, None, "", "Filter: None")
+    assert dc.awaits_state(source, " Filter: None ", "", "Filter: None")
+    assert dc.awaits_state(source, "Filter: None", "", "Filter: None\n")
+    assert not dc.awaits_state(source, "Filter: 80", "", "Filter: None")
+    # A text that does not read the state is complete with no state.
+    assert not dc.awaits_state("Buy a filter", "Buy a filter", "Buy a filter")
+
+
 def test_b12_3_a_stale_render_keeps_the_stored_name_and_notes():
     # At Home Assistant start the entity has no state yet, so the render reads the
     # registry name and a None state. That render must not rename the task.
