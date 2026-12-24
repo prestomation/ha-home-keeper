@@ -19,6 +19,10 @@
     ]
   },
   "images": {
+    "confirm-route-open.png": {"kind": "evidence"},
+    "confirm-route-back.png": {"kind": "evidence"},
+    "confirm-route-mobile-open.png": {"kind": "evidence"},
+    "confirm-route-mobile-back.png": {"kind": "evidence"},
     "urgency-1-help-text.png": {"kind": "evidence"},
     "urgency-1b-mobile-help-text.png": {"kind": "evidence"},
     "card-move-error-toast.png": {"kind": "evidence"},

@@ -196,8 +196,22 @@ def test_overdue_binary_sensor_is_on_for_overdue_task(ha):
     assert any(s["state"] == "on" for s in overdue)
 
 
+def _wait_for_item(ha, summary, timeout=20):
+    """Wait until the to-do list shows *summary*.
+
+    A count read before the call can be stale: an earlier test's debounced refresh
+    can still be pending, and a data change no longer reloads the entry. The item
+    itself says that the new task arrived.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if summary in _todo_summaries(ha):
+            return
+        time.sleep(1)
+    raise TimeoutError(f"{summary!r} is not on the to-do list: {_todo_summaries(ha)}")
+
+
 def test_add_task_service_creates_task(ha):
-    before = int(get_state(ha, "todo.home_keeper_tasks")["state"])
     call_service(
         ha,
         "home_keeper",
@@ -209,17 +223,12 @@ def test_add_task_service_creates_task(ha):
             "unit": "months",
         },
     )
-    poll_state(
-        ha,
-        "todo.home_keeper_tasks",
-        lambda s: int(s) >= before + 1,
-    )
+    _wait_for_item(ha, "Test clean gutters")
 
 
 def test_add_fixed_task_with_naive_anchor_does_not_crash(ha):
     # Mirrors what the panel's datetime-local input sends (no timezone). The
     # backend must normalize it so recurrence math doesn't raise.
-    before = int(get_state(ha, "todo.home_keeper_tasks")["state"])
     call_service(
         ha,
         "home_keeper",
@@ -232,7 +241,7 @@ def test_add_fixed_task_with_naive_anchor_does_not_crash(ha):
             "anchor": "2026-01-01T07:30",
         },
     )
-    poll_state(ha, "todo.home_keeper_tasks", lambda s: int(s) >= before + 1)
+    _wait_for_item(ha, "Test water the plants")
 
 
 def test_list_tasks_service_returns_response(ha):

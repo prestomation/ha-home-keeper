@@ -253,7 +253,7 @@ and `list_declarative_companions` (all admin-only).
   `entity_regex`: a translation key does not change on a rename or a language change.
   `selection.device_ids` limits the selection to those devices.
 - `task_template.task_names` maps a key to a name, read as `{{ task_name }}`.
-- A call returns after the reconcile, and after a config entry reload if one is necessary.
+- A call returns after the reconcile, and after the device-page entities of its tasks are in place.
 - Find these tasks by `managed_by.integration == "home_keeper"` and
   `source.declarative_companion.spec_id`. A Profile selects them with
   `home_keeper:declarative:<spec_id>`.

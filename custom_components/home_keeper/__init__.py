@@ -8,7 +8,7 @@ panel; usage (viewing/completing tasks) is surfaced through native HA entities
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -27,6 +27,7 @@ from homeassistant.exceptions import (
     Unauthorized,
 )
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
@@ -127,7 +128,7 @@ from .service_errors import (
 )
 from .shopping_sync import ShoppingListSync
 from .store import HomeKeeperStore
-from .task_entities import update_needs_reload
+from .task_entities import update_changes_entities
 from .todo_list_sync import TodoListSync
 from .transfer_runner import (
     async_cleanup_runs,
@@ -950,6 +951,25 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+#: How often the file cleanups of :func:`async_housekeeping` run after setup.
+HOUSEKEEPING_INTERVAL = timedelta(days=1)
+
+
+async def async_housekeeping(hass: HomeAssistant, store: HomeKeeperStore) -> None:
+    """Remove the files that no upload, run or task owns.
+
+    Each cleanup is age-based or reads the live tasks, so a run in flight keeps
+    its files, and running it again does no harm.
+    """
+    # Uploads spool to a temp file; a restart mid-upload would otherwise strand it.
+    await manuals.async_cleanup_temp_uploads(hass)
+    # The same for the run folders of a bundle export or import.
+    await async_cleanup_runs(hass)
+    # Photo folders of tasks deleted while the files could not go (#399), and the
+    # files of an upload that ended after its task was deleted.
+    await manuals.async_sweep_task_photos(hass, store.get_tasks())
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Home Keeper from a config entry, with no caller.
 
@@ -1029,12 +1049,16 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await card.async_register_card(hass)
     manuals.async_register_http(hass)
     transfer_http.async_register_http(hass)
-    # Uploads spool to a temp file; a restart mid-upload would otherwise strand it.
-    await manuals.async_cleanup_temp_uploads(hass)
-    # The same for the run folders of a bundle export or import.
-    await async_cleanup_runs(hass)
-    # Photo folders of tasks deleted while the files could not go (#399).
-    await manuals.async_sweep_task_photos(hass, store.get_tasks())
+    await async_housekeeping(hass, store)
+
+    async def _daily_housekeeping(_now: datetime) -> None:
+        await async_housekeeping(hass, store)
+
+    # A data change no longer reloads the entry, so setup alone would run these
+    # cleanups only at a restart. Run them once a day as well.
+    entry.async_on_unload(
+        async_track_time_interval(hass, _daily_housekeeping, HOUSEKEEPING_INTERVAL)
+    )
     websocket_api.async_register(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Platforms have removed entities for deleted/excluded tasks; drop Home Keeper
@@ -1078,12 +1102,12 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, _relocalize_on_language_change)
     )
-    # Now that platforms are up, start the live problem-sensor listeners (these may
-    # reload the entry when a synced task is created/removed, so they run last).
+    # Now that platforms are up, start the live problem-sensor listeners (a synced
+    # task that comes or goes adds or removes entities, so they run last).
     problem_sync.async_start_listeners()
     # Same for the declarative-companion reconciler: a registry change / spec
     # edit may create or remove managed tasks (with per-task entities), so its
-    # listener also triggers reloads.
+    # listener also waits for the platforms.
     declarative_sync.async_start_listeners()
     # Sensor-based tasks: baseline the watcher's edge state / usage meters BEFORE
     # attaching it to the coordinator, so the first evaluation only reacts to genuine
@@ -1334,11 +1358,15 @@ def _register_services(hass: HomeAssistant) -> None:
         _check_area(call.data)
         with _store_errors():
             task = await coord.store.add_task(dict(call.data))
-        # Only reload when the new task owns per-task entities; otherwise a refresh
-        # avoids a full teardown/rebuild (e.g. a companion seeding many device-less
-        # tasks would otherwise flap every entity unavailable N times).
-        if task_has_entities(task):
-            await hass.config_entries.async_reload(coord.entry.entry_id)
+        # A contributed task can be a copy for the other half of a split device: the
+        # repair merges it. A task with per-task entities: wait until the platforms
+        # have added them, so the caller's next call sees them. Otherwise a debounced
+        # refresh is enough (a companion that seeds many device-less tasks gets 1).
+        healed = await devices.async_heal_after_contribution(
+            hass, coord.entry, coord.store, task
+        )
+        if healed or task_has_entities(task):
+            await coord.async_refresh_entities()
         else:
             await coord.async_request_refresh()
         return {"task_id": task["id"]}
@@ -1352,10 +1380,10 @@ def _register_services(hass: HomeAssistant) -> None:
         existing = coord.store.get_task(task_id)
         with _store_errors(task_id=task_id):
             updated = await coord.store.update_task(task_id, data)
-        # Only a change of the per-task entities of a task on a device needs a full
-        # entry reload; otherwise a refresh suffices.
-        if update_needs_reload(existing, updated):
-            await hass.config_entries.async_reload(coord.entry.entry_id)
+        # Only a change of the per-task entities of a task on a device waits for the
+        # platforms; otherwise a refresh suffices.
+        if update_changes_entities(existing, updated):
+            await coord.async_refresh_entities()
         else:
             await coord.async_request_refresh()
 
@@ -1366,9 +1394,9 @@ def _register_services(hass: HomeAssistant) -> None:
         existing = coord.store.get_task(task_id)
         with _store_errors():
             await coord.store.delete_task(task_id, force=call.data.get("force", False))
-        # Reload only if the deleted task owned per-task entities that must be removed.
+        # Wait for the platforms only if the deleted task owned per-task entities.
         if task_has_entities(existing):
-            await hass.config_entries.async_reload(coord.entry.entry_id)
+            await coord.async_refresh_entities()
         else:
             await coord.async_request_refresh()
 
@@ -1376,7 +1404,7 @@ def _register_services(hass: HomeAssistant) -> None:
         # Admin-only: it deletes tasks in bulk. Mirrors
         # ``ws_delete_orphaned_tasks``'s ``require_admin``.
         await _verify_admin(call)
-        deleted = await async_delete_orphaned_tasks(hass, _coordinator())
+        deleted = await async_delete_orphaned_tasks(_coordinator())
         return {"deleted": deleted}
 
     def _completion_metadata(data: dict) -> dict[str, Any]:
@@ -1653,8 +1681,8 @@ def _register_services(hass: HomeAssistant) -> None:
         with _store_errors(asset_id=asset_id):
             updated = await coord.store.update_asset(asset_id, data)
         if updated == before:
-            # The call restated what is stored. The follow-up below reloads the
-            # config entry, so a no-op edit must stay one (#467 audit, R2).
+            # The call restated what is stored. The follow-up below reconciles the
+            # devices and the entities, so a no-op edit must stay one (#467 audit, R2).
             return
         await devices.async_apply_asset_change(hass, coord.entry, coord.store)
 
@@ -1672,8 +1700,8 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         if all(updated.get(key) == value for key, value in before.items()):
             # The owner restated what is already stored. Its reconciler calls this on
-            # a schedule, and the follow-up below reloads the config entry, so a
-            # no-op write must stay one.
+            # a schedule, and the follow-up below reconciles the devices and the
+            # entities, so a no-op write must stay one.
             return
         # The same follow-up ``update_asset`` does: a renamed appliance re-titles its
         # device, and a new or changed part re-derives its wear/buy tasks.
@@ -2152,7 +2180,7 @@ def _register_services(hass: HomeAssistant) -> None:
         """Create a declarative-companion spec.
 
         Admin-only: a declarative companion creates managed tasks tied to the
-        config entry (deletion-protected) and dispatches an entry reload, both
+        config entry (deletion-protected) and adds their device-page entities, both
         of which are administration. Mirrors ``ws_add_declarative_companion``.
         """
         await _verify_admin(call)
@@ -2178,13 +2206,12 @@ def _register_services(hass: HomeAssistant) -> None:
         await _verify_admin(call)
         coord = _coordinator()
         removed = await coord.store.async_delete_declarative_companion(call.data["id"])
-        # The pass the delete started runs to its end before the reload replaces
-        # the store it writes.
+        # The pass the delete started runs to its end before the entities follow.
         await declarative_companion_sync.async_settle(coord)
-        # B03-2: reload when a removed task had device-page entities, as delete_task
-        # does, because only the platform setup prunes them.
+        # B03-2: when a removed task had device-page entities, wait for the platforms
+        # to remove them, as delete_task does.
         if removed:
-            await hass.config_entries.async_reload(coord.entry.entry_id)
+            await coord.async_refresh_entities()
 
     async def handle_list_declarative_companions(
         call: ServiceCall,
@@ -2299,7 +2326,7 @@ async def _delete_asset(
     removed_device_id = await devices.async_remove_asset_device(hass, asset)
     if removed_device_id:
         await coord.store.detach_tasks_from_device(removed_device_id)
-    await hass.config_entries.async_reload(coord.entry.entry_id)
+    await coord.async_refresh_entities()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

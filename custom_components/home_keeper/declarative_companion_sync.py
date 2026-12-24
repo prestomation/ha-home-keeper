@@ -10,8 +10,8 @@ device/area edits) and on the store's own spec-changed dispatcher signal.
 
 Mirrors the shape of ``problem_sync.ProblemSensorSync``: single initial pass on
 setup, listeners registered via ``entry.async_on_unload`` so teardown is
-automatic, entity-set changes trigger a coalesced entry reload (needed because
-each managed task owns per-task device-page entities).
+automatic, entity-set changes wait for the platforms to add or remove the
+device-page entities that each managed task owns.
 
 Every registry event goes through ``_reconcile_debouncer``, so a burst — one event
 per entity when an integration loads — costs one prompt pass and one trailing pass
@@ -101,7 +101,7 @@ def _project_entry(
 
 
 async def async_settle(coordinator: HomeKeeperCoordinator) -> None:
-    """Wait for the reconcile pass, and any reload, that a spec change started.
+    """Wait for the reconcile pass, and its entities, that a spec change started.
 
     See :meth:`DeclarativeCompanionSync.async_wait_for_spec_change`. The services and
     the websocket commands that change a spec call this before they answer.
@@ -129,11 +129,11 @@ class DeclarativeCompanionSync:
         # Passes run one at a time: the debounced registry pass and the pass a spec
         # change starts both read the specs and write the store.
         self._pass_lock = asyncio.Lock()
-        # The pass the last spec change started, and the entry reload a pass asked
+        # The pass the last spec change started, and the entity update a pass asked
         # for. A call that changes a spec waits for both (see
         # :meth:`async_wait_for_spec_change`).
         self._spec_pass: asyncio.Task[None] | None = None
-        self._reload_task: asyncio.Task[None] | None = None
+        self._entities_task: asyncio.Task[None] | None = None
         # Set when the entry unloads. A pass that waited on ``_pass_lock`` past that
         # point would write the store the reload replaced, and the setup that follows
         # reconciles every spec again anyway.
@@ -349,7 +349,7 @@ class DeclarativeCompanionSync:
 
         Returns ``(entity_set_changed, created_task_ids)``. The flag says whether
         *any* spec's entity set changed (a task was created or removed) so the caller
-        can decide between an entry reload and a plain coordinator refresh. The ids
+        can decide between waiting for the entities and a plain refresh. The ids
         name the tasks this pass made, which the sensor watcher needs so its next
         baseline pass leaves their edge unset (see
         :func:`sensor_watcher.async_mark_tasks_new`).
@@ -393,7 +393,7 @@ class DeclarativeCompanionSync:
             # removed, so a companion can be turned off for a week without losing
             # the completions recorded on the tasks it made. Re-enabling the
             # companion brings them back (see ``pause_spec_tasks``). A paused task
-            # on a device loses its device-page entities, which needs a reload.
+            # on a device loses its device-page entities, so the entity set changes.
             return await store.pause_declarative_companion_tasks(spec["id"]), []
         matches = declarative_companions.expand_spec(spec, snapshot)
         rendered: dict[tuple[str, str], tuple[str, str]] = {}
@@ -527,21 +527,19 @@ class DeclarativeCompanionSync:
         )
 
     async def async_wait_for_spec_change(self) -> None:
-        """Wait for the pass of the last spec change and for the reload it asked for.
+        """Wait for the pass of the last spec change and for the entities it changed.
 
-        A spec change that makes or removes a task with device-page entities
-        reloads the entry. The service and websocket calls that change a spec
-        await this before they answer, as ``delete_task`` awaits its reload, so the
-        caller sees the new task set on a loaded entry. Before, the call answered
-        first, and the next call of the same script came during the reload and
-        failed with ``integration_not_loaded``.
+        A spec change that makes or removes a task with device-page entities waits
+        for the platforms. The service and websocket calls that change a spec await
+        this before they answer, as ``delete_task`` waits, so the caller sees the new
+        task set and its entities.
 
-        Shielded: a caller that goes away must not cancel a reload that has started.
+        Shielded: a caller that goes away must not cancel an update that has started.
         """
         if (spec_pass := self._spec_pass) is not None:
             await asyncio.shield(spec_pass)
-        if (reload := self._reload_task) is not None:
-            await asyncio.shield(reload)
+        if (entities := self._entities_task) is not None:
+            await asyncio.shield(entities)
 
     @callback
     def _stop(self) -> None:
@@ -554,32 +552,28 @@ class DeclarativeCompanionSync:
             await self._async_reconcile_pass()
 
     async def _async_reconcile_pass(self) -> None:
-        entity_set_changed, created = await self._reconcile_all()
+        entity_set_changed, _created = await self._reconcile_all()
         if entity_set_changed:
-            # The reload re-runs setup, which baselines the sensor watcher's edge
-            # state and would record a task made a moment ago as already-met. Name
-            # the new tasks first: the set lives on ``hass.data``, because the reload
-            # destroys this object before the baseline reads it.
-            sensor_watcher.async_mark_tasks_new(
-                self._hass, self._entry.entry_id, created
-            )
-            if self._reload_task is None or self._reload_task.done():
-                self._reload_task = self._hass.async_create_task(self._async_reload())
+            # The platforms add the device-page entities of the new tasks. There is
+            # no reload and so no baseline pass: the watcher has never seen these
+            # ids, and its next evaluation reads a standing condition as a fresh
+            # crossing.
+            if self._entities_task is None or self._entities_task.done():
+                self._entities_task = self._hass.async_create_task(
+                    self._async_settle_entities()
+                )
         else:
-            # No reload, so no baseline pass: the watcher has never seen these ids,
-            # and its next evaluation already reads a standing condition as a fresh
-            # crossing. Marking them would leave a set behind for a later, unrelated
-            # reload to consume.
             await self._coordinator.async_request_refresh()
 
-    async def _async_reload(self) -> None:
+    async def _async_settle_entities(self) -> None:
         # A caller of :meth:`async_wait_for_spec_change` awaits this task. Its spec
-        # is saved, so a reload that fails is logged here and the entry state tells
-        # the rest; the call does not fail for it.
+        # is saved, so a failure is logged here; the call does not fail for it.
         try:
-            await self._hass.config_entries.async_reload(self._entry.entry_id)
+            await self._coordinator.async_refresh_entities()
         except Exception:
-            _LOGGER.exception("Could not reload Home Keeper after a companion change")
+            _LOGGER.exception(
+                "Could not update the Home Keeper entities after a companion change"
+            )
 
     # ── preview (used by the panel's live-preview UX) ────────────────────────
     def entity_keys(self, integration: str, domain: str | None) -> dict[str, Any]:

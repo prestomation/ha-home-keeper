@@ -14,6 +14,41 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   task without `force: true` now fails, as it does in a real installation. A completion fails
   too if only the owner of the task can complete it.
 
+## [0.40.0b6] - 2026-12-21
+
+### Fixed
+
+- **Delete question after Back.** If you go back or open another page while the panel
+  asks to confirm a delete, the question now closes and deletes nothing. The keyboard goes
+  to the Back button or the tab of the new page.
+
+## [0.40.0b5] - 2026-12-21
+
+### Fixed
+
+- **Photos during reloads.** A task photo or an appliance file that you open while Home
+  Keeper reloads now opens, and no longer shows as missing.
+  Docs: none
+
+## [0.40.0b4] - 2026-12-21
+
+### Changed
+
+- **Steady entities on each change.** When you add, change or delete a task, a part or an
+  appliance, the other Home Keeper entities no longer go unavailable for a moment, and the
+  logbook gets no unavailable rows for them. These changes also hold Home Assistant up for
+  less time.
+  Docs: docs/guide/automation/events.md
+
+## [0.40.0b3] - 2026-12-21
+
+### Fixed
+
+- **Faster task and appliance changes.** When you add, change or delete a task or an
+  appliance, Home Assistant now stops for less time, most of all in a home with many
+  tasks. An integration that syncs into Home Keeper logs fewer slow callbacks.
+  Docs: none
+
 ## [0.40.0b2] - 2026-12-21
 
 ### Added

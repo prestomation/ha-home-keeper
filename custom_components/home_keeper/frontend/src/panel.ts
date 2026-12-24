@@ -206,6 +206,16 @@ import {
  */
 const LIVE_REFRESH_QUIET_MS = 2000;
 
+/** The controls at the start of a page, in the order they take the keyboard after a
+ *  route change closed an overlay: the Back button of a detail or a settings section,
+ *  then the tab of the view at phone width, then at a wider width. */
+const PAGE_START = [
+  '#back-btn',
+  '#settings-back',
+  '.hk-bottomtab.active',
+  'ha-tab-group-tab[active]',
+];
+
 /**
  * The URL that each history entry of this page load shows now, by the entry's
  * `hkKey`. A replace changes the URL of an entry, and an entry above it keeps the
@@ -443,6 +453,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   // A form to open once the pending navigation settles in `_applyLocation` (opening
   // an edit form from a detail page changes the URL, which would otherwise clear it).
   private _pendingEdit: Partial<Task> | null = null;
+  /** A route change closed an overlay: the next render gives the keyboard to the
+   *  start of the new page. */
+  private _focusStartNext = false;
   private _pendingAssetEdit: AssetEditState | null = null;
   // What is being note-edited inline on a detail page, or null. Notes are long-form
   // prose that renders as Markdown, so both tasks and appliances get a dedicated
@@ -663,6 +676,14 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._setNoteEdit(null);
     // The spend sheet belongs to the task list.
     this._closeOverlay('spendSheet', false);
+    // A confirmation asks about the page that opened it. Its button would act on a
+    // record of the page before, so it closes too. Its opener is not on the new page,
+    // so the keyboard goes to the start of the new page, not to the body.
+    if (this._isOpen('confirm')) {
+      this._closeOverlay('confirm', false);
+      teardownOverlay(this);
+      this._focusStartNext = true;
+    }
     // ...unless this navigation was initiated to open a form (edit from a detail
     // page): re-open it now that the location has settled.
     if (this._pendingEdit) {
@@ -2658,6 +2679,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._restoreFocus(this._takeOverlayFocus() ?? focused);
     this._syncDrawerModality();
     this._syncSpendSheet();
+    // After the modality sync: an element that is still inert cannot take focus.
+    if (this._focusStartNext) {
+      this._focusStartNext = false;
+      this._focusPageStart();
+    }
     this._observeBar();
   }
 
@@ -2777,6 +2803,29 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       }
     }
     return el.id ? `#${CSS.escape(el.id)}` : null;
+  }
+
+  /**
+   * Give the keyboard to the start of the new page: its Back button, else the tab of
+   * the open view. The bottom bar shows on a phone, the top tabs on a wider screen, and
+   * a hidden control cannot take focus. So the first control that takes it wins. If
+   * none does yet, the first one gets it on the next frame, when it has upgraded.
+   */
+  private _focusPageStart(): void {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const tabs = PAGE_START.map((sel) => root.querySelector<HTMLElement>(sel)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    for (const el of tabs) {
+      try {
+        el.focus({ preventScroll: true });
+      } catch {
+        continue;
+      }
+      if (root.activeElement === el) return;
+    }
+    this._focus(tabs[0] ?? null);
   }
 
   private _restoreFocus(key: string | null): void {

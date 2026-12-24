@@ -222,7 +222,7 @@ def test_b15_2_entity_set_key_changes_on_require_tag_scan() -> None:
     assert te.entity_set_key(plain) != te.entity_set_key(scan)
 
 
-# ── owns_entities and update_needs_reload (#467 audit, R1) ─────────────────────
+# ── owns_entities and update_changes_entities (#467 audit, R1) ─────────────────
 
 
 @pytest.mark.parametrize(
@@ -246,14 +246,14 @@ def _loose(**fields: Any) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize(
-    ("before", "after", "reload"),
+    ("before", "after", "changes"),
     [
         # A task with no device has no per-task entities: a refresh is enough.
         (_loose(), _loose(name="Clean the hood filter"), False),
         (_loose(), _loose(enabled=False), False),
         (_loose(enabled=False), _loose(), False),
         (_loose(), _loose(require_tag_scan=True), False),
-        # A task on a device: a rename or a new button set reloads.
+        # A task on a device: a rename or a new button set changes the entities.
         (_task("Refill salt"), _task("Refill the salt"), True),
         (
             _task("Refill salt"),
@@ -263,7 +263,7 @@ def _loose(**fields: Any) -> dict[str, Any]:
         # Enabled or disabled on a device: the entities come or go.
         (_task("Refill salt"), {**_task("Refill salt"), "enabled": False}, True),
         ({**_task("Refill salt"), "enabled": False}, _task("Refill salt"), True),
-        # A disabled task on a device has no entities, so a rename reloads nothing.
+        # A disabled task on a device has no entities, so a rename changes none.
         (
             {**_task("Refill salt"), "enabled": False},
             {**_task("Refill the salt"), "enabled": False},
@@ -272,7 +272,7 @@ def _loose(**fields: Any) -> dict[str, Any]:
         # A device added or removed.
         (_loose(), _loose(device_id="dev1"), True),
         (_loose(device_id="dev1"), _loose(), True),
-        # No change of the key: no reload.
+        # No change of the key: the entities stay.
         (
             _task("Refill salt"),
             {**_task("Refill salt"), "notes": "Use coarse salt"},
@@ -285,10 +285,10 @@ def _loose(**fields: Any) -> dict[str, Any]:
         (None, _loose(), False),
     ],
 )
-def test_update_needs_reload(
-    before: dict[str, Any] | None, after: dict[str, Any] | None, reload: bool
+def test_update_changes_entities(
+    before: dict[str, Any] | None, after: dict[str, Any] | None, changes: bool
 ) -> None:
-    assert te.update_needs_reload(before, after) is reload
+    assert te.update_changes_entities(before, after) is changes
 
 
 @pytest.mark.parametrize(

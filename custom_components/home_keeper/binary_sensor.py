@@ -30,7 +30,9 @@ from .coordinator import HomeKeeperCoordinator
 from .entity import (
     HomeKeeperPartEntity,
     HomeKeeperTaskEntity,
-    prune_registry_entries,
+    async_track_dynamic_entities,
+    part_entity_family,
+    task_entity_family,
 )
 from .task_entities import TASK_ENTITY_OVERDUE, task_entity_unique_id
 from .transitions import DUE_SOON_WINDOW  # shared so the event and entity agree
@@ -55,44 +57,33 @@ async def async_setup_entry(
     """Create per-task overdue sensors and per-part low-stock sensors."""
     coordinator: HomeKeeperCoordinator = entry.runtime_data
 
-    task_ids = coordinator.device_attached_task_ids()
-    live_task_ids = set(task_ids)
-
-    # Per-part low-stock sensors for stock-tracked parts (with a reorder threshold) on
-    # virtual appliances.
-    part_rows = coordinator.virtual_asset_parts(asset_model.part_has_reorder)
-    live_low_uids: set[str] = set()
-    part_entities: list[BinarySensorEntity] = []
-    for asset, part, device in part_rows:
-        uid = _low_stock_uid(asset["id"], part["id"])
-        live_low_uids.add(uid)
-        part_entities.append(
-            HomeKeeperPartLowStockBinarySensor(coordinator, asset["id"], part, device)
-        )
-
-    # Remove registry entries for sensors whose source is gone:
-    # • per-task overdue sensors for deleted/detached tasks
-    # • per-part low-stock sensors for removed parts / dropped reorder thresholds
-    task_prefix = f"{DOMAIN}_"
-    task_suffix = "_overdue"
-
-    def keep(uid: str) -> bool | None:
-        if (
+    def owns_low(uid: str) -> bool:
+        return (
             uid.startswith(_LOW_UID_PREFIX)
             and uid.endswith(_LOW_UID_SUFFIX)
             and _LOW_UID_INFIX in uid
-        ):
-            return uid in live_low_uids
-        if uid.startswith(task_prefix) and uid.endswith(task_suffix):
-            return uid[len(task_prefix) : -len(task_suffix)] in live_task_ids
-        return None
+        )
 
-    prune_registry_entries(hass, entry, "binary_sensor", keep)
-
-    task_entities: list[BinarySensorEntity] = [
-        HomeKeeperOverdueBinarySensor(coordinator, task_id) for task_id in task_ids
-    ]
-    async_add_entities(task_entities + part_entities)
+    async_track_dynamic_entities(
+        hass,
+        entry,
+        async_add_entities,
+        "binary_sensor",
+        [
+            task_entity_family(
+                coordinator, TASK_ENTITY_OVERDUE, HomeKeeperOverdueBinarySensor
+            ),
+            # Per-part low-stock sensors for stock-tracked parts (with a reorder
+            # threshold) on virtual appliances.
+            part_entity_family(
+                coordinator,
+                asset_model.part_has_reorder,
+                _low_stock_uid,
+                owns_low,
+                HomeKeeperPartLowStockBinarySensor,
+            ),
+        ],
+    )
 
 
 class HomeKeeperOverdueBinarySensor(HomeKeeperTaskEntity, BinarySensorEntity):

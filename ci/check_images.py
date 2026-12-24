@@ -174,17 +174,26 @@ def capture_shots(root: Path, manifest: dict, rep: Report) -> dict[str, dict[str
     return shots
 
 
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=root, check=True, capture_output=True, text=True
+    ).stdout
+
+
 def committed_images(root: Path, images_dir: str) -> list[str]:
+    """The images in *images_dir* that git tracks, or all of them outside a checkout.
+
+    Git answers only when *root* is the top of its work tree. The mutation gate runs
+    the tests in a copy under ``mutants/``, which git ignores, so there ``ls-files``
+    lists nothing and every image would read as not committed.
+    """
     try:
-        out = subprocess.run(
-            ["git", "ls-files", "--", images_dir],
-            cwd=root,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
+        top = Path(_git(root, "rev-parse", "--show-toplevel").strip())
+        if top.resolve() != root.resolve():
+            raise ValueError(f"{root} is not the top of its git work tree")
+        out = _git(root, "ls-files", "--", images_dir)
         files = [os.path.relpath(p, images_dir) for p in out.splitlines()]
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, ValueError, subprocess.CalledProcessError):
         base = root / images_dir
         files = [str(p.relative_to(base)) for p in base.rglob("*") if p.is_file()]
     return sorted(f for f in files if f.lower().endswith(IMAGE_EXT))
