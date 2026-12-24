@@ -38,7 +38,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 8147b274ccf4
+source_hash: 992ba432b3ea
 ---
 
 # Frontend
@@ -83,7 +83,7 @@ form numbers its draft (`draft-step.ts`); a late save answer for a replaced draf
 `overlay-state.ts` stacks the open dialogs, forms, sheets and menus with their openers, also in the
 card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a close gives the
 keyboard back to its opener. Every action that loses data asks in `confirm-dialog.ts`
-(`confirmDestructive`; the card calls `mountConfirm`), with Cancel as the default.
+(`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route change closes it.
 
 ### Routes
 

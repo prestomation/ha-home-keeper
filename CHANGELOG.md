@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b6] - 2026-12-21
+
+### Fixed
+
+- **Delete question after Back.** If you go back or open another page while the panel
+  asks to confirm a delete, the question now closes and deletes nothing. The keyboard goes
+  to the Back button or the tab of the new page.
+
 ## [0.40.0b5] - 2026-12-21
 
 ### Fixed
