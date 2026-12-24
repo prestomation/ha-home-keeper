@@ -10,9 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Quick to-do list ticks.** If you tick a synced line on your to-do list right after Home
-  Keeper adds it, the line for the next occurrence now works at once. Before, a quick tick on
-  that next line could do nothing, and a deleted line could take 20 minutes to come back.
+- **Quick to-do list ticks.** A quick tick on a line that Home Keeper just added to a synced
+  to-do list now counts. A line that you delete at that moment also comes back at once, not
+  after 20 minutes.
   Docs: none
 
 ## [0.40.0b7] - 2026-12-21
