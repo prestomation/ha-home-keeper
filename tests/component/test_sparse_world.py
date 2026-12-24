@@ -142,13 +142,8 @@ class Home:
         await self.settle()
         return str(response["companion"]["id"])
 
-    def check(self, where: str, *, no_state_yet: bool = False) -> None:
-        """1 task for each entity, with clean text, armed or dormant as expected.
-
-        With *no_state_yet* the notes are not read for ``None``. A task that is made
-        before its entity has a state gets notes such as "Filter: None", and keeps them
-        until it is armed or the registry changes. That is a known product defect.
-        """
+    def check(self, where: str) -> None:
+        """1 task for each entity, with clean text, armed or dormant as expected."""
         tasks = coordinator(self.hass).store.get_tasks().values()
         bound = {task["sensor"]["entity_id"]: task for task in tasks}
         assert sorted(bound) == sorted(self.entities), (
@@ -159,9 +154,7 @@ class Home:
             assert task["name"].strip(), f"{where}: {entity_id} has no task name"
             for text in (task["name"], task["notes"] or ""):
                 assert "{{" not in text, f"{where}: {entity_id} shows a template"
-            assert "None" not in task["name"], f"{where}: {task['name']}"
-            if not no_state_yet:
-                assert "None" not in (task["notes"] or ""), f"{where}: {task['notes']}"
+                assert "None" not in text, f"{where}: {text}"
             assert (task["next_due"] is not None) is self.armed, (
                 f"{where}: the task of {entity_id} must be "
                 f"{'armed' if self.armed else 'dormant'}"
@@ -177,6 +170,20 @@ class Home:
             )
         )
         assert result["count"] == len(self.entities)
+
+    async def check_first_state(self) -> None:
+        """The first state gives each task its normal notes. The tasks stay dormant."""
+        state = self.kind.calm(self.trigger)
+        self.write(state, {})
+        await self.settle()
+        self.check("first state after no state")
+        for task in coordinator(self.hass).store.get_tasks().values():
+            assert task["notes"], f"{task['name']} has no notes after its first state"
+            if (
+                "{{ state }}"
+                in self.preset["default_spec"]["task_template"]["notes_template"]
+            ):
+                assert state in task["notes"], f"{task['name']}: {task['notes']}"
 
 
 async def _run(hass: HomeAssistant, preset: Any, *, device: bool) -> None:
@@ -207,8 +214,10 @@ async def _run(hass: HomeAssistant, preset: Any, *, device: bool) -> None:
             )
         spec_id = await home.add()
         home.armed = where.startswith("due") and home.decides(attributes)
-        home.check(f"added while {where}", no_state_yet=state is None)
+        home.check(f"added while {where}")
         home.preview()
+        if state is None:
+            await home.check_first_state()
 
     # Then the state changes. The last start left the preset in place.
     for world, attributes in worlds.items():
