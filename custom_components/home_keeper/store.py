@@ -281,6 +281,53 @@ def _reject_completion_blocked(task: dict[str, Any], origin: str | None) -> None
     )
 
 
+def _owner_gone(hass: HomeAssistant, record: dict[str, Any]) -> bool:
+    """Whether the integration that owns a managed *record* is no longer present.
+
+    *record* is a task or an appliance. The owner is gone when
+    ``managed_by.config_entry_id`` names a config entry that is not loaded: the
+    integration was uninstalled, disabled, or fails to set up. Without a recorded
+    entry id we cannot prove the owner is gone, so the record counts as owned and
+    ``force`` is the way out.
+    """
+    managed_by = record.get("managed_by")
+    if not isinstance(managed_by, dict):
+        return False
+    entry_id = managed_by.get("config_entry_id")
+    if not entry_id:
+        return False
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return entry is None or entry.state is not ConfigEntryState.LOADED
+
+
+def _check_deletable(hass: HomeAssistant, task: dict[str, Any], *, force: bool) -> None:
+    """Raise ``TaskValidationError`` when *task* must not be deleted here."""
+    if _part_source(task) and not _is_manual_part_link(task):
+        # Derived from a wear part; deleting it here would just be recreated by
+        # the next reconcile. Direct the user to manage the part instead. A *manual*
+        # consumable link is user-owned, so it is freely deletable (the link is just
+        # dropped along with the task).
+        raise models.TaskValidationError(
+            "This task is managed by an appliance wear part; remove or change "
+            "the part to delete it."
+        )
+    if _buy_source(task):
+        # System-managed auto-buy reminder; the reconciler would recreate it while
+        # the part is still low. Direct the user to restock or turn off the option.
+        raise models.TaskValidationError(
+            "This is an auto-created buy reminder; restock the part or turn off "
+            "its auto-buy option to remove it."
+        )
+    managed_by = task.get("managed_by")
+    orphaned = _owner_gone(hass, task)
+    if models.deletion_blocked(task, orphaned=orphaned, force=force):
+        display_name = (managed_by or {}).get("display_name") or "an integration"
+        raise models.TaskValidationError(
+            f"This task is managed by {display_name}. "
+            f"Delete it from {display_name} instead."
+        )
+
+
 def _reject_scan_required(task: dict[str, Any], origin: str | None) -> None:
     """Raise unless *origin* authorizes completing a scan-only task.
 
@@ -1255,7 +1302,7 @@ class HomeKeeperStore:
     async def delete_task(self, task_id: str, *, force: bool = False) -> None:
         task = self._tasks.get(task_id)
         if task is not None:
-            self._check_deletable(task, force=force)
+            _check_deletable(self._hass, task, force=force)
         if task_id in self._tasks:
             removed = self._tasks[task_id]
             self._archive_task_history(removed)
@@ -1278,7 +1325,7 @@ class HomeKeeperStore:
             if task is None:
                 continue
             try:
-                self._check_deletable(task, force=False)
+                _check_deletable(self._hass, task, force=False)
             except models.TaskValidationError as err:
                 _LOGGER.debug("Skipping delete of task %s: %s", task_id, err)
                 continue
@@ -1307,7 +1354,7 @@ class HomeKeeperStore:
             if not self.managed_task_orphaned(task):
                 continue
             try:
-                self._check_deletable(task, force=False)
+                _check_deletable(self._hass, task, force=False)
             except models.TaskValidationError:
                 continue
             self._archive_task_history(task)
@@ -1319,50 +1366,9 @@ class HomeKeeperStore:
                 self._fire(EVENT_TASK_DELETED, self._task_event_data(task))
         return removed
 
-    def _check_deletable(self, task: dict[str, Any], *, force: bool) -> None:
-        """Raise ``TaskValidationError`` when *task* must not be deleted here."""
-        if _part_source(task) and not _is_manual_part_link(task):
-            # Derived from a wear part; deleting it here would just be recreated by
-            # the next reconcile. Direct the user to manage the part instead. A *manual*
-            # consumable link is user-owned, so it is freely deletable (the link is just
-            # dropped along with the task).
-            raise models.TaskValidationError(
-                "This task is managed by an appliance wear part; remove or change "
-                "the part to delete it."
-            )
-        if _buy_source(task):
-            # System-managed auto-buy reminder; the reconciler would recreate it while
-            # the part is still low. Direct the user to restock or turn off the option.
-            raise models.TaskValidationError(
-                "This is an auto-created buy reminder; restock the part or turn off "
-                "its auto-buy option to remove it."
-            )
-        managed_by = task.get("managed_by")
-        orphaned = self.managed_task_orphaned(task)
-        if models.deletion_blocked(task, orphaned=orphaned, force=force):
-            display_name = (managed_by or {}).get("display_name") or "an integration"
-            raise models.TaskValidationError(
-                f"This task is managed by {display_name}. "
-                f"Delete it from {display_name} instead."
-            )
-
     def managed_task_orphaned(self, task: dict[str, Any]) -> bool:
-        """Whether a managed task's owning integration is no longer present.
-
-        A task is orphaned when its ``managed_by.config_entry_id`` names a config
-        entry that is not currently loaded — i.e. the integration was uninstalled,
-        disabled, or is failing to set up. Without a recorded ``config_entry_id`` we
-        can't prove the owner is gone, so we treat it as present (not orphaned) and
-        rely on the ``force`` escape hatch for cleanup. See ``models.deletion_blocked``.
-        """
-        managed_by = task.get("managed_by")
-        if not isinstance(managed_by, dict):
-            return False
-        entry_id = managed_by.get("config_entry_id")
-        if not entry_id:
-            return False
-        entry = self._hass.config_entries.async_get_entry(entry_id)
-        return entry is None or entry.state is not ConfigEntryState.LOADED
+        """Whether a managed task's owner is gone (:func:`_owner_gone`)."""
+        return _owner_gone(self._hass, task)
 
     def _archive_task_history(self, task: dict[str, Any]) -> None:
         """Preserve a deleted task's completion history on its appliance, if any.
@@ -2112,21 +2118,8 @@ class HomeKeeperStore:
             await self._save()
 
     def managed_asset_orphaned(self, asset: dict[str, Any]) -> bool:
-        """Whether a managed appliance's owning integration is no longer present.
-
-        The appliance twin of :meth:`managed_task_orphaned`, and the same rule: the
-        owner is gone when ``managed_by.config_entry_id`` names a config entry that is
-        not loaded. Without a recorded entry id we cannot prove the owner is gone, so
-        the appliance counts as owned and ``force`` is the way out.
-        """
-        managed_by = asset.get("managed_by")
-        if not isinstance(managed_by, dict):
-            return False
-        entry_id = managed_by.get("config_entry_id")
-        if not entry_id:
-            return False
-        entry = self._hass.config_entries.async_get_entry(entry_id)
-        return entry is None or entry.state is not ConfigEntryState.LOADED
+        """Whether a managed appliance's owner is gone (:func:`_owner_gone`)."""
+        return _owner_gone(self._hass, asset)
 
     async def update_managed_asset(
         self,

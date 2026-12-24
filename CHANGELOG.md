@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b7] - 2026-12-21
+
+### Fixed
+
+- **Test fake protection.** In tests with the `home_keeper.testing` fake, a delete of a protected
+  task without `force: true` now fails, as it does in a real installation. A completion fails
+  too if only the owner of the task can complete it.
+
 ## [0.40.0b6] - 2026-12-21
 
 ### Fixed
