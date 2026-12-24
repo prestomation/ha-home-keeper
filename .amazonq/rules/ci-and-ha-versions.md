@@ -102,6 +102,9 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
 - A PR that changes the npm manifests, the Stryker or vitest config, or the mutation
   scripts, and no TypeScript, is scored on `limits.ts`. `ci/mutation_report.py` fails a
   run in which no test ran against a scored mutant.
+- **A unit test that reads a repo file needs that file in `also_copy`** (`[tool.mutmut]`).
+  mutmut runs the tests in a copy without the other files. On a PR with no mutable Python,
+  the job runs `ci/mutation_copy_check.py`: the unit tier in the same copy, with no mutants.
 - Label a PR `skip-mutation` to bypass both jobs.
 
 ## Typing and quality scale
