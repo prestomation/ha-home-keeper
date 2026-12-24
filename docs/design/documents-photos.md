@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: 280218eadbc5
+source_hash: b8a66be1f38d
 ---
 
 # Documents and photos
@@ -88,11 +88,11 @@ ASCII `filename` and an RFC 6266 `filename*` in UTF-8, so a download keeps a Cyr
 
 ### Serving with signed paths
 
-A `GET` gets 404 unless a record of that appliance names the file.
-`manuals.async_sign_document_url` and `manuals.async_sign_part_file_url` call
-`async_sign_path` with `use_content_user=True`, so every caller gets the same read-only
-identity. `DOCUMENT_URL_TTL` (1 hour) serves the panel and the card. The services use
-`SERVICE_DOCUMENT_URL_TTL` (15 minutes), because a service result can leave the instance.
+A `GET` gets 404 unless a record of that appliance names the file. In an entry reload it waits
+up to 3 s for the entry (`manuals._coordinator_after_reload`), as a signed URL outlives a reload.
+`manuals.async_sign_document_url` and `manuals.async_sign_part_file_url` call `async_sign_path`
+with `use_content_user=True`: every caller gets the same read-only identity. The panel and card
+use `DOCUMENT_URL_TTL` (1 hour). Service results can leave: `SERVICE_DOCUMENT_URL_TTL` (15 min).
 
 In the browser, `SignedUrlCache` in `documents.ts` signs each file ahead of the click and
 re-signs after 45 minutes. It drops entries the surface no longer shows and joins a sign that

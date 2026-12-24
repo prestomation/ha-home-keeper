@@ -212,6 +212,12 @@ def _install_config_entries() -> None:
 
         class ConfigEntryState(enum.Enum):
             LOADED = "loaded"
+            NOT_LOADED = "not_loaded"
+            SETUP_IN_PROGRESS = "setup_in_progress"
+            SETUP_ERROR = "setup_error"
+            SETUP_RETRY = "setup_retry"
+            MIGRATION_ERROR = "migration_error"
+            FAILED_UNLOAD = "failed_unload"
 
         config_entries.ConfigEntryState = ConfigEntryState
 

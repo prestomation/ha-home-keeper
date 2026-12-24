@@ -474,6 +474,33 @@ def _coordinator(hass: HomeAssistant) -> Any:
     return find_coordinator(hass)
 
 
+def _entry_reloading(hass: HomeAssistant) -> bool:
+    """Whether the entry is between unload and setup (lazy import: no cycle)."""
+    from .coordinator import entry_is_reloading
+
+    return entry_is_reloading(hass)
+
+
+# A reload takes tens of milliseconds. No wait when no entry is coming back.
+_RELOAD_WAIT_S = 3.0
+_RELOAD_POLL_S = 0.05
+
+
+async def _coordinator_after_reload(hass: HomeAssistant) -> Any:
+    """The loaded coordinator. During a reload, wait for it, for a short time.
+
+    A signed URL stays valid for 1 hour, so an image can ask for a file in the gap
+    of a reload. Without the wait, the browser gets a 404 for a file that exists.
+    """
+    coord = _coordinator(hass)
+    waited = 0.0
+    while coord is None and waited < _RELOAD_WAIT_S and _entry_reloading(hass):
+        await asyncio.sleep(_RELOAD_POLL_S)
+        waited += _RELOAD_POLL_S
+        coord = _coordinator(hass)
+    return coord
+
+
 def _uploader_is_a_real_user(request: web.Request) -> bool:
     """True when *request* is authenticated as a person, not as a signed URL.
 
@@ -822,7 +849,7 @@ class HomeKeeperDocumentView(HomeAssistantView):
         self, request: web.Request, asset_id: str, document_id: str
     ) -> web.StreamResponse:
         hass = request.app[KEY_HASS]
-        coord = _coordinator(hass)
+        coord = await _coordinator_after_reload(hass)
         document = _file_document(
             coord.store.get_asset(asset_id) if coord else None, document_id
         )
@@ -951,7 +978,7 @@ class HomeKeeperPartFileView(HomeAssistantView):
         self, request: web.Request, asset_id: str, part_id: str
     ) -> web.StreamResponse:
         hass = request.app[KEY_HASS]
-        coord = _coordinator(hass)
+        coord = await _coordinator_after_reload(hass)
         part = _part_with_file(
             coord.store.get_asset(asset_id) if coord else None, part_id
         )
@@ -1064,7 +1091,7 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
         self, request: web.Request, task_id: str, photo_id: str
     ) -> web.StreamResponse:
         hass = request.app[KEY_HASS]
-        coord = _coordinator(hass)
+        coord = await _coordinator_after_reload(hass)
         # The lookup is the permission check, as for a document.
         photo = task_photos.find_photo(
             coord.store.get_task(task_id) if coord else None, photo_id
