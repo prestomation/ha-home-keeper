@@ -63,9 +63,20 @@ def test_a_failure_that_is_on_main_still_blocks_and_says_so():
 def test_a_new_failure_is_named_as_new():
     head = _read(PASS, FAIL, ERROR)
     assert "This change breaks it" in cc.verdict(head, _read(PASS))
-    assert "adds failures" in cc.verdict(head, _read(PASS, FAIL))
+    assert "adds a new failure or a new skip" in cc.verdict(head, _read(PASS, FAIL))
     assert "not known" in cc.verdict(head, None)
     assert "- failed, new: `t.py`" in cc.summary("c", "0" * 40, head, _read(PASS, FAIL))
+
+
+def test_a_new_skip_is_never_called_a_failure_of_main():
+    head = _read(PASS, SKIP)
+    # The test that skips now failed on main. This change did alter the result.
+    failed_on_main = cc.Result(passed=1, failures=frozenset({"t::old"}))
+    assert "adds a new failure or a new skip" in cc.verdict(head, failed_on_main)
+    # main has another failure, and this change adds only the skip.
+    assert "adds a new failure or a new skip" in cc.verdict(head, _read(PASS, FAIL))
+    # main is clean, so the skip is the only problem.
+    assert "This change breaks it" in cc.verdict(head, _read(PASS))
 
 
 def test_the_workflow_runs_each_companion_as_a_hard_gate():

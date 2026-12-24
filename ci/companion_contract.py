@@ -119,21 +119,23 @@ def blocking(head: Result, base: Result | None) -> frozenset[str]:
 
 def verdict(head: Result, base: Result | None) -> str:
     """Say if *head* passes, and if not, whether the problem is new."""
-    problems = blocking(head, base)
-    if not problems:
+    if not blocking(head, base):
         return f"Passed: {head.passed} tests."
     if base is None:
         return (
             "Failed. The run with Home Keeper main did not work, so it is not known "
             "if this failure is new."
         )
-    if problems <= base.failures:
+    if head.failures <= base.failures and head.skips <= base.skips:
         return (
             "Failed, and the same failures are on Home Keeper main. This change did "
             "not cause them. Correct the companion, or Home Keeper main, first."
         )
     if base.failures:
-        return "Failed. This change adds failures to the ones on Home Keeper main."
+        return (
+            "Failed. Home Keeper main has failures too, and this change adds a new "
+            "failure or a new skip."
+        )
     return "Failed. The companion passes with Home Keeper main. This change breaks it."
 
 
