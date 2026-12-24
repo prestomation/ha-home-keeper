@@ -80,6 +80,24 @@ class FakeSyncStore:
         return self._tasks[task_id]
 
 
+class FakeCallLater:
+    """Stands in for ``async_call_later``: keeps each call, and runs it on demand."""
+
+    def __init__(self) -> None:
+        self.waiting: list = []
+        self.delays: list[float] = []
+
+    def __call__(self, hass, delay, action):
+        self.delays.append(delay)
+        self.waiting.append(action)
+        return lambda: self.waiting.remove(action)
+
+    async def fire(self) -> None:
+        waiting, self.waiting = self.waiting, []
+        for action in waiting:
+            await action(None)
+
+
 class FakeSyncCoordinator:
     """The coordinator a to-do sync driver settles through."""
 
