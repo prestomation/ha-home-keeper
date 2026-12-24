@@ -243,6 +243,7 @@ class FakeStore:
         self._tasks: dict[str, dict[str, Any]] = tasks or {}
         self._assets: dict[str, dict[str, Any]] = assets or {}
         self.writes: list[str] = []
+        self.entity_updates = 0
 
     def get_tasks(self):
         return self._tasks
@@ -299,8 +300,16 @@ class FakeStore:
 
 
 def coordinator(store: FakeStore | None = None, options: dict | None = None) -> Any:
+    """A coordinator. Its store counts the entity waits in ``entity_updates``."""
     entry = types.SimpleNamespace(entry_id="entry", options=dict(options or {}))
-    return types.SimpleNamespace(store=store or FakeStore(), entry=entry)
+    store = store or FakeStore()
+
+    async def _refresh_entities() -> None:
+        store.entity_updates += 1
+
+    return types.SimpleNamespace(
+        store=store, entry=entry, async_refresh_entities=_refresh_entities
+    )
 
 
 # ── The HTTP views ───────────────────────────────────────────────────────────

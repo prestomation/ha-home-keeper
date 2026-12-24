@@ -74,9 +74,9 @@ multipart `POST`. The steps:
 5. The file moves into place first, then `store.add_asset_document` writes the metadata and
    fires `home_keeper_asset_updated`, so a listener never sees a record without its file.
 
-Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup,
-`manuals.async_cleanup_temp_uploads` deletes temp files older than 24 hours, not all of
-them, because a reload can run while an upload is in progress.
+Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup and once
+a day (`async_housekeeping`), `manuals.async_cleanup_temp_uploads` deletes temp files older than
+24 hours, not all of them, because an upload can be in progress.
 
 ### File names, including Unicode
 

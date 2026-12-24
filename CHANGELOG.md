@@ -14,6 +14,25 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   Keeper reloads now opens, and no longer shows as missing.
   Docs: none
 
+## [0.40.0b4] - 2026-12-21
+
+### Changed
+
+- **Steady entities on each change.** When you add, change or delete a task, a part or an
+  appliance, the other Home Keeper entities no longer go unavailable for a moment, and the
+  logbook gets no unavailable rows for them. These changes also hold Home Assistant up for
+  less time.
+  Docs: docs/guide/automation/events.md
+
+## [0.40.0b3] - 2026-12-21
+
+### Fixed
+
+- **Faster task and appliance changes.** When you add, change or delete a task or an
+  appliance, Home Assistant now stops for less time, most of all in a home with many
+  tasks. An integration that syncs into Home Keeper logs fewer slow callbacks.
+  Docs: none
+
 ## [0.40.0b2] - 2026-12-21
 
 ### Added

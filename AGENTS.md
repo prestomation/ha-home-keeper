@@ -56,7 +56,7 @@ your topic before you change code or push.
 - **Always squash merge.**
 - **Run the tests locally before you push.** Never use CI as the test runner.
   Pure unit tests: `pip install pytest PyYAML Babel hypothesis jsonschema python-dateutil Jinja2`,
-  then `pytest tests/unit`. Run `mypy` too
+  then `pytest tests/unit`. Run `mypy` and `bash ci/test-python-component.sh` too
   ([ci-and-ha-versions.md](.amazonq/rules/ci-and-ha-versions.md)).
 - **Ask Amazon Q for a review after each push.** Post `/q review {request}` and ask for
   critical feedback on named topics. Triage what comes back.
@@ -124,6 +124,9 @@ your topic before you change code or push.
 
 ### Code contracts
 
+- **A data change never reloads the entry.** Platforms add entities through
+  `entity.async_track_dynamic_entities`. `tests/unit/test_architecture.py` lists the only
+  places that may reload ([architecture.md](.amazonq/rules/architecture.md#entities-and-devices)).
 - **Every data action is a `home_keeper.*` service.** A websocket command never
   replaces it ([services-and-events.md](.amazonq/rules/services-and-events.md)).
 - **Gate an admin-only operation in the command and in the service**

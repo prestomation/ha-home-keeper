@@ -28,7 +28,14 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import assets, companions, notifications, notifier, recurrence, transitions
+from . import (
+    assets,
+    companions,
+    notifications,
+    notifier,
+    recurrence,
+    transitions,
+)
 from .const import (
     ASSET_KIND_VIRTUAL,
     DOMAIN,
@@ -71,7 +78,7 @@ _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(minutes=5)
 
 # hass.data namespace holding the transition edge-state map per config entry, so it
-# survives a config-entry *reload* (add/delete task, a new profile) even though the
+# survives a config-entry *reload* (an options change) even though the
 # coordinator object is recreated. A genuine HA *restart* starts with an empty
 # hass.data, which is how we still baseline silently on restart (no overdue storm).
 _EDGE_STATE_STORE = f"{DOMAIN}_edge_state"
@@ -117,8 +124,8 @@ def discard_edge_state_if_disabled(hass: HomeAssistant, entry: ConfigEntry) -> b
 def part_entity_kinds(asset: dict[str, Any] | None, part_id: str) -> tuple[bool, bool]:
     """Which stock entities a part has: a spares ``number``, a low-stock sensor.
 
-    The platforms make these entities only at setup, so a change of this pair
-    needs an entry reload (B15-5).
+    A change of this pair changes the entity set, so the caller waits for the
+    platforms to add or remove them (B15-5).
     """
     part = assets.find_part(asset or {}, part_id) or {}
     return assets.part_tracks_stock(part), assets.part_has_reorder(part)
@@ -128,25 +135,23 @@ def task_has_entities(task: dict[str, Any] | None) -> bool:
     """True when a task owns per-task entities (button/sensor/binary_sensor).
 
     Those exist only for an enabled, device-attached task. Adding or deleting a task
-    that owns none needs no entry reload — a plain coordinator refresh suffices, which
-    avoids flapping every entity unavailable when e.g. a companion seeds many
-    device-less tasks. The rule is :func:`task_entities.owns_entities`.
+    that owns some waits for the platforms (``async_refresh_entities``). For one that
+    owns none a plain, debounced refresh suffices. The rule is
+    :func:`task_entities.owns_entities`.
     """
     return owns_entities(task)
 
 
-async def async_delete_orphaned_tasks(
-    hass: HomeAssistant, coord: HomeKeeperCoordinator
-) -> list[str]:
-    """Delete every orphaned managed task, then reload or refresh once (X08-1).
+async def async_delete_orphaned_tasks(coord: HomeKeeperCoordinator) -> list[str]:
+    """Delete every orphaned managed task, then refresh once (X08-1).
 
     Shared by the ``delete_orphaned_tasks`` service and its websocket twin. One store
-    save for the whole batch, and at most one entry reload: a reload per task flapped
-    every Home Keeper entity once per deleted task. Returns the deleted task ids.
+    save for the whole batch and 1 refresh, which also removes the per-task entities
+    of the deleted tasks. Returns the deleted task ids.
     """
     removed = await coord.store.delete_orphaned_tasks()
     if any(task_has_entities(task) for task in removed):
-        await hass.config_entries.async_reload(coord.entry.entry_id)
+        await coord.async_refresh_entities()
     elif removed:
         await coord.async_request_refresh()
     return [task["id"] for task in removed]
@@ -190,8 +195,8 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         # Edge state for the time-based task events (overdue / due-soon). Carried
         # across refreshes so each is fired at most once per ``next_due``; see
         # transitions.detect_transitions. Seeded from the process-lifetime store so it
-        # survives a config-entry reload — otherwise a reload (triggered by any
-        # add/delete task or a new profile) would recreate the coordinator with an
+        # survives a config-entry reload — otherwise a reload (triggered by an
+        # options change) would recreate the coordinator with an
         # empty map and silently baseline any transition that happened since the last
         # refresh, losing the overdue/due-soon event forever.
         prior = _edge_state_store(hass).get(entry.entry_id)
@@ -201,14 +206,42 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         # several refreshes during async_setup_entry silently *baseline* current state
         # — an HA restart never replays an "overdue" storm for tasks already overdue.
         self._events_enabled = False
-        # Guards against piling up entry reloads when several buy-task syncs land close
-        # together (mirrors ProblemSensorSync._reload_scheduled).
-        self._buy_reload_scheduled = False
         # The options this entry runs with. Setup applied them before it made the
         # coordinator, so ``async_apply_options`` compares a change with these.
         self.applied_options: dict[str, Any] = current_options(entry)
         # 1 options change at a time, so a 2nd change compares with the 1st.
         self._options_lock = asyncio.Lock()
+        # The entity passes of the platforms (``entity.DynamicEntities``) that are
+        # not done yet. ``async_settle_entities`` waits for them.
+        self._entity_passes: set[asyncio.Task[None]] = set()
+
+    def track_entity_pass(self, task: asyncio.Task[None]) -> None:
+        """Keep a platform's entity pass until it is done (``entity.py``)."""
+        self._entity_passes.add(task)
+        task.add_done_callback(self._entity_passes.discard)
+
+    async def async_settle_entities(self) -> None:
+        """Wait until the entities match the data.
+
+        Each coordinator update starts 1 entity pass for each platform
+        (``entity.DynamicEntities``). A pass that removes an entity also prunes the
+        devices that it leaves empty.
+        """
+        # Only the passes that exist now: the refresh of the caller started its
+        # own before this. A sync that keeps the coordinator busy starts more, and
+        # waiting for those too could wait for ever.
+        if passes := list(self._entity_passes):
+            await asyncio.gather(*passes)
+
+    async def async_refresh_entities(self) -> None:
+        """Refresh now, then wait until the entities match the new data.
+
+        For a change that adds or removes an entity. ``async_request_refresh`` is
+        debounced and can run later, but a service call answers only once its
+        entities are in place.
+        """
+        await self.async_refresh()
+        await self.async_settle_entities()
 
     @property
     def entry(self) -> ConfigEntry:
@@ -251,16 +284,16 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         Shared by the ``adjust_part_stock`` service and its websocket twin. A change
         on a part that has no stock starts the count (``assets.adjust_part_stock``),
         and the part then needs a spares number and maybe a low-stock sensor. The
-        platforms make those only at setup, so the settle reloads the entry for
-        them (B15-5). Raises ``KeyError`` for an unknown appliance or part.
+        settle waits until the platforms have made them (B15-5). Raises
+        ``KeyError`` for an unknown appliance or part.
         """
         before = part_entity_kinds(self.store.get_asset(asset_id), part_id)
         report = await self.store.adjust_part_stock(asset_id, part_id, delta)
         after = part_entity_kinds(self.store.get_asset(asset_id), part_id)
-        await self.async_settle_buy_tasks(reload=before != after)
+        await self.async_settle_buy_tasks(entities_changed=before != after)
         return report
 
-    async def async_settle_buy_tasks(self, *, reload: bool = False) -> None:
+    async def async_settle_buy_tasks(self, *, entities_changed: bool = False) -> None:
         """Reconcile part-derived tasks after a stock/completion change, then settle.
 
         Covers both halves: the auto-buy lifecycle below, and the counted wear items
@@ -269,13 +302,12 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         The single decision point for the buy-task lifecycle at the HA boundary: any
         surface that can change a part's low/enabled state (stock adjust, task
         completion) calls this instead of a bare refresh. If a buy task that owns
-        per-task device entities was created or removed, a full entry reload is needed
-        to (un)register those entities — deferred via ``async_create_task`` so it never
-        tears down the calling entity/handler mid-call, and guarded so several changes
-        at once don't stack reloads. Otherwise a plain refresh suffices.
+        per-task device entities was created or removed, it refreshes at once and
+        waits until the platforms have added or removed those entities. Otherwise a
+        plain refresh suffices.
 
         The shopping-list mirror runs on **both** sides of the reconcile, and both
-        before the reload is scheduled. Before, because a reminder that was just
+        before the entities are settled. Before, because a reminder that was just
         completed still exists for exactly this moment — the mirror can tick its
         shopping-list line off, instead of watching the reconcile delete the
         reminder and then having to guess why the line is stale. After, for
@@ -283,7 +315,7 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         unless something actually drifted, so a settle that changes nothing is
         free.
 
-        *reload* asks for the entry reload even when no buy task changed, for a
+        *entities_changed* asks for the wait even when no buy task changed, for a
         caller that changed the entity set itself (B15-5).
         """
         if self.shopping_sync is not None:
@@ -298,10 +330,9 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         entity_set_changed = await self.store.reconcile_buy_tasks()
         if self.shopping_sync is not None:
             await self.shopping_sync.async_sync()
-        if entity_set_changed or reload:
-            if not self._buy_reload_scheduled:
-                self._buy_reload_scheduled = True
-                self.hass.async_create_task(self._async_reload_for_buy_tasks())
+        if entity_set_changed or entities_changed:
+            async_dispatcher_send(self.hass, SIGNAL_PART_STOCK_CHANGED)
+            await self.async_refresh_entities()
         else:
             # The part entities (spares number, low-stock sensor) read the store, not
             # the refreshed data, so they can show the new count now. The refresh
@@ -360,13 +391,13 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
     async def _async_apply_live(self, old: dict[str, Any], new: dict[str, Any]) -> bool:
         """Run the live steps from *old* to *new*. False when a reload is needed."""
         steps = apply_steps(old, new)
-        # First, because a changed entity set makes the other steps wasted work.
-        if (
+        # The synced tasks that came or went change the entity set: the platforms add
+        # or remove their entities, with no reload, when the refresh at the end runs.
+        problem_tasks_changed = (
             APPLY_PROBLEM_SYNC in steps
             and self.problem_sync is not None
             and await self.problem_sync.async_apply_options()
-        ):
-            return False
+        )
         if APPLY_DUE_TIME in steps:
             await self.store.async_apply_due_time(due_time_of(new))
         if APPLY_NOTIFICATIONS in steps:
@@ -381,6 +412,8 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             await self.todo_list_sync.async_apply_options()
         if APPLY_TASK_ENTITIES in steps:
             self._switch_task_entities(enabled=new[OPTION_TASK_DEVICE_ENTITIES])
+        if problem_tasks_changed:
+            await self.async_refresh_entities()
         return True
 
     def _switch_task_entities(self, *, enabled: bool) -> None:
@@ -404,12 +437,6 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                     entry.entity_id,
                     disabled_by=None if new is None else er.RegistryEntryDisabler(new),
                 )
-
-    async def _async_reload_for_buy_tasks(self) -> None:
-        try:
-            await self.hass.config_entries.async_reload(self.entry.entry_id)
-        finally:
-            self._buy_reload_scheduled = False
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         await self._purge_expired_one_offs()
@@ -511,21 +538,10 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             return
         # One save for the whole purge, not one per task (X08-2). The store skips a
         # task that it must not delete.
-        removed = await self.store.delete_tasks([task["id"] for task in expired])
-        # store.delete_tasks only mutates the store; the entity registry is cleaned
-        # by reloading the config entry (as the service delete path does). Reload
-        # once if any purged task owned per-task entities.
-        reload_needed = any(task_has_entities(task) for task in removed)
-        if reload_needed:
-            # Reload to remove the now-orphaned per-task entities. This runs inside
-            # _async_update_data (the coordinator's own refresh), so awaiting the
-            # reload inline would tear down and recreate this coordinator mid-refresh.
-            # Defer it so the current refresh completes first. The purged task's
-            # entities therefore linger (as unavailable) until this reload lands on
-            # the loop — a brief, harmless window on the next refresh tick.
-            self.hass.async_create_task(
-                self.hass.config_entries.async_reload(self.entry.entry_id)
-            )
+        await self.store.delete_tasks([task["id"] for task in expired])
+        # This runs inside the refresh, and the refresh updates the listeners when it
+        # ends. The entity passes then remove the per-task entities of the purged
+        # tasks, so nothing more is needed here.
 
     def device_attached_task_ids(self) -> list[str]:
         """Enabled task ids attached to a device (so get per-task entities)."""

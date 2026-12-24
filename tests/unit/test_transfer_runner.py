@@ -94,8 +94,13 @@ class _Hass(FakeHass):
 
 
 def _coord(store: _Store | None = None) -> Any:
+    async def _refresh_entities() -> None:
+        return None
+
     return types.SimpleNamespace(
-        store=store or _Store(), entry=types.SimpleNamespace(entry_id="e")
+        store=store or _Store(),
+        entry=types.SimpleNamespace(entry_id="e"),
+        async_refresh_entities=_refresh_entities,
     )
 
 

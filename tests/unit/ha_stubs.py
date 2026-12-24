@@ -337,9 +337,18 @@ def _install_helpers() -> None:
         dispatcher.async_dispatcher_connect = lambda hass, signal, target: lambda: None
     helpers.dispatcher = dispatcher
 
+    entity = _mod("homeassistant.helpers.entity")
+    if not hasattr(entity, "Entity"):
+        entity.Entity = type("Entity", (), {})
+    helpers.entity = entity
+
     entity_platform = _mod("homeassistant.helpers.entity_platform")
     if not hasattr(entity_platform, "AddEntitiesCallback"):
         entity_platform.AddEntitiesCallback = object
+    if not hasattr(entity_platform, "EntityPlatform"):
+        entity_platform.EntityPlatform = type("EntityPlatform", (), {})
+    if not hasattr(entity_platform, "async_get_current_platform"):
+        entity_platform.async_get_current_platform = lambda: None
     helpers.entity_platform = entity_platform
 
     entity_registry = _mod("homeassistant.helpers.entity_registry")
