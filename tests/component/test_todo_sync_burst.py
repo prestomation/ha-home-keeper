@@ -1,0 +1,208 @@
+"""A tick that lands while the to-do list sync is busy.
+
+``TodoSyncDriver.async_sync`` runs at most ``_MAX_PASSES`` passes. A new task that
+someone ticks off at once uses all of them: the add, the pass that the tick lands in,
+the completion, and the line of the next occurrence. The change that the last pass
+makes asks for 1 more pass, and that pass gives the new line its uid. The driver lost
+the request, so the line had no uid until the next refresh, up to 10 seconds later. A
+tick on the line in that time did not count, and a deleted line did not come back,
+until the hold of 20 minutes was over (``todo_items.UNCONFIRMED_GRACE``).
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from homeassistant.components.todo import (
+    TodoItem,
+    TodoItemStatus,
+    TodoListEntity,
+    TodoListEntityFeature,
+)
+from homeassistant.components.todo.const import DATA_COMPONENT
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.home_keeper.const import DOMAIN
+from custom_components.home_keeper.todo_sync_driver import (
+    FOLLOW_UP_DELAY,
+    TodoSyncDriver,
+)
+
+from .conftest import coordinator
+
+LIST = "todo.family"
+NAME = "Clean the gutters"
+
+
+async def _io() -> None:
+    """Let the loop run, as the file or network access of a real list does."""
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+
+
+class FamilyList(TodoListEntity):
+    """A list of another integration that keeps ticked lines, like ``local_todo``."""
+
+    entity_id = LIST
+    _attr_name = "Family"
+    _attr_should_poll = False
+    _attr_supported_features = (
+        TodoListEntityFeature.CREATE_TODO_ITEM
+        | TodoListEntityFeature.UPDATE_TODO_ITEM
+        | TodoListEntityFeature.DELETE_TODO_ITEM
+        | TodoListEntityFeature.SET_DUE_DATE_ON_ITEM
+    )
+
+    def __init__(self) -> None:
+        self._attr_todo_items: list[TodoItem] = []
+        self._made = 0
+
+    async def async_create_todo_item(self, item: TodoItem) -> None:
+        self._made += 1
+        item.uid = f"line-{self._made}"
+        self._attr_todo_items.append(item)
+        self.async_write_ha_state()
+        await _io()
+
+    async def async_update_todo_item(self, item: TodoItem) -> None:
+        items = self._attr_todo_items
+        items[[i.uid for i in items].index(item.uid)] = item
+        self.async_write_ha_state()
+        await _io()
+
+    async def async_delete_todo_items(self, uids: list[str]) -> None:
+        self._attr_todo_items = [i for i in self._attr_todo_items if i.uid not in uids]
+        self.async_write_ha_state()
+        await _io()
+
+    def tick(self, uid: str) -> None:
+        """A person ticks a line on a phone."""
+        item = next(i for i in self._attr_todo_items if i.uid == uid)
+        item.status = TodoItemStatus.COMPLETED
+        self.async_write_ha_state()
+
+    def open_uids(self) -> list[str]:
+        return [
+            str(i.uid)
+            for i in self._attr_todo_items
+            if i.status == TodoItemStatus.NEEDS_ACTION
+        ]
+
+
+@pytest.fixture
+def hk_store() -> dict[str, Any]:
+    return {"tasks": {}, "assets": {}}
+
+
+@pytest.fixture
+def hk_options() -> dict[str, Any]:
+    return {
+        "profiles": [
+            {
+                "id": "family",
+                "name": "Family",
+                "filter": {"status": "all"},
+                "sync": {
+                    "entity_id": LIST,
+                    "two_way": True,
+                    "vanish_as_completed": False,
+                },
+            }
+        ]
+    }
+
+
+@pytest.fixture
+async def family(hass: HomeAssistant) -> FamilyList:
+    """The list of the household, there before Home Keeper reads it."""
+    hass.config.components.add("http")
+    assert await async_setup_component(hass, "todo", {})
+    entity = FamilyList()
+    await hass.data[DATA_COMPONENT].async_add_entities([entity])
+    return entity
+
+
+def _after_read(sync: TodoSyncDriver, hook: Callable[[int], None]) -> list[int]:
+    """Call *hook* with the pass number, after each pass has read the lists."""
+    reads: list[int] = []
+    read_lists = sync._read_lists
+
+    async def _read(*args: Any, **kwargs: Any) -> Any:
+        snapshots = await read_lists(*args, **kwargs)
+        reads.append(len(reads) + 1)
+        hook(reads[-1])
+        await _io()
+        return snapshots
+
+    sync._read_lists = _read  # type: ignore[method-assign]
+    return reads
+
+
+async def _add_and_tick_at_once(hass: HomeAssistant, family: FamilyList) -> str:
+    """Add a task, and tick its line while the pass after the add is at work."""
+    sync = coordinator(hass).todo_list_sync
+    assert sync is not None
+
+    def _tick(number: int) -> None:
+        if number == 2:
+            family.tick("line-1")
+
+    reads = _after_read(sync, _tick)
+    reply = await hass.services.async_call(
+        DOMAIN,
+        "add_task",
+        {"name": NAME, "recurrence_type": "floating", "interval": 1, "unit": "days"},
+        blocking=True,
+        return_response=True,
+    )
+    await hass.async_block_till_done()
+    # The add, the tick, the completion and the next line: the whole budget.
+    assert reads == [1, 2, 3, 4]
+    assert family.open_uids() == ["line-2"]
+    return str(reply["task_id"])
+
+
+async def _let_the_burst_end(hass: HomeAssistant) -> None:
+    """Fire the follow-up run, but not the refresh that can wait up to 10 s."""
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=FOLLOW_UP_DELAY + 0.5)
+    )
+    await hass.async_block_till_done()
+
+
+def _completions(hass: HomeAssistant, task_id: str) -> int:
+    return len(coordinator(hass).store.get_tasks()[task_id]["completions"])
+
+
+async def test_a_tick_on_the_next_line_counts_after_a_burst(
+    hass: HomeAssistant, family: FamilyList, hk: MockConfigEntry
+) -> None:
+    task_id = await _add_and_tick_at_once(hass, family)
+    assert _completions(hass, task_id) == 1
+    await _let_the_burst_end(hass)
+
+    family.tick("line-2")
+    await hass.async_block_till_done()
+    assert _completions(hass, task_id) == 2
+
+
+async def test_a_deleted_line_comes_back_after_a_burst(
+    hass: HomeAssistant, family: FamilyList, hk: MockConfigEntry
+) -> None:
+    task_id = await _add_and_tick_at_once(hass, family)
+    await _let_the_burst_end(hass)
+
+    await family.async_delete_todo_items(["line-2"])
+    await hass.async_block_till_done()
+    assert family.open_uids() == ["line-3"]
+    assert _completions(hass, task_id) == 1

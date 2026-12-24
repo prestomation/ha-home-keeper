@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b8] - 2026-12-24
+
+### Fixed
+
+- **Quick to-do list ticks.** If you tick a synced line on your to-do list right after Home
+  Keeper adds it, the line for the next occurrence now works at once. Before, a quick tick on
+  that next line could do nothing, and a deleted line could take 20 minutes to come back.
+  Docs: none
+
 ## [0.40.0b7] - 2026-12-21
 
 ### Fixed

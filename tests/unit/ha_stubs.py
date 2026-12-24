@@ -374,6 +374,8 @@ def _install_helpers() -> None:
         event_mod.async_track_time_interval = lambda hass, action, interval: (
             lambda: None
         )
+    if not hasattr(event_mod, "async_call_later"):
+        event_mod.async_call_later = lambda hass, delay, action: lambda: None
     helpers.event = event_mod
 
     storage = _mod("homeassistant.helpers.storage")
