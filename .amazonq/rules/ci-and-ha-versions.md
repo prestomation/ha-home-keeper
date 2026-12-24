@@ -31,9 +31,9 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 - **The workflow token is read-only by default.** Each workflow sets
   `permissions: contents: read` (or `{}`). A write scope goes on the 1 job that
   publishes, and that job runs no PR code: it gets the build output as an artifact.
-- **Only `ci/publish-gh-pages.sh` pushes to `gh-pages`**, with no forced push and no shared
-  concurrency group: each can lose the preview of another PR. Do not use a deploy action:
-  it can report an HTTP 500 as a success. A PR job takes the script from the default branch.
+- **Only `ci/publish-gh-pages.sh` pushes to `gh-pages`** ([reasons](../../docs/design/release.md)).
+  Do not force a push, share a concurrency group or use a deploy action. A PR job takes the
+  script from the default branch.
 - **A preview job never uses `fetch-depth: 0`.** That fetches `gh-pages`, which is many GB.
   With `fetch-depth: 2`, `git diff HEAD^1 HEAD` gives the files of the PR.
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker
@@ -50,22 +50,18 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 - `ruff` selects `ASYNC` (not `ASYNC109`). It is weak: it misses a `Path` built with `/`.
 - `ci/setup-ci-deps.sh` installs every CI dependency (Python into `.venv`, npm, vale,
   ffmpeg, Docker, Chromium). It is idempotent and safe to run again; `FORCE=1` reinstalls
-  and `SKIP_*` leaves a part alone. A SessionStart hook runs it; the log is
-  `/tmp/setup-ci-deps.log`.
+  and `SKIP_*` leaves a part alone. The SessionStart log is `/tmp/setup-ci-deps.log`.
 
 ## Companion contract tests
 
 `companions.yml` runs `ci/companion_contract.py` once for each companion in its `COMPANIONS`
-table. The script clones the companion at `main`, installs this tree as its Home Keeper, and
-runs its tests that use Home Keeper code and no Docker. The docstring gives the options.
+table, at the `main` of the companion. The docstring says what it runs and gives the options.
 
 - **A red job blocks the merge, also when the failure is on `main` too.** The job summary
   marks each failure as new or as also on `main`. Never add `continue-on-error`.
-- **For a new failure, keep the old form**
-  ([breaking changes](changelog-and-release.md#breaking-changes)). If that is not possible,
-  first merge a companion change that reads both forms.
-- **For a failure that is also on `main`, correct the companion in its own PR**, then run
-  the job again.
+- **For a new failure, keep the old form** ([rule](changelog-and-release.md#breaking-changes)).
+  If that is not possible, first merge a companion change that reads both forms.
+- **For a failure also on `main`, correct the companion in its own PR**, then run the job again.
 - **The Library has no row, and Car Keeper has only its preset check.** Their component tiers
   use a Home Keeper fake of their own, so a change here cannot make them fail. Add a tier
   when it uses `home_keeper.testing`.
@@ -76,8 +72,7 @@ runs its tests that use Home Keeper code and no Docker. The docstring gives the 
 `tests/bombadil` runs [Bombadil](../../tests/bombadil/README.md). It clicks, types and goes back
 at random in the panel and the card, and checks properties on each state.
 
-- **It is not a PR check.** `bombadil.yml` runs it nightly and on demand. Read its job summary.
-  A violation fails the job, and the traces are an artifact.
+- **It is not a PR check.** A violation fails the job. Read its summary and the trace artifact.
 - **Triage a red nightly within a week.** A product bug gets an issue from the coordinator. A
   fault of Home Assistant or of the test container gets a narrow allowlist entry.
 - **Confirm a finding outside Bombadil.** Write the minimal steps as a Playwright script. Fix a
@@ -195,7 +190,6 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
 - The scripts only find. The weekly `preset-upkeep` skill decides, edits the catalog and
   opens 1 draft PR. Neither script is a PR gate.
 - The `open-work` skill only reports open work, sorted by who must act next.
-- The `preview-comment` skill drafts the note that tells a reporter a preview build is
-  ready. It posts the note only after the maintainer approves the exact text.
+- The `preview-comment` skill drafts a note to a reporter ([rule](pr-workflow.md)).
 - The `coordinator` skill holds the standing rules of the coordinator session: the backlog,
   the 8-hour tick, workers and merges. Change a coordinator rule there, in the same PR.
