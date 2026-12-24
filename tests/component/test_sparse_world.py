@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import gc
 import logging
+import re
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
@@ -84,6 +85,10 @@ def no_garbage_collection() -> Iterator[None]:
         yield
     finally:
         gc.enable()
+
+
+#: What a template renders for an entity with no reading.
+NO_READING = re.compile(r"\b(?:None|unknown|unavailable)\b")
 
 
 class Home:
@@ -171,19 +176,23 @@ class Home:
         )
         assert result["count"] == len(self.entities)
 
-    async def check_first_state(self) -> None:
-        """The first state gives each task its normal notes. The tasks stay dormant."""
+    def check_no_reading(self, where: str) -> None:
+        """No text shows a word for a missing reading as if it was a reading."""
+        for task in coordinator(self.hass).store.get_tasks().values():
+            for text in (task["name"], task["notes"] or ""):
+                assert not NO_READING.search(text), f"{where}: {text}"
+
+    async def check_first_reading(self, where: str) -> None:
+        """The first reading gives each task its normal notes, and no task arms."""
         state = self.kind.calm(self.trigger)
         self.write(state, {})
         await self.settle()
-        self.check("first state after no state")
+        self.check(f"first reading after {where}")
+        source = self.preset["default_spec"]["task_template"]["notes_template"]
         for task in coordinator(self.hass).store.get_tasks().values():
-            assert task["notes"], f"{task['name']} has no notes after its first state"
-            if (
-                "{{ state }}"
-                in self.preset["default_spec"]["task_template"]["notes_template"]
-            ):
-                assert state in task["notes"], f"{task['name']}: {task['notes']}"
+            assert task["notes"], f"{task['name']} has no notes after {where}"
+            if "{{ state }}" in source:
+                assert state in task["notes"], f"{where}: {task['notes']}"
 
 
 async def _run(hass: HomeAssistant, preset: Any, *, device: bool) -> None:
@@ -216,8 +225,9 @@ async def _run(hass: HomeAssistant, preset: Any, *, device: bool) -> None:
         home.armed = where.startswith("due") and home.decides(attributes)
         home.check(f"added while {where}")
         home.preview()
-        if state is None:
-            await home.check_first_state()
+        if state in (None, STATE_UNKNOWN, STATE_UNAVAILABLE):
+            home.check_no_reading(where)
+            await home.check_first_reading(where)
 
     # Then the state changes. The last start left the preset in place.
     for world, attributes in worlds.items():
