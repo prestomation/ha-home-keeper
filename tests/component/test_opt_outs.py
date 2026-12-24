@@ -30,19 +30,30 @@ ALLOWED_LOGS = {
 }
 
 
+def _long_work() -> None:
+    time.sleep(LOOP_STEP_BUDGET + 0.05)
+
+
 @pytest.mark.loop_steps_opt_out(reason="it makes a long step to test the monitor")
 async def test_the_loop_step_monitor_sees_a_long_step(loop_steps: LoopSteps) -> None:
     # A step is timed when it ends, so the long step is a callback of its own.
     done = asyncio.get_running_loop().create_future()
 
     def long_step() -> None:
-        time.sleep(LOOP_STEP_BUDGET + 0.05)
+        _long_work()
         done.set_result(None)
 
     asyncio.get_running_loop().call_soon(long_step)
     await done
     assert loop_steps.longest > LOOP_STEP_BUDGET
     assert loop_steps.where.endswith("long_step")
+
+
+async def test_a_long_preparation_does_not_count(loop_steps: LoopSteps) -> None:
+    _long_work()
+    await loop_steps.start_over()
+    await asyncio.sleep(0)
+    assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
 
 
 @pytest.mark.allowed_log("on purpose", reason="it tests the log check")

@@ -42,7 +42,7 @@ async def big(hass: HomeAssistant, hk, loop_steps: LoopSteps) -> None:
     await coord.store.async_persist()
     assert await hass.config_entries.async_reload(hk.entry_id)
     await hass.async_block_till_done()
-    loop_steps.reset()
+    await loop_steps.start_over()
 
 
 async def _call(hass: HomeAssistant, service: str, data: dict[str, Any]) -> Any:
@@ -93,7 +93,7 @@ async def test_add_asset(hass: HomeAssistant, big, loop_steps: LoopSteps) -> Non
 
 async def test_add_task(hass: HomeAssistant, big, loop_steps: LoopSteps) -> None:
     car = await _car(hass)
-    loop_steps.reset()
+    await loop_steps.start_over()
     await _oil_change(hass, car)
     await hass.async_block_till_done()
     assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
@@ -101,7 +101,7 @@ async def test_add_task(hass: HomeAssistant, big, loop_steps: LoopSteps) -> None
 
 async def test_complete_task(hass: HomeAssistant, big, loop_steps: LoopSteps) -> None:
     task_id = await _oil_change(hass, await _car(hass))
-    loop_steps.reset()
+    await loop_steps.start_over()
     await _call(hass, "complete_task", {"task_id": task_id})
     await hass.async_block_till_done()
     assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
@@ -109,7 +109,7 @@ async def test_complete_task(hass: HomeAssistant, big, loop_steps: LoopSteps) ->
 
 async def test_update_asset(hass: HomeAssistant, big, loop_steps: LoopSteps) -> None:
     car = await _car(hass)
-    loop_steps.reset()
+    await loop_steps.start_over()
     await _call(hass, "update_asset", {"asset_id": car["id"], "notes": "Odometer 1"})
     await hass.async_block_till_done()
     assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
@@ -117,7 +117,7 @@ async def test_update_asset(hass: HomeAssistant, big, loop_steps: LoopSteps) -> 
 
 async def test_delete_task(hass: HomeAssistant, big, loop_steps: LoopSteps) -> None:
     task_id = await _oil_change(hass, await _car(hass))
-    loop_steps.reset()
+    await loop_steps.start_over()
     await _call(hass, "delete_task", {"task_id": task_id})
     await hass.async_block_till_done()
     assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
