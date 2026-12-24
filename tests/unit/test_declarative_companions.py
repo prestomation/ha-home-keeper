@@ -2521,6 +2521,16 @@ def test_a_life_trigger_with_no_unit_is_found():
     assert not presets.lacks_life_unit("{{ attributes.levl > 3 }}", {})
 
 
+def test_a_life_trigger_that_a_release_saved_is_still_found():
+    # A saved companion keeps this text. If the start of the trigger changes, make
+    # lacks_life_unit find the old and the new start. Do not edit the text here.
+    saved = (
+        "{{ state | float < 10 if attributes.unit_of_measurement == '%' "
+        "else state | float * {'h': 1, 'd': 24}[attributes.unit_of_measurement] < 24 }}"
+    )
+    assert presets.lacks_life_unit(saved, {})
+
+
 def test_an_alert_watches_its_state():
     assert presets._trigger("alert", [{"keys": ["a"], "state": "present"}]) == {
         "mode": "state",
