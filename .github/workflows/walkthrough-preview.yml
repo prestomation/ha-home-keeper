@@ -190,9 +190,8 @@ jobs:
           exit 1
 
   # Publish: deploy (or remove) the preview and write the sticky comment. This job
-  # holds the write token, so it runs no code from the PR: it checks out the base
-  # commit only because the deploy action needs a checkout to work in, and the
-  # media is the artifact `walkthrough` uploaded.
+  # holds the write token, so it runs no code from the PR: the publish script comes
+  # from the default branch, and the media is the artifact `walkthrough` uploaded.
   publish:
     needs: walkthrough
     runs-on: ubuntu-latest
@@ -207,9 +206,11 @@ jobs:
       pull-requests: write
     timeout-minutes: 20
     steps:
+      # The default branch, never the PR: ci/publish-gh-pages.sh runs with the write token.
+      # Not base.sha, which is old for a PR that is open for a long time.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Download the walkthrough media
@@ -222,33 +223,36 @@ jobs:
           name: walkthrough-media
           path: _walkthrough_out
 
-      - name: Make an empty folder, to remove a preview
-        if: github.event.action == 'closed'
-        run: mkdir -p _empty_preview
-
       # Deploy on open/sync (when capture succeeded); remove on close. A separate
       # umbrella from the docs preview so the two don't fight over pr-<n>/.
       #
       # Several PRs push to gh-pages at the same time, and Git accepts 1 push at a time.
-      # A push that loses gets the new commits, rebases and tries again. Each lost try
-      # means that another deploy got in, so 30 tries let 30 deploys finish. The default
-      # is 3, and a preview was lost. Do not replace this with a shared concurrency
-      # group: GitHub cancels the older pending run of a group, and that preview is lost.
+      # The script tries again on the new tip. Do not replace this with a shared
+      # concurrency group: GitHub cancels the older pending run of a group, and that
+      # preview is lost.
       - name: Publish / remove preview
         id: deploy
         if: >
           github.event.action == 'closed' ||
           (needs.walkthrough.outputs.capture == 'success' &&
            needs.walkthrough.outputs.publish == 'true')
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
-        with:
-          branch: gh-pages
-          folder: ${{ github.event.action == 'closed' && '_empty_preview' || '_walkthrough_out' }}
-          target-folder: pr-preview-media/pr-${{ github.event.number }}
-          commit-message: ${{ github.event.action == 'closed' && 'Remove' || 'Deploy' }} walkthrough for PR ${{ github.event.number }}
-          clean: true
-          force: false
-          attempt-limit: 30
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_ACTION: ${{ github.event.action }}
+          NUMBER: ${{ github.event.number }}
+        run: |
+          if [ ! -f ci/publish-gh-pages.sh ]; then
+            echo "::warning::The default branch has no ci/publish-gh-pages.sh yet, so nothing is published. Only the PR that adds the script can show this."
+            exit 0
+          fi
+          if [ "$EVENT_ACTION" = closed ]; then
+            bash ci/publish-gh-pages.sh --target "pr-preview-media/pr-$NUMBER" --remove \
+              --message "Remove walkthrough for PR $NUMBER"
+          else
+            bash ci/publish-gh-pages.sh --target "pr-preview-media/pr-$NUMBER" --folder _walkthrough_out \
+              --message "Deploy walkthrough for PR $NUMBER"
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Sticky comment with the walkthrough
         # `!cancelled()` rather than `always()`: this job's concurrency group cancels
@@ -261,7 +265,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/github-script@v9
         env:
-          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLISHED: ${{ steps.deploy.outputs.published }}
           PUBLISH: ${{ needs.walkthrough.outputs.publish }}
           CAPTURE_OUTCOME: ${{ needs.walkthrough.outputs.capture }}
           HAS_DESKTOP: ${{ needs.walkthrough.outputs.walkthrough }}
@@ -276,7 +280,7 @@ jobs:
             const n = context.issue.number;
             const action = process.env.EVENT_ACTION;
             const outcome = process.env.CAPTURE_OUTCOME;
-            const deployed = process.env.DEPLOY_OUTCOME === 'success';
+            const deployed = process.env.PUBLISHED === 'true';
             const publish = process.env.PUBLISH === 'true';
 
             // GitHub Pages serves the project site at <owner>.github.io/<repo>/ (owner lowercased).

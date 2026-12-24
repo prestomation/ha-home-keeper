@@ -30,9 +30,9 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 - **The workflow token is read-only by default.** Each workflow sets
   `permissions: contents: read` (or `{}`). A write scope goes on the 1 job that
   publishes, and that job runs no PR code: it gets the build output as an artifact.
-- **A push to `gh-pages` uses `force: false` and `attempt-limit: 30`.** Several PRs push at
-  the same time. A forced push removes the preview of another PR, and a shared concurrency
-  group cancels a pending one.
+- **Only `ci/publish-gh-pages.sh` pushes to `gh-pages`**, with no forced push and no shared
+  concurrency group: each can lose the preview of another PR. Do not use a deploy action:
+  it can report an HTTP 500 as a success. A PR job takes the script from the default branch.
 - **A preview job never uses `fetch-depth: 0`.** That fetches `gh-pages`, which is many GB.
   With `fetch-depth: 2`, `git diff HEAD^1 HEAD` gives the files of the PR.
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker

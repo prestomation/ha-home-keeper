@@ -16,8 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
-DEPLOY = "JamesIves/github-pages-deploy-action@"
-PUBLISHERS = ("walkthrough-preview.yml", "docs-preview.yml", "docs-deploy.yml")
+SCRIPT = "ci/publish-gh-pages.sh"
+PREVIEWS = ("walkthrough-preview.yml", "docs-preview.yml")
+PUBLISHERS = (*PREVIEWS, "docs-deploy.yml")
 
 
 def _load(name: str) -> dict:
@@ -29,48 +30,124 @@ def _step(workflow: str, job: str, step_id: str) -> dict:
     return next(s for s in steps if s.get("id") == step_id)
 
 
-def _deploys(workflow: str) -> list[dict]:
+def _publish_steps(workflow: str) -> list[tuple[dict, dict]]:
+    """Each step that runs the publish script, with its job."""
     return [
-        step["with"]
+        (job, step)
         for job in _load(workflow)["jobs"].values()
         for step in job.get("steps", [])
-        if step.get("uses", "").startswith(DEPLOY)
+        if SCRIPT in step.get("run", "")
     ]
 
 
-@pytest.mark.parametrize("workflow", PUBLISHERS)
-def test_a_deploy_never_forces_and_tries_again(workflow: str) -> None:
-    deploys = _deploys(workflow)
-    assert deploys
-    for with_ in deploys:
-        # The default of the action is a forced push, which removes the previews that
-        # landed after the job read the branch.
-        assert with_["force"] is False
-        assert with_["attempt-limit"] >= 30
-        assert "single-commit" not in with_
+def test_only_the_script_pushes_to_gh_pages() -> None:
+    # The deploy actions can report a push that failed with an HTTP 500 as a success.
+    for path in WORKFLOWS.glob("*.yml"):
+        text = path.read_text(encoding="utf-8")
+        assert "github-pages-deploy-action@" not in text, path.name
+        assert "rossjrw/pr-preview-action@" not in text, path.name
+        assert bool(_publish_steps(path.name)) == (path.name in PUBLISHERS), path.name
 
 
-def test_no_other_workflow_pushes_to_gh_pages() -> None:
-    found = {
-        path.name
-        for path in WORKFLOWS.glob("*.yml")
-        if DEPLOY in path.read_text(encoding="utf-8")
-        or "uses: rossjrw/pr-preview-action@" in path.read_text(encoding="utf-8")
-    }
-    assert found == set(PUBLISHERS)
-
-
-@pytest.mark.parametrize("workflow", ["walkthrough-preview.yml", "docs-preview.yml"])
+@pytest.mark.parametrize("workflow", PREVIEWS)
 def test_previews_of_two_prs_share_no_concurrency_group(workflow: str) -> None:
     # GitHub cancels the older pending run of a group, so a shared group loses previews.
     wf = _load(workflow)
     assert "github.event.number" in wf["concurrency"]["group"]
     assert all("concurrency" not in job for job in wf["jobs"].values())
-    (with_,) = _deploys(workflow)
-    assert with_["target-folder"].endswith("/pr-${{ github.event.number }}")
 
 
-@pytest.mark.parametrize("workflow", ["walkthrough-preview.yml", "docs-preview.yml"])
+@pytest.mark.parametrize("workflow", PREVIEWS)
+def test_the_job_with_the_write_token_runs_no_code_of_the_pr(workflow: str) -> None:
+    ((job, step),) = _publish_steps(workflow)
+    assert job["permissions"]["contents"] == "write"
+    (checkout,) = [
+        s["with"]
+        for s in job["steps"]
+        if s.get("uses", "").startswith("actions/checkout@")
+    ]
+    assert checkout["ref"] == "${{ github.event.repository.default_branch }}"
+    assert checkout["persist-credentials"] is False
+    # An artifact of the PR never lands on top of the script.
+    paths = [
+        s["with"]["path"]
+        for s in job["steps"]
+        if s.get("uses", "").startswith("actions/download-artifact@")
+    ]
+    assert paths
+    assert not [p for p in paths if p.split("/")[0] in (".", "ci", "")]
+    # The other jobs run the code of the PR.
+    assert step["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
+    others = [j for j in _load(workflow)["jobs"].values() if j != job]
+    assert all(j["permissions"] == {"contents": "read"} for j in others)
+
+
+def _run_publish(
+    tmp_path: Path, workflow: str, action: str, script: str | None
+) -> tuple[int, str, str]:
+    """Run the publish step with *script* as the script of the default branch."""
+    ((_job, step),) = _publish_steps(workflow)
+    (tmp_path / "ci").mkdir()
+    if script is not None:
+        (tmp_path / SCRIPT).write_text(script)
+    output = tmp_path / "output"
+    output.touch()
+    done = subprocess.run(
+        ["bash", "-e", "-c", step["run"]],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "EVENT_ACTION": action,
+            "NUMBER": "7",
+            "GITHUB_OUTPUT": str(output),
+        },
+        capture_output=True,
+        text=True,
+    )
+    return done.returncode, done.stdout, output.read_text().strip()
+
+
+@pytest.mark.parametrize(
+    ("workflow", "target", "folder"),
+    [
+        ("walkthrough-preview.yml", "pr-preview-media/pr-7", "_walkthrough_out"),
+        ("docs-preview.yml", "pr-preview/pr-7", "website/build"),
+    ],
+)
+@pytest.mark.parametrize("action", ["synchronize", "closed"])
+def test_a_preview_publishes_or_removes_its_own_folder(
+    tmp_path: Path, workflow: str, target: str, folder: str, action: str
+) -> None:
+    code, out, output = _run_publish(
+        tmp_path, workflow, action, 'printf "%s\\n" "$@"\n'
+    )
+    args = out.splitlines()
+    assert args[args.index("--target") + 1] == target
+    assert ("--remove" in args) == (action == "closed")
+    if action != "closed":
+        assert args[args.index("--folder") + 1] == folder
+    assert (code, output) == (0, "published=true")
+
+
+@pytest.mark.parametrize("workflow", PREVIEWS)
+def test_a_failed_publish_is_red_and_never_reads_as_published(
+    tmp_path: Path, workflow: str
+) -> None:
+    assert _run_publish(tmp_path, workflow, "opened", "exit 1") == (1, "", "")
+
+
+@pytest.mark.parametrize("workflow", PREVIEWS)
+def test_the_pr_that_adds_the_script_publishes_nothing(
+    tmp_path: Path, workflow: str
+) -> None:
+    code, out, output = _run_publish(tmp_path, workflow, "opened", None)
+    assert (code, output) == (0, "")
+    assert out.startswith("::warning::")
+    # Only that PR: the script is in the repository.
+    assert (ROOT / SCRIPT).is_file()
+
+
+@pytest.mark.parametrize("workflow", PREVIEWS)
 def test_a_preview_never_fetches_gh_pages_history(workflow: str) -> None:
     for job in _load(workflow)["jobs"].values():
         for step in job["steps"]:

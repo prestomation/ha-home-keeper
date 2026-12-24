@@ -38,7 +38,7 @@ on:
 # The live site of the last stable publishes to the root of the gh-pages branch. The
 # build of the last release, beta or stable, publishes to next/, so a beta issue
 # comment can link a page that the beta adds. PR previews live under pr-preview/
-# (docs) and pr-preview-media/ (walkthrough videos) on the same branch. clean-exclude
+# (docs) and pr-preview-media/ (walkthrough videos) on the same branch. --keep
 # keeps next/ and the previews when the root deploys, and a next deploy cleans only
 # next/.
 #
@@ -123,6 +123,8 @@ jobs:
           # a manual dispatch. Falls back to the default branch HEAD when no ref
           # is given (plain workflow_dispatch).
           ref: ${{ inputs.ref || github.ref }}
+          # The build runs npm packages, so the write token goes only to the deploy step.
+          persist-credentials: false
 
       - name: Download the guide images
         if: hashFiles('docs/image-manifest.json') != ''
@@ -184,31 +186,35 @@ jobs:
           DOCS_CHANNEL: ${{ env.TARGET }}
         run: npm run build
 
-      # force: false, because the default is a forced push. That push removes each PR
-      # preview that landed after this job read the branch, and reports success.
-      # attempt-limit: see the deploy step in walkthrough-preview.yml.
+      # The script of the commit that runs this workflow, because an old release tag has
+      # none. The deploys never force a push: that removes each PR preview that landed
+      # after the job read the branch.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: _publish
+          sparse-checkout: ci/publish-gh-pages.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Deploy the live site to gh-pages
         if: env.TARGET == 'live'
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
-        with:
-          branch: gh-pages
-          folder: website/build
-          clean: true
-          force: false
-          attempt-limit: 30
-          clean-exclude: |
-            pr-preview/
-            pr-preview-media/
-            next/
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_NAME: ${{ github.event.pusher.name }}
+          PUBLISH_EMAIL: ${{ github.event.pusher.email }}
+        run: |
+          bash _publish/ci/publish-gh-pages.sh --root \
+            --keep pr-preview --keep pr-preview-media --keep next --folder website/build \
+            --message "Deploying to gh-pages from @ $GITHUB_REPOSITORY@$GITHUB_SHA 🚀"
 
-      # target-folder limits the clean to next/, so the root and the previews stay.
+      # --target limits the deploy to next/, so the root and the previews stay.
       - name: Deploy the next build to gh-pages
         if: env.TARGET == 'next'
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
-        with:
-          branch: gh-pages
-          folder: website/build
-          target-folder: next
-          clean: true
-          force: false
-          attempt-limit: 30
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_NAME: ${{ github.event.pusher.name }}
+          PUBLISH_EMAIL: ${{ github.event.pusher.email }}
+        run: |
+          bash _publish/ci/publish-gh-pages.sh --target next --folder website/build \
+            --message "Deploying to gh-pages from @ $GITHUB_REPOSITORY@$GITHUB_SHA 🚀"

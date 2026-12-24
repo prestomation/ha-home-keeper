@@ -232,8 +232,8 @@ jobs:
           if-no-files-found: error
 
   # Publish: deploy (or remove) the preview and post the comments. This job holds
-  # the write token, so it runs no code from the PR. It checks out the base commit
-  # only because the deploy action needs a checkout to work in.
+  # the write token, so it runs no code from the PR. The publish script comes from the
+  # default branch.
   publish:
     needs: preview
     runs-on: ubuntu-latest
@@ -248,9 +248,11 @@ jobs:
       pull-requests: write
     timeout-minutes: 20
     steps:
+      # The default branch, never the PR: ci/publish-gh-pages.sh runs with the write token.
+      # Not base.sha, which is old for a PR that is open for a long time.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Download the built site
@@ -267,24 +269,28 @@ jobs:
           name: docs-preview-changed-pages
           path: _changed_pages
 
-      - name: Make an empty folder, to remove a preview
-        if: github.event.action == 'closed'
-        run: mkdir -p _empty_preview
-
-      # attempt-limit: deploys of other PRs push to gh-pages at the same time. See the
-      # same step in walkthrough-preview.yml.
       - name: Deploy or remove the preview
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
-        with:
-          branch: gh-pages
-          folder: ${{ github.event.action == 'closed' && '_empty_preview' || 'website/build' }}
-          target-folder: pr-preview/pr-${{ github.event.number }}
-          commit-message: ${{ github.event.action == 'closed' && 'Remove' || 'Deploy' }} preview for PR ${{ github.event.number }}
-          clean: true
-          force: false
-          attempt-limit: 30
+        id: deploy
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_ACTION: ${{ github.event.action }}
+          NUMBER: ${{ github.event.number }}
+        run: |
+          if [ ! -f ci/publish-gh-pages.sh ]; then
+            echo "::warning::The default branch has no ci/publish-gh-pages.sh yet, so nothing is published. Only the PR that adds the script can show this."
+            exit 0
+          fi
+          if [ "$EVENT_ACTION" = closed ]; then
+            bash ci/publish-gh-pages.sh --target "pr-preview/pr-$NUMBER" --remove \
+              --message "Remove preview for PR $NUMBER"
+          else
+            bash ci/publish-gh-pages.sh --target "pr-preview/pr-$NUMBER" --folder website/build \
+              --message "Deploy preview for PR $NUMBER"
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Sticky comment with the preview URL
+        if: steps.deploy.outputs.published == 'true'
         uses: actions/github-script@v9
         env:
           EVENT_ACTION: ${{ github.event.action }}
@@ -328,6 +334,7 @@ jobs:
       - name: Post changed-pages comment
         if: >
           github.event.action != 'closed' &&
+          steps.deploy.outputs.published == 'true' &&
           (needs.preview.outputs.has_pages == 'true' ||
            steps.find.outputs.comment-id != '')
         uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0

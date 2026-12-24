@@ -69,7 +69,7 @@ for variant in $VARIANTS; do
   filter="setpts=PTS/$speed,fps=$GIF_FPS,scale=$width:-1:flags=lanczos"
   ffmpeg -nostdin -y -loglevel error -i "$webm" -vf "$filter,palettegen" "$PALETTE"
   ffmpeg -nostdin -y -loglevel error -i "$webm" -i "$PALETTE" \
-    -lavfi "$filter[x];[x][1:v]paletteuse=dither=none:diff_mode=rectangle" "$DIR/$name.gif"
+    -lavfi "${filter}[x];[x][1:v]paletteuse=dither=none:diff_mode=rectangle" "$DIR/$name.gif"
 
   check_size "$DIR/$name.mp4" "$MAX_MP4_BYTES"
   check_size "$DIR/$name.gif" "$MAX_GIF_BYTES"
