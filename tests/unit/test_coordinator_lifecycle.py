@@ -84,6 +84,9 @@ def test_an_enabled_entry_in_a_reload_gap_is_reloading(state):
     [
         ("LOADED", None),
         ("SETUP_ERROR", None),
+        ("SETUP_RETRY", None),
+        ("MIGRATION_ERROR", None),
+        ("FAILED_UNLOAD", None),
         ("NOT_LOADED", "user"),
     ],
 )

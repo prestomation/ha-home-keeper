@@ -711,17 +711,22 @@ def find_coordinator(hass: HomeAssistant) -> HomeKeeperCoordinator | None:
 def entry_is_reloading(hass: HomeAssistant) -> bool:
     """Whether an enabled Home Keeper entry is on its way to ``LOADED``.
 
-    A reload passes through ``NOT_LOADED`` and ``SETUP_IN_PROGRESS``. In that gap
-    :func:`find_coordinator` finds nothing, but a caller that can wait should wait. A
-    disabled entry, an entry that failed and an integration with no entry never come
-    back by themselves, so they do not count.
+    In the gap of a reload :func:`find_coordinator` finds nothing, but a caller that can
+    wait should wait. A disabled entry, an entry that failed and an integration with no
+    entry do not come back in a moment, so they do not count.
+
+    The check names the states that stay, not the states of a reload:
+    ``UNLOAD_IN_PROGRESS`` is missing from the old Home Assistant of the unit tests.
     """
-    transient = (
-        ConfigEntryState.NOT_LOADED,
-        ConfigEntryState.SETUP_IN_PROGRESS,
+    settled = (
+        ConfigEntryState.LOADED,
+        ConfigEntryState.SETUP_ERROR,
+        ConfigEntryState.SETUP_RETRY,
+        ConfigEntryState.MIGRATION_ERROR,
+        ConfigEntryState.FAILED_UNLOAD,
     )
     return any(
-        entry.disabled_by is None and entry.state in transient
+        entry.disabled_by is None and entry.state not in settled
         for entry in hass.config_entries.async_entries(DOMAIN)
     )
 

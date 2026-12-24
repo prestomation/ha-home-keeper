@@ -92,7 +92,7 @@ A `GET` gets 404 unless a record of that appliance names the file. In an entry r
 up to 3 s for the entry (`manuals._coordinator_after_reload`), as a signed URL outlives a reload.
 `manuals.async_sign_document_url` and `manuals.async_sign_part_file_url` call `async_sign_path`
 with `use_content_user=True`: every caller gets the same read-only identity. The panel and card
-use `DOCUMENT_URL_TTL` (1 hour). Services use `SERVICE_DOCUMENT_URL_TTL` (15 min), as it leaves.
+use `DOCUMENT_URL_TTL` (1 hour). Service results can leave: `SERVICE_DOCUMENT_URL_TTL` (15 min).
 
 In the browser, `SignedUrlCache` in `documents.ts` signs each file ahead of the click and
 re-signs after 45 minutes. It drops entries the surface no longer shows and joins a sign that
