@@ -149,6 +149,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      # `true` only in the run that owns the tag. The later jobs read it.
+      published: ${{ steps.tag.outputs.published }}
     steps:
       - uses: actions/checkout@v7
 
@@ -158,16 +161,47 @@ jobs:
           name: release-files
           path: release-files
 
+      # 2 merges at almost the same time both see no tag, so 2 runs of 1 version come
+      # here. The push of the tag decides: git accepts only the first one. The other run
+      # ends green and publishes nothing, if the tag is on a commit of the same version.
+      # Any other failed push is an error. A re-run of the run that owns the tag pushes
+      # the same tag again, which git accepts, so it can finish its release.
       - name: Create and push tag
+        id: tag
         env:
           VERSION: ${{ needs.release.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag "v${VERSION}"
-          git push origin "v${VERSION}"
+          TAG="v${VERSION}"
+          MINE=$(git rev-parse HEAD)
+          git tag "$TAG"
+          if git push origin "refs/tags/$TAG"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TAG is commit $MINE."
+            exit 0
+          fi
+
+          if ! git fetch --quiet --depth=1 origin "+refs/tags/$TAG:refs/released"; then
+            echo "::error::Could not push $TAG, and the remote has no such tag."
+            exit 1
+          fi
+          RELEASED=$(git rev-parse "refs/released^{commit}")
+          if [ "$RELEASED" = "$MINE" ]; then
+            echo "::error::The push of $TAG failed, but the tag is on this commit. Run this job again to finish the release."
+            exit 1
+          fi
+          MANIFEST=$(git show "$RELEASED:custom_components/home_keeper/manifest.json")
+          FOUND=$(python3 -I -c 'import json, sys; print(json.loads(sys.argv[1])["version"])' "$MANIFEST")
+          if [ "$FOUND" != "$VERSION" ]; then
+            echo "::error::$TAG is on commit $RELEASED, which has version $FOUND."
+            exit 1
+          fi
+          echo "published=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::Another run released $TAG from commit $RELEASED. This run is for commit $MINE and publishes nothing."
 
       - name: Create GitHub Release
+        if: steps.tag.outputs.published == 'true'
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: "v${{ needs.release.outputs.version }}"
@@ -186,6 +220,7 @@ jobs:
     needs: [release, publish]
     if: >-
       needs.publish.result == 'success' &&
+      needs.publish.outputs.published == 'true' &&
       needs.release.outputs.prerelease == 'false'
     permissions:
       contents: write
@@ -202,7 +237,8 @@ jobs:
     needs: [release, publish, deploy-docs]
     if: >-
       !cancelled() &&
-      needs.publish.result == 'success'
+      needs.publish.result == 'success' &&
+      needs.publish.outputs.published == 'true'
     permissions:
       contents: write
     uses: ./.github/workflows/docs-deploy.yml
@@ -226,7 +262,8 @@ jobs:
       !cancelled() &&
       needs.release.result == 'success' &&
       github.event_name != 'pull_request' &&
-      (inputs.notify_dry_run || needs.publish.result == 'success')
+      (inputs.notify_dry_run ||
+       (needs.publish.result == 'success' && needs.publish.outputs.published == 'true'))
     runs-on: ubuntu-latest
     permissions:
       contents: read

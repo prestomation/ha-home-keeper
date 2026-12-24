@@ -32,7 +32,8 @@ There is no manual `git tag` step.
    4. Builds `dist/home-keeper-panel.js` from TypeScript with Rollup.
    5. Builds `home_keeper.zip` (the HACS asset).
    6. Pushes tag `vX.Y.Z` and creates the GitHub Release. The body is the changelog
-      section, and `home_keeper.zip` is attached.
+      section, and `home_keeper.zip` is attached. If another run pushed the tag first, this
+      run ends green, publishes nothing and shows the released commit in a notice.
    7. Comments on every issue that the section says this version fixes. On a stable
       release, it also closes the issue. See [Issue notifications](#issue-notifications).
 

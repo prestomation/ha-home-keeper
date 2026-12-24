@@ -7,7 +7,7 @@ implements:
   - .github/workflows/docs-deploy.yml
   - ci/publish-gh-pages.sh
 related: [architecture]
-source_hash: e2feace45564
+source_hash: b42438bdaf33
 ---
 
 # Release and issue notices
@@ -50,6 +50,11 @@ section of that version fixes. The steps for a maintainer are in
 
 The `publish` step of `release` decides if the run publishes: only a push to `main`, or
 a dispatch on `main` that is not a dry run. Every later job reads that decision.
+
+2 merges at almost the same time can start 2 runs for 1 version. The first push of the tag
+wins, because git refuses a second one. The other run sees the tag on another commit of the
+same version, ends green and sets `published` to `false`, so no later job of it runs. Each run
+shows a notice with the released commit. Every other failed push is an error.
 
 ### Parsing
 
@@ -116,6 +121,8 @@ log and to the run summary. It posts no comment. It never tags or publishes.
   that unit tests pin, at the cost of a JSON file between 2 steps.
 - The route map is a formula in Python. The unit tier needs no Node, and the build
   check catches a drift from `doc-map.mjs`.
+- The tag push decides between 2 runs, not a concurrency group. A group cancels a waiting run,
+  which can hold the bump of a newer version.
 - A bad `Docs:` page at release time is dropped from the comment. A failed release
   would be worse than a missing link.
 
