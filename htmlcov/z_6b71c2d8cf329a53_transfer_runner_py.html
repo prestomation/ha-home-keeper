@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_6b71c2d8cf329a53_transitions_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-24 01:00 +0000
+            created at 2026-12-24 02:00 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -1121,11 +1121,11 @@
     <p class="pln"><span class="n"><a id="t1037" href="#t1037">1037</a></span><span class="t">    <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1038" href="#t1038">1038</a></span><span class="t">        <span class="nam">file_problems</span> <span class="op">=</span> <span class="op">[</span><span class="nam">p</span> <span class="key">for</span> <span class="nam">p</span> <span class="key">in</span> <span class="nam">extra</span> <span class="key">if</span> <span class="nam">p</span><span class="op">.</span><span class="nam">section</span> <span class="op">==</span> <span class="nam">transfer</span><span class="op">.</span><span class="nam">FILES_SECTION</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1039" href="#t1039">1039</a></span><span class="t">    <span class="key">if</span> <span class="nam">plan</span><span class="op">.</span><span class="nam">records</span> <span class="key">or</span> <span class="nam">files_created</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t1040" href="#t1040">1040</a></span><span class="t">        <span class="com"># Imported parts may imply derived tasks, and the entity set has to be rebuilt</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t1041" href="#t1041">1041</a></span><span class="t">        <span class="com"># for everything that arrived &#8212; the same finish an asset mutation does.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t1040" href="#t1040">1040</a></span><span class="t">        <span class="com"># Imported parts may imply derived tasks, and the platforms add the entities</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t1041" href="#t1041">1041</a></span><span class="t">        <span class="com"># of everything that arrived &#8212; the same finish an asset mutation does.</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1042" href="#t1042">1042</a></span><span class="t">        <span class="key">await</span> <span class="nam">coord</span><span class="op">.</span><span class="nam">store</span><span class="op">.</span><span class="nam">reconcile_part_tasks</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1043" href="#t1043">1043</a></span><span class="t">        <span class="key">await</span> <span class="nam">coord</span><span class="op">.</span><span class="nam">store</span><span class="op">.</span><span class="nam">reconcile_buy_tasks</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t1044" href="#t1044">1044</a></span><span class="t">        <span class="key">await</span> <span class="nam">hass</span><span class="op">.</span><span class="nam">config_entries</span><span class="op">.</span><span class="nam">async_reload</span><span class="op">(</span><span class="nam">coord</span><span class="op">.</span><span class="nam">entry</span><span class="op">.</span><span class="nam">entry_id</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t1044" href="#t1044">1044</a></span><span class="t">        <span class="key">await</span> <span class="nam">coord</span><span class="op">.</span><span class="nam">async_refresh_entities</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1045" href="#t1045">1045</a></span><span class="t">    <span class="key">if</span> <span class="nam">settings_plan</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span> <span class="key">and</span> <span class="nam">settings_plan</span><span class="op">.</span><span class="nam">updates</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1046" href="#t1046">1046</a></span><span class="t">        <span class="key">try</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1047" href="#t1047">1047</a></span><span class="t">            <span class="key">await</span> <span class="nam">options</span><span class="op">.</span><span class="nam">async_set_options</span><span class="op">(</span><span class="nam">hass</span><span class="op">,</span> <span class="nam">coord</span><span class="op">.</span><span class="nam">entry</span><span class="op">,</span> <span class="nam">settings_plan</span><span class="op">.</span><span class="nam">updates</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
@@ -1211,7 +1211,7 @@
             <a class="nav" href="z_6b71c2d8cf329a53_transitions_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-24 01:00 +0000
+            created at 2026-12-24 02:00 +0000
         </p>
     </div>
 </footer>
