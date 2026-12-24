@@ -17,6 +17,7 @@ Fixes #
 ## One-way doors
 
 <!-- Each external contract this change commits to. See .amazonq/rules/pr-workflow.md. -->
+<!-- "Breaking:" names each of our own repositories that uses the old form, or "none". -->
 
 ## Security
 

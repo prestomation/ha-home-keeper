@@ -88,6 +88,17 @@ Home Keeper rules.
 - **The PR body says so.** Its **One-way doors** section has a **Breaking** line for each
   such surface: the old form, the new form, and who is affected. If nothing breaks, write
   "Breaking: none".
+- **The Breaking line names each of our own repositories that uses the old form**, or says
+  "none of our repositories". Search for the key, the service or the event, and read each
+  hit. The search covers only the default branches:
+
+  ```bash
+  gh api -X GET search/code -f per_page=100 --jq '.items[]|.repository.name+" "+.path' \
+    -f q='<old name> home_keeper user:prestomation -repo:prestomation/ha-home-keeper'
+  ```
+
+  Each of these repositories gets a PR that reads both forms before the change ships in a
+  stable.
 - **C-08 bullet.** The lead of a breaking bullet under `### Changed` is a normal noun
   phrase, with no "Breaking" marker. A stable section repeats these bullets, so an
   upgrader sees them. Example:
@@ -102,6 +113,13 @@ Home Keeper rules.
   docs. Remove it no earlier than 2 months after the release that deprecates it. Do the
   removal in its own PR with its own breaking bullet. Record the planned removal in
   `IDEAS.md` or the backlog.
+- **An old output form stays beside the new one for the same time.** This covers task and
+  appliance fields, event payload keys, completion entries and list replies. The docs mark
+  the old form as deprecated. For example, a task with 1 linked part keeps `source.part`
+  beside `source.parts`.
+- **The exception is an old form that cannot be true.** If the old form cannot hold the new
+  value, such as 2 linked parts in `source.part`, leave it out of that record only. If the 2
+  forms can never be true together, the PR body gives the reason in the Breaking line.
 - **Stored data migrates on load, with no warning.** Keep the old reader until a one-time
   migration lets you drop it.
 
