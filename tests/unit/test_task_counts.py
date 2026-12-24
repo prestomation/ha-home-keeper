@@ -261,3 +261,58 @@ def test_result_keys_are_exactly_the_contract(tasks):
         "next_task_id",
         "most_overdue_days",
     }
+
+
+# ── the 1-pass state agrees with the profile matcher ─────────────────────────
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        profiles.STATUS_OVERDUE,
+        profiles.STATUS_DUE_SOON,
+        profiles.STATUS_ALL,
+        profiles.STATUS_NONE,
+        "not-a-status",
+    ],
+)
+@pytest.mark.parametrize("window", [WINDOW, timedelta(days=40)])
+def test_state_is_what_matches_filter_selects(tasks, status, window):
+    """``count_tasks`` tests only the status of a scope task, not the whole filter.
+
+    That is correct only while it agrees with ``profiles.matches_filter``, which the
+    panel, the card and the syncs use. ``none`` and an unknown status are outside
+    ``STATUSES``, so ``normalize_filter`` cannot make them: set them by hand.
+    """
+    task_filter = {**filt(), "status": status}
+    expected = sum(
+        profiles.matches_filter(task, task_filter, now=NOW, window=window)
+        for task in tasks
+    )
+    result = task_counts.count_tasks(tasks, task_filter, now=NOW, window=window)
+    assert result["state"] == expected
+
+
+def test_a_filter_without_a_status_counts_overdue(tasks):
+    """A filter with no ``status`` key reads as ``overdue``, as in the matcher."""
+    task_filter = {k: v for k, v in filt().items() if k != "status"}
+    result = task_counts.count_tasks(tasks, task_filter, now=NOW, window=WINDOW)
+    assert result["state"] == 2
+
+
+def test_each_task_goes_through_the_filter_once(tasks, monkeypatch):
+    """The state reuses the scope, so the full filter runs 1 time for each task.
+
+    A count sensor counts on each state write, and a config entry reload writes all
+    of them in 1 event-loop step.
+    """
+    calls = []
+    real = profiles.matches_filter
+
+    def counting(task, *args, **kwargs):
+        calls.append(task["name"])
+        return real(task, *args, **kwargs)
+
+    monkeypatch.setattr(profiles, "matches_filter", counting)
+    count(tasks, status=profiles.STATUS_DUE_SOON)
+    assert sorted(calls) == sorted(task["name"] for task in tasks)

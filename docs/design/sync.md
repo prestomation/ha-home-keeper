@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 74539c2b357a
+source_hash: b37b9b5fb7cd
 ---
 
 # To-do, calendar and list sync
@@ -53,11 +53,11 @@ is ignored. A new summary or description goes to `name` and `notes` through `sto
 A `TaskValidationError` becomes a translated `HomeAssistantError`. Home Assistant gives the
 `entity_id` to the store when it adds the entity, so the logbook ties task events to it.
 
-`calendar.HomeKeeperCalendarEntity` makes 1-hour events with `uid` = `{task_id}_{start}`. It
-shows no `triggered` or `sensor` task. Each other task is 1 event at a readable `next_due`.
+The read-only `calendar.HomeKeeperCalendarEntity` makes 1-hour events, `uid` `{task_id}_{start}`.
+It shows no `triggered` or `sensor` task. Each other task is 1 event at a readable `next_due`.
 `calendar._fixed_events` expands a `fixed` task with its moves, inside its `active_season`.
-The dates from now up to `next_due` are left out (`calendar._due_ahead`); a snooze or a due
-today is its own event. A range query runs in an executor thread. The calendar is read-only.
+The dates from now to `next_due` are left out (`calendar._due_ahead`); a snooze or a due today
+is its own event. `event` builds 1 event, the soonest. Range queries run in an executor thread.
 
 ### Pure planners and HA drivers
 

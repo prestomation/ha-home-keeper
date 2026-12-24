@@ -170,9 +170,10 @@ counts with `tests/noise/baseline.json`.
 ## Blocking calls and the log gate
 
 Home Assistant logs `Detected blocking call` for a file read on the event loop (#247).
-- **`blockbuster` in the unit tests.** An autouse fixture in `tests/unit/conftest.py` raises
-  `BlockingError` when a blocking call runs on a running loop. It does nothing on a bare
-  install. A fake `async_add_executor_job` uses `run_in_executor`, never inline.
+- **`blockbuster` in the unit tests.** An autouse fixture (`tests/unit/conftest.py`) raises
+  `BlockingError` for a blocking call on a running loop. A fake `async_add_executor_job` uses
+  `run_in_executor`. The loop-step budget (`test_service_loop_steps.py`) needs a current Home
+  Assistant: `HK_LOOP_STEPS_GATE=1` in the `loop-steps` job of `test.yml`, which fails on a skip.
 - **Python dev mode in the Docker lanes.** `docker-compose.yml` sets `PYTHONDEVMODE` and
   `PYTHONASYNCIODEBUG` from `HK_DEVMODE`. Only the integration and noise lanes set it.
 - **The log gate.** Those 2 lanes save `ha.log` and run `python ci/check_ha_log.py --domain
@@ -194,7 +195,6 @@ Home Assistant logs `Detected blocking call` for a file read on the event loop (
 - the same keys and `{token}` placeholders as English, with optional `{n}` for frontend plurals;
 - no value identical to English, except the global `INTENTIONALLY_IDENTICAL` list and a
   per-locale `COGNATE_IDENTICAL` list of reviewed cognates;
-- for the frontend, that every `t()` and `tn()` key exists, and that every plural base
-  has each CLDR category that the locale uses.
+- for the frontend, that every `t()` and `tn()` key exists, and each plural base has its CLDR forms.
 
 `unused-keys-baseline.json` can only shrink. `ci/i18n-coverage.py` only reports coverage.
