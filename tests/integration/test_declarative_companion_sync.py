@@ -998,7 +998,7 @@ def test_a_shipped_preset_installs_and_materializes_as_the_picker_installs_it(
 
     ``update.hk_demo_router_firmware`` reports ``on`` from the start, because its latest
     version differs from its installed version. ``update.hk_demo_bare_firmware`` is the
-    second update entity: it has no ``latest_version``, so its notes say "unknown" and
+    second update entity: it is never available, so its task has no notes yet, and
     Home Assistant must not log a template warning for it (#653).
     """
     preset = declarative_presets.preset_by_id("firmware_update_available")
@@ -1009,7 +1009,7 @@ def test_a_shipped_preset_installs_and_materializes_as_the_picker_installs_it(
     both = _poll_spec_tasks(ha, spec["id"], lambda tasks: len(tasks) == 2)
     by_entity = {t["source"]["declarative_companion"]["entity_id"]: t for t in both}
     assert set(by_entity) == {FIRMWARE, FIRMWARE_BARE}
-    assert by_entity[FIRMWARE_BARE]["notes"] == "Latest version: unknown"
+    assert by_entity[FIRMWARE_BARE]["notes"] == ""
     task = by_entity[FIRMWARE]
     src = task["source"]["declarative_companion"]
     assert src["entity_id"] == FIRMWARE

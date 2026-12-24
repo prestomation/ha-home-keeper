@@ -1528,36 +1528,78 @@ def test_b12_2_a_blank_name_keeps_the_stored_name():
 
 
 @pytest.mark.parametrize(
-    ("source", "reads"),
+    ("source", "attributes", "lacks"),
     [
-        ("{{ friendly_name }}: {{ state }}", True),
-        ("{{ attributes.get('latest_version') or 'unknown' }}", True),
-        ("{{ states(entity_id) }}", True),
-        ("{{ state_attr(entity_id, 'x') }}", True),
-        ("{{ friendly_name }} in {{ area_name }}", False),
-        ("Restate the {{ device_name }}", False),
-        ("", False),
+        ("{{ friendly_name }}: {{ state }}", {}, True),
+        ("{% if state %}\nx{% endif %}", {}, True),
+        ("{{ states(entity_id) }}", {}, True),
+        ("{{ state_attr(entity_id, 'x') }}", {"x": 1}, True),
+        ("{{ friendly_name }} in {{ area_name }}", {}, False),
+        ("Check the state of {{ device_name }} attributes", {}, False),
+        ("", {}, False),
+        # An attribute that is there makes the text complete, in each way to read it.
+        ("{{ attributes.get('tip') }}", {"tip": "Rinse"}, False),
+        ("{{ attributes['tip'] }}", {"tip": "Rinse"}, False),
+        ("{{ attributes.tip }}", {"tip": 0}, False),
+        ("{{ attributes.tip }}", {"tip": None}, True),
+        ("{{ attributes.get('tip') or 'unknown' }}", {}, True),
+        ("{{ attributes.a }} {{ attributes.b }}", {"a": 1}, True),
+        # The names cannot be read here, so the text counts as not complete.
+        ("{{ attributes }}", {"tip": 1}, True),
+        ("{{ attributes.a }} {{ attributes }}", {"a": 1}, True),
     ],
 )
-def test_a_template_that_reads_the_state_is_found(source, reads):
-    assert dc.reads_live_state(source) is reads
+def test_a_text_that_lacks_its_reading_is_found(source, attributes, lacks):
+    assert dc.lacks_reading(source, attributes) is lacks
 
 
-def test_the_text_of_an_entity_with_no_state():
-    # "None" is the render of a state that is not there. It is no text for a user.
-    assert dc.text_without_state("{{ state }} left", "None left", "Filter") == "Filter"
-    assert dc.text_without_state("Buy a filter", "Buy a filter", "") == "Buy a filter"
+def test_unknown_is_unused_only_where_the_state_is_the_last_use():
+    unused = {
+        d for d in ("button", "event", "scene", "image") if dc.unknown_is_unused(d)
+    }
+    assert unused == {"button", "event", "scene", "image"}
+    for domain in ("sensor", "binary_sensor", "update", "number"):
+        assert not dc.unknown_is_unused(domain)
 
 
-def test_only_a_text_written_with_no_state_waits_for_one():
-    source = "Filter: {{ state }}"
-    assert dc.awaits_state(source, "", "", "Filter: None")
-    assert dc.awaits_state(source, None, "", "Filter: None")
-    assert dc.awaits_state(source, " Filter: None ", "", "Filter: None")
-    assert dc.awaits_state(source, "Filter: None", "", "Filter: None\n")
-    assert not dc.awaits_state(source, "Filter: 80", "", "Filter: None")
-    # A text that does not read the state is complete with no state.
-    assert not dc.awaits_state("Buy a filter", "Buy a filter", "Buy a filter")
+@pytest.mark.parametrize(
+    ("trigger", "watches"),
+    [
+        ({"mode": "availability"}, True),
+        # This mode reads both states as no reading, so it never arms on them.
+        ({"mode": "state", "state": "unavailable"}, False),
+        ({"mode": "template", "template": "{{ state == 'unavailable' }}"}, True),
+        ({"mode": "state", "state": "on"}, False),
+        ({"mode": "template", "template": "{{ state | float > 3 }}"}, False),
+        ({"mode": "threshold", "comparison": "<", "value": 3}, False),
+    ],
+)
+def test_a_trigger_on_a_missing_reading_is_found(trigger, watches):
+    assert dc.triggers_on_no_reading(trigger) is watches
+
+
+def test_no_shipped_preset_triggers_on_a_missing_reading():
+    for preset in presets.CATALOG_PRESETS:
+        assert not dc.triggers_on_no_reading(preset["default_spec"]["trigger"])
+
+
+@pytest.mark.parametrize(
+    ("stored", "awaits"),
+    [
+        ("", True),
+        (None, True),
+        (" Filter ", True),
+        ("Version: unbekannt", True),
+        ("Filter: None", True),
+        ("Filter: unknown h", True),
+        ("Filter: unavailable", True),
+        ("Filter: 80", False),
+        ("Nonetheless: 80", False),
+    ],
+)
+def test_only_a_text_written_with_no_reading_waits_for_one(stored, awaits):
+    texts = ("Filter", "", "Version: unbekannt ")
+    assert dc.awaits_reading(stored, *texts) is awaits
 
 
 def test_b12_3_a_stale_render_keeps_the_stored_name_and_notes():

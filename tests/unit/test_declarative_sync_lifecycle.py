@@ -95,15 +95,18 @@ def _sync(store, entities, states, names=None):
     obj._render_errors = {}
     obj._blank_names = set()
     obj._listening = False
-    obj._unsub_first_state = None
-    obj._cancel_first_state_pass = None
+    obj._text_inputs_seen = {}
+    obj._unsub_first_reading = None
+    obj._cancel_first_reading_pass = None
     obj._stopped = False
     obj._registry_snapshot = lambda: {"entities": entities}
     names = names or {}
-    obj._render_match = lambda spec, match: (
-        names.get(match["entity"]["entity_id"], "Name"),
-        "",
-    )
+
+    def render_match(spec, match):
+        name = names.get(match["entity"]["entity_id"], "Name")
+        return sync_mod._Texts(name, "", name, "", False, False), ()
+
+    obj._render_match = render_match
     return obj
 
 
@@ -220,8 +223,8 @@ def _spec_sync(log, *, changed=True):
     sync._pass_lock = asyncio.Lock()
     sync._spec_pass = None
     sync._entities_task = None
-    sync._unsub_first_state = None
-    sync._cancel_first_state_pass = None
+    sync._unsub_first_reading = None
+    sync._cancel_first_reading_pass = None
     sync._stopped = False
 
     async def _refresh():

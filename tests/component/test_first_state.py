@@ -1,10 +1,12 @@
-"""A companion task that is made before its entity has a state gets its texts later.
+"""A companion task that is made while its entity has no reading gets its texts later.
 
-The first live state of the entity starts 1 reconcile pass. No later state does.
+An entity with no state, or one that is ``unknown`` or ``unavailable``, has no reading.
+The first reading starts 1 reconcile pass. No later state does.
 """
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
@@ -37,14 +39,16 @@ def entity_id(hass: HomeAssistant) -> str:
     ).entity_id
 
 
-async def _add(hass: HomeAssistant, **task_template: str) -> str:
+async def _add(
+    hass: HomeAssistant, trigger: dict[str, Any] | None = None, **task_template: str
+) -> str:
     response = await hass.services.async_call(
         DOMAIN,
         "add_declarative_companion",
         {
             "name": "Filters",
             "selection": {"target_integration": "demo", "domain": "sensor"},
-            "trigger": {"mode": "threshold", "comparison": "<", "value": 10},
+            "trigger": trigger or {"mode": "threshold", "comparison": "<", "value": 10},
             "task_template": {"name_template": "Filter", **task_template},
         },
         blocking=True,
@@ -232,3 +236,190 @@ async def test_a_burst_of_first_states_starts_1_pass(
     notes = [task["notes"] for task in coordinator(hass).store.get_tasks().values()]
     assert len(notes) == 100
     assert all(text.endswith(": 80") for text in notes)
+
+
+MISSING = pytest.mark.parametrize("missing", ["unknown", "unavailable"])
+
+
+@MISSING
+async def test_a_task_made_with_no_reading_waits_for_the_first(
+    hass: HomeAssistant, hk: Any, entity_id: str, missing: str
+) -> None:
+    hass.states.async_set(entity_id, missing)
+    await _add(hass, name_template="Filter at {{ state }}", notes_template=NOTES)
+    assert (_task(hass)["name"], _task(hass)["notes"]) == ("Filter", "")
+    with _count_passes(hass) as passes, _count_saves(hass) as saves:
+        hass.states.async_set(entity_id, "80")
+        await _wait(hass)
+    assert (_task(hass)["name"], _task(hass)["notes"]) == ("Filter at 80", "Filter: 80")
+    assert (passes.call_count, saves.call_count) == (1, 1)
+
+
+@MISSING
+async def test_a_normal_text_stays_when_the_entity_goes_away(
+    hass: HomeAssistant, hk: Any, entity_id: str, missing: str
+) -> None:
+    hass.states.async_set(entity_id, "80")
+    await _add(hass, name_template="Filter at {{ state }}", notes_template=NOTES)
+    sync = coordinator(hass).declarative_sync
+    hass.states.async_set(entity_id, missing)
+    with _count_saves(hass) as saves:
+        # A registry event for another entity starts such a pass.
+        await sync._async_reconcile_and_maybe_reload()
+        await _wait(hass)
+        with _count_passes(hass) as passes:
+            hass.states.async_set(entity_id, "79")
+            await _wait(hass)
+    assert (_task(hass)["name"], _task(hass)["notes"]) == ("Filter at 80", "Filter: 80")
+    assert (passes.call_count, saves.call_count) == (0, 0)
+
+
+@MISSING
+async def test_a_word_that_an_older_version_stored_is_replaced(
+    hass: HomeAssistant, hk: Any, entity_id: str, missing: str
+) -> None:
+    await _add(hass, notes_template=NOTES)
+    _task(hass)["notes"] = f"Filter: {missing}"
+    await coordinator(hass).store._save()
+    assert await hass.config_entries.async_reload(hk.entry_id)
+    hass.states.async_set(entity_id, missing)
+    await _wait(hass)
+    hass.states.async_set(entity_id, "80")
+    await _wait(hass)
+    assert _task(hass)["notes"] == "Filter: 80"
+
+
+async def test_an_edit_with_no_reading_shows_after_the_next_reading(
+    hass: HomeAssistant, hk: Any, entity_id: str
+) -> None:
+    hass.states.async_set(entity_id, "80")
+    spec_id = await _add(hass, notes_template=NOTES)
+    hass.states.async_set(entity_id, "unavailable")
+    # The name needs no reading, so it changes at once.
+    await hass.services.async_call(
+        DOMAIN,
+        "update_declarative_companion",
+        {
+            "id": spec_id,
+            "task_template": {
+                "name_template": "New name",
+                "notes_template": "Now {{ state }}",
+            },
+        },
+        blocking=True,
+        return_response=True,
+    )
+    await _wait(hass)
+    assert (_task(hass)["name"], _task(hass)["notes"]) == ("New name", "Filter: 80")
+    hass.states.async_set(entity_id, "79")
+    await _wait(hass)
+    assert _task(hass)["notes"] == "Now 79"
+
+
+async def test_a_text_that_has_all_its_attributes_is_there_at_once(
+    hass: HomeAssistant, hk: Any, entity_id: str
+) -> None:
+    hass.states.async_set(entity_id, "unknown", {"tip": "Rinse it"})
+    await _add(hass, notes_template="{{ attributes.get('tip') }}")
+    assert _task(hass)["notes"] == "Rinse it"
+
+
+@pytest.mark.parametrize("domain", ["button", "event", "scene"])
+async def test_an_entity_that_nobody_used_yet_says_so(
+    hass: HomeAssistant, hk: Any, domain: str
+) -> None:
+    # The state is the time of the last use. ``unknown`` can last for years here.
+    entity_id = (
+        er.async_get(hass)
+        .async_get_or_create(domain, "demo", "x", original_name="Reset")
+        .entity_id
+    )
+    hass.states.async_set(entity_id, "unknown")
+    await hass.services.async_call(
+        DOMAIN,
+        "add_declarative_companion",
+        {
+            "name": "Resets",
+            "selection": {"target_integration": "demo", "domain": domain},
+            "trigger": {"mode": "state", "state": "x"},
+            "task_template": {
+                "name_template": "Reset",
+                "notes_template": "Last used: {{ state }}",
+            },
+        },
+        blocking=True,
+        return_response=True,
+    )
+    await _wait(hass)
+    assert _task(hass)["notes"] == "Last used: unknown"
+    used = "2026-12-24T08:00:00+00:00"
+    hass.states.async_set(entity_id, used)
+    await _wait(hass)
+    assert _task(hass)["notes"] == f"Last used: {used}"
+
+
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        {"mode": "availability"},
+        {"mode": "template", "template": "{{ state == 'unavailable' }}"},
+    ],
+    ids=lambda trigger: trigger["mode"],
+)
+async def test_a_task_about_an_unavailable_device_says_unavailable(
+    hass: HomeAssistant, hk: Any, entity_id: str, trigger: dict[str, Any]
+) -> None:
+    hass.states.async_set(entity_id, "80")
+    await _add(hass, trigger=trigger, notes_template=NOTES)
+    # The refresh is debounced. It makes the watcher listen to the entity.
+    await coordinator(hass).async_refresh()
+    hass.states.async_set(entity_id, "unavailable")
+    await _wait(hass)
+    assert _task(hass)["next_due"] is not None
+    assert _task(hass)["notes"] == "Filter: unavailable"
+
+
+async def test_an_arm_with_no_reading_keeps_the_notes(
+    hass: HomeAssistant, hk: Any, entity_id: str
+) -> None:
+    hass.states.async_set(entity_id, "80")
+    trigger = {"mode": "template", "template": "{{ state | float(0) < 10 }}"}
+    await _add(hass, trigger=trigger, notes_template=NOTES)
+    # The refresh is debounced. It makes the watcher listen to the entity.
+    await coordinator(hass).async_refresh()
+    hass.states.async_set(entity_id, "unavailable")
+    await _wait(hass)
+    assert _task(hass)["next_due"] is not None
+    assert _task(hass)["notes"] == "Filter: 80"
+
+
+async def _write_each(hass: HomeAssistant, ids: list[str], **attributes: Any) -> None:
+    """Write ``unknown`` in blocks, so the test makes no long event-loop step itself."""
+    for start in range(0, len(ids), 50):
+        for entity_id in ids[start : start + 50]:
+            hass.states.async_set(entity_id, "unknown", attributes)
+        await asyncio.sleep(0)
+
+
+async def test_many_entities_that_stay_unknown_cost_nothing(
+    hass: HomeAssistant, hk: Any
+) -> None:
+    registry = er.async_get(hass)
+    ids: list[str] = []
+    for i in range(500):
+        ids.append(
+            registry.async_get_or_create("sensor", "demo", f"filter_{i}").entity_id
+        )
+        if i % 50 == 0:
+            await asyncio.sleep(0)
+    await _write_each(hass, ids)
+    await _add(hass, notes_template=NOTES)
+    sync = coordinator(hass).declarative_sync
+    with _count_passes(hass) as passes, _count_saves(hass) as saves:
+        for count in range(3):
+            await _write_each(hass, ids, count=count)
+            await _wait(hass)
+        assert (passes.call_count, saves.call_count) == (0, 0)
+    with _count_saves(hass) as saves:
+        await sync._async_reconcile_and_maybe_reload()
+        assert saves.call_count == 0
