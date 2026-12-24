@@ -245,7 +245,9 @@ def test_an_import_dry_runs_every_section_then_applies_in_order(hass, registry):
     assert report["sections"]["dogs"]["dry_run"] is False
     assert report["counts"]["tasks"] == {"created": 1, "updated": 0}
     assert len(store.writes) == 1
-    assert hass.config_entries.reloads == 1
+    # The platforms add the entities of what arrived. The entry does not reload.
+    assert store.entity_updates == 1
+    assert hass.config_entries.reloads == 0
     ((event, payload, _ctx),) = hass.bus.fired
     assert event == "home_keeper_data_imported"
     assert payload["kind"] == "data"

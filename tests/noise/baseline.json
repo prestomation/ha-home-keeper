@@ -215,12 +215,16 @@
     },
     "add_task_on_device": {
       "budget": {
-        "logbook_rows": 65,
-        "unavailable_flips": 72,
-        "events": 3,
+        "logbook_rows": 5,
+        "unavailable_flips": 0,
+        "events": 2,
         "storage_writes": 1,
-        "entry_reloads": 1
-      }
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "unavailable_flips",
+        "entry_reloads"
+      ]
     },
     "complete_task_on_device": {
       "budget": {
@@ -233,12 +237,16 @@
     },
     "delete_task_on_device": {
       "budget": {
-        "logbook_rows": 63,
-        "unavailable_flips": 75,
-        "events": 2,
+        "logbook_rows": 2,
+        "unavailable_flips": 0,
+        "events": 1,
         "storage_writes": 1,
-        "entry_reloads": 1
-      }
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "unavailable_flips",
+        "entry_reloads"
+      ]
     },
     "noop_update_asset": {
       "budget": {
@@ -258,21 +266,29 @@
     },
     "problem_sync_off": {
       "budget": {
-        "logbook_rows": 63,
-        "unavailable_flips": 72,
-        "events": 2,
+        "logbook_rows": 2,
+        "unavailable_flips": 0,
+        "events": 1,
         "storage_writes": 1,
-        "entry_reloads": 1
-      }
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "unavailable_flips",
+        "entry_reloads"
+      ]
     },
     "problem_sync_on": {
       "budget": {
-        "logbook_rows": 65,
-        "unavailable_flips": 72,
-        "events": 3,
+        "logbook_rows": 4,
+        "unavailable_flips": 0,
+        "events": 2,
         "storage_writes": 1,
-        "entry_reloads": 1
-      }
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "unavailable_flips",
+        "entry_reloads"
+      ]
     },
     "shopping_sync_on": {
       "budget": {
@@ -357,18 +373,22 @@
     },
     "import_same_document": {
       "budget": {
-        "logbook_rows": 63,
-        "unavailable_flips": 72,
-        "events": 2,
+        "logbook_rows": 1,
+        "unavailable_flips": 0,
+        "events": 1,
         "storage_writes": 2,
-        "entry_reloads": 1
-      }
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "unavailable_flips",
+        "entry_reloads"
+      ]
     },
     "asset_device_repoint": {
       "budget": {
-        "logbook_rows": 63,
-        "unavailable_flips": 72,
-        "events": 2,
+        "logbook_rows": 1,
+        "unavailable_flips": 0,
+        "events": 1,
         "storage_writes": 2,
         "entry_reloads": 1
       },

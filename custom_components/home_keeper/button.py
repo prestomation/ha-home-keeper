@@ -20,7 +20,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import caller
 from .const import DOMAIN
 from .coordinator import HomeKeeperCoordinator
-from .entity import HomeKeeperTaskEntity, prune_registry_entries
+from .entity import (
+    HomeKeeperTaskEntity,
+    async_track_dynamic_entities,
+    task_entity_family,
+)
 from .models import TaskValidationError
 from .recurrence import one_off_completed
 from .task_entities import (
@@ -42,29 +46,19 @@ async def async_setup_entry(
     and overdue binary sensor still appear on the device.
     """
     coordinator: HomeKeeperCoordinator = entry.runtime_data
-
-    button_ids = [
-        task_id
-        for task_id in coordinator.device_attached_task_ids()
-        if has_mark_done_button(coordinator.data[task_id])
-    ]
-
-    # Remove entity-registry entries for per-task buttons whose task no longer
-    # exists or no longer gets a button (e.g. after disabling Problem Sensor Sync,
-    # deleting a task, or a declarative companion that now clears its tasks itself).
-    live_ids = set(button_ids)
-    prefix = f"{DOMAIN}_"
-    suffix = "_done"
-
-    def keep(uid: str) -> bool | None:
-        if not (uid.startswith(prefix) and uid.endswith(suffix)):
-            return None
-        return uid[len(prefix) : -len(suffix)] in live_ids
-
-    prune_registry_entries(hass, entry, "button", keep)
-
-    async_add_entities(
-        HomeKeeperMarkDoneButton(coordinator, task_id) for task_id in button_ids
+    async_track_dynamic_entities(
+        hass,
+        entry,
+        async_add_entities,
+        "button",
+        [
+            task_entity_family(
+                coordinator,
+                TASK_ENTITY_DONE,
+                HomeKeeperMarkDoneButton,
+                wants=has_mark_done_button,
+            )
+        ],
     )
 
 

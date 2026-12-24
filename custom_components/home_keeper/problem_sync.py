@@ -57,7 +57,6 @@ class ProblemSensorSync:
         self._coordinator = coordinator
         self._unsub_state: CALLBACK_TYPE | None = None
         self._tracked: tuple[str, ...] = ()
-        self._reload_scheduled = False
         # Passes run 1 at a time. The store reconcile changes task dicts in place,
         # so a pass that ran while another waited for its save changed the tasks
         # that the first pass then put in its events. ``_queued`` is set while a
@@ -80,8 +79,8 @@ class ProblemSensorSync:
     async def async_apply_options(self) -> bool:
         """Follow an options change with no reload. True when the entity set changed.
 
-        The caller (``coordinator.async_apply_options``) reloads for a changed
-        entity set, and else refreshes, so this schedules neither (#467).
+        The caller (``coordinator.async_apply_options``) waits for the entities of a
+        changed entity set, and else refreshes, so this schedules neither (#467).
         """
         self._resubscribe_state()
         async with self._pass_lock:
@@ -193,7 +192,7 @@ class ProblemSensorSync:
         and Home Assistant then writes a ``restored`` placeholder for a sensor that did
         not come back. The ``friendly_name`` is not the live name then, so it must not
         replace the name a task has. Else each restart renames the task 2 times, and
-        each rename fires ``task_updated`` and reloads the entry.
+        each rename fires ``task_updated`` and makes the task's entities again.
         """
         state = self._hass.states.get(entity_id)
         return state is not None and not state.attributes.get("restored")
@@ -300,18 +299,8 @@ class ProblemSensorSync:
             )
         )
         if entity_set_changed:
-            # A synced task was created/removed: its per-task device entities must be
-            # (un)registered, which needs a full entry reload (mirrors the add/delete
-            # service handlers). Guard against piling up reloads if several sensors
-            # change at once.
-            if not self._reload_scheduled:
-                self._reload_scheduled = True
-                self._hass.async_create_task(self._async_reload())
+            # A synced task was created/removed: the platforms add or remove its
+            # per-task device entities (mirrors the add/delete service handlers).
+            await self._coordinator.async_refresh_entities()
         else:
             await self._coordinator.async_request_refresh()
-
-    async def _async_reload(self) -> None:
-        try:
-            await self._hass.config_entries.async_reload(self._entry.entry_id)
-        finally:
-            self._reload_scheduled = False

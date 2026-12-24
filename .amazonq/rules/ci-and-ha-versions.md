@@ -10,7 +10,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | Workflow | What it does |
 |---|---|
 | `lint.yml` | ruff, mypy (HA installed), vale, `docs-audit` (also `python3 ci/parity.py check`), `changelog-release-gap` (also `python3 ci/release-issues.py --check-docs`) |
-| `test.yml` | vitest, pytest unit, HACS validation, hassfest |
+| `test.yml` | vitest, pytest unit, HACS validation, hassfest; `component` runs `tests/component` ([testing.md](testing.md#blocking-calls-and-the-log-gate)) on a current Home Assistant and fails on a skip |
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
 | `e2e.yml` | Docker and Playwright; uploads the report on a failure. The job limit is 25 min: shard the suite when a run takes more than 22 min, and never raise the limit again |
@@ -102,6 +102,9 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
 - A PR that changes the npm manifests, the Stryker or vitest config, or the mutation
   scripts, and no TypeScript, is scored on `limits.ts`. `ci/mutation_report.py` fails a
   run in which no test ran against a scored mutant.
+- **A unit test that reads a repo file needs that file in `also_copy`** (`[tool.mutmut]`).
+  mutmut runs the tests in a copy without the other files. On a PR with no mutable Python,
+  the job runs `ci/mutation_copy_check.py`: the unit tier in the same copy, with no mutants.
 - Label a PR `skip-mutation` to bypass both jobs.
 
 ## Typing and quality scale

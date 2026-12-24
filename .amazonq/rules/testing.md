@@ -16,6 +16,7 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 | Upgrade | `tests/upgrade` | stage fixtures with `bash ci/fetch-glues.sh` first |
 | Noise budget | `tests/noise` (Docker HA) | `bash ci/test-noise.sh` |
 | Exploration | `tests/bombadil` (Bombadil, Docker HA) | `bash tests/bombadil/harness/run.sh` ([rules](ci-and-ha-versions.md#bombadil-exploration)) |
+| Component | `tests/component` (real integration, HA test harness) | `bash ci/test-python-component.sh` |
 
 - The pure unit lane needs only
   `pip install pytest PyYAML Babel hypothesis jsonschema python-dateutil Jinja2`.
@@ -35,15 +36,14 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 - **A missing test dependency fails the run. It never skips.** Import every package in
   `requirements-test.txt` plainly, so a broken environment does not look like a choice.
   Use `pytest.importorskip` only for `homeassistant` and `voluptuous`.
-- **A dependency that changes what other tests skip stays out of
-  `requirements-test.txt`.** `voluptuous-openapi` pulls in `voluptuous`, which decides
-  whether `test_config_flow.py` runs. `ci/install-schema-deps.sh` installs it and
-  `jsonschema` in the one job that needs them, under Home Assistant's constraints.
-- **The published-schema gate runs only where `HK_SCHEMA_GATE` is set**, which is the
-  mypy job in `lint.yml`. It needs a current Home Assistant, not only an importable one.
-  The job checks the HA version and greps the output to prove that the tests ran. Run it
-  locally with `HK_SCHEMA_GATE=1 pytest tests/unit/test_generate_schema.py` after
-  `pip install homeassistant voluptuous-openapi jsonschema` on a Python at HA's floor.
+- **A dependency that changes what other tests skip stays out of `requirements-test.txt`.**
+  `voluptuous-openapi` pulls in `voluptuous`, which decides whether `test_config_flow.py` runs.
+  `ci/install-schema-deps.sh` installs it and `jsonschema` in the one job that needs them, under
+  Home Assistant's constraints.
+- **The published-schema gate runs only where `HK_SCHEMA_GATE` is set**: the mypy job in
+  `lint.yml`, on a current Home Assistant. It greps the output to prove that the tests ran.
+  Locally: `pip install homeassistant voluptuous-openapi jsonschema`, then
+  `HK_SCHEMA_GATE=1 pytest tests/unit/test_generate_schema.py`.
 - Give an opt-in gate a sibling in the lane every PR runs (`test_no_exported_value_is_null`).
 - Never subtract the `EXCLUDED_*` keys from the published schema. They name what export
   omits, and import still accepts some of them. Keep `additionalProperties` open.
@@ -103,33 +103,33 @@ summary: Which test tier covers what, how to write a test that can fail, and the
   that shows one clears its key and writes it back after (`tests/e2e/user-data.ts`).
 - **`trackPanelErrors` fails on any uncaught page error.** Allow one only in `ALLOWED_PAGE_ERRORS`
   (`helpers.ts`), with a reason. Broken HA code has no Home Keeper name in its stack.
-- **A spec owns what it creates.** The container's task store is the committed seed
-  fixture. Delete created ids in `afterEach` (`createTask`, `deleteTask` in `helpers.ts`)
-  and give fixtures stable names, never a `Date.now()` suffix.
-- **Seeded ids are real `uuid4`s**, reached through `tests/e2e/fixture-ids.ts`. Never
-  paste a bare uuid into a spec. Renaming a fixture id also moves its blobs under
+- **A spec owns what it creates.** The container's task store is the committed seed fixture. Delete
+  created ids in `afterEach` (`createTask`, `deleteTask` in `helpers.ts`) and give fixtures stable
+  names, never a `Date.now()` suffix.
+- **Seeded ids are real `uuid4`s**, reached through `tests/e2e/fixture-ids.ts`. Never paste a bare
+  uuid into a spec. Renaming a fixture id also moves its blobs under
   `ha_config/home_keeper/documents/` and the `.gitignore` entry that names them.
 - **Assert an `ha-select` pick by its effect**, and wrap the open, the click and the check
   in 1 `expect(...).toPass()` (`pickUntil` in `walkthrough.capture.ts`).
-- **Verify a spec that touches browser plumbing with the CI browser.** CI runs Playwright's
-  headless shell, and `CHROMIUM_EXEC` is an older full Chromium. Run it again with
-  `CHROMIUM_EXEC` unset: `cd tests/e2e && CI=true npx playwright test <spec>`.
+- **Verify a spec that touches browser plumbing with the CI browser.** CI runs Playwright's headless
+  shell, and `CHROMIUM_EXEC` is an older full Chromium. Run it again with `CHROMIUM_EXEC` unset: `cd
+  tests/e2e && CI=true npx playwright test <spec>`.
 - A spec that rewrites a document with `route.fulfill` passes
-  `--disable-features=LocalNetworkAccessChecks` in its own `test.use({ launchOptions })`,
-  never in `playwright.config.ts`. `launchOptions` replaces the config's copy, so the spec
-  sets `CHROMIUM_EXEC` itself.
-- **Bring the container down before you clean the fixture.** Reset with
-  `git clean -fdX tests/integration/ha_config/` before each capture, and check
-  `git status tests/integration/` after. The clean deletes the bind mountpoint, and a
-  running container then serves a 404 for the panel bundle.
+  `--disable-features=LocalNetworkAccessChecks` in its own `test.use({ launchOptions })`, never in
+  `playwright.config.ts`. `launchOptions` replaces the config's copy, so the spec sets
+  `CHROMIUM_EXEC` itself.
+- **Bring the container down before you clean the fixture.** Reset with `git clean -fdX
+  tests/integration/ha_config/` before each capture, and check `git status tests/integration/`
+  after. The clean deletes the bind mountpoint, and a running container then serves a 404 for the
+  panel bundle.
 
 ### Three widths
 
 - The suite has 3 Playwright projects: `desktop` (1280x720), `tablet` (820x1180) and
   `phone` (390x844). `tests/e2e/viewports.ts` is the only place that writes a width.
-- A spec opts in with a tag that starts with `@`: `@responsive` (all 3), `@narrow` (phone
-  and tablet), `@phone` or `@tablet`. Untagged runs on desktop only. The `@` matters,
-  because Playwright also matches `grep` against the project name.
+- A spec opts in with a tag that starts with `@`: `@responsive` (all 3), `@narrow` (phone and
+  tablet), `@phone` or `@tablet`. Untagged runs on desktop only. The `@` matters, because Playwright
+  also matches `grep` against the project name.
 - A test that crosses a breakpoint stays untagged and resizes itself.
 - Never name a tab bar in a spec. Use `gotoTab()`, `expectTabActive()` and
   `openSettingsSection()`, because CSS picks which bar shows.
@@ -143,9 +143,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 
 ## Noise budget
 
-`tests/noise` counts what each action writes: logbook rows, flips to and from
-`unavailable`, `home_keeper_*` events, store writes and entry reloads. It compares the
-counts with `tests/noise/baseline.json`.
+`tests/noise` counts what each action writes: logbook rows, flips to and from `unavailable`,
+`home_keeper_*` events, store writes and entry reloads, against `tests/noise/baseline.json`.
 
 - `ci/test-noise.sh` runs it on its own Home Assistant, on a temporary copy of the fixture with the
   test-only `hk_noise_probe` integration added. The scenarios share state and run in file order. The
@@ -170,9 +169,11 @@ counts with `tests/noise/baseline.json`.
 ## Blocking calls and the log gate
 
 Home Assistant logs `Detected blocking call` for a file read on the event loop (#247).
-- **`blockbuster` in the unit tests.** An autouse fixture in `tests/unit/conftest.py` raises
-  `BlockingError` when a blocking call runs on a running loop. It does nothing on a bare
-  install. A fake `async_add_executor_job` uses `run_in_executor`, never inline.
+- **`blockbuster` in the unit tests.** An autouse fixture (`tests/unit/conftest.py`) raises
+  `BlockingError` for a blocking call on a running loop. A fake `async_add_executor_job` uses
+  `run_in_executor`.
+- **The component tier** fails a test on a loop step over `LOOP_STEP_BUDGET` or a Home Keeper
+  WARNING (`tests/component/conftest.py`). An opt-out needs a reason and a `test_opt_outs.py` row.
 - **Python dev mode in the Docker lanes.** `docker-compose.yml` sets `PYTHONDEVMODE` and
   `PYTHONASYNCIODEBUG` from `HK_DEVMODE`. Only the integration and noise lanes set it.
 - **The log gate.** Those 2 lanes save `ha.log` and run `python ci/check_ha_log.py --domain
@@ -188,13 +189,12 @@ Home Assistant logs `Detected blocking call` for a file read on the event loop (
 
 ## Translations
 
-`strings.json` and `frontend/src/locales/en.json` are the sources.
-`tests/unit/test_translations_parity.py` and `frontend/test/i18n.test.js` enforce for each locale:
+The sources are `strings.json` and `locales/en.json`. For each locale, `test_translations_parity.py`
+and `frontend/test/i18n.test.js` enforce:
 
 - the same keys and `{token}` placeholders as English, with optional `{n}` for frontend plurals;
 - no value identical to English, except the global `INTENTIONALLY_IDENTICAL` list and a
   per-locale `COGNATE_IDENTICAL` list of reviewed cognates;
-- for the frontend, that every `t()` and `tn()` key exists, and that every plural base
-  has each CLDR category that the locale uses.
+- for the frontend, that every `t()` and `tn()` key exists, and each plural base has its CLDR forms.
 
 `unused-keys-baseline.json` can only shrink. `ci/i18n-coverage.py` only reports coverage.

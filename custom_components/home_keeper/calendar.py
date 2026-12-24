@@ -136,23 +136,25 @@ class HomeKeeperCalendarEntity(
 
         Computed directly (one occurrence per task) rather than by expanding a
         large window, so a daily fixed task doesn't generate hundreds of events
-        just to find the soonest one.
+        just to find the soonest one. Only the start of each task is compared, and
+        1 event is built for the soonest. Home Assistant reads this property more
+        than once for each state write, and a reload writes the state, so building
+        an event for each task made a service call hold the event loop.
         """
         now = dt_util.now()
-        best: CalendarEvent | None = None
+        best: tuple[dict, datetime] | None = None
         for task in self.coordinator.data.values():
             if not task.get("enabled", True):
                 continue
-            candidate = self._next_event(task, now)
-            if candidate is None:
+            start = self._next_start(task, now)
+            if start is None:
                 continue
-            start = candidate.start_datetime_local
-            if best is None or start < best.start_datetime_local:
-                best = candidate
-        return best
+            if best is None or start < best[1]:
+                best = (task, start)
+        return None if best is None else _event_for(*best)
 
-    def _next_event(self, task: dict, now: datetime) -> CalendarEvent | None:
-        """Soonest upcoming event for a single task, or None."""
+    def _next_start(self, task: dict, now: datetime) -> datetime | None:
+        """Start of the soonest upcoming event of a single task, or None."""
         # Triggered (condition-driven) and sensor-based tasks have no schedule to
         # project — they are "due now" while armed and invisible otherwise — so they
         # never belong on a forward-looking calendar.
@@ -162,17 +164,17 @@ class HomeKeeperCalendarEntity(
             if recurrence.stored_moment(task["anchor"]) is None:
                 return None
             if (ahead := _due_ahead(task, now)) is not None:
-                return _event_for(task, ahead[0])
-            return self._next_fixed_event(task, now)
+                return ahead[0]
+            return self._next_fixed_start(task, now)
         due_iso = task.get("next_due")
         due = recurrence.stored_moment(due_iso)
         # Only treat a floating task as "upcoming" while its event hasn't ended.
         if due and due + EVENT_DURATION > now:
-            return _event_for(task, due)
+            return due
         return None
 
     @staticmethod
-    def _next_fixed_event(task: dict, now: datetime) -> CalendarEvent | None:
+    def _next_fixed_start(task: dict, now: datetime) -> datetime | None:
         season = task.get("active_season")
         after = now - EVENT_DURATION
         try:
@@ -184,15 +186,10 @@ class HomeKeeperCalendarEntity(
                 # calendar rather than inventing an out-of-season date for it — it is
                 # still in the panel and on the to-do list, which is where an
                 # impossible pairing gets noticed and corrected.
-                found = recurrence.next_in_season_occurrence(task, season, after=after)
-                if found is None:
-                    return None
-                occ = found
-            else:
-                occ = recurrence.next_task_occurrence(task, after=after)
+                return recurrence.next_in_season_occurrence(task, season, after=after)
+            return recurrence.next_task_occurrence(task, after=after)
         except ValueError:
             return None
-        return _event_for(task, occ)
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
