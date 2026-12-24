@@ -17,7 +17,7 @@ implements:
   - custom_components/home_keeper/frontend/src/preset-summary.ts
   - custom_components/home_keeper/frontend/src/panel-preset-nudge.ts
 related: [sensor-tasks, store, events-api, transfer, frontend]
-source_hash: d983ed985863
+source_hash: b691b489e273
 ---
 
 # Companions and presets
@@ -75,21 +75,21 @@ rename or a language change, and `declarative_companions.summarize_keys` lists t
 
 `declarative_companion_sync.DeclarativeCompanionSync` runs a pass at setup and when its
 listeners start, then on each registry event through a debouncer (a burst costs 2 passes). A spec
-change (`SIGNAL_DECLARATIVE_SPECS_CHANGED`) gets its own pass, and so does the first live state of
-an entity whose task was written with none (`_watch_first_states`). For each enabled spec:
+change (`SIGNAL_DECLARATIVE_SPECS_CHANGED`) gets its own pass, and so does the first reading of
+an entity whose task was written with none (`_watch_first_readings`). For each enabled spec:
 
 1. `declarative_companions.expand_spec` matches the registry snapshot by
    `(spec_id, entity_registry_id)`, so a rename keeps the task. Disabled entities and Home
    Keeper entities never match. More than `MAX_DECLARATIVE_MATCH_HARD` matches is an error.
-2. Jinja renders name and notes. No live state: `stale`. No state: no text reads it.
+2. `_render_texts` renders name and notes. With no reading (no state, `unknown`, `unavailable`), no
+   text needs one, except for a trigger on these states or a button, event or scene never used.
 3. `declarative_companions.reconcile_declarative_tasks` adds a dormant task for a new match,
    writes the owned fields, deletes a lost key's task, and pauses or deletes a disabled
    entity's task by `has_history`. A `stale` key or a blank name keeps name and notes.
 4. A changed task set waits for `coordinator.async_refresh_entities`. Else a plain refresh.
 
-A disabled spec pauses its tasks (`declarative_companions.pause_spec_tasks`) with a `paused`
-marker in `source`, and enable switches on the marked ones. A task a person switched off stays
-off. A deleted spec removes its tasks. A spec change awaits `async_settle` and the entities.
+A disabled spec pauses its tasks (`declarative_companions.pause_spec_tasks`) with a `paused` marker
+in `source`. Enable starts only these. A deleted spec removes its tasks. A change awaits its pass.
 
 ### Ownership on a task
 
