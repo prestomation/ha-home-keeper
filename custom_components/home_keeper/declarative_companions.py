@@ -637,6 +637,35 @@ def owns_notes(spec: dict[str, Any]) -> bool:
     return bool((spec.get("task_template") or {}).get("notes_template"))
 
 
+# The names through which a template reads the state of an entity.
+_LIVE_NAME = re.compile(r"\b(?:states?|state_attr|attributes)\b")
+
+
+def reads_live_state(source: str) -> bool:
+    """Whether the template *source* reads a state, so it needs a live entity."""
+    return _LIVE_NAME.search(source) is not None
+
+
+def text_without_state(source: str, rendered: str, fallback: str) -> str:
+    """The text to show for the template *source* while its entity has no state.
+
+    ``{{ state }}`` renders the word "None" then, so a template that reads the state
+    gives *fallback*. Any other template gives its render.
+    """
+    return fallback if reads_live_state(source) else rendered
+
+
+def awaits_state(source: str, stored: str | None, *texts: str) -> bool:
+    """Whether *stored* is a text that was written with no live entity.
+
+    *texts* are the texts that the template *source* gives now, while its entity has no
+    live state. A stored text that is not one of them came from a live entity.
+    """
+    return reads_live_state(source) and (stored or "").strip() in {
+        text.strip() for text in texts
+    }
+
+
 def has_history(spec: dict[str, Any], task: dict[str, Any]) -> bool:
     """Whether *task* holds data that a person gave it.
 
