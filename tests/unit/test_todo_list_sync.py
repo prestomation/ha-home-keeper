@@ -26,7 +26,7 @@ from pathlib import Path
 
 import hk_todo_list as tm
 import pytest
-from fakes import FakeSyncCoordinator, FakeSyncStore, FakeTodoHass
+from fakes import FakeCallLater, FakeSyncCoordinator, FakeSyncStore, FakeTodoHass
 from ha_stubs import install_ha_stubs
 
 _COMPONENT_DIR = (
@@ -811,30 +811,94 @@ def test_a_pass_running_already_is_folded_in_rather_than_nested():
     assert sync._pending is True
 
 
-def test_a_sync_that_cannot_settle_says_so(caplog):
-    """The pass budget guarantees termination; it should not hide a failure.
+@pytest.fixture
+def call_later(monkeypatch):
+    """The timers that the shared driver starts, fired by the test."""
+    fake = FakeCallLater()
+    monkeypatch.setattr(sys.modules["hk.todo_sync_driver"], "async_call_later", fake)
+    return fake
 
-    Driven through ``_sync_once`` directly: every real path converges, which is the
-    point of the design, so the only way to reach the budget is a pass that keeps
-    asking for another one. The loop must still end — that is the budget's job —
-    but exiting quietly would leave the lists stale with nothing in the log to
-    explain it.
-    """
-    hass = _FakeHass({LIST: []})
-    sync, _ = _build(hass, _FakeStore())
-    passes = []
+
+def _passes_that_never_settle(sync) -> list[bool]:
+    """Make each pass of *sync* ask for another one, and record its *force*."""
+    passes: list[bool] = []
 
     async def _never_settles(*, force):
         passes.append(force)
         return True
 
     sync._sync_once = _never_settles
+    return passes
+
+
+def test_a_sync_that_cannot_settle_says_so(caplog, call_later):
+    """The pass budget guarantees termination; it should not hide a failure.
+
+    A burst of changes can use the budget once, so the driver looks 1 more time when
+    the burst is over. If that follow-up uses its budget too, something fails and
+    retries. The loop must still end — that is the budget's job — but exiting quietly
+    would leave the lists stale with nothing in the log to explain it.
+    """
+    sync, _ = _build(_FakeHass({LIST: []}), _FakeStore())
+    passes = _passes_that_never_settle(sync)
+    with caplog.at_level("WARNING"):
+        asyncio.run(sync.async_sync())
+        assert passes == [False] + [True] * (sync._MAX_PASSES - 1)
+        assert "did not settle" not in caplog.text
+        assert len(call_later.waiting) == 1
+        # The guard is released either way, so the next change is not locked out.
+        assert sync._running is False and sync._pending is False
+
+        passes.clear()
+        asyncio.run(call_later.fire())
+    assert passes == [True] * sync._MAX_PASSES
+    assert "did not settle" in caplog.text
+    # The follow-up starts no other run, so the work ends whatever the lists do.
+    assert call_later.waiting == []
+    assert sync._running is False and sync._pending is False
+
+
+def test_a_burst_that_ends_is_followed_up_without_a_warning(caplog, call_later):
+    """The change that the last pass made is read, and not lost."""
+    sync, _ = _build(_FakeHass({LIST: []}), _FakeStore(tasks={T1: _task()}))
+    real = sync._sync_once
+    _passes_that_never_settle(sync)
     with caplog.at_level("WARNING"):
         asyncio.run(sync.async_sync(force=True))
-    assert len(passes) == sync._MAX_PASSES
-    assert "did not settle" in caplog.text
-    # The guard is released either way, so the next change is not locked out.
-    assert sync._running is False and sync._pending is False
+        sync._sync_once = real
+        reads = len(sync._hass.services.reads)
+        asyncio.run(call_later.fire())
+    assert len(sync._hass.services.reads) == reads + 1
+    assert call_later.waiting == []
+    assert "did not settle" not in caplog.text
+
+
+def test_only_1_follow_up_waits_and_a_settled_run_keeps_it(call_later):
+    sync, _ = _build(_FakeHass({LIST: []}), _FakeStore())
+    real = sync._sync_once
+    _passes_that_never_settle(sync)
+    asyncio.run(sync.async_sync())
+    asyncio.run(sync.async_sync())
+    assert len(call_later.waiting) == 1
+    # A run with no force can settle with no read, so it proves nothing.
+    sync._sync_once = real
+    asyncio.run(sync.async_sync())
+    assert len(call_later.waiting) == 1
+    # After the follow-up, a later burst gets its own.
+    asyncio.run(call_later.fire())
+    _passes_that_never_settle(sync)
+    asyncio.run(sync.async_sync())
+    assert len(call_later.waiting) == 1
+
+
+def test_an_unload_cancels_the_follow_up_and_starts_none(call_later):
+    sync, _ = _build(_FakeHass({LIST: []}), _FakeStore())
+    _passes_that_never_settle(sync)
+    asyncio.run(sync.async_sync())
+    sync._async_stop()
+    assert call_later.waiting == []
+    asyncio.run(sync.async_sync())
+    assert call_later.waiting == []
 
 
 def test_a_settling_sync_stays_quiet(caplog):
