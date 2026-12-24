@@ -175,7 +175,8 @@ Home Assistant logs `Detected blocking call` for a file read on the event loop (
 - **The component tier** fails a test on a loop step over `LOOP_STEP_BUDGET` or a Home Keeper
   WARNING (`tests/component/conftest.py`). An opt-out needs a reason and a `test_opt_outs.py` row.
 - **Python dev mode in the Docker lanes.** `docker-compose.yml` sets `PYTHONDEVMODE` and
-  `PYTHONASYNCIODEBUG` from `HK_DEVMODE`. Only the integration and noise lanes set it.
+  `PYTHONASYNCIODEBUG` from `HK_DEVMODE`, for the integration and noise lanes only. The seed
+  turns Marketplace off, for the reason in `test_integration_fixture_clean.py`.
 - **The log gate.** Those 2 lanes save `ha.log` and run `python ci/check_ha_log.py --domain
   home_keeper --lane <lane> ha.log` last, also after a failed test. It fails on a warning or
   error from the integration's logger, on a blocking call that names it, and on a bad pattern
@@ -183,9 +184,8 @@ Home Assistant logs `Detected blocking call` for a file read on the event loop (
   by `--slow-callback-min`: shorter ones are chance on a shared runner, so never allowlist a
   timing line). `test_surfaces.py` in `tests/integration` calls diagnostics, options and services.
 - **Allowlist an expected warning** in `ci/ha_log_allowlist.txt`: a reason comment, then a
-  narrow regex (logger name and full message), for a warning that a test provokes on
-  purpose. Fix a real finding. An entry that hid nothing in a run of its lane (default
-  `integration`; `# lane: noise` sets another) is stale and fails the gate.
+  narrow regex (logger name and full message), for a warning that a test causes. Fix a real
+  finding. An entry that hid nothing in its lane (`# lane:`, default `integration`) fails.
 
 ## Translations
 
