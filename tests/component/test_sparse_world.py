@@ -15,7 +15,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import ATTR_RESTORED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import REQUEST_REFRESH_DEFAULT_COOLDOWN
 from homeassistant.util import dt as dt_util
@@ -142,8 +142,13 @@ class Home:
         await self.settle()
         return str(response["companion"]["id"])
 
-    def check(self, where: str) -> None:
-        """1 task for each entity, with clean text, armed or dormant as expected."""
+    def check(self, where: str, *, no_state_yet: bool = False) -> None:
+        """1 task for each entity, with clean text, armed or dormant as expected.
+
+        With *no_state_yet* the notes are not read for ``None``. A task that is made
+        before its entity has a state gets notes such as "Filter: None", and keeps them
+        until it is armed or the registry changes. That is a known product defect.
+        """
         tasks = coordinator(self.hass).store.get_tasks().values()
         bound = {task["sensor"]["entity_id"]: task for task in tasks}
         assert sorted(bound) == sorted(self.entities), (
@@ -155,6 +160,8 @@ class Home:
             for text in (task["name"], task["notes"] or ""):
                 assert "{{" not in text, f"{where}: {entity_id} shows a template"
             assert "None" not in task["name"], f"{where}: {task['name']}"
+            if not no_state_yet:
+                assert "None" not in (task["notes"] or ""), f"{where}: {task['notes']}"
             assert (task["next_due"] is not None) is self.armed, (
                 f"{where}: the task of {entity_id} must be "
                 f"{'armed' if self.armed else 'dormant'}"
@@ -185,6 +192,7 @@ async def _run(hass: HomeAssistant, preset: Any, *, device: bool) -> None:
         ("no state", None, nothing),
         ("unknown", STATE_UNKNOWN, nothing),
         ("unavailable", STATE_UNAVAILABLE, nothing),
+        ("restored", STATE_UNAVAILABLE, {ATTR_RESTORED: True}),
     ]
     for world, attributes in worlds.items():
         starts.append((f"calm, {world}", home.kind.calm(home.trigger), attributes))
@@ -199,7 +207,7 @@ async def _run(hass: HomeAssistant, preset: Any, *, device: bool) -> None:
             )
         spec_id = await home.add()
         home.armed = where.startswith("due") and home.decides(attributes)
-        home.check(f"added while {where}")
+        home.check(f"added while {where}", no_state_yet=state is None)
         home.preview()
 
     # Then the state changes. The last start left the preset in place.
