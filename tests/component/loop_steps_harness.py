@@ -1,10 +1,11 @@
 """Measure the longest event-loop step of each Home Keeper service handler.
 
-Run as a script in a fresh interpreter: ``python tests/unit/loop_steps_harness.py``.
+Run it as a script in a fresh interpreter:
+``python tests/component/loop_steps_harness.py``.
 It prints 1 JSON object. For each measured call it gives the longest step of each
 round in seconds (``samples``), the longest of all (``longest``), and the coroutine
-or callback that took it (``where``). ``test_service_loop_steps.py`` runs it and
-checks a budget.
+or callback that took it (``where``). It gives the numbers of a PR's before and
+after table. The gate is ``test_service_loop_steps.py`` in this folder.
 
 It must run in its own process. ``tests/conftest.py`` puts stub parent packages in
 ``sys.modules`` for the pure core, and the real integration package cannot load

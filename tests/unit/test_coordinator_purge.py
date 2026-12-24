@@ -189,15 +189,18 @@ def _one_off(tid: str, *, days_ago: int, device_id: str | None, enabled: bool = 
 
 
 # ── tests ────────────────────────────────────────────────────────────────────
-def test_purge_with_entities_defers_reload():
-    """An expired device-attached one-off is deleted and schedules a deferred reload."""
+def test_purge_with_entities_leaves_them_to_the_refresh():
+    """An expired device-attached one-off is deleted, with no reload.
+
+    The purge runs inside the refresh. When the refresh ends it updates the
+    listeners, and the entity passes of the platforms remove the task's entities.
+    """
     tasks = {"t1": _one_off("t1", days_ago=60, device_id="dev-1")}
     coord = _make_coord(tasks)
     asyncio.run(coord._purge_expired_one_offs())
     assert coord.store.deleted == ["t1"]
-    # Reload was scheduled (deferred), not awaited inline.
-    assert len(coord.hass.created) == 1
-    assert coord.hass.config_entries.reloaded == ["entry-1"]
+    assert coord.hass.created == []
+    assert coord.hass.config_entries.reloaded == []
 
 
 def test_purge_without_entities_no_reload():
@@ -219,8 +222,8 @@ def test_purge_disabled_device_task_no_reload():
     assert coord.hass.created == []
 
 
-def test_purge_reloads_once_for_mixed_batch():
-    """Multiple expired tasks reload the entry exactly once (single deferred task)."""
+def test_purge_of_a_mixed_batch_does_not_reload():
+    """Expired tasks with and without entities go in 1 delete and no reload."""
     tasks = {
         "with": _one_off("with", days_ago=60, device_id="dev-1"),
         "without": _one_off("without", days_ago=60, device_id=None),
@@ -228,7 +231,8 @@ def test_purge_reloads_once_for_mixed_batch():
     coord = _make_coord(tasks)
     asyncio.run(coord._purge_expired_one_offs())
     assert set(coord.store.deleted) == {"with", "without"}
-    assert len(coord.hass.created) == 1
+    assert coord.hass.created == []
+    assert coord.hass.config_entries.reloaded == []
 
 
 def test_x08_2_the_purge_deletes_every_expired_task_in_one_call():
@@ -356,14 +360,17 @@ def _settle_coord(entity_set_changed: bool):
     coord.hass = _FakeHass()
     coord.shopping_sync = None
     coord.config_entry = _FakeEntry(30)
-    coord._buy_reload_scheduled = False
     calls: list[str] = []
     coord.async_update_listeners = lambda: calls.append("listeners")
 
     async def _refresh() -> None:
         calls.append("refresh")
 
+    async def _refresh_entities() -> None:
+        calls.append("refresh_entities")
+
     coord.async_request_refresh = _refresh
+    coord.async_refresh_entities = _refresh_entities
     return coord, calls
 
 
@@ -382,8 +389,13 @@ def test_a_stock_change_shows_at_once_before_the_debounced_refresh(monkeypatch):
     assert calls == [coordinator.SIGNAL_PART_STOCK_CHANGED, "refresh"]
 
 
-def test_a_buy_task_change_reloads_instead():
+def test_a_buy_task_change_waits_for_its_entities(monkeypatch):
     coord, calls = _settle_coord(entity_set_changed=True)
+    monkeypatch.setattr(
+        coordinator,
+        "async_dispatcher_send",
+        lambda hass, signal: calls.append(signal),
+    )
     asyncio.run(coord.async_settle_buy_tasks())
-    assert calls == []
-    assert len(coord.hass.created) == 1
+    assert calls == [coordinator.SIGNAL_PART_STOCK_CHANGED, "refresh_entities"]
+    assert coord.hass.created == []

@@ -86,6 +86,13 @@ def _make(old: dict[str, Any], new: dict[str, Any], *, problem_result: bool = Fa
 
     coord.async_request_refresh = _refresh
     coord.refreshes = refreshes
+    entity_refreshes: list[bool] = []
+
+    async def _refresh_entities() -> None:
+        entity_refreshes.append(True)
+
+    coord.async_refresh_entities = _refresh_entities
+    coord.entity_refreshes = entity_refreshes
     return coord
 
 
@@ -158,14 +165,19 @@ def test_a_problem_change_that_keeps_the_entity_set_is_live() -> None:
     assert coord.refreshes == [True]
 
 
-def test_a_problem_change_that_changes_the_entity_set_reloads() -> None:
-    """A synced task with entities came or went: only the platforms make them."""
+def test_a_problem_change_that_changes_the_entity_set_waits_for_the_entities(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A synced task with entities came or went: the platforms add or remove them."""
     new = _doc(sync_problem_sensors=True)
     coord = _make(_doc(), new, problem_result=True)
     _apply(coord)
     assert coord.problem_sync.calls == 1
-    assert coord.hass.config_entries.reloaded == ["entry-1"]
-    assert coord.refreshes == []
+    assert coord.hass.config_entries.reloaded == []
+    assert coord.entity_refreshes == [True]
+    assert coord.applied_options == new
+    # Not the fallback reload of a step that raised.
+    assert "reloading the entry" not in caplog.text
 
 
 def test_a_live_step_that_raises_falls_back_to_a_reload(

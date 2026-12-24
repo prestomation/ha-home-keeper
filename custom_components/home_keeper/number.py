@@ -21,7 +21,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import assets as asset_model
 from .const import DOMAIN, MAX_INTERVAL
 from .coordinator import HomeKeeperCoordinator
-from .entity import HomeKeeperPartEntity, prune_registry_entries
+from .entity import (
+    HomeKeeperPartEntity,
+    async_track_dynamic_entities,
+    part_entity_family,
+)
 
 _STOCK_ICON = "mdi:package-variant"
 # unique-id shape: ``{DOMAIN}_asset_<asset_id>_part_<part_id>_stock``.
@@ -38,29 +42,31 @@ async def async_setup_entry(
     """Create a spare-stock number for each stock-tracked part on a virtual asset."""
     coordinator: HomeKeeperCoordinator = entry.runtime_data
 
-    rows = coordinator.virtual_asset_parts(asset_model.part_tracks_stock)
-    entities: list[NumberEntity] = []
-    live_uids: set[str] = set()
-    for asset, part, device in rows:
-        uid = f"{_UID_PREFIX}{asset['id']}{_UID_INFIX}{part['id']}{_UID_SUFFIX}"
-        live_uids.add(uid)
-        entities.append(
-            HomeKeeperPartStockNumber(coordinator, asset["id"], part, device)
+    def uid(asset_id: str, part_id: str) -> str:
+        return f"{_UID_PREFIX}{asset_id}{_UID_INFIX}{part_id}{_UID_SUFFIX}"
+
+    def owns(unique_id: str) -> bool:
+        return (
+            unique_id.startswith(_UID_PREFIX)
+            and unique_id.endswith(_UID_SUFFIX)
+            and _UID_INFIX in unique_id
         )
 
-    # Prune number entities whose part (or stock tracking) is gone.
-    def keep(uid: str) -> bool | None:
-        if not (
-            uid.startswith(_UID_PREFIX)
-            and uid.endswith(_UID_SUFFIX)
-            and _UID_INFIX in uid
-        ):
-            return None
-        return uid in live_uids
-
-    prune_registry_entries(hass, entry, "number", keep)
-
-    async_add_entities(entities)
+    async_track_dynamic_entities(
+        hass,
+        entry,
+        async_add_entities,
+        "number",
+        [
+            part_entity_family(
+                coordinator,
+                asset_model.part_tracks_stock,
+                uid,
+                owns,
+                HomeKeeperPartStockNumber,
+            )
+        ],
+    )
 
 
 class HomeKeeperPartStockNumber(HomeKeeperPartEntity, NumberEntity):
@@ -142,7 +148,7 @@ class HomeKeeperPartStockNumber(HomeKeeperPartEntity, NumberEntity):
         part = self._part()
         if part is None:
             # The part (or its appliance) was removed between render and submit — the
-            # entity will be pruned on the next reload, so there's nothing to adjust
+            # entity pass removes the entity, so there's nothing to adjust
             # (and adjust_part_stock would raise an unlocalized KeyError).
             return
         current = float(part.get("stock") or 0)
@@ -154,6 +160,6 @@ class HomeKeeperPartStockNumber(HomeKeeperPartEntity, NumberEntity):
             await self.coordinator.store.adjust_part_stock(
                 self._asset_id, self._part_id, delta
             )
-        # A crossing may create/remove an auto-buy task; settle it (reloads only if a
-        # buy task's device entities changed, else refreshes).
+        # A crossing may create/remove an auto-buy task; settle it (waits for the
+        # entities only if a buy task's device entities changed, else refreshes).
         await self.coordinator.async_settle_buy_tasks()

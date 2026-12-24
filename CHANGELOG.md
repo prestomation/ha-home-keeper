@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b4] - 2026-12-21
+
+### Changed
+
+- **Steady entities on each change.** When you add, change or delete a task, a part or an
+  appliance, the other Home Keeper entities no longer go unavailable for a moment, and the
+  logbook gets no unavailable rows for them. These changes also hold Home Assistant up for
+  less time.
+  Docs: docs/guide/automation/events.md
+
 ## [0.40.0b3] - 2026-12-21
 
 ### Fixed

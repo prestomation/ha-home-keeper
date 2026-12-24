@@ -32,6 +32,8 @@ pythonpath = ["tests/unit"]
 markers = [
     "real_ha: marks tests that use real HA modules (not mocked)",
     "property: property-based test; needs hypothesis, skips without it",
+    "loop_steps_opt_out(reason): a component test that may take a long loop step",
+    "allowed_log(pattern, reason): a component test that logs a warning on purpose",
 ]
 
 [tool.coverage.run]

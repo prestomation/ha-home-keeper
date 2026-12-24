@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: faaf34cb5fcd
+source_hash: 381864286312
 ---
 
 # Import and export
@@ -126,7 +126,7 @@ the prefix `<domain>.`. A dry run or an error returns the report. Else the runne
 1. writes the appliances, runs `devices.async_reconcile_assets`, plans the tasks again
    (`transfer.replan_tasks`), swaps each placeholder for the device id, and writes the tasks;
 2. plans the files again with the written ids, copies each into place and saves it through
-   the store, then runs the part and buy reconcilers and reloads the entry once;
+   the store, then runs the part and buy reconcilers and waits for the entities once;
 3. applies the settings with `options.async_set_options`;
 4. calls each companion's `import_data` for real, in registration order.
 
