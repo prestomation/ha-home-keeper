@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   STOCK_SETTLE_MS,
@@ -147,8 +147,8 @@ describe('stock stepper model', () => {
     })),
   ];
 
-  it('ends on the count from before plus the taps, with 1 save at a time', () => {
-    fc.assert(
+  it('ends on the count from before plus the taps, with 1 save at a time', async () => {
+    await fc.assert(
       fc.property(fc.commands(commands, { maxCommands: 25 }), (cmds) => {
         const m = {
           s: initialStock(5),
