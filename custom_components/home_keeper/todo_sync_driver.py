@@ -44,6 +44,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from homeassistant.components.todo import TodoListEntityFeature
@@ -57,6 +58,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_call_later
 
 from .shopping import normalize_items
 from .todo_items import (
@@ -71,6 +73,12 @@ if TYPE_CHECKING:
 
 _TODO_SERVICE_DOMAIN = "todo"
 
+# How long to wait, in seconds, before the 1 follow-up run after a run that used all
+# its passes. It is long enough for a burst of changes to end. It is short because a
+# line that Home Keeper just added has no uid until the next pass, and a tick on such a
+# line does not count.
+FOLLOW_UP_DELAY = 1.0
+
 
 class TodoSyncDriver(ABC):
     """The Home-Assistant-facing half of a to-do list sync.
@@ -83,7 +91,7 @@ class TodoSyncDriver(ABC):
     # Where the shared paths log, so a message still reads as coming from the
     # driver that produced it rather than from this base.
     _logger: ClassVar[logging.Logger]
-    # Burning the whole pass budget (``async_sync``), with the count.
+    # Burning the whole pass budget twice in a row (``async_sync``), with the count.
     _unsettled_warning: ClassVar[str]
     # A pass that raised (``async_sync``), logged with the traceback.
     _failed_pass_message: ClassVar[str]
@@ -112,6 +120,8 @@ class TodoSyncDriver(ABC):
         self._running = False
         self._pending = False
         self._stopped = False
+        # Cancels the follow-up run that waits, if there is 1 (``_follow_up_later``).
+        self._cancel_follow_up: CALLBACK_TYPE | None = None
         # Set by the first pass after Home Assistant has started. A pass before then
         # reads lists that other integrations have not set up yet (B10-8).
         self._started = False
@@ -137,6 +147,9 @@ class TodoSyncDriver(ABC):
     @callback
     def _async_stop(self) -> None:
         self._stopped = True
+        if self._cancel_follow_up is not None:
+            self._cancel_follow_up()
+            self._cancel_follow_up = None
 
     @abstractmethod
     def _watched_lists(self) -> list[str]:
@@ -196,6 +209,17 @@ class TodoSyncDriver(ABC):
         which is the only way to notice the other side of the loop — an item
         ticked off on somebody's phone.
         """
+        await self._run_passes(force=force, follow_up=False)
+
+    async def _run_passes(self, *, force: bool, follow_up: bool) -> None:
+        """Run passes until 1 settles, or until the budget is used.
+
+        A run that uses its budget can still have a change to read: a tick that came
+        in during the last pass, or the line that the last pass added. That change is
+        not lost. 1 follow-up run reads it when the burst is over. A follow-up that
+        uses its budget too means that something fails and retries, so it warns and
+        starts no other run.
+        """
         if self._running:
             # Poked mid-pass — our own writes echoing back, or the completion
             # this pass just made. Fold it into the run already in flight instead
@@ -212,16 +236,37 @@ class TodoSyncDriver(ABC):
                 self._pending = False
             else:
                 # The budget exists so the loop always ends, not because ending
-                # this way is fine: a converging sync settles in two passes.
-                # Burning the whole budget means something is failing and
+                # this way is fine. A quick burst of changes can use it once.
+                # Using it again after the burst means something is failing and
                 # retrying — say so, rather than exiting quietly and leaving the
                 # lists stale with no trace of why.
-                self._logger.warning(self._unsettled_warning, self._MAX_PASSES)
+                if follow_up:
+                    self._logger.warning(self._unsettled_warning, self._MAX_PASSES)
+                else:
+                    self._follow_up_later()
         except Exception:  # a broken list must never break what triggered us
             self._logger.exception(self._failed_pass_message)
         finally:
             self._running = False
             self._pending = False
+
+    @callback
+    def _follow_up_later(self) -> None:
+        """Start the follow-up run after ``FOLLOW_UP_DELAY``. 1 waits at a time.
+
+        A run that settles in the meantime does not cancel it: a run with no *force*
+        can settle without a read of the lists.
+        """
+        if self._stopped or self._cancel_follow_up is not None:
+            return
+
+        async def _follow_up(_now: datetime) -> None:
+            self._cancel_follow_up = None
+            await self._run_passes(force=True, follow_up=True)
+
+        self._cancel_follow_up = async_call_later(
+            self._hass, FOLLOW_UP_DELAY, _follow_up
+        )
 
     @abstractmethod
     async def _sync_once(self, *, force: bool) -> bool:

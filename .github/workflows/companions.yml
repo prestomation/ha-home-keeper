@@ -1,0 +1,36 @@
+name: Companions
+
+# The Home Keeper tests of our own companions, against the Home Keeper of this PR.
+# A failure is a real one, also when it is on `main` too: the job summary says which.
+# Rules: .amazonq/rules/ci-and-ha-versions.md, "Companion contract tests".
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  companion:
+    name: Companion (${{ matrix.companion }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The same names as COMPANIONS in the script. A unit test compares them.
+        companion: [pawsistant, battery-notes, bambu-lab, car-keeper]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The job runs code of another repository, so leave no token in .git.
+          persist-credentials: false
+      # At or above Home Assistant's Python floor, or pip installs an old Home
+      # Assistant that cannot import Home Keeper.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Run the tests of the companion with this Home Keeper
+        run: python ci/companion_contract.py ${{ matrix.companion }}

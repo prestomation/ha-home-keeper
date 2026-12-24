@@ -17,6 +17,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   longer shows "None", "unknown" or "unavailable" in its name or notes. It gets its normal text a few
   seconds after the first reading, and a task that already shows one of these words gets it too.
 
+## [0.40.0b8] - 2026-12-24
+
+### Fixed
+
+- **Quick to-do list ticks.** A quick tick on a line that Home Keeper just added to a synced
+  to-do list now counts. A line that you delete at that moment also comes back at once, not
+  after 20 minutes.
+  Docs: none
+
 ## [0.40.0b7] - 2026-12-21
 
 ### Fixed

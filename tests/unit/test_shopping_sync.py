@@ -23,7 +23,7 @@ from pathlib import Path
 
 import hk_shopping as sh
 import pytest
-from fakes import FakeSyncCoordinator, FakeSyncStore, FakeTodoHass
+from fakes import FakeCallLater, FakeSyncCoordinator, FakeSyncStore, FakeTodoHass
 from ha_stubs import install_ha_stubs
 
 _COMPONENT_DIR = (
@@ -405,15 +405,16 @@ def test_the_periodic_sweep_costs_nothing_until_something_is_mirrored():
     assert len(hass.tasks) == 1
 
 
-def test_a_mirror_that_cannot_settle_says_so(caplog):
+def test_a_mirror_that_cannot_settle_says_so(caplog, monkeypatch):
     """The pass budget guarantees termination; it should not hide a failure.
 
-    Driven through ``_sync_once`` directly: every real path converges, which is
-    the point of the design, so the only way to reach the budget is a pass that
-    keeps asking for another one. The loop must still end — that is the budget's
-    job — but exiting quietly would leave the list stale with nothing in the log
-    to explain it.
+    A burst of changes can use the budget once, so only the follow-up run warns
+    (``test_todo_list_sync.py`` covers the shared rules of that run).
     """
+    call_later = FakeCallLater()
+    monkeypatch.setattr(
+        sys.modules["hk.todo_sync_driver"], "async_call_later", call_later
+    )
     hass = _FakeHass({TARGET: []})
     entry = types.SimpleNamespace(
         options={"shopping_list_entity": TARGET}, async_on_unload=lambda _cb: None
@@ -430,7 +431,9 @@ def test_a_mirror_that_cannot_settle_says_so(caplog):
     sync._sync_once = _never_settles
     with caplog.at_level("WARNING"):
         asyncio.run(sync.async_sync(force=True))
-    assert len(passes) == sync._MAX_PASSES
+        assert "did not settle" not in caplog.text
+        asyncio.run(call_later.fire())
+    assert len(passes) == 2 * sync._MAX_PASSES
     assert "did not settle" in caplog.text
     # The guard is released either way, so the next change is not locked out.
     assert sync._running is False and sync._pending is False

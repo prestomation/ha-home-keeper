@@ -109,9 +109,13 @@ code span:
 A PR that adds a **new user-facing UI feature** keeps the walkthrough current. CI makes
 the video. You never commit one: `docs/videos/` is gitignored.
 
-- `walkthrough-preview.yml` runs `tests/e2e/walkthrough.capture.ts` on every PR,
-  publishes a gif and an mp4 to the `gh-pages` `pr-preview-media/pr-<n>/` folder, and
-  posts a sticky PR comment with the gif.
+- `walkthrough-preview.yml` runs `tests/e2e/walkthrough.capture.ts` on every PR. If the
+  PR changes a file that can change the panel, it publishes a gif and an mp4 to the
+  `gh-pages` `pr-preview-media/pr-<n>/` folder and posts a sticky PR comment. The gif is
+  sped up and links to the mp4, which has the full tour at normal speed.
+- **Published media has a size limit**: 5 MB for a gif and 8 MB for an mp4. Git keeps each
+  published file for good. `ci/transcode-video.sh` fails the capture above a limit.
+  Shorten the tour, do not raise the limit.
 - **The gate is editing the tour.** When a feature adds a surface, extend
   `walkthrough.capture.ts` with `BEAT` pauses in the same PR. Then confirm that the new
   comment shows the surface. A bug-fix, styling or copy PR does not touch the tour.
