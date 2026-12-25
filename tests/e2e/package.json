@@ -9,6 +9,6 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/ws": "^8.18.2",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   }
 }
