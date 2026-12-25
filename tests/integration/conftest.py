@@ -5,6 +5,7 @@ The onboarding endpoint works without authentication when onboarding hasn't been
 completed yet.
 """
 
+import re
 import time
 
 import pytest
@@ -211,3 +212,15 @@ def poll_state(ha, entity_id, condition, timeout=20):
     state_obj = get_state(ha, entity_id)
     state_val = state_obj["state"] if state_obj else "<entity not found>"
     raise TimeoutError(f"Timed out waiting for {entity_id}. Last state: {state_val}")
+
+
+def wait_for_log(ha, pattern: str, timeout: float = 30) -> bool:
+    """Wait until the Home Assistant log holds a line that matches *pattern*."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        reply = ha.get(f"{HA_URL}/api/error_log", timeout=30)
+        reply.raise_for_status()
+        if re.search(pattern, reply.text):
+            return True
+        time.sleep(1)
+    return False

@@ -174,8 +174,8 @@ Home Assistant logs `Detected blocking call` for a file read on the event loop (
   `run_in_executor`.
 - **The component tier** fails a test on a loop step over `LOOP_STEP_BUDGET` or a Home Keeper
   WARNING (`tests/component/conftest.py`). An opt-out needs a reason and a `test_opt_outs.py` row.
-- **Python dev mode in the Docker lanes.** `docker-compose.yml` sets `PYTHONDEVMODE` and
-  `PYTHONASYNCIODEBUG` from `HK_DEVMODE`. Only the integration and noise lanes set it.
+- **Python dev mode in the Docker lanes.** Only the integration and noise lanes set `HK_DEVMODE`.
+  The seed turns Marketplace off; `test_integration_fixture_clean.py` says why.
 - **The log gate.** Those 2 lanes save `ha.log` and run `python ci/check_ha_log.py --domain
   home_keeper --lane <lane> ha.log` last, also after a failed test. It fails on a warning or
   error from the integration's logger, on a blocking call that names it, and on a bad pattern

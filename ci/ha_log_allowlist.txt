@@ -33,9 +33,6 @@
 # test_b10_2 renames the list before it repoints the profile, as a user does. The old id is gone for a moment.
 \[custom_components\.home_keeper\.todo_list_sync\] Home\ Keeper's\ synced\ to\-do\ list\ todo\.family_chores\ does\ not\ exist;\ its\ tasks\ are\ not\ being\ kept\ in\ step
 
-# test_b10_2 renames the list back before it restores the profile. The moved id is gone for a moment.
-\[custom_components\.home_keeper\.todo_list_sync\] Home\ Keeper's\ synced\ to\-do\ list\ todo\.family_chores_moved\ does\ not\ exist;\ its\ tasks\ are\ not\ being\ kept\ in\ step
-
 # test_shopping_sync.py picks Home Keeper's own to-do list as the shopping list, on purpose.
 \[custom_components\.home_keeper\.shopping_sync\] Home\ Keeper\ cannot\ mirror\ buy\ reminders\ onto\ its\ own\ to\-do\ list\ \(todo\.home_keeper_tasks\);\ pick\ a\ different\ list\ in\ Settings
 
