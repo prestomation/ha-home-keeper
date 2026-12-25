@@ -63,10 +63,10 @@ summary: Which test tier covers what, how to write a test that can fail, and the
   600 fixed examples. `HK_STATEFUL_EXAMPLES` and `HK_STATEFUL_SEARCH=1` give a long search.
 - The mutation gate scores property tests. Each one names the mutant it kills; prove it by mutating
   the line and watching the test go red.
-- **A frontend state machine is a pure step module with a `fast-check` model test**
-  (`fc.commands`), and 1 test on the real element (`fc.asyncModelRun`). The model reads the truth
-  from its fakes, never from the machine's fields. `HK_FC_PROFILE` picks `ci` (default, fixed
-  seed), `long` (random seeds, by hand) or `stryker` (few runs): `tests/frontend/fc-profile.js`.
+- **A frontend state machine is a pure step module with a `fast-check` model test** (`fc.commands`),
+  and 1 test on the real element (`fc.asyncModelRun`). The model reads the truth from its fakes,
+  never from the machine's fields. `HK_FC_PROFILE` picks `ci` (fixed seed), `long` (random seeds, by
+  hand) or `stryker` (few runs): `tests/frontend/fc-profile.js`. `await` each `fc.assert`.
 
 ## Writing a test that can fail
 

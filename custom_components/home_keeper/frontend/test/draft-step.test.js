@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_DRAFT, draftStep } from '../src/draft-step.ts';
 
@@ -111,14 +111,14 @@ describe('draftStep model', () => {
     }
   }
 
-  it('an answer for another draft never changes the open form', () => {
+  it('an answer for another draft never changes the open form', async () => {
     const commands = [
       fc.constant(new OpenNew()),
       fc.constant(new Save()),
       fc.constant(new Escape()),
       fc.nat(4).map((pick) => new Answer(pick)),
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.commands(commands, { maxCommands: 40 }), (cmds) => {
         const setup = () => ({
           model: { open: null, made: 0, pending: [] },

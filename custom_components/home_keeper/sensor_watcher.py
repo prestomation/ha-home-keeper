@@ -50,7 +50,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import TemplateError
 from homeassistant.util import dt as dt_util
 
-from . import sensor_tasks, template_context
+from . import declarative_presets, sensor_tasks, template_context
 from .const import (
     DOMAIN,
     ORIGIN_SENSOR_RECOVER,
@@ -337,6 +337,31 @@ def read_template_result(
     return render_template_result(hass, str(cfg.get("template") or ""), variables)
 
 
+def _expected_failure(hass: HomeAssistant, cfg: dict[str, Any]) -> bool:
+    """Whether a failed render of *cfg* says nothing against its template.
+
+    A template can read an entity that has no reading, and the task then stays
+    undecided. These cases are normal in a home:
+
+    * the entity is ``unknown`` or ``unavailable``;
+    * the entity is registered and enabled, and has no state yet;
+    * a life preset reads an entity that reports no unit.
+
+    An entity that is not registered and has no state does not exist, and a disabled one
+    never reports, so a user must hear about both.
+    """
+    entity_id = str(cfg.get("entity_id") or "")
+    state = hass.states.get(entity_id)
+    if state is None:
+        entry = er.async_get(hass).async_get(entity_id)
+        return entry is not None and not entry.disabled
+    if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        return True
+    return declarative_presets.lacks_life_unit(
+        str(cfg.get("template") or ""), state.attributes
+    )
+
+
 def _bound_to_any(cfg: dict[str, Any], entity_ids: frozenset[str]) -> bool:
     """Whether a state change of one of *entity_ids* can change this binding.
 
@@ -405,7 +430,7 @@ class SensorTaskWatcher:
         # the companion stayed broken. The message still repeats when the error
         # *changes*, which is the only time it carries new information. Same shape as
         # ``todo_sync_driver._warned``.
-        self._template_errors: dict[str, str] = {}
+        self._template_errors: dict[str, tuple[str, bool]] = {}
         # One evaluation pass runs at a time (B14-2). A request that comes while a
         # pass runs is added here, and the running pass does one more pass for it.
         # A pass that overlapped another held old task dicts across its awaits and
@@ -967,19 +992,16 @@ class SensorTaskWatcher:
         if error is None:
             self._template_errors.pop(tid, None)
             return
-        if self._template_errors.get(tid) == error:
+        expected = _expected_failure(self._hass, cfg)
+        logged, warned = self._template_errors.get(tid, ("", False))
+        if logged == error and (warned or expected):
             return
-        self._template_errors[tid] = error
-        # A template is free to read an entity that is not reporting, and a dead device
-        # is the expected case: the task stays undecided and nothing is wrong with the
-        # template. That is for debugging. Any other failure is a template to fix.
-        entity_state = self._hass.states.get(str(cfg.get("entity_id") or ""))
-        quiet = entity_state is not None and entity_state.state in (
-            STATE_UNAVAILABLE,
-            STATE_UNKNOWN,
-        )
+        # A typo that first fails on an entity with no reading logs at DEBUG. It must
+        # still give its WARNING when the entity reports.
+        self._template_errors[tid] = (error, not expected)
+        # An expected failure is for debugging. Any other one is a template to correct.
         _LOGGER.log(
-            logging.DEBUG if quiet else logging.WARNING,
+            logging.DEBUG if expected else logging.WARNING,
             "Template trigger for %s (%s) did not render: %s",
             task.get("name"),
             cfg.get("entity_id"),

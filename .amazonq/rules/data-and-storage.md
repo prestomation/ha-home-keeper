@@ -76,6 +76,9 @@ Details are in [companions-presets](../../docs/design/companions-presets.md).
   saved `attributes.x` is quiet too. `.get()` is the second guard. The strict trigger
   render takes a plain dict: a missing key there is an error. A test renders every preset
   against an entity with no attributes (`tests/unit/test_preset_templates_render.py`).
+- **A preset of a new kind needs a row in `KINDS`** in `tests/component/sparse_world.py`. The
+  component tier runs every preset on entities that have only the attributes they must have.
+  A new kind is a new shape, or a new general preset.
 - Template labels are added and removed only on a spec save. The reconcile pass never
   writes labels on a task that exists.
 

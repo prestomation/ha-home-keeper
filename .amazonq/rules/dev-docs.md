@@ -26,7 +26,9 @@ summary: How the dev docs are typed, capped and checked, and how to keep a desig
   Non-goals, Design, Trade-offs and One-way doors. The rules files say only what to do,
   and link to a design doc for the how.
 - A design doc lists the files that implement it in `implements`, and the hash of those
-  files in `source_hash`. When the code changes, `check` fails on drift. Then:
+  files in `source_hash`. The hash skips the version of an action in a workflow, so a
+  Dependabot update of an action needs no stamp. When the code changes, `check` fails on
+  drift. Then:
   1. Read the change against the doc's Goals and Non-goals.
   2. If the change works against a goal, stop and ask the user.
   3. Make the doc describe the code as it is now, as if it was always designed that way.

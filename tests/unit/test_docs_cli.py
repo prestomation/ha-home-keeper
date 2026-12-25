@@ -212,6 +212,41 @@ def test_source_hash_depends_on_path_and_content(tmp_path: Path) -> None:
     assert docs.source_hash(tmp_path, ["a.py"]) != one
 
 
+PIN = "      - uses: owner/action@{ref}\n        with:\n          tag: v1\n"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "same"),
+    [
+        (PIN.format(ref="aaa # v3.0.6"), PIN.format(ref="bbb # v3.1.0"), True),
+        ("      uses: o/a/sub@v1\n", "      uses: o/a/sub@v2\n", True),
+        (
+            PIN.format(ref="aaa"),
+            PIN.format(ref="aaa").replace("tag: v1", "tag: v2"),
+            False,
+        ),
+        ("      - uses: owner/a@v1\n", "      - uses: owner/b@v1\n", False),
+        ("      - uses: owner/a@v1\n", "", False),
+        ("      - run: npx tool@1\n", "      - run: npx tool@2\n", False),
+    ],
+)
+def test_only_the_version_of_an_action_is_no_drift(
+    tmp_path: Path, before: str, after: str, same: bool
+) -> None:
+    path = ".github/workflows/release.yml"
+    write(tmp_path, path, before)
+    one = docs.source_hash(tmp_path, [path])
+    write(tmp_path, path, after)
+    assert (docs.source_hash(tmp_path, [path]) == one) is same
+
+
+def test_an_action_pin_outside_a_workflow_is_drift(tmp_path: Path) -> None:
+    write(tmp_path, "ci/a.sh", "uses: owner/action@v1\n")
+    one = docs.source_hash(tmp_path, ["ci/a.sh"])
+    write(tmp_path, "ci/a.sh", "uses: owner/action@v2\n")
+    assert docs.source_hash(tmp_path, ["ci/a.sh"]) != one
+
+
 def test_heading_slugs() -> None:
     text = "# A B\n## A B\n## Snooze, skip & due {#custom}\n```\n# not a heading\n```\n"
     assert docs.heading_slugs(text) == {"a-b", "a-b-1", "custom"}
