@@ -4,9 +4,11 @@ Builds a plain-dict projection of the entity registry, feeds it to the pure
 selection pass in :mod:`declarative_companions`, renders each match's Jinja
 name/notes templates against live entity state, and drives the store reconciler
 that materializes managed sensor tasks. Live state watching on the materialized
-tasks is delegated to :class:`SensorTaskWatcher` — this module never touches
-state events; it re-reconciles on registry-shaped changes (adds/renames/removes,
-device/area edits) and on the store's own spec-changed dispatcher signal.
+tasks is delegated to :class:`SensorTaskWatcher` — this module reads 1 state event only,
+the first reading of an entity whose task was written while it had none
+(``_watch_first_readings``); it re-reconciles on
+registry-shaped changes (adds/renames/removes, device/area edits) and on the store's own
+spec-changed dispatcher signal.
 
 Mirrors the shape of ``problem_sync.ProblemSensorSync``: single initial pass on
 setup, listeners registered via ``entry.async_on_unload`` so teardown is
@@ -22,10 +24,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING, Any
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.helpers import (
     area_registry as ar,
 )
@@ -37,6 +47,10 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+)
 from homeassistant.helpers.template import TemplateError
 
 from . import (
@@ -110,6 +124,20 @@ async def async_settle(coordinator: HomeKeeperCoordinator) -> None:
         await sync.async_wait_for_spec_change()
 
 
+class _Texts(NamedTuple):
+    """The texts of one match. ``no_*`` says that the text needs a missing reading."""
+
+    name: str
+    notes: str
+    raw_name: str
+    raw_notes: str
+    no_name: bool
+    no_notes: bool
+
+
+_Inputs = tuple[Any, ...]
+
+
 class DeclarativeCompanionSync:
     """Materializes managed sensor tasks for every declarative-companion spec."""
 
@@ -154,6 +182,15 @@ class DeclarativeCompanionSync:
         # (spec id, entity id) pairs whose blank task name was logged, so the warning
         # shows once and not on every pass. Capped like ``_render_errors``.
         self._blank_names: set[tuple[str, str]] = set()
+        # The entities whose task holds a text that was written with no reading, and
+        # the listener and the timer that rewrite it after the first reading.
+        self._awaiting: frozenset[str] = frozenset()
+        self._unsub_first_reading: CALLBACK_TYPE | None = None
+        self._cancel_first_reading_pass: CALLBACK_TYPE | None = None
+        self._listening = False
+        # What the texts of each match were last made from (see ``_render_match``). An
+        # edit of a template while its entity has no reading shows as a difference.
+        self._text_inputs_seen: dict[tuple[str, str], _Inputs] = {}
         # One reconcile per burst of registry events. Home Assistant fires an entity
         # registry event per entity, so an integration loading 50 of them used to run
         # 50 full passes — each one walking every spec over every entity, rendering
@@ -223,6 +260,7 @@ class DeclarativeCompanionSync:
         # the reload replaced, so the debouncer is shut down with the listeners.
         self._entry.async_on_unload(self._reconcile_debouncer.async_shutdown)
         self._entry.async_on_unload(self._stop)
+        self._listening = True
         # The initial pass read the registry earlier in this setup, and these listeners
         # start only now. A registry change in between has no listener: an entity
         # enabled while the entry reloads after a pause left its task off until the
@@ -333,15 +371,61 @@ class DeclarativeCompanionSync:
         self._render_errors.pop((str(variables.get("entity_id") or ""), source), None)
         return rendered
 
+    def _render_texts(
+        self,
+        template: dict[str, Any],
+        variables: dict[str, Any],
+        trigger: dict[str, Any],
+    ) -> _Texts:
+        """Render the name and notes of *template* for one entity.
+
+        An entity with no state, or one that is ``unknown`` or ``unavailable``, has no
+        reading to show. A name that needs the reading is then the entity name, and such
+        notes are empty. ``_watch_first_readings`` gives the normal texts later.
+        """
+        name_source = template.get("name_template", "")
+        notes_source = template.get("notes_template", "")
+        name = self._render_one(name_source, variables)
+        notes = self._render_one(notes_source, variables)
+        entity_id = variables["entity_id"]
+        state = variables["state"]
+        if self._has_reading(entity_id) or (
+            state is not None and declarative_companions.triggers_on_no_reading(trigger)
+        ):
+            return _Texts(name, notes, name, notes, False, False)
+        attributes = variables["attributes"]
+        no_name = declarative_companions.lacks_reading(name_source, attributes)
+        no_notes = declarative_companions.lacks_reading(notes_source, attributes)
+        unused = state == STATE_UNKNOWN and declarative_companions.unknown_is_unused(
+            entity_id.partition(".")[0]
+        )
+        return _Texts(
+            str(variables["friendly_name"]) if no_name and not unused else name,
+            "" if no_notes and not unused else notes,
+            name,
+            notes,
+            no_name,
+            no_notes,
+        )
+
     def _render_match(
         self, spec: dict[str, Any], match: dict[str, Any]
-    ) -> tuple[str, str]:
-        """Return ``(rendered_name, rendered_notes)`` for one match."""
+    ) -> tuple[_Texts, _Inputs]:
+        """Return the texts of one match, and what gave them besides the reading."""
         template = self._task_template(spec)
-        variables = self._task_variables(template, match["entity"])
-        name = self._render_one(template.get("name_template", ""), variables)
-        notes = self._render_one(template.get("notes_template", ""), variables)
-        return name, notes
+        entry = match["entity"]
+        variables = self._task_variables(template, entry)
+        inputs = (
+            template.get("name_template"),
+            template.get("notes_template"),
+            (template.get("task_names") or {}).get(entry.get("translation_key")),
+            entry["entity_id"],
+            entry.get("name") or entry.get("original_name"),
+            variables["device_name"],
+            variables["area_name"],
+        )
+        texts = self._render_texts(template, variables, spec.get("trigger") or {})
+        return texts, inputs
 
     # ── reconcile ────────────────────────────────────────────────────────────
     async def _reconcile_all(self) -> tuple[bool, list[str]]:
@@ -366,12 +450,13 @@ class DeclarativeCompanionSync:
         snapshot = self._registry_snapshot()
         entity_set_changed = False
         created: list[str] = []
+        awaiting: set[str] = set()
         specs = self._coordinator.store.get_declarative_companions()
         for spec in list(specs.values()):
             # One spec that fails must not stop the pass for the specs after it, and
             # at setup it must not stop Home Keeper from loading (B12-2).
             try:
-                changed, made = await self._reconcile_spec(spec, snapshot)
+                changed, made = await self._reconcile_spec(spec, snapshot, awaiting)
             except Exception:
                 _LOGGER.exception(
                     "Could not reconcile declarative companion %s (%s)",
@@ -381,12 +466,21 @@ class DeclarativeCompanionSync:
                 continue
             entity_set_changed = entity_set_changed or changed
             created.extend(made)
+        self._text_inputs_seen = {
+            key: inputs
+            for key, inputs in self._text_inputs_seen.items()
+            if key[0] in specs
+        }
+        self._watch_first_readings(frozenset(awaiting))
         return entity_set_changed, created
 
     async def _reconcile_spec(
-        self, spec: dict[str, Any], snapshot: dict[str, Any]
+        self, spec: dict[str, Any], snapshot: dict[str, Any], awaiting: set[str]
     ) -> tuple[bool, list[str]]:
-        """Reconcile one spec; the same return shape as :meth:`_reconcile_all`."""
+        """Reconcile one spec; the same return shape as :meth:`_reconcile_all`.
+
+        Adds to *awaiting* each entity whose task still needs a reading.
+        """
         store = self._coordinator.store
         if not spec.get("enabled", True):
             # A disabled spec's managed tasks are switched off rather than
@@ -396,12 +490,26 @@ class DeclarativeCompanionSync:
             # on a device loses its device-page entities, so the entity set changes.
             return await store.pause_declarative_companion_tasks(spec["id"]), []
         matches = declarative_companions.expand_spec(spec, snapshot)
+        existing = {
+            declarative_companions.task_key(task): task
+            for task in store.get_tasks().values()
+        }
         rendered: dict[tuple[str, str], tuple[str, str]] = {}
         stale: set[tuple[str, str]] = set()
         for key, match in matches.items():
-            name, notes = self._render_match(spec, match)
-            rendered[key] = (name, notes)
+            texts, inputs = self._render_match(spec, match)
+            name, notes = texts.name, texts.notes
             entity_id = match["entity"]["entity_id"]
+            task = existing.get(key)
+            if self._awaits_reading(key, texts, task, inputs):
+                awaiting.add(entity_id)
+            if task is not None:
+                # A text that needs the reading stays as it is while there is none.
+                if texts.no_name:
+                    name = task["name"]
+                if texts.no_notes:
+                    notes = task.get("notes") or ""
+            rendered[key] = (name, notes)
             if not name.strip():
                 self._warn_blank_name(spec, entity_id)
             if not self._has_live_state(entity_id):
@@ -415,6 +523,83 @@ class DeclarativeCompanionSync:
             stale=stale,
         )
 
+    def _awaits_reading(
+        self,
+        key: tuple[str, str],
+        texts: _Texts,
+        task: dict[str, Any] | None,
+        inputs: _Inputs,
+    ) -> bool:
+        """Whether *task* (or the task that this pass makes) needs a pass later.
+
+        It does if a text was written with no reading, or if the template or a name in
+        it changed since then. It uses the texts of this pass and renders no template.
+        """
+        if not (texts.no_name or texts.no_notes):
+            self._text_inputs_seen[key] = inputs
+            return False
+        if task is None:
+            self._text_inputs_seen[key] = inputs
+            return True
+        if self._text_inputs_seen.setdefault(key, inputs) != inputs:
+            return True
+        awaits = declarative_companions.awaits_reading
+        return (
+            texts.no_name and awaits(task.get("name"), texts.name, texts.raw_name)
+        ) or (
+            texts.no_notes and awaits(task.get("notes"), texts.notes, texts.raw_notes)
+        )
+
+    # ── first reading of an entity ───────────────────────────────────────────
+    @callback
+    def _watch_first_readings(self, awaiting: frozenset[str]) -> None:
+        """Wait for the first reading of each entity in *awaiting*.
+
+        Nothing is watched before the listeners start: the pass that starts with them
+        calls this again. A reading that arrived while the pass ran is not lost.
+        """
+        if not self._listening or self._stopped:
+            return
+        if awaiting != self._awaiting:
+            self._unwatch_first_readings()
+            self._awaiting = awaiting
+            if awaiting:
+                self._unsub_first_reading = async_track_state_change_event(
+                    self._hass, list(awaiting), self._on_awaited_reading
+                )
+        if any(self._has_reading(entity_id) for entity_id in awaiting):
+            self._schedule_first_reading_pass()
+
+    @callback
+    def _unwatch_first_readings(self) -> None:
+        if self._unsub_first_reading is not None:
+            self._unsub_first_reading()
+            self._unsub_first_reading = None
+        self._awaiting = frozenset()
+
+    @callback
+    def _on_awaited_reading(self, event: Event[EventStateChangedData]) -> None:
+        if self._has_reading(event.data["entity_id"]):
+            self._schedule_first_reading_pass()
+
+    @callback
+    def _schedule_first_reading_pass(self) -> None:
+        """Book 1 pass for all the first readings of the next few seconds.
+
+        An integration writes the first reading of all its entities at about the same
+        time. The pass writes the texts, so the entities are no longer awaited and
+        their next states start no pass.
+        """
+        if self._cancel_first_reading_pass is None:
+            self._cancel_first_reading_pass = async_call_later(
+                self._hass, RECONCILE_DEBOUNCE_SECONDS, self._run_first_reading_pass
+            )
+
+    @callback
+    def _run_first_reading_pass(self, _now: datetime) -> None:
+        self._cancel_first_reading_pass = None
+        self._hass.async_create_task(self._async_reconcile_and_maybe_reload())
+
     def _has_live_state(self, entity_id: str) -> bool:
         """Whether *entity_id* has a state that its integration wrote (B12-3).
 
@@ -426,6 +611,15 @@ class DeclarativeCompanionSync:
         """
         state = self._hass.states.get(entity_id)
         return state is not None and not state.attributes.get("restored")
+
+    def _has_reading(self, entity_id: str) -> bool:
+        """Whether *entity_id* has a live state that is a reading of the device."""
+        state = self._hass.states.get(entity_id)
+        return (
+            state is not None
+            and self._has_live_state(entity_id)
+            and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        )
 
     def _warn_blank_name(self, spec: dict[str, Any], entity_id: str) -> None:
         """Log once that *spec*'s name template is blank for *entity_id* (B12-2)."""
@@ -479,11 +673,15 @@ class DeclarativeCompanionSync:
         entity_id = sensor_tasks.bound_entity_id(task)
         if not entity_id:
             return
+        task_template = self._task_template(spec)
         variables = self._task_variables(
-            self._task_template(spec), self._entry_for_entity(entity_id)
+            task_template, self._entry_for_entity(entity_id)
         )
-        notes = self._render_one(template, variables)
-        await store.async_set_declarative_notes(task_id, notes)
+        texts = self._render_texts(
+            task_template, variables, sensor_tasks.sensor_config(task) or {}
+        )
+        if not texts.no_notes:
+            await store.async_set_declarative_notes(task_id, texts.notes)
 
     # ── event handlers ───────────────────────────────────────────────────────
     @callback
@@ -544,6 +742,10 @@ class DeclarativeCompanionSync:
     @callback
     def _stop(self) -> None:
         self._stopped = True
+        self._unwatch_first_readings()
+        if self._cancel_first_reading_pass is not None:
+            self._cancel_first_reading_pass()
+            self._cancel_first_reading_pass = None
 
     async def _async_reconcile_and_maybe_reload(self) -> None:
         async with self._pass_lock:
@@ -636,12 +838,7 @@ class DeclarativeCompanionSync:
         for (_spec_id_key, ent_reg_id), match in list(matches.items())[:10]:
             template = self._task_template(spec)
             variables = self._task_variables(template, match["entity"])
-            rendered_name = self._render_one(
-                template.get("name_template", ""), variables
-            )
-            rendered_notes = self._render_one(
-                template.get("notes_template", ""), variables
-            )
+            texts = self._render_texts(template, variables, trigger)
             trigger_now: bool | None = None
             trigger_error: str | None = None
             if is_template:
@@ -655,8 +852,8 @@ class DeclarativeCompanionSync:
                     "entity_id": match["entity"]["entity_id"],
                     "entity_registry_id": ent_reg_id,
                     "translation_key": match["entity"].get("translation_key"),
-                    "rendered_name": rendered_name,
-                    "rendered_notes": rendered_notes,
+                    "rendered_name": texts.name,
+                    "rendered_notes": texts.notes,
                     "device_name": variables["device_name"],
                     "area_name": variables["area_name"],
                     "trigger_now": trigger_now,
