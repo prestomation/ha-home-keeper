@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 /**
  * Run settings for the `fast-check` model tests, picked by `HK_FC_PROFILE`, as

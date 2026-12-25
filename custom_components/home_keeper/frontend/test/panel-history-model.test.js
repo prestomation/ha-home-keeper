@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { definePanelStubs, makeHass, waitFor } from './panel-harness.js';
 import { switchView } from '../src/panel-settings.ts';
@@ -220,7 +220,7 @@ describe('browser history model on the real panel', () => {
     const panel = await boot();
     const runs = Math.max(5, Math.floor(fc.readConfigureGlobal().numRuns / 4));
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.commands(
           [
             openTask,

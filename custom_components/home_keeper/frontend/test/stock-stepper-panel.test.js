@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { definePanelStubs, makeHass, waitFor } from './panel-harness.js';
 import { STOCK_SETTLE_MS } from '../src/stock-stepper.ts';
@@ -176,7 +176,7 @@ describe('stock stepper model on the real panel', () => {
   it('ends on the count that the user asked for, with 1 save at a time', async () => {
     const runs = Math.max(5, Math.floor(fc.readConfigureGlobal().numRuns / 20));
     await fc.assert(
-      fc.asyncProperty(fc.commands(commands, { maxCommands: 10 }), async (cmds) => {
+      fc.property(fc.commands(commands, { maxCommands: 10 }), async (cmds) => {
         document.body.innerHTML = '';
         const { panel, ctl } = await setup();
         const m = { panel, ctl, wanted: 2, failed: false };

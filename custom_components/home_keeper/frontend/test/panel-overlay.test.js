@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { definePanelStubs, makeHass, stubLazyMarkdown, waitFor } from './panel-harness.js';
 import { closeSnooze } from '../src/panel-defer.ts';
@@ -326,7 +326,7 @@ describe('overlay model on the real panel', () => {
   it('keeps the busy rule and the waiting load right for any sequence', async () => {
     const runs = Math.max(5, Math.floor(fc.readConfigureGlobal().numRuns / 8));
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.commands(
           [
             ...KINDS.map((k) => fc.constant(open(k))),

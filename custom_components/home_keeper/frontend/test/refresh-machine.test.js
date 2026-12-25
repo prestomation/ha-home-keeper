@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   INITIAL_REFRESH,
@@ -331,8 +331,8 @@ function settle(w) {
 }
 
 describe('refresh machine model', () => {
-  it('after any sequence, a pending change is always followed by a load', () => {
-    fc.assert(
+  it('after any sequence, a pending change is always followed by a load', async () => {
+    await fc.assert(
       fc.property(fc.commands(commands, { maxCommands: 40 }), (cmds) => {
         const w = makeWorld();
         fc.modelRun(() => ({ model: w, real: w }), cmds);
@@ -348,8 +348,8 @@ describe('refresh machine model', () => {
     );
   });
 
-  it('starts no load while the user is busy', () => {
-    fc.assert(
+  it('starts no load while the user is busy', async () => {
+    await fc.assert(
       fc.property(fc.commands(commands, { maxCommands: 40 }), (cmds) => {
         const w = makeWorld();
         fc.modelRun(() => ({ model: w, real: w }), cmds);

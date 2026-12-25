@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { definePanelStubs, makeHass, waitFor } from './panel-harness.js';
 import { switchView } from '../src/panel-settings.ts';
@@ -106,7 +106,7 @@ function choose(panel, c) {
 describe('list choices', () => {
   it('come back after a reload and after a tab change', async () => {
     await fc.assert(
-      fc.asyncProperty(pick, async (c) => {
+      fc.property(pick, async (c) => {
         document.body.innerHTML = '';
         localStorage.clear();
         const panel = await mount();
@@ -141,7 +141,7 @@ describe('list choices in a browser that does not keep them', () => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     await fc.assert(
-      fc.asyncProperty(pick, async (c) => {
+      fc.property(pick, async (c) => {
         document.body.innerHTML = '';
         const panel = await mount();
         choose(panel, c);

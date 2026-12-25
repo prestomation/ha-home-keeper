@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildPath, parseRoute, ASSET_TABS, TASK_TABS } from '../src/utils.ts';
 
@@ -137,16 +137,16 @@ const location = fc.oneof(
 );
 
 describe('route encoding: property', () => {
-  it('gives back the same location after a trip through the browser', () => {
-    fc.assert(
+  it('gives back the same location after a trip through the browser', async () => {
+    await fc.assert(
       fc.property(location, (loc) => {
         expect(roundTrip(loc)).toEqual(loc);
       }),
     );
   });
 
-  it('gives a path that the browser does not change', () => {
-    fc.assert(
+  it('gives a path that the browser does not change', async () => {
+    await fc.assert(
       fc.property(location, (loc) => {
         const path = buildPath(loc);
         expect(viaBrowser(path)).toBe(path);

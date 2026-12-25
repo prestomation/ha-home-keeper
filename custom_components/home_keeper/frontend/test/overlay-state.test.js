@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   MENU_KINDS,
@@ -162,8 +162,8 @@ const commands = [
 ];
 
 describe('overlay model', () => {
-  it('agrees with the model and never leaves the keyboard on a closed overlay', () => {
-    fc.assert(
+  it('agrees with the model and never leaves the keyboard on a closed overlay', async () => {
+    await fc.assert(
       fc.property(fc.commands(commands, { maxCommands: 30 }), (cmds) => {
         const m = { s: NO_OVERLAY, open: [], keyboard: '#p0' };
         fc.modelRun(() => ({ model: m, real: {} }), cmds);

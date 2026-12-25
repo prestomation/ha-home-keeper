@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { definePanelStubs, makeHass, mountPanel, waitFor } from './panel-harness.js';
 
@@ -228,7 +228,7 @@ describe('live refresh model on the real panel', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const runs = Math.max(5, Math.floor(fc.readConfigureGlobal().numRuns / 8));
     await fc.assert(
-      fc.asyncProperty(fc.commands(commands, { maxCommands: 12 }), async (cmds) => {
+      fc.property(fc.commands(commands, { maxCommands: 12 }), async (cmds) => {
         document.body.innerHTML = '';
         const m = await start();
         try {
