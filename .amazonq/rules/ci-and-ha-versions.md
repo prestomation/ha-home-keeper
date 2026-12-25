@@ -43,6 +43,8 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 - **A pipe hides a failure.** `pytest … | tee log` takes the exit status of `tee`. Put
   `set -o pipefail` at the top of each `run:` block that pipes a test runner, and write an
   output guard that names what must not appear, not only what must.
+- **The HACS check runs through `ci/hacs_validate.py`**, never `hacs/action`. It tries again only
+  when HACS could not read `hacs.json`. Every other failure ends the run at once.
 - **A diagnostic step must never fail the suite after it.** Version reports in
   `ha-beta.yml` carry `continue-on-error: true`.
 - **A check that no PR runs shares its inputs with one that does.** `ha-beta.yml` runs
