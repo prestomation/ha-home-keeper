@@ -253,11 +253,27 @@ def expand(root: Path, globs: list[str], files: list[str]) -> dict[str, list[str
     return {g: [f for f in files if glob_match(f, g)] for g in globs}
 
 
+# The version of an action in a workflow: ``uses: owner/action@<ref> # v1.2.3``.
+ACTION_PIN = re.compile(rb"^(\s*(?:-\s+)?uses:\s*[\w.-]+/[\w./-]+)@\S+.*$", re.M)
+
+
+def source_bytes(root: Path, path: str) -> bytes:
+    """The content of a file that counts for drift.
+
+    No design doc gives the version of an action, so a version update alone is no
+    drift. An action that is new, gone or replaced is drift.
+    """
+    content = (root / path).read_bytes()
+    if path.startswith(".github/workflows/"):
+        content = ACTION_PIN.sub(rb"\1", content)
+    return content
+
+
 def source_hash(root: Path, paths: list[str]) -> str:
     h = hashlib.sha256()
     for path in sorted(set(paths)):
         h.update(path.encode() + b"\0")
-        h.update((root / path).read_bytes() + b"\0")
+        h.update(source_bytes(root, path) + b"\0")
     return h.hexdigest()[:12]
 
 

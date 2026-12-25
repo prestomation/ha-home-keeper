@@ -37,7 +37,7 @@ import types
 import pytest
 
 try:
-    from custom_components.home_keeper import sensor_watcher
+    from custom_components.home_keeper import declarative_presets, sensor_watcher
 except ImportError as err:  # pragma: no cover - the lane without a real HA
     pytest.skip(
         f"sensor_watcher needs a real Home Assistant: {err}", allow_module_level=True
@@ -50,20 +50,37 @@ CFG = {"entity_id": "sensor.demo_printer_hours"}
 class _States:
     """The one part of ``hass.states`` that the report reads."""
 
-    def __init__(self, state: str | None) -> None:
+    def __init__(self, state: str | None, attributes: dict[str, str | None]) -> None:
         self._state = state
+        self._attributes = attributes
 
     def get(self, entity_id: str):
         if self._state is None:
             return None
-        return types.SimpleNamespace(entity_id=entity_id, state=self._state)
+        return types.SimpleNamespace(
+            entity_id=entity_id, state=self._state, attributes=self._attributes
+        )
 
 
-def _watcher(entity_state: str | None = "on") -> sensor_watcher.SensorTaskWatcher:
+@pytest.fixture(autouse=True)
+def registry(monkeypatch) -> dict[str, types.SimpleNamespace]:
+    """The entity registry that the report reads: entity id to entry. Empty at first."""
+    entries: dict[str, types.SimpleNamespace] = {}
+    monkeypatch.setattr(
+        sensor_watcher.er,
+        "async_get",
+        lambda hass: types.SimpleNamespace(async_get=entries.get),
+    )
+    return entries
+
+
+def _watcher(
+    entity_state: str | None = "on", **attributes: str | None
+) -> sensor_watcher.SensorTaskWatcher:
     """A watcher with the fields under test, and a ``hass`` that holds 1 state."""
     watcher = sensor_watcher.SensorTaskWatcher.__new__(sensor_watcher.SensorTaskWatcher)
     watcher._template_errors = {}
-    watcher._hass = types.SimpleNamespace(states=_States(entity_state))
+    watcher._hass = types.SimpleNamespace(states=_States(entity_state, attributes))
     return watcher
 
 
@@ -171,3 +188,50 @@ def test_a_dead_entity_error_is_logged_once(caplog):
         for _ in range(4):
             watcher._report_template_error("t1", TASK, CFG, "'stat' is undefined")
     assert len(_debug_and_warnings(caplog)[0]) == 1
+
+
+@pytest.mark.parametrize(("disabled", "warnings"), [(False, 0), (True, 1)])
+def test_a_registered_entity_with_no_state_yet(caplog, registry, disabled, warnings):
+    # Its integration has not written a state yet, so no user can correct this. A
+    # disabled entity never gets a state, so the user must hear about it.
+    registry[CFG["entity_id"]] = types.SimpleNamespace(disabled=disabled)
+    watcher = _watcher(None)
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        watcher._report_template_error("t1", TASK, CFG, "float got 'None'")
+    debug, warned = _debug_and_warnings(caplog)
+    assert (len(debug), len(warned)) == (1 - warnings, warnings)
+
+
+LIFE = declarative_presets._trigger("life_low", [{"keys": ["a"], "limit": 24}])
+LIFE_CFG = {**CFG, "template": LIFE["template"]}
+
+
+@pytest.mark.parametrize("attributes", [{}, {"unit_of_measurement": None}])
+def test_a_life_preset_on_an_entity_with_no_unit_is_not_a_warning(caplog, attributes):
+    watcher = _watcher("30", **attributes)
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        watcher._report_template_error("t1", TASK, LIFE_CFG, "no unit")
+    debug, warnings = _debug_and_warnings(caplog)
+    assert (len(debug), warnings) == (1, [])
+
+
+def test_a_life_preset_on_an_entity_with_an_unknown_unit_is_still_a_warning(caplog):
+    # The unit is there, and the preset cannot read it. That is a fault to report.
+    watcher = _watcher("30", unit_of_measurement="fortnights")
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        watcher._report_template_error("t1", TASK, LIFE_CFG, "no fortnights")
+    assert len(_debug_and_warnings(caplog)[1]) == 1
+
+
+def test_a_typo_warns_when_the_quiet_entity_reports(caplog):
+    # The first failure was on a dead entity, so it was logged at DEBUG. The same error
+    # on a live entity is a fault of the template. It then warns once, also when the
+    # entity goes away and comes back.
+    watcher = _watcher("unavailable")
+    states = watcher._hass.states
+    with caplog.at_level(logging.DEBUG, logger=sensor_watcher.__name__):
+        for state in ("unavailable", "on", "unavailable", "on"):
+            states._state = state
+            watcher._report_template_error("t1", TASK, CFG, "'stat' is undefined")
+    debug, warnings = _debug_and_warnings(caplog)
+    assert (len(debug), len(warnings)) == (1, 1)

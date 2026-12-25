@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
@@ -53,6 +53,7 @@ from .const import (
     MAX_DECLARATIVE_TRANSLATION_KEYS,
     MAX_ENTITY_ID_LEN,
     REC_SENSOR,
+    SENSOR_MODE_AVAILABILITY,
     SENSOR_MODE_USAGE,
     TASK_SOURCE_DECLARATIVE_COMPANION,
 )
@@ -635,6 +636,76 @@ def owns_notes(spec: dict[str, Any]) -> bool:
     reconciler leaves it alone.
     """
     return bool((spec.get("task_template") or {}).get("notes_template"))
+
+
+# The words that a template renders for an entity with no reading.
+_NO_READING = re.compile(r"\b(?:None|unknown|unavailable)\b")
+# The code of a Jinja template, without the text around it.
+_JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.DOTALL)
+_READS_STATE = re.compile(r"\b(?:states?|state_attr)\b")
+_READS_ATTRIBUTES = re.compile(r"\battributes\b")
+_ATTRIBUTE_NAME = re.compile(
+    r"\battributes(?:\.get\(\s*['\"](\w+)|\[\s*['\"](\w+)|\.(?!get\()(\w+))"
+)
+# In these domains ``unknown`` says that nobody used the entity yet. It can stay so for
+# years, so it is a text to show. The state is the time of the last use.
+_UNKNOWN_IS_UNUSED = frozenset(
+    {
+        "ai_task",
+        "button",
+        "conversation",
+        "event",
+        "image",
+        "input_button",
+        "notify",
+        "scene",
+        "stt",
+        "tts",
+        "wake_word",
+    }
+)
+
+
+def lacks_reading(source: str, attributes: Mapping[str, Any]) -> bool:
+    """Whether the template *source* reads what an entity with no reading lacks.
+
+    The state is not there. An attribute is there only if *attributes* has a value for
+    it, so a text that reads only such attributes is complete.
+    """
+    code = " ".join(_JINJA.findall(source))
+    if _READS_STATE.search(code):
+        return True
+    names = ["".join(groups) for groups in _ATTRIBUTE_NAME.findall(code)]
+    if len(names) < len(_READS_ATTRIBUTES.findall(code)):
+        return True
+    return any(attributes.get(name) is None for name in names)
+
+
+def unknown_is_unused(entity_domain: str) -> bool:
+    """Whether ``unknown`` is a normal long-term state in *entity_domain*."""
+    return entity_domain in _UNKNOWN_IS_UNUSED
+
+
+def triggers_on_no_reading(trigger: Mapping[str, Any]) -> bool:
+    """Whether *trigger* watches for ``unknown`` or ``unavailable`` itself.
+
+    Those states are then the reading that the task is about, so its texts say them.
+    The ``state`` mode is not here. It reads both as no reading, so it cannot arm on
+    them.
+    """
+    if trigger.get("mode") == SENSOR_MODE_AVAILABILITY:
+        return True
+    return _NO_READING.search(str(trigger.get("template") or "")) is not None
+
+
+def awaits_reading(stored: str | None, *texts: str) -> bool:
+    """Whether *stored* is a text that was written with no reading.
+
+    *texts* are the texts that the template gives now, with no reading. A version before
+    0.40.0b9 stored the raw word, such as "Filter: unknown".
+    """
+    text = (stored or "").strip()
+    return text in {t.strip() for t in texts} or _NO_READING.search(text) is not None
 
 
 def has_history(spec: dict[str, Any], task: dict[str, Any]) -> bool:
