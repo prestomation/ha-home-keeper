@@ -432,7 +432,7 @@ your problems in `problems` with the path `<domain>.<path>`.
 ## Testing your integration
 
 Add `home-keeper @ git+https://github.com/prestomation/ha-home-keeper@main` to your test
-requirements, and use the fake with `pytest-homeassistant-custom-component`:
+requirements, and use the fake with `pytest-homeassistant`:
 
 ```python
 from home_keeper.testing import async_setup_fake_home_keeper

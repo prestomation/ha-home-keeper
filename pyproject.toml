@@ -23,6 +23,10 @@ include = ["home_keeper*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+# Home Assistant makes `httpx` an alias of httpx2, and that must run before the first
+# import of httpx. pytest loads its plugins in the order of the files on the disk, and
+# the plugin of respx imports httpx. The mocks of the harness do not use that plugin.
+addopts = "-p no:respx"
 # Make `from asserts import raises_exactly` (tests/unit/asserts.py) resolve
 # explicitly. Without it the import works only by accident — pytest's default
 # import mode puts each test file's own directory on sys.path, so it would break

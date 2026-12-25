@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Assumes Docker Home Assistant is already running.
 # Integration tests need real HTTP to the Docker HA container, so the pytest-socket
-# plugin has to be off. It is pulled in by pytest-homeassistant-custom-component,
+# plugin has to be off. It is pulled in by pytest-homeassistant,
 # which `requirements-test.txt` deliberately leaves out of this lane — so on CI the
 # plugin is absent and these flags are inert.
 #
@@ -15,9 +15,9 @@ set -euo pipefail
 # plugin that is not installed is a no-op, so naming both is free.
 #
 # Turning pytest-socket off is still not enough on its own. The block is applied by
-# an autouse fixture in `pytest_homeassistant_custom_component.plugins`, which calls
+# an autouse fixture in `pytest_homeassistant.plugins`, which calls
 # `pytest_socket.disable_socket` itself, so the whole tier stayed red locally with
-# only the 2 names above. That plugin's pytest11 entry point is `homeassistant`, and
+# only the 2 names above. That plugin's pytest11 entry point is `pytest_homeassistant`, and
 # this lane wants none of it — it drives a real container over HTTP rather than an
 # in-process Home Assistant.
 # Arguments are passed through, so a targeted run is possible: this tier takes ~9
@@ -25,4 +25,4 @@ set -euo pipefail
 # With none, pytest takes the `.` below and runs everything, which is what CI does.
 cd tests/integration
 python -m pytest . -v --tb=short --override-ini="asyncio_mode=auto" \
-  -p no:socket -p no:pytest_socket -p no:homeassistant "$@"
+  -p no:socket -p no:pytest_socket -p no:pytest_homeassistant "$@"

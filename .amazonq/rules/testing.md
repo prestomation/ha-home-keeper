@@ -21,8 +21,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 
 - The pure unit lane needs only
   `pip install pytest PyYAML Babel hypothesis jsonschema python-dateutil Jinja2`.
-  The full unit suite adds `pytest-homeassistant-custom-component`. `ci/setup-ci-deps.sh`
-  installs all in `.venv`. A SessionStart hook puts it on `PATH`. Elsewhere, activate it first.
+  The full unit suite and the component tier add `requirements-ha-test.txt` (Python 3.14).
+  `ci/setup-ci-deps.sh` puts all in `.venv`, and a hook puts that on `PATH` at the start.
 - `tests/conftest.py` runs each pure module under its real dotted name
   (`custom_components.home_keeper.<mod>`) with stub parent packages, and registers
   `hk.<mod>` and `hk_<mod>` as aliases. Keep the real name: mutmut matches a mutant key to
@@ -65,8 +65,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
   the line and watching the test go red.
 - **A frontend state machine is a pure step module with a `fast-check` model test** (`fc.commands`),
   and 1 test on the real element (`fc.asyncModelRun`). The model reads the truth from its fakes,
-  never from the machine's fields. `HK_FC_PROFILE` picks `ci` (fixed seed), `long` (random seeds, by
-  hand) or `stryker` (few runs): `tests/frontend/fc-profile.js`. `await` each `fc.assert`.
+  never from the machine's fields. `HK_FC_PROFILE` picks `ci` (default, fixed seed), `long` (random
+  seeds, by hand) or `stryker` (few runs): `tests/frontend/fc-profile.js`. `await` each `fc.assert`.
 
 ## Writing a test that can fail
 

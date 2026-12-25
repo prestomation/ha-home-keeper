@@ -12,7 +12,7 @@ It must run in its own process. ``tests/conftest.py`` puts stub parent packages 
 beside them.
 
 The harness boots a real Home Assistant (the test harness of
-``pytest-homeassistant-custom-component``), seeds a store of realistic size, sets up
+``pytest-homeassistant``), seeds a store of realistic size, sets up
 the integration, and then makes the calls that a companion makes with
 ``blocking=True``. Asyncio debug mode is on, as under ``PYTHONASYNCIODEBUG=1``, and
 every loop step is timed.
@@ -180,7 +180,7 @@ def _no_http() -> Iterator[None]:
 async def _run(config_dir: Path) -> dict[str, Any]:
     from homeassistant import loader
     from homeassistant.setup import async_setup_component
-    from pytest_homeassistant_custom_component.common import (
+    from pytest_homeassistant.common import (
         MockConfigEntry,
         async_test_home_assistant,
     )

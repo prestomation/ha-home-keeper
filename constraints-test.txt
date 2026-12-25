@@ -1,9 +1,7 @@
-# Version limits for the test installs only. Each command that installs
-# pytest-homeassistant-custom-component passes this file with `-c`. The product
-# requirements in manifest.json do not change.
+# Version limits for ci/companion_contract.py. Some companions still test with
+# pytest-homeassistant-custom-component. Our own tiers use requirements-ha-test.txt.
 #
 # habluetooth 10 removed `habluetooth.util.recover_adapter`. The bluetooth fixture of
 # pytest-homeassistant-custom-component patches that name, so each test that uses the
-# fixture gives an error. Remove this limit when a release of that package works with
-# habluetooth 10.
+# fixture gives an error. Remove this file when no companion installs that package.
 habluetooth<10

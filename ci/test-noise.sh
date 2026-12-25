@@ -97,7 +97,7 @@ echo "[noise] Home Assistant ${HA_TAG:-stable} is starting on $CONFIG"
 # container over HTTP, so pytest-socket and the in-process HA plugin must be off.
 status=0
 (cd "$ROOT/tests/noise" && python -m pytest . -v -rxX --tb=short \
-  -p no:socket -p no:pytest_socket -p no:homeassistant "$@") || status=$?
+  -p no:socket -p no:pytest_socket -p no:pytest_homeassistant "$@") || status=$?
 if [ "$status" != "0" ]; then
   "${COMPOSE[@]}" logs homeassistant 2>&1 | grep -E "ERROR|Traceback" | tail -40 || true
 fi
