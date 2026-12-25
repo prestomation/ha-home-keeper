@@ -6,6 +6,17 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b9] - 2026-12-24
+
+### Fixed
+
+- **Quieter sensor presets.** A preset on a sensor that reports no unit, or that has no state yet,
+  no longer writes a "Template trigger did not render" warning to the log. The task stays as it is
+  until the sensor gives a reading that the preset can compare.
+- **Notes of new sensor tasks.** A task that a companion makes while its sensor has no reading no
+  longer shows "None", "unknown" or "unavailable" in its name or notes. It gets its normal text a few
+  seconds after the first reading, and a task that already shows one of these words gets it too.
+
 ## [0.40.0b8] - 2026-12-24
 
 ### Fixed

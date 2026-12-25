@@ -1527,6 +1527,81 @@ def test_b12_2_a_blank_name_keeps_the_stored_name():
 # --- B12-3: a render without live state --------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("source", "attributes", "lacks"),
+    [
+        ("{{ friendly_name }}: {{ state }}", {}, True),
+        ("{% if state %}\nx{% endif %}", {}, True),
+        ("{{ states(entity_id) }}", {}, True),
+        ("{{ state_attr(entity_id, 'x') }}", {"x": 1}, True),
+        ("{{ friendly_name }} in {{ area_name }}", {}, False),
+        ("Check the state of {{ device_name }} attributes", {}, False),
+        ("", {}, False),
+        # An attribute that is there makes the text complete, in each way to read it.
+        ("{{ attributes.get('tip') }}", {"tip": "Rinse"}, False),
+        ("{{ attributes['tip'] }}", {"tip": "Rinse"}, False),
+        ("{{ attributes.tip }}", {"tip": 0}, False),
+        ("{{ attributes.tip }}", {"tip": None}, True),
+        ("{{ attributes.get('tip') or 'unknown' }}", {}, True),
+        ("{{ attributes.a }} {{ attributes.b }}", {"a": 1}, True),
+        # The names cannot be read here, so the text counts as not complete.
+        ("{{ attributes }}", {"tip": 1}, True),
+        ("{{ attributes.a }} {{ attributes }}", {"a": 1}, True),
+    ],
+)
+def test_a_text_that_lacks_its_reading_is_found(source, attributes, lacks):
+    assert dc.lacks_reading(source, attributes) is lacks
+
+
+def test_unknown_is_unused_only_where_the_state_is_the_last_use():
+    unused = {
+        d for d in ("button", "event", "scene", "image") if dc.unknown_is_unused(d)
+    }
+    assert unused == {"button", "event", "scene", "image"}
+    for domain in ("sensor", "binary_sensor", "update", "number"):
+        assert not dc.unknown_is_unused(domain)
+
+
+@pytest.mark.parametrize(
+    ("trigger", "watches"),
+    [
+        ({"mode": "availability"}, True),
+        # This mode reads both states as no reading, so it never arms on them.
+        ({"mode": "state", "state": "unavailable"}, False),
+        ({"mode": "template", "template": "{{ state == 'unavailable' }}"}, True),
+        ({"mode": "state", "state": "on"}, False),
+        ({"mode": "template", "template": "{{ state | float > 3 }}"}, False),
+        ({"mode": "threshold", "comparison": "<", "value": 3}, False),
+    ],
+)
+def test_a_trigger_on_a_missing_reading_is_found(trigger, watches):
+    assert dc.triggers_on_no_reading(trigger) is watches
+
+
+def test_no_shipped_preset_triggers_on_a_missing_reading():
+    for preset in presets.CATALOG_PRESETS:
+        assert not dc.triggers_on_no_reading(preset["default_spec"]["trigger"])
+
+
+@pytest.mark.parametrize(
+    ("stored", "awaits"),
+    [
+        ("", True),
+        (None, True),
+        (" Filter ", True),
+        ("Version: unbekannt", True),
+        ("Filter: None", True),
+        ("Filter: unknown h", True),
+        ("Filter: unavailable", True),
+        ("Filter: 80", False),
+        ("Nonetheless: 80", False),
+    ],
+)
+def test_only_a_text_written_with_no_reading_waits_for_one(stored, awaits):
+    texts = ("Filter", "", "Version: unbekannt ")
+    assert dc.awaits_reading(stored, *texts) is awaits
+
+
 def test_b12_3_a_stale_render_keeps_the_stored_name_and_notes():
     # At Home Assistant start the entity has no state yet, so the render reads the
     # registry name and a None state. That render must not rename the task.
@@ -2506,6 +2581,29 @@ def test_the_time_triggers_compare_in_hours():
         + ".get(attributes.get('unit_of_measurement'), 1) > 100 }}"
     )
     assert wear["clear_on_recover"] is True
+
+
+def test_a_life_trigger_with_no_unit_is_found():
+    life = presets._trigger("life_low", [{"keys": ["a"], "limit": 24}])["template"]
+    per_key = [{"keys": ["a"], "limit": 24}, {"keys": ["b"], "limit": 48}]
+    for template in (life, presets._trigger("life_low", per_key)["template"]):
+        assert presets.lacks_life_unit(template, {})
+        assert presets.lacks_life_unit(template, {"unit_of_measurement": None})
+        assert not presets.lacks_life_unit(template, {"unit_of_measurement": "h"})
+        assert not presets.lacks_life_unit(template, {"unit_of_measurement": "%"})
+    wear = presets._trigger("wear_high", [{"keys": ["a"], "limit": 100}])["template"]
+    assert not presets.lacks_life_unit(wear, {})
+    assert not presets.lacks_life_unit("{{ attributes.levl > 3 }}", {})
+
+
+def test_a_life_trigger_that_a_release_saved_is_still_found():
+    # A saved companion keeps this text. If the start of the trigger changes, make
+    # lacks_life_unit find the old and the new start. Do not edit the text here.
+    saved = (
+        "{{ state | float < 10 if attributes.unit_of_measurement == '%' "
+        "else state | float * {'h': 1, 'd': 24}[attributes.unit_of_measurement] < 24 }}"
+    )
+    assert presets.lacks_life_unit(saved, {})
 
 
 def test_an_alert_watches_its_state():

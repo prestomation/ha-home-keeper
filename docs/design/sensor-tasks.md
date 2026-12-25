@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 8e282bfabc9b
+source_hash: 7a1cd187591c
 ---
 
 # Sensor tasks and problem sensors
@@ -108,12 +108,12 @@ Only the test for "condition met" differs. The watcher carries `condition_met`,
 
 ### Templates
 
-`sensor_watcher.render_template_result` renders with strict undefined variables, so a
-typo is an error. It accepts a `bool` or the words true/yes/on/enable and
-false/no/off/disable; a number is an error. Each error is logged once per task.
-`template_context.template_variables` gives `entity_id`, `friendly_name`, `device_id`,
-`device_name`, `area_id`, `area_name`, `integration`, `translation_key`, `state` and
-`attributes`. `template_context.cached_template` keeps 64 compiled templates.
+`sensor_watcher.render_template_result` renders strict, so a typo is an error. It accepts a
+`bool` or the words true/yes/on/enable and false/no/off/disable; a number is an error. Each error
+is logged once per task: at DEBUG if `sensor_watcher._expected_failure` (no reading, or no unit
+for a life preset), else as a WARNING. `template_context.template_variables` gives `entity_id`,
+`friendly_name`, `device_id`, `device_name`, `area_id`, `area_name`, `integration`,
+`translation_key`, `state` and `attributes`. `template_context.cached_template` keeps 64 templates.
 
 ### Problem-sensor sync
 
