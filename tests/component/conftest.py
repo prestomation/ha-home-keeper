@@ -58,14 +58,22 @@ class LoopSteps:
 
     def __init__(self) -> None:
         self.on = False
+        self._clear()
+
+    def _clear(self) -> None:
         self.longest = 0.0
         self.where = ""
         self.samples: list[float] = []
 
-    def reset(self) -> None:
-        self.longest = 0.0
-        self.where = ""
-        self.samples = []
+    async def start_over(self) -> None:
+        """End the current step, then forget every step so far.
+
+        A step is timed when it ends. So the work before this call is in the same step
+        as the work after it, unless the step ends here. There is no other way to clear
+        the times, so a test cannot count its own preparation.
+        """
+        await asyncio.sleep(0)
+        self._clear()
 
     @staticmethod
     def describe(handle: asyncio.Handle) -> str:
@@ -230,7 +238,7 @@ async def hk(
         entry.add_to_hass(hass)
         assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
-        loop_steps.reset()
+        await loop_steps.start_over()
         yield entry
         loop_steps.on = False
 

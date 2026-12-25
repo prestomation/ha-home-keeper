@@ -152,6 +152,24 @@ def test_seeded_fixture_carries_no_sync_bookkeeping() -> None:
     )
 
 
+def test_marketplace_is_off_in_the_seed() -> None:
+    """Marketplace is a part of Home Assistant that the Docker lanes turn off.
+
+    At start it downloads and loads its catalogs. In Car Keeper (its PR 39) those made
+    90 to 118 of the about 133 small garbage collections after which Python runs a full
+    one, so the full one came during the tests of the integration. It stops the event
+    loop for 0.2 to 0.3 s. The log gate here fails a slow callback of 0.5 s or more, so
+    the pause fails it only together with other work in the same step.
+
+    A disabled entry is how a user turns Marketplace off. With no entry, Home Assistant
+    adds one. This is not an exception in the log gate, which does not change.
+    """
+    entries = json.loads(CONFIG_ENTRIES.read_text())["data"]["entries"]
+    off = [e["disabled_by"] for e in entries if e["domain"] == "marketplace"]
+    assert off == ["user"]
+    assert _home_keeper_entry()["disabled_by"] is None
+
+
 def test_seeded_config_entry_has_no_two_way_sync_profile() -> None:
     """No seeded profile may sync to an external to-do list.
 

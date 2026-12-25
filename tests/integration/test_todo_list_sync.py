@@ -41,12 +41,13 @@ line is never removed by the sync itself (it is the household's record). Nothing
 else in this tier writes to the seeded list, so it is this suite's to leave empty.
 """
 
+import re
 import time
 from contextlib import contextmanager
 from datetime import datetime
 
 import pytest
-from conftest import call_service, poll_state
+from conftest import call_service, poll_state, wait_for_log
 from ha_registry import ws_command, ws_send
 
 SYNC_LIST = "todo.family_chores"
@@ -486,6 +487,12 @@ def test_b10_2_a_sync_moved_off_a_renamed_list_keeps_working(ha, synced):
 
     _rename_entity(ha, SYNC_LIST, moved)
     try:
+        # A person repoints the profile some time after the rename, so a pass sees the
+        # old id gone first. Wait for the warning of that pass: without the wait, the
+        # save below can come first, and the log gate then calls the entry stale.
+        assert wait_for_log(
+            ha, rf"synced to-do list {re.escape(SYNC_LIST)} does not exist"
+        ), "Home Keeper did not say that the renamed list is gone"
         _set_options(
             ha,
             {
@@ -518,4 +525,15 @@ def test_b10_2_a_sync_moved_off_a_renamed_list_keeps_working(ha, synced):
             "a tick on the renamed list should complete the task"
         )
     finally:
+        # Take the profile off the list before the rename back, so that no profile
+        # names a list that does not exist. In the other order, the sync warns only if
+        # a pass runs between the 2 calls, and that is chance.
+        _set_options(
+            ha,
+            {
+                "profiles": [
+                    p for p in _saved_profiles(ha) if p["id"] != DUE_NOW_PROFILE["id"]
+                ]
+            },
+        )
         _rename_entity(ha, moved, SYNC_LIST)
