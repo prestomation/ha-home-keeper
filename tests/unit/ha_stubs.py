@@ -73,7 +73,7 @@ def install_ha_stubs() -> None:
 
     See the module docstring for the contract. A no-op when the real package is
     installed, which is the shape the CI lane with
-    ``pytest-homeassistant-custom-component`` runs in.
+    ``pytest-homeassistant`` runs in.
     """
     if real_ha_present():  # pragma: no cover - real HA env
         return

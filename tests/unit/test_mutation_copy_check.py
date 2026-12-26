@@ -35,6 +35,9 @@ def _repo(root: Path, also_copy: str) -> Path:
         'source_paths = ["src"]\n'
         f"also_copy = {also_copy}\n"
         'pytest_add_cli_args_test_selection = ["tests/unit"]\n'
+        "[tool.pytest.ini_options]\n"
+        'asyncio_mode = "auto"\n'
+        'addopts = "-p no:respx"\n'
     )
     return root
 

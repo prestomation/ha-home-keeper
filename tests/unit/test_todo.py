@@ -182,7 +182,7 @@ def _local_tz(monkeypatch, offset_hours: int) -> None:
 
     Swaps the ``dt_util`` reference on ``hk.todo`` rather than reaching into Home
     Assistant's own ``dt_util.DEFAULT_TIME_ZONE``. That global is owned by the test
-    framework: ``pytest-homeassistant-custom-component``'s ``verify_cleanup`` fixture
+    framework: ``pytest-homeassistant``'s ``verify_cleanup`` fixture
     asserts it is still UTC at teardown, and it tears down *before* monkeypatch undoes
     a patch, so setting it errors every test that does — visible only in the CI lane
     that installs real Home Assistant. Patching the module attribute keeps the whole

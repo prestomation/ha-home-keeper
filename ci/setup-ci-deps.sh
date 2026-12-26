@@ -91,11 +91,11 @@ case "${VENV%/}/" in
 esac
 VENV="${VENV%/}"
 
-# Newest first. CI runs the floor; this machine often can only run an older one.
+# The Home Assistant test harness installs on no Python below the floor.
 if [ -n "${PY_CANDIDATES:-}" ]; then
   read -r -a PY_CANDIDATES <<<"$PY_CANDIDATES"
 else
-  PY_CANDIDATES=("$PY_FLOOR" 3.13 3.12)
+  PY_CANDIDATES=("$PY_FLOOR")
 fi
 
 INSTALLED=(); SKIPPED=(); FAILED=(); WARNINGS=()
@@ -179,7 +179,7 @@ make_venv() {
   # ci/install-deps.sh installs these in two steps: the second one moves pytest
   # to the version the Home Assistant fixtures need.
   vpip -r requirements-test.txt >/dev/null 2>&1 || return 1
-  vpip -c constraints-test.txt pytest-homeassistant-custom-component >/dev/null 2>&1 || return 1
+  vpip -r requirements-ha-test.txt >/dev/null 2>&1 || return 1
   venv_smoke
 }
 
@@ -198,7 +198,7 @@ else
     fi
     if make_venv "$pyspec"; then
       VENV_PY="$("$VENV/bin/python" -V 2>&1)"
-      ok ".venv ($VENV_PY) + requirements-test.txt + pytest-homeassistant-custom-component"
+      ok ".venv ($VENV_PY) + requirements-test.txt + requirements-ha-test.txt"
       break
     fi
     log "        Python $pyspec cannot run the Home Assistant fixtures. Trying the next one."

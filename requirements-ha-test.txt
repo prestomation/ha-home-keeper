@@ -1,0 +1,10 @@
+# Home Assistant and its official test harness, for the unit and component tiers.
+# pytest-homeassistant pins the Home Assistant of the same version. Dependabot opens a
+# PR for each release, so a break in a new Home Assistant shows there and not in a
+# different PR. It needs Python 3.14.2 or later.
+#
+# The harness patches Bluetooth libraries for each test. The bluetooth extra installs
+# the versions that this Home Assistant uses.
+#
+# Not for the Docker tiers: it installs pytest-socket, which blocks the network.
+pytest-homeassistant[bluetooth]==2026.12.3

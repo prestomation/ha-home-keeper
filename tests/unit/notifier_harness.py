@@ -79,7 +79,7 @@ def load_notifier():
     module.dt_util = types.SimpleNamespace(now=lambda: NOW)
     # Our fake tasks carry no device_id/area_id, so the registries themselves are
     # never consulted — but when *real* HA is installed (as in CI, via
-    # pytest-homeassistant-custom-component), the real ``device_registry``/
+    # pytest-homeassistant), the real ``device_registry``/
     # ``area_registry`` ``async_get`` are HA's ``@singleton``-decorated helpers,
     # which need a real ``hass.data`` dict our minimal ``FakeHass`` doesn't have.
     # Overriding the names notifier.py bound (``dr``/``ar``) sidesteps that

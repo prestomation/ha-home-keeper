@@ -19,7 +19,7 @@ import pytest
 
 pytest.importorskip("homeassistant.helpers.template")
 pytest.importorskip("homeassistant.util.hass_dict")
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 try:
     from custom_components.home_keeper import sensor_watcher, template_context
