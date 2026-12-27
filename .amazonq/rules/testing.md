@@ -55,9 +55,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 - They live in `tests/unit/test_*_properties.py`, share
   `tests/unit/property_strategies.py`, and carry the `property` marker.
 - Build inputs with `models.build_task` or `assets.build_asset`. Never hand-roll a dict.
-- A property holds for every input it can draw, or its generator is scoped until it does. Pin a real
-  defect with `xfail(strict=True)` and an `@example` reproducer. Never widen an assertion to swallow
-  a failure.
+- A property holds for every input it can draw. If not, scope its generator. Pin a real defect with
+  `xfail(strict=True)` and an `@example` reproducer. Never widen an assertion to swallow a failure.
 - `HK_HYPOTHESIS_PROFILE` picks `dev` (default), `ci` (derandomized) or `mutmut` (no shrink). The
   runner scripts export it. Never cache `.hypothesis/` in CI. A `test_*_stateful.py` machine runs
   600 fixed examples. `HK_STATEFUL_EXAMPLES` and `HK_STATEFUL_SEARCH=1` give a long search.
@@ -67,6 +66,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
   and 1 test on the real element (`fc.asyncModelRun`). The model reads the truth from its fakes,
   never from the machine's fields. `HK_FC_PROFILE` picks `ci` (default, fixed seed), `long` (random
   seeds, by hand) or `stryker` (few runs): `tests/frontend/fc-profile.js`. `await` each `fc.assert`.
+- **A link from one surface to another needs a test that goes there and back.** The surfaces are
+  the card, a device page, a notification, a companion tab and the panel.
 
 ## Writing a test that can fail
 
@@ -170,8 +171,7 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 
 Home Assistant logs `Detected blocking call` for a file read on the event loop (#247).
 - **`blockbuster` in the unit tests.** An autouse fixture (`tests/unit/conftest.py`) raises
-  `BlockingError` for a blocking call on a running loop. A fake `async_add_executor_job` uses
-  `run_in_executor`.
+  `BlockingError` on a blocking call. A fake `async_add_executor_job` uses `run_in_executor`.
 - **The component tier** fails a test on a loop step over `LOOP_STEP_BUDGET` or a Home Keeper
   WARNING (`tests/component/conftest.py`). An opt-out needs a reason and a `test_opt_outs.py` row.
 - **Python dev mode in the Docker lanes.** Only the integration and noise lanes set `HK_DEVMODE`.

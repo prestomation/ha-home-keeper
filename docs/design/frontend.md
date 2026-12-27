@@ -49,6 +49,7 @@ is the admin surface. The card (`home-keeper-card`) is a usage surface on a dash
 ## Goals
 
 - **G1. Deep links.** Every page of the panel has a URL, and Back and Forward move inside it.
+  Back returns to the page the user came from. A direct link returns to the list.
 - **G2. Safe markup.** User text never reaches the DOM as HTML without escaping.
 - **G3. CSS picks the layout.** A phone below 700px has its own layout; render code ignores width.
 - **G4. A card that always loads.** Also after an upgrade and with a stale cached page.
@@ -138,8 +139,7 @@ of `strings.json`, and `resolve_string` reads `backend_strings/<lang>.json`. Set
 
 ## Trade-offs
 
-- **String templates, free functions over `PanelHost`:** no dependency and no forwarding layer,
-  but the escape and focus rules.
+- **String templates, free functions:** no dependency, no forwarding, but escape and focus rules.
 
 ## One-way doors
 
