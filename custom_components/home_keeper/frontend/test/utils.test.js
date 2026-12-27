@@ -1954,12 +1954,19 @@ describe('navigateTo', () => {
     const onNav = (e) => seen.push(e);
     window.addEventListener('location-changed', onNav);
 
+    history.replaceState(null, '', '/lovelace/home');
     navigateTo('/config/devices/device/abc');
+    history.replaceState(null, '', '/');
 
     window.removeEventListener('location-changed', onNav);
     // The title argument stays empty — HA's router reads the URL, and a title here
     // would be the only thing that ever set the document title from a chip press.
-    expect(push).toHaveBeenCalledWith(null, '', '/config/devices/device/abc');
+    // `from` says that a page of the app is below, as Home Assistant's `navigate` does.
+    expect(push).toHaveBeenCalledWith(
+      { from: '/lovelace/home' },
+      '',
+      '/config/devices/device/abc',
+    );
     expect(seen).toHaveLength(1);
     expect(seen[0].type).toBe('location-changed');
     // Always a push, never a replace: Back returns to the page the user left.

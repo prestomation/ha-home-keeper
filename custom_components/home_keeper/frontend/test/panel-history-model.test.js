@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { definePanelStubs, makeHass, waitFor } from './panel-harness.js';
 import { switchView } from '../src/panel-settings.ts';
-import { buildPath, parseRoute } from '../src/utils.ts';
+import { buildPath, navigateTo, parseRoute } from '../src/utils.ts';
 
 /**
  * Browser history on the real panel: a model of the history stack against the panel.
@@ -12,6 +12,10 @@ import { buildPath, parseRoute } from '../src/utils.ts';
  * panel's back arrow, or use the browser's Back and Forward. After each command, the
  * URL and the page on screen must be the model's current entry. The ids include
  * `..`, `parts` and a letter outside ASCII, so the URL encoding is in the test too.
+ *
+ * A run starts on a direct link. `Arrive` leaves for another page of the app and comes
+ * back in by a card link or by a link that Home Assistant follows, such as **Visit** on a
+ * device page (#701).
  */
 
 beforeAll(definePanelStubs);
@@ -59,13 +63,18 @@ async function boot() {
   return panel;
 }
 
+/** Home Assistant's router gives the panel a route only on a page of the panel. */
+function reroute(panel) {
+  if (location.pathname.startsWith(PREFIX)) panel.route = { prefix: PREFIX, path: routeOf() };
+}
+
 /** The browser's Back or Forward: wait for `popstate`, then the router sets the route. */
 async function travel(panel, step) {
   await new Promise((resolve) => {
     window.addEventListener('popstate', resolve, { once: true });
     history.go(step);
   });
-  panel.route = { prefix: PREFIX, path: routeOf() };
+  reroute(panel);
 }
 
 const current = (m) => m.stack[m.index];
@@ -79,11 +88,24 @@ const replace = (m, path) => {
 };
 const locOf = (m) => parseRoute(current(m).path);
 
+/** The ways in from another page of the app. Each one gives the page and the push. */
+const OUTSIDE = '/lovelace/home';
+const WAYS_IN = {
+  card: navigateTo,
+  // What Home Assistant's `navigate` does. `from` is its mark that the app is below.
+  visit: (url) => history.pushState({ from: location.pathname }, '', url),
+};
+
 const cmd = (name, check, run) => ({
-  check,
+  // On another page of the app the panel is gone. Only the browser moves from there.
+  check: (m) => (!current(m).outside || name === 'Back' || name === 'Forward') && check(m),
   async run(m, panel) {
     await run(m, panel);
     await ticks();
+    if (current(m).outside) {
+      expect(location.pathname, `URL after ${name}`).toBe(OUTSIDE);
+      return;
+    }
     expect(location.pathname, `URL after ${name}`).toBe(PREFIX + current(m).path);
     const loc = locOf(m);
     expect(panel._view, `view after ${name}`).toBe(loc.view);
@@ -92,6 +114,19 @@ const cmd = (name, check, run) => ({
   toString: () => name,
 });
 
+const arrive = fc
+  .tuple(fc.constantFrom(...Object.keys(WAYS_IN)), fc.constantFrom('/tasks/A', '/appliances/X'))
+  .map(([way, path]) =>
+    cmd(`Arrive(${way}, ${path})`, () => true, (m, panel) => {
+      history.pushState(null, '', OUTSIDE);
+      push(m, OUTSIDE);
+      current(m).outside = true;
+      WAYS_IN[way](PREFIX + path);
+      reroute(panel);
+      push(m, path);
+      current(m).depth = 1;
+    }),
+  );
 const openTask = fc.constantFrom(...TASK_IDS).map((id) =>
   cmd(`OpenTask(${id})`, () => true, (m, panel) => {
     panel._openDetail('task', id);
@@ -145,9 +180,11 @@ const closeDetail = cmd(
     if (current(m).depth > 0) {
       await new Promise((resolve) => {
         window.addEventListener('popstate', resolve, { once: true });
+        // With no pop, the URL check below fails and names the command.
+        setTimeout(resolve, 200);
         panel._closeDetail();
       });
-      panel.route = { prefix: PREFIX, path: routeOf() };
+      reroute(panel);
       m.index -= 1;
     } else {
       panel._closeDetail();
@@ -223,6 +260,7 @@ describe('browser history model on the real panel', () => {
       fc.property(
         fc.commands(
           [
+            arrive,
             openTask,
             openAsset,
             openPart,
@@ -237,18 +275,31 @@ describe('browser history model on the real panel', () => {
           ],
           { maxCommands: 16 },
         ),
-        async (cmds) => {
+        fc.constantFrom('/tasks', '/tasks/A', '/appliances/X'),
+        async (cmds, start) => {
           // Each run starts on a new entry, so no entry of an earlier run is reachable.
-          history.pushState(null, '', `${PREFIX}/tasks`);
-          panel.route = { prefix: PREFIX, path: '/tasks' };
+          history.pushState(null, '', PREFIX + start);
+          reroute(panel);
           await ticks();
-          const model = { stack: [{ path: '/tasks', depth: 0 }], index: 0 };
+          const model = { stack: [{ path: start, depth: 0 }], index: 0 };
           await fc.asyncModelRun(() => ({ model, real: panel }), cmds);
         },
       ),
       { numRuns: Number(process.env.HK_MODEL_RUNS) || runs },
     );
   }, 120_000);
+
+  it.each(Object.keys(WAYS_IN))('goes back to the page below after a %s link (#701)', async (way) => {
+    const panel = await boot();
+    history.pushState(null, '', OUTSIDE);
+    WAYS_IN[way](`${PREFIX}/appliances/X`);
+    reroute(panel);
+    // A sub-tab replaces the entry, and the page below stays the dashboard.
+    panel._setAssetTab('documents');
+    panel._closeDetail();
+    await waitFor(() => location.pathname === OUTSIDE);
+    expect(location.pathname).toBe(OUTSIDE);
+  });
 
   it('goes back to the list after a tab change, a detail and Back', async () => {
     const panel = await boot();

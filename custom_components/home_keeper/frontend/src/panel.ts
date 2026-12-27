@@ -883,17 +883,22 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * Drill-in steps push (Back-able); lateral moves (tab switch) replace.
    */
   /**
-   * How many panel entries the panel itself pushed below the current history entry.
+   * How many entries of the app are known to be below the current history entry.
    *
    * `_navigate` writes it into `history.state` (`hkDepth`): a push adds 1, a replace
-   * keeps it. `_closeDetail` uses `history.back()` only when it is above 0, so Back on
-   * a deep-linked entry never leaves the panel, also after a drill-in and a pop back
-   * to that entry (F01-3). Read with care: Home Assistant's dialog manager can write
-   * its own state onto the entry, and then the value is 0 and Back navigates.
+   * keeps it. An entry with no `hkDepth` is an arrival. If it has the `from` that Home
+   * Assistant and `utils.navigateTo` write on a push, 1 page of the app is below it, such
+   * as a dashboard or a device page (#701). A direct link has no `from`.
+   *
+   * `_closeDetail` uses `history.back()` only when it is above 0, so Back on a deep-linked
+   * entry never leaves the panel, also after a drill-in and a pop back to that entry
+   * (F01-3). Read with care: Home Assistant's dialog manager can write its own state onto
+   * the entry, and then the value is 0 and Back navigates.
    */
   private _hkDepth(): number {
-    const depth = (history.state as { hkDepth?: unknown } | null)?.hkDepth;
-    return typeof depth === 'number' && depth > 0 ? depth : 0;
+    const st = history.state as { hkDepth?: unknown; from?: unknown } | null;
+    if (typeof st?.hkDepth === 'number') return st.hkDepth;
+    return typeof st?.from === 'string' ? 1 : 0;
   }
 
   /**
@@ -1319,12 +1324,13 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   _closeDetail(): void {
     if (this._hkDepth() > 0) {
-      // The panel pushed the current entry: history.back() correctly pops
-      // to whatever was before the current detail — even when the detail was
-      // opened cross-view (e.g. a task opened from inside an appliance detail).
+      // A page of the app is below the current entry: history.back() correctly
+      // pops to whatever was before the current detail — even when the detail was
+      // opened cross-view (e.g. a task opened from inside an appliance detail) or
+      // from a dashboard.
       history.back();
     } else {
-      // No panel navigation has been pushed yet (user deep-linked directly to
+      // No page of the app is known to be below (user deep-linked directly to
       // this detail URL). Fall back to an explicit navigate to the owning list.
       this._navigate({ view: this._view, detail: null }, true);
     }

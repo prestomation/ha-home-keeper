@@ -38,7 +38,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 992ba432b3ea
+source_hash: 58ab40d02d46
 ---
 
 # Frontend
@@ -93,9 +93,9 @@ browser. Paths: `/tasks`, `/tasks/<id>`, `/appliances`, `/appliances/parts`, `/a
 `/<tab id>/<path>` for a companion tab ([panel-tabs](panel-tabs.md)). Other paths give the task
 list. `utils.encodeRouteSegment` encodes each id and path segment. Only `set route` changes
 `_view`, `_detail` and `_partsView` (`_applyLocation`). `_navigate(loc, replace)`: a detail pushes;
-a tab or mode switch, a close or a delete replaces. The panel keeps the URL that each history entry
-(`hkKey`) shows now, so the back arrow of a section pops only to the index. The Parts mode
-(`panel-parts.partsBody`, `parts-overview.ts`) keeps its choices per browser (`LS_PARTS_*`).
+a tab or mode switch, a close or a delete replaces. `hkDepth` counts the pushes. Back pops if it is
+above 0 or an arrival has Home Assistant's `from`. Else it opens the list. A section pops only to
+the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (`LS_PARTS_*`).
 
 ### Data and refresh
 

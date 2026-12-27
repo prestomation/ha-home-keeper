@@ -444,9 +444,13 @@ export function writeQueue(
  * unmounted by the time HA re-renders. The panel's own in-panel `_navigate` is a
  * different thing — it fires from the panel element and can replace instead of push —
  * so it stays there.
+ *
+ * The state has `from`, the same as an entry that Home Assistant's own `navigate` pushes.
+ * It says that a page of the app is below, and a Back button there or in the panel then
+ * returns to that page (#701).
  */
 export function navigateTo(path: string): void {
-  history.pushState(null, '', path);
+  history.pushState({ from: location.pathname }, '', path);
   window.dispatchEvent(
     new CustomEvent('location-changed', {
       detail: { replace: false },

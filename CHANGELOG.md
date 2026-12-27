@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b11] - 2026-12-27
+
+### Fixed
+
+- **Panel Back button.** If you open a page of the Home Keeper panel from a dashboard card, **Back**
+  in the panel now returns to that dashboard. Back also returns to the device page after its **Visit**
+  link, on Home Assistant 2026.9 or later. (Fixes #701) (Thanks @StephanSch!)
+  Docs: docs/guide/views/dashboard-card.md
+
 ## [0.40.0b10] - 2026-12-27
 
 ### Changed
