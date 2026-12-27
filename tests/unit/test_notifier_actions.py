@@ -139,6 +139,23 @@ def _action(verb: str, task: dict[str, Any]) -> str:
     )
 
 
+# ── the Open button ─────────────────────────────────────────────────────────────────
+
+
+def test_a_tap_on_open_changes_nothing():
+    """The phone opens the link. iOS also sends the tap as an event.
+
+    A card that was sent before the button used ``URI`` still has the old id.
+    """
+    task = overdue_task("t1", days=3)
+    hass, coord = _setup({"t1": task}, _options())
+
+    _tap(hass, "URI", _action("open", task))
+
+    assert coord.store.calls == []
+    assert hass.services.calls == []
+
+
 # ── B16-2: Snooze and Skip check the freshness token ────────────────────────────────
 
 
@@ -412,8 +429,11 @@ def test_b16_5_a_due_soon_walk_moves_to_the_next_task_after_a_snooze():
 
     assert coord.store.calls == [("snooze", "t1")]
     payload = _last_payload(hass)
-    actions = [a["action"] for a in payload["data"]["actions"]]
-    assert actions and all("::t2::" in a for a in actions)
+    *task_buttons, open_button = payload["data"]["actions"]
+    assert len(task_buttons) == 3
+    assert all("::t2::" in button["action"] for button in task_buttons)
+    # The Open button has no task id in its action. Its link names the task.
+    assert open_button["uri"] == "/home-keeper/tasks/t2"
 
 
 def test_b16_5_the_exclusion_is_for_the_walk_advance_only():

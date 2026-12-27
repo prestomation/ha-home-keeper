@@ -550,7 +550,7 @@ def async_setup_notifications(hass: HomeAssistant) -> CALLBACK_TYPE:
             notifications.ACTION_SNOOZE,
             notifications.ACTION_SKIP,
         ):
-            return  # ACTION_OPEN — the URI deep-link is handled on the device
+            return  # ACTION_OPEN from an old card. A new one sends URI, not decoded.
         try:
             # Gate every mutating tap on the button still reflecting the task's
             # current schedule, so a stale card — tapped after the task was

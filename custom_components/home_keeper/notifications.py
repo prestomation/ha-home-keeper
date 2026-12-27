@@ -148,8 +148,15 @@ _HEX_COLOR = re.compile(r"^#[0-9a-f]{6}$")
 # live task on tap — see :func:`is_current_action`. Notifications delivered *before*
 # tokens existed carry the older four-field form, which still decodes (with no token)
 # so buttons already sitting on someone's phone keep working.
+#
+# The Open button is the exception: see ``_URI_ACTION``. A card that an older version
+# sent still has an ``open`` action string, so that verb still decodes.
 _ACTION_PREFIX = "home_keeper"
 _ACTION_SEP = "::"
+
+# The reserved action of the companion apps for a button that opens its ``uri``. Android
+# reads the ``uri`` only with this exact value. iOS opens the ``uri`` with any value.
+_URI_ACTION = "URI"
 
 
 def due_token(task: dict[str, Any]) -> str:
@@ -778,20 +785,20 @@ def _action_button(
     lang: str = _DEFAULT_LANG,
 ) -> dict[str, Any]:
     """Build one mobile-app action button for *verb* on *task*."""
+    if verb == ACTION_OPEN:
+        # A link into the panel. The phone opens it, and the backend does nothing.
+        return {
+            "action": _URI_ACTION,
+            "title": _t(lang, "action_open"),
+            "uri": _open_uri(task),
+        }
     action_id = encode_action(verb, task["id"], notification["id"], due_token(task))
     if verb == ACTION_COMPLETE:
         return {"action": action_id, "title": _t(lang, "action_complete")}
     if verb == ACTION_SNOOZE:
         title = _t(lang, "action_snooze", hours=snooze_hours_for(task, notification))
         return {"action": action_id, "title": title}
-    if verb == ACTION_SKIP:
-        return {"action": action_id, "title": _t(lang, "action_skip")}
-    # open — a URI deep-link into the panel (handled client-side, no callback).
-    return {
-        "action": action_id,
-        "title": _t(lang, "action_open"),
-        "uri": _open_uri(task),
-    }
+    return {"action": action_id, "title": _t(lang, "action_skip")}
 
 
 def build_notification(
