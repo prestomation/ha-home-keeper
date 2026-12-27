@@ -33,9 +33,9 @@ your topic before you change code or push.
 - Storage: 1 JSON document, `.storage/home_keeper`.
 - Frontend: TypeScript and Rollup in `custom_components/home_keeper/frontend/`. CI builds
   `dist/`, which is gitignored.
-- Administration is in the panel, which is open to every user. Only the controls that change
-  appliances, settings or companions are admin-only. Usage is through native `todo`,
-  `calendar` and device-page entities. Do not mix the 2.
+- Administration is in the panel, which is open to every user. Its admin-only controls, such as
+  appliance edits and settings, are in [SECURITY.md](docs/SECURITY.md#admin-only). Usage is
+  through native `todo`, `calendar` and device-page entities. Do not mix the 2.
 - Docs site: `website/` (Docusaurus). It renders `docs/guide/` and copies some `docs/*.md`.
   Edit the sources, never the generated trees.
 
