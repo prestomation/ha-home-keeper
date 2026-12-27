@@ -59,6 +59,7 @@ def test_decode_rejects_foreign_and_malformed():
     assert n.decode_action(None) is None
     assert n.decode_action("") is None
     assert n.decode_action("OTHER_APP::complete::t::x") is None
+    assert n.decode_action("URI") is None  # a tap on Open, or on another app's link
     assert n.decode_action("home_keeper::complete::t") is None  # too few parts
     assert n.decode_action("home_keeper::bogus::t::x") is None  # unknown verb
     assert n.decode_action("home_keeper::complete::::x") is None  # empty task id
@@ -515,8 +516,9 @@ def test_build_notification_offers_only_snooze_and_open_on_a_blocked_task():
     }
     notif = n.normalize_notification({"id": "n1", "actions": ALL_VERBS})
     payload = n.build_notification(task, notification=notif, now=now, lang="en")
-    verbs = [n.decode_action(a["action"])[0] for a in payload["data"]["actions"]]
-    assert verbs == ["snooze", "open"]
+    snooze, open_button = payload["data"]["actions"]
+    assert n.decode_action(snooze["action"])[0] == "snooze"
+    assert open_button["action"] == "URI"
 
 
 # ── payload building ────────────────────────────────────────────────────────
@@ -543,10 +545,15 @@ def test_build_notification_walk_actions_and_tag():
     assert actions[0]["action"] == (
         "home_keeper::complete::t1::n1::2026-06-10T00:00:00-04:00"
     )
-    assert actions[2]["uri"] == "/home-keeper/tasks/t1"
-    # Every button carries the task's next_due, so a tap on any of them can be checked
-    # for freshness — not just "Mark done".
-    assert all(a["action"].endswith(f"::{n.due_token(t)}") for a in actions)
+    # Android opens the ``uri`` only when the action is exactly "URI" (issue #699).
+    assert actions[2] == {
+        "action": "URI",
+        "title": "Open",
+        "uri": "/home-keeper/tasks/t1",
+    }
+    # Every button that changes the task has its next_due, so a tap on any of them can
+    # be checked for freshness — not just "Mark done".
+    assert all(a["action"].endswith(f"::{n.due_token(t)}") for a in actions[:2])
     # The companion app stacks a channel's notifications by `group`, so the exact
     # string is a payload contract, not decoration.
     assert payload["data"]["group"] == "home_keeper"
@@ -1007,8 +1014,8 @@ def test_action_titles_translate_by_lang():
     # one of them ships a button that does nothing.
     assert [a["action"] for a in actions] == [
         n.encode_action(verb, "t1", "n1", n.due_token(t))
-        for verb in ("complete", "snooze", "skip", "open")
-    ]
+        for verb in ("complete", "snooze", "skip")
+    ] + ["URI"]
 
 
 def test_overdue_phrase_translates_and_pluralizes():

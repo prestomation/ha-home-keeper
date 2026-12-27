@@ -6,6 +6,19 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b10] - 2026-12-27
+
+### Changed
+
+- **Open button tap events.** A tap on **Open** no longer sends an event with a
+  `home_keeper::open` action. If an automation waits for that event, remove that trigger,
+  because Android now sends no event for this button.
+
+### Fixed
+
+- **Open button on Android.** The **Open** button of a notification now opens the task on
+  an Android phone. Before, a tap on it did not open the task. (Thanks @Dlico23!)
+
 ## [0.40.0b9] - 2026-12-24
 
 ### Fixed

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 44b2403478f0
+source_hash: a58869ff1541
 ---
 
 # Profiles and notifications
@@ -94,14 +94,14 @@ with no saved notification gets a `notifications.route_id` that `resolve_tap_not
 
 ### Buttons and the stale-tap guard
 
-A button action is `home_keeper::<verb>::<task_id>::<notification_id>::<due_token>`.
-`notifications.due_token` is the task's `next_due` at send time. On a tap,
-`notifier.async_setup_notifications` decodes the action with `notifications.decode_action`
-and calls `notifications.is_current_action`. A different `next_due` means the task moved
-after the send, so the tap does nothing. No `await` comes between the check and the store
-change, so 2 taps at once cannot both pass. A tokenless 4-field action accepts Snooze and
-Skip, and Done only on an overdue task. The same action string again within 10 s is ignored
-(`repeats.RepeatGuard`), so a double tap on a tokenless button acts once.
+A Done, Snooze or Skip action is `home_keeper::<verb>::<task_id>::<notification_id>::<due_token>`.
+Open sends `URI` and a `uri`, because Android opens a `uri` only with that action. iOS opens it with
+any action, and its `URI` tap event decodes to nothing. `notifications.due_token` is the task's
+`next_due` at send time. On a tap, `notifier.async_setup_notifications` decodes the action with
+`notifications.decode_action` and calls `notifications.is_current_action`. A different `next_due`
+means the task moved after the send, so the tap does nothing. No `await` comes between the check and
+the store change, so 2 taps at once cannot both pass. A tokenless 4-field action accepts Snooze and
+Skip, and Done only on an overdue task. `repeats.RepeatGuard` ignores a repeat within 10 s.
 
 `notifications.actions_for` removes a verb that the `allow_snooze` or `allow_skip`
 option turns off. It removes Done and Skip for a completion-blocked task, and Done for a
@@ -143,8 +143,8 @@ profile that a remaining notification uses.
 
 - Stored shapes: the profile and its filter keys, the notification keys above, and the
   `status`, `style`, `urgency` and verb values.
-- The action string and the `home_keeper_<notification_id>` tag. Old buttons stay on
-  phones, so the 4-field action still decodes.
+- The action string, the `URI` action of Open, and the `home_keeper_<notification_id>` tag. Old
+  buttons stay on phones, so the 4-field action and the `open` verb still decode.
 - `home_keeper.notify` fields (`notification`, `profile`, `target`, `status`,
   `when_empty`) and its `{matched, sent}` response.
 - The `notification_strings/<lang>.json` key names.
