@@ -317,6 +317,10 @@ class TestCheckDocs:
     def _check(self, body: str, site_dir: Path | None = None) -> list[str]:
         return _mod.check_docs(_changelog(body), TRACKED, site_dir)
 
+    @pytest.mark.skipif(
+        not (_ROOT / ".git").exists(),
+        reason="asks git for the guide pages; git ignores the mutmut copy in mutants/",
+    )
     def test_the_current_changelog_passes(self):
         text = (_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         tracked = set(
@@ -543,6 +547,10 @@ class TestCommandLine:
         assert result.returncode == 2
         assert "--comments needs --release-url and --prerelease" in result.stderr
 
+    @pytest.mark.skipif(
+        not (_ROOT / ".git").exists(),
+        reason="asks git for the guide pages; git ignores the mutmut copy in mutants/",
+    )
     def test_check_docs_passes_on_the_repository(self):
         result = _run("--check-docs")
         assert result.returncode == 0, result.stdout + result.stderr
