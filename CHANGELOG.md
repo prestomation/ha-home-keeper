@@ -10,9 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Panel Back button.** If you open a page of the Home Keeper panel from a dashboard card, **Back**
-  in the panel now returns to that dashboard. Back also returns to the device page after its **Visit**
-  link, on Home Assistant 2026.9 or later. (Fixes #701) (Thanks @StephanSch!)
+- **Panel Back button.** After a link on a dashboard card, **Back** in the panel returns to that
+  dashboard. It also returns to a device page after the **Visit** link, on Home Assistant 2026.9 or
+  later. (Fixes #701) (Thanks @StephanSch!)
   Docs: docs/guide/views/dashboard-card.md
 
 ## [0.40.0b10] - 2026-12-27
