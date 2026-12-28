@@ -49,8 +49,8 @@ exceptions), code comments, PR text, review replies and chat replies.
 
 - **W-10 names.** Home Assistant, HACS, Home Keeper, iPhone and Android take no article.
 - **T-04 to T-10 are strict** for `CHANGELOG.md` and all user documentation.
-- **V-01 and D-02 opener.** Start a feature section with a fact, such as "Home Keeper
-  supports a sync of tasks to a `todo` entity". Do not open with a scene from a household.
+- **V-01 and D-02 opener.** Start a feature section with what the user can do, such as "You
+  can assign a task to a person in your home". Do not open with a scene from a household.
 - **V-03 verbs.** Home Keeper does not carry, learn or refuse. It supports, stores, reads,
   writes, adds, removes and marks.
 - **W-02 words.** Write "show", not "expose".
@@ -64,6 +64,8 @@ exceptions), code comments, PR text, review replies and chat replies.
   token in the shared `STE` style. Put a Home Keeper noun here.
 - If STE and `ai-tells` disagree, STE wins. Disable the Vale rule for that line with an
   inline comment.
+- `.vale.ini` turns off `ai-tells.VerbTricolon` and `ai-tells.FormalTransitions` for
+  `docs/guide/`, because they flag ordinary sentences.
 - Vale reads a whole list as one block, and its regexes cross sentence ends. Keep
   commas out of list items. Do not start 2 sentences in a row with the same word, or
   `StackedAnaphora` fires.

@@ -1,66 +1,65 @@
 # Concepts
 
-A task has a name, notes, an optional attached device, and a recurrence:
+A task is work that you need to do, such as changing a filter. It has a name, notes, a schedule, and
+optionally a device that it belongs to.
 
-- Floating, shown as **Repeats after each completion** in the form, measures from the last
-  completion. An example is a fridge filter every 1 month after the last
-  completion. Each completion resets the interval. A missed task stays overdue and
-  does not roll forward.
-- Fixed, shown as **Repeats on a fixed schedule** in the form, is an anchored calendar schedule.
-  An example is medicine every day at 8am. A completion moves the task to the next
-  occurrence on the schedule. The dates that follow do not move, and they keep the same
-  time of day when the clocks change. The calendar shows the task on its next due
-  date, so a snooze or an early completion also moves the calendar event. For more,
-  read [Fixed schedules](../tasks/fixed-schedules.md).
-- One-off, shown as **Just once** in the form, runs one time. See
-  [One-off tasks](../tasks/one-off-tasks.md) below.
-- Triggered is monitored and condition-driven, with no schedule. See below.
-- Sensor-based, shown as **Based on a sensor** in the form, is driven by an entity instead of the
-  clock. An example is a generator service every 500 running hours. See
-  [Sensor-based tasks](../tasks/sensor-tasks.md) below.
+There are 5 kinds of schedule. The names in the task form are in bold:
 
-An appliance, also called an asset, is the physical thing a task is about,
-such as a fridge, furnace, or water heater. See
-[Appliances & virtual devices](../appliances/appliances.md).
+- **Repeats after each completion** (floating): the next due date counts from the day you
+  last completed the task. For example, change the fridge filter 1 month after the last
+  change. If you miss it, the task stays overdue until you do it.
+- **Repeats on a fixed schedule** (fixed): the task is due on set dates, such as medicine
+  every day at 8am. Completing it moves it to the next date, and the later dates keep their
+  day and time, even when the clocks change. The calendar shows the next due date, so its
+  event also moves if you snooze the task or complete it early. See
+  [Fixed schedules](../tasks/fixed-schedules.md).
+- **Just once** (one-off): the task happens 1 time. See
+  [One-off tasks](../tasks/one-off-tasks.md).
+- **Based on a sensor**: a sensor decides when the task is due, such as a generator
+  service every 500 running hours. See [Sensor-based tasks](../tasks/sensor-tasks.md).
+- **Triggered**: the task has no schedule. Another integration makes it due when something
+  happens, such as a low battery. See [Triggered tasks](../tasks/triggered-tasks.md).
 
-Any user can open the panel. A user who is not an admin can use the tasks and read the
-appliances, but only an admin can change appliances, settings, profiles and
-notifications. The to-do list, the calendar, the device-page buttons, and the dashboard
-card are available to every user. See [Household users](household-users.md).
+An appliance (also called an asset) is the thing that you maintain, such as a fridge,
+furnace, or water heater. See [Appliances & virtual devices](../appliances/appliances.md).
+
+Any user can open the panel. Users who are not admins can work with tasks and read about
+appliances, but only an admin can change appliances, settings, profiles, and
+notifications. Everyone can use the to-do list, calendar, device page buttons, and
+dashboard card. See [Household users](household-users.md).
 
 #### Active season
 
-Floating and fixed tasks take an optional **active season**. That is the part of the
-year the task belongs in. Outside it the next due date moves forward to the start of
-the next window. Take *"fertilize the yard every 2 months, April 1 through
-September 30"*. A completion on September 15 makes the task due on April 1 of the
-following year instead of November 15.
+Some tasks only matter for part of the year. For these, set an **active season** on a task
+that repeats after each completion or on a fixed schedule. If the next due date falls
+outside the season, it moves to the start of the next season.
 
-Turn **Active season** on in the task form and pick the start and end dates.
-**Add another season** puts a second window on the task, so spring and fall can share
-one. A window that wraps the new year (November through March) works the same way.
-The `home_keeper.add_task` and `update_task` actions take the same windows as a list
-of `{"start": "MM-DD", "end": "MM-DD"}` objects, so an automation can set a season.
+For example, you fertilize the yard every 2 months from April 1 to September 30. If you do
+it on September 15, the task is next due on April 1 of the following year, not November 15.
+
+To set a season, turn on **Active season** in the task form and pick the start and end
+dates. For 2 seasons, such as spring and fall, select **Add another season**. A season can
+run over the new year, such as November to March.
+
+The `home_keeper.add_task` and `home_keeper.update_task` services take the same seasons as
+a list of `{"start": "MM-DD", "end": "MM-DD"}` objects.
 
 <img src="../../images/3b-panel-create-season.png" alt="The task form with Active season on, showing two windows with month and day pickers" width="820">
 
-An active season needs dates. For work that starts and stops on no fixed date, such
-as the tasks for a pool, disable the task instead. See
+If the dates are different each year, such as for a pool, disable the task instead. See
 [Disabled tasks](../tasks/disabled-tasks.md).
 
 #### Put a task in a room
 
-A task can have a Home Assistant area. Select the area in the **Area** field of the
-task form.
+A task attached to a device is in the same area as the device. For a task with no device,
+such as watering the plants in the living room, set the **Area** field in the task form.
 
-A task attached to a device takes that device's area. The field is for tasks with
-no device, such as the plants in the living room. A selected area overrides the
-device's area. Clear the field to return the task to its device's area.
+You can also set an area on a task that has a device, and it replaces the area of the
+device. Clear the field to go back to the area of the device.
 
-A task with an area can be grouped by Area on the Tasks tab. A
-[dashboard card](../views/dashboard-card.md) or a
-[Profile](../views/profiles.md) can filter by area. The
-`home_keeper.add_task` and `home_keeper.update_task` services also set the area.
+You can group the Tasks tab by area, and filter a
+[dashboard card](../views/dashboard-card.md) or a [Profile](../views/profiles.md) by area.
+The `home_keeper.add_task` and `home_keeper.update_task` services can also set the area.
 
 ![The task form's Area field, holding the room a device-less task was placed in](../../images/42b-panel-task-area-form.png)
 

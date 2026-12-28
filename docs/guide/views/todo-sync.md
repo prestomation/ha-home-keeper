@@ -1,93 +1,92 @@
 # Send tasks to your to-do lists
 
-Home Keeper supports synchronizing the tasks from a
-[Profile](./profiles.md) to any `todo` entity. This
-is useful for tracking these tasks in an external to-do system that is separately
-integrated into your Home Assistant setup, such as Google Tasks, Todoist, or CalDAV.
+You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,
+Todoist, or CalDAV list. You can then see and check off your tasks in the to-do app that
+you already use.
 
 #### Configuration
 
-Open **Settings → Profiles** and expand the profile. In the **Sync to a to-do list**
-group, select a list in the **To-do list** picker. The profile's tasks are then added
-to that list. Clear the picker to stop the sync. Home Keeper then removes the
-profile's open items from the list.
+A [Profile](./profiles.md) sets which tasks go to the list.
 
-The profile designates which tasks are synchronized to the configured to-do list.
-The profile's filters select the tasks. The profile's **Include** tier sets when a
-task is added to the list:
+1. Open **Settings → Profiles** and expand the profile.
+2. Under **Sync to a to-do list**, pick a list in **To-do list**.
+
+To stop the sync, clear the picker. Home Keeper then removes the open tasks of the profile
+from the list.
+
+The **Include** setting of the profile sets when a task is added to the list:
 
 - **Overdue only**: when the task becomes due.
-- **Overdue and due soon**: 3 days before the task becomes due.
-- **Every scheduled task**: as soon as the task is scheduled.
+- **Overdue and due soon**: 3 days before the task is due.
+- **Every scheduled task**: as soon as the task has a due date.
 
-One profile synchronizes to one list. Configure a profile per list, such as a
-profile per child with a different list in each.
+Each profile syncs to 1 list. To give each child their own list, for example, create a
+profile for each one.
+
+Home Keeper sends buy tasks to your
+[shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list)
+instead of this list.
 
 #### Two-way sync
 
-Synchronization works in both directions:
+Home Keeper and the list update each other:
 
-- If an item is marked complete on the to-do list, Home Keeper completes the task
-  and records the completion in the task's history. A recurring task is rescheduled
-  and a new item is added when the task next becomes due. The completed item
-  remains on the list.
-- If a task is completed in Home Keeper and still matches the profile, the item is
-  marked complete on the list.
-- If a task no longer matches the profile or is rescheduled or disabled, Home
-  Keeper removes its open item from the list. A completion that reschedules a
-  task out of the profile also removes the item.
-- If 2 profiles sync the same task and the task is marked complete on both lists,
-  Home Keeper completes the task one time.
-- A due date that is changed on the list moves the task to that date. This works as
-  a snooze does: the task keeps its time of day and its schedule. A task moved out of
-  the profile's **Include** tier is removed from the list until it is due again.
-  A cleared date gets the task's date back.
+- If you check off an item on the list, Home Keeper completes the task and records it in
+  the task history. When a recurring task is due again, a new item is added. The old item
+  stays checked off.
+- If you complete a task in Home Keeper and it still matches the profile, the item is
+  checked off on the list. If the completion takes the task out of the profile, the item is
+  removed. This happens, for example, when the profile includes only overdue tasks.
+- If you change the due date of an item on the list, the task moves to that date. This
+  works like a snooze, so the task keeps its time of day and its schedule. If you clear
+  the date, Home Keeper puts it back.
+- If a task stops matching the profile for another reason, such as when you disable it,
+  Home Keeper removes its item.
+- If 2 profiles sync the same task and you check it off on both lists, the task is
+  completed once.
 
-Items include the task's due date and notes if the list supports these fields.
-The due date is the date in the Home Assistant time zone.
-Home Keeper modifies only the items it added and does not modify an item that is
-already complete. If an open item with the same name is already on the list, Home
-Keeper uses it and does not add a second item. A check on that item completes the
-task, but Home Keeper does not change or remove it. Home Keeper keeps the name that you give an item on the list and
-still syncs the other fields of that item. This works on a list that gives each item
-an ID.
+Each item has the due date and the notes of the task, if the list supports them. Dates use
+the time zone of Home Assistant.
 
-Items that a user adds to the list are not imported into Home Keeper. Only the
-completion state and the due date are read back from the list. The due date is read
-back only from a list that gives each item an ID.
+If you add your own item to the list, it stays there and does not become a task.
 
-Tasks that require an NFC or RFID tag scan are synchronized, but a completion on the
-to-do list does not complete the task. The item is re-added on the next sync.
+If the list already has an open item with the same name as a task, Home Keeper uses that
+item instead of adding a second one. Checking it off completes the task, but Home Keeper
+never changes or removes an item that you added.
 
-Tasks that clear only when a sensor recovers are synchronized the same way. These are
-[synced problem sensors](../tasks/triggered-tasks.md#sync-problem-binary-sensors-as-tasks)
-and tasks from a [declarative companion](./settings.md#declarative-companions-config-driven-no-separate-integration)
-that clears on recovery. The item shows what to fix. A completion on the to-do list
-does not complete the task, and the item is re-added on the next sync. When the
-sensor recovers, Home Keeper clears the task and the item is no longer open.
+To rename an item or change its due date on the list, you need a to-do list that gives
+each item an ID, as Local To-do does. If you rename an item that Home Keeper added, Home
+Keeper keeps your name.
+
+Some tasks cannot be completed from a to-do list. If you check off one of these, it comes
+back at the next sync:
+
+- A task that requires an [NFC tag](../tasks/nfc-tags.md) scan.
+- A [synced problem sensor](../tasks/triggered-tasks.md#sync-problem-binary-sensors-as-tasks),
+  or a task from a
+  [declarative companion](./settings.md#declarative-companions-config-driven-no-separate-integration)
+  that completes itself. The task goes away when the sensor returns to normal.
 
 #### Options
 
-2 switches are under the picker. Both are on by default.
+There are 2 options under the list picker, and both are on by default.
 
-- **Two-way sync**: turn this off for a display-only list. Completions and due
-  date changes on the list are then ignored, and Home Keeper puts its own due date
-  back.
-- **Treat removed items as completed**: some providers such as Todoist hide
-  completed items from Home Assistant. With this switch on a removed item is treated
-  as complete. Turn it off if the list reports completions correctly. A `local_todo`
-  list does. A removed item is then re-added on the next sync.
+- **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
+  then ignores check-offs and date changes on the list.
+- **Treat removed items as completed**: some services, such as Todoist, hide completed
+  items from Home Assistant. With this on, an item that disappears from the list counts as
+  completed. If your list keeps completed items, as a Local To-do list does, turn it off.
+  A removed item is then added again at the next sync.
 
 #### CalDAV and Nextcloud
 
-CalDAV lists such as Nextcloud, Baikal, and Radicale are supported. Home Assistant
-polls a CalDAV server every 15 minutes, so a completion on the server can take up to
-15 minutes to reach Home Keeper.
+CalDAV lists work, including Nextcloud, Baikal, and Radicale. Home Assistant checks a
+CalDAV server every 15 minutes, so a change on the server can take that long to reach Home
+Keeper.
 
-In Nextcloud, select a task list. The default **Personal** calendar contains only
-events and is not exposed as a `todo` entity.
+In Nextcloud, pick a task list. The default **Personal** calendar holds only events, so it
+does not show up as a to-do list.
 
 ![A Profile's Sync to a to-do list group, with the list it syncs onto picked](../../images/47-panel-profile-sync.png)
 
 ![A synced task with its due date on a to-do list card](../../images/48-todo-sync-synced-task.png)
-
