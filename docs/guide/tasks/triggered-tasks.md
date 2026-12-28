@@ -1,34 +1,30 @@
 # Condition-driven (triggered) tasks
 
-Home Keeper supports triggered tasks. A triggered task has no schedule. The owning
-integration arms it when a condition becomes true and clears it when the condition
-resolves. This is useful for maintenance that reacts to a condition, such as a low
-battery or a wet water sensor. For batteries, the
+An integration makes a **triggered task** due when something happens, such as a low battery
+or a wet water sensor, and clears it when the problem is solved. These tasks have no
+schedule. For
+batteries, the
 [Battery Notes glue integration](https://github.com/prestomation/ha-home-keeper-battery-notes)
 does this.
 
-- An armed triggered task is due now on the to-do list and the device's overdue
-  sensor and the panel. A **Managed by** chip names the owning integration.
-- A completion in Home Keeper or in the owning integration records the event. The
-  task then leaves the to-do list and is listed in the **Monitored** section until
-  it is armed again.
-- The calendar does not show a triggered task, armed or not.
-- The task persists across cycles and its completion history accumulates.
+When a triggered task is due, it shows in the panel and on the to-do list, and it turns on
+the overdue sensor of its device. A **Managed by** chip names the integration that owns it.
+
+When you complete the task, in Home Keeper or in that integration, the completion is saved.
+The task then leaves the to-do list and waits in the **Monitored** section until it is due
+again. Its history builds up over time. Triggered tasks are left off the calendar.
 
 ![Battery task detail: monitored, managed by Battery Notes, with replacement history](../../images/14-panel-battery-detail.png)
 
 #### Integration-provided metadata chips (`task_chips`)
 
-Home Keeper supports metadata chips that an integration attaches to a task. This is
-useful for an integration-owned fact on the task row, such as a battery type or a
-part number or a reorder link.
+An integration can add chips to its tasks, to show facts such as the battery type, a part
+number, or a link to order more. The chips show in the task list and on the dashboard card,
+and only the integration can change them.
 
-The owning integration sets `task_chips` in `home_keeper.add_task` or
-`home_keeper.update_task`. The panel task list and the dashboard card show the
-chips. A chip cannot be edited by a user.
-
-Each chip is `{label, icon?, url?}`. The icon must be an `mdi:` name. The URL must
-be `http(s)://`. A chip with an empty label is dropped.
+The integration sets the `task_chips` field of `home_keeper.add_task` or
+`home_keeper.update_task`. Each chip is `{label, icon?, url?}`. The icon must be an `mdi:`
+name, and the URL must start with `http://` or `https://`. A chip needs a label to show.
 
 ![Panel task list row showing a battery task with a "2× AAA" chip alongside the "Overdue" status and "Managed by Battery Notes" chips](../../images/37-panel-battery-chip-row.png)
 
@@ -36,24 +32,26 @@ be `http(s)://`. A chip with an empty label is dropped.
 
 #### Sync `problem` binary sensors as tasks
 
-Home Keeper supports syncing every `binary_sensor` with the `problem` device class
-as a triggered task. This is useful for a leak detector or an appliance fault or a
-printer error without an automation. Turn on **Sync problem sensors** in
-*Settings → Devices & services → Home Keeper → Configure*.
+You can turn every `binary_sensor` with the `problem` device class into a task, such as a
+leak detector, an appliance fault, or a printer error, without writing an automation. To
+turn this on, use **Problem sensor sync** on the **Settings** tab of the panel, or
+**Sync problem sensors** under
+**Settings → Devices & services → Home Keeper → Configure**. It is off by default.
 
-- Home Keeper arms the task while the sensor reports a problem and clears the task
-  when the sensor reports OK.
-- A synced task cannot be completed in Home Keeper. The problem must be resolved at
-  its source.
-- Each synced task inherits the sensor's device and area.
-- An armed synced task is listed as overdue on the task list and the card and in a
-  [Profile](../views/profiles.md) and in notifications. A
-  notification for a synced task offers **Snooze** instead of **Mark done**.
-- The sync is off by default. With the sync on, entities or devices or areas or
-  labels can be excluded in the panel **Settings** tab or in the options flow. An
-  excluded device excludes every problem sensor that belongs to it.
-- Open the task and use **Add a note** to record the fix. The note is tied to the
-  sensor and is kept when the task clears and re-arms or is removed and recreated.
+Each task is due while its sensor reports a problem, and clears when the sensor reports OK.
+It takes the device and area of the sensor. Because only the sensor can clear the task, fix
+the problem at its source.
+
+A due task shows as overdue in the task list, on the card, in a
+[Profile](../views/profiles.md), and in notifications, where it offers **Snooze** instead of
+**Mark done**.
+
+To leave sensors out, exclude entities, devices, areas, or labels in the same settings. If
+you exclude a device, all of its problem sensors are excluded.
+
+To record how you fixed a problem, open the task and select **Add a note**. The note stays
+with the sensor, even if the task is removed and created again, so you see it the next
+time the problem happens.
 
 ![Synced problem-sensor task detail: armed and due-now, with a disabled Done button and the prompt explaining it clears when the source resolves it](../../images/16-panel-problem-sensor-detail.png)
 

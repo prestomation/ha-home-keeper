@@ -1,19 +1,15 @@
 # Parts overview
 
-The **Parts** view lists every part of every appliance in 1 place. It shows the low
-parts and the parts that wear out. A user does not need to open each appliance.
-
-The view is a mode of the **Appliances** tab. It reads the same data as the **Parts** tab
-of an appliance page. It does not change a service. It does not change an event. It does not change a setting.
+You can see the parts of all your appliances in 1 list, so you can find low parts and wear
+items without opening each appliance.
 
 ## Open the Parts view
 
 1. Open the **Appliances** tab.
 2. Select **Parts** in the **Appliances** | **Parts** switch.
 
-The address of the view is `/home-keeper/appliances/parts`. Select **Appliances** to go
-back to the list of appliances. The panel keeps the last mode in this browser. The
-**Appliances** tab opens in that mode.
+To go back to your appliances, select **Appliances**. Your choice is kept in this
+browser. The address of the view is `/home-keeper/appliances/parts`.
 
 <img src="../../images/547-panel-parts.png" alt="The Parts view, with every part of 3 appliances grouped by appliance" width="820">
 
@@ -23,70 +19,65 @@ back to the list of appliances. The panel keeps the last mode in this browser. T
 
 | Column | Content |
 |---|---|
-| Part | The name with the part number and the vendor. The cost shows below. The name links to the appliance page. |
+| Part | The name, part number, vendor, and cost. Select the name to open the appliance page. |
 | Type | **consumable** or **wear item**. |
-| Stock | The stock stepper. It has the same controls as the **Parts** tab of an appliance page. |
+| Stock | The stock, with the same buttons as on the appliance page. |
 | Reorder at | The stock level at which the part is low. |
-| Status | **Low stock** shows a low part. **In stock** shows a part above its reorder point. **Not counted** shows a part with no stock number. |
-| Next due | The due date of the task that replaces a wear item. For a wear item that counts uses this is the use count. |
+| Status | **Low stock**, **In stock**, or **Not counted** for a part with no stock number. |
+| Next due | When a wear item is next due for replacement, or its use count. |
 
-A part is low when its stock is at or below its reorder point. Parts without a stock
-number have the status **Not counted** and are never low.
+A part is low when its stock is at or below its reorder-at number. Parts marked **Not
+counted** are never low.
 
-If a low part has a Buy task then the **Status** column has a **Buy** link. The link opens
-the Buy task. A low part with no Buy task has no link.
+If a low part has a Buy task, select **Buy** in the **Status** column to open it.
 
-Each tap on **−** or **+** is 1 stock change. The change is the same one that the
-appliance page makes. It can create a Buy task or end one. This is the same as on the appliance page.
+Select **−** or **+** to change the stock, the same as on the appliance page. A change can
+create a Buy task or end one.
 
 ## Find parts
 
-The chips above the list filter the parts. Each chip shows a count.
+Use the chips above the list to filter the parts. Each chip shows a count.
 
 - **All** shows every part.
 - **Low stock** shows the low parts.
-- **Wear items** shows the parts of type wear item.
+- **Wear items** shows the wear items.
 - **Not counted** shows the parts with no stock number.
 
-The counts follow the **Search** box and the scope. They do not follow the chip.
+The counts change with your search and with the **Active** or **Archived** choice.
 
 <img src="../../images/547b-panel-parts-low.png" alt="The Parts view with the Low stock chip on, showing the 2 low parts" width="820">
 
-These controls arrange the list.
+You can also arrange the list:
 
-- **Search** matches the name and the part number. It also matches the vendor and the appliance name.
-- **Group by** is **Appliance** or **Type**. The default is **Appliance**.
-- **Sort by** is **Name** or **Stock** or **Last replaced**.
+- **Search** matches the part name, part number, vendor, and appliance name.
+- **Group by** groups the parts by **Appliance** (the default) or **Type**.
+- **Sort by** sorts by **Name**, **Stock**, or **Last replaced**.
 
-**Stock** puts the lowest stock first and the parts with no count last. **Last replaced**
-puts the oldest date first and the parts that were never replaced last.
-
-The panel keeps the chip and the group and the sort in this browser. They are not a setting
-of the user.
+When you sort by **Stock**, the lowest stock comes first and parts that are not counted
+come last. When you sort by **Last replaced**, the oldest date comes first and parts that
+were never replaced come last. These choices are also kept in this browser.
 
 ## Archived appliances
 
-The view hides the parts of archived appliances. Select **Archived** in the scope to show
-them. Select **Active** to go back.
+The parts of archived appliances are hidden. To see them, select **Archived**, and select
+**Active** to go back.
 
 <img src="../../images/547d-panel-parts-archived.png" alt="The Parts view with the Archived scope on" width="820">
 
 ## Appliances that an integration owns
 
-The parts of an appliance that an integration owns show in the view. An example is the
-battery pool. An admin can change the stock of these parts. The integration locks the name
-of the appliance.
+The parts of appliances that an integration manages, such as the battery appliance of
+Battery Notes, are also in the list. Admins can change their stock, and the integration
+controls the name of the appliance.
 
 ## Users who are not admins
 
-Only an admin can change stock. A user who is not an admin sees the same list. The
-stock is text. The list has no stepper. The backend refuses a stock change from a user
-who is not an admin.
+Users who are not admins see the same list with the stock as plain text, because only an
+admin can change stock.
 
 <img src="../../images/547c-panel-parts-viewer.png" alt="The Parts view for a user who is not an admin, with the stock as text" width="820">
 
 ## Add a part
 
-The Parts view has no **Add part** button. A part belongs to an appliance. To add a part
-open the appliance. Open its **Parts** tab. Select **Add part**. See
-[Parts and wear items](appliances.md#parts--wear-items).
+A part belongs to an appliance, so you add it there. Open the appliance, open its **Parts**
+tab, and select **Add part**. See [Parts and wear items](appliances.md#parts--wear-items).
