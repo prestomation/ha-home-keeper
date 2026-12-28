@@ -88,7 +88,7 @@ def check(root: Path) -> int:
         print(
             "::error::The unit tier fails in the copy that mutmut makes. If a test "
             "reads a file that is not there, add the file to `also_copy` in "
-            "`[tool.mutmut]` (pyproject.toml)."
+            "`[tool.mutmut]` (pyproject.toml). git lists no file in the copy."
         )
     return code
 
