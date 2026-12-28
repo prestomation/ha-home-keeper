@@ -57,6 +57,7 @@ jobs:
   # that can change them. Else the preview is built with no screenshots.
   scope:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event.action != 'closed'
     permissions:
       contents: read
@@ -117,6 +118,7 @@ jobs:
   preview:
     needs: [scope, shots]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # A forked PR builds too, with this read-only token, so the build and the Docs
     # check gate it. Only `publish` skips a fork (no write token there). A closed PR
     # has nothing to build; `publish` removes the preview. `shots` is skipped when the

@@ -435,6 +435,10 @@
       "keys": [],
       "reason": "not a duty: river water temperature"
     },
+    "hacs:acornett/hass-ldap-auth": {
+      "keys": [],
+      "reason": "sign-in service, no entities"
+    },
     "hacs:ada-kilinc/home-print": {
       "keys": [],
       "reason": "added"
@@ -559,13 +563,49 @@
       "keys": [],
       "reason": "camera motion detection, no maintenance key"
     },
+    "hacs:albert-canfield/warmwise": {
+      "keys": [],
+      "reason": "heating control, no maintenance duty"
+    },
+    "hacs:alcalzone/ha-comfoconnect-modbus": {
+      "keys": [],
+      "reason": "added"
+    },
     "hacs:aldweb/ha-egl-water": {
       "keys": [],
       "reason": "not a duty: water use and cost statistics"
     },
+    "hacs:aled2305/ha-journiv": {
+      "keys": [],
+      "reason": "journal service, no device"
+    },
+    "hacs:alescim17/smarther": {
+      "keys": [],
+      "reason": "no translated entity keys"
+    },
+    "hacs:alexa-rr/ha-electra-ac-serial": {
+      "keys": [],
+      "reason": "air conditioner status and faults, no maintenance duty"
+    },
+    "hacs:alexandruviziteu/ha-etoll-cnair": {
+      "keys": [],
+      "reason": "road toll account, no device"
+    },
+    "hacs:alexandruviziteu/ha-retele-electrice": {
+      "keys": [],
+      "reason": "electricity meter readings, no maintenance duty"
+    },
     "hacs:alexelite/atrea_amotion": {
       "keys": [],
       "reason": "not added: the filter days sensor has no unit, so a life preset cannot compare it; the UV lamp life sensor does not say if it counts used or remaining hours"
+    },
+    "hacs:alexhaller/blanco_unit": {
+      "keys": [],
+      "reason": "added"
+    },
+    "hacs:alexhaller/ecl310_ha": {
+      "keys": [],
+      "reason": "heating controller readings and settings, no maintenance duty"
     },
     "hacs:alpacalabs-de/hauspanel": {
       "keys": [],

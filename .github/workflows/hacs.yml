@@ -12,6 +12,7 @@ permissions:
 jobs:
   hacs:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
