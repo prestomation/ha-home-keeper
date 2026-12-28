@@ -1,12 +1,13 @@
 # QR code labels
 
-Home Keeper supports QR code labels for appliances and tasks. Each code is a link to the
-page of its appliance or task in the Home Keeper panel. Print the labels on a label sheet
-or on a label printer. Put a label on the appliance.
-Then scan it with a phone camera to open the page in the panel.
+You can print QR code labels for your appliances and tasks. Each code links to the page of
+its appliance or task in the panel, so you can put a label on an appliance and scan it
+with a phone camera to open its page. Print the labels on a label sheet or on a label
+printer.
 
-The link opens for any user. A user who is not an admin sees a read view of the
-appliance. To complete a task with a scan, use a Home Assistant tag. See [NFC and RFID tags](../tasks/nfc-tags.md).
+The link opens for any user, and users who are not admins see a read-only view of an
+appliance. To complete a task with a scan, use a Home Assistant tag. See [NFC and RFID
+tags](../tasks/nfc-tags.md).
 
 ## Print 1 label
 
@@ -41,8 +42,8 @@ The dialog shows the same appliances or tasks as the list. To print fewer, type 
 
 ## Label sizes
 
-Select the size in **Label size**. Home Keeper prints on label sheets and on the label
-rolls of label printers.
+Pick the size in **Label size**, for a label sheet or for the label roll of a label
+printer.
 
 ### Label sheets
 
@@ -53,13 +54,13 @@ Home Keeper prints on 2 common label sheets:
 | US Letter | 30 | 2⅝ × 1 in | Avery 5160 |
 | A4 | 21 | 63.5 × 38.1 mm | Avery L7160 |
 
-The first sheet comes from the country in the Home Assistant settings. The panel keeps
-your choice of size and text in this browser.
+The sheet that is selected first depends on the country in your Home Assistant settings.
+Your choice of size and text is kept in this browser.
 
-If a sheet is part used, set **Skip used labels** to the number of used labels. The
-first label then prints on the next free label.
+If you already used some labels of a sheet, set **Skip used labels** to that number, and
+printing starts on the next free label.
 
-In the print dialog, do these steps, or the labels do not align with the sheet:
+So that the labels line up with the sheet, do this in the print dialog:
 
 1. Set the margins to **None**.
 2. Set the scale to **100%**.
@@ -70,8 +71,8 @@ To make a PDF file, select **Save as PDF** as the printer.
 
 ### Label printers
 
-A small label printer, such as a Niimbot B1, prints on a roll of labels. Its app
-opens an image or a PDF file. Home Keeper makes both at the size of 1 label.
+A small label printer, such as a Niimbot B1, prints on a roll of labels from an app that
+opens an image or a PDF file. Home Keeper can make both at the size of 1 label.
 
 Select 1 of these sizes in **Label size**:
 
@@ -107,8 +108,8 @@ Select where the text goes in **Text position**:
 | Beside the code | Next to the code |
 | Below the code | Below the code, for a square label such as 24 × 24 mm |
 
-On a label that is too small for the text in that position, Home Keeper prints only the
-code. The text position applies to the print, the PDF, the PNG and the preview.
+If a label is too small for the text in that position, only the code is printed. The text
+position applies to the print, PDF, PNG, and preview.
 
 ![A 24 × 24 mm label roll with the text below the code](../../images/79t-panel-qr-label-square.png)
 
@@ -137,15 +138,16 @@ external URL, Home Keeper uses the internal URL or the address of this browser:
 
 1. If only 1 of the 2 uses HTTPS, the code holds that address. The address
    of Home Assistant Cloud uses HTTPS.
-2. Else the code holds the internal URL.
+2. If not, the code holds the internal URL.
 3. If Home Assistant has no internal URL, the code holds the address of this browser.
 
-Under **Link in the code**, the dialog shows which address the code uses. If that address
-does not use HTTPS, the dialog warns that the label can open only on the home network.
+Under **Link in the code**, the dialog shows which address the code uses, and it warns you
+if that address does not use HTTPS, because such a label can open only on the home
+network.
 
 Set the URLs in **Settings → System → Network** before you print. If the URL changes
-later, print the labels again. A label of an appliance or a task that you delete opens a
-page that tells you so.
+later, print the labels again. If you delete an appliance or a task, its label opens a
+page that says so.
 
 ## Home Assistant app
 
