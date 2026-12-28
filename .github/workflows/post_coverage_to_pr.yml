@@ -22,6 +22,7 @@ jobs:
   test:
     name: Post coverage Comment to PR
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     permissions:
       actions: read         # read the artifact of the triggering run

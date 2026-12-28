@@ -24,6 +24,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
@@ -34,7 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # The next step needs every tag. The filter leaves out the old file contents:
+          # gh-pages has about 50 GB of them.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Determine release version
         id: check
@@ -147,6 +151,7 @@ jobs:
       needs.release.outputs.release == 'true' &&
       needs.release.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     outputs:
@@ -265,6 +270,7 @@ jobs:
       (inputs.notify_dry_run ||
        (needs.publish.result == 'success' && needs.publish.outputs.published == 'true'))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       # Scoped to this job alone. The build job above stays read-only.
@@ -272,7 +278,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # The steps need the tags and the commits between 2 releases. The filter leaves
+          # out the old file contents. git gets the CHANGELOG of the tag when it reads it.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Resolve the version to notify for
         id: target
