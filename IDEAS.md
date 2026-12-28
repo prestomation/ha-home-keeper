@@ -141,8 +141,8 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
 ## Notifications and profiles
 
 - **Notification ideas.** A schedule per notification, quiet hours, a `separate` style,
-  repeat and escalation, several snooze buttons, per-task overrides, a send to
-  the phone of the assignee, non-mobile targets for the digest, and a shipped blueprint
+  repeat and escalation, several snooze buttons, per-task overrides, non-mobile targets
+  for the digest, and a shipped blueprint
   (see `docs/design/profiles-notifications.md`).
 - **Profiles as entities.** Expose profiles as entities, or add a `set_profile` service.
 - **Profile filter on `list_tasks`.** An optional `profile` field that returns only the

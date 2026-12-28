@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from . import options
+
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
@@ -54,14 +56,15 @@ def gone(hass: HomeAssistant, entity_ids: Iterable[str]) -> set[str]:
 def async_follow_renames(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: HomeKeeperCoordinator
 ) -> None:
-    """Rewrite the tasks when a person gets a new entity id, until the entry unloads.
+    """Follow a person who gets a new entity id, until the entry unloads.
 
-    A rename leaves no entry at the old id, so without this the person looks gone.
-    The follow-up writes tasks only and never the registry, so it cannot start itself.
+    A rename leaves no entry at the old id, so without this the person looks gone and
+    a profile for the person selects nothing. The follow-up writes the tasks and the
+    profiles and never the registry, so it cannot start itself.
     """
 
     async def _follow(old: str, new: str) -> None:
-        if await coordinator.store.async_rename_person(old, new):
+        if await options.async_rename_person(hass, entry, old, new):
             await coordinator.async_request_refresh()
 
     @callback

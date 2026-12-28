@@ -832,6 +832,8 @@
   "notify.companions": "Metgezellen",
   "notify.companions_help": "Selecteer metgezellen om alleen hun taken te tonen.",
   "notify.exclude_companions": "Metgezellen uitsluiten",
+  "notify.assignees": "Toegewezen persoon",
+  "notify.exclude_assignees": "Toegewezen persoon uitsluiten",
   "notify.exclude_shopping": "Boodschappen uitsluiten",
   "notify.filters_help": "Een taak moet overeenkomen met minstens één waarde in elk filter dat je instelt.",
   "notify.icon": "Meldingspictogram",

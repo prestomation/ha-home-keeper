@@ -858,6 +858,8 @@
   "notify.companions": "Compagnons",
   "notify.companions_help": "Sélectionnez des compagnons pour n'afficher que leurs tâches.",
   "notify.exclude_companions": "Exclure les compagnons",
+  "notify.assignees": "Personne attribuée",
+  "notify.exclude_assignees": "Exclure la personne attribuée",
   "notify.exclude_shopping": "Exclure les achats",
   "notify.filters_help": "Une tâche doit correspondre à au moins une valeur dans chaque filtre que vous définissez.",
   "notify.icon": "Icône de notification",

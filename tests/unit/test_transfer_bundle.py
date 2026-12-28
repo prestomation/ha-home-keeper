@@ -733,8 +733,13 @@ def test_a_target_that_home_keeper_does_not_send_to_says_it_is_dropped():
 # ── Settings: profile filter ids from another install ────────────────────────
 
 
-def _known(areas=(), labels=(), devices=()):
-    return tb.RegistryIds(areas=set(areas), labels=set(labels), devices=set(devices))
+def _known(areas=(), labels=(), devices=(), persons=()):
+    return tb.RegistryIds(
+        areas=set(areas),
+        labels=set(labels),
+        devices=set(devices),
+        persons=set(persons),
+    )
 
 
 def test_a_profile_filter_id_that_is_not_on_this_install_is_a_warning():
@@ -749,6 +754,8 @@ def test_a_profile_filter_id_that_is_not_on_this_install_is_a_warning():
             "devices": ["dev_gone"],
             "exclude_devices": ["dev_ok"],
             "companions": ["pawsistant"],
+            "assignees": ["person.ana", "person.gone"],
+            "exclude_assignees": ["person.away"],
         },
     }
     plan = tb.plan_settings(
@@ -757,13 +764,20 @@ def test_a_profile_filter_id_that_is_not_on_this_install_is_a_warning():
         option_keys=("profiles",),
         notify_services=set(),
         entity_ids=set(),
-        registry_ids=_known(areas=["kitchen"], labels=["lbl_ok"], devices=["dev_ok"]),
+        registry_ids=_known(
+            areas=["kitchen"],
+            labels=["lbl_ok"],
+            devices=["dev_ok"],
+            persons=["person.ana"],
+        ),
     )
     assert [(p.path, p.severity) for p in plan.problems] == [
         ("profiles[0].filter.areas", "warning"),
         ("profiles[0].filter.exclude_areas", "warning"),
         ("profiles[0].filter.labels", "warning"),
         ("profiles[0].filter.devices", "warning"),
+        ("profiles[0].filter.assignees", "warning"),
+        ("profiles[0].filter.exclude_assignees", "warning"),
     ]
     assert {(p.section, p.index) for p in plan.problems} == {("profiles", 0)}
     messages = [p.message for p in plan.problems]
@@ -771,6 +785,8 @@ def test_a_profile_filter_id_that_is_not_on_this_install_is_a_warning():
     assert messages[1] == 'the area "old_attic" is not on this install'
     assert messages[2] == 'the labels "lbl_gone", "lbl_gone2" are not on this install'
     assert messages[3] == 'the device "dev_gone" is not on this install'
+    assert messages[4] == 'the person "person.gone" is not on this install'
+    assert messages[5] == 'the person "person.away" is not on this install'
     # The ids stay: the import warns only.
     assert plan.updates["profiles"][0]["filter"] == profile["filter"]
 

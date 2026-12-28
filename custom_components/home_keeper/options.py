@@ -306,6 +306,8 @@ def current_options(entry: ConfigEntry) -> dict[str, Any]:
 
 # The device-id lists in a profile filter. A profile filter matches a task on these.
 _PROFILE_DEVICE_KEYS = ("devices", "exclude_devices")
+# The person lists in a profile filter (#561).
+_PROFILE_PERSON_KEYS = ("assignees", "exclude_assignees")
 
 
 def _repoint_ids(ids: Any, mapping: dict[str, str]) -> list[str] | None:
@@ -318,6 +320,31 @@ def _repoint_ids(ids: Any, mapping: dict[str, str]) -> list[str] | None:
         return None
     values: list[str] = ids
     return list(dict.fromkeys(mapping.get(i, i) for i in values))
+
+
+def _repoint_profiles(
+    raw: Any, keys: tuple[str, ...], mapping: dict[str, str]
+) -> list[Any] | None:
+    """The profiles *raw* with each id in *mapping* replaced in the filter lists *keys*.
+
+    ``None`` when no id changed.
+    """
+    # None reads as False in the return below, so that mutant is equivalent.
+    changed = False  # pragma: no mutate
+    result: list[Any] = []
+    for profile in raw or []:
+        filt = profile.get("filter") if isinstance(profile, dict) else None
+        if not isinstance(filt, dict):
+            result.append(profile)
+            continue
+        new_filt = dict(filt)
+        for key in keys:
+            ids = _repoint_ids(filt.get(key), mapping)
+            if ids is not None:
+                new_filt[key] = ids
+                changed = True
+        result.append({**profile, "filter": new_filt})
+    return result if changed else None
 
 
 def device_ids_in_options(options: dict[str, Any]) -> set[str]:
@@ -347,29 +374,16 @@ def repoint_device_ids(
     Returns a new options dict, or ``None`` when no id changed, so the caller writes
     the entry only when it must. *options* is not changed.
     """
-    result = dict(options)
-    # None reads as False in the return below, so that mutant is equivalent.
-    changed = False  # pragma: no mutate
+    updates: dict[str, Any] = {}
     excluded = _repoint_ids(options.get(OPTION_PROBLEM_SENSOR_EXCLUDE_DEVICES), mapping)
     if excluded is not None:
-        result[OPTION_PROBLEM_SENSOR_EXCLUDE_DEVICES] = excluded
-        changed = True
-    new_profiles: list[Any] = []
-    for profile in options.get(OPTION_PROFILES) or []:
-        filt = profile.get("filter") if isinstance(profile, dict) else None
-        if not isinstance(filt, dict):
-            new_profiles.append(profile)
-            continue
-        new_filt = dict(filt)
-        for key in _PROFILE_DEVICE_KEYS:
-            ids = _repoint_ids(filt.get(key), mapping)
-            if ids is not None:
-                new_filt[key] = ids
-                changed = True
-        new_profiles.append({**profile, "filter": new_filt})
-    if OPTION_PROFILES in options:
-        result[OPTION_PROFILES] = new_profiles
-    return result if changed else None
+        updates[OPTION_PROBLEM_SENSOR_EXCLUDE_DEVICES] = excluded
+    moved = _repoint_profiles(
+        options.get(OPTION_PROFILES), _PROFILE_DEVICE_KEYS, mapping
+    )
+    if moved is not None:
+        updates[OPTION_PROFILES] = moved
+    return {**options, **updates} if updates else None
 
 
 def _coerce_days(value: Any) -> int:
@@ -635,3 +649,31 @@ async def async_set_options(
     finally:
         _CALLER_APPLYING.discard(entry.entry_id)
     return merged
+
+
+async def async_rename_person(
+    hass: HomeAssistant, entry: ConfigEntry, old: str, new: str
+) -> bool:
+    """Follow a person from entity id *old* to *new* in the tasks and the profiles.
+
+    No ``await`` comes between the write of the options and the change of the tasks.
+    So no sync pass sees a profile with one id and its tasks with the other, which
+    would take each task off the to-do list of the person and add it again. Returns
+    whether a task changed.
+    """
+    coordinator = entry.runtime_data
+    moved = _repoint_profiles(
+        entry.options.get(OPTION_PROFILES), _PROFILE_PERSON_KEYS, {old: new}
+    )
+    if moved is None:
+        return bool(await coordinator.store.async_rename_person(old, new))
+    _CALLER_APPLYING.add(entry.entry_id)
+    try:
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, OPTION_PROFILES: moved}
+        )
+        changed = bool(await coordinator.store.async_rename_person(old, new))
+        await coordinator.async_apply_options()
+    finally:
+        _CALLER_APPLYING.discard(entry.entry_id)
+    return changed

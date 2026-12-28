@@ -884,6 +884,8 @@
   "notify.companions": "Компаньйони",
   "notify.companions_help": "Виберіть компаньйонів, щоб відображалися лише їхні завдання.",
   "notify.exclude_companions": "Виключити компаньйонів",
+  "notify.assignees": "Призначена людина",
+  "notify.exclude_assignees": "Виключити призначену людину",
   "notify.exclude_shopping": "Виключити покупки",
   "notify.filters_help": "Завдання має відповідати принаймні одному значенню в кожному встановленому фільтрі.",
   "notify.icon": "Значок сповіщення",

@@ -520,6 +520,33 @@ def test_b16_1_each_notification_sends_once_for_its_own_crossing(monkeypatch):
     assert sorted(sent) == ["mobile_app_dad", "mobile_app_mom"]
 
 
+def test_a_task_that_goes_overdue_notifies_the_person_who_has_it():
+    """The automatic send reads the person through the profile (#561)."""
+    notifs, saved = [], []
+    for person in ("ana", "ben"):
+        filt = {"assignees": [f"person.{person}"]}
+        saved.append(profiles.normalize_profile({"id": person, "filter": filt}))
+        notifs.append(
+            notifications.normalize_notification(
+                {
+                    "id": person,
+                    "profile_id": person,
+                    "targets": [f"mobile_app_{person}"],
+                    "auto": {"overdue": True},
+                }
+            )
+        )
+    tasks = {
+        "bins": {**overdue_task("bins", days=0), "assignee": "person.ben"},
+        "lawn": overdue_task("lawn", days=0),
+    }
+    hass = FakeHass()
+    coord = _Coord(tasks, {"profiles": saved, "notifications": notifs})
+    crossed = [("overdue", "bins"), ("overdue", "lawn")]
+    asyncio.run(notifier.async_send_auto(hass, coord, crossed))
+    assert [service for _, service, _ in hass.services.calls] == ["mobile_app_ben"]
+
+
 def test_b16_1_a_kind_the_notification_does_not_listen_for_does_not_send(monkeypatch):
     """B16-1: a due-soon crossing does not send a notification for overdue only."""
     assert _send_auto(monkeypatch, [("due_soon", "oil")]) == []

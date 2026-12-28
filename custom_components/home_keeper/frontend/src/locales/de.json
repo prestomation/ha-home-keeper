@@ -832,6 +832,8 @@
   "notify.companions": "Begleiter",
   "notify.companions_help": "Wähle Begleiter aus, um nur deren Aufgaben anzuzeigen.",
   "notify.exclude_companions": "Begleiter ausschließen",
+  "notify.assignees": "Zugewiesene Person",
+  "notify.exclude_assignees": "Zugewiesene Person ausschließen",
   "notify.exclude_shopping": "Einkauf ausschließen",
   "notify.filters_help": "Eine Aufgabe muss mindestens einen Wert in jedem Filter erfüllen, den du setzt.",
   "notify.icon": "Benachrichtigungssymbol",

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 554a6e560887
+source_hash: a3e90a16dc62
 ---
 
 # Profiles and notifications
@@ -38,18 +38,18 @@ notifications and to-do list sync all read the same profile.
 ### Profile model (`profiles.py`)
 
 A profile is `{id, name, filter, sync}` in the `profiles` option. `profiles.normalize_filter`
-builds the filter from a fixed key set, so it is also the allowlist: `status`, `labels`,
-`areas`, `devices`, `companions`, the 4 `exclude_*` lists and `exclude_shopping`.
-`status` is `all`, `overdue` (the default) or `due_soon`. `profiles.normalize_profile`
-gives a stable hex `id`; `profiles.resolve_profile` finds by id first, then by name.
+builds the filter from a fixed key set, so it is also the allowlist: `status`, `labels`, `areas`,
+`devices`, `companions`, `assignees`, the 5 `exclude_*` lists and `exclude_shopping`. `status` is
+`all`, `overdue` (the default) or `due_soon`. `profiles.normalize_profile` gives a stable hex `id`;
+`profiles.resolve_profile` finds by id first, then by name.
 
-In `profiles.matches_filter`, a task must be enabled and have a `next_due`. `overdue` is
-due at the current time or earlier; `due_soon` adds the 3-day `transitions.DUE_SOON_WINDOW`. Include
-lists are OR inside 1 list and AND across lists, and an empty list means "any". Exclude
-lists apply last and win. `companions` matches `profiles.companion_keys`: the
-`managed_by.integration` domain, plus a narrower key for a declarative companion or a
-problem-sensor task. `exclude_shopping` drops buy reminders by kind, as they have no id of
-their own. `profiles.due_queue` sorts the matches by `next_due`, then by name.
+In `profiles.matches_filter`, a task must be enabled and have a `next_due`. `overdue` is due at the
+current time or earlier; `due_soon` adds the 3-day `transitions.DUE_SOON_WINDOW`. Include lists are
+OR inside 1 list and AND across lists, and an empty list means "any". Exclude lists apply last and
+win. `companions` matches `profiles.companion_keys`: the `managed_by.integration` domain, plus a
+narrower key for a declarative companion or a problem-sensor task. `assignees` reads the person who
+has the task now ([assignment](assignment.md)). `exclude_assignees` keeps a task with no person.
+`exclude_shopping` drops buy reminders by kind. `profiles.due_queue` sorts by `next_due`, then name.
 
 ### Effective ids and the TypeScript twin (`card-filter.ts`)
 
@@ -72,8 +72,8 @@ no longer resolves sends nothing. `notifications.split_targets` drops a target t
 not allowed when the value is stored. `notifier.available_targets` offers the same set to
 the **Send to** picker (`get_options` `notify_targets`): each `mobile_app_*` service, and
 `persistent_notification` when its service is registered. Per-person delivery is 1
-notification for each person: a profile for that person's tasks and the `mobile_app_*`
-service of the phone.
+notification for each person: a profile with that person in `assignees`, and the
+`mobile_app_*` service of the phone.
 
 ### Send and walk (`notifier.py`)
 

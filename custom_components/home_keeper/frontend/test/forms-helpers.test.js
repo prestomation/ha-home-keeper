@@ -448,10 +448,12 @@ describe('profile form round-trip', () => {
       areas: ['a1'],
       devices: ['d1'],
       companions: ['battery_notes'],
+      assignees: ['person.ana'],
       exclude_labels: ['l2'],
       exclude_areas: ['a2'],
       exclude_devices: ['d2'],
       exclude_companions: ['dog_glue'],
+      exclude_assignees: ['person.ben'],
       exclude_shopping: true,
     },
   };
@@ -464,10 +466,12 @@ describe('profile form round-trip', () => {
       areas: ['a1'],
       devices: ['d1'],
       companions: ['battery_notes'],
+      assignees: ['person.ana'],
       exclude_labels: ['l2'],
       exclude_areas: ['a2'],
       exclude_devices: ['d2'],
       exclude_companions: ['dog_glue'],
+      exclude_assignees: ['person.ben'],
       exclude_shopping: true,
     });
   });
@@ -525,10 +529,12 @@ describe('profile form round-trip', () => {
       areas: [],
       devices: [],
       companions: [],
+      assignees: [],
       exclude_labels: [],
       exclude_areas: [],
       exclude_devices: [],
       exclude_companions: [],
+      exclude_assignees: [],
       exclude_shopping: false,
     });
   });
@@ -581,9 +587,11 @@ describe('profile form round-trip', () => {
       'labels',
       'areas',
       'devices',
+      'assignees',
       'exclude_labels',
       'exclude_areas',
       'exclude_devices',
+      'exclude_assignees',
       'exclude_shopping',
     ]);
     expect(profileSchema()[0].required).toBe(true);
@@ -594,6 +602,11 @@ describe('profile form round-trip', () => {
     expect(by.exclude_labels).toEqual(by.labels);
     expect(by.exclude_areas).toEqual(by.areas);
     expect(by.exclude_devices).toEqual(by.devices);
+    expect(by.exclude_assignees).toEqual(by.assignees);
+    // Any number of persons, in no order.
+    expect(by.assignees).toEqual({
+      entity: { filter: { domain: 'person' }, multiple: true, reorder: false },
+    });
   });
 });
 

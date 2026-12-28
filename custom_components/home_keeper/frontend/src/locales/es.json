@@ -858,6 +858,8 @@
   "notify.companions": "Complementos",
   "notify.companions_help": "Selecciona complementos para mostrar solo sus tareas.",
   "notify.exclude_companions": "Excluir complementos",
+  "notify.assignees": "Persona asignada",
+  "notify.exclude_assignees": "Excluir persona asignada",
   "notify.exclude_shopping": "Excluir compras",
   "notify.filters_help": "Una tarea debe coincidir con al menos un valor de cada filtro que definas.",
   "notify.icon": "Icono de notificación",

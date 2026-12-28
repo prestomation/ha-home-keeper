@@ -884,6 +884,8 @@
   "notify.companions": "Doplňky",
   "notify.companions_help": "Vyberte doplňky, aby se zobrazily jen jejich úkoly.",
   "notify.exclude_companions": "Vyloučit doplňky",
+  "notify.assignees": "Přiřazená osoba",
+  "notify.exclude_assignees": "Vyloučit přiřazenou osobu",
   "notify.exclude_shopping": "Vyloučit nákup",
   "notify.filters_help": "Úkol musí odpovídat alespoň jedné hodnotě v každém filtru, který nastavíte.",
   "notify.icon": "Ikona oznámení",

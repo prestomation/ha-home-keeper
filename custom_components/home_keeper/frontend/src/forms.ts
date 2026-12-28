@@ -142,9 +142,9 @@ export const selEntity = (
 ): Selector => ({
   entity: { filter, multiple, ...(exclude.length ? { exclude_entities: exclude } : {}) },
 });
-/** A list of persons in an order that the user can change. */
-export const selPersons = (): Selector => ({
-  entity: { filter: { domain: 'person' }, multiple: true, reorder: true },
+/** A list of persons. With *reorder* the user can change the order. */
+export const selPersons = (reorder: boolean): Selector => ({
+  entity: { filter: { domain: 'person' }, multiple: true, reorder },
 });
 export const selIcon = (): Selector => ({ icon: {} });
 export const selColorRgb = (): Selector => ({ color_rgb: {} });
@@ -667,7 +667,7 @@ function assignmentFields(task: Partial<Task>, locked: Set<string>): FormField[]
       ),
     });
     if (formAssignment(task).rotation_mode !== 'none') {
-      fields.push({ name: 'rotation_members', selector: selPersons() });
+      fields.push({ name: 'rotation_members', selector: selPersons(true) });
     }
   }
   return fields;
@@ -3061,10 +3061,12 @@ export function profileSchema(companions: CompanionOption[] = []): FormField[] {
     { name: 'areas', selector: selArea(true) },
     { name: 'devices', selector: selDevice(true) },
     ...(companionFields.length ? [companionFields[0]] : []),
+    { name: 'assignees', selector: selPersons(false) },
     { name: 'exclude_labels', selector: selLabel(true) },
     { name: 'exclude_areas', selector: selArea(true) },
     { name: 'exclude_devices', selector: selDevice(true) },
     ...(companionFields.length ? [companionFields[1]] : []),
+    { name: 'exclude_assignees', selector: selPersons(false) },
     // Excludes by kind rather than by id, so it is a switch and not a picker: an
     // auto-created buy reminder has no label or area of its own to name.
     { name: 'exclude_shopping', selector: selBool() },
@@ -3080,10 +3082,12 @@ export function profileFormData(p: Profile): Record<string, unknown> {
     areas: p.filter.areas,
     devices: p.filter.devices,
     companions: p.filter.companions,
+    assignees: p.filter.assignees,
     exclude_labels: p.filter.exclude_labels,
     exclude_areas: p.filter.exclude_areas,
     exclude_devices: p.filter.exclude_devices,
     exclude_companions: p.filter.exclude_companions,
+    exclude_assignees: p.filter.exclude_assignees,
     exclude_shopping: p.filter.exclude_shopping ?? false,
   };
 }
@@ -3110,10 +3114,12 @@ export function profileFormToProfile(
       areas: strList(data.areas),
       devices: strList(data.devices),
       companions: strList(data.companions),
+      assignees: strList(data.assignees),
       exclude_labels: strList(data.exclude_labels),
       exclude_areas: strList(data.exclude_areas),
       exclude_devices: strList(data.exclude_devices),
       exclude_companions: strList(data.exclude_companions),
+      exclude_assignees: strList(data.exclude_assignees),
       exclude_shopping: Boolean(data.exclude_shopping),
     },
   };

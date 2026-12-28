@@ -4,10 +4,11 @@
  *   SHOT_DIR=../../docs/images npx playwright test --config=screenshots-assign-task.config.ts
  *
  * It covers each changed surface at desktop and phone width: the Person section of the
- * task form, the list row, the task page, the completion dialog and the card.
+ * task form, the list row, the task page, the completion dialog, the card and the
+ * person pickers of a profile.
  */
 import { expect, Locator, Page, test } from '@playwright/test';
-import { seedRotationTask } from './household';
+import { openProfile, PERSON_PROFILES, seedProfiles, seedRotationTask } from './household';
 import { centre, docShot, drawerFrame, type DocShotOptions } from './shots';
 import { deleteTask, openCardDashboard, openListFilters, openPanel } from './tests/helpers';
 import { PHONE } from './viewports';
@@ -81,9 +82,19 @@ async function cardFrame(page: Page, id: string): Promise<DocShotOptions> {
   return { element: row };
 }
 
+async function profileFrame(page: Page): Promise<DocShotOptions> {
+  const card = await openProfile(page, 'For Ana');
+  await expect(card).toContainText('Ana');
+  // This field is halfway between the include and the exclude person picker.
+  await centre(card.locator('ha-selector-area').nth(1));
+  await settle(page);
+  return {};
+}
+
 test('capture the person and the rotation of a task', async ({ page }) => {
   test.setTimeout(240_000);
   let id = '';
+  const restore = await seedProfiles(PERSON_PROFILES);
   try {
     id = await seedRotationTask({ completion_detail: 'optional' });
 
@@ -94,6 +105,7 @@ test('capture the person and the rotation of a task', async ({ page }) => {
     await closeDialog(page);
     await docShot(page, 'assign-panel-list', await listFrame(page, id));
     await docShot(page, 'assign-card-row', await cardFrame(page, id));
+    await docShot(page, 'assign-panel-profile', await profileFrame(page));
 
     await page.setViewportSize(PHONE);
     await docShot(page, 'assign-panel-mobile-detail', await detailFrame(page, id));
@@ -103,7 +115,9 @@ test('capture the person and the rotation of a task', async ({ page }) => {
     await closeDialog(page);
     await docShot(page, 'assign-panel-mobile-list', await listFrame(page, id));
     await docShot(page, 'assign-card-mobile-row', await cardFrame(page, id));
+    await docShot(page, 'assign-panel-mobile-profile', await profileFrame(page));
   } finally {
     await deleteTask(id);
+    await restore();
   }
 });

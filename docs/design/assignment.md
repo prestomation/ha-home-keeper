@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/assignment.py
   - custom_components/home_keeper/persons.py
 related: [recurrence, completions, store, events-api, transfer, profiles-notifications]
-source_hash: 27c8921b612a
+source_hash: aca882aff231
 ---
 
 # Task assignment
@@ -27,7 +27,8 @@ Home Assistant code. `persons.py` reads the Home Assistant persons.
 
 ## Non-goals
 
-- Notifications to the assignee. The [notifications](profiles-notifications.md) do not read it.
+- A second notification path. A [profile](profiles-notifications.md) selects by person, and
+  each consumer of a profile then follows the person.
 - A person that is only text, or a Home Assistant user with no person.
 - A count across tasks. Each task counts its own completions.
 
@@ -74,7 +75,11 @@ the home makes later. `store.add_task` and `store.update_task` refuse a new id t
 has, so a typing error gives an error message.
 
 `persons.async_follow_renames` listens for a new entity id and calls
-`store.async_rename_person`, which also rewrites the history that the count reads.
+`options.async_rename_person`. That moves the id in the profile filters, and
+`store.async_rename_person` moves it in the tasks and in the history that the count reads. No
+`await` comes between the 2 changes, so a to-do list sync keeps each item. The id of a deleted
+person stays in a profile: an empty `assignees` list means any person, so a removal would
+widen the profile to every task.
 
 ### Who did it
 

@@ -314,3 +314,77 @@ def test_a_string_for_a_list_option_is_refused(key: str) -> None:
     # A real list and a cleared value still write.
     assert _set(hass, entry, {key: ["a"]})[key] == ["a"]
     assert _set(hass, entry, {key: None})[key] == []
+
+
+# ------------------------------------------------------------ a person who is renamed
+
+
+class _FakeStore:
+    """Records the options at the time that the tasks change."""
+
+    def __init__(self, entry: Any, changed: bool) -> None:
+        self._entry = entry
+        self._changed = changed
+        self.renames: list[tuple[str, str, Any, bool]] = []
+
+    async def async_rename_person(self, old: str, new: str) -> bool:
+        self.renames.append(
+            (
+                old,
+                new,
+                self._entry.options.get(const.OPTION_PROFILES),
+                opts.caller_is_applying(self._entry.entry_id),
+            )
+        )
+        return self._changed
+
+
+def _rename(options: dict[str, Any], *, changed: bool = True) -> tuple[Any, Any, bool]:
+    hass, entry = _FakeHass(), _loaded_entry(options)
+    entry.runtime_data.store = _FakeStore(entry, changed)
+    result = asyncio.run(
+        opts.async_rename_person(hass, entry, "person.ana", "person.ana_maria")
+    )
+    assert not opts.caller_is_applying(entry.entry_id)
+    return hass, entry, result
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_a_renamed_person_moves_in_the_profiles_before_the_tasks(changed: bool) -> None:
+    other = {"id": "p2", "filter": {"labels": ["person.ana"]}}
+    hass, entry, result = _rename(
+        {
+            const.OPTION_SYNC_PROBLEM_SENSORS: True,
+            const.OPTION_PROFILES: [
+                {"id": "p1", "filter": {"assignees": ["person.ana", "person.ben"]}},
+                other,
+                {"id": "p3", "filter": {"exclude_assignees": ["person.ana"]}},
+            ],
+        },
+        changed=changed,
+    )
+    moved = [
+        {"id": "p1", "filter": {"assignees": ["person.ana_maria", "person.ben"]}},
+        other,
+        {"id": "p3", "filter": {"exclude_assignees": ["person.ana_maria"]}},
+    ]
+    written = {const.OPTION_SYNC_PROBLEM_SENSORS: True, const.OPTION_PROFILES: moved}
+    assert hass.config_entries.updated == [("entry-1", written)]
+    # The tasks change after the options, and the listener of the write does not apply
+    # them in between.
+    store = entry.runtime_data.store
+    assert store.renames == [("person.ana", "person.ana_maria", moved, True)]
+    assert entry.runtime_data.applied == [written]
+    assert result is changed
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_a_renamed_person_in_no_profile_writes_no_options(changed: bool) -> None:
+    options = {const.OPTION_PROFILES: [{"id": "p1", "filter": {"assignees": []}}]}
+    hass, entry, result = _rename(dict(options), changed=changed)
+    assert hass.config_entries.updated == []
+    assert entry.runtime_data.applied == []
+    assert entry.runtime_data.store.renames == [
+        ("person.ana", "person.ana_maria", options[const.OPTION_PROFILES], False)
+    ]
+    assert result is changed

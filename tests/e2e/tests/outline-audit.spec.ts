@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { auditOutlines } from '../outline-audit';
 import { ASSET, PART, TASK } from '../fixture-ids';
-import { pickRotation } from '../household';
+import { openProfile, PERSON_PROFILES, pickRotation, seedProfiles } from '../household';
 import { openListFilters, setTaskLayout } from './helpers';
 
 /**
@@ -74,6 +74,8 @@ const SETTINGS = [
   'companions',
   'transfer',
 ];
+
+let restoreProfiles: (() => Promise<void>) | undefined;
 
 const VIEWS: View[] = [
   // Tasks
@@ -256,6 +258,19 @@ const VIEWS: View[] = [
       ready: settingsReady,
     }),
   ),
+  {
+    // The include and the exclude person pickers of a profile (#561).
+    name: 'Settings, open profile',
+    url: '/home-keeper/settings/profiles',
+    ready: settingsReady,
+    before: async (page) => {
+      restoreProfiles = await seedProfiles(PERSON_PROFILES);
+      await openProfile(page, 'For Ana');
+    },
+    after: async () => {
+      await restoreProfiles?.();
+    },
+  },
   // The dashboard card
   { name: 'Card', url: '/home-keeper-e2e/card', ready: cardReady },
   {

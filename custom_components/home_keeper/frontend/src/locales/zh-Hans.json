@@ -832,6 +832,8 @@
   "notify.companions": "配套集成",
   "notify.companions_help": "选择配套集成，仅显示它们创建的任务。",
   "notify.exclude_companions": "排除配套集成",
+  "notify.assignees": "负责人",
+  "notify.exclude_assignees": "排除负责人",
   "notify.exclude_shopping": "排除购物",
   "notify.filters_help": "任务必须匹配你设置的每个筛选器中的至少一个值。",
   "notify.icon": "通知图标",

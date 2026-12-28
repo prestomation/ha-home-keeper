@@ -858,6 +858,8 @@
   "notify.companions": "Complements",
   "notify.companions_help": "Selecciona complements per mostrar només les seves tasques.",
   "notify.exclude_companions": "Exclou complements",
+  "notify.assignees": "Persona assignada",
+  "notify.exclude_assignees": "Exclou la persona assignada",
   "notify.exclude_shopping": "Exclou compra",
   "notify.filters_help": "Una tasca ha de coincidir amb almenys un valor de cada filtre que defineixis.",
   "notify.icon": "Icona de notificació",

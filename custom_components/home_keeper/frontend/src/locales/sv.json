@@ -832,6 +832,8 @@
   "notify.companions": "Följeslagare",
   "notify.companions_help": "Välj följeslagare för att bara visa deras uppgifter.",
   "notify.exclude_companions": "Uteslut följeslagare",
+  "notify.assignees": "Tilldelad person",
+  "notify.exclude_assignees": "Uteslut tilldelad person",
   "notify.exclude_shopping": "Uteslut inköp",
   "notify.filters_help": "En uppgift måste matcha minst ett värde i varje filter du anger.",
   "notify.icon": "Aviseringsikon",

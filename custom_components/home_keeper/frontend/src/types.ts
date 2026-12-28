@@ -620,11 +620,15 @@ export interface NotifyFilter {
    *  owns it. A task no integration claims has none, so it is never selected here and
    *  never dropped by `exclude_companions`. */
   companions: string[];
+  /** The persons that have the task now, as `person` entity ids. A task with no person is
+   *  never selected here and never dropped by `exclude_assignees`. */
+  assignees: string[];
   /** Ids that disqualify a task even when it cleared the include lists above. */
   exclude_labels: string[];
   exclude_areas: string[];
   exclude_devices: string[];
   exclude_companions: string[];
+  exclude_assignees: string[];
   /** Drop the auto-created "Buy {part}" reminders — by kind, since they carry no
    *  id of their own to exclude. */
   exclude_shopping: boolean;

@@ -2118,6 +2118,8 @@ describe('profileSchema companions fields', () => {
     const names = profileSchema(options).map((f) => f.name);
     expect(names.indexOf('companions')).toBe(names.indexOf('devices') + 1);
     expect(names.indexOf('exclude_companions')).toBe(names.indexOf('exclude_devices') + 1);
+    expect(names.indexOf('assignees')).toBe(names.indexOf('companions') + 1);
+    expect(names.indexOf('exclude_assignees')).toBe(names.indexOf('exclude_companions') + 1);
   });
 
   it('offers the given companions as a multi-select on both fields', () => {

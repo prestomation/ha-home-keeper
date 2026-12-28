@@ -57,6 +57,7 @@ _EDGES = (0, -1, 1, 3 * 86400, 3 * 86400 + 1, 3 * 86400 - 1, -86400, 7 * 86400)
 _LABELS = ("dog", "pool", "garden")
 _AREAS = ("kitchen", "garage")
 _DEVICES = ("d1", "d2")
+_PERSONS = ("person.ana", "person.ben")
 _COMPANIONS = (
     "battery_notes",
     "home_keeper",
@@ -111,6 +112,9 @@ def _profile_case(draw: st.DrawFn) -> dict[str, Any]:
         value = draw(st.sampled_from([None, *pool]))
         if value is not None or draw(st.booleans()):
             task[key] = value
+    assignee = draw(st.sampled_from([None, None, *_PERSONS]))
+    if assignee is not None or draw(st.booleans()):
+        task["assignee"] = assignee
     managed = draw(_managed)
     if managed is not None:
         task["managed_by"] = managed
@@ -135,6 +139,8 @@ def _profile_case(draw: st.DrawFn) -> dict[str, Any]:
         ("exclude_areas", _AREAS),
         ("exclude_devices", _DEVICES),
         ("exclude_companions", _COMPANIONS),
+        ("assignees", _PERSONS),
+        ("exclude_assignees", _PERSONS),
     ):
         if draw(st.booleans()):
             filt[key] = ids(pool)

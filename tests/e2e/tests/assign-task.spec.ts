@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { BINS, pickRotation, seedRotationTask } from '../household';
 import {
+  BINS,
+  openProfile,
+  PERSON_PROFILES,
+  pickRotation,
+  seedProfiles,
+  seedRotationTask,
+} from '../household';
+import {
+  callService,
   createTask,
   deleteTask,
   listStates,
@@ -81,6 +89,55 @@ test.describe('Home Keeper — the person of a task', { tag: '@responsive' }, ()
     const task = await stored();
     expect(task.assignee).toBe('person.ben');
     expect(task.rotation).toMatchObject({ mode: 'fewest', members: ['person.cy'] });
+  });
+
+  test.describe('a profile for a person', () => {
+    let restore: () => Promise<void>;
+    test.beforeEach(async () => {
+      restore = await seedProfiles(PERSON_PROFILES);
+    });
+    test.afterEach(async () => {
+      await restore();
+    });
+
+    test('the list follows the task to the next person', async ({ page }) => {
+      id = await seedRotationTask();
+      await openPanel(page);
+      const panel = page.locator('home-keeper-panel').first();
+      await openListFilters(panel);
+      const select = panel.locator('select[data-profile-filter]');
+      const row = panel.locator(`ha-card.hk-card[data-id="${id}"]`);
+      await select.selectOption('person-ben');
+      await expect(row).toHaveCount(0);
+      await select.selectOption('person-ana');
+      await expect(row).toHaveCount(1);
+
+      await panel.locator(`.done-btn[data-id="${id}"]`).click();
+      await expect(row).toHaveCount(0);
+      await select.selectOption('person-ben');
+      await expect(row).toHaveCount(1);
+      await select.selectOption('person-nobody');
+      await expect(row).toHaveCount(0);
+    });
+
+    test('the form shows the persons and saves a pick', async ({ page }) => {
+      const card = await openProfile(page, 'For Ana');
+      const [include, exclude] = [0, 1].map((n) =>
+        card.locator('ha-selector-entity').nth(n),
+      );
+      await expect(card).toContainText('Assigned person');
+      await expect(card).toContainText('Exclude assigned person');
+      await expect(include).toContainText('Ana');
+      await exclude.getByRole('button').last().click();
+      await page.locator('ha-combo-box-item').filter({ hasText: 'Cy' }).first().click();
+      await expect(exclude).toContainText('Cy');
+      await expect(async () => {
+        const reply = await callService('home_keeper', 'list_profiles', {}, true);
+        const saved = reply.profiles.find((p: { id: string }) => p.id === 'person-ana');
+        expect(saved.filter.assignees).toEqual(['person.ana']);
+        expect(saved.filter.exclude_assignees).toEqual(['person.cy']);
+      }).toPass({ timeout: 15_000 });
+    });
   });
 
   test('the card row shows the person', async ({ page }) => {

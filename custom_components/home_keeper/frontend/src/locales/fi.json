@@ -832,6 +832,8 @@
   "notify.companions": "Kumppanit",
   "notify.companions_help": "Valitse kumppanit, jos haluat näyttää vain niiden tehtävät.",
   "notify.exclude_companions": "Jätä pois kumppanit",
+  "notify.assignees": "Vastuuhenkilö",
+  "notify.exclude_assignees": "Jätä pois vastuuhenkilö",
   "notify.exclude_shopping": "Jätä pois ostokset",
   "notify.filters_help": "Tehtävän on vastattava vähintään yhtä arvoa jokaisessa asettamassasi suodattimessa.",
   "notify.icon": "Ilmoituskuvake",

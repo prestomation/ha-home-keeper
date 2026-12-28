@@ -52,7 +52,7 @@ import {
 } from './tests/helpers';
 import { openAddTrigger, searchTriggers, showDeviceTriggers } from './automation-triggers';
 import { ASSET, PART, TASK } from './fixture-ids';
-import { BINS, seedRotationTask } from './household';
+import { BINS, openProfile, seedRotationTask } from './household';
 import { FIRMWARE_PRESET, markAllPresetsSeen, suggestOnly } from './user-data';
 import { DESKTOP, PHONE, Viewport } from './viewports';
 
@@ -1254,6 +1254,11 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
             vanish_as_completed: true,
           },
         },
+        {
+          id: 'walkthrough_for_ana',
+          name: 'For Ana',
+          filter: { status: 'all', assignees: ['person.ana'] },
+        },
       ],
       // Seeded alongside the profile so step 7 has a notification to open. It
       // carries a channel and a raised urgency, because an empty box beside a
@@ -1321,6 +1326,10 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // cut of this tour managed to visit the feature without ever showing it.
   await openSyncedProfile();
   await syncedProfile.locator('.hk-sync-group').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(BEAT * 3);
+  // A profile for 1 person of the home (#561): the Assigned person picker.
+  const personProfile = await openProfile(page, 'For Ana');
+  await personProfile.locator('ha-selector-entity').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(BEAT * 3);
 
   // 7. Settings sections are addresses now. Walking the rail moves the URL and

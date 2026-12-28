@@ -832,6 +832,8 @@
   "notify.companions": "Ledsagere",
   "notify.companions_help": "Vælg ledsagere for kun at vise deres opgaver.",
   "notify.exclude_companions": "Udelad ledsagere",
+  "notify.assignees": "Tildelt person",
+  "notify.exclude_assignees": "Udelad tildelt person",
   "notify.exclude_shopping": "Udelad indkøb",
   "notify.filters_help": "En opgave skal matche mindst én værdi i hvert filter, du angiver.",
   "notify.icon": "Notifikationsikon",

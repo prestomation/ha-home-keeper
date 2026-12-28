@@ -334,12 +334,15 @@ export interface ProfileFilter {
    *  Scopes a profile to one source ("just the battery tasks") without every companion
    *  having to learn to apply a label. */
   companions?: string[];
+  /** The persons that have the task now, as `person` entity ids. */
+  assignees?: string[];
   /** Ids that disqualify a task even when it cleared every include list above.
    *  Empty (or absent, on a profile saved before these existed) excludes nothing. */
   exclude_labels?: string[];
   exclude_areas?: string[];
   exclude_devices?: string[];
   exclude_companions?: string[];
+  exclude_assignees?: string[];
   /** Drop the auto-created "Buy {part}" reminders. Excludes by *kind*, not by id:
    *  a buy reminder has no label or area of its own to name. Absent means off. */
   exclude_shopping?: boolean;
@@ -412,6 +415,10 @@ function listHas(list: string[] | undefined, id: string | null | undefined): boo
  * how "a card of just the battery tasks" stays one saved profile instead of a setting
  * each companion has to grow.
  *
+ * `assignees` and `exclude_assignees` read the person who has the task now. A task with
+ * no person is never dropped, so a profile that excludes each person of the home
+ * selects the tasks that nobody has.
+ *
  * A `problem`-sensor-synced task is an ordinary member of the set. It carries a
  * `next_due` of the moment its sensor went bad while the problem stands, so it reads as
  * overdue, and drops back to `next_due: null` (excluded below) once the sensor clears.
@@ -449,10 +456,13 @@ export function profileMatches(
   if (wantCompanions.length && !companions.some((key) => wantCompanions.includes(key))) {
     return false;
   }
+  const wantAssignees = filter.assignees ?? [];
+  if (wantAssignees.length && !listHas(wantAssignees, task.assignee)) return false;
   // Exclusions subtract, and win over the include lists above.
   if (filter.exclude_labels?.some((id) => taskLabels.has(id))) return false;
   if (listHas(filter.exclude_areas, areaId)) return false;
   if (listHas(filter.exclude_devices, task.device_id)) return false;
+  if (listHas(filter.exclude_assignees, task.assignee)) return false;
   // By kind rather than by id — a buy reminder has none of its own to name.
   if (filter.exclude_shopping && isBuyTask(task)) return false;
   const excluded = filter.exclude_companions ?? [];

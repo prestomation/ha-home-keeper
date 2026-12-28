@@ -7,7 +7,7 @@
  * committed seed fixture.
  */
 import { expect, Locator, Page } from '@playwright/test';
-import { createTask } from './tests/helpers';
+import { callService, createTask } from './tests/helpers';
 
 export const BINS = 'Take out the bins';
 
@@ -20,6 +20,41 @@ export function seedRotationTask(extra: Record<string, unknown> = {}): Promise<s
     rotation: { mode: 'round_robin', members: ['person.ana', 'person.ben', 'person.cy'] },
     ...extra,
   });
+}
+
+/** A profile for each of 2 persons, and 1 for the tasks that nobody has. */
+export const PERSON_PROFILES = [
+  { id: 'person-ana', name: 'For Ana', filter: { status: 'all', assignees: ['person.ana'] } },
+  { id: 'person-ben', name: 'For Ben', filter: { status: 'all', assignees: ['person.ben'] } },
+  {
+    id: 'person-nobody',
+    name: 'For anyone',
+    filter: { status: 'all', exclude_assignees: ['person.ana', 'person.ben'] },
+  },
+];
+
+/** Add *profiles* to the saved ones. Returns the function that puts the old list back. */
+export async function seedProfiles(profiles: unknown[]): Promise<() => Promise<void>> {
+  const reply = await callService('home_keeper', 'list_profiles', {}, true);
+  const saved = reply.profiles ?? [];
+  await callService('home_keeper', 'set_options', { profiles: [...saved, ...profiles] });
+  return async () => {
+    await callService('home_keeper', 'set_options', { profiles: saved });
+  };
+}
+
+/** Open the row of the profile *name* in Settings → Profiles. Returns its card. */
+export async function openProfile(page: Page, name: string): Promise<Locator> {
+  await page.goto('/home-keeper/settings/profiles', { waitUntil: 'domcontentloaded' });
+  const card = page.locator('home-keeper-panel #hk-profiles .hk-item-card').filter({
+    hasText: name,
+  });
+  await expect(async () => {
+    const header = card.locator('> .hk-item-header');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await expect(card.locator('ha-selector-entity').first()).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  return card;
 }
 
 /**

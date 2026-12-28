@@ -976,6 +976,7 @@ async def async_import_document(
                 areas=set(area_ids.values()),
                 labels=_Labels(hass),
                 devices=device_ids,
+                persons=_Entities(hass),
             ),
         )
         extra.extend(settings_plan.problems)

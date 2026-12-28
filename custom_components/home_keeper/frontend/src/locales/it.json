@@ -858,6 +858,8 @@
   "notify.companions": "Integrazioni partner",
   "notify.companions_help": "Seleziona le integrazioni partner per mostrare solo le loro attività.",
   "notify.exclude_companions": "Escludi integrazioni partner",
+  "notify.assignees": "Persona assegnata",
+  "notify.exclude_assignees": "Escludi persona assegnata",
   "notify.exclude_shopping": "Escludi acquisti",
   "notify.filters_help": "Un'attività deve corrispondere ad almeno un valore in ogni filtro che imposti.",
   "notify.icon": "Icona di notifica",

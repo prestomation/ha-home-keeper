@@ -832,6 +832,8 @@
   "notify.companions": "Companions",
   "notify.companions_help": "Select companions to show only their tasks.",
   "notify.exclude_companions": "Exclude companions",
+  "notify.assignees": "Assigned person",
+  "notify.exclude_assignees": "Exclude assigned person",
   "notify.exclude_shopping": "Exclude shopping",
   "notify.filters_help": "A task must match at least one value in each filter you set.",
   "notify.icon": "Notification icon",
