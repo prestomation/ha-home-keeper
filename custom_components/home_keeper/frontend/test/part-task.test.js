@@ -91,6 +91,12 @@ describe('the form of a part task', () => {
     expect(Object.keys(payload).filter((k) => partOwnedFields(task).includes(k))).toEqual([]);
   });
 
+  it('takes several labels, and notes of several lines', () => {
+    const [labels, notes] = taskSchemaSections(REPLACE)[1].fields;
+    expect(labels.selector).toEqual({ label: { multiple: true } });
+    expect(notes.selector).toEqual({ text: { multiline: true } });
+  });
+
   it('leaves out a field that an owner locks too', () => {
     const task = { ...REPLACE, managed_by: { locked_fields: ['notes', 'rotation'] } };
     expect(sections(task)).toEqual([
