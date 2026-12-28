@@ -88,6 +88,8 @@ from .const import (
     OPTION_SHOPPING_LIST_ENTITY,
     OPTION_SYNC_PROBLEM_SENSORS,
     OPTION_TASK_DEVICE_ENTITIES,
+    PART_ROLE_REPLACE,
+    PART_ROLE_USE,
     PLATFORMS,
     ROTATION_MODES,
     SENSOR_MODE_TEMPLATE,
@@ -844,6 +846,21 @@ TRANSFER_ASSET_RECORD_SCHEMA = vol.Schema(
         vol.Optional("external_id"): cv.string,
         vol.Optional("area"): cv.string,
         vol.Optional("archived"): cv.boolean,
+        # What a user set on the tasks that the parts make (#561). The tasks do not
+        # travel, because each part makes its own again.
+        vol.Optional("part_tasks"): [
+            vol.Schema(
+                {
+                    vol.Required("part"): cv.string,
+                    vol.Optional("role"): vol.In((PART_ROLE_REPLACE, PART_ROLE_USE)),
+                    vol.Optional("assignee"): vol.Any(None, cv.string),
+                    vol.Optional("rotation"): vol.Any(None, _ROTATION_SCHEMA),
+                    vol.Optional("labels"): [cv.string],
+                    vol.Optional("notes"): cv.string,
+                },
+                extra=vol.ALLOW_EXTRA,
+            )
+        ],
     },
     extra=vol.ALLOW_EXTRA,
 )

@@ -2112,7 +2112,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       this._render();
     } else {
       this._pendingAssetEdit = state;
-      this._navigate({ view: 'appliances', detail: null });
+      // A part opens over its own appliance page, so a closed drawer leaves the reader
+      // there and not on the list.
+      const detail = reveal ? ({ kind: 'asset', id: asset.id, tab: 'parts' } as const) : null;
+      this._navigate({ view: 'appliances', detail });
     }
   }
   _closeAssetForm(): void {

@@ -2844,3 +2844,124 @@ def test_493_a_reconciler_source_keeps_its_own_message():
         0,
         "tasks[0].source",
     )
+
+
+# ── What a user sets on a part task (#561) ───────────────────────────────────
+_ROTATION = {
+    "mode": "fewest",
+    "members": ["person.ana", "person.ben"],
+    "since": (NOW - timedelta(days=9)).isoformat(),
+}
+_ON_REPLACE = {
+    "assignee": "person.ben",
+    "rotation": _ROTATION,
+    "labels": ["plumbing"],
+    "notes": "Shut off the water first.",
+}
+
+
+def _set_part_tasks() -> tuple[dict, list[dict]]:
+    asset, tasks, use_task = _counted_install(2)
+    (replace,) = (t for t in tasks if t is not use_task)
+    replace.update(_ON_REPLACE)
+    use_task["assignee"] = "person.ana"
+    return asset, tasks
+
+
+def test_the_export_states_what_a_user_set_on_the_part_tasks():
+    asset, tasks = _set_part_tasks()
+    part = asset["parts"][0]["id"]
+    document = tr.build_document(tasks, [asset], now=NOW)
+    entries = document["appliances"][0]["part_tasks"]
+    assert sorted(entries, key=lambda e: e.get("role", "")) == [
+        {"part": part, **_ON_REPLACE},
+        {"part": part, "role": "use", "assignee": "person.ana"},
+    ]
+    assert document["tasks"] == []
+
+
+def test_the_export_says_nothing_about_an_untouched_part_task_or_a_manual_link():
+    asset, tasks, _ = _counted_install(1)
+    link = {"asset_id": asset["id"], "part_id": asset["parts"][0]["id"]}
+    manual = {"id": "m", "name": "Mine", "labels": ["l"]}
+    manual["source"] = {"part": {**link, "manual": True}}
+    document = tr.build_document([*tasks, manual], [asset], now=NOW)
+    assert "part_tasks" not in document["appliances"][0]
+
+
+@pytest.mark.parametrize("stored", [False, True], ids=["new", "repeat"])
+def test_an_import_plans_the_part_tasks_with_the_ids_of_its_appliance(stored):
+    asset, tasks = _set_part_tasks()
+    document = tr.build_document(tasks, [asset], now=NOW)
+    plan = tr.plan_import(
+        tr.document_to_yaml(document),
+        tasks={},
+        assets={asset["id"]: asset} if stored else {},
+        now=NOW,
+    )
+    assert plan.ok and not plan.problems, plan.problems
+    (record,) = plan.for_section("appliances")
+    part = asset["parts"][0]["id"]
+    assert sorted(record.part_tasks, key=lambda e: e[2]) == [
+        (asset["id"], part, "replace", _ON_REPLACE),
+        (asset["id"], part, "use", {"assignee": "person.ana"}),
+    ]
+    assert "part_tasks" not in record.payload
+
+
+def _plan_part_tasks(entries, parts=None) -> tr.ImportPlan:
+    wear = {"type": "wear", "replace_interval": 1, "replace_unit": "months"}
+    parts = parts or [{"name": "Rod", **wear}, {"name": "Seal", **wear}]
+    record = {"name": "Heater", "parts": parts, "part_tasks": entries}
+    document = {"home_keeper": {"format": 1}, "appliances": [record]}
+    return tr.plan_import(document, tasks={}, assets={}, now=NOW)
+
+
+def test_a_part_task_names_its_part_by_name():
+    plan = _plan_part_tasks([{"part": "Seal", "labels": ["a"], "notes": " Oil it. "}])
+    assert plan.problems == ()
+    (record,) = plan.records
+    seal = next(p for p in record.payload["parts"] if p["name"] == "Seal")
+    ((asset_id, part_id, role, fields),) = record.part_tasks
+    assert (asset_id, part_id, role) == (record.record_id, seal["id"], "replace")
+    assert fields["labels"] == ["a"]
+    assert set(fields) == {"labels", "notes"}
+
+
+@pytest.mark.parametrize(
+    ("entries", "path", "message"),
+    [
+        ("x", "", "part_tasks must be a list"),
+        (["x"], "[0]", "each entry must be a mapping"),
+        ([{"part": "Gone"}], "[0].part", 'the appliance has no part "Gone"'),
+        ([{}], "[0].part", 'the appliance has no part ""'),
+        ([{"part": "Rod", "role": "x"}], "[0].role", "unknown role: 'x'"),
+        (
+            [{"part": "Rod"}, {"part": "Rod", "assignee": "light.a"}],
+            "[1]",
+            "not a person entity id: 'light.a'",
+        ),
+    ],
+)
+def test_a_part_task_that_cannot_be_applied_is_an_error(entries, path, message):
+    (problem,) = _plan_part_tasks(entries).problems
+    assert problem.path == f"appliances[0].part_tasks{path}"
+    assert message in problem.message
+    assert (problem.section, problem.index) == ("appliances", 0)
+    assert problem.severity == "error"
+
+
+def test_2_parts_with_the_name_of_a_part_task_are_an_error():
+    wear = {"name": "Rod", "type": "wear", "replace_interval": 1}
+    plan = _plan_part_tasks([{"part": "Rod"}], [wear, wear])
+    (problem,) = plan.problems
+    assert problem.message == 'the appliance has several parts called "Rod"'
+
+
+def test_an_unknown_key_of_a_part_task_is_a_warning():
+    plan = _plan_part_tasks([{"part": "Rod", "name": "New", "labels": ["a"]}])
+    (problem,) = plan.problems
+    assert problem.path == "appliances[0].part_tasks[0].name"
+    assert problem.severity == "warning"
+    assert '"name" is not a field' in problem.message
+    assert plan.records[0].part_tasks[0][3] == {"labels": ["a"]}

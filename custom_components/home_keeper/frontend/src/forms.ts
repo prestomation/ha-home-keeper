@@ -31,6 +31,7 @@ import {
   zonedTimeToMs,
   consumableLinks,
   isBuyTask,
+  partOwnedFields,
 } from './utils';
 import type {
   Asset,
@@ -707,6 +708,9 @@ function assignmentPayload(task: Partial<Task>): Pick<Partial<Task>, 'assignee' 
   };
 }
 
+/** What the form of a part task offers, and so all that its save sends. */
+const PART_TASK_FIELDS = ['assignee', 'rotation', 'labels', 'notes'];
+
 export function taskSchemaSections(
   task: Partial<Task>,
   consumables: { value: string; label: string }[] = [],
@@ -714,7 +718,25 @@ export function taskSchemaSections(
   tags: { value: string; label: string }[] = [],
   opts: { readOnly?: boolean } = {},
 ): TaskSchemaSection[] {
-  const locked = new Set<string>((task as Task).managed_by?.locked_fields ?? []);
+  const partOwned = partOwnedFields(task);
+  const locked = new Set<string>([
+    ...((task as Task).managed_by?.locked_fields ?? []),
+    ...partOwned,
+  ]);
+
+  // A task that an appliance part makes. The part sets the rest, in the part editor.
+  if (partOwned.length) {
+    return [
+      { key: 'assignment', fields: assignmentFields(task, locked) },
+      {
+        key: 'basics',
+        fields: [
+          { name: 'labels', selector: selLabel(true) },
+          { name: 'notes', selector: selText(true) },
+        ].filter((f) => !locked.has(f.name)),
+      },
+    ];
+  }
 
   // The NFC/RFID binding — offered for every task kind (a triggered task can carry a
   // tag too), and offered even when the registry is empty: `custom_value` lets the
@@ -1764,6 +1786,11 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   for (const field of task.managed_by?.locked_fields ?? []) {
     delete (payload as Record<string, unknown>)[field];
   }
+  if (partOwnedFields(task).length) {
+    for (const field of Object.keys(payload)) {
+      if (!PART_TASK_FIELDS.includes(field)) delete (payload as Record<string, unknown>)[field];
+    }
+  }
   return payload;
 }
 
@@ -1784,7 +1811,8 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
  * Returns `''` when the type isn't chosen yet, so the caller can hide the strip.
  */
 export function formRecurrenceSummary(task: Partial<Task>): string {
-  if (!task.recurrence_type) return '';
+  // The form of a part task sets no part of the rule.
+  if (!task.recurrence_type || partOwnedFields(task).length) return '';
   try {
     // `recurrence_type` is re-attached because the triggered branch of
     // buildTaskPayload deliberately omits it (the managing integration owns the

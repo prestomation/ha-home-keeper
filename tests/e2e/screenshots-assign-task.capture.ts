@@ -5,12 +5,19 @@
  *
  * It covers each changed surface at desktop and phone width: the Person section of the
  * task form, the list row, the task page, the completion dialog, the card and the
- * person pickers of a profile.
+ * person pickers of a profile. It also covers the page and the form of a part task.
  */
 import { expect, Locator, Page, test } from '@playwright/test';
-import { openProfile, PERSON_PROFILES, seedProfiles, seedRotationTask } from './household';
+import {
+  clearPartTask,
+  openProfile,
+  PERSON_PROFILES,
+  seedProfiles,
+  seedRotationTask,
+} from './household';
 import { centre, docShot, drawerFrame, type DocShotOptions } from './shots';
-import { deleteTask, openCardDashboard, openListFilters, openPanel } from './tests/helpers';
+import { TASK } from './fixture-ids';
+import { callService, deleteTask, openCardDashboard, openListFilters, openPanel } from './tests/helpers';
 import { PHONE } from './viewports';
 
 const panelOf = (page: Page): Locator => page.locator('home-keeper-panel').first();
@@ -91,6 +98,24 @@ async function profileFrame(page: Page): Promise<DocShotOptions> {
   return {};
 }
 
+/** The page of the anode rod task, which its appliance part makes. */
+async function partDetailFrame(page: Page): Promise<DocShotOptions> {
+  await page.goto(`/home-keeper/tasks/${TASK.anode}`, { waitUntil: 'domcontentloaded' });
+  await expect(panelOf(page).locator('.d-edit-part')).toBeVisible();
+  await expect(panelOf(page).locator('ha-assist-chip.hk-assignee')).toBeVisible();
+  await settle(page);
+  return {};
+}
+
+/** Its form, with the 3 things that a person sets. Starts on the task page. */
+async function partFormFrame(page: Page): Promise<DocShotOptions> {
+  await panelOf(page).locator('.d-edit').click();
+  const members = panelOf(page).locator('#hk-task-form-assignment ha-selector-entity').nth(1);
+  await expect(members).toContainText('Cy');
+  await settle(page);
+  return drawerFrame(page);
+}
+
 test('capture the person and the rotation of a task', async ({ page }) => {
   test.setTimeout(240_000);
   let id = '';
@@ -106,6 +131,14 @@ test('capture the person and the rotation of a task', async ({ page }) => {
     await docShot(page, 'assign-panel-list', await listFrame(page, id));
     await docShot(page, 'assign-card-row', await cardFrame(page, id));
     await docShot(page, 'assign-panel-profile', await profileFrame(page));
+    await callService('home_keeper', 'update_task', {
+      task_id: TASK.anode,
+      rotation: { mode: 'round_robin', members: ['person.ana', 'person.ben', 'person.cy'] },
+      notes: 'Shut off the water first.',
+    });
+    await docShot(page, 'assign-part-detail', await partDetailFrame(page));
+    await docShot(page, 'assign-part-form', await partFormFrame(page));
+    await closeForm(page);
 
     await page.setViewportSize(PHONE);
     await docShot(page, 'assign-panel-mobile-detail', await detailFrame(page, id));
@@ -116,8 +149,12 @@ test('capture the person and the rotation of a task', async ({ page }) => {
     await docShot(page, 'assign-panel-mobile-list', await listFrame(page, id));
     await docShot(page, 'assign-card-mobile-row', await cardFrame(page, id));
     await docShot(page, 'assign-panel-mobile-profile', await profileFrame(page));
+    await docShot(page, 'assign-part-mobile-detail', await partDetailFrame(page));
+    await docShot(page, 'assign-part-mobile-form', await partFormFrame(page));
+    await closeForm(page);
   } finally {
     await deleteTask(id);
+    await clearPartTask(TASK.anode);
     await restore();
   }
 });

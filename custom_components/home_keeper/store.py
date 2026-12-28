@@ -93,10 +93,10 @@ from .problem_tasks import rename_problem_entity as _rename_problem_entity
 from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_source as _buy_source
 from .reconcile import is_manual_part_link as _is_manual_part_link
-from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
-from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
+from .reconcile import part_owned_changes as _part_owned_changes
+from .reconcile import part_role as _part_role
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import reanchor_edited_parts as _reanchor_edited_parts
@@ -822,18 +822,24 @@ class HomeKeeperStore:
         if existing is None:
             raise KeyError(task_id)
         _refuse_moves(updates)
-        # The reconciler writes a wear part task's tag from its part, so a change
-        # made here would be undone on the next pass without a message.
-        if _is_part_owned_tag_update(existing, updates):
+        # The reconciler writes these fields from the part, so a change made here would
+        # be undone on the next pass without a message.
+        owned = _part_owned_changes(existing, updates)
+        if "tag_id" in owned or "require_tag_scan" in owned:
             raise models.TaskValidationError(
                 "This task is auto-generated from an appliance wear part, and the "
                 "part sets its NFC/RFID tag. Set the tag on the part in the "
                 "appliance editor."
             )
-        if _is_part_owned_name_update(existing, updates):
+        if "name" in owned:
             raise models.TaskValidationError(
                 "This task is auto-generated from an appliance part, and the part "
                 "sets its name. Change the part in the appliance editor."
+            )
+        if owned:
+            raise models.TaskValidationError(
+                "This task is auto-generated from an appliance part, and the "
+                f"appliance sets {', '.join(owned)}. Change it in the appliance editor."
             )
         # ``merge_update`` does not read ``source``, so it is merged here (B02-4). A
         # locked ``source`` stays as it is, like any other locked field.
@@ -2389,6 +2395,40 @@ class HomeKeeperStore:
                         ),
                     )
         return changed
+
+    async def async_import_part_tasks(
+        self, updates: list[tuple[str, str, str, dict[str, Any]]]
+    ) -> None:
+        """Set the user's own fields on the part tasks that an import names (#561).
+
+        Each entry is ``(asset_id, part_id, role, fields)``. The reconciler makes the
+        tasks first, so this finds them by their part. The import checked the fields.
+        A part that makes no such task is skipped.
+        """
+        by_part = {
+            (src["asset_id"], src["part_id"], _part_role(task)): task_id
+            for task_id, task in self._tasks.items()
+            if (src := _part_source(task)) and not src.get("manual")
+        }
+        changed: dict[str, list[str]] = {}
+        for asset_id, part_id, role, fields in updates:
+            task_id = by_part.get((asset_id, part_id, role))
+            if task_id is None:
+                continue
+            before = self._tasks[task_id]
+            merged = models.merge_update(before, fields, now=dt_util.now())
+            if names := _changed_fields(before, merged):
+                self._tasks[task_id] = merged
+                changed[task_id] = names
+        if not changed:
+            return
+        await self._save()
+        for task_id, names in changed.items():
+            if task := self._tasks.get(task_id):
+                self._fire(
+                    EVENT_TASK_UPDATED,
+                    self._task_event_data(task, extra={"changed_fields": names}),
+                )
 
     async def reconcile_buy_tasks(self) -> bool:
         """Create/remove the auto-generated "buy" tasks synced to low spare parts.

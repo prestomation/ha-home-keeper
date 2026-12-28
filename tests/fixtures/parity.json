@@ -17,6 +17,13 @@
       "min_cases": 20
     },
     {
+      "id": "part_owned_fields",
+      "python": "custom_components/home_keeper/reconcile.py::part_owned_fields",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::partOwnedFields",
+      "cases": "tests/fixtures/part_owned_fields_cases.json",
+      "min_cases": 14
+    },
+    {
       "id": "quantity_format",
       "python": "custom_components/home_keeper/assets.py::format_quantity",
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::formatQuantity",

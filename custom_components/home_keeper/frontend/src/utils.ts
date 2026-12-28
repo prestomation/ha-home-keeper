@@ -2555,3 +2555,27 @@ export function buildAssetTree<
 
   return result;
 }
+
+const PART_OWNED_FIELDS = [
+  'name',
+  'recurrence_type',
+  'interval',
+  'unit',
+  'device_id',
+  'area_id',
+  'tag_id',
+  'require_tag_scan',
+] as const;
+
+// parity: part_owned_fields
+/**
+ * The fields of *task* that its appliance part sets, or none. The twin of
+ * `reconcile.part_owned_fields`: `update_task` refuses a change to these fields, and the
+ * task form leaves them out. A manual consumable link is the user's own task.
+ */
+export function partOwnedFields(task: Partial<Task>): readonly string[] {
+  const part = task.source?.part;
+  if (!part || typeof part !== 'object' || Array.isArray(part)) return [];
+  if (!('asset_id' in part && 'part_id' in part) || part.manual) return [];
+  return PART_OWNED_FIELDS;
+}

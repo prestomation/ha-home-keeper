@@ -114,6 +114,7 @@ import {
   type AssetTab,
   TASK_TABS,
   type TaskTab,
+  partOwnedFields,
 } from './utils';
 
 export function detailView(p: PanelHost): string {
@@ -302,6 +303,14 @@ function historySection(p: PanelHost, kind: 'task' | 'asset', id: string): strin
       <ha-card class="hk-detail-card"><div class="hk-detail-inner hk-hist-body">${historyBody(p, groups)}</div></ha-card>`;
 }
 
+/** The appliance and the place in its parts list of the part that makes *task*. */
+function taskPart(p: PanelHost, task: Task): { asset: Asset; index: number } | null {
+  const src = task.source?.part;
+  const asset = p._assets.find((a) => a.id === src?.asset_id);
+  const index = asset?.parts?.findIndex((part) => part.id === src?.part_id) ?? -1;
+  return asset && index >= 0 ? { asset, index } : null;
+}
+
 function taskDetail(p: PanelHost, task: Task): string {
   const statusChip = statusChipHtml(task, p._hass, {
     counted: countedProgress(task, p._assets, p._tasks),
@@ -326,9 +335,12 @@ function taskDetail(p: PanelHost, task: Task): string {
   const mb = task.managed_by;
 
   // Source-owned tasks (reconciler-derived wear parts, synced problem sensors) are
-  // managed by their source; the panel offers no edit/delete for them. A *manual*
+  // managed by their source; the panel offers no delete for them. A *manual*
   // consumable link (part.manual) is user-owned, so it stays editable/deletable.
   const sourceOwned = sourceOwnedTask(task);
+  // A part task has an Edit for what the part does not set: the person, the labels and
+  // the notes. The rest is one press away for an admin, on the part itself.
+  const partTask = partOwnedFields(task).length > 0;
   const orphaned = isManagedOrphan(p, task);
   // Duplicate opens the *create* form prefilled with a copy of this task — the answer
   // to a row of near-identical tasks that differ by a sensor and a name (#279). A task
@@ -371,26 +383,32 @@ function taskDetail(p: PanelHost, task: Task): string {
         companion.id,
       )}">${escapeHTML(t('btn.editCompanion'))}</ha-button>`
     : '';
-  // Say why Edit and Delete are missing rather than just omitting them. Withholding
-  // both silently left a wear-part task's page reading "<task name> / Done" and
-  // nothing else, which looks like a surface that forgot to render — the managed
-  // path a few lines below has always explained itself.
+  // Say why Edit and Delete are missing rather than just omitting them: a page with
+  // Done and nothing else looks like a surface that forgot to render — the managed
+  // path a few lines below has always explained itself. A part task has its own
+  // buttons, so it needs no caption.
   //
   // Only when nothing else on the page already does. A synced problem sensor carries
   // its owner's own `completion_prompt` ("Synced from binary_sensor.x — it clears
   // when the originating integration resolves it"), which says the same thing with
   // the specifics; adding a generic line above it would just be saying it twice.
   let manage =
-    sourceOwned && !mb?.completion_prompt
+    sourceOwned && !partTask && !mb?.completion_prompt
       ? `<span class="hk-managed-info">${escapeHTML(t('managed.sourceOwned'))}</span>`
       : '';
-  // A source-owned task offers no Edit and no Delete, but it still gets the greyed
+  // A source-owned task offers no Delete, but it still gets the greyed
   // Duplicate: "you can't copy this either, and here is why" is information the
   // sourceOwned caption above doesn't carry.
   // A label only links to this page, so every task gets one, a managed task too. It is
   // benign, so it sits before Delete, as Duplicate does.
   const labelBtn = qrLabelButton();
-  manage = `${dupBtn}${sourceOwned ? labelBtn : ''}${manage}`;
+  const partBtns = partTask
+    ? `<ha-button ${btnAttrs('secondary')} class="d-edit">${escapeHTML(t('btn.edit'))}</ha-button>` +
+      (!p._readOnly() && taskPart(p, task)
+        ? `<ha-button ${btnAttrs('secondary')} class="d-edit-part">${escapeHTML(t('btn.editPart'))}</ha-button>`
+        : '')
+    : '';
+  manage = `${partBtns}${dupBtn}${sourceOwned ? labelBtn : ''}${manage}`;
   if (!sourceOwned) {
     // A companion declares what it owns through `managed_by.locked_fields`, and the
     // form drops every one of them. Claim the lot and the drawer opens with no rows in
@@ -1349,6 +1367,10 @@ function wireDetailActions(p: PanelHost, root: ShadowRoot): void {
       .querySelector('.d-enable')
       ?.addEventListener('click', () => void p._enableTask(task));
     root.querySelector('.d-edit')?.addEventListener('click', () => p._openEdit(task));
+    root.querySelector('.d-edit-part')?.addEventListener('click', () => {
+      const found = taskPart(p, task);
+      if (found) p._openEditAsset(found.asset, { part: found.index });
+    });
     root.querySelector('.d-dup')?.addEventListener('click', () => p._openDuplicate(task));
     // A greyed Duplicate is a span carrying the tap (a disabled button swallows
     // clicks), so keyboard activation has to be wired by hand — a `role="button"`

@@ -22,6 +22,12 @@ export function seedRotationTask(extra: Record<string, unknown> = {}): Promise<s
   });
 }
 
+/** Clear what a test set on a part task. The task itself stays: its part makes it. */
+export async function clearPartTask(id: string): Promise<void> {
+  const empty = { assignee: null, rotation: null, labels: [], notes: '' };
+  await callService('home_keeper', 'update_task', { task_id: id, ...empty });
+}
+
 /** A profile for each of 2 persons, and 1 for the tasks that nobody has. */
 export const PERSON_PROFILES = [
   { id: 'person-ana', name: 'For Ana', filter: { status: 'all', assignees: ['person.ana'] } },

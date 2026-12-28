@@ -95,9 +95,20 @@ def _export() -> dict:
         now=NOW,
     )
     asset = tr.assets_model.build_asset(_maximal_asset(), now=NOW)
-    return tr.build_document(
-        [task], [asset], area_names=AREA_NAMES, version="test", now=NOW
+    # What a user set on each task that the wear part makes (#561).
+    part_tasks, _ = tr.reconcile.reconcile_part_tasks({asset["id"]: asset}, {}, now=NOW)
+    rotation = {"mode": "fewest", "members": ["person.ana"], "since": NOW.isoformat()}
+    for part_task in part_tasks.values():
+        part_task.update(assignee="person.ana", rotation=rotation, labels=["l"])
+    document = tr.build_document(
+        [task, *part_tasks.values()],
+        [asset],
+        area_names=AREA_NAMES,
+        version="test",
+        now=NOW,
     )
+    assert len(document["appliances"][0]["part_tasks"]) == 2
+    return document
 
 
 # ── The schema covers what the code has ──────────────────────────────────────

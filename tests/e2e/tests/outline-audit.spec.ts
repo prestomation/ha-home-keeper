@@ -114,6 +114,16 @@ const VIEWS: View[] = [
     },
   },
   {
+    // The short form of a task that a part makes (#561).
+    name: 'Part task form',
+    url: `/home-keeper/tasks/${TASK.anode}`,
+    before: async (page) => {
+      await expect(panel(page).locator('.d-edit-part')).toBeVisible();
+      await panel(page).locator('.d-edit').click();
+      await pickRotation(page, panel(page), 'Take turns');
+    },
+  },
+  {
     name: 'Task page, Snooze dialog',
     url: WATER_FILTER,
     before: async (page) => {

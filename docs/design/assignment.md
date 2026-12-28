@@ -92,11 +92,12 @@ the phone in their event.
 
 ### Surfaces
 
-The task form sends the person or the rotation only if the user changed it. A completion can
-move the task while the form is open, and a save of the name must not move it back. The list
-row starts its second line with the name, because the row cuts the end of that line. The task
-page and the card show a chip. The to-do entity shows no person: a to-do item has no field
-for it.
+The task form sends the person or the rotation only if the user changed it. A completion can move
+the task while the form is open, and a save of the name must not move it back. The list row starts
+its second line with the name, because the row cuts the end of that line. The task page and the
+card show a chip. The form of a part task holds only the person, the rotation, the labels and the
+notes ([appliances](appliances.md)). Each use passes a use task on, and the replacement task of the
+same part has its own person. The to-do entity shows no person: a to-do item has no field for it.
 
 ## Trade-offs
 

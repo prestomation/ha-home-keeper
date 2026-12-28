@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: aa2ac8405da1
+source_hash: 1d3e702ba42d
 ---
 
 # Appliances and parts
@@ -103,7 +103,8 @@ and a part it drops stays if the part tracks stock.
 
 `reconcile.reconcile_part_tasks` is pure. It keys tasks by `(asset_id, part_id, role)` from
 `source.part`, deletes orphans, and writes the rest with localized names from the store.
-Consumable links (`reconcile.consumable_links`) are outside its scope.
+It skips consumable links. `reconcile.part_owned_fields` names the task fields that it writes.
+`store.update_task` refuses a change to them, and the task form leaves them out.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).
@@ -120,9 +121,8 @@ backstop, and `store.settle_use_tasks` arms them. `reconcile.trim_use_completion
 
 ### Appliance report and panel
 
-`appliance_report.build_report` gives 1 row per appliance plus totals: cost, spares value
-(unit cost times stock) and a grand total. `appliance_report.report_to_csv` localizes the
-headers and escapes formula-like cells. The `export_appliance_report` service is admin-only.
+`appliance_report.build_report` gives 1 row per appliance plus the totals of cost and spares value.
+`appliance_report.report_to_csv` localizes the headers and escapes formula-like cells.
 
 `panel-asset-form.ts` renders the drawer and hides locked fields. The editors in
 `panel-asset-editors.ts` change `_assetEdit.asset` in place. `stock-stepper.ts` merges stock taps.

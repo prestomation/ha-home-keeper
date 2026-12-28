@@ -48,7 +48,10 @@ from .const import (
     MAX_COMPLETION_HISTORY,
     MAX_IMPORT_BYTES,
     MAX_IMPORT_RECORDS,
+    PART_ROLE_REPLACE,
+    PART_ROLE_USE,
     REC_FIXED,
+    REC_TRIGGERED,
     SKIP_ENTRY_FIELDS,
     TASK_SOURCE_BUY,
     TASK_SOURCE_DECLARATIVE_COMPANION,
@@ -205,7 +208,10 @@ _TASK_EXTRA_KEYS = frozenset(
 )
 # A completion entry in the document: what a user records, plus who had the task (#561).
 _HISTORY_FIELDS = [*COMPLETION_ENTRY_FIELDS, COMPLETION_ASSIGNEE]
-_ASSET_EXTRA_KEYS = frozenset({"external_id", "area", "archived"})
+_ASSET_EXTRA_KEYS = frozenset({"external_id", "area", "archived", "part_tasks"})
+# What a user sets on a task that Home Keeper makes from a part (#561). The task does
+# not travel, because the part makes it again, so its appliance record states these.
+PART_TASK_FIELDS: tuple[str, ...] = ("assignee", "rotation", "labels", "notes")
 
 # The two ``add_task`` fields the published schema does not offer. ``normalize_fields``
 # accepts either, so a document setting one is not refused — but the task it creates is
@@ -265,6 +271,8 @@ class PlannedRecord:
     """``"id"`` / ``"external_id"`` / ``"name"``, or ``None`` for a create."""
     payload: dict[str, Any]
     """The built record (create) or the updates mapping (update)."""
+    part_tasks: tuple[tuple[str, str, str, dict[str, Any]], ...] = ()
+    """An appliance's ``(asset_id, part_id, role, fields)`` for its part tasks."""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -510,11 +518,35 @@ def _counted_uses_by_part(
     return counts
 
 
+def _part_tasks_by_asset(
+    tasks: list[dict[str, Any]],
+) -> dict[str, list[dict[str, Any]]]:
+    """The ``part_tasks`` list of each appliance: what users set on its part tasks.
+
+    A task with none of :data:`PART_TASK_FIELDS` set has no entry.
+    """
+    result: dict[str, list[dict[str, Any]]] = {}
+    for task in tasks:
+        src = reconcile.part_source(task)
+        if src is None or src.get("manual"):
+            continue
+        fields = {key: task.get(key) for key in PART_TASK_FIELDS}
+        fields = {k: v for k, v in fields.items() if v not in (None, "", [], {})}
+        if not fields:
+            continue
+        entry: dict[str, Any] = {"part": src["part_id"]}
+        if (role := reconcile.part_role(task)) != PART_ROLE_REPLACE:
+            entry["role"] = role
+        result.setdefault(src["asset_id"], []).append({**entry, **fields})
+    return result
+
+
 def _asset_out(
     asset: dict[str, Any],
     *,
     area_names: dict[str, str],
     counted_uses: dict[tuple[str, str], int] | None = None,
+    part_tasks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """One stored appliance as a document record, link documents only."""
     out = _strip(asset, EXCLUDED_ASSET_KEYS)
@@ -568,6 +600,8 @@ def _asset_out(
                 part.pop("carried_uses", None)
             stamped.append(part)
         out["parts"] = stamped
+    if part_tasks:
+        out["part_tasks"] = part_tasks
     return out
 
 
@@ -636,8 +670,14 @@ def build_document(
     skipped: dict[str, int] = {}
     if "appliances" in wanted:
         counted = _counted_uses_by_part(portable_assets, tasks)
+        part_tasks = _part_tasks_by_asset(tasks)
         document["appliances"] = [
-            _asset_out(a, area_names=names, counted_uses=counted)
+            _asset_out(
+                a,
+                area_names=names,
+                counted_uses=counted,
+                part_tasks=part_tasks.get(a["id"]),
+            )
             for a in portable_assets
         ]
         if not files_travel and (files := count_file_documents(portable_assets)):
@@ -1686,7 +1726,11 @@ def _plan_asset(
             )
         )
         return None
-    payload = {k: v for k, v in record.items() if k not in ("area", "archived", "id")}
+    payload = {
+        k: v
+        for k, v in record.items()
+        if k not in ("area", "archived", "id", "part_tasks")
+    }
     if (
         area_id := _resolve_area(
             record,
@@ -1766,6 +1810,7 @@ def _plan_asset(
                 # mapping would replace a whole appliance with a fragment that has no
                 # id — and the next device reconcile would trip over it.
                 merged,
+                _plan_part_tasks(record, merged, index, now=now, problems=problems),
             )
         built = assets_model.build_asset(payload, now=now)
     except assets_model.AssetValidationError as err:
@@ -1789,7 +1834,75 @@ def _plan_asset(
         "create",
         None,
         built,
+        _plan_part_tasks(record, built, index, now=now, problems=problems),
     )
+
+
+def _plan_part_tasks(
+    record: dict[str, Any],
+    asset: dict[str, Any],
+    index: int,
+    *,
+    now: datetime,
+    problems: list[Problem],
+) -> tuple[tuple[str, str, str, dict[str, Any]], ...]:
+    """Check the ``part_tasks`` of one appliance record against its planned *asset*.
+
+    ``part`` names the part by its id, or by a name that only 1 part has.
+    """
+    entries = record.get("part_tasks")
+    if entries is None:
+        return ()
+    path = f"appliances[{index}].part_tasks"
+
+    def problem(where: str, message: str, severity: str = "error") -> None:
+        problems.append(Problem("appliances", index, where, message, severity=severity))
+
+    if not isinstance(entries, list):
+        problem(path, "part_tasks must be a list")
+        return ()
+    planned: list[tuple[str, str, str, dict[str, Any]]] = []
+    parts = asset.get("parts") or []
+    for position, entry in enumerate(entries):
+        where = f"{path}[{position}]"
+        if not isinstance(entry, dict):
+            problem(where, "each entry must be a mapping")
+            continue
+        named = str(entry.get("part") or "")
+        found = [p for p in parts if p["id"] == named] or [
+            p for p in parts if p["name"] == named
+        ]
+        if len(found) != 1:
+            problem(
+                f"{where}.part",
+                f'the appliance has no part "{named}"'
+                if not found
+                else f'the appliance has several parts called "{named}"',
+            )
+            continue
+        role = entry.get("role") or PART_ROLE_REPLACE
+        if role not in (PART_ROLE_REPLACE, PART_ROLE_USE):
+            problem(f"{where}.role", f"unknown role: {role!r}")
+            continue
+        for key in entry:
+            if key not in ("part", "role", *PART_TASK_FIELDS):
+                problem(
+                    f"{where}.{key}",
+                    f'"{key}" is not a field Home Keeper reads here, so it was ignored',
+                    "warning",
+                )
+        stated = {key: entry[key] for key in PART_TASK_FIELDS if key in entry}
+        try:
+            probe = models.build_task(
+                {"name": found[0]["name"], "recurrence_type": REC_TRIGGERED, **stated},
+                now=now,
+            )
+        except (models.TaskValidationError, ValueError) as err:
+            problem(where, str(err))
+            continue
+        fields = {key: probe[key] for key in stated}
+        planned.append((asset["id"], found[0]["id"], role, fields))
+    return tuple(planned)
 
 
 def _check_existing_device(

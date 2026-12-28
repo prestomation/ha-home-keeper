@@ -1,0 +1,199 @@
+{
+  "_comment": "Shared cases for the fields of a task that its appliance part sets. Python (reconcile.part_owned_fields) refuses a change to them in update_task, and TypeScript (utils.partOwnedFields) leaves them out of the task form. The order of the fields is not part of the rule, so each side sorts its result before it compares.",
+  "cases": [
+    {
+      "name": "a replacement task",
+      "input": {
+        "source": {
+          "part": {
+            "asset_id": "a1",
+            "part_id": "p1"
+          }
+        }
+      },
+      "expected": [
+        "area_id",
+        "device_id",
+        "interval",
+        "name",
+        "recurrence_type",
+        "require_tag_scan",
+        "tag_id",
+        "unit"
+      ]
+    },
+    {
+      "name": "a use task",
+      "input": {
+        "recurrence_type": "use",
+        "source": {
+          "part": {
+            "asset_id": "a1",
+            "part_id": "p1",
+            "role": "use"
+          }
+        }
+      },
+      "expected": [
+        "area_id",
+        "device_id",
+        "interval",
+        "name",
+        "recurrence_type",
+        "require_tag_scan",
+        "tag_id",
+        "unit"
+      ]
+    },
+    {
+      "name": "a part task with another namespace in its source",
+      "input": {
+        "source": {
+          "part": {
+            "asset_id": "a1",
+            "part_id": "p1"
+          },
+          "glue": {
+            "id": 1
+          }
+        }
+      },
+      "expected": [
+        "area_id",
+        "device_id",
+        "interval",
+        "name",
+        "recurrence_type",
+        "require_tag_scan",
+        "tag_id",
+        "unit"
+      ]
+    },
+    {
+      "name": "a manual link is the user's own task",
+      "input": {
+        "source": {
+          "part": {
+            "asset_id": "a1",
+            "part_id": "p1",
+            "manual": true
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a link that says manual false is the part's task",
+      "input": {
+        "source": {
+          "part": {
+            "asset_id": "a1",
+            "part_id": "p1",
+            "manual": false
+          }
+        }
+      },
+      "expected": [
+        "area_id",
+        "device_id",
+        "interval",
+        "name",
+        "recurrence_type",
+        "require_tag_scan",
+        "tag_id",
+        "unit"
+      ]
+    },
+    {
+      "name": "a list of consumable links is the user's own task",
+      "input": {
+        "source": {
+          "parts": [
+            {
+              "asset_id": "a1",
+              "part_id": "p1"
+            }
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a part with no part id is not a part task",
+      "input": {
+        "source": {
+          "part": {
+            "asset_id": "a1"
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a part with no asset id is not a part task",
+      "input": {
+        "source": {
+          "part": {
+            "part_id": "p1"
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a part that is a list is not a part task",
+      "input": {
+        "source": {
+          "part": [
+            1
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a part that is text is not a part task",
+      "input": {
+        "source": {
+          "part": "p1"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a null source",
+      "input": {
+        "source": null
+      },
+      "expected": []
+    },
+    {
+      "name": "a task with no source",
+      "input": {},
+      "expected": []
+    },
+    {
+      "name": "a synced problem sensor",
+      "input": {
+        "source": {
+          "problem_sensor": {
+            "entity_id": "binary_sensor.a"
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a buy reminder",
+      "input": {
+        "source": {
+          "buy": {
+            "asset_id": "a1",
+            "part_id": "p1"
+          }
+        }
+      },
+      "expected": []
+    }
+  ]
+}

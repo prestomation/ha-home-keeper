@@ -57,6 +57,7 @@ import {
   isBuyTask,
   taskDeleteBody,
   taskHomeName,
+  partOwnedFields,
 } from './utils';
 
 /**
@@ -549,6 +550,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
   );
   p._edit.task = { ...offered, ...(p._edit.task ?? {}) } as Partial<Task>;
 
+  const partTask = partOwnedFields(task).length > 0;
   const formWrap = document.createElement('div');
   formWrap.id = 'hk-task-form';
   let dependentBody: HTMLElement | null = null;
@@ -615,7 +617,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       heading.textContent = t(`form.section.${section.key}`);
       formWrap.append(heading, form);
       // The photos are part of what a task is, so they sit with the name and notes.
-      if (section.key === 'basics') {
+      if (section.key === 'basics' && !partTask) {
         const photos = formPhotosSection(p, task);
         if (photos) formWrap.appendChild(photos);
       }
@@ -699,8 +701,9 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
     spacer.className = 'hk-drawer-foot-spacer';
     // A deletion-protected task keeps its owner's rule here too: the page offers no
     // Delete for it while the owner is present, and a declarative-companion task now
-    // reaches this drawer through Edit.
+    // reaches this drawer through Edit. A part task goes away with its part.
     const deleteBlocked =
+      partTask ||
       !!task.managed_by?.deletion_protected && !isManagedOrphan(p, task as Task);
     if (deleteBlocked) foot.append(spacer);
     else foot.append(del, spacer);
@@ -717,7 +720,8 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       });
       foot.append(history);
     }
-    card.appendChild(foot);
+    // With the spacer alone the bar holds nothing.
+    if (foot.childElementCount > 1) card.appendChild(foot);
   }
   host.appendChild(card);
 }
