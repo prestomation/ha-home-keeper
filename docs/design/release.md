@@ -7,7 +7,7 @@ implements:
   - .github/workflows/docs-deploy.yml
   - ci/publish-gh-pages.sh
 related: [architecture]
-source_hash: 0633166a404b
+source_hash: 1f807ad4bc44
 ---
 
 # Release and issue notices

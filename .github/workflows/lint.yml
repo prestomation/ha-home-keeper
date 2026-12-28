@@ -12,6 +12,7 @@ permissions:
 jobs:
   ruff:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -26,6 +27,7 @@ jobs:
 
   mypy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       # Must be at or above Home Assistant's own Python floor (>=3.14.2 since HA
@@ -76,6 +78,7 @@ jobs:
 
   vale:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
@@ -94,12 +97,21 @@ jobs:
 
   docs-audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           # The drift report names the commits since a doc last changed, and
-          # --base compares each design doc's goals with the base branch.
+          # --base compares each design doc's goals with the base branch. The filter
+          # leaves out the old file contents: gh-pages has about 50 GB of them.
           fetch-depth: 0
+          filter: blob:none
+      # git gets a filtered file when a command reads it. ci/docs.py reads a file that
+      # it cannot get as a new doc, so get the files here, where an error fails the job.
+      - name: Get the docs of the base branch
+        env:
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: git diff --shortstat "$BASE" HEAD -- '*.md'
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -115,14 +127,21 @@ jobs:
 
   changelog-release-gap:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           # ci/check-changelog-release-gap.py needs the base branch's history and
           # every release tag to tell an already-shipped section from one still
-          # being iterated.
+          # being iterated. The filter leaves out the old file contents: gh-pages has
+          # about 50 GB of them.
           fetch-depth: 0
           fetch-tags: true
+          filter: blob:none
+      # The check passes when it cannot read the old CHANGELOG. Get it here, where an
+      # error fails the job.
+      - name: Get the CHANGELOG of the merge base
+        run: git diff --shortstat origin/main...HEAD -- CHANGELOG.md
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

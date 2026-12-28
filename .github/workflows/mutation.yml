@@ -45,8 +45,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # ci/mutation_scope.py needs the base branch to diff against.
+          # ci/mutation_scope.py needs the base branch to diff against. The filter leaves
+          # out the old file contents: gh-pages has about 50 GB of them. git gets the
+          # files that the diff reads, and the script stops if it cannot.
           fetch-depth: 0
+          filter: blob:none
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -73,7 +76,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # The same as in the job above.
           fetch-depth: 0
+          filter: blob:none
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:

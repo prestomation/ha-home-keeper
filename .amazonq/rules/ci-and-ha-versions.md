@@ -34,8 +34,10 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 - **Only `ci/publish-gh-pages.sh` pushes to `gh-pages`** ([reasons](../../docs/design/release.md)).
   Do not force a push, share a concurrency group or use a deploy action. A PR job takes the
   script from the default branch.
-- **A preview job never uses `fetch-depth: 0`.** That fetches `gh-pages`, which is many GB.
-  With `fetch-depth: 2`, `git diff HEAD^1 HEAD` gives the files of the PR.
+- **`fetch-depth: 0` always has `filter: blob:none`.** Without it, a checkout gets about
+  50 GB of `gh-pages` files. If a check hides a failed file read, get the files in an earlier
+  step (`lint.yml`). A preview job uses `fetch-depth: 2`: `git diff HEAD^1 HEAD` is the PR.
+- **Each job has `timeout-minutes`.**
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker
   and the author, so another user cannot hide or take over a bot comment.
 - **Text from a fork artifact is untrusted.** A `workflow_run` job never checks out or
