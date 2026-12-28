@@ -44,14 +44,15 @@ With **availability**, an attribute that is missing also counts as unavailable. 
 complete themselves when the entity comes back, unless you turn that off.
 
 All 3 modes can have a **hold**, which is a number of seconds that the condition must last
-before the task is due. Only the time during which the entity reports the condition counts.
-If the entity stops reporting it, the hold starts again the next time. A reload of Home
-Keeper keeps a hold that has started. If you complete or skip the task during a hold, the
-hold ends, and the condition must happen again to start a new one.
+before the task is due. If the sensor of a threshold or state task becomes unavailable
+during a hold, the hold is cancelled, and a new hold starts from zero when the sensor
+reports the condition again. A reload of Home Keeper keeps a hold that has started. If you
+complete or skip the task during a hold, the hold ends, and the condition must go away and
+then return to start a new one.
 
 A due task stays due until you complete it, even if the reading goes back to normal for a
-while, unless the task clears itself. The next time the condition happens, the task is due
-again.
+while, unless the task clears itself. After you complete it, the task is due again when
+the condition has gone away and then returns.
 
 If you change the condition of a task, Home Keeper checks the entity against the new
 condition right away. If you rename the entity ID of the sensor, the task follows it.
@@ -134,10 +135,11 @@ or the sensor's integration starts, the task stays as it is.
 
 To ignore short changes, add a hold, such as for a door that must stay open for 10 minutes.
 
-**Automatic clearing.** If you turn on **Clear when back to normal**, Home Keeper completes
-the task when the sensor returns to normal and records the completion. If the task is
-[linked to a consumable](#link-a-task-to-a-consumable-auto-reorder), this also takes the
-part out of stock. The option is off by default.
+**Automatic clearing.** If you turn on **Clear when back to normal**, Home Keeper
+completes the task when the sensor returns to normal and records the completion. If the
+task is [linked to a consumable](#link-a-task-to-a-consumable-auto-reorder), this also
+takes the part out of stock, in the amount that you set on the task or else in the **Used
+per completion** amount of the part. The option is off by default.
 
 > **Difference from [problem sensor sync](./triggered-tasks.md#sync-problem-binary-sensors-as-tasks).**
 > The sync makes a task for every `problem` sensor, and only the sensor can clear it.
