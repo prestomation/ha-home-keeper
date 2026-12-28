@@ -23,7 +23,7 @@ the schedule before you save it.
 
 <img src="../../images/71-panel-fixed-weekdays.png" alt="The task form with Frequency set to weekly and the Tuesday and Friday buttons pressed" width="820">
 
-Daily and yearly schedules need no days.
+For daily and yearly schedules, the start date is all you need.
 
 ## Days of the month
 
@@ -60,8 +60,8 @@ shows "Custom schedule".
 
 <img src="../../images/72-panel-fixed-custom-rule.png" alt="The task form with a custom rule for the 1st and the 15th of each month, the day buttons grayed out and a Reset to simple button" width="820">
 
-A rule cannot end, so `COUNT` and `UNTIL` are not allowed. A rule that is due more
-than once a day is not allowed either.
+A rule repeats forever and at most once a day, so the form rejects `COUNT`, `UNTIL`, and
+rules that are due several times a day.
 
 A task on the first Tuesday stays on the first Tuesday. When you snooze it or do it
 early, the date after it is still the first Tuesday of the next month.
