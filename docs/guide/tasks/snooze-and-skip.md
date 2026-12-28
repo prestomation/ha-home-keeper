@@ -8,7 +8,7 @@ You can move a task when you cannot do it on time, or when you want to do it soo
 
 Open a task and select **Snooze**, **Skip**, or **Due today** next to **Done**.
 
-#### Snooze
+## Snooze
 
 Pick 1 of 5 lengths, or set a date. A length counts from the due date, or from now if the
 task is already due. A date must be later than that. The dialog shows the new due date
@@ -20,13 +20,13 @@ due on the 29th again the next month.
 For a task with a fixed schedule, the dialog also lists the later dates, and you can move 1
 of them. See [Move one date](fixed-schedules.md#move-one-date).
 
-#### Skip
+## Skip
 
 A task that repeats after each completion starts a new interval from today, and a task with
 a fixed schedule moves to its next date. For a task measured in miles or hours, the next
 interval starts from the current reading of the meter.
 
-#### Due today
+## Due today
 
 Due today works right away, without a dialog, and leaves the completion history as it is.
 The button shows for tasks that are not yet due.
@@ -55,10 +55,10 @@ To go back to the usual lengths, select **Usual length**.
 In an automation, set the `snooze_hours` field of `home_keeper.add_task` or
 `home_keeper.update_task` to the length in hours, or send an empty value to clear it.
 
-If **Settings → Due time** is a set time, a snooze of a task that repeats after each
-completion ends at the set time. It ends the first time that the clock reaches the set time
-after the snooze length has passed.
-See [Due time](../views/settings.md#due-time).
+If you set a time under **Settings → Due time**, a snooze of a task that repeats after
+each completion lasts until the next set time after the snooze length. For example, with a
+set time of 08:00, a 1 day snooze of an overdue task at 15:00 on Monday ends at 08:00 on
+Wednesday. See [Due time](../views/settings.md#due-time).
 
 ## Skips in the history
 
@@ -93,9 +93,10 @@ Each row of the dashboard card has all 3 actions, with the same dialogs as the p
 
 ## Turn actions off
 
-To turn snooze, skip, or due today off, open **Settings → Snooze, skip and due today**. All 3
-start on. An action that is off is removed from the panel, the card, and notification
-buttons. The services keep working, so your automations are not affected. A task from a
-problem sensor always offers **Snooze**, because you cannot complete or skip it yourself.
+To turn snooze, skip, or due today off, open **Settings → Snooze, skip and due today**.
+All 3 start on. An action that is off is hidden in the panel and on the card. Snooze and
+Skip are also removed from notifications. The services keep working, so your automations
+are not affected. A task from a problem sensor always offers **Snooze**, because you
+cannot complete or skip it yourself.
 
 <img src="../../images/45c-panel-settings-skipsnooze.png" alt="The Snooze, skip and due today settings card, with a switch for each" width="500">
