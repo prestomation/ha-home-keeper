@@ -52,6 +52,9 @@ cp -a "$ROOT/tests/integration/ha_config/." "$CONFIG/"
 # on a calendar day and the cold start then fires its events. Move the last completion of
 # such a task, and the last replacement of such a part, to 30 days ago, in the copy only,
 # so the run does not depend on the date.
+# The calendar entity is on while an event is in progress, so an event that starts or ends
+# in the run adds a logbook row to the scenario of that moment. Move the time of day of each
+# fixed task to 12 hours from now, so no event is near and an extra row is always a fault.
 python3 - "$CONFIG/.storage/home_keeper" <<'PY'
 import json
 import sys
@@ -77,6 +80,10 @@ def walk(node):
 
 walk(doc["data"])
 for task in doc["data"]["tasks"].values():
+    if task.get("recurrence_type") == "fixed":
+        anchor = datetime.fromisoformat(task["anchor"]).astimezone(UTC)
+        far = datetime.now(UTC) + timedelta(hours=12)
+        task["anchor"] = datetime.combine(anchor.date(), far.timetz()).isoformat()
     if (task.get("sensor") or {}).get("also_every") and task.get("completions"):
         task["last_completed"] = stamp
         task["completions"][-1]["ts"] = stamp
