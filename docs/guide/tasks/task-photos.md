@@ -107,8 +107,8 @@ where you took it. The original keeps that data, and the small copy leaves it ou
 
 To keep the place out of a photo, turn off location in the camera first.
 
-When you delete a task, Home Keeper deletes its photos, also when the history of the task
-stays on its appliance.
+When you delete a task, its photos are deleted too, even if its history stays on the
+appliance.
 
 An [export](../automation/import-export.md) does not include task photos, because
 the document is text. The export counts them, so you know how many to add again
