@@ -1,65 +1,66 @@
 # Settings
 
-The **Settings** tab in the panel edits the integration options. The form matches the
-Home Assistant options flow and saves each change immediately. The same options are
-available in the options flow under **Settings → Devices & services → Configure** and
-through the `home_keeper.set_options` service.
+You can change the Home Keeper options on the **Settings** tab in the panel. Each change
+is saved as soon as you make it.
 
-The tab has 10 sections:
+You can also change the options under
+**Settings → Devices & services → Home Keeper → Configure**, or with the
+`home_keeper.set_options` service.
 
-- **General** sets how long completed one-off tasks are kept. This number saves
-  when you leave the box or press Enter. It also has the switch for the
-  [task entities on device pages](../tasks/device-entities.md).
-- **Due time** sets when a task that repeats after each completion is due. See
+The tab has these sections:
+
+- **General**: choose how long completed one-off tasks are kept, and turn the
+  [task entities on device pages](../tasks/device-entities.md) on or off. To save the
+  number of days, press **Enter** or select something else.
+- **Due time**: choose what time of day repeating tasks are due. See
   [Due time](#due-time).
-- **Cost tracking** sets the periods of the spend totals, and if the panel shows them.
-  See [Cost totals](./costs.md).
-- **Shopping list** selects the to-do list that
-  [buy reminders are synced to](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list).
-- **Profiles** holds the saved filters. See
-  [Profiles](./profiles.md).
-- **Notifications** holds the notification configurations. See
-  [Notifications](./notifications.md).
-- **Problem sensor sync** has the sync switch and the exclusions for entities and
-  devices and areas and labels. The exclusions apply only when the sync is on.
-- **Snooze, skip and due today** turns each of these actions on or off. See
+- **Cost tracking**: choose the periods for [cost totals](./costs.md), and whether the
+  panel shows them.
+- **Shopping list**: pick a to-do list for your
+  [buy tasks](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list).
+- **Profiles**: save filters that you can use again. See [Profiles](./profiles.md).
+- **Notifications**: set up [notifications](./notifications.md).
+- **Problem sensor sync**: turn problem sensors into tasks. You can exclude entities,
+  devices, areas, and labels.
+- **Snooze, skip and due today**: turn each of these actions on or off. See
   [Snooze, skip and due today](../tasks/snooze-and-skip.md).
-- **Companions** lists the integrations that work with Home Keeper.
-- **Import and export** saves your data to a file and reads a file back. It also
-  holds the [appliance report](../automation/import-export.md#appliance-report).
+- **Companions**: see the integrations that work with Home Keeper.
+- **Import and export**: save your data to a file, or load it from one. You can also
+  export the [appliance report](../automation/import-export.md#appliance-report) here.
   See [Import and export](../automation/import-export.md).
 
 ![The Home Keeper Settings tab, showing the General, Shopping list and problem-sensor sync cards](../../images/17-panel-settings.png)
 
 #### Due time
 
-A task that repeats after each completion is due 1 interval after its last completion.
-By default it is also due at the time of day of that completion. If you mark the
-furnace filter done at 22:42, the next one is due at 22:42 three months later.
+A task that repeats after each completion is due 1 interval after you last completed it,
+at the time of day of that completion. If you change a filter with a 3 month interval at
+22:42, the next change is due 3 months later at 22:42.
 
-For most household tasks only the day is important. Select **At a set time** and
-set a time of day, such as 08:00. Each of these tasks is then due at that time on
-its due date:
+If only the day matters to you, select **At a set time** and enter a time, such as 08:00.
+The interval still counts from your last completion, and the task is due at the set time on
+that date:
 
-- A morning summary from an automation that sends `home_keeper.notify` with the
-  `overdue` status includes every task that is due that day.
-- The overdue triggers and events fire at the set time, not late at night.
-- A snooze ends at the set time. A snooze of 1 hour at 22:00 ends at 08:00 the next
-  day. The custom snooze choice is a date.
-- The task page shows only the date of a task that is due at the set time.
+- A morning summary from an automation includes all tasks that are due that day, if it
+  calls `home_keeper.notify` with the `overdue` status.
+- Tasks become overdue at that time of day, and the overdue triggers and events fire
+  within 5 minutes of it.
+- A snooze also ends at that time. If you snooze a task for 1 hour at 22:00, it comes
+  back at 08:00 the next day. A custom snooze asks only for a date.
+- The task page shows only the date.
 
-The setting has these limits:
+This setting affects only tasks that repeat after each completion. Fixed schedules keep
+the time of their start date, and one-off tasks keep their own due time.
 
-- It changes only tasks that repeat after each completion. A fixed schedule keeps the
-  time of its start date. A one-off task keeps its due time.
-- A task that is due now stays due now. This is a new task that was never done, or a
-  task that you moved with **Due today**.
-- When you save the setting, each task that is due later moves to the set time on the
-  same date. A task that was due later today can become overdue at once.
-- When you select **At the time of completion** again, the tasks keep the set time
-  until their next completion.
+When you save a set time, the tasks that are not yet due move to that time on the same
+day. A task that was due later today can become overdue right away. Tasks that are
+already due stay as they are. This includes new tasks that have never been done and tasks
+that you moved with **Due today**.
 
-You can also set it with the `home_keeper.set_options` service:
+If you go back to **At the time of completion**, each task keeps the set time until you
+next complete it.
+
+You can also change this setting with a service:
 
 ```yaml
 action: home_keeper.set_options
@@ -74,42 +75,41 @@ data:
 
 #### Companions
 
-A companion is an integration that works with Home Keeper. Examples are a pet-care
-tracker that creates recurring tasks and a glue integration that turns a low battery
-into a replacement task. The **Companions** section at the end of the Settings tab
-lists them in 2 groups:
+A **companion** is an integration that works with Home Keeper, such as a pet care tracker
+that creates recurring tasks. One kind of companion is a **glue integration**, a small
+integration that connects another integration to Home Keeper.
 
-- **Connected** lists the companions that registered themselves with Home Keeper.
-  Examples are [Pawsistant](https://github.com/prestomation/pawsistant) and the
+The **Companions** section has 2 lists:
+
+- **Connected** shows the companions that are set up, such as
+  [Pawsistant](https://github.com/prestomation/pawsistant) and the
   [Battery Notes glue integration](https://github.com/prestomation/ha-home-keeper-battery-notes).
-  Each row has a **Configure** button that opens the companion's own page.
-- **Suggested** lists popular integrations that Home Keeper detects from a catalog
-  and that have no glue integration installed. An example is **Battery Notes**. Each
-  row has an **Install** link and a **Dismiss** button.
+  Select **Configure** to open the page of a companion.
+- **Suggested** shows integrations that you have, such as **Battery Notes**, for which you
+  can add a glue integration. Select **Install** to add it, or **Dismiss** to hide the
+  suggestion.
 
-To add a companion or a [glue integration](../../GLUE_INTEGRATIONS.md) to the catalog,
+To suggest a companion or a [glue integration](../../GLUE_INTEGRATIONS.md) for this list,
 [open a GitHub issue](https://github.com/prestomation/ha-home-keeper/issues/new?title=Companion%20suggestion:%20).
 
 ![The Companions section on the Settings tab: connected integrations with Configure buttons](../../images/21-panel-companions.png)
 
 ##### Panel tabs
 
-Home Keeper supports companion integrations that add a tab to the panel. An example is
-Home Keeper Library, which tracks books. The tab shows between **Appliances** and
-**Settings**. Only an admin sees the tab.
+A companion can add its own tab to the panel. For example, Home Keeper Library adds a tab
+for your books. The tab appears between **Appliances** and **Settings**, and only admins
+see it.
 
 ![The panel with a companion tab named Library open, between Appliances and Settings](../../images/79-panel-companion-tab.png)
 
-The row of a companion that owns a tab has a **Panel tab** chip and a **Show** switch with
-the name of the tab. To hide the tab:
+The row of such a companion has a **Panel tab** chip. To hide the tab:
 
 1. Open **Settings → Companions** in the panel.
-2. Find the row of the companion that owns the tab.
-3. Turn off the **Show** switch of the tab.
+2. Find the row of the companion.
+3. Turn off its **Show** switch.
 
-The tab is removed from the tab bar. The companion and its data stay. To show the tab
-again, turn the switch on. The `hidden_panel_tabs` field of `home_keeper.set_options` holds
-the IDs of the hidden tabs.
+The companion keeps working and keeps its data. To show the tab again, turn the switch
+on. In `home_keeper.set_options`, the hidden tabs are in the `hidden_panel_tabs` field.
 
 ![A companion row with the Connected and Panel tab chips and the Show Library tab switch](../../images/79b-panel-companion-tab-settings.png)
 
@@ -117,91 +117,85 @@ On a phone, the tab is in the bottom tab bar.
 
 ![The companion tab on a phone, with Library in the bottom tab bar](../../images/79c-panel-mobile-companion-tab.png)
 
-A tab can show a message in place of its content:
+A tab can show one of these messages instead of its content:
 
-- A message to update Home Keeper, if the tab needs a newer version.
+- A request to update Home Keeper, if the tab needs a newer version.
 - An error with a **Retry** button, if the tab does not load.
 
 ##### Declarative companions (config-driven, no separate integration)
 
-A **declarative companion** targets an integration, or it matches entities through an
-entity id filter. It sets a trigger mode: usage, threshold, state, availability, or
-template. It also sets a Jinja template for the task name and the task notes, and the
-labels to put on each task.
+A **declarative companion** is a rule that you set up in the panel, and it creates tasks
+for you. You choose which entities it watches and when a task is due.
+For example, it can create a task for each device that has a firmware update.
 
-Home Keeper opens one managed task for each entity that matches the declarative
-companion. The task clears when the condition recovers. A task that a declarative
-companion made has an **Edit companion** button on its detail page. The button opens
-the declarative companion that made the task.
+Home Keeper makes 1 task for each entity that matches. A task has no due date until its
+condition is true. Until then, it shows as **Monitored** and is not on the to-do list or
+the calendar. When the condition becomes true, the task is due
+immediately, and then overdue. How long it has been overdue shows how long the condition
+has been true.
 
-Each task that a declarative companion makes is a sensor-based task, so it has no due date until
-its condition is true. A task with no due date shows as **Monitored**, and neither
-the to-do list nor the calendar shows it. When the condition becomes true, Home Keeper sets
-the due date to that moment, so the task is due now and then overdue. The age of an
-overdue task shows how long the condition has been true. In the **Firmware update
-available** preset, a device with an update pending shows an overdue task, and a
-device with no update pending shows **Monitored**. All bundled presets complete the
-task automatically when the condition recovers, so those tasks offer no Done button.
+In a declarative companion, you set:
 
-A task on a device also gets entities on the device page. Their names start with the
-name of the declarative companion, then Next due, Overdue or Mark done. When the
-declarative companion completes its tasks itself, the device page has no **Mark done** button for them. Home Keeper also refuses
-a completion or a skip by hand from a service call or an automation. Home Assistant sets the
-entity ID when the entity is first made and does not change it later. To get a
-shorter entity ID for an older entity, rename it in Home Assistant.
+- **Which entities**: an integration, or a filter on the entity ID.
+- **When a task is due**: usage, threshold, state, availability, or
+  [template](#template-triggers).
+- **What the task says**: its name, notes, and labels. The name and notes are
+  [Jinja templates](#template-triggers), so they can include details such as the device
+  name.
 
-The *Add from preset* picker offers 3 general presets, and the integration presets
-that [Integration presets](#integration-presets) describes.
+A task made this way has an **Edit companion** button on its page, which opens its
+declarative companion.
 
-- **Device Pulse** watches the ping status of each device in
-  [studiobts/home-assistant-device-pulse](https://github.com/studiobts/home-assistant-device-pulse).
-  It opens a task when a device is offline for 1 hour. Home Keeper completes the
-  task when the device replies again. The Device Pulse integration must be installed.
-- **Firmware update available** matches every `update.*` entity that reports `on`.
-  This covers UniFi, ESPHome, HACS, Reolink, and Bambu Lab.
-- **Device stopped reporting** matches every `sensor.*_last_seen` timestamp sensor. It
-  opens a task for each device that has not reported for 48 hours. This finds the
-  Zigbee or Z-Wave devices that dropped off the mesh. It needs no other integration.
+Some declarative companions complete their tasks when the condition goes away, and all
+the built-in presets do this. Home Keeper completes these tasks for you, so they have no
+**Done** or **Mark done** button, and it returns an error if an automation tries to
+complete or skip one.
 
-A declarative companion keeps the settings it was saved with. A Device Pulse companion
-from before version 0.28.0b14 watches the total count of failed pings. That count never
-goes down, so Home Keeper never completes its tasks. Delete that companion and add the
-preset again.
+A task for a device also adds entities to the page of that device. Their names are
+the name of the declarative companion followed by **Next due**, **Overdue**, or **Mark
+done**. Home Assistant sets the entity ID when it first creates an entity. To get a
+shorter entity ID for an older one, rename it in Home Assistant.
 
-When a preset matches entities in your home, the Tasks tab suggests it. See
+**Add from preset** offers these 3 general presets, and the
+[integration presets](#integration-presets):
+
+- **Device Pulse** watches the ping status of your devices and needs the
+  [Device Pulse integration](https://github.com/studiobts/home-assistant-device-pulse).
+  When a device is offline for 1 hour, Home Keeper creates a task, and completes it when
+  the device replies again.
+- **Firmware update available** matches every `update.*` entity that is `on`, such as
+  updates for UniFi, ESPHome, HACS, Reolink, and Bambu Lab devices.
+- **Device stopped reporting** matches every `sensor.*_last_seen` sensor. It creates a
+  task for a device that has not reported for 48 hours, such as a Zigbee or Z-Wave device
+  that has dropped off your network.
+
+If you added Device Pulse before version 0.28.0b14, its tasks never complete. Delete that
+declarative companion and add the preset again.
+
+If a preset matches entities in your home, the Tasks tab suggests it. See
 [Presets for your home](../start/panel.md#presets-for-your-home).
 
-A preset writes the task name and notes in the Home Assistant language. A later change
-of the language changes the tasks to the new language. When a declarative companion has
-your own name or notes, Home Keeper uses your text.
+A preset writes the task name and notes in your Home Assistant language, and updates them
+if you change the language. If you write your own name or notes, Home Keeper keeps them.
 
-Low batteries have no preset. The [Battery Notes glue
-integration](../../GLUE_INTEGRATIONS.md) already opens a task for each battery and
-also supplies the battery type and the count. Write a declarative companion for a
-low-battery `binary_sensor` if you do not use that glue integration.
+For low batteries, use the
+[Battery Notes glue integration](../../GLUE_INTEGRATIONS.md), which creates a task for
+each battery with its type and the number of batteries. You can also make your
+own declarative companion for a low battery `binary_sensor`.
 
-The *Add companion* dialog shows a live preview of the matches before you save. A
-warning shows above 50 matches. A declarative companion cannot match more than 500
-entities. See
-[INTEGRATING.md](../../INTEGRATING.md) for the service reference.
+The **Add companion** dialog shows which entities match before you save. If more than 50
+match, the dialog warns you, and 500 is the most that a declarative companion can match.
+For the service reference, see [INTEGRATING.md](../../INTEGRATING.md).
 
-The *Which entities?* section of the dialog has the integration and the entity domain.
-Click **More filters** to see the other filters. Set a device class there, or write an
-entity id regex. The device, area and label filters keep only the entities in them.
-An
-entity that has no area of its own uses the area of its device. When **More filters**
-is closed, its row shows how many filters and exclusions are set.
+Under **Which entities?**, choose the integration and the entity domain. For more filters,
+such as device class, entity ID, device, area, or label, select **More filters**. The area
+of an entity is its own area, or the area of its device. When the filters are closed, the
+row shows how many filters and exclusions are set.
 
-The **Exclusions** block under the filters removes entities from the declarative
-companion. Select
-the entities, devices, areas or labels to exclude. Home Keeper then makes no task for
-an entity that matches one of them. This is the same as the exclusions of Problem
-sensor sync.
-
-Each row in the preview has an **Exclude** button. Click it to exclude that entity.
-The entity then shows under the matches with an **Include** button, which adds it
-back. The preview shows 10 matches at most. To exclude an entity that is not in the
-preview, select it in the excluded entities list.
+To leave something out, add entities, devices, areas, or labels under **Exclusions**. You
+can also select **Exclude** on a row of the preview. The entity then moves below the
+matches, where **Include** adds it back. The preview shows up to 10 matches, so to exclude
+any other entity, pick it under **Exclusions**.
 
 ![The declarative companion dialog with More filters open and one excluded entity in the Exclusions block](../../images/21j-panel-declarative-filters.png)
 
@@ -215,39 +209,29 @@ preview, select it in the excluded entities list.
 
 ![The same task page on a phone](../../images/21e-mobile-companion-task.png)
 
-A declarative companion you switch off keeps the tasks it made. The tasks stop until
-you switch it on again. Their history stays with them. Delete the declarative
-companion to remove its tasks.
+If you turn off a declarative companion, its tasks and their history are kept, and the
+tasks stop until you turn it on again. If you delete it, its tasks are removed.
 
-When you disable an entity, Home Keeper stops its task. This also applies when you
-disable the device or the integration of the entity. What happens next depends on the
-history of the task:
+If you disable an entity, or its device or integration, Home Keeper stops the task for
+that entity:
 
-- **Task with history.** The task stays. When you enable the entity again, the same
-  task starts again with its history.
-- **Task with no history.** Home Keeper removes the task. When you enable the entity
-  again, Home Keeper adds a new task.
+- If the task has history, Home Keeper keeps it. When you enable the entity again, the
+  task starts again.
+- If the task has no history, Home Keeper removes it. When you enable the entity again,
+  Home Keeper creates a new task.
 
-A task has history if it has 1 or more of these:
+A task has history if it has a completion, a skip, a photo, or a note that you wrote.
 
-- A completion or a skip.
-- A photo.
-- A note that you wrote.
+Each declarative companion has a row under **Settings → Companions**, where you can edit
+or delete it. The row shows:
 
-Each declarative companion gets a row under **Settings → Companions** with an Edit
-button and a Delete button. On a phone the row stacks, and the buttons take a line of
-their own.
-
-The row shows where the companion comes from:
-
-- **Logo.** The logo of the integration that the companion watches. If Home Assistant
-  has no logo for it, the row shows a generic logo or the preset icon.
-- **Badge.** A small icon on the logo shows what the companion looks for, such as
-  supplies that run low or parts near the end of their life. Hold the pointer on it to
-  see its name.
-- **Line under the name.** The integration, the entity platform, the limit and the
-  number of tasks. The limit shows only while the trigger is the same as in the preset.
-- **Custom chip.** You made the companion yourself, and no preset made it.
+- **Logo**: the logo of the watched integration. If Home Assistant has no logo for it,
+  you see a generic logo or the icon of the preset.
+- **Badge**: a small icon on the logo for what the companion looks for, such as low
+  supplies or worn parts. Point to it to see its name.
+- **Line under the name**: the integration, entity platform, limit, and number of tasks.
+  The limit is shown if you kept the trigger of the preset.
+- **Custom** chip: you made this companion yourself, without a preset.
 
 ![Declarative companion rows in Settings, Companions. Each row has the integration logo with a badge, the name and its chips, and a line with the integration, platform, limit and task count. Edit and Delete are at the right](../../images/21h-panel-declarative-row-actions.png)
 
@@ -255,23 +239,20 @@ The row shows where the companion comes from:
 
 ##### Entity keys and task names
 
-The **Entity keys** block under **More filters** matches the key that an integration
-gives each of its entities in its own code, such as `filter_time_left` for the filter
-sensor of a Roborock. A rename of the entity or a change of the Home Assistant
-language leaves the key as it is. An entity id regex breaks in both cases. Home Keeper
-then makes a task only for an entity with one of the keys.
+Integrations give each of their entities an **entity key**, such as `filter_time_left`
+for the filter sensor of a Roborock. If you rename the entity or change the Home Assistant
+language, the key stays the same, so a match by key keeps working when a match by entity ID
+can break. To match by key, use **Entity keys** under **More filters**.
 
-Home Assistant does not show these keys on its own screens. So when the declarative
-companion has a target integration, Home Keeper lists the keys of that integration's
-entities under the block. Each key in the list shows one example entity and how many
-entities have the key. Click a key to add it, and click it again to take it out. Each
-device with the key gets its own task. To type a key that is not in the list,
-click **Add key**. Each row of the preview shows the key of its entity.
+When you pick an integration, Home Keeper lists the keys of its entities. Each key shows an example entity and how many entities have it. Select a
+key to add it, and select it again to remove it. To enter a key that is not listed, select
+**Add key**. Each device with the key gets its own task, and each row of the preview shows
+the key of its entity.
 
-Each key can also have a task name, such as *Replace filter*. The task name template
-reads it as `{{ task_name }}`, so one declarative companion can give each part its own
-task: `{{ task_name }}: {{ device_name }}`. A key with no task name uses the entity
-name. The key of the entity is also available as `{{ translation_key }}`.
+You can give each key a task name, such as *Replace filter*, and use it in the task name
+as `{{ task_name }}`. For example, `{{ task_name }}: {{ device_name }}` gives each part
+its own task. A key with no task name uses the name of the entity. You can also use
+`{{ translation_key }}`, which is the key itself.
 
 ![The declarative companion dialog with two entity keys, one of them with the task name Replace the battery](../../images/21u-panel-declarative-entity-keys.png)
 
@@ -279,17 +260,17 @@ name. The key of the entity is also available as `{{ translation_key }}`.
 
 ##### What a preset does
 
-When you add a declarative companion from a preset, a box at the top of the dialog
-says what the preset does. It also names the tasks that the preset makes. An
-integration preset also gives its limit. A time limit shows in days when it is 2 days
-or more. The limit of a reading such as a water pressure is in the unit of the sensor.
+When you add a preset, a box at the top of the dialog explains what it does and which
+tasks it creates. For an integration preset, it also shows the limit. A time limit of 2
+days or more is shown in days, and a limit on a reading, such as water pressure, is in
+the unit of the sensor.
 
-The box names each section that you change. The text in the box always describes the
-preset and not your changes. Click **Reset to preset** to put those sections back.
-Your name, description and exclusions do not change.
+If you change a section, the box names it. The text in the box still describes the
+original preset. To undo your changes, select **Reset to preset**. Your name, description,
+and exclusions stay as they are.
 
-Each row in the preview shows what the entity reads now. When a preset opens a task
-above a limit, a bar shows how near the reading is to that limit.
+Each row of the preview shows the current reading of the entity. If the preset creates a
+task above a limit, a bar shows how close the reading is.
 
 ![The preset box at the top of the Add dialog, with what the Tuya Local preset does and its task](../../images/78-panel-preset-summary.png)
 
@@ -303,36 +284,34 @@ above a limit, a bar shows how near the reading is to that limit.
 
 ##### Integration presets
 
-Many devices report the wear of their parts, such as the hours left on the filter of a
-robot vacuum or the toner level of a printer. An integration preset turns these
-readings into tasks for one integration.
-Each preset selects the entities by their [entity keys](#entity-keys-and-task-names)
-and gives each key its own task name, such as *Replace the main brush*.
+Many devices report how worn their parts are, such as the hours left on a robot vacuum
+filter or the toner level of a printer. An **integration preset** turns these readings
+into tasks for one integration. It finds the entities by their
+[entity keys](#entity-keys-and-task-names) and names each task, such as *Replace the main
+brush*.
 
-The picker shows first the presets that match entities you have, with the number of
-entities each one matches. An installed integration is not enough. A Tuya light has
-no filter or brush, so the Tuya preset for vacuum parts is not in that group. Then the picker
-shows the general presets. Click **Show more presets** to see the other presets, or
-type in the search box to find a brand or a part. Each preset card lists the tasks
-that it makes.
+The list of presets starts with the ones that match entities in your home, and shows how
+many each one matches. A preset is in this group only if you have the parts it watches, so
+the Tuya preset for vacuum parts appears there only if you have a Tuya device with a filter
+or brush. The general presets come next. To see the rest, select **Show more presets**, or search for a brand or
+a part. Each preset lists the tasks that it creates.
 
-Each integration can have up to 6 presets, one for each type of reading:
+An integration can have up to 6 presets, one for each type of reading:
 
 - **Parts and supplies running low**: a percentage falls below 10%.
-- **Parts near the end of their life**: the time left on a part falls below a limit.
-  The preset reads the time in any unit, from seconds to weeks.
-  If a sensor reports no unit, its task never comes due.
-- **Wear counters**: a counter that the device resets passes a service limit.
-- **Readings too low** and **readings too high**: a measurement, such as the water
-  pressure of a boiler, passes its service level.
-- **Service alerts**: the device reports that it needs service.
+- **Parts near the end of their life**: the time left on a part falls below a limit, in
+  any unit from seconds to weeks. If a sensor has no unit, its task never becomes due.
+- **Wear counters**: a counter that the device resets goes past a service limit.
+- **Readings too low** and **readings too high**: a reading, such as the water pressure
+  of a boiler, goes past its service level.
+- **Service alerts**: the device says that it needs service.
 
-Home Keeper completes each task when the reading recovers. To complete it, reset the
-part on the device or refill the salt.
+Home Keeper completes each task when the reading returns to normal. To complete a task,
+reset the part on the device or refill the salt, for example.
 
-A companion integration can add its own integration presets. The picker and the suggestions
-on the Tasks tab show them with the name of the companion, such as *From Car Keeper*. A
-declarative companion that you add from one of these presets stays when the companion is removed.
+Companions can add their own presets. These show the name of the companion, such as *From
+Car Keeper*. A declarative companion that you make from one stays if you remove the
+companion.
 
 ![The preset picker with a search for filter, showing the integration presets and the tasks each one makes](../../images/21v-panel-declarative-preset-search.png)
 
@@ -353,32 +332,26 @@ These integrations have presets:
 | Robot vacuums | Ecovacs, iRobot Roomba, Maytronics Dolphin, Roborock, Roomba+ (local MQTT), SmartThings, TP-Link Tapo vacuum, Tuya, Xiaomi Miio, Xiaomi Vacuum (cloud) |
 | Storage (NAS) | MOS NAS, QNAP NAS, Synology NAS, UniFi UNAS (REST), Unraid, Unraid API, Unraid Management Agent |
 
-For an integration that is not in the list, write a declarative companion with the
-keys of its entities. The key of an entity is in the translation file of its
-integration.
+For an integration that is not in the list, make your own declarative companion with the
+keys of its entities. You can find the keys in the translation file of the integration.
 
 ##### Task labels and notes
 
-Use **Task labels** to find the tasks of one declarative companion. Set them in the
-**Task template** section of the dialog. Each task that the declarative companion makes
-gets these labels, and a Profile can then filter on them. Put a *Leak* label on the
-tasks of a declarative companion that watches leak sensors. A Profile with the *Leak*
-label and the Overdue status then shows only the leaks to fix now.
+You can give the tasks of a declarative companion their own labels, under **Task
+template** in the dialog. A [Profile](./profiles.md) can then filter on them. For
+example, add a *Leak* label to the tasks for your leak sensors, and make a Profile for
+overdue tasks with that label. It then shows only the leaks to fix now.
 
-When you save a change to the task labels, Home Keeper changes the tasks that exist too.
-It adds each label you added and removes each label you removed. Other labels on a task
-stay.
+If you change these labels, Home Keeper also adds or removes them on the existing tasks.
+Other labels on a task stay.
 
-You can also change one task. Click **Edit** on the task page. The form shows only the
-fields that the declarative companion does not set: the labels, the NFC tag, the
-completion detail, and the notes. Add a label there to put it on that task only. A
-label that you add to one task stays when the declarative companion changes, unless the
-declarative companion later adds and then removes a label with the same name.
+To change only one task, select **Edit** on its page. You can change its labels, NFC tag,
+completion detail, and notes. A label that you add here stays on the task, unless you
+later add a label with the same name to the declarative companion and then remove it.
 
-The notes belong to the declarative companion only when it has a notes template. Then
-Home Keeper writes the notes again on each change, and the task form does not show
-them. When the notes template is empty, the notes are yours. Write them on each task,
-and Home Keeper keeps them.
+If the declarative companion has a notes template, Home Keeper writes the notes of its
+tasks. If it has none, you can write your own notes on each task, and Home Keeper keeps
+them.
 
 ![The Task template section with two task labels](../../images/21s-panel-declarative-task-labels.png)
 
@@ -390,85 +363,66 @@ and Home Keeper keeps them.
 
 ##### Template triggers
 
-The other 4 trigger modes each ask 1 plain question. State compares 1 string.
-Threshold compares 1 number. Neither can do arithmetic on a date.
+If a task depends on more than the other 4 trigger modes can check, such as math with a
+date, use the **template** mode. The task is then due while a Jinja template is
+true.
 
-The **template** mode takes a Jinja template instead. The task is due while the
-template renders true. This example opens a task for a sensor that has not reported
-for a day:
+This template creates a task for a sensor that has not reported for a day:
 
 ```jinja
 {{ (now() - as_datetime(state)) >= timedelta(hours=24) }}
 ```
 
-When the sensor is `unavailable` or `unknown`, `as_datetime` cannot read the state and
-the template does not render. Then the template decides nothing, and a task that is
-open stays open. Do not add a check such as `state not in ['unavailable']`. That check
-makes the template render false, and with **Auto-clear** a false result completes the
-task.
+The template can use `state`, `attributes.<key>`, `friendly_name`, `entity_id`,
+`device_name`, `area_name`, `integration`, and `translation_key`, plus the Home Assistant
+template functions. The task name and notes can also use `task_name`.
 
-The template reads the same values as the task name template and the task notes
-template: `state`, `attributes.<key>`, `friendly_name`, `entity_id`, `device_name`,
-`area_name`, `integration` and `translation_key`. Only the task name and notes
-templates can read `task_name`. Home Assistant template functions are also available.
+A template must give **true** or **false**, or a word with the same meaning, such as `on`,
+`off`, `yes`, or `no`. A number is an error, even `1` or `0`, because many sensors report
+these numbers as readings. To test a number, write a comparison such as
+`{{ state | float(0) >= 500 }}`.
 
-A template must render **true or false**. Home Keeper accepts a true or false result,
-and the words `on`, `off`, `yes` and `no`. Anything else is an error.
+A missing attribute or a misspelled name is also an error. If an attribute can be
+missing, write `{{ attributes.get('battery') }}` or
+`{{ attributes.battery | default(0) }}`.
 
-A number is an error, `1` and `0` included. So `{{ state }}` on a sensor that reports a
-number does not work, and `{{ 1 if state | float(0) >= 500 else 0 }}` does not work
-either. Write the comparison on its own: `{{ state | float(0) >= 500 }}`. Home Keeper
-reads a number as an error on purpose, because many sensors report `0` or `1`, and a
-template that gives back the reading must not look like an answer.
+If a template has an error, its tasks stay as they are, and Home Keeper writes the error to
+the log once. When a sensor is `unavailable` or `unknown`, the example above has an error,
+so an open task stays open. Do not add a check such as
+`state not in ['unavailable']`. It makes the template false, and with **Auto-clear** that
+completes the task.
 
-An attribute that is not on the entity is also an error. Write
-`{{ attributes.get('battery') }}` or `{{ attributes.battery | default(0) }}` when the
-attribute can be missing.
+Home Keeper checks the template when the entity changes, and every 5 minutes. A template
+that uses the current time can therefore take up to 5 minutes to create its task.
 
-A template that does not render decides nothing. Home Keeper opens no task and closes
-no task, and it writes the error to the log once. A typo cannot complete the tasks that
-a declarative companion already opened.
-
-Home Keeper reads a name it does not know as an error. A misspelled `{{ stat == 'on' }}`
-gives you the same red message as any other broken template. A template that reads
-false closes the tasks it opened when you set **Auto-clear**, so a typo must never look
-like a condition that went away.
-
-Home Keeper renders the template when the bound entity changes state, and again on
-each 5-minute pass. So a template that reads the clock, such as the example above, can
-take up to 5 minutes to open its task.
-
-The Add dialog renders the template against your own entities. Each row in the preview
-says **Due now** or **Monitored**, and the line above them says how many of the shown
-rows are due. The preview lists the matched entities before you write the template, so
-you can see what the declarative companion covers first.
+While you write a template, the dialog tests it on your own entities. Each row of the
+preview shows **Due now** or **Monitored**, and a line above says how many are due. The
+matching entities are listed even before you write the template.
 
 ![The declarative companion dialog on Template mode. The preview shows a Due now chip and a Monitored chip](../../images/21j-panel-template-trigger.png)
 
-A template that cannot render shows the Jinja error instead, so you can correct it
-before you save. Such a template opens no task and closes no task.
+If the template has an error, the dialog shows it, so you can fix it before you save.
 
 ![The same dialog with a broken template. A red alert shows the Jinja error, and each row shows an Error chip](../../images/21k-panel-template-trigger-error.png)
 
-An empty box is not an error. The preview lists the matched entities and tells you to
-write a template.
+If you leave the template box empty, the dialog lists the matching entities and asks you
+for a template.
 
 ![The declarative companion dialog on Template mode with an empty box. A blue note asks for a template, and the match list is below it](../../images/21n-panel-template-empty.png)
 
 ![The same empty state on a phone](../../images/21o-panel-mobile-template-empty.png)
 
-On a phone the chip keeps its own column, and the task name wraps under itself.
-
 ![The trigger section on a phone, with the Template mode and the Jinja box](../../images/21m-panel-mobile-template-field.png)
 
 ![The preview on a phone, with a Due now chip and a Monitored chip](../../images/21l-panel-mobile-template-trigger.png)
 
-The template mode is also on a single sensor task. Open **Add task**, set the schedule
-to Sensor, and pick Template as the trigger mode. Only an admin can set a template on a
-task, because a template reads registry data that other users cannot list.
+You can also use a template on a single sensor task. Select **Add task**, set the
+schedule to **Based on a sensor**, and choose **Template** as the trigger mode. Only
+admins can set a template on a task, because a template can read data that other users
+cannot see.
 
-The task page shows the template and the current value of the entity. A template task
-waits for its condition, so it shows **Monitored** and it has no Done button.
+The task page shows the template and the current value of the entity. Until the template is
+true, the task shows as **Monitored** and has no **Done** button.
 
 ![The page of a template task. The sensor row shows the entity, its value and the template](../../images/21p-panel-template-task-detail.png)
 
