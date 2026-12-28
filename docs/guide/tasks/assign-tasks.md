@@ -19,6 +19,9 @@ Any user who can edit a task can change the assigned person.
 
 The task list, task page, and dashboard card all show the assigned user.
 
+You can assign the task of a [wear item](../appliances/appliances.md#parts--wear-items) in the
+same way.
+
 ## Take turns
 
 1. Open the task and select **Edit**.
@@ -34,6 +37,10 @@ starts with the first person in the list.
 
 A rotation is for a task that repeats. If a task is done only once, it can still have an
 assigned person.
+
+A wear item that [counts uses](../appliances/appliances.md#count-uses-instead-of-months) makes 2
+tasks. If your household shares a coffee maker, each use passes the use task to the next person
+in its rotation, and the replacement task has its own assigned person.
 
 ### Take turns in order
 
@@ -94,7 +101,7 @@ that account.
 
 Each person can get their own notifications. A [profile](../views/profiles.md) is a saved filter,
 and a [notification](../views/notifications.md) sends the tasks of a profile to a phone. To send
-Ana her tasks:
+Ana her tasks, first [assign a task](#assign-a-task) to Ana. Then do these steps:
 
 1. In Home Keeper, open **Settings → Profiles** and select **Add profile**.
 2. In **Assigned person**, add Ana.
