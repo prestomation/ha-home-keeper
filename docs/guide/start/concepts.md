@@ -1,9 +1,5 @@
 # Concepts
 
-<!-- These 2 rules flag ordinary sentences, such as one that has an example. -->
-<!-- vale ai-tells.VerbTricolon = NO -->
-<!-- vale ai-tells.FormalTransitions = NO -->
-
 A task is work that you need to do, such as changing a filter. It has a name, notes, a schedule, and
 optionally a device that it belongs to.
 

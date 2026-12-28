@@ -1,9 +1,5 @@
 # Appliances & virtual devices
 
-<!-- These 2 rules flag ordinary sentences, such as one that has an example. -->
-<!-- vale ai-tells.VerbTricolon = NO -->
-<!-- vale ai-tells.FormalTransitions = NO -->
-
 You can add your **appliances** to Home Keeper, such as a fridge, furnace, or water
 heater. Each appliance holds the maintenance tasks, warranty dates, parts, and manuals for
 one thing in your home, even if that thing has no Home Assistant device.
@@ -70,9 +66,9 @@ have a name, part number, vendor, cost, and [Markdown](../tasks/markdown-notes.m
 
 If you set a **replacement interval** on a wear item, Home Keeper creates a **task** to
 replace it. The task shows on the to-do list and the calendar, and the appliance's device
-page gets a **Mark done** button and a next-due sensor for it. When you complete the task, the **last replaced** date of the part is updated.
-If you last replaced the part before you added it, set that date yourself so that the
-schedule starts from it.
+page gets a **Mark done** button and a next-due sensor for it. When you complete the task,
+the **last replaced** date of the part is updated. If you last replaced the part before
+you added it, set that date yourself so that the schedule starts from it.
 
 To see the parts of all your appliances in 1 list, use the
 [Parts overview](parts-overview.md).
@@ -329,8 +325,8 @@ To add one, open **Manuals & documents** on the appliance and add a link or sele
 appliance before you can upload files.
 
 Uploaded files are stored in your Home Assistant configuration folder. Each file opens
-through a link that works for a short time. If you remove a document or delete the appliance, the file is deleted
-too.
+through a link that works for a short time. If you remove a document or delete the
+appliance, the file is deleted too.
 
 **Open** shows the document in a new tab. **Edit** renames it, and for a link it can also
 change the URL.

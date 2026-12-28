@@ -1,9 +1,5 @@
 # Send tasks to your to-do lists
 
-<!-- These 2 rules flag ordinary sentences, such as one that has an example. -->
-<!-- vale ai-tells.VerbTricolon = NO -->
-<!-- vale ai-tells.FormalTransitions = NO -->
-
 You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,
 Todoist, or CalDAV list. You can then see and check off your tasks in the to-do app that
 you already use.
