@@ -1,37 +1,22 @@
 # One-off (do-once) tasks
 
-Home Keeper supports a one-off task for something a user does 1 time. This is
-useful for a task with no recurrence, such as renewal of a passport or
-registration of a car.
+You can add a task for something that you do 1 time, such as renewing a passport.
 
-Select **Just once** on the task form and select a due date. The due date
-defaults to today.
+On the task form, select **Just once** and pick a due date, which is today unless you change
+it.
 
-A one-off task behaves like any other task until it is complete. It appears
-on:
+Until you complete it, a one-off task works like any other task. It shows on the to-do list
+and the calendar, and it has overdue and next-due sensors. When you complete it, you can add
+a note, a cost, who did it, and a photo.
 
-- the to-do list
-- the upcoming-tasks calendar
-- the overdue and next-due sensors
-
-A user can log the usual completion details:
-
-- a note
-- a cost
-- who completed it
-- a photo
-
-A completed one-off task does not reschedule. It is removed from the active
-surfaces and listed in the **Completed** section of the panel with its completion
-record. Undo the completion to return the task to its due date.
+A completed one-off task moves to the **Completed** section of the panel, with its completion
+record. If you undo the completion, the task gets its due date back.
 
 ![Creating a one-off task (no cadence, just a due date)](../../images/20-panel-create-one-off.png)
 
 ![Completed one-off tasks collect in their own collapsed section](../../images/19-panel-completed-section.png)
 
-Set **One-off retention (days)** in the panel's **Settings** tab, or with the
-`home_keeper.set_options` service, to delete a completed one-off task
-automatically. A completed one-off task is deleted that many days after
-completion. The default, `0`, keeps a completed one-off task forever.
-The largest value is `3650` (10 years). Home Keeper applies a lower value at the
-next periodic check, approximately 5 minutes after the change.
+To delete completed one-off tasks automatically, set **One-off retention (days)** in the
+**Settings** tab or with `home_keeper.set_options`. Each one is then deleted that many days
+after you completed it. The default, `0`, keeps them forever, and the largest value is
+`3650` (10 years). If you lower the value, Home Keeper applies it within about 5 minutes.
