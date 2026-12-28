@@ -28,9 +28,8 @@ stored date says. The section below shows how to come back to a clean date.
 
 ## Disable a task from an automation
 
-The panel has no control to disable a task. Use the
-`home_keeper.update_task` action, with `enabled`. This automation follows a helper,
-so 1 switch controls every pool task:
+To disable a task, use the `home_keeper.update_task` action with `enabled`. This
+automation follows a helper, so 1 switch controls every pool task:
 
 ```yaml
 alias: Pool tasks follow the pool
@@ -76,8 +75,7 @@ A disabled task is not counted on the **Overdue**, **Due soon**, **Shopping** or
 **Counted** filters. It is on the **All** filter, under a **Disabled** section, with
 a **Disabled** label in place of its due date.
 
-Open it and select **Enable** to enable it again. This is the only control the panel
-offers. A service call is what disables a task.
+Open it and select **Enable** to enable it again.
 
 ![The panel task list on the All filter, with a Disabled section at the bottom holding two tasks, each with a Disabled label in place of a due date](../../images/68-panel-task-disabled-list.png)
 
