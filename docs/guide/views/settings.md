@@ -33,16 +33,18 @@ The tab has these sections:
 
 #### Due time
 
-A task that repeats after each completion is due at the time of day when you last completed
-it. If you change the furnace filter at 22:42, the task is next due at 22:42
-three months later.
+A task that repeats after each completion is due 1 interval after you last completed it,
+at the time of day of that completion. If you change a filter with a 3 month interval at
+22:42, the next change is due 3 months later at 22:42.
 
 If only the day matters to you, select **At a set time** and enter a time, such as 08:00.
-These tasks are then due at that time on their due date:
+The interval still counts from your last completion, and the task is due at the set time on
+that date:
 
 - A morning summary from an automation includes all tasks that are due that day, if it
   calls `home_keeper.notify` with the `overdue` status.
-- Tasks become overdue at that time of day.
+- Tasks become overdue at that time of day, and the overdue triggers and events fire
+  within 5 minutes of it.
 - A snooze also ends at that time. If you snooze a task for 1 hour at 22:00, it comes
   back at 08:00 the next day. A custom snooze asks only for a date.
 - The task page shows only the date.
