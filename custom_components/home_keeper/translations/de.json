@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Zugewiesen an",
-          "description": "Die Person, die die Aufgabe hat, als Entitäts-ID einer Person."
+          "description": "Die Person, der die Aufgabe zugewiesen ist, als Entitäts-ID einer Person."
         },
         "rotation": {
           "name": "Wechsel",
-          "description": "Die Personen, die sich abwechseln, als Zuordnung mit members (Liste von Personen-Entitäts-IDs) und mode (round_robin oder fewest)."
+          "description": "Die Personen, die sich bei der Aufgabe abwechseln. Setze members auf eine Liste von Personen-Entitäts-IDs und mode auf round_robin oder fewest."
         },
         "source": {
           "name": "Quelle",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Zugewiesen an",
-          "description": "Die Person, die die Aufgabe hat, als Entitäts-ID einer Person. Sende einen leeren Wert, um sie zu entfernen."
+          "description": "Die Person, der die Aufgabe zugewiesen ist, als Entitäts-ID einer Person. Sende einen leeren Wert, um die zugewiesene Person zu entfernen."
         },
         "rotation": {
           "name": "Wechsel",
-          "description": "Die Personen, die sich abwechseln, als Zuordnung mit members und mode (round_robin oder fewest). Ersetzt den gesamten Wechsel, ein leerer Wert beendet ihn."
+          "description": "Der neue Wechsel, mit members als Liste von Personen-Entitäts-IDs und mode als round_robin oder fewest. Er ersetzt den gesamten Wechsel, ein leerer Wert beendet ihn."
         },
         "source": {
           "name": "Quelle",

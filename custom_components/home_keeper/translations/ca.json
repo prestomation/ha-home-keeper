@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Assignada a",
-          "description": "La persona que té la tasca, com a ID d'entitat de persona."
+          "description": "La persona assignada a la tasca, com a ID d'entitat de persona."
         },
         "rotation": {
           "name": "Rotació",
-          "description": "Les persones que es tornen, com un mapa amb members (llista d'ID d'entitats de persona) i mode (round_robin o fewest)."
+          "description": "Les persones que es tornen en la tasca. Posa a members una llista d'ID d'entitats de persona, i a mode round_robin o fewest."
         },
         "source": {
           "name": "Origen",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Assignada a",
-          "description": "La persona que té la tasca, com a ID d'entitat de persona. Envia un valor buit per esborrar-la."
+          "description": "La persona assignada a la tasca, com a ID d'entitat de persona. Envia un valor buit per treure la persona assignada."
         },
         "rotation": {
           "name": "Rotació",
-          "description": "Les persones que es tornen, com un mapa amb members i mode (round_robin o fewest). Substitueix tota la rotació i un valor buit l'acaba."
+          "description": "La rotació nova, amb members com a llista d'ID d'entitats de persona i mode com a round_robin o fewest. Substitueix tota la rotació i un valor buit l'acaba."
         },
         "source": {
           "name": "Origen",

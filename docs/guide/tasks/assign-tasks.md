@@ -1,7 +1,9 @@
 # Assigned tasks
 
-Tasks can be assigned to the people in your home. A **rotation** is a list of people who take
-turns with a task. When one of them does the task, it is assigned to the next one.
+You can assign a task to a person in your home, or let several people take turns with it.
+
+A **rotation** is the list of people who take turns. Each time the task is done, Home Keeper
+picks who has it next.
 
 The people come from Home Assistant, under **Settings → People**.
 
@@ -13,68 +15,88 @@ The people come from Home Assistant, under **Settings → People**.
 2. In the **Person** section, set **Assigned to**.
 3. Select **Save**.
 
-<!-- vale ai-tells.VerbTricolon = NO -->
+Any user who can edit a task can change the assigned person.
 
-Any user who can edit a task can change the assigned person. The task list, task page, and
-dashboard card all show the assigned user.
-
-<!-- vale ai-tells.VerbTricolon = YES -->
+The task list, task page, and dashboard card all show the assigned user.
 
 ## Take turns
 
 1. Open the task and select **Edit**.
 2. In the **Person** section, set **Rotation** to **Take turns** or **Fewest completions**.
-3. In **People in rotation**, add the people. Drag a name to change the order.
+3. In **People in rotation**, which appears when a rotation is set, add the people. Drag a name
+   to change the order.
 4. Select **Save**.
 
-<img src="../../images/assign-panel-form.png" alt="The Person section of the task form with Ana as the assigned person and Ana, Ben, and Cy in the People in rotation field" width="820">
+A task with a rotation always has an assigned person. If **Assigned to** is empty, the task
+starts with the first person in the list.
+
+<img src="../../images/assign-panel-form.png" alt="The Person section of the task form with Ana as the assigned person and Ana, Ben, and Cy in the rotation" width="820">
+
+A rotation is for a task that repeats. If a task is done only once, it can still have an
+assigned person.
 
 ### Take turns in order
 
-With **Take turns**, Home Keeper follows the order of the list. If the list is Ana, Ben, and
-Cy, Ben gets the task after Ana, and Cy gets it after Ben. Then it is Ana's turn again.
+With **Take turns**, the task follows the order of the list. If the list is Ana, Ben, and Cy,
+Ben gets the task after Ana, and Cy gets it after Ben. Then it is Ana's turn again.
 
-When someone else does the task, the rotation continues from the assigned person. If Cy takes
-out the bins on Ana's turn, Ben is next.
+If someone else does the task, the order still continues after the assigned person. When Cy
+takes out the bins on Ana's turn, Ben is still next.
 
 ### Fewest completions
 
-Home Keeper gives the task to the person who has done it the fewest times. If two people
-have done it the same number of times, it goes to whichever of them comes next in the list.
+With **Fewest completions**, Home Keeper gives the task to the person who has done it the
+fewest times. If 2 people have done the task the same number of times, it goes to whichever of
+them comes next in the list after the assigned person.
 
-The number of times that a person has done the task is their completion count. When Cy takes
-out the bins on Ana's turn, Cy's count goes up. When an automation marks the task as done, the
-assigned person's count goes up.
+The number of times that a person has done a task is their **completion count**. Each task has
+its own counts. A completion counts for the person in [Who did it](#who-did-it), so if Cy takes
+out the bins on Ana's turn, Cy's count goes up. If a completion has no name, it counts for the
+assigned person.
 
-When a new person is added to the rotation, all completion counts are reset. Otherwise, the
-new person would get the task every time until they caught up.
+When a new person is added to the rotation, all completion counts are reset.
 
-### Skip, snooze and undo
+### Skip, snooze, and undo
 
-If a task is skipped, the assigned person does not rotate. If Ana skips the bins this week,
-Ana still has them next week. If a task is snoozed, it also stays with Ana.
+If a task is skipped, the assigned person does not rotate. When Ana skips the bins this week,
+Ana still has them next week. A snoozed task also stays with the assigned person.
 
-When **Done** is undone, the task goes back to the person who had it before. If another person
-was assigned by hand since then, the task stays with that person.
+If you add a completion that is older than the latest one, the assigned person does not rotate.
+
+If the latest completion is undone, the task goes back to the person who had it before. If
+another person was assigned by hand since then, the task stays with that person.
 
 ## Who did it
 
-When a user selects **Done**, Home Keeper records the name of that user. If the task asks for
-details, the name is already in **Who did it**. Pick another name there if someone else did
-the task.
+When you select **Done**, Home Keeper records the person that is linked to your Home Assistant
+user. A notification button and a tag scan record the person of the phone's user.
 
-If two people share a Home Assistant account, check the name in **Who did it**.
+If the task asks for details, **Who did it** already has your name. If someone else did the
+task, pick their name there.
 
-To correct a name later, open the **History** tab of the task and edit the entry.
-
-If your name is missing, link your user to a person in **Settings → People**.
+To correct a name later, open the **History** tab of the task and edit the entry. The assigned
+person stays the same.
 
 <img src="../../images/assign-panel-dialog.png" alt="The dialog that logs a completed task, with the name of the signed-in user in the Who did it field" width="820">
 
-## People who leave
+A completion has no name in these cases:
 
-When a person is deleted in Home Assistant, they leave the rotation the next time that the task
-is done. The next person in the list then gets it.
+- A sensor completes the task, or an automation completes it without a `who` value.
+- Someone completes the task on another to-do list that Home Keeper syncs with.
+- You clear **Who did it** in the dialog.
+- Your Home Assistant user is not linked to a person. To link it, go to
+  **Settings → People**.
+
+If 2 people share a Home Assistant account, Home Keeper records the person who is linked to
+that account.
+
+## Deleted and renamed people
+
+If a person is deleted in Home Assistant, they are removed from a task the next time that it is
+completed. A task with a rotation then moves to the next person. A task with no rotation no
+longer has an assigned person.
+
+If you change the entity ID of a person, Home Keeper updates your tasks and their history.
 
 ## Automations
 
@@ -92,8 +114,9 @@ data:
       - person.ben
 ```
 
-To remove the assigned person or the rotation, send an empty value.
+To remove the assigned person, send an empty `assignee`. To end a rotation, send an empty
+`rotation`.
 
-To read the assigned person of a task, use the `assignee` attribute of its **Next due** sensor.
-Each task event has `assignee` too. When a task is done, the `home_keeper_task_completed` event
-also has `previous_assignee`, the person who had the task until then.
+The `assignee` attribute of the **Next due** sensor of a task shows who has it. Each task event
+also has `assignee`. The `home_keeper_task_completed` event has `previous_assignee` too, which
+is the person who had the task until then.

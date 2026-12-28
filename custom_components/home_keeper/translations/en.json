@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Assigned to",
-          "description": "The person who has the task, as a person entity id."
+          "description": "The person who is assigned to the task, as a person entity id."
         },
         "rotation": {
           "name": "Rotation",
-          "description": "The persons that take turns, as a mapping with members (a list of person entity ids) and mode (round_robin or fewest)."
+          "description": "The people who take turns with the task. Set members to a list of person entity ids, and set mode to round_robin or fewest."
         },
         "source": {
           "name": "Source",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Assigned to",
-          "description": "The person who has the task, as a person entity id. Send an empty value to clear it."
+          "description": "The person who is assigned to the task, as a person entity id. Send an empty value to remove the assigned person."
         },
         "rotation": {
           "name": "Rotation",
-          "description": "The persons that take turns, as a mapping with members and mode (round_robin or fewest). It replaces the whole rotation, and an empty value ends it."
+          "description": "The new rotation, with members as a list of person entity ids and mode as round_robin or fewest. It replaces the whole rotation, and an empty value ends it."
         },
         "source": {
           "name": "Source",

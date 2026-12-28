@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Przypisane do",
-          "description": "Osoba, która ma zadanie, jako identyfikator encji osoby."
+          "description": "Osoba przypisana do zadania, jako identyfikator encji osoby."
         },
         "rotation": {
           "name": "Rotacja",
-          "description": "Osoby na zmianę jako mapowanie z members (lista identyfikatorów encji osób) i mode (round_robin lub fewest)."
+          "description": "Osoby, które zmieniają się przy zadaniu. Ustaw members na listę identyfikatorów encji osób, a mode na round_robin lub fewest."
         },
         "source": {
           "name": "Źródło",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Przypisane do",
-          "description": "Osoba, która ma zadanie, jako identyfikator encji osoby. Wyślij pustą wartość, aby ją usunąć."
+          "description": "Osoba przypisana do zadania, jako identyfikator encji osoby. Wyślij pustą wartość, aby usunąć przypisaną osobę."
         },
         "rotation": {
           "name": "Rotacja",
-          "description": "Osoby na zmianę jako mapowanie z members i mode (round_robin lub fewest). Zastępuje całą rotację, a pusta wartość ją kończy."
+          "description": "Nowa rotacja, z members jako listą identyfikatorów encji osób i mode jako round_robin lub fewest. Zastępuje całą rotację, a pusta wartość ją kończy."
         },
         "source": {
           "name": "Źródło",

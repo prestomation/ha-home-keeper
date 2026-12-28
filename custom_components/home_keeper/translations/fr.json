@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Attribuée à",
-          "description": "La personne qui a la tâche, sous forme d'identifiant d'entité person."
+          "description": "La personne à qui la tâche est attribuée, sous forme d'identifiant d'entité person."
         },
         "rotation": {
           "name": "Rotation des personnes",
-          "description": "Les personnes à tour de rôle, sous forme de dictionnaire avec members (liste d'identifiants d'entités person) et mode (round_robin ou fewest)."
+          "description": "Les personnes qui font la tâche à tour de rôle. Donnez à members une liste d'identifiants d'entités person, et à mode la valeur round_robin ou fewest."
         },
         "source": {
           "name": "Source",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Attribuée à",
-          "description": "La personne qui a la tâche, sous forme d'identifiant d'entité person. Envoyez une valeur vide pour l'effacer."
+          "description": "La personne à qui la tâche est attribuée, sous forme d'identifiant d'entité person. Envoyez une valeur vide pour retirer la personne attribuée."
         },
         "rotation": {
           "name": "Rotation des personnes",
-          "description": "Les personnes à tour de rôle, sous forme de dictionnaire avec members et mode (round_robin ou fewest). Remplace toute la rotation, et une valeur vide y met fin."
+          "description": "La nouvelle rotation, avec members comme liste d'identifiants d'entités person et mode comme round_robin ou fewest. Elle remplace toute la rotation, et une valeur vide y met fin."
         },
         "source": {
           "name": "Source",

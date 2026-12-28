@@ -202,7 +202,7 @@ add_task:
     assignee:
       name: Assigned to
       description: >-
-        The person who has the task, as a person entity id.
+        The person who is assigned to the task, as a person entity id.
       example: person.ana
       selector:
         entity:
@@ -211,8 +211,8 @@ add_task:
     rotation:
       name: Rotation
       description: >-
-        The persons that take turns, as a mapping with members (a list of person entity
-        ids) and mode (round_robin or fewest).
+        The people who take turns with the task. Set members to a list of person entity
+        ids, and set mode to round_robin or fewest.
       example: '{"mode": "round_robin", "members": ["person.ana", "person.ben"]}'
       selector:
         object:
@@ -424,8 +424,8 @@ update_task:
     assignee:
       name: Assigned to
       description: >-
-        The person who has the task, as a person entity id. Send an empty value to clear
-        it.
+        The person who is assigned to the task, as a person entity id. Send an empty
+        value to remove the assigned person.
       example: person.ana
       selector:
         entity:
@@ -434,8 +434,9 @@ update_task:
     rotation:
       name: Rotation
       description: >-
-        The persons that take turns, as a mapping with members and mode (round_robin or
-        fewest). It replaces the whole rotation, and an empty value ends it.
+        The new rotation, with members as a list of person entity ids and mode as
+        round_robin or fewest. It replaces the whole rotation, and an empty value ends
+        it.
       example: '{"mode": "round_robin", "members": ["person.ana", "person.ben"]}'
       selector:
         object:

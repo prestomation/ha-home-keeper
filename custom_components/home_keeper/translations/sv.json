@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Tilldelad",
-          "description": "Personen som har uppgiften, som entitets-id för en person."
+          "description": "Personen som har tilldelats uppgiften, som entitets-id för en person."
         },
         "rotation": {
           "name": "Turordning",
-          "description": "Personerna som turas om, som en mappning med members (lista med entitets-id för personer) och mode (round_robin eller fewest)."
+          "description": "Personerna som turas om med uppgiften. Sätt members till en lista med entitets-id för personer och mode till round_robin eller fewest."
         },
         "source": {
           "name": "Källa",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Tilldelad",
-          "description": "Personen som har uppgiften, som entitets-id för en person. Skicka ett tomt värde för att rensa."
+          "description": "Personen som har tilldelats uppgiften, som entitets-id för en person. Skicka ett tomt värde för att ta bort den tilldelade personen."
         },
         "rotation": {
           "name": "Turordning",
-          "description": "Personerna som turas om, som en mappning med members och mode (round_robin eller fewest). Ersätter hela turordningen och ett tomt värde avslutar den."
+          "description": "Den nya turordningen, med members som en lista med entitets-id för personer och mode som round_robin eller fewest. Den ersätter hela turordningen och ett tomt värde avslutar den."
         },
         "source": {
           "name": "Källa",

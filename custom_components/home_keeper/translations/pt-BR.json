@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Atribuída a",
-          "description": "A pessoa que está com a tarefa, como ID de entidade de pessoa."
+          "description": "A pessoa atribuída à tarefa, como ID de entidade de pessoa."
         },
         "rotation": {
           "name": "Rodízio",
-          "description": "As pessoas no rodízio, como um mapa com members (lista de IDs de entidades de pessoa) e mode (round_robin ou fewest)."
+          "description": "As pessoas que se revezam na tarefa. Defina members como uma lista de IDs de entidades de pessoa, e mode como round_robin ou fewest."
         },
         "source": {
           "name": "Origem",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Atribuída a",
-          "description": "A pessoa que está com a tarefa, como ID de entidade de pessoa. Envie um valor vazio para limpar."
+          "description": "A pessoa atribuída à tarefa, como ID de entidade de pessoa. Envie um valor vazio para remover a pessoa atribuída."
         },
         "rotation": {
           "name": "Rodízio",
-          "description": "As pessoas no rodízio, como um mapa com members e mode (round_robin ou fewest). Substitui todo o rodízio, e um valor vazio o encerra."
+          "description": "O novo rodízio, com members como uma lista de IDs de entidades de pessoa e mode como round_robin ou fewest. Ele substitui todo o rodízio, e um valor vazio o encerra."
         },
         "source": {
           "name": "Origem",

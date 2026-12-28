@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Tildelt",
-          "description": "Personen som har oppgaven, som entitets-ID for en person."
+          "description": "Personen som er tildelt oppgaven, som entitets-ID for en person."
         },
         "rotation": {
           "name": "Turordning",
-          "description": "Personene som bytter på, som en mapping med members (liste med entitets-ID-er for personer) og mode (round_robin eller fewest)."
+          "description": "Personene som bytter på oppgaven. Sett members til en liste med entitets-ID-er for personer, og sett mode til round_robin eller fewest."
         },
         "source": {
           "name": "Kilde",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Tildelt",
-          "description": "Personen som har oppgaven, som entitets-ID for en person. Send en tom verdi for å fjerne den."
+          "description": "Personen som er tildelt oppgaven, som entitets-ID for en person. Send en tom verdi for å fjerne den tildelte personen."
         },
         "rotation": {
           "name": "Turordning",
-          "description": "Personene som bytter på, som en mapping med members og mode (round_robin eller fewest). Erstatter hele turordningen, og en tom verdi avslutter den."
+          "description": "Den nye turordningen, med members som en liste med entitets-ID-er for personer og mode som round_robin eller fewest. Den erstatter hele turordningen, og en tom verdi avslutter den."
         },
         "source": {
           "name": "Kilde",

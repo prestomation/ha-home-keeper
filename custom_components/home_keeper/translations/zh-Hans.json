@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "分配给",
-          "description": "负责该任务的人员，使用人员实体 ID。"
+          "description": "分配到该任务的人员，使用人员实体 ID。"
         },
         "rotation": {
           "name": "轮换",
-          "description": "轮流的人员，使用包含 members（人员实体 ID 列表）和 mode（round_robin 或 fewest）的映射。"
+          "description": "轮流执行该任务的人员。将 members 设为人员实体 ID 列表，将 mode 设为 round_robin 或 fewest。"
         },
         "source": {
           "name": "来源",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "分配给",
-          "description": "负责该任务的人员，使用人员实体 ID。发送空值可清除。"
+          "description": "分配到该任务的人员，使用人员实体 ID。发送空值可移除分配的人员。"
         },
         "rotation": {
           "name": "轮换",
-          "description": "轮流的人员，使用包含 members 和 mode（round_robin 或 fewest）的映射。它会替换整个轮换，空值会结束轮换。"
+          "description": "新的轮换，members 为人员实体 ID 列表，mode 为 round_robin 或 fewest。它会替换整个轮换，空值会结束轮换。"
         },
         "source": {
           "name": "来源",

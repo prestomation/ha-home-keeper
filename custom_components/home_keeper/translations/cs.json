@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Přiřazeno",
-          "description": "Osoba, která má úkol, jako ID entity osoby."
+          "description": "Osoba přiřazená k úkolu, jako ID entity osoby."
         },
         "rotation": {
           "name": "Střídání",
-          "description": "Osoby, které se střídají, jako mapování s members (seznam ID entit osob) a mode (round_robin nebo fewest)."
+          "description": "Osoby, které se u úkolu střídají. Do members zadejte seznam ID entit osob a do mode round_robin nebo fewest."
         },
         "source": {
           "name": "Zdroj",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Přiřazeno",
-          "description": "Osoba, která má úkol, jako ID entity osoby. Odešlete prázdnou hodnotu, chcete-li ji odebrat."
+          "description": "Osoba přiřazená k úkolu, jako ID entity osoby. Odešlete prázdnou hodnotu, chcete-li přiřazenou osobu odebrat."
         },
         "rotation": {
           "name": "Střídání",
-          "description": "Osoby, které se střídají, jako mapování s members a mode (round_robin nebo fewest). Nahradí celé střídání a prázdná hodnota ho ukončí."
+          "description": "Nové střídání, s members jako seznamem ID entit osob a mode jako round_robin nebo fewest. Nahradí celé střídání a prázdná hodnota ho ukončí."
         },
         "source": {
           "name": "Zdroj",

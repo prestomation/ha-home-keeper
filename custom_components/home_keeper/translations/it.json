@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Assegnata a",
-          "description": "La persona che ha l'attività, come ID di entità persona."
+          "description": "La persona a cui è assegnata l'attività, come ID di entità persona."
         },
         "rotation": {
           "name": "Rotazione",
-          "description": "Le persone che si alternano, come mappa con members (elenco di ID di entità persona) e mode (round_robin o fewest)."
+          "description": "Le persone che si alternano nell'attività. Imposta members su un elenco di ID di entità persona e mode su round_robin o fewest."
         },
         "source": {
           "name": "Origine",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Assegnata a",
-          "description": "La persona che ha l'attività, come ID di entità persona. Invia un valore vuoto per rimuoverla."
+          "description": "La persona a cui è assegnata l'attività, come ID di entità persona. Invia un valore vuoto per rimuovere la persona assegnata."
         },
         "rotation": {
           "name": "Rotazione",
-          "description": "Le persone che si alternano, come mappa con members e mode (round_robin o fewest). Sostituisce l'intera rotazione e un valore vuoto la termina."
+          "description": "La nuova rotazione, con members come elenco di ID di entità persona e mode come round_robin o fewest. Sostituisce l'intera rotazione e un valore vuoto la termina."
         },
         "source": {
           "name": "Origine",

@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Toegewezen aan",
-          "description": "De persoon die de taak heeft, als entiteits-ID van een persoon."
+          "description": "De persoon aan wie de taak is toegewezen, als entiteits-ID van een persoon."
         },
         "rotation": {
           "name": "Rotatie",
-          "description": "De personen die elkaar afwisselen, als mapping met members (lijst met entiteits-ID's van personen) en mode (round_robin of fewest)."
+          "description": "De personen die elkaar afwisselen bij de taak. Stel members in op een lijst met entiteits-ID's van personen, en mode op round_robin of fewest."
         },
         "source": {
           "name": "Bron",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Toegewezen aan",
-          "description": "De persoon die de taak heeft, als entiteits-ID van een persoon. Stuur een lege waarde om deze te wissen."
+          "description": "De persoon aan wie de taak is toegewezen, als entiteits-ID van een persoon. Stuur een lege waarde om de toegewezen persoon te verwijderen."
         },
         "rotation": {
           "name": "Rotatie",
-          "description": "De personen die elkaar afwisselen, als mapping met members en mode (round_robin of fewest). Vervangt de hele rotatie en een lege waarde beëindigt deze."
+          "description": "De nieuwe rotatie, met members als lijst met entiteits-ID's van personen en mode als round_robin of fewest. Deze vervangt de hele rotatie en een lege waarde beëindigt deze."
         },
         "source": {
           "name": "Bron",

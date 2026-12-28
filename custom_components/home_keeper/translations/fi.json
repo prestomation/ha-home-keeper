@@ -121,11 +121,11 @@
         },
         "assignee": {
           "name": "Vastuuhenkilö",
-          "description": "Henkilö, jolla tehtävä on, henkilön entiteettitunnuksena."
+          "description": "Henkilö, jolle tehtävä on osoitettu, henkilön entiteettitunnuksena."
         },
         "rotation": {
           "name": "Vuorottelu",
-          "description": "Vuorottelevat henkilöt rakenteena, jossa on members (luettelo henkilöiden entiteettitunnuksista) ja mode (round_robin tai fewest)."
+          "description": "Henkilöt, jotka vuorottelevat tehtävässä. Aseta members-kenttään luettelo henkilöiden entiteettitunnuksista ja mode-kenttään round_robin tai fewest."
         },
         "source": {
           "name": "Lähde",
@@ -231,11 +231,11 @@
         },
         "assignee": {
           "name": "Vastuuhenkilö",
-          "description": "Henkilö, jolla tehtävä on, henkilön entiteettitunnuksena. Lähetä tyhjä arvo tyhjentääksesi sen."
+          "description": "Henkilö, jolle tehtävä on osoitettu, henkilön entiteettitunnuksena. Lähetä tyhjä arvo poistaaksesi osoitetun henkilön."
         },
         "rotation": {
           "name": "Vuorottelu",
-          "description": "Vuorottelevat henkilöt rakenteena, jossa on members ja mode (round_robin tai fewest). Korvaa koko vuorottelun, ja tyhjä arvo lopettaa sen."
+          "description": "Uusi vuorottelu, jossa members on luettelo henkilöiden entiteettitunnuksista ja mode on round_robin tai fewest. Se korvaa koko vuorottelun, ja tyhjä arvo lopettaa sen."
         },
         "source": {
           "name": "Lähde",
