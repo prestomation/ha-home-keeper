@@ -17,8 +17,9 @@ Home Keeper stores the Markdown text as you wrote it. The to-do item and calenda
 descriptions get the same text, and Home Assistant shows it with its own Markdown support.
 Services and events also give you the text.
 
-To set the notes of an appliance in an automation, use `home_keeper.add_asset` or
-`home_keeper.update_asset`.
+To set notes in an automation, use `home_keeper.add_task` or `home_keeper.update_task` for
+a task, and `home_keeper.add_asset` or `home_keeper.update_asset` for an appliance and its
+parts.
 
 Notes are shown with Home Assistant's `ha-markdown` component, which removes unsafe content
 and matches your theme.

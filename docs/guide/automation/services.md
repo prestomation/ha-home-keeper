@@ -11,8 +11,8 @@ all services and their fields.
   delete, and list tasks. `list_tasks` returns a response.
 - `complete_task` completes a task. To record it for an earlier time, set `completed_at`. You
   can also give `note`, `cost`, `photo`, and `who`.
-- `update_completion` changes the details of a completion, and `move_completion` changes its
-  time. Give the current time of the completion in `ts`, or in `old_ts` for a move.
+- `update_completion` changes the details of the completion that you name in `ts`.
+- `move_completion` changes the time of the completion that you name in `old_ts`.
 - `snooze_task` moves the due date by `hours`, `skip_task` moves on to the next occurrence,
   and `set_due_today` moves the due date to today. None of these counts as a completion.
 - `move_occurrence` moves 1 date of a fixed schedule. See

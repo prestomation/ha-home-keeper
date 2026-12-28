@@ -15,7 +15,7 @@ and a pet tracker can add a "give medicine" task.
 To see the companions that you have, open the
 **[Companions](../views/settings.md#companions)** section of the **Settings** tab, which
 links to the settings of each one. If you have Battery Notes without its glue integration,
-Home Keeper suggests it there.
+Home Keeper suggests it in that section.
 
 > **Are you writing an integration?** The developer guide,
 > [docs/INTEGRATING.md](../../INTEGRATING.md), explains how to add tasks, the `source` field,
