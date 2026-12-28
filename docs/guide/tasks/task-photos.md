@@ -102,13 +102,13 @@ Assistant configuration. A Home Assistant backup includes them. Home Keeper also
 keeps a small copy of each photo for the task list and the photo strip, so a page
 with many photos loads quickly.
 
-The original photo is not changed. A photo from a phone can hold the place where you
-took it, and the original keeps that data. The small copy does not.
+The original photo is kept as you uploaded it. A photo from a phone can hold the place
+where you took it. The original keeps that data, and the small copy leaves it out.
 
 To keep the place out of a photo, turn off location in the camera first.
 
-When you delete a task, Home Keeper deletes its photos. The history that a deleted
-task leaves on its appliance does not keep them.
+When you delete a task, its photos are deleted too, even if its history stays on the
+appliance.
 
 An [export](../automation/import-export.md) does not include task photos, because
 the document is text. The export counts them, so you know how many to add again
@@ -122,4 +122,4 @@ short-lived URL for a photo. Use it to show the photo in a notification. The
 `home_keeper.remove_task_photo` and `home_keeper.set_task_photo_cover` actions
 change the photos without the panel.
 
-An action cannot send a file, so you add a photo only in the panel or on the card.
+To add a photo, use the panel or the card.
