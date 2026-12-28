@@ -6,6 +6,18 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b12] - 2026-12-28
+
+### Added
+
+- **[Blanco and Zehnder presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  Get a task when the water filter or the CO2 cylinder of a Blanco Unit is below 10%. For a
+  Zehnder ComfoConnect PRO, get a task when the ventilation filter has less than 7 days left.
+- **[More device care presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  Get a task when a Samsung dishwasher (Local Things) has no rinse aid or when the sensors of a
+  Xiaomi vacuum need cleaning. The VeSync preset now includes the carbon filter and the pre-filter:
+  if you use it already, open it and select **Reset to preset** to add them.
+
 ## [0.40.0b11] - 2026-12-27
 
 ### Fixed
