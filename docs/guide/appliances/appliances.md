@@ -4,16 +4,17 @@
 <!-- vale ai-tells.VerbTricolon = NO -->
 <!-- vale ai-tells.FormalTransitions = NO -->
 
-Home Keeper supports **appliances**, such as a fridge, furnace, or water heater. An
-appliance holds the maintenance tasks, warranty dates, parts, and manuals for one thing
-in your home, even if that thing has no Home Assistant device.
+You can add your **appliances** to Home Keeper, such as a fridge, furnace, or water
+heater. Each appliance holds the maintenance tasks, warranty dates, parts, and manuals for
+one thing in your home, even if that thing has no Home Assistant device.
 
 You manage appliances on the **Appliances** tab in the panel. There are 2 ways to add
 one:
 
 <!-- vale ai-tells.ColonUsage = NO -->
-- **New appliance**: Home Keeper creates a **virtual device** for it. All of its tasks
-  show on that device page, and other integrations can add to the page too.
+- **New appliance**: Home Keeper creates a **virtual device** for it, which is a Home
+  Assistant device that stands for the appliance. All of its tasks show on the page of
+  that device, and other integrations can add to the page too.
 <!-- vale ai-tells.ColonUsage = YES -->
 - **Existing device**: pick a device from another integration and add the appliance
   details to it. The device still belongs to that integration. Home Keeper fills in the
@@ -101,9 +102,10 @@ The stock goes down however the task is completed, including a tag scan or a
 [sensor that clears the task](../tasks/sensor-tasks.md).
 
 You can correct the count on the **Parts** tab with the **−** and **+** buttons, or type a
-new number and press **Enter**. For a part measured in a unit, each press moves the stock
-by the amount that 1 completion uses. A change that you make here can also fire the
-low-stock event or create a buy task.
+new number and press **Enter**. If the part has a stock unit or an amount with decimals,
+each press moves the stock by the amount that 1 completion uses. If not, each press moves
+it by 1. A change that you make here can also fire the low-stock event or create a buy
+task.
 
 ![The Parts tab stock chip as a stepper, with minus and plus buttons around an editable number and its unit](../../images/47c-panel-part-stepper.png)
 
@@ -119,8 +121,7 @@ spool. 2 optional fields on the part set this up:
   `0.33`, 1 bottle lasts for about 3 completions.
 
 The stock fields and the `delta` field of `home_keeper.adjust_part_stock` accept
-decimals. If a part has no stock unit and all of its amounts are whole numbers, the **−**
-and **+** buttons move the stock by 1.
+decimals.
 
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 
@@ -208,7 +209,7 @@ for a part at a time.
 
 When you complete the buy task, Home Keeper adds the **Restock quantity** to the stock.
 The default is 1. If the stock is still at or below the reorder-at number after that, the
-reminder stays, so set the restock quantity high enough to get past it.
+reminder stays, so set a restock quantity that puts the stock above that number.
 
 Buy tasks have their own **Shopping** section on the Tasks tab and the
 [dashboard card](../views/dashboard-card.md), and their status is **Low stock**.
@@ -241,7 +242,7 @@ of 2. No amount is shown if you restock 1 spare at a time. The amount is in the 
 description if the list has one, and after the name if not: "Fabric softener (500 ml)".
 It uses the decimal mark of your Home Assistant language, such as "1,5 kg" in German.
 
-The list and Home Keeper stay in step:
+Home Keeper and the list update each other:
 
 - If you check off the item on the list, Home Keeper completes the buy task and restocks
   the part.
@@ -327,8 +328,8 @@ To add one, open **Manuals & documents** on the appliance and add a link or sele
 **Upload file**. You can add links while you create an appliance, but you must save the
 appliance before you can upload files.
 
-Uploaded files are stored in your Home Assistant configuration folder and open through a
-short-lived link. If you remove a document or delete the appliance, the file is deleted
+Uploaded files are stored in your Home Assistant configuration folder. Each file opens
+through a link that works for a short time. If you remove a document or delete the appliance, the file is deleted
 too.
 
 **Open** shows the document in a new tab. **Edit** renames it, and for a link it can also

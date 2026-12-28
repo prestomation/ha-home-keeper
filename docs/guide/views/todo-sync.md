@@ -4,9 +4,9 @@
 <!-- vale ai-tells.VerbTricolon = NO -->
 <!-- vale ai-tells.FormalTransitions = NO -->
 
-Home Keeper can copy your tasks to any `todo` entity in Home Assistant, such as a Google
-Tasks, Todoist, or CalDAV list. You can then see and check off your tasks in the to-do app
-that you already use.
+You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,
+Todoist, or CalDAV list. You can then see and check off your tasks in the to-do app that
+you already use.
 
 #### Configuration
 
@@ -27,12 +27,13 @@ The **Include** setting of the profile sets when a task is added to the list:
 Each profile syncs to 1 list. To give each child their own list, for example, create a
 profile for each one.
 
-Buy tasks are the exception. They go only to your
-[shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list).
+Home Keeper sends buy tasks to your
+[shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list)
+instead of this list.
 
 #### Two-way sync
 
-Changes go in both directions:
+Home Keeper and the list update each other:
 
 - If you check off an item on the list, Home Keeper completes the task and records it in
   the task history. When a recurring task is due again, a new item is added. The old item
@@ -57,8 +58,9 @@ If the list already has an open item with the same name as a task, Home Keeper u
 item instead of adding a second one. Checking it off completes the task, but Home Keeper
 never changes or removes an item that you added.
 
-If you rename an item that Home Keeper added, your name is kept. This works on lists that
-give each item an ID. Changing a due date on the list needs such a list too.
+To rename an item or change its due date on the list, you need a to-do list that gives
+each item an ID, as Local To-do does. If you rename an item that Home Keeper added, Home
+Keeper keeps your name.
 
 Some tasks cannot be completed from a to-do list. If you check off one of these, it comes
 back at the next sync:
