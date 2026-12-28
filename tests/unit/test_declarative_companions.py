@@ -2790,6 +2790,28 @@ def test_connectlife_alert_covers_the_dryer_and_the_washer_dryer_filter():
     assert "device_name" in spec["task_template"]["name_template"]
 
 
+def test_vesync_filter_preset_cleans_the_pre_filter_and_replaces_the_others():
+    # pyvesync reads `preFilterLastCleanDate`: a person cleans the pre-filter.
+    by_id = {p["id"]: p for p in presets.CATALOG_PRESETS}
+    names = by_id["vesync_percent_low"]["default_spec"]["task_template"]["task_names"]
+    assert names == {
+        "filter_life": "Replace the filter",
+        "hepa_filter_life": "Replace the filter",
+        "carbon_filter_life": "Replace the filter",
+        "pre_filter_life": "Clean the filter",
+    }
+
+
+def test_blanco_preset_covers_the_filter_and_the_co2_cylinder():
+    by_id = {p["id"]: p for p in presets.CATALOG_PRESETS}
+    preset = by_id["blanco_unit_ha_percent_low"]
+    names = preset["default_spec"]["task_template"]["task_names"]
+    assert names == {
+        "filter_remaining": "Replace the water filter",
+        "co2_remaining": "Replace the CO2 cylinder",
+    }
+
+
 def test_vicare_preset_opens_a_salt_task_two_weeks_before_the_salt_runs_out():
     catalog = __import__("hk_declarative_presets_catalog").INTEGRATIONS
     vicare = next(e for e in catalog if e["domain"] == "vicare")

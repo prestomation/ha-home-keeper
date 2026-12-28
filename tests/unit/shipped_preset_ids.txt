@@ -4,12 +4,14 @@
 actron_air_alert_binary_sensor_on
 aquacell_life_low
 aquacell_percent_low
+blanco_unit_ha_percent_low
 brother_percent_low
 bwt_aqa_perla_ble_percent_low
 bwt_perla_life_low
 bwt_perla_percent_low
 candy_alert_binary_sensor_on
 candy_reading_low
+comfoconnect_modbus_life_low
 compit_alert_binary_sensor_on
 connectlife_alert_binary_sensor_on
 connectlife_wear_high
@@ -62,6 +64,7 @@ lg_thinq_life_low
 lg_thinq_percent_low
 litterrobot_percent_low
 litterrobot_reading_high
+localthings_alert_binary_sensor_on
 localthings_reading_high
 mammotion_wear_high
 matter_percent_low
@@ -126,5 +129,6 @@ winix_percent_low
 worx_vision_cloud_wear_high
 xiaomi_miio_life_low
 xiaomi_miio_percent_low
+xiaomi_vacuum_life_low
 xiaomi_vacuum_percent_low
 zha_wear_high

@@ -6,6 +6,17 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b12] - 2026-12-28
+
+### Added
+
+- **[Blanco and Zehnder presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  New presets open tasks for the water filter and CO2 cylinder of a Blanco Unit. A preset for
+  Zehnder ComfoConnect PRO opens a task for the ventilation filter.
+- **[More device care presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  New presets open a rinse aid task for a Samsung dishwasher (Local Things) and a sensor cleaning
+  task for a Xiaomi vacuum. The VeSync preset now includes the carbon filter and the pre-filter.
+
 ## [0.40.0b11] - 2026-12-27
 
 ### Fixed
