@@ -1,126 +1,123 @@
 # Appliances & virtual devices
 
-Home Keeper supports **appliances** for maintenance tasks and warranty records on
-things that are not Home Assistant devices, such as a fridge, furnace, or water
-heater. This is useful for tasks and warranty data on a thing that has no device of
-its own. Manage appliances on the **Appliances** tab in the panel. Add a new
-appliance, or select an existing device.
+You can add your **appliances** to Home Keeper, such as a fridge, furnace, or water
+heater. Each appliance holds the maintenance tasks, warranty dates, parts, and manuals for
+one thing in your home, even if that thing has no Home Assistant device.
+
+You manage appliances on the **Appliances** tab in the panel. There are 2 ways to add
+one:
 
 <!-- vale ai-tells.ColonUsage = NO -->
-- **New appliance**: Home Keeper registers a **virtual device** for it. Multiple
-  tasks share one device page, and other integrations can attach to it too.
+- **New appliance**: Home Keeper creates a **virtual device** for it, which is a Home
+  Assistant device that stands for the appliance. All of its tasks show on the page of
+  that device, and other integrations can add to the page too.
 <!-- vale ai-tells.ColonUsage = YES -->
-- **Existing device**: select a device that another integration provides and add
-  the same metadata to it. Home Keeper does not own the device. The manufacturer
-  and model and serial number are prefilled from the device registry when present.
+- **Existing device**: pick a device from another integration and add the appliance
+  details to it. The device still belongs to that integration. Home Keeper fills in the
+  manufacturer, model, and serial number if the device has them.
 
-An appliance has structured fields that Home Assistant reads: manufacturer and model
-and serial number and an mdi icon and replacement cost. The **Notes** field renders
-as [Markdown](../tasks/markdown-notes.md). **Custom fields** are a label with a value of type
-**text** or **link** or **date**. Common fields such as serial number and warranty
-expiry are seeded. Enable **track** on a date field to create a `date` **sensor** on
-the device page for use in automations. An untracked date is display-only.
+An appliance stores the manufacturer, model, serial number, icon, and replacement cost.
+The **Notes** field supports [Markdown](../tasks/markdown-notes.md).
 
-The appliance detail page has the metadata and parts and related tasks and
-subdevices and the full maintenance history. The history keeps the completions of
-tasks that were deleted while assigned to the appliance.
+You can also add **custom fields**. Each one has a label and a **text**, **link**, or
+**date** value, and there are buttons for common ones such as warranty expiry. If you turn
+on **track** for a date field, the device page gets a date **sensor** that you can use in
+automations.
 
-**Settings → Import and export** holds the
-[appliance report](../automation/import-export.md#appliance-report), a CSV file
-with make and model and replacement cost and the value of spares on hand and a
-total. A Details column lists each appliance's custom fields. Use it for an
-insurance claim.
+The appliance page shows its details, parts, tasks, subdevices, and maintenance history.
+If you delete a task, its completions stay in the history of the appliance.
+
+For an insurance claim, export the
+[appliance report](../automation/import-export.md#appliance-report) from
+**Settings → Import and export**. It is a CSV file that lists the make, model, and
+replacement cost of each appliance. It also shows the custom fields, the value of the
+spare parts in stock, and a total.
 
 ![Appliance detail page](../../images/8-panel-appliance-detail.png)
 
 #### Archiving appliances
 
-**Archive** an appliance to remove it from the active list and keep its history. The
-documents and parts and metadata and maintenance history are kept. The device page
-and the entities continue to work. Use the **Active / Archived** toggle on the
-Appliances tab to show archived appliances. An archived appliance can be
-**restored** at any time or **deleted** from its detail page.
+If you replace or remove an appliance but want to keep its history, **Archive** it. The
+parts, documents, and maintenance history are all kept, and the device page continues to
+work.
+
+To see archived appliances, use the **Active / Archived** toggle on the Appliances tab.
+You can **restore** or **delete** an archived appliance from its page.
 
 ![Archived appliance detail page](../../images/8c-panel-appliance-archived-detail.png)
 
-**Delete** asks for confirmation for an appliance and for a task. The question says what goes
-with it, with the number of tasks and history entries. Every other delete in the panel asks
-first in the same way, and the red button says what it does, such as **Delete task** or
-**Remove part**.
+The panel asks you to confirm before it deletes anything. When you delete an appliance or
+a task, the question also says how many tasks and history entries are deleted with it.
 
 ![The question before an appliance is deleted, with what goes with it](../../images/99-panel-appliance-delete-confirm.png)
 
 #### Tree view
 
-Home Keeper supports parent and child relationships between appliances. A child is a
-**subdevice** of its parent. Use the **View** toggle on the Appliances tab to show
-the appliances as a tree with children under their parents.
+An appliance can have **subdevices**, which are smaller appliances that are part of it.
+To see each subdevice under its parent, use the **View** toggle on the Appliances tab.
 
 ![Tree view](../../images/5c-panel-appliances-tree-view.png)
 
 #### Parts & wear items
 
-Each appliance has a **parts** list. A part has a name and part number and vendor
-and cost and **notes** in [Markdown](../tasks/markdown-notes.md). Each part is a *consumable*
-or a *wear item*. Set a **replacement interval** on a wear item and Home Keeper
-creates a maintenance **task** for it on the appliance's device. The task appears in
-the to-do list and the calendar with a mark-done button and a next-due sensor. A
-completion sets the part's *last replaced* date. The **last replaced** date can be
-set to a past date so that the schedule starts from the real date.
+Each appliance has a **parts** list. A part is either a **consumable**, such as a bag of
+salt, or a **wear item**, such as a filter that you replace on a schedule. Each part can
+have a name, part number, vendor, cost, and [Markdown](../tasks/markdown-notes.md) notes.
 
-To see the parts of all appliances in 1 list, use the [Parts overview](parts-overview.md).
+If you set a **replacement interval** on a wear item, Home Keeper creates a **task** to
+replace it. The task shows on the to-do list and the calendar, and the appliance's device
+page gets a **Mark done** button and a next-due sensor for it. When you complete the task,
+the **last replaced** date of the part is updated. If you last replaced the part before
+you added it, set that date yourself so that the schedule starts from it.
 
-The appliance edit drawer shows the parts list as collapsible rows. A collapsed row
-shows the part's name and a one-line summary. Only 1 row is open at a time, and a
-new part opens by itself.
+To see the parts of all your appliances in 1 list, use the
+[Parts overview](parts-overview.md).
+
+To add or change a part, open the **Parts** tab of the appliance page and select **Add
+part** or the **Edit** icon of a part.
 
 ![The appliance edit drawer with its parts list folded into collapsible rows](../../images/35b-panel-parts-accordion.png)
 
-The appliance page's **Parts** tab has an **Edit** icon on each part row and an
-**Add part** button. Both open the part in the edit drawer, expanded and scrolled
-into view.
+A part can have a **product URL**. Its name on the appliance page then links to the
+product page. Tasks that use the part show the same link, both on the task page and on
+the dashboard card. A buy task shows it as a **Store** link with the name of the shop.
 
-A part can have a **product URL**. The part's name on the appliance detail page then
-opens the product page in a new tab. A task that is linked to the part shows the
-same link on its detail page and on the dashboard card. A buy task shows it as a
-**Store** row on its detail page, with the shop name in grey. On the card it is a
-**Store: shop name** chip.
+You can attach 1 **file** to each part, such as a receipt or a photo. Upload, open, and
+remove it in the part editor.
 
-Each part can have 1 **attached file**, such as a receipt or a photo. Upload it from
-the part editor. Open or remove it from the same card.
+##### Spare parts in stock
 
-A part can track **spare inventory** with a *stock* count and a *reorder-at*
-threshold. A wear-item replacement draws down the part's per-use amount. The default
-is 1 spare. When the stock drops to or below
-the threshold Home Keeper fires a `home_keeper_part_low_stock` event for use in an
-automation. Any task can be
-**[linked to a consumable part](../tasks/sensor-tasks.md#link-a-task-to-a-consumable-auto-reorder)** and a
-completion of that task then draws down the same stock. Stock deduction applies to
-every completion path. This includes manual completion and tag scans and
-[auto-clearing sensor tasks](../tasks/sensor-tasks.md).
+To track the spares of a part, give it a **stock** count and a **reorder-at** number.
+Completing a task that uses the part takes spares out of stock, 1 at a time unless you
+set a different amount. When the stock reaches the reorder-at number, Home Keeper fires a
+`home_keeper_part_low_stock` event that you can use in an automation.
 
-On the appliance page's **Parts** tab, the **In stock** chip is a stepper. Press
-**−** or **+** to move the stock by 1 spare. For a part measured in a unit, 1 press
-moves 1 completion's amount. To save a typed value, press **Enter** or move focus
-away. Each change uses the same `home_keeper.adjust_part_stock` service path as a
-completion, so low-stock events and auto-created buy tasks still fire.
+A wear item's own task uses its spares. You can also
+[link any other task to a consumable part](../tasks/sensor-tasks.md#link-a-task-to-a-consumable-auto-reorder).
+The stock goes down however the task is completed, including a tag scan or a
+[sensor that clears the task](../tasks/sensor-tasks.md).
+
+You can correct the count on the **Parts** tab with the **−** and **+** buttons, or type a
+new number and press **Enter**. If the part has a stock unit or an amount with decimals,
+each press moves the stock by the amount that 1 completion uses. If not, each press moves
+it by 1. A change that you make here can also fire the low-stock event or create a buy
+task.
 
 ![The Parts tab stock chip as a stepper, with minus and plus buttons around an editable number and its unit](../../images/47c-panel-part-stepper.png)
 
 ##### Stock you measure rather than count
 
-Home Keeper supports stock that is measured in a unit instead of counted. This is
-useful for a liquid in a bottle or a line on a spool. 2 optional fields on a
-stock-tracked part set this up.
+Some supplies are measured, not counted, such as a liquid in a bottle or the line on a
+spool. 2 optional fields on the part set this up:
 
-- **Stock unit** sets the unit of the stock numbers, such as `ml` or `bottles`. The
-  unit is shown with the stock and in the `unit` field of the
-  [stock events](../../EVENTS.md). An empty unit means whole spares.
-- **Used per completion** sets how much 1 completion draws down. An empty value
-  means 1 whole spare. A value of `0.33` means that 3 completions use 1 bottle.
+- **Stock unit** is the unit of the stock numbers, such as `ml` or `bottles`. It also
+  shows in the `unit` field of the [stock events](../../EVENTS.md). Leave it empty to
+  count spares.
+- **Used per completion** is how much 1 completion uses. Leave it empty to use 1. With
+  `0.33`, 1 bottle lasts for about 3 completions.
 
 The stock fields and the `delta` field of `home_keeper.adjust_part_stock` accept
-decimals. A part with no unit and no per-use amount accepts whole spares only.
+decimals.
 
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 
@@ -128,58 +125,51 @@ decimals. A part with no unit and no per-use amount accepts whole spares only.
 
 ##### Count uses instead of months
 
-Some things wear out with use and not with time. A rain jacket needs a new water
-repellent coating after so many wears. Boots need a re-wax after so many hikes. A
-blade needs a sharpen after so many cuts. No sensor reports these numbers.
+Some things wear out as you use them. A rain jacket needs a new water repellent coating
+after a number of wears, boots need wax after a number of hikes, and a blade needs to be
+sharpened after a number of cuts.
 
-Set a wear item's unit to **uses** and Home Keeper counts them for you. Give the part
-a target of 25 uses. Home Keeper then makes **2 tasks**.
+To count uses, set the unit of a wear item to **uses** and enter a target, such as 25.
+Home Keeper then creates **2 tasks**:
 
-- A **use task** that records 1 use. It has no due date and it never becomes overdue.
-  Complete it each time you use the thing.
-- A **replacement task** that shows no due date until the count reaches the target. It
-  then becomes due like any other maintenance task.
+- A **use task**, which you complete each time you use the thing. It has no due date, so
+  it is never overdue.
+- A **replacement task**, which becomes due when the count reaches the target.
 
-Complete the replacement task to start the next count. Home Keeper stores no counter
-that you must reset.
+When you complete the replacement task, the count starts again at zero.
 
-A use is an ordinary completion, so anything in Home Assistant can record one:
+Anything that can complete a task can record a use:
 
 - the **Done** button in the panel
 - the item on your to-do list
 - an NFC tag scan
-- the per-task button on the appliance's device page
-- a notification action
-- a call to `home_keeper.complete_task` from an automation or a script
+- the button for the task on the appliance's device page
+- a notification button
+- the `home_keeper.complete_task` service in an automation or script
 
-That last one is the useful part. An automation that watches your washing machine
-reach *finished* counts 1 wash with no counter helper and no template.
+For example, an automation can complete the use task each time your washing machine
+finishes a cycle.
 
-The use task has a **Counted** section of its own on the Tasks tab, and a scope pill
-beside Overdue and Shopping. Its row reads **17 of 25 wears**.
+The **Tasks** tab has a **Counted** filter for use tasks, and each one shows its count,
+such as **17 of 25 wears**.
 
-**Name what you count.** Set **Count uses as** to the plural word for your part, such
-as `wears` or `hikes` or `cycles`. It captions the count everywhere. Set **Use task
-name** to name the use task itself, such as "Wear rain jacket". Both are optional.
+These fields are optional:
 
-**Or after a time, whichever comes first.** Turn on **Time limit** to add a period
-beside the count. A coating that needs renewal every 25 wears, or every 12 months,
-becomes due at whichever arrives first. Completing the replacement task restarts both.
+- **Count uses as** is the plural word for what you count, such as `wears`, `hikes`, or
+  `cycles`.
+- **Use task name** is the name of the use task, such as "Wear rain jacket".
+- **Time limit** makes the replacement task due after a set time, even if the target is
+  not reached. For example, a coating can be due after 25 wears or 12 months, whichever
+  comes first. Completing the replacement task restarts both.
+- **Action** names the replacement task. You can pick *Replace*, *Clean*, *Service*,
+  *Renew*, *Sharpen*, *Rotate*, or *Inspect*.
 
-**Name the job.** A wear item is not always replaced. Set **Action** to *Replace*,
-*Clean*, *Service*, *Renew*, *Sharpen*, *Rotate* or *Inspect*, and the maintenance
-task takes that name. An existing wear item keeps *Replace*.
-
-**See what you will get.** The foot of a wear item shows a box titled **What this
-creates**. It names each task and gives its schedule. A counted wear item names both
-of the tasks it makes. The box changes as you type, so Action and Count uses as and
-Use task name show their result before you save. A wear item that tracks spares also
-gets a line for the stock each completion takes.
+Before you save, the **What this creates** box at the bottom of the part shows the tasks,
+their schedules, and how much stock each completion uses.
 
 ![The part editor for a counted wear item, with the What this creates box at the foot naming both tasks](../../images/62d-panel-wear-preview.png)
 
-A counted target is limited to 250 uses. Home Keeper keeps the completions that the
-count is derived from, and a larger target could lose them.
+The highest target is 250 uses.
 
 ![The Tasks tab with a Counted section, its use task reading 17 of 25 wears](../../images/61-panel-counted-tasks.png)
 
@@ -189,87 +179,82 @@ count is derived from, and a larger target could lose them.
 
 ##### Scan a tag to complete a wear item's task
 
-A task that Home Keeper creates from a wear item has no **Edit** button. Set its tag
-in the part editor. To complete that task with an [NFC or RFID tag](../tasks/nfc-tags.md),
-open the wear item in the part editor and select the tag in the **NFC/RFID tag** field,
-or type the tag ID.
+You can complete the task of a wear item by scanning an
+[NFC or RFID tag](../tasks/nfc-tags.md). Edit the part and select the tag in the
+**NFC/RFID tag** field, or type the tag ID.
 
-- For a wear item with an interval in months, the tag completes the maintenance task.
-  A scan marks the part replaced.
-- For a counted wear item, the tag completes the use task. A scan records 1 use. Put
-  the tag on the item that you use.
+- If the wear item has an interval in months, a scan completes the replacement task and
+  marks the part replaced.
+- If the wear item counts uses, a scan records 1 use. Put the tag on the thing that you
+  use.
 
-The part sets the tag of its tasks. The `home_keeper.update_task` action cannot change
-the tag of a task that a wear item creates.
+If you want the task to be completed only by a scan, turn on **Require a tag scan to
+complete**, which stops the **Done** button from completing it.
 
-Turn on **Require a tag scan to complete** to block **Done** on that task until the
-tag is scanned. The **What this creates** box says what a scan does before you save.
+The task of a wear item has no **Edit** button, and `home_keeper.update_task` cannot
+change its tag. Set the tag on the part.
 
 ![The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the What this creates box](../../images/70-panel-part-tag-field.png)
 
 ##### Auto-create a buy task when a part runs low
 
-Turn on **Auto-create buy task** on a stock-tracked part. The option is shown when
-the part has a reorder-at threshold. When the stock drops to or below the threshold,
-Home Keeper adds a one-off **"Buy {part}"** task on the appliance's device and in
-the to-do list and in the panel. Only 1 buy task exists while the stock is low.
+If a part has a reorder-at number, you can turn on **Auto-create buy task**. When the
+stock reaches that number, Home Keeper creates a one-off **"Buy {part}"** task on the
+appliance. The task also shows on the to-do list and in the panel. There is only 1 buy task
+for a part at a time.
 
-A completion of the buy task **restocks the part** by its **Restock quantity**. The
-default is 1. Set the restock quantity high enough to lift the stock above the
-threshold. If the stock stays at or below the threshold, the reminder remains.
+When you complete the buy task, Home Keeper adds the **Restock quantity** to the stock.
+The default is 1. If the stock is still at or below the reorder-at number after that, the
+reminder stays, so set a restock quantity that puts the stock above that number.
 
-A buy task has no due date, and a task with no due date is due immediately. Before
-version 0.20, the buy task was shown in the Overdue section with the overdue
-maintenance tasks. The buy task now has a **Shopping** section of its own, on the
-Tasks tab and on the [dashboard card](../views/dashboard-card.md). Its status reads
-**Low stock**. The scope pills, the overdue `binary_sensor` of the task, and a saved
-Profile all still count the buy task as overdue.
+Buy tasks have their own **Shopping** section on the Tasks tab and the
+[dashboard card](../views/dashboard-card.md), and their status is **Low stock**.
+
+A buy task has no due date, so it is due immediately. The **Overdue** filter of the panel
+and the card leaves buy tasks out, but the overdue sensor of a buy task is on, and a saved
+Profile counts it as overdue.
 
 ![A part editor with Auto-create buy task enabled and a Restock quantity field](../../images/39-panel-part-auto-buy.png)
 
 ##### Send buy reminders to your shopping list
 
-Select a to-do list in **Settings → Shopping list**. Every auto-created
-**"Buy {part}"** task is then added to that list as an item. The Home Assistant
-shopping list and a `local_todo` list are supported.
+Home Keeper can add buy tasks to a to-do list, such as the Home Assistant shopping list, a
+Local To-do list, or Bring!. Select the list in **Settings → Shopping list**. To turn this
+off, clear the setting.
 
-**Line text on the list** sets the title of each line:
+**Line text on the list** sets how each item is named:
 
 - **With verb** (the default) uses the name of the buy task, such as "Buy fabric
   softener".
-- **Product only** uses the name of the part, such as "Fabric softener". Use this on
-  a list that holds only products, such as Bring!.
+- **Product only** uses the name of the part, such as "Fabric softener". This suits a list
+  that only holds products, such as Bring!.
 
-The setting changes only the line on the list. In the panel and the calendar and the
-notifications, the task keeps its own name. A preview under the setting shows your
-open buy tasks as the list will show them.
+This setting only changes the list. The panel, calendar, and notifications use the name of
+the task. A preview under the setting shows how your buy tasks look on the list.
 
-The line also shows the amount to buy. A part that measures its stock in a
-[unit](#stock-you-measure-rather-than-count) shows an amount such as "500 ml". A part
-with a **Restock quantity** of more than 1 shows "×2". A part that restocks 1 whole
-spare shows no amount. On a list with item descriptions, the amount is in the
-description under the title. On other lists, the amount is after the title, such as
-"Fabric softener (500 ml)". The amount uses the decimal mark of the Home Assistant
-language, such as "1,5 kg" in German.
+The item also shows how much to buy, such as "500 ml" for a part that is
+[measured in a unit](#stock-you-measure-rather-than-count), or "×2" for a restock quantity
+of 2. No amount is shown if you restock 1 spare at a time. The amount is in the item
+description if the list has one, and after the name if not: "Fabric softener (500 ml)".
+It uses the decimal mark of your Home Assistant language, such as "1,5 kg" in German.
 
-A buy task follows a rename of its part and a change of the Home Assistant language.
-If you rename a buy task yourself, Home Keeper keeps your name.
+Home Keeper and the list update each other:
 
-The sync works in both directions:
+- If you check off the item on the list, Home Keeper completes the buy task and restocks
+  the part.
+- If you complete the buy task in Home Keeper, the item is checked off.
+- If you restock the part another way, or turn off **Auto-create buy task**, the item is
+  removed.
 
-- If the item is marked complete on the list, Home Keeper completes the buy task
-  and restocks the part. The completed item remains on the list.
-- If the buy task is completed in Home Keeper, the item is marked complete.
-- If the part is restocked another way, the item is removed. A manual stock change
-  and switching Auto-create buy task off both count.
+If the list already has an open item with the same name, Home Keeper uses that item
+instead of adding a second one. Checking it off marks the part as bought, but Home Keeper
+never renames or removes an item that you added. Items that are already checked off stay as
+they are.
 
-Home Keeper manages the items it added. If an open item with the same name is
-already on the list, Home Keeper uses it and does not add a second item. A check on
-that item marks the part bought, but Home Keeper does not change or remove it. A
-completed item is not modified. Home Keeper keeps the name
-that you give an item on the list and still syncs the item. This works on a list
-that gives each item an ID, such as the Home Assistant shopping list. Clear the
-setting to turn the feature off.
+If you rename a buy task, Home Keeper keeps your name. It also keeps the name that you
+give an item on the list, if the list gives each item an ID, as the Home Assistant shopping
+list does. Names that you have not changed follow the name of the part and the Home
+Assistant language.
 
 ![The Settings tab's Shopping list card, with a to-do list picked, Product only selected, and the preview](../../images/45-panel-settings-shopping.png)
 
@@ -279,88 +264,84 @@ setting to turn the feature off.
 
 #### Stock an integration keeps for you
 
-Home Keeper supports an appliance that another integration owns. The integration
-creates the appliance and keeps its list of parts correct. You keep every stock
-number on those parts. The appliance page shows a **Managed by** chip with the name
-of the integration that owns it.
+Another integration can create an appliance and keep its parts list up to date, while you
+keep the stock counts. The appliance page shows a **Managed by** chip with the name of the
+integration.
 
-The [Battery Notes glue integration](https://github.com/prestomation/ha-home-keeper-battery-notes)
-is the first example. It makes a **Batteries** appliance with 1 consumable part for
-each battery type in your home. Each part's notes name the devices that use that
-type. A new type arrives with no stock number, so Home Keeper counts no spares until
-you enter one.
+For example, the
+[Battery Notes glue integration](https://github.com/prestomation/ha-home-keeper-battery-notes)
+creates a **Batteries** appliance with 1 consumable part for each type of battery in your
+home. The notes of each part list the devices that use that battery type.
 
 ![The Batteries appliance page, managed by Battery Notes, with a consumable part for each battery type](../../images/70-panel-managed-appliance.png)
 
-The owner locks the name and the list of parts. The page offers no **Add part**
-button and no **Edit** button for the appliance. These part fields stay yours:
+The integration controls the name of the appliance and the list of parts, so you cannot
+edit the appliance or add parts to it. You can change these fields on each part:
 
 - **In stock** and **Reorder at**
 - **Stock unit** and **Used per completion**
 - **Restock quantity** and **Auto-create buy task**
 
-Press **Start counting** on a part that has no stock number. The part editor opens
-with the stock fields. Every field the owner holds is read-only.
+A new battery type has no stock number. To count its spares, select **Start counting** on
+the part and enter the number that you have.
 
 ![A part row on the Batteries appliance with a Start counting button, because the part has no stock number yet](../../images/70b-panel-managed-part-row.png)
 
 ![The part editor for a managed part, with the stock fields and no name field](../../images/70c-panel-managed-part-editor.png)
 
-After you enter a count, the part is an ordinary stock-tracked part. Set a **Reorder
-at** threshold and turn on **Auto-create buy task** for a
-["Buy {part}" task](#auto-create-a-buy-task-when-a-part-runs-low) when the count drops
-to the threshold. The [shopping list](#send-buy-reminders-to-your-shopping-list) shows
-that reminder as before.
+The part then works like any other part with stock. If you set **Reorder at** and turn on
+**Auto-create buy task**, you get a
+["Buy {part}" task](#auto-create-a-buy-task-when-a-part-runs-low) when the count gets
+low. It can also go to your [shopping list](#send-buy-reminders-to-your-shopping-list).
 
-A task that the integration links to a part draws the count down on each completion.
-The Battery Notes glue links each **Replace battery** task to the battery type that
-the device takes, and the task reads **Takes 2 AAA · 2 left**. Complete the task and
-2 batteries come off the count. Before you enter a count, the chip reads
-**Takes 2 AAA**.
+The integration can link tasks to the parts. Battery Notes links each **Replace battery**
+task to the battery type of the device, and the task shows a chip such as **Takes 2 AAA ·
+2 left**. When you complete the task, 2 batteries are taken out of stock. If you delete
+that completion, they are added back. Before you enter a count, the chip says **Takes 2
+AAA**.
 
-Click the chip to open that part on its appliance page. The page scrolls to the part
-and marks it. The appliance name in the task's **Linked consumables** row opens the
-same part.
+Select the chip to go to the part on the appliance page. The name of the appliance in the
+**Linked consumables** row of the task opens the same part.
 
-Delete that completion and the 2 batteries go back on the count. Each counted part
-also has a spares entity. Every user in your home can see that count on a dashboard,
-and not only an admin.
+Each part with a count also gets a spares entity, so any user in your home can put the
+count on a dashboard.
 
 ![A Replace battery task with a chip that reads Takes 2 AAA, 2 left](../../images/70d-panel-battery-consumable-chip.png)
 
 ![The Batteries appliance with the AAA part marked, opened from the chip on a task](../../images/70h-panel-part-chip-focus.png)
 
 **A managed appliance is not in the export file.** The
-[export](../automation/import-export.md) leaves out an appliance that an integration
-owns, with the stock counts on its parts. Write down a count that you want to keep.
-After an import, install the integration and enter the counts again.
+[export](../automation/import-export.md) leaves out the appliance and the stock counts of
+its parts. Write down the counts that you want to keep. After you import, install the
+integration again and enter the counts.
 
 #### Offline manuals & documents
 
-Every appliance has a list of **documents**, such as manuals and warranties and
-receipts. A document is an external **link** or an **uploaded file**. The uploaded
-file is a PDF or an image that is stored under the Home Assistant config directory
-and served through an authenticated endpoint with a short-lived signed URL. Open
-the appliance's **Manuals & documents** editor to add a link or to **Upload file**.
-A removed document and a deleted appliance delete the stored file. For this
-reason, the panel asks for confirmation before it removes a document or the file
-of a part.
+You can keep manuals, warranties, and receipts with each appliance. A document is either a
+**link** or an **uploaded file** (PDF or image).
 
-**Open** shows the document in a new tab. **Edit** renames a document and changes
-the URL of a link. An uploaded file can be renamed only. A link can be added while
-the appliance is created. A file upload is available after the appliance is saved.
+To add one, open **Manuals & documents** on the appliance and add a link or select
+**Upload file**. You can add links while you create an appliance, but you must save the
+appliance before you can upload files.
 
-The services `home_keeper.add_asset_document` and
-`home_keeper.update_asset_document` and `home_keeper.remove_asset_document` manage
-link documents from an automation. File uploads are supported from the panel only.
+Uploaded files are stored in your Home Assistant configuration folder. Each file opens
+through a link that works for a short time. If you remove a document or delete the
+appliance, the file is deleted too.
+
+**Open** shows the document in a new tab. **Edit** renames it, and for a link it can also
+change the URL.
+
+To manage links from an automation, use `home_keeper.add_asset_document`,
+`home_keeper.update_asset_document`, and `home_keeper.remove_asset_document`. You upload
+files in the panel.
 
 ![The appliance Manuals & documents editor: existing documents as cards with Open / Edit / Remove actions, plus an add-a-document area with add-link and upload-file controls](../../images/32-panel-appliance-documents.png)
 
 ##### Upload progress and failures
 
-Press **Cancel upload** to stop an upload. **Save** is disabled while an upload runs.
-If an upload fails, the reason is shown under the **Upload file** button and as a
-Home Assistant notification.
+While a file uploads, **Save** is disabled. To stop the upload, select **Cancel upload**.
+If an upload fails, the reason shows under the **Upload file** button and in a Home
+Assistant notification.
 
 ![An upload rejected for exceeding the 100 MB limit: the error appears directly under the Upload file button, and as a notification toast](../../images/32b-panel-appliance-upload-error.png)
 
@@ -368,13 +349,12 @@ Home Assistant notification.
 
 ##### Large uploads (413)
 
-Home Keeper accepts uploads up to **100 MB**. The panel checks the file size before
-the upload and rejects a larger file. Uploads are streamed to disk.
+The largest file that you can upload is **100 MB**.
 
-If an upload fails with **HTTP 413** or is cut off before it finishes, a **reverse
-proxy in front of Home Assistant** rejected the file. The usual cause is the proxy
-request-body limit. nginx defaults `client_max_body_size` to 1 MB. Raise the limit
-above the largest manual:
+If an upload fails with **HTTP 413** or stops before it finishes, a **reverse proxy in
+front of Home Assistant** probably rejected it because the file was too big for the proxy.
+For example, nginx accepts only 1 MB by default. Raise the limit of your proxy above the
+size of your largest manual:
 
 - **nginx manual config**: add `client_max_body_size 110M;` to the `server` or
   `location /` block, then run `nginx -t && nginx -s reload`.
@@ -387,20 +367,22 @@ above the largest manual:
   options, and restart the add-on.
 - **Caddy**: `request_body { max_size 110MB }`.
 - **Traefik**: a `buffering` middleware with `maxRequestBodyBytes`.
-- **Nabu Casa / HA Cloud Remote UI** has its own limit. Upload from the local
-  network instead.
+- **Nabu Casa / HA Cloud Remote UI** has its own limit. Upload from your local network
+  instead.
 
-To confirm that the proxy is the cause, upload through the direct LAN URL
+To check if the proxy is the cause, upload the file at your local address,
 `http://<ha-ip>:8123`.
 
 #### Relationships: subdevices & related devices
 
-An appliance can be a **subdevice of** another appliance through the Home Assistant
-`via_device` hierarchy. It is then nested under its parent on the device page. The
-parent must be an appliance with a virtual device. An appliance can also list **related devices** from any integration. These are shown
-with the appliance.
+To make an appliance part of another one, set **subdevice of** to the parent appliance. The
+parent must be an appliance that you added as a new appliance. The subdevice then shows
+under its parent on the device page.
 
-> **Example.** Add the *Garage water heater* as a new appliance with its warranty
-> expiry and an *Anode rod* **wear item** with a 12 month replacement interval. The
-> water heater then has a device page with a warranty-expiry sensor and a
-> *"Replace Anode rod"* task that is due 12 months after each completion.
+An appliance can also list **related devices** from any integration. They show on the
+appliance page.
+
+> **Example.** Add the *Garage water heater* as a new appliance with its warranty expiry
+> date and an *Anode rod* **wear item** that you replace every 12 months. The water heater
+> gets a device page with a warranty expiry sensor and a *"Replace Anode rod"* task that
+> is due 12 months after each time you complete it.
