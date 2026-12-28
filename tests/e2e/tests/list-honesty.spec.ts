@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openPanel, trackPanelErrors } from './helpers';
+import { openPanel, trackPanelErrors, listTasks } from './helpers';
 import { ASSET, TASK } from '../fixture-ids';
 
 /**
@@ -111,22 +111,28 @@ test.describe('Home Keeper panel — the list tells the truth about what it show
   test('a task owned by its source says so, rather than just withholding the buttons', async ({
     page,
   }) => {
-    // A reconciler-derived wear-part task offers no Edit and no Delete, which is
-    // correct — the appliance's part record owns it. But it used to say nothing about
-    // that, so the whole action row read "<name> / Done" and looked like a surface
-    // that had failed to render half of itself. The managed-integration path beside it
-    // has always explained itself; this is the same idea said out loud.
+    // Its source keeps a synced problem sensor in step, so the page has no Edit and no
+    // Delete. With nothing said, the action row read "<name> / Done" and looked like a
+    // surface that had failed to render half of itself.
     const errors = trackPanelErrors(page);
-    await page.goto(`/home-keeper/tasks/${TASK.anode}`, { waitUntil: 'domcontentloaded' });
+    const synced = (await listTasks()).find((task) => task.source?.problem_sensor);
+    expect(synced, 'the seed has a synced problem sensor').toBeTruthy();
+    await page.goto(`/home-keeper/tasks/${synced!.id}`, { waitUntil: 'domcontentloaded' });
     const panel = page.locator('home-keeper-panel').first();
     await panel.waitFor({ state: 'attached', timeout: 45_000 });
-
-    await expect(panel.locator('.d-done')).toBeVisible();
+    await expect(panel.locator('.d-label')).toBeVisible();
     await expect(panel.locator('.d-edit')).toHaveCount(0);
     await expect(panel.locator('.d-del')).toHaveCount(0);
-    // The explanation stands where the two missing buttons would have been.
-    await expect(panel.locator('.hk-detail-actions .hk-managed-info')).toBeVisible();
-    await expect(panel.locator('.hk-detail-actions .hk-managed-info')).not.toBeEmpty();
+    await expect(panel.locator('.hk-managed-prompt')).not.toBeEmpty();
+
+    // A part's task has 2 buttons in place of words: Edit for what the part does not
+    // set, and Edit part for the rest (#561). Only its part can remove it.
+    await page.goto(`/home-keeper/tasks/${TASK.anode}`, { waitUntil: 'domcontentloaded' });
+    await expect(panel.locator('.d-done')).toBeVisible();
+    await expect(panel.locator('.d-edit')).toBeVisible();
+    await expect(panel.locator('.d-edit-part')).toBeVisible();
+    await expect(panel.locator('.d-del')).toHaveCount(0);
+    await expect(panel.locator('.hk-detail-actions .hk-managed-info')).toHaveCount(0);
 
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });

@@ -113,7 +113,7 @@ async function partFormFrame(page: Page): Promise<DocShotOptions> {
   const members = panelOf(page).locator('#hk-task-form-assignment ha-selector-entity').nth(1);
   await expect(members).toContainText('Cy');
   await settle(page);
-  return drawerFrame(page);
+  return {};
 }
 
 test('capture the person and the rotation of a task', async ({ page }) => {
@@ -137,6 +137,8 @@ test('capture the person and the rotation of a task', async ({ page }) => {
       notes: 'Shut off the water first.',
     });
     await docShot(page, 'assign-part-detail', await partDetailFrame(page));
+    // Tall enough for the whole form.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await docShot(page, 'assign-part-form', await partFormFrame(page));
     await closeForm(page);
 
