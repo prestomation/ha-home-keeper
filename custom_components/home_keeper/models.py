@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import recurrence
+from . import assignment, recurrence
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -240,6 +240,31 @@ def normalize_completion_metadata(
     if who:
         result["who"] = _at_most(who, MAX_ENTITY_ID_LEN, "who")
     return result
+
+
+def _apply_assignment(
+    task: dict[str, Any],
+    data: dict[str, Any],
+    *,
+    stored: dict[str, Any] | None,
+    now: datetime,
+) -> None:
+    """Write the ``assignee`` and the ``rotation`` that *data* sends onto *task*.
+
+    A task with a rotation always has a person. If *data* names none, the rotation
+    picks its first one.
+    """
+    try:
+        if "assignee" in data:
+            task["assignee"] = assignment.normalize_assignee(data["assignee"])
+        if "rotation" in data:
+            task["rotation"] = assignment.normalize_rotation(
+                data["rotation"], stored=stored, now=now
+            )
+    except ValueError as err:
+        raise TaskValidationError(str(err)) from err
+    if task.get("rotation") and not task.get("assignee"):
+        task["assignee"] = assignment.next_assignee(task, None)
 
 
 def normalize_entry_edit_metadata(
@@ -1454,8 +1479,12 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         "require_tag_scan": require_tag_scan,
         # How long Snooze moves this task, in hours, or None for the usual lengths.
         "snooze_hours": normalize_snooze_hours(data.get("snooze_hours")),
+        # The person who has the task, and the persons that take turns (#561).
+        "assignee": None,
+        "rotation": None,
         **fields,
     }
+    _apply_assignment(task, data, stored=None, now=now)
     seed = data.get("last_completed")
     if seed not in (None, ""):
         # Recording the seed as a completion both stamps last_completed and lets the
@@ -1715,6 +1744,9 @@ def merge_update(
         ):
             hours = MAX_SNOOZE_HOURS
         merged["snooze_hours"] = normalize_snooze_hours(hours)
+    # The person and the rotation follow the same rule (#561).
+    if "assignee" in updates or "rotation" in updates:
+        _apply_assignment(merged, updates, stored=existing.get("rotation"), now=now)
     # Checked against the *merged* task rather than the payload: requiring a scan with
     # no tag to scan would lock the task out of every completion surface, and that
     # state is reachable by clearing the tag alone (leaving the flag standing) just as

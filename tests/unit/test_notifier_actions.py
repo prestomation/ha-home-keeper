@@ -108,12 +108,17 @@ def _options(*, status="overdue", allow_snooze=True, **notification):
     }
 
 
+def _tap_event(action: str) -> object:
+    context = types.SimpleNamespace(id="tap-ctx", user_id="ann")
+    return types.SimpleNamespace(data={"action": action}, context=context)
+
+
 def _tap(hass: _Hass, *actions: str) -> None:
     """Fire each action string in turn, and run its handler to the end."""
 
     async def _run() -> None:
         for action in actions:
-            hass.bus.listener(types.SimpleNamespace(data={"action": action}))
+            hass.bus.listener(_tap_event(action))
             while hass.pending:
                 await hass.pending.pop(0)
 
@@ -218,8 +223,8 @@ def _double_tap(hass: _Hass, action: str) -> None:
     """Deliver the same action 2 times before either handler runs."""
 
     async def _run() -> None:
-        hass.bus.listener(types.SimpleNamespace(data={"action": action}))
-        hass.bus.listener(types.SimpleNamespace(data={"action": action}))
+        hass.bus.listener(_tap_event(action))
+        hass.bus.listener(_tap_event(action))
         await asyncio.gather(*hass.pending)
         hass.pending.clear()
 

@@ -54,6 +54,7 @@ import {
 import type { Asset, Task } from './types';
 import {
   areaName,
+  assigneeName,
   assetForTask,
   assetSummary,
   btnAttrs,
@@ -345,7 +346,8 @@ function assetsListBody(p: PanelHost): string {
 }
 
 /**
- * A task's meta line: how it recurs, when it is due, and how often it was done.
+ * A task's meta line: who has it, how it recurs, when it is due, and how often it was
+ * done.
  *
  * The list row and the action sheet both show it, so a tile or a board card
  * opens onto the same facts the row carries.
@@ -365,7 +367,9 @@ function taskMetaHtml(p: PanelHost, task: Task): string {
           ? ` · ${escapeHTML(t('form.task.completedOn', { date: formatDate(task.last_completed, p._lang()) }))}`
           : '';
   const n = task.completions?.length ?? 0;
-  return `${escapeHTML(recurrenceSummary(task))}${dueText}${n ? ` · ${escapeHTML(tn('history.count', n))}` : ''}`;
+  // The person comes first, because the row cuts the end of a long line.
+  const person = assigneeName(p._hass, task);
+  return `${person ? `${escapeHTML(person)} · ` : ''}${escapeHTML(recurrenceSummary(task))}${dueText}${n ? ` · ${escapeHTML(tn('history.count', n))}` : ''}`;
 }
 
 /** How many chips a row's chip strip shows before its "+n": 1 on a row with a stock chip. */

@@ -39,6 +39,8 @@ _PURE_MODULES = (
     "recurrence",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",
+    # The assignee and the rotation of a task (#561). Imports only ``const``.
+    "assignment",
     "models",
     "assets",
     "documents",

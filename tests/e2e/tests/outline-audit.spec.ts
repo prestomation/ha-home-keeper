@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { auditOutlines } from '../outline-audit';
 import { ASSET, PART, TASK } from '../fixture-ids';
+import { pickRotation } from '../household';
 import { openListFilters, setTaskLayout } from './helpers';
 
 /**
@@ -99,6 +100,15 @@ const VIEWS: View[] = [
     before: async (page) => {
       await panel(page).locator('.hk-detail-actions .hk-split-caret').click();
       await expect(panel(page).locator('.hk-defer-menu')).toBeVisible();
+    },
+  },
+  {
+    // The person picker and the list of persons that take turns (#561).
+    name: 'Task form, Person section',
+    url: WATER_FILTER,
+    before: async (page) => {
+      await panel(page).locator('.d-edit').click();
+      await pickRotation(page, panel(page), 'Take turns');
     },
   },
   {

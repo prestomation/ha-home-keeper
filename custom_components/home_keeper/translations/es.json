@@ -119,6 +119,14 @@
           "name": "Duración de Posponer",
           "description": "Horas que Posponer mueve esta tarea. El diálogo Posponer empieza con esta duración y el botón Posponer de una notificación la usa. Déjalo vacío para usar las duraciones habituales."
         },
+        "assignee": {
+          "name": "Asignada a",
+          "description": "La persona que tiene la tarea, como ID de entidad de persona."
+        },
+        "rotation": {
+          "name": "Rotación",
+          "description": "Las personas que se turnan, como un mapa con members (lista de ID de entidades de persona) y mode (round_robin o fewest). Cada finalización pasa la tarea a la siguiente persona."
+        },
         "source": {
           "name": "Fuente",
           "description": "Procedencia opaca que pertenece a la integración que creó la tarea. Home Keeper la almacena y la devuelve tal cual y nunca la inspecciona. Consulta docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Duración de Posponer",
           "description": "Horas que Posponer mueve esta tarea. Envía un valor vacío para volver a las duraciones habituales."
+        },
+        "assignee": {
+          "name": "Asignada a",
+          "description": "La persona que tiene la tarea, como ID de entidad de persona. Envía un valor vacío para borrarla."
+        },
+        "rotation": {
+          "name": "Rotación",
+          "description": "Las personas que se turnan, como un mapa con members y mode (round_robin o fewest). Reemplaza toda la rotación y un valor vacío la termina."
         },
         "source": {
           "name": "Fuente",

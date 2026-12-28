@@ -20,6 +20,7 @@ import { t, tn } from './i18n';
 import { markdownBlock } from './markdown';
 import {
   areaChip,
+  assigneeChip,
   assetManagedChip,
   consumableChip,
   deviceChip,
@@ -71,6 +72,7 @@ import {
   ASSET_TABS,
   HK_DOMAIN,
   areaName,
+  assigneeName,
   assetForTask,
   assetLockedFields,
   assetPartsLocked,
@@ -92,6 +94,7 @@ import {
   partStockButtonStep,
   partStockStep,
   recurrenceSummary,
+  rotationText,
   round1,
   safeFileHref,
   safeHref,
@@ -505,6 +508,8 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${task.recurrence_type === 'sensor' ? row(t('field.sensor_entity_id'), sensorProgress(p, task)) : ''}
         ${task.recurrence_type === 'sensor' ? sensorProgressBar(p, task) : ''}
         ${row(t('detail.nextDue'), due)}
+        ${row(t('field.assigned_to'), assigneeName(p._hass, task))}
+        ${row(t('field.rotation_mode'), rotationText(p._hass, task))}
         ${row(t('field.consumable_links'), consumableLinkLabel(p, task), true)}
         ${row(t('field.store'), storeLinkLabel(p, task), true)}
         ${idRow(task.id)}
@@ -540,7 +545,7 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${cover}
         <div class="hk-head-main">
         <div class="hk-detail-title">${escapeHTML(task.name)}</div>
-        <div class="hk-chips">${statusChip}${dev}${area}${tag}${consumable}${taskChips}${managed}</div>
+        <div class="hk-chips">${statusChip}${assigneeChip(p._hass, task)}${dev}${area}${tag}${consumable}${taskChips}${managed}</div>
         <div class="hk-detail-actions">
           ${doneSplit}
           ${manage}

@@ -199,6 +199,24 @@ add_task:
           max: 8760
           unit_of_measurement: h
           mode: box
+    assignee:
+      name: Assigned to
+      description: >-
+        The person who has the task, as a person entity id.
+      example: person.ana
+      selector:
+        entity:
+          filter:
+            domain: person
+    rotation:
+      name: Rotation
+      description: >-
+        The persons that take turns, as a mapping with members (a list of person entity
+        ids) and mode (round_robin or fewest). Each completion moves the task to the
+        next person.
+      example: '{"mode": "round_robin", "members": ["person.ana", "person.ben"]}'
+      selector:
+        object:
     active_season:
       name: Active season
       description: >-
@@ -404,6 +422,24 @@ update_task:
           max: 8760
           unit_of_measurement: h
           mode: box
+    assignee:
+      name: Assigned to
+      description: >-
+        The person who has the task, as a person entity id. Send an empty value to clear
+        it.
+      example: person.ana
+      selector:
+        entity:
+          filter:
+            domain: person
+    rotation:
+      name: Rotation
+      description: >-
+        The persons that take turns, as a mapping with members and mode (round_robin or
+        fewest). It replaces the whole rotation, and an empty value ends it.
+      example: '{"mode": "round_robin", "members": ["person.ana", "person.ben"]}'
+      selector:
+        object:
     active_season:
       name: Active season
       description: >-

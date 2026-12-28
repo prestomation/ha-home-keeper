@@ -104,7 +104,12 @@ def test_history_and_skips_survive_the_round_trip():
         task,
         datetime(2026, 3, 4, 9, tzinfo=TZ),
         now=NOW,
-        metadata={"note": "Used a MERV 13", "cost": 24.5, "who": "person.chris"},
+        metadata={
+            "note": "Used a MERV 13",
+            "cost": 24.5,
+            "who": "person.chris",
+            "assignee": "person.ana",
+        },
     )
     tr.recurrence.record_skip(
         task, datetime(2026, 5, 1, 9, tzinfo=TZ), metadata={"note": "Away"}

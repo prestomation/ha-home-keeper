@@ -119,6 +119,14 @@
           "name": "Duração do adiamento",
           "description": "Horas que Adiar move esta tarefa. A janela Adiar começa nesta duração, e o botão Adiar de uma notificação a usa. Deixe vazio para usar as durações habituais."
         },
+        "assignee": {
+          "name": "Atribuída a",
+          "description": "A pessoa que está com a tarefa, como ID de entidade de pessoa."
+        },
+        "rotation": {
+          "name": "Rodízio",
+          "description": "As pessoas no rodízio, como um mapa com members (lista de IDs de entidades de pessoa) e mode (round_robin ou fewest). Cada conclusão passa a tarefa para a próxima pessoa."
+        },
         "source": {
           "name": "Origem",
           "description": "Procedência opaca de propriedade da integração que criou a tarefa. O Home Keeper a armazena e a repassa textualmente e nunca a inspeciona. Consulte docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Duração do adiamento",
           "description": "Horas que Adiar move esta tarefa. Envie um valor vazio para voltar às durações habituais."
+        },
+        "assignee": {
+          "name": "Atribuída a",
+          "description": "A pessoa que está com a tarefa, como ID de entidade de pessoa. Envie um valor vazio para limpar."
+        },
+        "rotation": {
+          "name": "Rodízio",
+          "description": "As pessoas no rodízio, como um mapa com members e mode (round_robin ou fewest). Substitui todo o rodízio, e um valor vazio o encerra."
         },
         "source": {
           "name": "Origem",

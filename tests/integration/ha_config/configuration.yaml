@@ -18,6 +18,16 @@ frontend:
 # default_config, which would otherwise bring it in).
 tag:
 
+# The persons of the household (#561). Home Assistant also makes a person for the user
+# of the onboarding, when this integration is loaded.
+person:
+  - id: ana
+    name: Ana
+  - id: ben
+    name: Ben
+  - id: cy
+    name: Cy
+
 # A stand-in for a phone. The container has no companion app, so this notify group
 # with no members gives the tests a real ``notify.mobile_app_test`` service. A send to
 # it is accepted and goes nowhere. A target that does not exist is now reported as

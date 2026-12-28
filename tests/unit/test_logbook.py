@@ -41,7 +41,9 @@ def _describers() -> dict[str, object]:
         assert domain == "home_keeper"
         found[event_type] = describe
 
-    logbook.async_describe_events(object(), describe_event)
+    people = {"person.ana": types.SimpleNamespace(name="Ana")}
+    hass = types.SimpleNamespace(states=types.SimpleNamespace(get=people.get))
+    logbook.async_describe_events(hass, describe_event)
     return found
 
 
@@ -65,6 +67,17 @@ def test_the_row_names_the_task_and_not_the_entity() -> None:
         _LB.LOGBOOK_ENTRY_MESSAGE: "was completed by Ben",
         _LB.LOGBOOK_ENTRY_ICON: "mdi:check-circle-outline",
     }
+
+
+def test_the_row_shows_the_name_of_the_person() -> None:
+    describe = _describers()["home_keeper_task_completed"]
+    event = types.SimpleNamespace(
+        event_type="home_keeper_task_completed", data={"who": "person.ana"}
+    )
+    assert describe(event)[_LB.LOGBOOK_ENTRY_MESSAGE] == "was completed by Ana"
+    # A person that is gone shows the entity id.
+    event.data = {"who": "person.gone"}
+    assert describe(event)[_LB.LOGBOOK_ENTRY_MESSAGE] == "was completed by person.gone"
 
 
 def test_a_task_with_no_name_gets_a_generic_name() -> None:

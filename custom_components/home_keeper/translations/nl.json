@@ -119,6 +119,14 @@
           "name": "Uitstelduur",
           "description": "Uren waarmee Uitstellen deze taak verschuift. Het venster Uitstellen begint op deze duur, en de knop Uitstellen in een melding gebruikt hem. Laat leeg voor de gewone duren."
         },
+        "assignee": {
+          "name": "Toegewezen aan",
+          "description": "De persoon die de taak heeft, als entiteits-ID van een persoon."
+        },
+        "rotation": {
+          "name": "Rotatie",
+          "description": "De personen die elkaar afwisselen, als mapping met members (lijst met entiteits-ID's van personen) en mode (round_robin of fewest). Elke voltooiing geeft de taak door aan de volgende persoon."
+        },
         "source": {
           "name": "Bron",
           "description": "Ondoorzichtige herkomst die eigendom is van de integratie die de taak heeft aangemaakt. Home Keeper slaat deze letterlijk op en geeft deze letterlijk terug en inspecteert deze nooit. Zie docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Uitstelduur",
           "description": "Uren waarmee Uitstellen deze taak verschuift. Stuur een lege waarde om weer de gewone duren te gebruiken."
+        },
+        "assignee": {
+          "name": "Toegewezen aan",
+          "description": "De persoon die de taak heeft, als entiteits-ID van een persoon. Stuur een lege waarde om deze te wissen."
+        },
+        "rotation": {
+          "name": "Rotatie",
+          "description": "De personen die elkaar afwisselen, als mapping met members en mode (round_robin of fewest). Vervangt de hele rotatie en een lege waarde beëindigt deze."
         },
         "source": {
           "name": "Bron",

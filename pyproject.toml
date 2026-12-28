@@ -108,6 +108,9 @@ only_mutate = [
     # The arm and dormant gates of a task. Pure, and driven by tests/unit/test_lifecycle.py
     # and test_task_lifecycle_stateful.py.
     "custom_components/home_keeper/lifecycle.py",
+    # The assignee and the rotation of a task. Pure, and driven by
+    # tests/unit/test_assignment.py and test_assignment_stateful.py.
+    "custom_components/home_keeper/assignment.py",
     "custom_components/home_keeper/models.py",
     "custom_components/home_keeper/assets.py",
     "custom_components/home_keeper/reconcile.py",

@@ -324,7 +324,9 @@ function metadataMsg(metadata?: CompletionMetadata): Record<string, unknown> {
   if (metadata.note) out.note = metadata.note;
   if (metadata.cost != null && !Number.isNaN(metadata.cost)) out.cost = metadata.cost;
   if (metadata.photo) out.photo = metadata.photo;
-  if (metadata.who) out.who = metadata.who;
+  // An empty `who` is sent on: it says that nobody did it, so the backend does not
+  // fill in the person of the user.
+  if (metadata.who != null) out.who = metadata.who;
   if (metadata.reading != null && !Number.isNaN(metadata.reading))
     out.reading = metadata.reading;
   return out;

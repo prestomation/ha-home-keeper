@@ -311,6 +311,11 @@ PAYLOAD_SPINES: dict[str, tuple[Field, ...]] = {
             '{"start": "MM-DD", "end": "MM-DD"} window, or None when it runs all year',
         ),
         Field(
+            "assignee",
+            "str | None",
+            "the person entity id of the person who has the task, or None",
+        ),
+        Field(
             "entity_id",
             "str | None",
             "the Home Keeper to-do list entity, so the logbook shows the event on it, "
@@ -447,6 +452,12 @@ EVENTS: tuple[EventSpec, ...] = (
         extra=(
             Field("completed_at", "str", "ISO completion time"),
             Field("origin", "str | None", "the opaque caller marker"),
+            Field(
+                "previous_assignee",
+                "str | None",
+                "the person who had the task before the completion; assignee is "
+                "already the next person",
+            ),
             Field("note", "str", "present only when the completion recorded one"),
             Field("cost", "float", "present only when the completion recorded one"),
             Field("photo", "str", "present only when the completion recorded one"),
@@ -794,6 +805,7 @@ ENTITY_PLATFORMS: tuple[EntityPlatformSpec, ...] = (
             Field("recurrence_type", "str"),
             Field("last_completed", "str | None", "ISO"),
             Field("completions_count", "int"),
+            Field("assignee", "str | None", "next-due sensor; a person entity id"),
             Field(
                 "last_completion_*",
                 "str | float",

@@ -119,6 +119,14 @@
           "name": "Lykkäyksen pituus",
           "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lykkää-ikkuna alkaa tästä pituudesta, ja ilmoituksen Lykkää-painike käyttää sitä. Jätä tyhjäksi, niin tavalliset pituudet ovat käytössä."
         },
+        "assignee": {
+          "name": "Vastuuhenkilö",
+          "description": "Henkilö, jolla tehtävä on, henkilön entiteettitunnuksena."
+        },
+        "rotation": {
+          "name": "Vuorottelu",
+          "description": "Vuorottelevat henkilöt rakenteena, jossa on members (luettelo henkilöiden entiteettitunnuksista) ja mode (round_robin tai fewest). Jokainen suoritus siirtää tehtävän seuraavalle henkilölle."
+        },
         "source": {
           "name": "Lähde",
           "description": "Läpinäkymätön alkuperä, jonka omistaa tehtävän luonut integraatio. Home Keeper tallentaa ja toistaa sen sanatarkasti eikä koskaan tarkastele sitä. Katso docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Lykkäyksen pituus",
           "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lähetä tyhjä arvo palataksesi tavallisiin pituuksiin."
+        },
+        "assignee": {
+          "name": "Vastuuhenkilö",
+          "description": "Henkilö, jolla tehtävä on, henkilön entiteettitunnuksena. Lähetä tyhjä arvo tyhjentääksesi sen."
+        },
+        "rotation": {
+          "name": "Vuorottelu",
+          "description": "Vuorottelevat henkilöt rakenteena, jossa on members ja mode (round_robin tai fewest). Korvaa koko vuorottelun, ja tyhjä arvo lopettaa sen."
         },
         "source": {
           "name": "Lähde",

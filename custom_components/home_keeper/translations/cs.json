@@ -119,6 +119,14 @@
           "name": "Délka odložení",
           "description": "Počet hodin, o které Odložit posune tento úkol. Dialog Odložit začne na této délce a tlačítko Odložit v oznámení ji použije. Nechte prázdné pro obvyklé délky."
         },
+        "assignee": {
+          "name": "Přiřazeno",
+          "description": "Osoba, která má úkol, jako ID entity osoby."
+        },
+        "rotation": {
+          "name": "Střídání",
+          "description": "Osoby, které se střídají, jako mapování s members (seznam ID entit osob) a mode (round_robin nebo fewest). Každé dokončení předá úkol další osobě."
+        },
         "source": {
           "name": "Zdroj",
           "description": "Neprůhledný údaj o původu vlastněný integrací, která úkol vytvořila. Home Keeper jej ukládá a vrací doslovně a nikdy jej nezkoumá. Viz docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Délka odložení",
           "description": "Počet hodin, o které Odložit posune tento úkol. Pošlete prázdnou hodnotu pro návrat k obvyklým délkám."
+        },
+        "assignee": {
+          "name": "Přiřazeno",
+          "description": "Osoba, která má úkol, jako ID entity osoby. Odešlete prázdnou hodnotu, chcete-li ji odebrat."
+        },
+        "rotation": {
+          "name": "Střídání",
+          "description": "Osoby, které se střídají, jako mapování s members a mode (round_robin nebo fewest). Nahradí celé střídání a prázdná hodnota ho ukončí."
         },
         "source": {
           "name": "Zdroj",

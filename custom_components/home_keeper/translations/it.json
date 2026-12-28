@@ -119,6 +119,14 @@
           "name": "Durata del rinvio",
           "description": "Ore di cui Rinvia sposta questa attività. La finestra Rinvia parte da questa durata e il pulsante Rinvia di una notifica la usa. Lascia vuoto per usare le durate abituali."
         },
+        "assignee": {
+          "name": "Assegnata a",
+          "description": "La persona che ha l'attività, come ID di entità persona."
+        },
+        "rotation": {
+          "name": "Rotazione",
+          "description": "Le persone che si alternano, come mappa con members (elenco di ID di entità persona) e mode (round_robin o fewest). Ogni completamento passa l'attività alla persona successiva."
+        },
         "source": {
           "name": "Origine",
           "description": "Provenienza opaca di proprietà dell'integrazione che ha creato l'attività. Home Keeper la memorizza e la restituisce testualmente e non la ispeziona mai. Vedi docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Durata del rinvio",
           "description": "Ore di cui Rinvia sposta questa attività. Invia un valore vuoto per tornare alle durate abituali."
+        },
+        "assignee": {
+          "name": "Assegnata a",
+          "description": "La persona che ha l'attività, come ID di entità persona. Invia un valore vuoto per rimuoverla."
+        },
+        "rotation": {
+          "name": "Rotazione",
+          "description": "Le persone che si alternano, come mappa con members e mode (round_robin o fewest). Sostituisce l'intera rotazione e un valore vuoto la termina."
         },
         "source": {
           "name": "Origine",

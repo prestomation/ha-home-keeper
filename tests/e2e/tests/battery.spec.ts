@@ -61,8 +61,11 @@ test.describe('Home Keeper panel — triggered / battery tasks', { tag: '@respon
     // Editing a managed triggered task offers no recurrence/cadence editor.
     await panel.locator('.d-edit').click();
     await expect(panel.locator('#hk-task-form')).toBeVisible();
-    // The recurrence select is absent (no schedule to choose) for a triggered task.
-    await expect(panel.locator('#hk-task-form ha-select')).toHaveCount(0);
+    // The recurrence section is absent (no schedule to choose) for a triggered task. The
+    // person section stays: any user can assign a managed task (#561).
+    await expect(panel.locator('#hk-task-form-assignment')).toBeVisible();
+    await expect(panel.locator('#hk-task-form-schedule')).toHaveCount(0);
+    await expect(panel.locator('#hk-task-form-cadence')).toHaveCount(0);
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
 

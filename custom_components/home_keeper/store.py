@@ -22,12 +22,14 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     assets,
+    assignment,
     caller,
     declarative_companions,
     events,
     lifecycle,
     models,
     notifications,
+    persons,
     recurrence,
     sensor_tasks,
     sensor_watcher,
@@ -37,6 +39,7 @@ from . import (
 from .assets import STOCK_LOW, STOCK_OUT, STOCK_RESTOCKED
 from .const import (
     ASSET_KIND_VIRTUAL,
+    COMPLETION_ASSIGNEE,
     COMPLETION_ENTRY_FIELDS,
     DOMAIN,
     EVENT_ASSET_ARCHIVED,
@@ -72,6 +75,7 @@ from .const import (
     SKIP_ENTRY_FIELDS,
     STORAGE_KEY,
     STORAGE_VERSION,
+    SYSTEM_COMPLETION_ORIGINS,
     TASK_SOURCE_BUY,
     TASK_SOURCE_DECLARATIVE_COMPANION,
     TASK_SOURCE_PART,
@@ -605,6 +609,7 @@ class HomeKeeperStore:
         origin: str | None,
         *,
         metadata: dict[str, Any] | None = None,
+        previous_assignee: str | None = None,
     ) -> dict[str, Any]:
         """``events.completion_event_data`` with the entity id of the to-do list."""
         return events.completion_event_data(
@@ -612,6 +617,7 @@ class HomeKeeperStore:
             when,
             origin,
             metadata=metadata,
+            previous_assignee=previous_assignee,
             entity_id=self.todo_entity_id,
         )
 
@@ -754,11 +760,24 @@ class HomeKeeperStore:
         await self._warm_rule(data)
         task = models.build_task(data, now=dt_util.now(), due_time=self._due_time)
         self._check_template_syntax(task)
+        self._check_persons(task, set())
         self._tasks[task["id"]] = task
         await self._save()
         _LOGGER.debug("Added task %s (%s)", task["id"], task["name"])
         self._fire(EVENT_TASK_CREATED, self._task_event_data(task))
         return task
+
+    def _check_persons(self, task: dict[str, Any], stored: set[str]) -> None:
+        """Refuse a person that Home Assistant does not have (#561).
+
+        Without this, a wrong id leaves the task at the next completion with no
+        message. An id in *stored* passes: the panel sends the whole rotation back,
+        and a person deleted since then must not stop an edit of the name.
+        """
+        if unknown := persons.gone(self._hass, assignment.persons_of(task) - stored):
+            raise models.TaskValidationError(
+                f"no person has the entity id {', '.join(sorted(unknown))}"
+            )
 
     def _check_template_syntax(self, task: dict[str, Any]) -> None:
         """Refuse a ``template``-mode binding whose Jinja does not compile.
@@ -832,6 +851,7 @@ class HomeKeeperStore:
         )
         if source_update:
             merged["source"] = source
+        self._check_persons(merged, assignment.persons_of(existing))
         if "sensor" in updates:
             self._check_template_syntax(merged)
         # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
@@ -1931,6 +1951,31 @@ class HomeKeeperStore:
             )
         return [task["id"] for task in changed]
 
+    async def async_rename_person(self, old: str, new: str) -> bool:
+        """Follow a person from entity id *old* to *new* in each task (#561).
+
+        Home Assistant does not rewrite integration storage on a rename. The history
+        moves too, because the fewest-completions mode counts it. A task fires
+        ``home_keeper_task_updated`` if its person or its rotation changed. Returns
+        whether a task changed.
+        """
+        changed = {
+            task["id"]: fields
+            for task in self._tasks.values()
+            if (fields := assignment.rename_person(task, old, new))
+        }
+        if not changed:
+            return False
+        await self._save()
+        for task_id, fields in changed.items():
+            named = [f for f in fields if f in ("assignee", "rotation")]
+            if named and (task := self._tasks.get(task_id)):
+                self._fire(
+                    EVENT_TASK_UPDATED,
+                    self._task_event_data(task, extra={"changed_fields": named}),
+                )
+        return True
+
     async def async_set_declarative_notes(self, task_id: str, notes: str) -> bool:
         """Write the notes a declarative companion rendered; return whether they moved.
 
@@ -2825,6 +2870,12 @@ class HomeKeeperStore:
         clean_metadata = models.normalize_completion_metadata(
             metadata, allow_reading=records_reading
         )
+        # The user who pressed Done is the person who did the task (#561). A ``who`` in
+        # the call wins, also an empty one: the user cleared the box in the dialog.
+        if "who" not in (metadata or {}) and origin not in SYSTEM_COMPLETION_ORIGINS:
+            user_id = getattr(caller.current(), "user_id", None)
+            if who := persons.person_of_user(self._hass, user_id):
+                clean_metadata["who"] = who
         # Capture where the meter stood. The caller's own number wins — a back-dated
         # completion logged through the panel carries the reading the user typed for
         # *that* moment, and the live sensor is no longer any guide to it — otherwise
@@ -2854,6 +2905,11 @@ class HomeKeeperStore:
         if latest_decision is None or when >= latest_decision:
             self._stamp_meter_start(updated, when)
             self._reset_usage_baseline(updated, reading)
+        assignment.advance(
+            updated,
+            when.isoformat(),
+            gone=persons.gone(self._hass, assignment.persons_of(existing)),
+        )
         self._tasks[task_id] = updated
         # A task carries at most one reserved source, so exactly one stock side-effect
         # applies: a part-linked completion *consumes* spares, a buy reminder
@@ -2870,7 +2926,13 @@ class HomeKeeperStore:
         )
         self._fire(
             EVENT_TASK_COMPLETED,
-            self._completion_event_data(updated, when, origin, metadata=clean_metadata),
+            self._completion_event_data(
+                updated,
+                when,
+                origin,
+                metadata=clean_metadata,
+                previous_assignee=existing.get("assignee"),
+            ),
         )
         return updated
 
@@ -3005,6 +3067,7 @@ class HomeKeeperStore:
         updated = recurrence.remove_completion(
             dict(existing), ts, now=dt_util.now(), due_time=self._due_time
         )
+        assignment.undo(existing, updated, ts)
         # Undoing the anchoring completion of a usage meter restores the baseline it
         # moved — putting the partial progress the user had back, instead of leaving
         # the meter stuck at zero. Only the anchoring entry counts, so undoing an
@@ -3093,7 +3156,13 @@ class HomeKeeperStore:
         )
         self._fire(
             EVENT_TASK_COMPLETED,
-            self._completion_event_data(updated, when_ts, None, metadata=metadata),
+            self._completion_event_data(
+                updated,
+                when_ts,
+                None,
+                metadata=metadata,
+                previous_assignee=(moved or {}).get(COMPLETION_ASSIGNEE),
+            ),
         )
         return updated
 

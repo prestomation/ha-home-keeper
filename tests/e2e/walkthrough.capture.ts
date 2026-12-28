@@ -52,6 +52,7 @@ import {
 } from './tests/helpers';
 import { openAddTrigger, searchTriggers, showDeviceTriggers } from './automation-triggers';
 import { ASSET, PART, TASK } from './fixture-ids';
+import { BINS, seedRotationTask } from './household';
 import { FIRMWARE_PRESET, markAllPresetsSeen, suggestOnly } from './user-data';
 import { DESKTOP, PHONE, Viewport } from './viewports';
 
@@ -1616,6 +1617,28 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
   await deleteTask(phoneFutureId);
+  await page.waitForTimeout(BEAT);
+
+  // 4a. A task that 3 persons take in turn (#561): Done passes it from Ana to Ben, and
+  //     the edit form shows the person and the list.
+  const binsId = await seedRotationTask({ completion_detail: 'none' });
+  await panel.locator('.detail-open', { hasText: BINS }).click();
+  const person = panel.locator('ha-assist-chip.hk-assignee');
+  await expect(person).toHaveAttribute('label', 'Ana');
+  await page.waitForTimeout(BEAT * 2);
+  await panel.locator('.d-done').click();
+  await expect(person).toHaveAttribute('label', 'Ben');
+  await page.waitForTimeout(BEAT * 2);
+  await panel.locator('.d-edit').click();
+  const personSection = panel.locator('#hk-task-form-assignment');
+  await expect(personSection.locator('ha-selector-entity')).toHaveCount(2);
+  await personSection.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  await page.waitForTimeout(BEAT * 3);
+  await panel.locator('#f-cancel').click();
+  await expect(panel.locator('#hk-form')).toHaveCount(0);
+  await panel.locator('#back-btn').click();
+  await expect(panel.locator('#hk-list')).toBeVisible();
+  await deleteTask(binsId);
   await page.waitForTimeout(BEAT);
 
   // 5. Appliances. There is no room for the 268px list beside a detail, so the list

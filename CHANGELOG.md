@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b12] - 2026-12-28
+
+### Added
+
+- **[Assigned tasks](https://prestomation.github.io/ha-home-keeper/docs/guide/assign-tasks).** A task
+  can have a person, and persons can take turns after each completion or by the fewest
+  completions. A completion now records the person of the user who made it, and notifications do
+  not use the person yet.
+  Docs: docs/guide/tasks/assign-tasks.md
+
 ## [0.40.0b11] - 2026-12-27
 
 ### Fixed

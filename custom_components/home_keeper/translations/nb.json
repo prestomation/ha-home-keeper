@@ -119,6 +119,14 @@
           "name": "Utsettelseslengde",
           "description": "Timer som Utsett flytter denne oppgaven. Utsett-dialogen starter på denne lengden, og Utsett-knappen i et varsel bruker den. La feltet stå tomt for å bruke de vanlige lengdene."
         },
+        "assignee": {
+          "name": "Tildelt",
+          "description": "Personen som har oppgaven, som entitets-ID for en person."
+        },
+        "rotation": {
+          "name": "Turordning",
+          "description": "Personene som bytter på, som en mapping med members (liste med entitets-ID-er for personer) og mode (round_robin eller fewest). Hver fullføring gir oppgaven til neste person."
+        },
         "source": {
           "name": "Kilde",
           "description": "Ugjennomsiktig opphav eid av integrasjonen som opprettet oppgaven. Home Keeper lagrer og gjengir det ordrett og inspiserer det aldri. Se docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Utsettelseslengde",
           "description": "Timer som Utsett flytter denne oppgaven. Send en tom verdi for å bruke de vanlige lengdene igjen."
+        },
+        "assignee": {
+          "name": "Tildelt",
+          "description": "Personen som har oppgaven, som entitets-ID for en person. Send en tom verdi for å fjerne den."
+        },
+        "rotation": {
+          "name": "Turordning",
+          "description": "Personene som bytter på, som en mapping med members og mode (round_robin eller fewest). Erstatter hele turordningen, og en tom verdi avslutter den."
         },
         "source": {
           "name": "Kilde",

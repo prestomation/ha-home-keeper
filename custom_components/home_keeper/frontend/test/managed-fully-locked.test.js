@@ -34,6 +34,8 @@ const ALL_FIELDS = [
   'require_tag_scan',
   'labels',
   'card_links',
+  'assignee',
+  'rotation',
 ];
 
 /** What Battery Notes and Pawsistant actually ship: the fields they write, no more. */

@@ -40,6 +40,8 @@ def test_payload_has_contract_fields():
         "task_chips": [],
         "tag_id": None,
         "active_season": None,
+        "assignee": None,
+        "previous_assignee": None,
         "entity_id": None,
         "completed_at": WHEN.isoformat(),
         "origin": "pawsistant",
@@ -62,6 +64,10 @@ def test_task_event_spine_defaults_and_extra():
 def test_spine_carries_the_linked_tag():
     # A listener mirroring completions needs to know which tag a task answers to —
     # e.g. to tell a scan-driven completion apart from a tap on the same task.
+    data = ev.task_event_data({"id": "t1", "assignee": "person.ana"})
+    assert data["assignee"] == "person.ana"
+    data = ev.completion_event_data({}, WHEN, None, previous_assignee="person.ben")
+    assert data["previous_assignee"] == "person.ben"
     data = ev.task_event_data({"id": "t1", "tag_id": "coffee"})
     assert data["tag_id"] == "coffee"
 

@@ -104,6 +104,11 @@ export default captureConfig('walkthrough.capture.ts', {
   // before that cut and 4.6m (about 276s) after it, the same as before the PR. The
   // phone walk ran 53s. The cap stays 360s.
   //
+  // The assigned tasks PR (#561) added 8 beats to the phone walk only (a task that 3
+  // persons take in turn, Done, the Person section of the form). Measured in the dev
+  // container: 72s for the phone walk and 4.7m (about 282s) for the desktop walk, which
+  // is unchanged. The cap stays 360s.
+  //
   // **This cap is the last thing that bounds a hung tour**, and the aim is that it
   // never has to: a wait the tour controls cannot hang, because `waitForTimeout` is
   // a fixed duration, so anything that eats the whole budget is a *call that never

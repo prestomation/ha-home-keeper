@@ -119,6 +119,14 @@
           "name": "Udsættelseslængde",
           "description": "Timer, som Udsæt flytter denne opgave. Udsæt-dialogen starter på denne længde, og Udsæt-knappen i en notifikation bruger den. Lad feltet være tomt for at bruge de sædvanlige længder."
         },
+        "assignee": {
+          "name": "Tildelt til",
+          "description": "Den person, der har opgaven, som entitets-id for en person."
+        },
+        "rotation": {
+          "name": "Turordning",
+          "description": "De personer, der skiftes, som en mapping med members (liste med entitets-id'er for personer) og mode (round_robin eller fewest). Hver fuldførelse giver opgaven til den næste person."
+        },
         "source": {
           "name": "Kilde",
           "description": "Uigennemsigtig oprindelse ejet af den integration, der oprettede opgaven. Home Keeper gemmer og gengiver den ordret og inspicerer den aldrig. Se docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Udsættelseslængde",
           "description": "Timer, som Udsæt flytter denne opgave. Send en tom værdi for at bruge de sædvanlige længder igen."
+        },
+        "assignee": {
+          "name": "Tildelt til",
+          "description": "Den person, der har opgaven, som entitets-id for en person. Send en tom værdi for at rydde den."
+        },
+        "rotation": {
+          "name": "Turordning",
+          "description": "De personer, der skiftes, som en mapping med members og mode (round_robin eller fewest). Erstatter hele turordningen, og en tom værdi afslutter den."
         },
         "source": {
           "name": "Kilde",

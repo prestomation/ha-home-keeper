@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: b785b17eb036
+source_hash: 55c21c27afab
 ---
 
 # Store
@@ -101,8 +101,9 @@ and part reconcile edits.
   pure pass, save once, and fire the lifecycle events the pass implies.
 - **Declarative specs:** add, update and delete, then dispatch
   `SIGNAL_DECLARATIVE_SPECS_CHANGED` so the companion sync runs without a reload.
-- **Device repair:** `async_repoint_device_ids`, `async_repoint_asset_device_ids` (1
-  updated event per moved record), `async_merge_split_duplicates`, `detach_tasks_from_device`.
+- **Registry changes:** `async_repoint_device_ids`, `async_repoint_asset_device_ids` (1 updated
+  event per record), `async_rename_person`, `async_merge_split_duplicates`,
+  `detach_tasks_from_device`.
 - **Import:** `async_import_records` writes a validated plan under stated ids with one
   save. It fires one created or updated event per record, not one per completion.
 

@@ -35,7 +35,7 @@ import type { PanelHost } from './panel-host';
 import { dialogCoverEl } from './panel-photo-markup';
 import { coverOf } from './task-photos';
 import type { Completion, Hass, Task } from './types';
-import { guardWrite, setBtnWeight, taskRecordsReading, toast } from './utils';
+import { guardWrite, personOfUser, setBtnWeight, taskRecordsReading, toast } from './utils';
 
 // ── completion dialog lifecycle ─────────────────────────────────────────────
 
@@ -43,7 +43,7 @@ import { guardWrite, setBtnWeight, taskRecordsReading, toast } from './utils';
 export function openCompletionDialog(p: PanelHost, task: Task): void {
   p._completion = {
     task,
-    data: {},
+    data: { who: personOfUser(p._hass) },
     required:
       task.completion_detail === 'required' ? task.completion_required_fields || ['note'] : [],
   };
@@ -430,7 +430,7 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
         completedAt: editing ? c.data.completedAt : haDateTimeToIso(value.completedAt as string),
         note: (value.note as string) || undefined,
         cost: value.cost == null || value.cost === '' ? undefined : Number(value.cost),
-        who: (value.who as string) || undefined,
+        who: (value.who as string) || '',
         reading:
           value.reading == null || value.reading === '' ? undefined : Number(value.reading),
       };

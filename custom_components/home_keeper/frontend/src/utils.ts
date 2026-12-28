@@ -1809,6 +1809,28 @@ export function personName(hass: Hass | undefined, entityId: string): string {
   return typeof friendly === 'string' && friendly ? friendly : entityId;
 }
 
+/** The `person` entity id of the signed-in user, or undefined (#561). The backend
+ *  fills in the same person when a completion names nobody. */
+export function personOfUser(hass: Hass | undefined): string | undefined {
+  const user = hass?.user?.id;
+  if (!user) return undefined;
+  return Object.values(hass?.states ?? {}).find(
+    (s) => s.entity_id.startsWith('person.') && s.attributes.user_id === user,
+  )?.entity_id;
+}
+
+/** The name of the person who has *task*, or '' when nobody has it. */
+export function assigneeName(hass: Hass | undefined, task: Task): string {
+  return task.assignee ? personName(hass, task.assignee) : '';
+}
+
+/** "Take turns: Ana, Ben", or '' for a task with no rotation. */
+export function rotationText(hass: Hass | undefined, task: Task): string {
+  if (!task.rotation) return '';
+  const names = task.rotation.members.map((id) => personName(hass, id)).join(', ');
+  return `${t(`opt.rotation_mode.${task.rotation.mode}`)}: ${names}`;
+}
+
 /**
  * Whether *task* can only be completed by scanning its tag. Both halves are
  * required: the flag without a bound tag would describe a task nothing could ever

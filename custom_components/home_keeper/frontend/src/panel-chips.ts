@@ -14,10 +14,11 @@ import { taskAreaId } from './card-filter';
 import { t, tn } from './i18n';
 import type { PanelHost } from './panel-host';
 import { MDI_DEVICES } from './panel-icons';
-import type { Asset, ManagedByBase, Part, Task } from './types';
+import type { Asset, Hass, ManagedByBase, Part, Task } from './types';
 import {
   HK_DOMAIN,
   areaName,
+  assigneeName,
   brandLogoUrl,
   deviceDomain,
   deviceName,
@@ -144,6 +145,16 @@ export function tagChip(p: PanelHost, task: Task): string {
   const label = tagName(p._tags, task.tag_id) || t('chip.nfc');
   const icon = `<ha-icon slot="icon" icon="${iconName}" class="hk-chip-ic"></ha-icon>`;
   return `<ha-assist-chip class="hk-tag" label="${escapeHTML(label)}" title="${escapeHTML(tip)}">${icon}</ha-assist-chip>`;
+}
+
+/** A chip that names the person who has the task (#561). Empty when nobody has it. */
+export function assigneeChip(hass: Hass | undefined, task: Task): string {
+  const name = assigneeName(hass, task);
+  if (!name) return '';
+  const icon = `<ha-icon slot="icon" icon="mdi:account" class="hk-chip-ic"></ha-icon>`;
+  return `<ha-assist-chip class="hk-assignee" label="${escapeHTML(name)}" title="${escapeHTML(
+    t('chip.assignee.tip', { name }),
+  )}">${icon}</ha-assist-chip>`;
 }
 
 /** Renders a "Managed by X" chip (or "Integration offline" if orphaned). */

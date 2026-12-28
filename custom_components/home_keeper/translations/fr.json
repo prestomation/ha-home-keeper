@@ -119,6 +119,14 @@
           "name": "Durée du report",
           "description": "Heures dont Reporter décale cette tâche. La boîte Reporter s'ouvre sur cette durée, et le bouton Reporter d'une notification l'utilise. Laissez vide pour les durées habituelles."
         },
+        "assignee": {
+          "name": "Attribuée à",
+          "description": "La personne qui a la tâche, sous forme d'identifiant d'entité person."
+        },
+        "rotation": {
+          "name": "Rotation des personnes",
+          "description": "Les personnes à tour de rôle, sous forme de dictionnaire avec members (liste d'identifiants d'entités person) et mode (round_robin ou fewest). Chaque réalisation passe la tâche à la personne suivante."
+        },
         "source": {
           "name": "Source",
           "description": "Provenance opaque appartenant à l'intégration qui a créé la tâche. Home Keeper la stocke et la renvoie telle quelle et ne l'inspecte jamais. Voir docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Durée du report",
           "description": "Heures dont Reporter décale cette tâche. Envoyez une valeur vide pour revenir aux durées habituelles."
+        },
+        "assignee": {
+          "name": "Attribuée à",
+          "description": "La personne qui a la tâche, sous forme d'identifiant d'entité person. Envoyez une valeur vide pour l'effacer."
+        },
+        "rotation": {
+          "name": "Rotation des personnes",
+          "description": "Les personnes à tour de rôle, sous forme de dictionnaire avec members et mode (round_robin ou fewest). Remplace toute la rotation, et une valeur vide y met fin."
         },
         "source": {
           "name": "Source",

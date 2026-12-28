@@ -119,6 +119,14 @@
           "name": "Durada de Posposa",
           "description": "Hores que Posposa mou aquesta tasca. El diàleg de Posposa comença amb aquesta durada, i el botó Posposa d'una notificació la fa servir. Deixa-ho buit per fer servir les durades habituals."
         },
+        "assignee": {
+          "name": "Assignada a",
+          "description": "La persona que té la tasca, com a ID d'entitat de persona."
+        },
+        "rotation": {
+          "name": "Rotació",
+          "description": "Les persones que es tornen, com un mapa amb members (llista d'ID d'entitats de persona) i mode (round_robin o fewest). Cada finalització passa la tasca a la persona següent."
+        },
         "source": {
           "name": "Origen",
           "description": "Procedència opaca propietat de la integració que ha creat la tasca. Home Keeper l'emmagatzema i la retorna literalment i mai la inspecciona. Vegeu docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Durada de Posposa",
           "description": "Hores que Posposa mou aquesta tasca. Envia un valor buit per tornar a les durades habituals."
+        },
+        "assignee": {
+          "name": "Assignada a",
+          "description": "La persona que té la tasca, com a ID d'entitat de persona. Envia un valor buit per esborrar-la."
+        },
+        "rotation": {
+          "name": "Rotació",
+          "description": "Les persones que es tornen, com un mapa amb members i mode (round_robin o fewest). Substitueix tota la rotació i un valor buit l'acaba."
         },
         "source": {
           "name": "Origen",

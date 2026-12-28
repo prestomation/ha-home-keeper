@@ -12,6 +12,8 @@
   with a live preview.
 - A task can link to a Home Assistant tag so that a scan completes it. The task
   can require the scan.
+- A task can have a person, and persons can take turns. See
+  [Assigned tasks](../tasks/assign-tasks.md).
 - The panel prints QR code labels that link to the page of an appliance or a
   task. See [QR code labels](../appliances/qr-labels.md).
 - An appliance has a device page with structured metadata and optional

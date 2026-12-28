@@ -119,6 +119,14 @@
           "name": "Uppskjutningslängd",
           "description": "Timmar som Skjut upp flyttar den här uppgiften. Dialogen Skjut upp börjar på den här längden, och knappen Skjut upp i en avisering använder den. Lämna tomt för de vanliga längderna."
         },
+        "assignee": {
+          "name": "Tilldelad",
+          "description": "Personen som har uppgiften, som entitets-id för en person."
+        },
+        "rotation": {
+          "name": "Turordning",
+          "description": "Personerna som turas om, som en mappning med members (lista med entitets-id för personer) och mode (round_robin eller fewest). Varje slutförande ger uppgiften till nästa person."
+        },
         "source": {
           "name": "Källa",
           "description": "Ogenomskinlig härkomst som ägs av integrationen som skapade uppgiften. Home Keeper lagrar och återger den ordagrant och inspekterar den aldrig. Se docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Uppskjutningslängd",
           "description": "Timmar som Skjut upp flyttar den här uppgiften. Skicka ett tomt värde för att använda de vanliga längderna igen."
+        },
+        "assignee": {
+          "name": "Tilldelad",
+          "description": "Personen som har uppgiften, som entitets-id för en person. Skicka ett tomt värde för att rensa."
+        },
+        "rotation": {
+          "name": "Turordning",
+          "description": "Personerna som turas om, som en mappning med members och mode (round_robin eller fewest). Ersätter hela turordningen och ett tomt värde avslutar den."
         },
         "source": {
           "name": "Källa",

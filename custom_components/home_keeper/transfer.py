@@ -40,9 +40,10 @@ from functools import lru_cache
 from typing import Any
 
 from . import assets as assets_model
-from . import models, reconcile, recurrence, resolve, task_photos
+from . import assignment, models, reconcile, recurrence, resolve, task_photos
 from .const import (
     ASSET_KIND_EXISTING,
+    COMPLETION_ASSIGNEE,
     COMPLETION_ENTRY_FIELDS,
     MAX_COMPLETION_HISTORY,
     MAX_IMPORT_BYTES,
@@ -202,6 +203,8 @@ _RECONCILER_SOURCES = frozenset(
 _TASK_EXTRA_KEYS = frozenset(
     {"external_id", "appliance", "area", "history", "skips", "moved_occurrences"}
 )
+# A completion entry in the document: what a user records, plus who had the task (#561).
+_HISTORY_FIELDS = [*COMPLETION_ENTRY_FIELDS, COMPLETION_ASSIGNEE]
 _ASSET_EXTRA_KEYS = frozenset({"external_id", "area", "archived"})
 
 # The two ``add_task`` fields the published schema does not offer. ``normalize_fields``
@@ -412,7 +415,7 @@ def _task_out(
         out["appliance"] = _appliance_ref(owner, shared_names)
     if history := task.get("completions"):
         out["history"] = [
-            _entry_out(e, when_key="completed_at", allowed=COMPLETION_ENTRY_FIELDS)
+            _entry_out(e, when_key="completed_at", allowed=_HISTORY_FIELDS)
             for e in history
         ]
     if skips := task.get("skips"):
@@ -967,6 +970,8 @@ def apply_history(
             {k: v for k, v in entry.items() if k != "completed_at"},
             allow_reading=records_reading,
         )
+        if held := assignment.normalize_assignee(entry.get(COMPLETION_ASSIGNEE)):
+            metadata[COMPLETION_ASSIGNEE] = held
         events.append((when, True, metadata))
     for entry in skips:
         when = _iso(entry["skipped_at"], tz=now.tzinfo)
@@ -1940,7 +1945,7 @@ def _plan_task(
         "tasks",
         index,
         problems,
-        allowed=COMPLETION_ENTRY_FIELDS,
+        allowed=_HISTORY_FIELDS,
     )
     skip_entries = _entries(
         record,

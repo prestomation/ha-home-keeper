@@ -113,6 +113,12 @@ def _maximal_task(**overrides) -> dict:
         "completion_detail": "optional",
         "completion_required_fields": [],
         "active_season": [{"start": "10-01", "end": "04-30"}],
+        "assignee": "person.ana",
+        "rotation": {
+            "mode": "fewest",
+            "members": ["person.ana", "person.ben"],
+            "since": "2026-05-01T08:00:00-04:00",
+        },
     }
     task.update(overrides)
     return task
