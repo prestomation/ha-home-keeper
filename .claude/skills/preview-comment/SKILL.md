@@ -18,7 +18,8 @@ comment on a GitHub issue.
 3. If the PR has no such comment, tell the maintainer that the PR needs the `preview-release`
    label and a finished `publish` job. Do not guess a version.
 4. In the newest comment with the marker `<!-- doc-preview-changed-pages -->`, take the
-   `/docs/guide/` links. Choose the pages that matter for the reporter, 2 at most.
+   `/docs/guide/` links. Skip "Release Notes". Choose the pages that matter for the reporter, 2
+   at most.
 5. If the PR's CHANGELOG bullet links to a section of a chosen page, add that `#anchor`.
 
 ## 2. Write the text
