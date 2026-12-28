@@ -21,12 +21,11 @@ automation. The panel also shows the totals above the task list.
 - **Maintenance spend, all time.**
 - **Appliance purchases**: the sum of the cost of each appliance.
 
-Only a completion with a cost counts. A skip has no cost. The totals update when a
-completion or a task changes. The cost of a deleted task stays in the
-totals only if an appliance keeps the history of that task. The
-[appliance page](../appliances/appliances.md) shows that history. A task keeps its
-newest 500 completions. When an older completion with a cost is removed, its cost leaves
-the totals.
+Only a completion with a cost counts, and the totals update when a completion or a task
+changes. If you delete a task, its cost stays in the totals only if an appliance keeps the
+history of the task, which you can see on the [appliance
+page](../appliances/appliances.md). A task keeps its newest 500 completions, so the cost
+of an older one leaves the totals when it is removed.
 
 All totals use the currency that is set in Home Assistant under
 **Settings → System → General**.
