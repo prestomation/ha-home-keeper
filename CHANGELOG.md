@@ -11,11 +11,12 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[Blanco and Zehnder presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  New presets open tasks for the water filter and CO2 cylinder of a Blanco Unit. A preset for
-  Zehnder ComfoConnect PRO opens a task for the ventilation filter.
+  Get a task when the water filter or the CO2 cylinder of a Blanco Unit is below 10%. For a
+  Zehnder ComfoConnect PRO, get a task when the ventilation filter has less than 7 days left.
 - **[More device care presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  New presets open a rinse aid task for a Samsung dishwasher (Local Things) and a sensor cleaning
-  task for a Xiaomi vacuum. The VeSync preset now includes the carbon filter and the pre-filter.
+  Get a task when a Samsung dishwasher (Local Things) has no rinse aid or when the sensors of a
+  Xiaomi vacuum need cleaning. The VeSync preset now includes the carbon filter and the pre-filter:
+  if you use it already, open it and select **Reset to preset** to add them.
 
 ## [0.40.0b11] - 2026-12-27
 

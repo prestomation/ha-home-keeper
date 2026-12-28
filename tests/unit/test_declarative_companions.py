@@ -2791,7 +2791,7 @@ def test_connectlife_alert_covers_the_dryer_and_the_washer_dryer_filter():
 
 
 def test_vesync_filter_preset_cleans_the_pre_filter_and_replaces_the_others():
-    # pyvesync reads `preFilterLastCleanDate`: a person cleans the pre-filter.
+    # The VeSync status has a `preFilterLastCleanDate`: a person cleans the pre-filter.
     by_id = {p["id"]: p for p in presets.CATALOG_PRESETS}
     names = by_id["vesync_percent_low"]["default_spec"]["task_template"]["task_names"]
     assert names == {

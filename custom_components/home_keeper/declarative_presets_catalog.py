@@ -1991,6 +1991,8 @@ INTEGRATIONS: list[dict[str, Any]] = [
             "ref": "5a4628224ef1b1669057e50c637eef1acccd05a4",
             "date": "2026-12-28",
         },
+        # The device protocol has these 2 values in each status reply. If a reply has no
+        # values, the integration reports 0 until the next poll, 1 minute later.
         "duties": [
             {
                 "duty": "replace_water_filter",
