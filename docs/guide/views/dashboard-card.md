@@ -160,9 +160,9 @@ leave it empty or set 0, the card shows every task. A new card from the picker s
 
 ##### Show more
 
-When the limit cuts the list, a **Show more** button at the end says how many tasks it adds
-and how many are left, such as **Show 10 more (15 left)**. It adds as many tasks as
-**Max tasks shown**, or 10 if that number is smaller. The focus moves to the first new task,
+When the limit cuts the list, a **Show more** button at the end says how many tasks it
+adds and how many are left, such as **Show 10 more (15 left)**. It adds as many tasks as
+the **Max tasks shown** number, and at least 10. The focus moves to the first new task,
 and a screen reader says how many tasks were added. After you reload the page, the card
 shows **Max tasks shown** again.
 

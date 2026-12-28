@@ -114,9 +114,9 @@ except the large fields `source`, `managed_by`, `task_chips`, `active_season`, `
 The Events entity can miss an event that fires while Home Keeper reloads, which can happen
 after you change its options. The Home Keeper triggers get every event.
 
-This automation adds a part to the shopping list when it goes out of stock, which is useful
-for parts without
-[Auto-create buy task](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low):
+This automation adds a part to the shopping list when it goes out of stock. Use it for
+parts that have [Auto-create buy
+task](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) turned off:
 
 ```yaml
 automation:
@@ -186,8 +186,9 @@ The **is no longer overdue** row names whoever ended the overdue period, for exa
 completing the task.
 
 The event has the same information, so an automation can read the user from
-`trigger.event.context.user_id`. For a tag scan, this is the user who scanned. Changes that
-Home Keeper makes on its own, such as becoming overdue, have no user.
+`trigger.event.context.user_id`. For a tag scan, this is the user who scanned, and the
+parent of the context is the scan. Changes that Home Keeper makes on its own, such as
+becoming overdue, have no user.
 
 ![The Activity page filtered to the Home Keeper to-do list, with a row for each task event](../../images/logbook-after-panel.png)
 

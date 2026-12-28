@@ -48,9 +48,11 @@ If you select **Not now**, the presets stay on a card above the task list. On th
 
 ![The Presets for your home card above the task list, with a Set up button for Firmware update available](../../images/77-panel-preset-card.png)
 
-The dialog opens once for each preset, and a preset that you hide stays hidden. A preset
-that starts to match later, for example after you install an integration, shows up then.
-These choices are saved for your user, so they are the same on every browser and phone.
+The dialog opens once for each preset, and a preset that you hide stays hidden. If a
+preset starts to match later, for example after you install an integration, the dialog
+opens again with that preset. A preset that matches more than 50 entities appears on the
+card. These choices are saved for your user, so they are the same on every browser and
+phone.
 
 ![The Presets you can use dialog on a phone](../../images/76c-panel-mobile-preset-dialog.png)
 
