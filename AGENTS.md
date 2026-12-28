@@ -61,9 +61,8 @@ your topic before you change code or push.
   ([ci-and-ha-versions.md](.amazonq/rules/ci-and-ha-versions.md)).
 - **Ask Amazon Q for a review after each push.** Post `/q review {request}` and ask for
   critical feedback on named topics. Triage what comes back.
-- **Never comment on a GitHub issue.** Findings go in the PR. Link the issue with
-  `Fixes #N`; the release closes it. The 1 exception is the `preview-comment` skill, after
-  the maintainer approves the exact text.
+- **Never comment on a GitHub issue.** The maintainer posts each issue comment, and you can
+  draft one. Findings go in the PR. Link the issue with `Fixes #N`; the release closes it.
 
 ### Plans and PR bodies
 

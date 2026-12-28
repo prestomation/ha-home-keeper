@@ -50,10 +50,9 @@ This file sets the Home Keeper PR body layout (R-03) and the process.
   the issue with `Fixes #N` and the release closes it. PR comments, `/q review` and
   replies to review threads are still required. Repo automation that posts from a fixed
   template (`notify-issues` in `release.yml`, the `ha-beta.yml` reporter) is allowed.
-  There is 1 exception: the preview-build note of the `preview-comment` skill
-  (`.claude/skills/preview-comment/SKILL.md`). The maintainer must ask for it in the current
-  conversation. The agent shows the exact final text first, and posts it unchanged only
-  after the maintainer approves that text. Y-03 sets the voice of that note.
+  Only the maintainer posts an issue comment. You can draft one for the maintainer to copy.
+  The `preview-comment` skill (`.claude/skills/preview-comment/SKILL.md`) drafts the note
+  about a preview build.
 - Vale does not check commit messages, PR bodies or code comments. The base rules still
   apply to them.
 
