@@ -212,8 +212,7 @@ add_task:
       name: Rotation
       description: >-
         The persons that take turns, as a mapping with members (a list of person entity
-        ids) and mode (round_robin or fewest). Each completion moves the task to the
-        next person.
+        ids) and mode (round_robin or fewest).
       example: '{"mode": "round_robin", "members": ["person.ana", "person.ben"]}'
       selector:
         object:

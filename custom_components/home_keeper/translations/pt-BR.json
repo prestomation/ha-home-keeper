@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rodízio",
-          "description": "As pessoas no rodízio, como um mapa com members (lista de IDs de entidades de pessoa) e mode (round_robin ou fewest). Cada conclusão passa a tarefa para a próxima pessoa."
+          "description": "As pessoas no rodízio, como um mapa com members (lista de IDs de entidades de pessoa) e mode (round_robin ou fewest)."
         },
         "source": {
           "name": "Origem",

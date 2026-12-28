@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotació",
-          "description": "Les persones que es tornen, com un mapa amb members (llista d'ID d'entitats de persona) i mode (round_robin o fewest). Cada finalització passa la tasca a la persona següent."
+          "description": "Les persones que es tornen, com un mapa amb members (llista d'ID d'entitats de persona) i mode (round_robin o fewest)."
         },
         "source": {
           "name": "Origen",

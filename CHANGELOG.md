@@ -11,8 +11,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[Assigned tasks](https://prestomation.github.io/ha-home-keeper/docs/guide/assign-tasks).** Assign
-  a task to 1 person, or to a list of persons who take turns or share it by the fewest completions.
-  The history now shows who completed a task, but notifications do not use the person yet.
+  a task to a person, or let people take turns in order or by who has done it the fewest times. The
+  history now shows who did each task, but notifications do not use the assigned person yet.
   Docs: docs/guide/tasks/assign-tasks.md
 
 ## [0.40.0b11] - 2026-12-27

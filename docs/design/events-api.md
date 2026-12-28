@@ -20,7 +20,7 @@ implements:
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: ae74026bc9e6
+source_hash: 2c576af45da5
 ---
 
 # Events and API surface

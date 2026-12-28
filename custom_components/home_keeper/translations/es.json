@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotación",
-          "description": "Las personas que se turnan, como un mapa con members (lista de ID de entidades de persona) y mode (round_robin o fewest). Cada finalización pasa la tarea a la siguiente persona."
+          "description": "Las personas que se turnan, como un mapa con members (lista de ID de entidades de persona) y mode (round_robin o fewest)."
         },
         "source": {
           "name": "Fuente",

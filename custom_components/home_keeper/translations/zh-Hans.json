@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "轮换",
-          "description": "轮流的人员，使用包含 members（人员实体 ID 列表）和 mode（round_robin 或 fewest）的映射。每次完成后任务会转给下一位人员。"
+          "description": "轮流的人员，使用包含 members（人员实体 ID 列表）和 mode（round_robin 或 fewest）的映射。"
         },
         "source": {
           "name": "来源",

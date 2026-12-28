@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Turordning",
-          "description": "Personene som bytter på, som en mapping med members (liste med entitets-ID-er for personer) og mode (round_robin eller fewest). Hver fullføring gir oppgaven til neste person."
+          "description": "Personene som bytter på, som en mapping med members (liste med entitets-ID-er for personer) og mode (round_robin eller fewest)."
         },
         "source": {
           "name": "Kilde",

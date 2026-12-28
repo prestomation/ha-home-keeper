@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Vuorottelu",
-          "description": "Vuorottelevat henkilöt rakenteena, jossa on members (luettelo henkilöiden entiteettitunnuksista) ja mode (round_robin tai fewest). Jokainen suoritus siirtää tehtävän seuraavalle henkilölle."
+          "description": "Vuorottelevat henkilöt rakenteena, jossa on members (luettelo henkilöiden entiteettitunnuksista) ja mode (round_robin tai fewest)."
         },
         "source": {
           "name": "Lähde",

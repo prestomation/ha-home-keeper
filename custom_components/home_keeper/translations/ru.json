@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Очерёдность",
-          "description": "Люди по очереди в виде словаря с members (список идентификаторов объектов person) и mode (round_robin или fewest). Каждое выполнение передаёт задачу следующему человеку."
+          "description": "Люди по очереди в виде словаря с members (список идентификаторов объектов person) и mode (round_robin или fewest)."
         },
         "source": {
           "name": "Источник",

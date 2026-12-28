@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Střídání",
-          "description": "Osoby, které se střídají, jako mapování s members (seznam ID entit osob) a mode (round_robin nebo fewest). Každé dokončení předá úkol další osobě."
+          "description": "Osoby, které se střídají, jako mapování s members (seznam ID entit osob) a mode (round_robin nebo fewest)."
         },
         "source": {
           "name": "Zdroj",

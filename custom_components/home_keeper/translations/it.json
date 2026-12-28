@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotazione",
-          "description": "Le persone che si alternano, come mappa con members (elenco di ID di entità persona) e mode (round_robin o fewest). Ogni completamento passa l'attività alla persona successiva."
+          "description": "Le persone che si alternano, come mappa con members (elenco di ID di entità persona) e mode (round_robin o fewest)."
         },
         "source": {
           "name": "Origine",

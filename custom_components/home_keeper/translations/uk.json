@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Черговість",
-          "description": "Люди по черзі як словник із members (список ідентифікаторів сутностей person) і mode (round_robin або fewest). Кожне виконання передає завдання наступній людині."
+          "description": "Люди по черзі як словник із members (список ідентифікаторів сутностей person) і mode (round_robin або fewest)."
         },
         "source": {
           "name": "Джерело",

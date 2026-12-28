@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotacja",
-          "description": "Osoby na zmianę jako mapowanie z members (lista identyfikatorów encji osób) i mode (round_robin lub fewest). Każde wykonanie przekazuje zadanie następnej osobie."
+          "description": "Osoby na zmianę jako mapowanie z members (lista identyfikatorów encji osób) i mode (round_robin lub fewest)."
         },
         "source": {
           "name": "Źródło",

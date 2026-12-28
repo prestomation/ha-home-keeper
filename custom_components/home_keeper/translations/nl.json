@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotatie",
-          "description": "De personen die elkaar afwisselen, als mapping met members (lijst met entiteits-ID's van personen) en mode (round_robin of fewest). Elke voltooiing geeft de taak door aan de volgende persoon."
+          "description": "De personen die elkaar afwisselen, als mapping met members (lijst met entiteits-ID's van personen) en mode (round_robin of fewest)."
         },
         "source": {
           "name": "Bron",

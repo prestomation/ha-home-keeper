@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotation",
-          "description": "The persons that take turns, as a mapping with members (a list of person entity ids) and mode (round_robin or fewest). Each completion moves the task to the next person."
+          "description": "The persons that take turns, as a mapping with members (a list of person entity ids) and mode (round_robin or fewest)."
         },
         "source": {
           "name": "Source",

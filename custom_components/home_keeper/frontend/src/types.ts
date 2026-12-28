@@ -297,7 +297,6 @@ export interface HassLabel {
   icon?: string | null;
 }
 
-/** Minimal shape of a Home Assistant entity state (only what the card reads). */
 /** How a task picks its next person: the next one, or the one with the fewest completions. */
 export type RotationMode = 'round_robin' | 'fewest';
 
@@ -307,6 +306,7 @@ export interface Rotation {
   since?: string;
 }
 
+/** Minimal shape of a Home Assistant entity state (only what the card reads). */
 export interface HassEntity {
   entity_id: string;
   state: string;

@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Turordning",
-          "description": "Personerna som turas om, som en mappning med members (lista med entitets-id för personer) och mode (round_robin eller fewest). Varje slutförande ger uppgiften till nästa person."
+          "description": "Personerna som turas om, som en mappning med members (lista med entitets-id för personer) och mode (round_robin eller fewest)."
         },
         "source": {
           "name": "Källa",

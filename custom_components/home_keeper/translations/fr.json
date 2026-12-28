@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Rotation des personnes",
-          "description": "Les personnes à tour de rôle, sous forme de dictionnaire avec members (liste d'identifiants d'entités person) et mode (round_robin ou fewest). Chaque réalisation passe la tâche à la personne suivante."
+          "description": "Les personnes à tour de rôle, sous forme de dictionnaire avec members (liste d'identifiants d'entités person) et mode (round_robin ou fewest)."
         },
         "source": {
           "name": "Source",

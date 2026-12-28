@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Wechsel",
-          "description": "Die Personen, die sich abwechseln, als Zuordnung mit members (Liste von Personen-Entitäts-IDs) und mode (round_robin oder fewest). Jede Erledigung gibt die Aufgabe an die nächste Person weiter."
+          "description": "Die Personen, die sich abwechseln, als Zuordnung mit members (Liste von Personen-Entitäts-IDs) und mode (round_robin oder fewest)."
         },
         "source": {
           "name": "Quelle",

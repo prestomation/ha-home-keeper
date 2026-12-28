@@ -125,7 +125,7 @@
         },
         "rotation": {
           "name": "Turordning",
-          "description": "De personer, der skiftes, som en mapping med members (liste med entitets-id'er for personer) og mode (round_robin eller fewest). Hver fuldførelse giver opgaven til den næste person."
+          "description": "De personer, der skiftes, som en mapping med members (liste med entitets-id'er for personer) og mode (round_robin eller fewest)."
         },
         "source": {
           "name": "Kilde",
