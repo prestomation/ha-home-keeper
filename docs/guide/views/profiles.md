@@ -1,8 +1,8 @@
 # Profiles (saved filters you reuse everywhere)
 
 Home Keeper supports saving a filter as a **Profile**. A Profile has a status tier and
-optional **label**, **area**, **device**, and **companion** filters. Create and edit
-Profiles in **Settings → Profiles**.
+optional **label**, **area**, **device**, **companion**, and **assigned person** filters. Create
+and edit Profiles in **Settings → Profiles**.
 
 A Profile is used in 4 places:
 
@@ -73,12 +73,25 @@ declarative companion**. It then selects no task. Remove it from the list.
 
 ![The same Companions picker on a phone](../../images/profile-mobile-companion-filter.png)
 
+#### Filter by assigned person
+
+**Assigned person** keeps only the tasks that one of the selected people has now. A task with no
+[assigned person](../tasks/assign-tasks.md) is left out.
+
+When a completed task passes from Ana to Ben, it moves from the Profile for Ana to the Profile
+for Ben. A synced to-do list follows its Profile.
+
+If a person is deleted in Home Assistant, remove them from the Profile too.
+
 #### Exclusions
 
-**Exclude labels**, **Exclude areas**, **Exclude devices**, and **Exclude companions**
-remove tasks from the Profile. An exclusion takes precedence over the include filters. Nothing is removed
+**Exclude labels**, **Exclude areas**, **Exclude devices**, **Exclude companions**, and
+**Exclude assigned person** remove tasks from the Profile. An exclusion takes precedence over the include filters. Nothing is removed
 if the exclusion is empty. This is useful for a Profile of all tasks except the tasks with one
 label, such as `professional`.
+
+**Exclude assigned person** leaves out the tasks of the selected people. A task with no assigned
+person stays in. To see the tasks that nobody has, exclude every person in your home.
 
 Exclusions apply to inherited labels and areas. A task that has the `professional`
 label through its device or its area is also excluded.

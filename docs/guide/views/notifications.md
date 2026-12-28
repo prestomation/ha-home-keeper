@@ -3,7 +3,7 @@
 Home Keeper supports sending a mobile-app notification for due tasks, with the
 action buttons **Mark done**, **Snooze**, **Skip**, and **Open**. This is useful
 for completing a task from the phone lock screen and for sending each user the
-tasks from their own profile. The buttons act on the task in Home Keeper:
+tasks from [their own profile](./profiles.md#filter-by-assigned-person). The buttons act on the task in Home Keeper:
 
 - **Mark done** completes the task and advances the recurrence.
 - **Snooze** defers the due date by the configured snooze duration. A task with

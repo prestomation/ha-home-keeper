@@ -90,6 +90,22 @@ A completion has no name in these cases:
 If 2 people share a Home Assistant account, Home Keeper records the person who is linked to
 that account.
 
+## Send each person their own tasks
+
+Each person can get their own notifications. A [profile](../views/profiles.md) is a saved filter,
+and a [notification](../views/notifications.md) sends the tasks of a profile to a phone. To send
+Ana her tasks:
+
+1. In Home Keeper, open **Settings → Profiles** and select **Add profile**.
+2. In **Assigned person**, add Ana.
+3. Open **Settings → Notifications** and select **Add notification**.
+4. Set **Profile** to the profile for Ana, and set **Send to** to Ana's phone.
+5. Turn on **Send when overdue**.
+
+To get the tasks that nobody has, make a profile with every person in **Exclude assigned person**.
+The dashboard card and a synced to-do list can use the profile for Ana too, and a task leaves it
+when it passes to Ben.
+
 ## Deleted and renamed people
 
 If a person is deleted in Home Assistant, they are removed from a task the next time that it is
