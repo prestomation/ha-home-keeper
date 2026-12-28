@@ -2965,3 +2965,31 @@ def test_an_unknown_key_of_a_part_task_is_a_warning():
     assert problem.severity == "warning"
     assert '"name" is not a field' in problem.message
     assert plan.records[0].part_tasks[0][3] == {"labels": ["a"]}
+
+
+@pytest.mark.parametrize(
+    ("part", "role"),
+    [
+        # Only a part that counts uses makes a use task.
+        ({"type": "wear", "replace_interval": 1, "replace_unit": "months"}, "use"),
+        ({"type": "wear"}, "replace"),
+        ({"type": "consumable"}, "replace"),
+    ],
+)
+def test_a_part_task_that_its_part_does_not_make_is_a_warning(part, role):
+    kept = {"name": "Seal", "type": "wear", "replace_interval": 3}
+    plan = _plan_part_tasks(
+        [
+            {"part": "Rod", "role": role, "labels": ["a"]},
+            {"part": "Seal", "labels": ["b"]},
+        ],
+        [{"name": "Rod", **part}, kept],
+    )
+    (problem,) = plan.problems
+    assert problem.path == "appliances[0].part_tasks[0]"
+    assert problem.severity == "warning"
+    expected = f'the part "Rod" makes no "{role}" task, so this entry was ignored'
+    assert problem.message == expected
+    # The entry after it still counts.
+    ((_asset, _part, _role, fields),) = plan.records[0].part_tasks
+    assert fields == {"labels": ["b"]}

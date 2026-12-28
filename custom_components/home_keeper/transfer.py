@@ -1884,6 +1884,14 @@ def _plan_part_tasks(
         if role not in (PART_ROLE_REPLACE, PART_ROLE_USE):
             problem(f"{where}.role", f"unknown role: {role!r}")
             continue
+        if role not in reconcile.part_task_roles(found[0]):
+            problem(
+                where,
+                f'the part "{found[0]["name"]}" makes no "{role}" task, so this entry '
+                "was ignored",
+                "warning",
+            )
+            continue
         for key in entry:
             if key not in ("part", "role", *PART_TASK_FIELDS):
                 problem(

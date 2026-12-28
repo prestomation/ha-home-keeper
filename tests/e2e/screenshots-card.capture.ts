@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, Locator, Page } from '@playwright/test';
 import { callService, openCardDashboard } from './tests/helpers';
-import { TASK } from './fixture-ids';
+import { ASSET, TASK } from './fixture-ids';
 import { docShot, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 
@@ -131,7 +131,8 @@ async function dialogFrame(page: Page, dialog: Locator): Promise<DocShotOptions>
 
 /**
  * Put 2 of the top rows in a room, or take them out again (`room` false). The anode
- * rod has a device, so its row still shows only the device chip. The door battery has
+ * rod task takes its room from its appliance, so the water heater gets the room. The
+ * task has a device, so its row still shows only the device chip. The door battery has
  * no device, so its row shows the area chip. The card shows 1 chip for the place.
  * An area change leaves the to-do item as it was, so the card gets no update. Open the
  * dashboard again to read the tasks again.
@@ -154,11 +155,23 @@ async function placeTopRows(page: Page, room: boolean): Promise<void> {
           (await hass.callWS({ type: 'config/area_registry/create', name: 'Living Room' }));
         areaId = area.area_id;
       }
+      await hass.callService('home_keeper', 'update_asset', {
+        asset_id: IDS.ASSET.waterHeater,
+        area_id: areaId,
+      });
+      await hass.callService('home_keeper', 'update_task', {
+        task_id: IDS.TASK.doorBattery,
+        area_id: areaId,
+      });
+      // The picture is only worth taking if the 2 tasks really have the room.
+      const { tasks } = await hass.callWS({ type: 'home_keeper/get_tasks' });
       for (const id of [IDS.TASK.anode, IDS.TASK.doorBattery]) {
-        await hass.callService('home_keeper', 'update_task', { task_id: id, area_id: areaId });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const area = tasks.find((task: any) => task.id === id)?.area_id ?? '';
+        if (area !== areaId) throw new Error(`task ${id} is in "${area}", not "${areaId}"`);
       }
     },
-    { IDS: { TASK }, room },
+    { IDS: { ASSET, TASK }, room },
   );
   await openCardDashboard(page);
 }

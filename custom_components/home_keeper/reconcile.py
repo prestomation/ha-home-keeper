@@ -735,6 +735,15 @@ def part_owned_changes(task: dict[str, Any], updates: dict[str, Any]) -> list[st
     ]
 
 
+def part_task_roles(part: dict[str, Any]) -> tuple[str, ...]:
+    """The roles of the tasks that *part* makes: none, 1, or 2 for a counted part."""
+    if part.get("type") != PART_WEAR or not part.get("replace_interval"):
+        return ()
+    if part_counts_uses(part):
+        return (PART_ROLE_REPLACE, PART_ROLE_USE)
+    return (PART_ROLE_REPLACE,)
+
+
 def reconcile_part_tasks(
     assets: dict[str, dict[str, Any]],
     tasks: dict[str, dict[str, Any]],
@@ -775,10 +784,8 @@ def reconcile_part_tasks(
     desired: dict[tuple[str, str, str], tuple[dict, dict]] = {}
     for asset in assets.values():
         for part in asset.get("parts", []):
-            if part.get("type") == PART_WEAR and part.get("replace_interval"):
-                desired[(asset["id"], part["id"], PART_ROLE_REPLACE)] = (asset, part)
-                if part_counts_uses(part):
-                    desired[(asset["id"], part["id"], PART_ROLE_USE)] = (asset, part)
+            for role in part_task_roles(part):
+                desired[(asset["id"], part["id"], role)] = (asset, part)
 
     existing_by_key: dict[tuple[str, str, str], str] = {}
     for tid, task in result.items():
