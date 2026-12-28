@@ -142,6 +142,102 @@ def test_a_record_with_no_pin_or_a_current_pin_has_no_diff():
         assert record["fetch_error"] is None
 
 
+# --- Retired keys ---------------------------------------------------------------
+
+RETIRED = {"reason": "The old integration has them.", "keys": ["sensor.old_life"]}
+OLD_DUTY = {"keys": ["old_life"]}
+
+
+def _retired_record(head, **extra):
+    """The record of an entry whose key ``old_life`` is retired, against *head*."""
+    duties = [{"keys": ["filter_time_left"]}, OLD_DUTY]
+    entry = _entry(**{"duties": duties, "retired": RETIRED, **extra})
+    fetch = _fake_fetch({SOURCE.replace("/main/", "/head/"): head})
+    return check.check_entry(entry, fetch, "head")
+
+
+def _sensors(*keys):
+    return {"entity": {"sensor": {key: {} for key in keys}}}
+
+
+def test_a_retired_key_that_is_gone_upstream_is_no_problem(capsys):
+    record = _retired_record(_sensors("filter_time_left"))
+    assert record["missing"] == [] and record["returned"] == []
+    assert not check.has_problem(record)
+    assert check._print([record]) == 0
+    assert "[OK] demo" in capsys.readouterr().out
+
+
+def test_another_missing_key_of_the_same_entry_is_still_reported(capsys):
+    record = _retired_record(_sensors("other"))
+    assert record["missing"] == ["sensor.filter_time_left"]
+    assert check.has_problem(record)
+    assert check._print([record]) == 1
+    out = capsys.readouterr().out
+    assert "[DRIFT] demo: sensor.filter_time_left not found upstream" in out
+    assert "old_life" not in out
+
+
+def test_a_retired_key_that_is_upstream_again_is_reported(capsys):
+    record = _retired_record(_sensors("filter_time_left", "old_life"))
+    assert record["missing"] == []
+    assert record["returned"] == ["sensor.old_life"]
+    assert check.has_problem(record)
+    assert check._print([record]) == 1
+    out = capsys.readouterr().out
+    assert "[RETURNED] demo: sensor.old_life is retired, but upstream has it" in out
+
+
+def test_a_retired_mark_covers_its_own_platform_only():
+    # The mark is for the sensor. The binary sensor with the same key is not retired.
+    entry_duties = [OLD_DUTY, {"platform": "binary_sensor", "keys": ["old_life"]}]
+    record = _retired_record(_sensors("x"), duties=entry_duties)
+    assert record["missing"] == ["binary_sensor.old_life"]
+    head = {"entity": {"binary_sensor": {"old_life": {}}}}
+    assert _retired_record(head, duties=entry_duties)["returned"] == []
+
+
+def test_without_the_mark_the_same_key_is_missing():
+    record = _retired_record(_sensors("filter_time_left"), retired=None)
+    assert record["missing"] == ["sensor.old_life"]
+
+
+def test_every_retired_mark_has_a_reason_and_names_keys_of_its_entry():
+    marked = [e for e in check._integrations() if "retired" in e]
+    assert [e["domain"] for e in marked] == ["electrolux"]
+    for entry in marked:
+        keys = {
+            f"{duty.get('platform', 'sensor')}.{key}"
+            for duty in entry["duties"]
+            for key in duty["keys"]
+        }
+        retired = entry["retired"]["keys"]
+        assert entry["retired"]["reason"].strip()
+        assert set(retired) <= keys and len(set(retired)) == len(retired)
+        # An entry with only retired keys has no use for the weekly check.
+        assert set(retired) != keys
+
+
+def test_only_an_entry_with_no_problem_is_pinned(tmp_path, monkeypatch, capsys):
+    catalog = tmp_path / "catalog.py"
+    monkeypatch.setattr(check, "_CATALOG", catalog)
+    entry = _entry(duties=[OLD_DUTY], retired=RETIRED)
+    monkeypatch.setattr(check, "_integrations", lambda: [entry])
+    text = (
+        f'    {{\n        "domain": "demo",\n        "source": "{SOURCE}",\n'
+        '        "retired": {"reason": "x", "keys": []},\n    },\n'
+    )
+    for head, pinned in ((_sensors("x"), True), (_sensors("old_life"), False)):
+        catalog.write_text(text, encoding="utf-8")
+        record = _retired_record(head, duties=[OLD_DUTY])
+        monkeypatch.setattr(check, "run", lambda entries, r=record: [r])
+        assert check.main(["--pin"]) == (0 if pinned else 1)
+        written = catalog.read_text(encoding="utf-8")
+        assert ('"ref": "head"' in written) is pinned
+        assert '"retired": {"reason": "x", "keys": []},' in written
+        assert ("not pinned: demo" in capsys.readouterr().out) is not pinned
+
+
 def test_a_record_says_what_it_cannot_read():
     entry = _entry(verified={"ref": "old", "date": "2026-01-01"})
     assert (

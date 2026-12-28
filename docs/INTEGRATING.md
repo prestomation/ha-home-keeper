@@ -282,8 +282,8 @@ await hass.services.async_call(DOMAIN_HK, "register_presets", {
 # {"preset_ids": ["car_keeper/tesla_fleet_percent_low", "car_keeper/tesla_fleet_alert_binary_sensor_on"]}
 ```
 
-- A row has the format of a row of `declarative_presets_catalog.INTEGRATIONS`, with no `source`
-  and no `verified`. The 6 shapes make the trigger and the task templates, so a row holds no
+- A row has the format of a row of `declarative_presets_catalog.INTEGRATIONS`, with no `source`,
+  `verified` or `retired`. The 6 shapes make the trigger and the task templates, so a row holds no
   Jinja. `preset_registry.validate_row` checks the format.
 - `duty` names a key of your `duty_names`, or a duty of `declarative_preset_text.DUTY_NAMES`.
   Your `duty_names` win for your rows. `en` is required. A language that you do not give gets

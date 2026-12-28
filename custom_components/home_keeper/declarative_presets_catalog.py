@@ -12,6 +12,10 @@ presets for the picker, one per trigger shape and entity platform. Each entry ha
 * verified: the commit of that branch we last read (``ref``) and the date
   (``date``). ci/check_preset_keys.py --report lists the keys added and removed
   upstream since that commit, and --pin moves it forward after a check.
+* retired: optional. The keys of the entry that are not upstream any more and that we
+  keep, because a shipped preset id needs them. keys holds each one as
+  platform.key, and reason says why it is kept. ci/check_preset_keys.py does
+  not report a retired key as missing, and reports it if upstream has it again.
 * duties: one entry per task a device of the integration can need.
 
 A duty has:
@@ -1563,8 +1567,26 @@ INTEGRATIONS: list[dict[str, Any]] = [
         "icon": "mdi:dishwasher",
         "source": "https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/electrolux/strings.json",
         "verified": {
-            "ref": "559ba0c31e1af9d89936bf9a4e6757d45f10db4b",
-            "date": "2026-12-14",
+            "ref": "0b068f0279ae28b09579b913341ff5f70077d863",
+            "date": "2026-12-28",
+        },
+        "retired": {
+            "reason": (
+                "Keys of the custom integration that had this domain before it became "
+                "electrolux_custom. The core integration never had them. The shipped "
+                "ids electrolux_percent_low and electrolux_alert_Change need them."
+            ),
+            "keys": [
+                "sensor.filterlife",
+                "sensor.filterlife_1",
+                "sensor.filterlife_2",
+                "sensor.filterremaining",
+                "sensor.mainbrushremaining",
+                "sensor.sidebrushremaining",
+                "sensor.waterfilterstate",
+                "sensor.airfilterstate",
+                "sensor.hepafilterstate",
+            ],
         },
         "duties": [
             {

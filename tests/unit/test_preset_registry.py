@@ -79,7 +79,7 @@ def test_a_shipped_row_without_its_pin_is_still_a_valid_companion_row():
     row = {
         k: v
         for k, v in catalog.INTEGRATIONS[0].items()
-        if k not in {"source", "verified"}
+        if k not in {"source", "verified", "retired"}
     }
     assert pr.validate_row(row) == row
 
@@ -88,6 +88,13 @@ def test_a_companion_row_cannot_carry_the_upstream_pin():
     row = dict(catalog.INTEGRATIONS[0])
     with raises_exactly(pr.PresetRowError, "row.source: is not a known key"):
         pr.validate_row(row)
+
+
+def test_a_companion_row_cannot_carry_the_retired_mark():
+    row = {**_row(), "retired": {"reason": "old", "keys": ["sensor.oil_life"]}}
+    with raises_exactly(pr.PresetRowError, "row.retired: is not a known key"):
+        pr.validate_row(row, duty_ids=_NAMES)
+    assert pr.validate_row(row, duty_ids=_NAMES, builtin=True) == row
 
 
 # ── A registration ───────────────────────────────────────────────────────────

@@ -40,7 +40,7 @@ push. Never merge, and never comment on a GitHub issue.
 
 ## 2. Breaks: keys that are gone
 
-For each record in the report with `missing` keys or a `fetch_error`:
+For each record in the report with `missing` keys, `returned` keys or a `fetch_error`:
 
 - Read the upstream file at `pinned_ref` and at `head_ref`
   (`https://raw.githubusercontent.com/<owner>/<repo>/<ref>/<path>`), and the
@@ -49,7 +49,13 @@ For each record in the report with `missing` keys or a `fetch_error`:
 - A removed key: remove it. When a duty loses all its keys, remove the duty.
 - Never remove a preset id that is in `tests/unit/shipped_preset_ids.txt`. A saved
   companion keeps its id, and `test_shipped_preset_ids_never_change` fails when one
-  goes away. When an entry or a shape loses all its keys, keep it as it is and ask the
+  goes away. When an entry or a shape loses all its keys, keep the keys and ask the
+  maintainer in the PR.
+- A key that the maintainer decided to keep: add it to the `retired` mark of the entry,
+  as `platform.key`, with the `reason`. The check then skips this key only, and the
+  entry can be pinned. Never add a mark to make a new break quiet: ask first.
+- `returned` (a retired key that upstream has again): read what the key reports now.
+  If the duty is still correct, remove the key from the mark. If it is not, ask the
   maintainer in the PR.
 - `branch ... not found`: the default branch changed. Find it with
   `git ls-remote --symref https://github.com/<owner>/<repo> HEAD` and fix `source`.

@@ -62,7 +62,7 @@ PLATFORMS = ("sensor", "binary_sensor")
 _ROW_KEYS = frozenset({"domain", "brand", "icon", "duties"})
 # The shipped catalog also pins the upstream file it was read from. A companion keeps
 # its own rows current, so its rows have no pin.
-_BUILTIN_ROW_KEYS = _ROW_KEYS | {"source", "verified"}
+_BUILTIN_ROW_KEYS = _ROW_KEYS | {"source", "verified", "retired"}
 _DUTY_KEYS = frozenset(
     {
         "duty",
@@ -199,8 +199,8 @@ def validate_row(
     """Return a clean copy of 1 catalog row, or raise ``PresetRowError``.
 
     *duty_ids* holds the duty ids that a duty can name. A shipped row (*builtin*)
-    also carries its upstream ``source`` and ``verified`` pin, which this check
-    keeps and does not read.
+    also carries its upstream ``source``, its ``verified`` pin and a ``retired`` mark,
+    which this check keeps and does not read.
     """
     row = _mapping(row_raw, path)
     _only(row, _BUILTIN_ROW_KEYS if builtin else _ROW_KEYS, path)
@@ -225,7 +225,8 @@ def validate_row(
                 )
             seen.add(owner)
     if builtin:
-        clean.update({k: row[k] for k in ("source", "verified") if k in row})
+        upstream = _BUILTIN_ROW_KEYS - _ROW_KEYS
+        clean.update({k: row[k] for k in upstream if k in row})
     return clean
 
 

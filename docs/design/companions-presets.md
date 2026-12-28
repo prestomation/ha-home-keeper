@@ -17,7 +17,7 @@ implements:
   - custom_components/home_keeper/frontend/src/preset-summary.ts
   - custom_components/home_keeper/frontend/src/panel-preset-nudge.ts
 related: [sensor-tasks, store, events-api, transfer, frontend]
-source_hash: a648de45ce48
+source_hash: 915a0a6439b3
 ---
 
 # Companions and presets
@@ -103,7 +103,7 @@ in `source`. Enable starts only these. A deleted spec removes its tasks. A chang
 
 `declarative_presets.CATALOG_PRESETS` starts with 3 general presets.
 `declarative_presets_catalog.INTEGRATIONS` has 1 row per integration: domain, brand, icon,
-upstream `source`, a `verified` pin, and duties, each with a name id in
+upstream `source`, a `verified` pin, `retired` keys, and duties, each with a name id in
 `declarative_preset_text.DUTY_NAMES`, a shape, keys and a limit.
 `declarative_presets._integration_presets` makes 1 preset per shape, platform, state and device
 class group. The 6 `SHAPES` give a `threshold`, `state` or `template` trigger (in hours for a
