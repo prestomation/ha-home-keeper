@@ -1,45 +1,54 @@
 # Services
 
-Home Keeper exposes every data action as a Home Assistant service. This is useful
-for automations, scripts, and voice control. The
-[API reference](https://prestomation.github.io/ha-home-keeper/developer/api#actions)
-lists all of them with their fields.
+Everything that changes your data in Home Keeper is also a Home Assistant service, so you can
+use it in automations, scripts, and voice control. The
+[API reference](https://prestomation.github.io/ha-home-keeper/developer/api#actions) lists
+all services and their fields.
 
-- **Tasks**: `home_keeper.add_task`, `update_task`, `delete_task`, and
-  `complete_task` cover the basic actions. `complete_task` takes an optional
-  `completed_at` to back-date it, plus `note`, `cost`, `photo`, and `who`.
-  `update_completion` changes a recorded completion's metadata. `move_completion`
-  changes a recorded completion's timestamp, identified by its current `old_ts`.
-  `trigger_task` arms a condition-driven task. `snooze_task` defers the due date
-  by `hours` without completing the task. `skip_task` advances the task to its
-  next occurrence without completing it. `set_due_today` moves the due date to
-  today instead, independent of the periodic schedule, also without completing
-  it. `move_occurrence` moves one date of a fixed schedule and leaves the other
-  dates alone. See [Fixed schedules](../tasks/fixed-schedules.md#move-one-date).
-  `set_task_consumable` links a task to 1 or more
-  appliance consumables in its `parts` list, so a completion draws down the stock of
-  each. An empty `parts` list unlinks. The `asset_id`, `part_id` and `quantity` fields
-  are deprecated and will be removed in a later release. `list_tasks` returns a response. `delete_orphaned_tasks` deletes each task
-  whose managing integration is not loaded. It is admin-only.
-<!-- vale ai-tells.OverusedVocabulary = NO -->
-- **Notifications**: `home_keeper.notify` sends an actionable notification for the
-  tasks that are due, from a saved notification or profile. It returns
-  `{matched, sent}`. See
-  [Notifications](../views/notifications.md).
-<!-- vale ai-tells.OverusedVocabulary = YES -->
-- **Appliances**: `home_keeper.add_asset`, `update_asset`, and `delete_asset`
-  manage an appliance. `adjust_part_stock` adjusts a part's stock.
-  `add_asset_document`, `update_asset_document`, and `remove_asset_document`
-  attach, rename, or detach a manual, a warranty, or a receipt. A file uploads
-  from the panel. `list_assets` and `export_appliance_report` return a response.
-- **Import and export**: `home_keeper.export_data` returns every task and appliance
-  as one document. `home_keeper.import_data` reads one back. Both return a response.
-  See [Import and export](./import-export.md).
+## Tasks
+
+- `home_keeper.add_task`, `update_task`, `delete_task`, and `list_tasks` create, change,
+  delete, and list tasks. `list_tasks` returns a response.
+- `complete_task` completes a task. To record it for an earlier time, set `completed_at`. You
+  can also give `note`, `cost`, `photo`, and `who`.
+- `update_completion` changes the details of a completion, and `move_completion` changes its
+  time. Give the current time of the completion in `ts`, or in `old_ts` for a move.
+- `snooze_task` moves the due date by `hours`, `skip_task` moves on to the next occurrence,
+  and `set_due_today` moves the due date to today. None of these counts as a completion.
+- `move_occurrence` moves 1 date of a fixed schedule. See
+  [Fixed schedules](../tasks/fixed-schedules.md#move-one-date).
+- `trigger_task` makes a triggered task due.
+- `set_task_consumable` links a task to the parts in its `parts` list, and completing the
+  task takes them out of stock. An empty list removes the links. The `asset_id`, `part_id`,
+  and `quantity` fields are deprecated and will be removed in a later release.
+- `delete_orphaned_tasks` deletes the tasks whose integration is not loaded. Only admins can
+  use it.
+
+## Notifications
+
+`home_keeper.notify` sends a notification about due tasks, from a saved notification or
+Profile, and returns `{matched, sent}`. See [Notifications](../views/notifications.md).
+
+## Appliances
+
+- `add_asset`, `update_asset`, `delete_asset`, and `list_assets` manage appliances.
+- `adjust_part_stock` changes the stock of a part.
+- `add_asset_document`, `update_asset_document`, and `remove_asset_document` manage links to
+  manuals, warranties, and receipts. To upload a file, use the panel.
+- `export_appliance_report` returns the appliance report.
+
+`list_assets` and `export_appliance_report` return a response.
+
+## Import and export
+
+`home_keeper.export_data` returns all your tasks and appliances as 1 document, and
+`home_keeper.import_data` reads one back. Both return a response. See
+[Import and export](./import-export.md).
 
 #### Use a name instead of an id
 
-Every `task_id`, `asset_id`, `part_id`, and `document_id` field takes the object's
-**name** or its id.
+In every `task_id`, `asset_id`, `part_id`, and `document_id` field, you can give the name in
+place of the id:
 
 ```yaml
 action: home_keeper.complete_task
@@ -47,12 +56,11 @@ data:
   task_id: Replace furnace filter
 ```
 
-The panel shows the id on every task and appliance page and beside each part and
-document, with a copy button. Use the id when 2 objects share a name. An ambiguous
-name returns an error that lists the matching ids.
+If 2 things have the same name, you get an error that lists their ids. Copy the id from the
+page of the task or appliance, or from beside the part or document.
 
-A task can also be completed through the `todo.home_keeper_tasks` list with
-`todo.update_item`, which addresses the item by name:
+You can also complete a task through the to-do list, with `todo.update_item` and the name of
+the task:
 
 ```yaml
 action: todo.update_item

@@ -1,46 +1,24 @@
 # Notes are Markdown
 
-Home Keeper supports **Markdown** in every **Notes** field:
+You can use **Markdown** in the **Notes** field of a task, an appliance, a part, or a
+completion. This helps with content such as numbered steps or a table of settings. Headings,
+**bold** and *italic* text, lists, links, tables, quotes, and code all work, as in
+GitHub-flavored Markdown.
 
-- a task
-- an appliance
-- a part
-- a logged completion
+You can write notes in 2 places:
 
-This is useful for structured content, such as a numbered procedure or a
-table of settings.
-
-A notes field supports GitHub-flavored Markdown:
-
-- headings
-- **bold** and *italic* text
-- lists
-- links
-- tables
-- quotes
-- code
-
-A user writes Markdown in 2 places:
-
-- **Inline on the detail page.** The Notes card has an **Edit note** button
-  that opens an editor with a **live preview**. The preview appears only when
-  the text contains Markdown.
-- **In the edit form.** The task, appliance, part, and completion editors have
-  a notes field with the same live preview.
+- **On the page.** Select **Edit note** on the Notes card. Once your text has Markdown in it,
+  a preview shows below the editor.
+- **In the edit form** of a task, appliance, part, or completion, which has the same preview.
 
 <img src="../../images/41-panel-note-editor-preview.png" alt="The inline note editor on a task detail page: a textarea containing Markdown, with a live preview below it rendering the heading and bullet list" width="820">
 
-Home Keeper stores notes as **Markdown source**, not HTML. The raw text is
-sent to:
+Home Keeper stores the Markdown text as you wrote it. The to-do item and calendar event
+descriptions get the same text, and Home Assistant shows it with its own Markdown support.
+Services and events also give you the text.
 
-- the `todo` item description
-- the `calendar` event description
-- anything that reads a task through the services or events
+To set the notes of an appliance in an automation, use `home_keeper.add_asset` or
+`home_keeper.update_asset`.
 
-Home Assistant renders those descriptions with its own Markdown support.
-
-The `home_keeper.add_asset` and `update_asset` services set the appliance **Notes**
-field. Each **part** also has a notes field.
-
-Home Assistant's `ha-markdown` component renders and sanitizes the notes, so a
-note matches the current theme.
+Notes are shown with Home Assistant's `ha-markdown` component, which removes unsafe content
+and matches your theme.
