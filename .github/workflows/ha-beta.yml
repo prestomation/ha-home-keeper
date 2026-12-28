@@ -204,6 +204,7 @@ jobs:
       github.event_name == 'schedule' && !cancelled() &&
       (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       issues: write
     steps:
@@ -258,6 +259,7 @@ jobs:
       needs.integration.result == 'success' && needs.e2e.result == 'success' &&
       needs.upgrade.result == 'success' && needs.typing.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       issues: write
     steps:
