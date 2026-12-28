@@ -4,7 +4,7 @@ Other integrations can add their own tasks to Home Keeper and keep them in sync 
 tasks are completed. For example, a battery integration can add a "replace battery" task,
 and a pet tracker can add a "give medicine" task.
 
-#### Known integrations
+## Known integrations
 
 | Integration | Description | How it integrates |
 |---|---|---|

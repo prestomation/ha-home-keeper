@@ -45,7 +45,7 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 `home_keeper.import_data` reads one back. Both return a response. See
 [Import and export](./import-export.md).
 
-#### Use a name instead of an id
+## Use a name instead of an id
 
 In every `task_id`, `asset_id`, `part_id`, and `document_id` field, you can give the name in
 place of the id:
