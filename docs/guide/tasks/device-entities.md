@@ -31,7 +31,7 @@ When the switch is off:
 - The entity ids stay. When you turn the switch on again, your dashboards and automations
   find the same entities.
 - [Events](../automation/events.md), the logbook rows on the device page, the task count
-  sensors and the notifications keep working, because they work without these entities.
+  sensors and the notifications keep working.
 
 <img src="../../images/96c-device-entities-off.png" alt="The same device page with the task entities folded into disabled entities links" width="820">
 
