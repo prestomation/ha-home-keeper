@@ -425,7 +425,7 @@
   "field.snooze_hours": "Длительность откладывания",
   "field.assigned_to": "Назначено",
   "field.rotation_mode": "Очерёдность",
-  "field.rotation_members": "Люди по очереди",
+  "field.rotation_members": "Люди в очереди",
   "field.skipNote": "Заметка",
   "field.skipWho": "Кто",
   "field.skipReading": "Показание счётчика",

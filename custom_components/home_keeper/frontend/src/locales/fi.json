@@ -401,7 +401,7 @@
   "field.snooze_hours": "Lykkäyksen pituus",
   "field.assigned_to": "Vastuuhenkilö",
   "field.rotation_mode": "Vuorottelu",
-  "field.rotation_members": "Vuorottelevat henkilöt",
+  "field.rotation_members": "Henkilöt vuorottelussa",
   "field.skipNote": "Muistiinpano",
   "field.skipWho": "Kuka",
   "field.skipReading": "Mittarilukema",

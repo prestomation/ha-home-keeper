@@ -401,7 +401,7 @@
   "field.snooze_hours": "Utsettelseslengde",
   "field.assigned_to": "Tildelt",
   "field.rotation_mode": "Turordning",
-  "field.rotation_members": "Personer som bytter på",
+  "field.rotation_members": "Personer i turordningen",
   "field.skipNote": "Notat",
   "field.skipWho": "Hvem",
   "field.skipReading": "Måleravlesning",

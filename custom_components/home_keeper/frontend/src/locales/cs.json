@@ -425,7 +425,7 @@
   "field.snooze_hours": "Délka odložení",
   "field.assigned_to": "Přiřazeno",
   "field.rotation_mode": "Střídání",
-  "field.rotation_members": "Osoby, které se střídají",
+  "field.rotation_members": "Osoby ve střídání",
   "field.skipNote": "Poznámka",
   "field.skipWho": "Kdo",
   "field.skipReading": "Stav měřidla",

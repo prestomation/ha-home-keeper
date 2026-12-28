@@ -413,7 +413,7 @@
   "field.snooze_hours": "Durée du report",
   "field.assigned_to": "Attribuée à",
   "field.rotation_mode": "Rotation des personnes",
-  "field.rotation_members": "Personnes à tour de rôle",
+  "field.rotation_members": "Personnes dans la rotation",
   "field.skipNote": "Note",
   "field.skipWho": "Qui",
   "field.skipReading": "Relevé du compteur",

@@ -401,7 +401,7 @@
   "field.snooze_hours": "延后时长",
   "field.assigned_to": "分配给",
   "field.rotation_mode": "轮换",
-  "field.rotation_members": "轮流的人员",
+  "field.rotation_members": "轮换人员",
   "field.skipNote": "备注",
   "field.skipWho": "执行人",
   "field.skipReading": "仪表读数",

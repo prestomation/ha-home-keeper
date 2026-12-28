@@ -425,7 +425,7 @@
   "field.snooze_hours": "Тривалість відкладення",
   "field.assigned_to": "Призначено",
   "field.rotation_mode": "Черговість",
-  "field.rotation_members": "Люди по черзі",
+  "field.rotation_members": "Люди в черзі",
   "field.skipNote": "Примітка",
   "field.skipWho": "Хто пропустив",
   "field.skipReading": "Показання лічильника",

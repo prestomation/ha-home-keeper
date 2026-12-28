@@ -401,7 +401,7 @@
   "field.snooze_hours": "Verschiebedauer",
   "field.assigned_to": "Zugewiesen an",
   "field.rotation_mode": "Wechsel",
-  "field.rotation_members": "Personen, die sich abwechseln",
+  "field.rotation_members": "Personen im Wechsel",
   "field.skipNote": "Notiz",
   "field.skipWho": "Wer",
   "field.skipReading": "Zählerstand",

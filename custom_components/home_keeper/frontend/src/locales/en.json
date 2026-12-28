@@ -401,7 +401,7 @@
   "field.snooze_hours": "Snooze length",
   "field.assigned_to": "Assigned to",
   "field.rotation_mode": "Rotation",
-  "field.rotation_members": "People who take turns",
+  "field.rotation_members": "People in rotation",
   "field.skipNote": "Note",
   "field.skipWho": "Who",
   "field.skipReading": "Meter reading",

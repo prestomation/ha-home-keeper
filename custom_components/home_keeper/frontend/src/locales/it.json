@@ -413,7 +413,7 @@
   "field.snooze_hours": "Durata del rinvio",
   "field.assigned_to": "Assegnata a",
   "field.rotation_mode": "Rotazione",
-  "field.rotation_members": "Persone che si alternano",
+  "field.rotation_members": "Persone nella rotazione",
   "field.skipNote": "Nota",
   "field.skipWho": "Chi",
   "field.skipReading": "Lettura del contatore",

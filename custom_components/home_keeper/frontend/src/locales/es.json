@@ -413,7 +413,7 @@
   "field.snooze_hours": "Duración de Posponer",
   "field.assigned_to": "Asignada a",
   "field.rotation_mode": "Rotación",
-  "field.rotation_members": "Personas que se turnan",
+  "field.rotation_members": "Personas en la rotación",
   "field.skipNote": "Nota",
   "field.skipWho": "Quién",
   "field.skipReading": "Lectura del contador",
