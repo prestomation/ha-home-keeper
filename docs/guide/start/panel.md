@@ -1,66 +1,56 @@
 # Getting around the panel
 
-The panel has the tabs **Tasks**, **Appliances**, and **Settings**. Any user can open
-the panel. For a user who is not an admin, see [Household users](household-users.md).
+The panel has the **Tasks**, **Appliances**, and **Settings** tabs. Any user can open it. See
+[Household users](household-users.md) for what users who are not admins can do.
 
 ![The Tasks tab: scope pills with counts, a task row per line with its status at the end](../../images/1-panel-task-list.png)
 
-On the **Tasks** tab:
+On the **Tasks** tab, you can:
 
-- Select a scope pill to filter the list by status.
-- Type in the **Search** box to narrow the list to the tasks that match.
-- Select a saved Profile in the **Profile** picker or a grouping in **Group by**.
-- Press **Add task** to create a task.
-- Press **Edit** on a task to open its form. The form has the groups Basics,
-  Schedule, Placement, and Completion. Press **Save** in the header or **Delete** in
-  the footer.
-- Select a task's device chip to open its appliance. The appliance list and an
-  appliance's own page link straight to the Home Assistant device instead. A mark on
-  the chip shows when it opens the device page.
+- filter by status with the scope pills
+- search with the **Search** box
+- pick a saved Profile under **Profile**, or group the list with **Group by**
+- create a task with **Add task**
+- change a task with **Edit**, which opens a form with the groups Basics, Schedule,
+  Placement, and Completion. Select **Save** at the top or **Delete** at the bottom.
 
-The **Search** box reads these parts of a task:
+Select the device chip of a task to open its appliance. In the appliance list and on an
+appliance page, the chip opens the device in Home Assistant, and a mark on the chip shows
+this.
 
-- the name and the notes
-- the attached device and the area
-- the companion that supplied the task
-
-Every word you type must appear somewhere, in any order. Accents are ignored, so
-`cistic` finds `Čistič`. The scope pill counts follow the box, so a pill never
-promises more than the list shows.
+The **Search** box matches the task name, notes, device, area, and the companion that made
+the task. A task must contain every word that you type, in any order, and accents do not
+matter, so `cistic` finds `Čistič`. The counts on the scope pills follow your search.
 
 ![The Tasks tab with the word filter typed in the Search box, the list narrowed to the tasks that match and the scope pill counts down to match](../../images/57-panel-task-search.png)
 
 #### Presets for your home
 
-Home Keeper has built-in [presets](../views/settings.md#declarative-companions-config-driven-no-separate-integration)
-that watch common entities, such as firmware updates. [Integration
-presets](../views/settings.md#integration-presets) watch the parts and supplies of one
-integration's devices, such as the filter of a robot vacuum. When a preset matches
-entities in your home, the **Tasks** tab tells you. You do not have to find the preset
-in Settings.
+Home Keeper has [presets](../views/settings.md#declarative-companions-config-driven-no-separate-integration)
+that watch common things, such as firmware updates, and
+[integration presets](../views/settings.md#integration-presets) that watch parts and
+supplies, such as a robot vacuum filter. When a preset matches entities in your home, the
+**Tasks** tab tells you about it.
 
-The first time, a dialog shows each preset that matches, with the number of entities.
-Select the presets you want and press **Add**. Home Keeper saves them with their
-default settings. You can change each one later in **Settings**, **Companions**. A
-preset that matches more than 50 entities is not in the dialog. It shows on the card,
-where **Set up** lets you narrow it before you save.
+The first time, a dialog lists each matching preset with its number of entities. Pick the
+presets that you want and select **Add**. They are saved with their default settings, which
+you can change later under **Settings → Companions**. A preset that matches more than 50
+entities waits on a card above the task list instead, where **Set up** lets you narrow it
+before you save.
 
 ![The Presets you can use dialog with 2 checked rows, Firmware update available (2 entities match) and a Pawsistant preset](../../images/76-panel-preset-dialog.png)
 
-Press **Not now** to close the dialog. A card above the task list then keeps the
-presets. On the card:
+If you select **Not now**, the presets stay on a card above the task list. On the card:
 
-- Press **Set up** to open the Add dialog on that preset. Check or change it, then
-  save.
-- Press **Not now** to hide the card.
-- Press **See all presets** to open **Settings**, **Companions**.
+- **Set up** opens the Add dialog for that preset, where you check it and save.
+- **Not now** hides the card.
+- **See all presets** opens **Settings → Companions**.
 
 ![The Presets for your home card above the task list, with a Set up button for Firmware update available](../../images/77-panel-preset-card.png)
 
-The dialog opens one time for each preset. A hidden preset does not come back. A
-preset that starts to match later shows again. This can occur after you install an
-integration. Home Keeper keeps these choices for each Home Assistant user, so they
-follow you to each browser and phone.
+The dialog opens once for each preset, and a preset that you hide stays hidden. A preset
+that starts to match later, for example after you install an integration, shows up then.
+These choices are saved for your user, so they are the same on every browser and phone.
 
 ![The Presets you can use dialog on a phone](../../images/76c-panel-mobile-preset-dialog.png)
 
@@ -70,24 +60,22 @@ follow you to each browser and phone.
 
 ### Task list bar
 
-The **Search** box, the **Filters** button and **Add task** are in a bar above the task
-list. The bar stays at the top of the screen when you scroll the list.
+The **Search** box, **Filters** button, and **Add task** button are in a bar that stays at
+the top of the screen as you scroll.
 
-On a phone, the filter controls are folded:
+On a phone, select **Filters** to show the scope pills, **Profile**, **Group by**,
+**Layout**, and **Print labels**, and select it again to hide them. This choice is kept in
+your browser.
 
-1. Press **Filters** to show the scope pills, **Profile**, **Group by**, **Layout** and
-   **Print labels**.
-2. Press **Filters** again to fold them. The panel keeps your choice in this browser.
+Each active filter shows as a chip under the bar. Select the **x** on a chip to clear that
+filter, or **Clear all** to clear them all. The **Filters** button shows how many filters are
+on. If you select it after you scroll, the list jumps back to the filters.
 
-Each filter that is on shows as a chip under the bar. Press the **x** on a chip to clear
-that filter. **Filters** shows how many filters are on, and **Clear all** clears them
-all. If you press **Filters** after you scroll, the list goes back to the filter controls.
+The spend button shows the total for the first spend period. Select it to see all the
+[spend totals](../views/costs.md). On a computer, the totals are on 1 line above the list.
 
-The spend button shows the total of the first spend period. Press it to see the
-[spend totals](../views/costs.md) in a sheet. On a desktop, the totals are on 1 line above
-the list.
-
-A browser without `IntersectionObserver` never shows the pinned state. The bar still works.
+On a browser without `IntersectionObserver`, the bar works but does not show that it is
+pinned.
 
 ![On a phone, the task list bar with Search, Filters and the spend button, and the list under it](../../images/81c-panel-mobile-task-bar.png)
 
@@ -97,36 +85,36 @@ A browser without `IntersectionObserver` never shows the pinned state. The bar s
 
 ### Task list layouts
 
-The **Tasks** tab has a **Layout** menu with 3 choices. **Rows** is the default list.
-**Tiles** shows each task as a card with the name and the status. **Board** shows one
-column for each group in **Group by**.
+The **Layout** menu on the **Tasks** tab has 3 choices:
 
-Tap a tile or a board card to open its actions. The actions are Done, Snooze, Skip, Due
-today, and Open task. Above the actions, the task's status and schedule show. Press and hold a card to open the task's page. Home Keeper stores the layout for
-the user, so the choice applies on every device.
+- **Rows** is the default list.
+- **Tiles** shows each task as a card with its name and status.
+- **Board** shows a column for each group in **Group by**.
+
+Tap a tile or a board card to see the status and schedule, with **Done**, **Snooze**,
+**Skip**, **Due today**, and **Open task** below them. Press and hold to open the task page.
+The layout is saved for your user, so it is the same on every device.
 
 ![The Tasks tab in the Tiles layout, with each task as a card that shows the name and the status](../../images/71-panel-task-tiles.png)
 
 ![The Tasks tab in the Board layout, with one column for each group and a card for each task](../../images/71b-panel-task-board.png)
 
-The task list and the appliance list are compact, so more rows fit on the screen.
-On a phone, each task row keeps the Done button next to the task.
+The task and appliance lists are compact, so more rows fit. On a phone, each task row keeps
+its **Done** button.
 
-A task's page has the sub-tabs **Schedule**, **Notes**, and **History**. Each
-sub-tab has its own URL, such as `/home-keeper/tasks/<id>/notes`. The page opens on
-the **Schedule** tab.
+A task page has the tabs **Schedule**, **Notes**, and **History**, and it opens on
+**Schedule**. Each tab has its own address, such as `/home-keeper/tasks/<id>/notes`.
 
 ![A task's page open on its Schedule tab, showing the recurrence and next due date](../../images/7-panel-task-detail.png)
 
 ![A task's page open on its History tab, listing past completions](../../images/7c-panel-task-history-tab.png)
 
-On the **Appliances** tab, select an appliance to open it. An appliance has the
-sub-tabs **Parts**, **Tasks**, **Documents**, **Details**, **Related**, and
-**History**. Each sub-tab has its own URL, such as
-`/home-keeper/appliances/<id>/documents`. Press **Edit** to open the appliance form.
+On the **Appliances** tab, select an appliance to open it. It has the tabs **Parts**,
+**Tasks**, **Documents**, **Details**, **Related**, and **History**, each with its own
+address, such as `/home-keeper/appliances/<id>/documents`. Select **Edit** to change the
+appliance.
 
-The same **Search** box narrows the appliance list. It matches the model and the serial
-number as well as the name.
+The **Search** box on this tab also matches the model and serial number.
 
 ![The Appliances tab with the word water typed in the Search box and the list narrowed to the appliances that match](../../images/57b-panel-appliance-search.png)
 
@@ -134,24 +122,20 @@ number as well as the name.
 
 #### Duplicate a task
 
-To create a task from a copy of another task, press **Duplicate** on the task's page.
-The create form opens with the values of the original. Change the values and press
-**Create**. Nothing is saved before **Create**.
+To make a task like one that you have, select **Duplicate** on its page. A form opens with
+the same values. Change what you need and select **Create**. The task is saved when you
+select **Create**.
 
-The copy does not include:
+The copy starts without:
 
 - the completion history
 - the starting reading of a meter task
 - the NFC tag and the require-scan setting
 - the required completion fields
-- integration-provided chips and the integration source
+- the chips and source that an integration added
 
-A task that another owner manages cannot be duplicated. **Duplicate** is disabled for
-these tasks and shows the owner when pressed. This applies to:
-
-- a wear item from an appliance part
-- a synced problem sensor
-- a condition-driven task
-- a task that another integration manages
+Some tasks cannot be duplicated, because something else manages them. These are wear item
+tasks, problem sensor tasks, triggered tasks, and tasks of integrations. For these,
+**Duplicate** is disabled and tells you who manages the task.
 
 ![A task's page with Duplicate beside Edit, and the create form open in the drawer prefilled with a copy](../../images/56-panel-task-duplicate-drawer.png)
