@@ -4,8 +4,9 @@ Home Assistant has 2 kinds of user: admins and users who are not admins. Home Ke
 the same split. Any user can open the Home Keeper panel. Only an admin can change the
 appliances and the settings.
 
-Give a household member a user account that is not an admin. They can then use the panel
-to do their tasks and to read the appliance manuals, but they cannot change Home Assistant.
+If you give a household member a user account that is not an admin, they can do their
+tasks and read the appliance manuals in the panel, while the settings of Home Assistant
+stay with the admins.
 
 ## What a user who is not an admin can do
 
@@ -26,8 +27,8 @@ A note at the top of the list tells the user that the tab is view only.
 
 ![The Appliances tab for a user who is not an admin, with the View only note and no Add appliance button](../../images/80-panel-viewer-appliances.png)
 
-An appliance page shows a **View only** chip, and has no **Edit**, **Archive** or
-**Delete** button.
+An appliance page shows a **View only** chip. The **Edit**, **Archive**, and **Delete**
+buttons are there for admins only.
 
 ![An appliance page for a user who is not an admin, with the View only chip and the documents](../../images/80b-panel-viewer-appliance-detail.png)
 
