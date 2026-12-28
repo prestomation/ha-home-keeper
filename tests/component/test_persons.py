@@ -87,3 +87,25 @@ async def test_a_renamed_person_keeps_the_task_and_a_deleted_one_leaves(
         "person.ana_maria",
         "person.cy",
     ]
+
+
+async def test_done_on_a_notification_records_the_person_of_the_phone(
+    hass: HomeAssistant, hk, hass_admin_user
+) -> None:
+    """The app fires the tap with the user of the phone. The completion runs in a task
+    that starts after the callback returns, and it still has that user."""
+    from custom_components.home_keeper import notifications
+
+    assert await async_setup_component(hass, "person", {})
+    await _person(hass, "Ana", hass_admin_user.id)
+    task_id = await _add(hass)
+    action = notifications.encode_action(
+        "complete", task_id, "n1", notifications.due_token(_task(hass, task_id))
+    )
+    hass.bus.async_fire(
+        "mobile_app_notification_action",
+        {"action": action},
+        context=Context(user_id=hass_admin_user.id),
+    )
+    await hass.async_block_till_done()
+    assert _task(hass, task_id)["completions"][0]["who"] == "person.ana"

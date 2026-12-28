@@ -1,8 +1,8 @@
 # Assigned tasks
 
-A task can have a person. The person can stay the same, or the task can move to the next
-person after each completion. A person is a Home Assistant `person` entity, the same as in
-the completion history.
+Home Keeper supports a person on each task. With a rotation, the task moves to the next
+person after each completion. Each person is a Home Assistant `person` entity, the same as
+in the completion history.
 
 Notifications do not use the person yet. A notification goes to the same devices as
 before, whoever has the task.
@@ -43,8 +43,8 @@ persons in **People who take turns**. Drag a person to change the order.
 
 **Fewest completions** counts the completions of this task only.
 
-- The count starts when you make the list. If you add a person, it starts again for each
-  person. So a new person does not get the task each time.
+- The count starts when you make the list. It starts again for all persons when you add one,
+  because a new person with a count of 0 otherwise gets the task each time.
 - A completion counts for the person in **Who did it**. If this field is empty, it counts
   for the person who had the task.
 - A correction of **Who did it** in the history changes the count for the next completion.
