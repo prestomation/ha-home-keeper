@@ -61,7 +61,7 @@ def test_a_completion_names_the_person_of_the_user(ha, task_id):
 
 def test_an_unknown_person_is_refused(ha, task_id):
     # The oldest supported Home Assistant answers 500 for a refused service call.
-    with pytest.raises(requests.HTTPError, match="400|500"):
+    with pytest.raises(requests.HTTPError, match=r"400|500"):
         call_service(
             ha,
             "home_keeper",
