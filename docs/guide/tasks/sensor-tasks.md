@@ -238,3 +238,4 @@ data:
 ```
 
 The list replaces all the links of the task, and an empty `parts` list removes them.
+To remove the links in the action editor, use YAML mode and send `parts: []`.

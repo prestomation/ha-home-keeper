@@ -11,8 +11,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Changed
 
 - **Linked parts service.** An automation now fails if it sends `asset_id`, `part_id` or
-  `quantity` outside the `parts` list of `home_keeper.set_task_consumable`. Move the 3 fields
-  into 1 item of `parts`, or send `parts: []` to remove the links.
+  `quantity` outside the `parts` list of `home_keeper.set_task_consumable`, so move these fields
+  into `parts`. If you use the Battery Notes companion or Pawsistant, install Battery Notes
+  companion 0.5.0 or later and Pawsistant 2.26.0 or later.
 
 ## [0.40.0b12] - 2026-12-28
 

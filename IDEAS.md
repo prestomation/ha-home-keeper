@@ -175,10 +175,6 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   automations that are not tied to a device.
 - **Test fake events.** `testing.FakeHomeKeeper` cannot fire the overdue and due-soon
   events.
-- **Real link schema in the test fake.** The fake still accepts `asset_id` and `part_id` in
-  `set_task_consumable`, because the Pawsistant tests send them to it. Give the fake the
-  fields of the real service, after `test_an_old_home_keeper_keeps_the_1_part_that_the_user_linked`
-  in Pawsistant no longer needs the open schema.
 - **Voice completion.** "I just changed the furnace filter" through Assist marks the
   task done, and "what is due this week?" reads the list. No intent platform exists.
 

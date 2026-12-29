@@ -19,7 +19,8 @@ all services and their fields.
   [Fixed schedules](../tasks/fixed-schedules.md#move-one-date).
 - `trigger_task` makes a triggered task due.
 - `set_task_consumable` links a task to the parts in its `parts` list, and completing the
-  task takes them out of stock. An empty list removes the links.
+  task takes them out of stock. An empty list removes the links. To remove the links in the
+  action editor, use YAML mode and send `parts: []`.
 - `delete_orphaned_tasks` deletes the tasks whose integration is not loaded. Only admins can
   use it.
 

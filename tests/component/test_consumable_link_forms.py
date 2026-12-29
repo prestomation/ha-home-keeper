@@ -10,6 +10,7 @@ from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.core import HomeAssistant
 
 from custom_components.home_keeper import SET_TASK_CONSUMABLE_SCHEMA
+from custom_components.home_keeper.testing import async_setup_fake_home_keeper
 
 from .conftest import coordinator
 
@@ -98,3 +99,27 @@ async def test_the_websocket_command_takes_only_the_list(
         assert _links(hass, task_id) == linked, data
     assert (await send(parts=[]))["success"]
     assert _links(hass, task_id) == []
+
+
+async def test_the_fake_for_companions_refuses_what_the_service_refuses(
+    hass: HomeAssistant,
+) -> None:
+    fake = await async_setup_fake_home_keeper(hass)
+
+    async def call(service: str, **data: Any) -> None:
+        await hass.services.async_call("home_keeper", service, data, blocking=True)
+
+    service = hass.services.async_services()["home_keeper"]["set_task_consumable"]
+    assert set(service.schema.schema) == set(SET_TASK_CONSUMABLE_SCHEMA.schema)
+    await call("add_task", name="Water filter", interval=6, unit="months")
+    await call("add_asset", name="Water system", parts=[{"name": "Filter"}])
+    [task_id] = fake.tasks
+    [asset] = fake.assets.values()
+    link = {"asset_id": asset["id"], "part_id": asset["parts"][0]["id"]}
+    await call("set_task_consumable", task_id=task_id, parts=[link])
+    for data in _refused(link):
+        with pytest.raises(vol.Invalid):
+            await call("set_task_consumable", task_id=task_id, **data)
+        assert fake.tasks[task_id]["source"] == {"parts": [link]}, data
+    await call("set_task_consumable", task_id=task_id, parts=[])
+    assert fake.tasks[task_id]["source"] is None
