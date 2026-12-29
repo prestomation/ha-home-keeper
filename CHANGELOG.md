@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b14] - 2026-12-29
+
+### Changed
+
+- **Linked parts service.** An automation now fails if it sends `asset_id`, `part_id` or
+  `quantity` outside the `parts` list of `home_keeper.set_task_consumable`. Move the 3 fields
+  into 1 item of `parts`, or send `parts: []` to remove the links.
+
 ## [0.40.0b12] - 2026-12-28
 
 ### Added

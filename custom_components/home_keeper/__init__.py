@@ -40,7 +40,6 @@ from . import (
     card,
     companions,
     declarative_companion_sync,
-    deprecations,
     devices,
     manuals,
     notifications,
@@ -103,7 +102,6 @@ from .coordinator import (
 )
 from .declarative_companion_sync import DeclarativeCompanionSync
 from .problem_sync import ProblemSensorSync
-from .reconcile import refuse_mixed_link_forms
 from .resolve import (
     AmbiguousName,
     NotFound,
@@ -368,24 +366,21 @@ CONSUMABLE_LINK_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Required("part_id"): cv.string,
+        # What this one task takes, when it takes more than the part's own per-use
+        # amount (a smoke alarm holding 2 cells of a type other tasks take 1 of).
+        # Without it, the part's ``consume_quantity`` decides.
         vol.Optional("quantity"): vol.Any(vol.Coerce(float), None),
     }
 )
 # Link a task to appliance consumables/parts (or clear the links). Completing a
 # linked task consumes each part's amount from its stock and fires the
-# edge-triggered low/out-of-stock events. ``parts`` sets the whole list; the
-# asset_id/part_id pair sets a list of 1. Omit all of them (or pass an empty
-# ``parts``) to unlink.
+# edge-triggered low/out-of-stock events. ``parts`` sets the whole list, and an empty
+# list clears it. A companion reads this schema to see if ``parts`` is a field, so keep
+# it a plain ``vol.Schema`` around a dict.
 SET_TASK_CONSUMABLE_SCHEMA = vol.Schema(
     {
         vol.Required("task_id"): cv.string,
-        vol.Optional("asset_id"): vol.Any(cv.string, None),
-        vol.Optional("part_id"): vol.Any(cv.string, None),
-        # What this one task takes, when it takes more than the part's own per-use
-        # amount (a smoke alarm holding 2 cells of a type other tasks take 1 of).
-        # Omitted, the part's ``consume_quantity`` decides, as it always has.
-        vol.Optional("quantity"): vol.Coerce(float),
-        vol.Optional("parts"): vol.All(cv.ensure_list, [CONSUMABLE_LINK_SCHEMA]),
+        vol.Required("parts"): vol.All(cv.ensure_list, [CONSUMABLE_LINK_SCHEMA]),
     }
 )
 # ``force`` bypasses managed-task deletion protection — the escape hatch for cleaning
@@ -1530,22 +1525,9 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_set_task_consumable(call: ServiceCall) -> None:
         coord = _coordinator()
         task_id = _task_ref(coord, call.data["task_id"])
-        deprecations.warn_single_consumable_link(
-            call.data, deprecations.SERVICE_SINGLE_CONSUMABLE_LINK
-        )
         with _store_errors(task_id=task_id):
-            if "parts" in call.data:
-                refuse_mixed_link_forms(call.data)
-                links = [_part_link_ref(coord, raw) for raw in call.data["parts"]]
-                await coord.store.set_task_consumables(task_id, links)
-            else:
-                link = _part_link_ref(coord, call.data)
-                await coord.store.set_task_consumable(
-                    task_id,
-                    link["asset_id"],
-                    link["part_id"],
-                    quantity=link["quantity"],
-                )
+            links = [_part_link_ref(coord, raw) for raw in call.data["parts"]]
+            await coord.store.set_task_consumables(task_id, links)
         # Linking only rewrites the task's source; the per-task entity set is
         # unchanged, so a refresh is enough — no entry reload.
         await coord.async_request_refresh()

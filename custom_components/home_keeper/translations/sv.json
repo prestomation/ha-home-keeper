@@ -449,18 +449,6 @@
           "name": "Uppgiftsnamn eller -ID",
           "description": "ID:t för den utlösta uppgiften som ska aktiveras. Namnet fungerar också. Panelen visar id:t."
         },
-        "asset_id": {
-          "name": "Apparatens namn eller ID (inaktuellt)",
-          "description": "Inaktuellt. Använd parts. Fältet tas bort i en senare version. Apparaten för den enda delen som ska kopplas, efter ID eller namn."
-        },
-        "part_id": {
-          "name": "Delens namn eller ID (inaktuellt)",
-          "description": "Inaktuellt. Använd parts. Fältet tas bort i en senare version. Den enda delen som ska kopplas, efter ID eller namn."
-        },
-        "quantity": {
-          "name": "Mängd (inaktuellt)",
-          "description": "Inaktuellt. Använd mängden i parts. Fältet tas bort i en senare version. Hur mycket av delen 1 slutförande använder."
-        },
         "parts": {
           "name": "Delar",
           "description": "Den fullständiga listan över delar som uppgiften använder. Varje post har asset_id och part_id, efter ID eller namn. Mängden är valfri. Listan ersätter uppgiftens kopplingar. En tom lista tar bort dem."

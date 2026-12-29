@@ -190,64 +190,6 @@ def test_reconcile_keeps_live_links_and_reports_no_change():
     assert result["t1"] is task
 
 
-# ── refuse_mixed_link_forms ──────────────────────────────────────────────────
-
-
-def test_a_list_alone_or_a_single_link_alone_is_accepted():
-    rc.refuse_mixed_link_forms({"task_id": "t", "parts": []})
-    rc.refuse_mixed_link_forms({"task_id": "t", "asset_id": "a", "part_id": "p"})
-    # A single field that is None beside a list is not a second form.
-    rc.refuse_mixed_link_forms({"parts": [LINK_A], "asset_id": None, "part_id": None})
-
-
-@pytest.mark.parametrize(
-    ("extra", "named"),
-    [
-        ({"asset_id": "a"}, "asset_id"),
-        ({"part_id": "p"}, "part_id"),
-        ({"quantity": 2}, "quantity"),
-        ({"asset_id": "a", "part_id": "p"}, "asset_id, part_id"),
-        # A falsy value is still a second form: it must not be ignored in silence.
-        ({"quantity": 0}, "quantity"),
-        ({"asset_id": ""}, "asset_id"),
-    ],
-)
-def test_a_list_beside_a_single_field_is_refused(extra, named):
-    with pytest.raises(rc.models.TaskValidationError) as err:
-        rc.refuse_mixed_link_forms({"parts": [LINK_A], **extra})
-    assert str(err.value) == f"send parts, or {named}, not both"
-
-
-# ── has_link_form: the websocket command names its form ─────────────────────
-
-
-@pytest.mark.parametrize(
-    "data",
-    [
-        {"task_id": "t", "parts": []},
-        {"task_id": "t", "parts": [LINK_A]},
-        {"task_id": "t", "asset_id": "a", "part_id": "p"},
-        # Both keys with null values: the old way to clear.
-        {"task_id": "t", "asset_id": None, "part_id": None},
-    ],
-)
-def test_a_list_or_both_single_keys_name_a_form(data):
-    assert rc.has_link_form(data) is True
-
-
-@pytest.mark.parametrize(
-    "data",
-    [
-        {"task_id": "t"},
-        {"task_id": "t", "asset_id": "a"},
-        {"task_id": "t", "part_id": "p"},
-        {"task_id": "t", "quantity": 2},
-    ],
-)
-def test_no_list_and_not_both_single_keys_name_no_form(data):
-    assert rc.has_link_form(data) is False
-
-
 # ── ids that are not text (review item 7) ────────────────────────────────────
 
 

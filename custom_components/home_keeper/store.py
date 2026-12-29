@@ -862,28 +862,6 @@ class HomeKeeperStore:
             )
         return merged
 
-    async def set_task_consumable(
-        self,
-        task_id: str,
-        asset_id: str | None,
-        part_id: str | None,
-        *,
-        quantity: float | None = None,
-    ) -> dict[str, Any]:
-        """Link a task to 1 consumable part, or clear every link.
-
-        The 1-link form of :meth:`set_task_consumables`, kept for the
-        ``asset_id``/``part_id`` service fields. A link replaces the whole list, so
-        a second call points the task at another part, as it did before a task took
-        a list. Pass both ids as ``None`` to clear. ``quantity`` states what this
-        task takes of the part; ``None`` keeps the part's own amount.
-        """
-        if asset_id is None and part_id is None:
-            return await self.set_task_consumables(task_id, [])
-        return await self.set_task_consumables(
-            task_id, [{"asset_id": asset_id, "part_id": part_id, "quantity": quantity}]
-        )
-
     async def set_task_consumables(
         self, task_id: str, links: list[dict[str, Any]]
     ) -> dict[str, Any]:

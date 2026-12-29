@@ -19,8 +19,7 @@ all services and their fields.
   [Fixed schedules](../tasks/fixed-schedules.md#move-one-date).
 - `trigger_task` makes a triggered task due.
 - `set_task_consumable` links a task to the parts in its `parts` list, and completing the
-  task takes them out of stock. An empty list removes the links. The `asset_id`, `part_id`,
-  and `quantity` fields are deprecated and will be removed in a later release.
+  task takes them out of stock. An empty list removes the links.
 - `delete_orphaned_tasks` deletes the tasks whose integration is not loaded. Only admins can
   use it.
 

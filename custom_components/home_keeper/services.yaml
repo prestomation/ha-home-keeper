@@ -961,39 +961,13 @@ set_task_consumable:
       required: true
       selector:
         text:
-    asset_id:
-      name: Appliance name or ID (deprecated)
-      description: >-
-        The appliance of the 1 part to link. An id or a name works. This field is
-        deprecated and will be removed in a later release. Use parts instead.
-      advanced: true
-      selector:
-        text:
-    part_id:
-      name: Part name or ID (deprecated)
-      description: >-
-        The 1 part to link. Its name works too. Use parts in its place. This
-        deprecated field goes away in a later release.
-      advanced: true
-      selector:
-        text:
-    quantity:
-      name: Quantity (deprecated)
-      description: >-
-        How much of the part 1 completion takes. A later release removes this
-        deprecated field. Put the quantity in parts instead.
-      advanced: true
-      selector:
-        number:
-          min: 0.01
-          mode: box
-          step: 0.01
     parts:
       name: Parts
       description: >-
         The full list of parts that the task takes. Each item has asset_id and
         part_id, and can have a quantity. An id or a name works for both. The list
         replaces the links of the task. An empty list clears them.
+      required: true
       example: '[{"asset_id": "Water system", "part_id": "Sediment filter", "quantity": 2}]'
       selector:
         object:

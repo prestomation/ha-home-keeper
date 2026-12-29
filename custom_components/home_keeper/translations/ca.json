@@ -449,18 +449,6 @@
           "name": "Nom o ID de tasca",
           "description": "L'id de la tasca activada a armar. El seu nom també funciona. El tauler mostra l'id."
         },
-        "asset_id": {
-          "name": "Nom o ID de l'electrodomèstic (obsolet)",
-          "description": "Obsolet. Fes servir parts. Aquest camp s'eliminarà en una versió posterior. L'electrodomèstic de l'única peça que s'enllaça, per ID o nom."
-        },
-        "part_id": {
-          "name": "Nom o ID de la peça (obsolet)",
-          "description": "Obsolet. Fes servir parts. Aquest camp s'eliminarà en una versió posterior. L'única peça que s'enllaça, per ID o nom."
-        },
-        "quantity": {
-          "name": "Quantitat (obsolet)",
-          "description": "Obsolet. Fes servir la quantitat de parts. Aquest camp s'eliminarà en una versió posterior. Quantitat de la peça que fa servir 1 compleció."
-        },
         "parts": {
           "name": "Peces",
           "description": "La llista completa de peces que fa servir la tasca. Cada element té asset_id i part_id, per ID o nom. La quantitat és opcional. La llista substitueix els enllaços de la tasca. Una llista buida els esborra."

@@ -851,8 +851,8 @@ def test_the_panel_tab_list_refuses_a_non_admin(non_admin_token):
 
 
 def test_493_a_non_admin_sets_a_list_of_consumables_over_ws(ha, non_admin_token):
-    # A consumable link is task data, so the list form stays open like the 1-link
-    # form: it changes only how a completion draws stock.
+    # A consumable link is task data, so it stays open: it changes only how a
+    # completion draws stock.
     name = f"Gate consumables probe {uuid.uuid4().hex[:8]}"
     call_service(
         ha,

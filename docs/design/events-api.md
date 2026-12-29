@@ -15,12 +15,11 @@ implements:
   - custom_components/home_keeper/resolve.py
   - custom_components/home_keeper/service_errors.py
   - custom_components/home_keeper/schema_validators.py
-  - custom_components/home_keeper/deprecations.py
   - custom_components/home_keeper/websocket_api.py
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: 78a3a6bc86f1
+source_hash: bc66f924e1d1
 ---
 
 # Events and API surface

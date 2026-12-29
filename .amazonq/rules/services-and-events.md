@@ -39,13 +39,13 @@ How the surfaces work is in [events-api](../../docs/design/events-api.md). Integ
 ## Deprecation
 
 - **Keep an old input form for a while, and say so.** Accept the old form, and log 1
-  warning per form per Home Assistant run through `deprecations.warn_once`, not 1 per
-  call. The text names the new form and says that the old form will be removed in a later
-  release. Never warn about stored data that the load still reads.
+  warning per form per Home Assistant run, not 1 per call. The text names the new form and
+  says that the old form will be removed in a later release. Never warn about stored
+  data that the load still reads.
 - Mark the old field `advanced: true` and "(deprecated)" in `services.yaml`,
   `strings.json` and every locale, and in the docs that name it.
-- Record the planned removal in the PR body and in `IDEAS.md`. The removal deletes the
-  `DEPRECATIONS` entry, so a search for its key finds each place to change.
+- Record the planned removal in the PR body and in `IDEAS.md`. Give the warning a
+  named key, so a search for the key finds each place to change.
 
 ## Name or id
 

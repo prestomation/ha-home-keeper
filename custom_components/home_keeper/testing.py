@@ -214,7 +214,9 @@ class FakeHomeKeeper:
     async def _set_task_consumable(self, call: ServiceCall) -> None:
         data = dict(call.data)
         task = self.tasks[data["task_id"]]
-        # ``parts`` sets the whole list; the asset_id/part_id pair sets a list of 1.
+        # ``parts`` sets the whole list. The real service refuses the asset_id/part_id
+        # pair. The fake still reads it as a list of 1: its open schema has no fields,
+        # so Pawsistant takes it for a Home Keeper before 0.35.0 and sends the pair.
         if "parts" in data:
             raw_links = list(data["parts"] or [])
         elif data.get("asset_id") and data.get("part_id"):

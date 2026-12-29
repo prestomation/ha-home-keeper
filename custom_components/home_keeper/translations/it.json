@@ -449,18 +449,6 @@
           "name": "Nome o ID attività",
           "description": "L'id dell'attività attivata da armare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
-        "asset_id": {
-          "name": "Nome o ID dell'apparecchio (deprecato)",
-          "description": "Deprecato. Usa parts. Questo campo sarà rimosso in una versione successiva. L'apparecchio dell'unica parte da collegare, per ID o nome."
-        },
-        "part_id": {
-          "name": "Nome o ID della parte (deprecato)",
-          "description": "Deprecato. Usa parts. Questo campo sarà rimosso in una versione successiva. L'unica parte da collegare, per ID o nome."
-        },
-        "quantity": {
-          "name": "Quantità (deprecato)",
-          "description": "Deprecato. Usa la quantità in parts. Questo campo sarà rimosso in una versione successiva. Quantità della parte usata da 1 completamento."
-        },
         "parts": {
           "name": "Parti",
           "description": "L'elenco completo delle parti usate dall'attività. Ogni voce ha asset_id e part_id, per ID o nome. La quantità è facoltativa. L'elenco sostituisce i collegamenti dell'attività. Un elenco vuoto li rimuove."

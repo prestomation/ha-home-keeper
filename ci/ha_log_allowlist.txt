@@ -36,12 +36,6 @@
 # test_shopping_sync.py picks Home Keeper's own to-do list as the shopping list, on purpose.
 \[custom_components\.home_keeper\.shopping_sync\] Home\ Keeper\ cannot\ mirror\ buy\ reminders\ onto\ its\ own\ to\-do\ list\ \(todo\.home_keeper_tasks\);\ pick\ a\ different\ list\ in\ Settings
 
-# A test calls set_task_consumable with the deprecated fields, on purpose.
-\[custom_components\.home_keeper\] The\ asset_id,\ part_id\ and\ quantity\ fields\ of\ home_keeper\.set_task_consumable\ are\ deprecated\ and\ will\ be\ removed\ in\ a\ later\ release\.\ Send\ the\ `parts`\ list\ instead,\ for\ 1\ part\ or\ more\.\ Send\ `parts:\ \[\]`\ to\ clear\ the\ links\.
-
-# A test sends the deprecated fields to the websocket command, on purpose.
-\[custom_components\.home_keeper\] The\ asset_id,\ part_id\ and\ quantity\ fields\ of\ the\ home_keeper/set_task_consumable\ websocket\ command\ are\ deprecated\ and\ will\ be\ removed\ in\ a\ later\ release\.\ Send\ the\ `parts`\ list\ instead\.\ Send\ `parts:\ \[\]`\ to\ clear\ the\ links\.
-
 # test_sensor_watcher.py breaks a template on purpose ('stat' for 'state'): a template that does not render must decide nothing.
 \[custom_components\.home_keeper\.sensor_watcher\] Template\ trigger\ for\ Sensor\ watcher\ test\ \(binary_sensor\.hk_demo_water_tank_low\)\ did\ not\ render:\ UndefinedError:\ 'stat'\ is\ undefined
 

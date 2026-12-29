@@ -449,18 +449,6 @@
           "name": "Nom ou ID de la tâche",
           "description": "L'id de la tâche déclenchée à armer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
-        "asset_id": {
-          "name": "Nom ou ID de l'appareil (obsolète)",
-          "description": "Obsolète. Utilisez parts. Ce champ sera supprimé dans une version ultérieure. L'appareil de l'unique pièce à lier, par ID ou nom."
-        },
-        "part_id": {
-          "name": "Nom ou ID de la pièce (obsolète)",
-          "description": "Obsolète. Utilisez parts. Ce champ sera supprimé dans une version ultérieure. L'unique pièce à lier, par ID ou nom."
-        },
-        "quantity": {
-          "name": "Quantité (obsolète)",
-          "description": "Obsolète. Utilisez la quantité dans parts. Ce champ sera supprimé dans une version ultérieure. Quantité de la pièce utilisée par 1 réalisation."
-        },
         "parts": {
           "name": "Pièces",
           "description": "La liste complète des pièces utilisées par la tâche. Chaque élément a asset_id et part_id, par ID ou nom. La quantité est facultative. La liste remplace les liens de la tâche. Une liste vide les supprime."
