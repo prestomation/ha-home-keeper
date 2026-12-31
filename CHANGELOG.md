@@ -16,6 +16,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   leave tasks overdue. (Fixes #637) (Thanks @mauritsivs!)
   Docs: docs/guide/views/notifications.md
 
+## [0.40.0b15] - 2026-12-31
+
+### Added
+
+- **[Task links on dashboard card](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card).**
+  Select a task on the card to open its page in the panel, where you can see its history or edit it.
+  **Back** returns you to the dashboard. (Fixes #702) (Thanks @StephanSch!)
+  Docs: docs/guide/views/dashboard-card.md
+
 ## [0.40.0b14] - 2026-12-31
 
 ### Fixed
