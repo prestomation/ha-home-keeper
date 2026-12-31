@@ -363,7 +363,8 @@ async def async_send_auto(
     """Send every notification whose automatic trigger matches a fired transition.
 
     *crossed* holds one ``(kind, task_id)`` pair for each transition that fired this
-    refresh, where *kind* is ``"overdue"`` or ``"due_soon"``. A notification sends
+    refresh, where *kind* is ``"overdue"`` or ``"due_soon"``. An overdue recurring task
+    is also in it each time its interval passes (#637). A notification sends
     only when a task that crossed a kind it listens for also passes its profile's
     filter. A crossing outside the profile does not send it again (B16-1). Each
     matching notification sends once (its profile's filter decides the content), so a
