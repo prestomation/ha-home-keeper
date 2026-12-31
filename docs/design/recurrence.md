@@ -12,7 +12,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 54a9097b3657
+source_hash: d70401dabd48
 ---
 
 # Task model and recurrence
@@ -168,7 +168,9 @@ A task with `next_due` set to `None` is dormant. `recurrence.is_overdue` and
 `recurrence.is_due_soon` return false for it, and a surface that lists tasks skips it.
 `enabled: false` keeps `next_due` but removes the task from the to-do list, the calendar, the
 per-task entities and the transition events. `recurrence.one_off_expired` adds the retention
-option to `one_off_completed`, and the coordinator deletes an expired task.
+option to `one_off_completed`, and the coordinator deletes an expired task. For an overdue task in
+season, `recurrence.overdue_repeat_passed` finds a date in a period: an interval past `next_due`
+(floating), or a later schedule date except `deferred_from` (fixed). No other type has such a date.
 
 ### Seasons
 
@@ -181,14 +183,12 @@ start. `recurrence.next_in_season_occurrence` serves the fixed clamp, the calend
 
 ## Trade-offs
 
-- **`next_due` as stored state** over **a date derived on each read**: snooze, skip and
-  deferral need memory that the log does not hold, so only undo derives again.
+- **`next_due` as stored state** over **a date derived on each read**: the log holds no deferral.
 - **Never completed means due now** over **due 1 interval later**: a seed date opts out.
 - **Skips in their own list** over **a flag on a completion**: no reader must filter.
 - **Moves in their own list** over **EXDATE and RDATE in the rule**: the form edits the rule
   text only, and a rule change keeps each move that still fits.
-- **Re-home into the zone of `now`** over **storing a zone name**: ISO text holds no zone,
-  and every caller has the configured zone.
+- **Re-home into the zone of `now`** over **storing a zone name**: ISO text holds no zone.
 
 ## One-way doors
 

@@ -3139,8 +3139,9 @@ export function notificationDeliverySchema(targets: string[]): FormField[] {
 /**
  * The two switches that send this notification without an automation, split out of
  * `notificationSchema` so the panel can head them "Triggers" and say what a trigger
- * does. Each one fires on a *crossing*: `async_send_auto` sends once when a task in
- * the profile becomes overdue or due soon, and never decides which tasks go in.
+ * does. Each one fires on a *crossing*: `async_send_auto` sends when a task in the
+ * profile becomes overdue or due soon, and never decides which tasks go in. The
+ * overdue one sends again each time the interval of an overdue recurring task passes.
  */
 export function notificationTriggerSchema(): FormField[] {
   return [
