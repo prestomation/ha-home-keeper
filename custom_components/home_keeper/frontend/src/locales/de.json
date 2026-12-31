@@ -192,6 +192,7 @@
   "due.yesterday": "gestern",
   "error.actionFailed": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   "error.exportFailed": "Export fehlgeschlagen",
+  "error.formNotLoaded": "Home Assistant hat das Formular nicht geladen. Lade die Seite neu.",
   "error.loadFailed": "Home Keeper konnte nicht geladen werden.",
   "error.nameRequired": "Name ist erforderlich",
   "error.nameRequiredAppliance": "Name ist für ein neues Gerät erforderlich",
