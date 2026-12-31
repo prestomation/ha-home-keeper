@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import {
+  callService,
   createTask,
   deleteTask,
   listStates,
@@ -7,6 +8,7 @@ import {
   openSettingsSection,
   trackPanelErrors,
 } from './helpers';
+import { DESKTOP, PHONE, TABLET } from '../viewports';
 
 /**
  * Turn the task entities on, and wait until Home Assistant has reloaded the entry.
@@ -58,8 +60,11 @@ async function enableTaskEntities(page: Page): Promise<void> {
 /**
  * The switch for the task entities on device pages (#496). Off disables the
  * per-task entities in the entity registry, so Home Assistant removes their states.
+ *
+ * 1 test covers the 3 widths, with no `@responsive` tag. Each new enable starts the 30
+ * seconds again, so the 3 widths cause 1 reload and 1 wait.
  */
-test.describe('Home Keeper panel — task entities on device pages', { tag: '@responsive' }, () => {
+test.describe('Home Keeper panel — task entities on device pages', () => {
   const created: string[] = [];
 
   test.afterEach(async ({ page }, testInfo) => {
@@ -88,13 +93,6 @@ test.describe('Home Keeper panel — task entities on device pages', { tag: '@re
       (await listStates()).filter((s) =>
         String(s.attributes?.friendly_name ?? '').includes(name),
       ).length;
-    await expect.poll(taskStates, { timeout: 30_000 }).toBeGreaterThan(0);
-
-    await openPanel(page);
-    const panel = page.locator('home-keeper-panel').first();
-    await openSettingsSection(panel, 'general');
-    const card = panel.locator('#hk-settings-general');
-    await expect(card).toContainText('Enable task entities on device pages');
     const readOption = () =>
       page.evaluate(async () => {
         const ha = document.querySelector('home-assistant') as unknown as {
@@ -106,18 +104,31 @@ test.describe('Home Keeper panel — task entities on device pages', { tag: '@re
         const opts = (res.options ?? res) as Record<string, unknown>;
         return opts.task_device_entities;
       });
-    expect(await readOption()).toBe(true);
 
-    // The card draws again when the options load, which can drop a click on the old
-    // switch. Click again only while the stored value is still on, and give each save
-    // time to land, so a retry cannot turn the switch back on.
-    await expect(async () => {
-      if ((await readOption()) === true) await card.locator('ha-switch').click();
+    for (const size of [DESKTOP, TABLET, PHONE]) {
+      // On again after the last width. The states come back at once.
+      await callService('home_keeper', 'set_options', { task_device_entities: true });
+      await expect.poll(taskStates, { timeout: 30_000 }).toBeGreaterThan(0);
+
+      await page.setViewportSize(size);
+      await openPanel(page);
+      const panel = page.locator('home-keeper-panel').first();
+      await openSettingsSection(panel, 'general');
+      const card = panel.locator('#hk-settings-general');
+      await expect(card).toContainText('Enable task entities on device pages');
+      expect(await readOption()).toBe(true);
+
+      // The card draws again when the options load, which can drop a click on the old
+      // switch. Click again only while the stored value is still on, and give each save
+      // time to land, so a retry cannot turn the switch back on.
+      await expect(async () => {
+        if ((await readOption()) === true) await card.locator('ha-switch').click();
+        expect(await readOption()).toBe(false);
+      }).toPass({ intervals: [3_000], timeout: 30_000 });
+      // The entities are disabled in the registry, so their states go.
+      await expect.poll(taskStates, { timeout: 30_000 }).toBe(0);
       expect(await readOption()).toBe(false);
-    }).toPass({ intervals: [3_000], timeout: 30_000 });
-    // The entities are disabled in the registry, so their states go.
-    await expect.poll(taskStates, { timeout: 30_000 }).toBe(0);
-    expect(await readOption()).toBe(false);
+    }
     // The panel retries a fetch that lands while the entry is busy.
     const unexpected = errors.filter((e) => !e.includes('not_loaded'));
     expect(unexpected, `panel errors:\n${unexpected.join('\n')}`).toHaveLength(0);
