@@ -14,13 +14,15 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
 | `companions.yml` | the Home Keeper tests of our companions against the PR ([Companion contract tests](#companion-contract-tests)) |
-| `e2e.yml` | Docker and Playwright; uploads the report on a failure. The job limit is 25 min: shard the suite when a run takes more than 22 min, and never raise the limit again |
+| `e2e.yml` | Docker and Playwright; uploads the report on a failure. 4 parts, each with its own Home Assistant; the required check `e2e` is green only if each part passes. Add a part when 1 takes more than 10 min, and never raise the 15 min limit |
 | `walkthrough-preview.yml` | records the walkthrough, and publishes it for a panel change ([pr-workflow.md](pr-workflow.md#walkthrough-video)) |
-| `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression` |
+| `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression`. `E2E components` names each frontend component that is gone |
 | `bombadil.yml` | nightly and on demand; Bombadil explores the panel and the card; gates nothing ([Bombadil exploration](#bombadil-exploration)) |
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
 | `release.yml` | tags and publishes on merge ([changelog-and-release.md](changelog-and-release.md)) |
-| `docs-deploy.yml` | publishes the live docs site after a stable, and the `next/` build after each release |
+| `companion-issues.yml` | daily; comments on and closes each issue that a companion release fixed ([changelog-and-release.md](changelog-and-release.md#issues-that-a-companion-fixes)). A PR gets a dry run |
+| `docs-deploy.yml` | pushes the live docs site after a stable, and the `next/` build after each release |
+| `pages-publish.yml` | puts `gh-pages` online; each job that pushes to the branch starts it |
 
 - `lint.yml` also fails when the top CHANGELOG section names an unreleased version that
   `manifest.json` does not carry, or when `manifest.json` and `PANEL_VERSION` differ.
@@ -38,6 +40,8 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
   50 GB of `gh-pages` files. If a check hides a failed file read, get the files in an earlier
   step (`lint.yml`). A preview job uses `fetch-depth: 2`: `git diff HEAD^1 HEAD` is the PR.
 - **Each job has `timeout-minutes`.**
+- **A PR check has a `concurrency` group that cancels only PR runs.** Copy the block of
+  `e2e.yml` with a new group name. `tests/unit/test_ci_workflow_limits.py` checks it.
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker
   and the author, so another user cannot hide or take over a bot comment.
 - **Text from a fork artifact is untrusted.** A `workflow_run` job never checks out or
@@ -158,8 +162,7 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
   that nobody runs. Run `python ci/check-ha-version.py` (`--pre` for a pre-release) (#199).
 - `[tool.mypy] python_version` follows HA's floor. HA's own source uses syntax from its
   minimum Python, and an older target cannot parse it.
-- Read the version from `homeassistant.const.__version__`. `homeassistant.__version__`
-  does not exist.
+- Read the version from `homeassistant.const.__version__`, not `homeassistant.__version__`.
 
 ## Vale
 

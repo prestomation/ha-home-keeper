@@ -1,10 +1,12 @@
 """Unit tests for the set due time of floating tasks (#438)."""
 
-from datetime import datetime, time
+import copy
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-import hk_models as m
 import hk_recurrence as r
+import hk_schedule_edit as se
+import pytest
 
 TZ = ZoneInfo("America/Los_Angeles")
 EIGHT = time(8, 0)
@@ -146,91 +148,93 @@ def test_fixed_tasks_do_not_snap():
     assert due == dt(2026, 10, 7, 19)
 
 
-# ── snap_future_floating ─────────────────────────────────────────────────────
+# ── retime_floating ──────────────────────────────────────────────────────────
 
 
-def test_snap_future_floating_moves_only_future_floating_dates():
+def due_on(when, **extra):
+    """A task that its interval of 90 days makes due at *when*."""
+    last = when - timedelta(days=90)
+    return floating(last_completed=last.isoformat(), next_due=when.isoformat(), **extra)
+
+
+def test_the_set_time_moves_only_future_floating_dates():
     now = dt(2026, 10, 7, 10)
     tasks = {
-        "future": floating(next_due=dt(2027, 1, 5, 22, 42).isoformat()),
-        "later_today": floating(next_due=dt(2026, 10, 7, 22, 42).isoformat()),
-        "due_now": floating(next_due=dt(2026, 10, 7, 9).isoformat()),
-        "dormant": floating(next_due=None),
         "fixed": {
             "recurrence_type": "fixed",
             "next_due": dt(2027, 1, 5, 19).isoformat(),
         },
-        "snapped": floating(next_due=dt(2027, 2, 1, 8).isoformat()),
+        "due_now": due_on(dt(2026, 10, 7, 9)),
+        "exactly_now": due_on(now),
+        "dormant": floating(next_due=None),
+        "snapped": due_on(dt(2027, 2, 1, 8)),
+        "future": due_on(dt(2027, 1, 5, 22, 42)),
+        "later_today": due_on(dt(2026, 10, 7, 22, 42)),
     }
-    changed = r.snap_future_floating(tasks, EIGHT, now=now)
-    assert changed == [tasks["future"], tasks["later_today"]]
+    before = copy.deepcopy(tasks)
+    moved = se.retime_floating(tasks, EIGHT, now=now)
+    assert moved == [tasks["future"], tasks["later_today"]]
     assert tasks["future"]["next_due"] == dt(2027, 1, 5, 8).isoformat()
     # A task due later today becomes due at the set time today, which can be
     # earlier than now. It is due today, so that is the point.
     assert tasks["later_today"]["next_due"] == dt(2026, 10, 7, 8).isoformat()
-    assert tasks["due_now"]["next_due"] == dt(2026, 10, 7, 9).isoformat()
-    assert tasks["dormant"]["next_due"] is None
-    assert tasks["fixed"]["next_due"] == dt(2027, 1, 5, 19).isoformat()
+    for name in ("fixed", "due_now", "exactly_now", "dormant", "snapped"):
+        assert tasks[name] == before[name]
 
 
-def test_snap_future_floating_does_nothing_without_a_due_time():
-    tasks = {"a": floating(next_due=dt(2027, 1, 5, 22, 42).isoformat())}
-    assert r.snap_future_floating(tasks, None, now=dt(2026, 10, 7)) == []
-    assert tasks["a"]["next_due"] == dt(2027, 1, 5, 22, 42).isoformat()
-
-
-def test_snap_future_floating_reads_the_stored_offset_in_the_local_zone():
-    # A stored ISO string keeps only an offset. 06:42 UTC on 6 Jan is 22:42 on
-    # 5 Jan in Los Angeles, so the local date is 5 Jan.
-    tasks = {"a": floating(next_due="2027-01-06T06:42:00+00:00")}
-    r.snap_future_floating(tasks, EIGHT, now=dt(2026, 10, 7))
+def test_a_load_with_no_set_time_moves_nothing():
+    tasks = {"a": due_on(dt(2027, 1, 5, 22, 42))}
+    tasks["a"]["next_due"] = dt(2027, 1, 5, 8).isoformat()
+    assert se.retime_floating(tasks, None, now=dt(2026, 10, 7)) == []
     assert tasks["a"]["next_due"] == dt(2027, 1, 5, 8).isoformat()
 
 
-def test_snap_future_floating_goes_past_tasks_it_leaves():
-    # A task that stays (fixed, or due at exactly now) does not stop the walk.
-    now = dt(2026, 10, 7, 10)
+def test_the_end_of_the_set_time_gives_the_time_of_the_last_completion():
     tasks = {
-        "fixed": {
-            "recurrence_type": "fixed",
-            "next_due": dt(2027, 1, 5, 19).isoformat(),
-        },
-        "exactly_now": floating(next_due=now.isoformat()),
-        "future": floating(next_due=dt(2027, 1, 5, 22, 42).isoformat()),
+        "a": due_on(dt(2027, 1, 5, 22, 42)),
+        "skipped": due_on(dt(2026, 12, 1)),
     }
-    assert r.snap_future_floating(tasks, EIGHT, now=now) == [tasks["future"]]
-    assert tasks["exactly_now"]["next_due"] == now.isoformat()
-    assert tasks["future"]["next_due"] == dt(2027, 1, 5, 8).isoformat()
+    tasks["skipped"]["skips"] = [{"ts": dt(2026, 10, 1, 7).isoformat()}]
+    tasks["skipped"]["next_due"] = dt(2026, 12, 30, 7).isoformat()
+    now = dt(2026, 10, 7)
+    assert len(se.retime_floating(tasks, EIGHT, now=now)) == 2
+    assert tasks["a"]["next_due"] == dt(2027, 1, 5, 8).isoformat()
+    moved = se.retime_floating(tasks, None, now=now, was_set=True)
+    assert moved == [tasks["a"], tasks["skipped"]]
+    assert tasks["a"]["next_due"] == dt(2027, 1, 5, 22, 42).isoformat()
+    assert tasks["skipped"]["next_due"] == dt(2026, 12, 30, 7).isoformat()
+    assert se.retime_floating(tasks, None, now=now, was_set=True) == []
 
 
-# ── models: creation and edit ────────────────────────────────────────────────
+@pytest.mark.parametrize("old", [False, True])
+@pytest.mark.parametrize("due_time", [EIGHT, None])
+def test_a_change_of_the_option_never_moves_a_snooze(old, due_time):
+    """An older version stored no reason. A date off the schedule is a snooze."""
+    now = dt(2026, 10, 7, 12)
+    task = due_on(dt(2026, 10, 7, 9))
+    r.defer(task, dt(2026, 10, 8, 18), now=now)
+    if old:
+        del task["due_cause"]
+    assert se.retime_floating({"a": task}, due_time, now=now, was_set=True) == []
+    assert task["next_due"] == dt(2026, 10, 8, 18).isoformat()
 
 
-def test_build_task_snaps_a_seeded_completion():
-    now = dt(2026, 10, 8, 9)
-    task = m.build_task(
-        {
-            "name": "Furnace filter",
-            "interval": 90,
-            "unit": "days",
-            "last_completed": dt(2026, 10, 7, 22, 42).isoformat(),
-        },
-        now=now,
-        due_time=EIGHT,
-    )
+def test_the_stored_offset_is_read_in_the_local_zone():
+    # A stored ISO string keeps only an offset. 06:42 UTC on 6 Jan is 22:42 on
+    # 5 Jan in Los Angeles, so the local date is 5 Jan.
+    task = {**due_on(dt(2027, 1, 5, 22, 42)), "next_due": "2027-01-06T06:42:00+00:00"}
+    se.retime_floating({"a": task}, EIGHT, now=dt(2026, 10, 7))
     assert task["next_due"] == dt(2027, 1, 5, 8).isoformat()
 
 
-def test_merge_update_snaps_a_new_interval():
-    now = dt(2026, 10, 8, 9)
-    task = m.build_task(
-        {
-            "name": "Furnace filter",
-            "interval": 90,
-            "unit": "days",
-            "last_completed": dt(2026, 10, 7, 22, 42).isoformat(),
-        },
-        now=now,
-    )
-    merged = m.merge_update(task, {"interval": 30}, now=now, due_time=EIGHT)
-    assert merged["next_due"] == dt(2026, 11, 6, 8).isoformat()
+def test_a_season_start_gets_the_set_time():
+    """A task that was never done waits for its season."""
+    season = [{"start": "04-01", "end": "10-31"}]
+    created = dt(2026, 12, 1, 12).isoformat()
+    task = floating(active_season=season, created=created)
+    task["next_due"] = dt(2027, 4, 1).isoformat()
+    now = dt(2026, 12, 2)
+    se.retime_floating({"a": task}, EIGHT, now=now)
+    assert task["next_due"] == dt(2027, 4, 1, 8).isoformat()
+    se.retime_floating({"a": task}, None, now=now, was_set=True)
+    assert task["next_due"] == dt(2027, 4, 1).isoformat()

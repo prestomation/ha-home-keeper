@@ -6,7 +6,7 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.40.0b24] - 2026-12-31
+## [0.40.0b25] - 2026-12-31
 
 ### Fixed
 
@@ -16,6 +16,71 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Next buy reminder.** A part can still be low after you complete its buy task. Home Keeper now
   adds a new buy task when the stock goes down again or when you raise the reorder number. Older
   versions waited until the stock was above the reorder number.
+
+## [0.40.0b24] - 2026-12-31
+
+### Fixed
+
+- **Due time changes.** Your snooze now stays when you change the due time or when Home Assistant
+  restarts with a set time. If you go back to **At the time of completion**, other tasks that are
+  not yet due get their completion time back at once.
+
+## [0.40.0b23] - 2026-12-31
+
+### Changed
+
+- **Overdue fixed tasks.** An overdue task with fixed dates now stays overdue after an edit of its
+  schedule until you complete or skip it. The missed date goes away only if a new season does not
+  have it.
+
+### Fixed
+
+- **Schedule edits.** An edit of a schedule or of a replacement date keeps your snooze or due today
+  and still counts a skip. It does not bring back a date that you did early and it keeps a moved
+  date if the new schedule has the original day.
+
+## [0.40.0b22] - 2026-12-31
+
+### Fixed
+
+- **Empty forms on Home Assistant 2027.1.** The forms and dialogs of Home Keeper show their fields
+  and buttons again on Home Assistant 2027.1. Install this update before you update Home Assistant.
+  (Fixes #746)
+  Docs: none
+
+## [0.40.0b21] - 2026-12-31
+
+### Fixed
+
+- **History corrections.** The task and its part go back to what they are without an entry when you
+  delete or move that entry in the history. After an undo, a wear item with 1 completion is not due
+  right away and a usage meter has its old start again.
+
+## [0.40.0b20] - 2026-12-31
+
+### Fixed
+
+- **Due dates after corrections.** A counted wear item or a usage meter is no longer due when a
+  correction, such as a deleted use, a new meter start or an undo, puts it below its limit, and
+  nothing goes in its history. A task that you, an automation or an integration triggered stays due.
+
+## [0.40.0b19] - 2026-12-31
+
+### Fixed
+
+- **Wear tasks after interval changes.** If you clear or change the interval of a wear item, Home
+  Keeper keeps its tasks with their notes, photos, snooze, history and use count, and turns off a
+  task that the item does not need now. A new interval turns the same task on again, and automations
+  that wait for `home_keeper_task_deleted` here must use `home_keeper_task_updated`.
+
+## [0.40.0b18] - 2026-12-31
+
+### Fixed
+
+- **False completions after limit changes.** A change to the limit of a due sensor task or of a
+  companion no longer marks the task as done or takes stock. If the task is not due by the new
+  limit, it waits. To correct a false entry from an older version, delete the completion in the
+  history of the task.
 
 ## [0.40.0b17] - 2026-12-31
 
@@ -166,6 +231,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **[Electrolux filter presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
   The presets now open a task when an air filter or a water filter of the Home Assistant
   Electrolux integration needs changing.
+
+## [0.39.1] - 2026-12-31
+
+### Fixed
+
+- **Empty forms on Home Assistant 2027.1.** The forms and dialogs of Home Keeper show their fields
+  and buttons again on Home Assistant 2027.1. Install this update before you update Home Assistant.
+  (Fixes #746)
+  Docs: none
 
 ## [0.39.0] - 2026-12-13
 

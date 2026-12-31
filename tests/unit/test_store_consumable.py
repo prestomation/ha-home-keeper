@@ -2032,7 +2032,10 @@ def test_a_companion_with_a_raised_target_clears_its_due_task(
     store, monkeypatch, raised, due
 ):
     dc = sys.modules["hk.declarative_companions"]
-    watcher = types.SimpleNamespace(read_sensor_value=lambda hass, cfg: 120.0)
+    watcher = types.SimpleNamespace(
+        read_condition=lambda hass, task, now: task["sensor"]["target"] <= 120,
+        async_forget_edge=lambda hass, task_id: None,
+    )
     monkeypatch.setattr(store_mod, "sensor_watcher", watcher)
     key = ("spec1", "reg1")
     entity_id = "sensor.printer_hours"
@@ -2064,7 +2067,7 @@ def test_a_companion_with_a_raised_target_clears_its_due_task(
     reconcile(100)
     [task] = store._tasks.values()
     task["sensor"]["baseline"] = 0
-    _run(store.trigger_task(task["id"]))
+    _run(store.trigger_task(task["id"], cause="limit"))
 
     reconcile(raised)
 

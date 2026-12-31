@@ -383,17 +383,18 @@ test.describe('Home Keeper panel — task list layouts', () => {
 
     const tile = panel.locator(`.hk-tile[data-id="${TASK.waterFilter}"]`);
     await expect(tile).toBeVisible();
-    const box = (await tile.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Home Assistant's launch screen covers the panel while it fades out, and the tile
+    // under it already counts as visible. A raw mouse press goes to the launch screen
+    // then. `hover` waits until the tile is the element that gets the pointer.
+    await tile.hover();
     await page.mouse.down();
-    // The product holds for 500ms (`HOLD_MS` in panel-lists.ts, not exported). Hold
-    // for 900ms, so a slow runner that delays the timer still lands past it.
-    await page.waitForTimeout(900);
+    // The page opens while the button is still down, so wait for the page and not for a
+    // fixed time.
+    await expect(page).toHaveURL(new RegExp(`/home-keeper/tasks/${TASK.waterFilter}$`));
     await page.mouse.up();
 
     // The page, not the sheet — and the click that ends the hold must not open one
     // on top of it.
-    await expect(page).toHaveURL(new RegExp(`/home-keeper/tasks/${TASK.waterFilter}$`));
     await expect(panel.locator('#back-btn')).toBeVisible();
     await expect(panel.locator(':is(ha-dialog, ha-adaptive-dialog)[open]')).toHaveCount(0);
 

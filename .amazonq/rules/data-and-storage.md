@@ -52,6 +52,8 @@ Details are in [sensor-tasks](../../docs/design/sensor-tasks.md).
   pending hold. Route a missing reading through the evaluator. Do not skip the task.
 - Carried edge state is stamped with `sensor_tasks.condition_fingerprint`. A changed
   condition retires it.
+- **A change of a definition is not a recovery.** Each writer of a `sensor` block calls
+  `store._settle_definition` before its save, with no await between them.
 - **A new recurrence dimension goes in the `sensor` block** with a branch in the pure
   evaluator, never in `interval`, `unit` or `rrule`. Anchor a time dimension to
   `last_completed`, then `created`, never to the meter baseline. A dimension that does not
@@ -91,7 +93,7 @@ Details are in [completions](../../docs/design/completions.md).
   `models.normalize_completion_metadata`.
 - **Editing the log never rewinds or re-arms a task**, except the usage baseline rule above.
 - **An edit of a limit clears a task that only the old limit made due**, with no completion. A
-  task that a person made due stays due (`clear_unreached_limits`, `target_edit_clears`).
+  task that a person made due stays due (`due_cause`, `clear_unreached_limits`).
 - `COMPLETION_METADATA_FIELDS` is what a user types and what a task can require.
   `COMPLETION_CAPTURED_FIELDS` is what Home Keeper fills in. Never make a captured field
   requirable. Iterate `COMPLETION_ENTRY_FIELDS` when you copy an entry.
@@ -108,6 +110,9 @@ Details are in [completions](../../docs/design/completions.md).
   changes its device. Prefer native device fields and keep only the gap in the asset.
 - A wear part's task is made by `store.reconcile_part_tasks`. Reuse `models.build_task`
   and the per-task entities. Never build a parallel part sensor.
+- **A wear task that its part does not need now is disabled, never deleted.** Its notes,
+  photos and history belong to the user. Each writer of `parts` calls
+  `store._resume_part_tasks` between the change and the save.
 - Generated task names (wear and buy) are localized to `hass.config.language` when they
   are written. The pure reconciler takes the template as an argument.
 - `reconcile_part_tasks` skips the consumable links in `source.parts`. Read them only

@@ -55,6 +55,23 @@ Home Keeper rules.
   repository, so the keyword fills the issue's Development panel and closes nothing. The
   release that ships the fix closes the issue.
 
+### Issues that a companion fixes
+
+The release job of a companion cannot write here. Thus `companion-issues.yml` runs
+`ci/companion_issues.py` each day. It reads the published releases and the `CHANGELOG.md` of
+each repository in `COMPANIONS`. A new companion gets a row there.
+
+- **The companion writes `(Fixes prestomation/ha-home-keeper#N)`** in the section of its
+  version. Issue N gets the comment of `notify-issues`, with the name and the release of the
+  companion. A stable also closes the issue.
+- **It posts 1 time for each version.** The marker in the comment stops a repeat.
+- **It never closes an issue that was opened again.** It says nothing about a version from
+  before that moment. For a later version it comments only.
+- **A closed issue** gets a comment only for a stable from the last 30 days.
+- **1 run posts on 10 issues or fewer.** The next run does the others.
+- **The quoted text is cleaned.** It has no mention and no HTML. Only links to `github.com`
+  and `prestomation.github.io` stay.
+
 ### The Docs trailer
 
 - **Each bullet with `Fixes #N` ends with 1 `Docs:` line.** It is an indented line of the

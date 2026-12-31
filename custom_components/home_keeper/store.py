@@ -15,7 +15,7 @@ from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -24,15 +24,18 @@ from . import (
     assets,
     caller,
     declarative_companions,
+    due_cause,
     events,
     lifecycle,
     models,
     notifications,
     recurrence,
+    schedule_edit,
     sensor_tasks,
     sensor_watcher,
     tags,
     task_photos,
+    undo_chain,
 )
 from .assets import STOCK_LOW, STOCK_OUT, STOCK_RESTOCKED
 from .const import (
@@ -94,13 +97,17 @@ from .reconcile import clear_unreached_limits as _clear_unreached_limits
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
+from .reconcile import is_paused_part_task as _is_paused_part_task
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
+from .reconcile import qualify_iso as _qualify_iso
 from .reconcile import reanchor_edited_parts as _reanchor_edited_parts
 from .reconcile import reconcile_buy_tasks as _reconcile_buy_tasks
 from .reconcile import reconcile_part_tasks as _reconcile_part_tasks
+from .reconcile import replacements_to_release as _replacements_to_release
+from .reconcile import resume_part_tasks as _resume_part_tasks
 from .reconcile import settle_use_tasks as _settle_use_tasks
 from .reconcile import stock_links as _stock_links
 from .reconcile import stray_part_tags as _stray_part_tags
@@ -163,6 +170,14 @@ def _completion_entry(task: dict[str, Any], when: Any) -> dict[str, Any] | None:
     return next((c for c in task.get("completions", []) if c.get("ts") == ts), None)
 
 
+def _qualified_ts(value: str, now: datetime) -> str:
+    """The ``ts`` that a move to *value* stores: a time with no zone is local."""
+    when = dt_util.parse_datetime(value) or now
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=now.tzinfo)
+    return when.isoformat()
+
+
 def _replaced_before(
     entry: dict[str, Any], links: list[dict[str, Any]]
 ) -> dict[tuple[str, str], Any]:
@@ -189,6 +204,22 @@ def _replaced_before(
     else:
         return {}
     return {(str(owner.get("asset_id")), str(owner.get("part_id"))): stamped}
+
+
+def _set_replaced_before(
+    entry: dict[str, Any], key: tuple[str, str], value: Any
+) -> None:
+    """Store *value* as the date that *entry* replaced on the part *key*."""
+    stamped = entry.get(LAST_REPLACED_BEFORE)
+    if not isinstance(stamped, list):
+        # An entry from before the list belongs to 1 part (:func:`_replaced_before`).
+        # One with no key at all never knew the date, so it stays without.
+        if LAST_REPLACED_BEFORE in entry:
+            entry[LAST_REPLACED_BEFORE] = value
+        return
+    for record in stamped:
+        if (str(record.get("asset_id")), str(record.get("part_id"))) == key:
+            record["last_replaced"] = value
 
 
 # Source namespaces Home Keeper writes itself. They name no contributor device, so
@@ -311,8 +342,8 @@ def _check_deletable(hass: HomeAssistant, task: dict[str, Any], *, force: bool) 
         # consumable link is user-owned, so it is freely deletable (the link is just
         # dropped along with the task).
         raise models.TaskValidationError(
-            "This task is managed by an appliance wear part; remove or change "
-            "the part to delete it."
+            "This task is managed by an appliance wear part; remove the part to "
+            "delete it."
         )
     if _buy_source(task):
         # System-managed auto-buy reminder; the reconciler would recreate it while
@@ -373,9 +404,22 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     Drives the ``changed_fields`` payload on the update events (and the decision to
     suppress a no-op update event entirely). Backend-managed bookkeeping keys that
     aren't user-meaningful are ignored so a reschedule doesn't spam ``next_due``/
-    ``completions`` churn as "changes".
+    ``completions`` churn as "changes". The exception is an edit of a sensor task that
+    sent it back to waiting (:meth:`HomeKeeperStore._settle_definition`): no other
+    event says that the task is not due now, so ``next_due`` is in the list.
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
+    ignore.add(due_cause.DUE_CAUSE)
+    if (
+        before.get("recurrence_type")
+        == after.get("recurrence_type")
+        == recurrence.REC_SENSOR
+        and before.get("next_due")
+        and not after.get("next_due")
+    ):
+        # An edit ended the condition, so the task is not due any more. That is no
+        # reschedule, and an automation that waits for a completion gets none.
+        ignore.discard("next_due")
     keys = (set(before) | set(after)) - ignore
     return sorted(k for k in keys if before.get(k) != after.get(k))
 
@@ -439,16 +483,19 @@ class HomeKeeperStore:
         self._task_callers: dict[str, Context | None] = {}
 
     async def async_apply_due_time(self, due_time: time | None) -> None:
-        """Set the set due time, and move the stored future floating dates to it.
+        """Set the set due time, and give the stored future floating dates their time.
+
+        With no set time, the dates get the time of the last completion again.
 
         Setup calls this after ``load`` on each entry load, and
         ``coordinator.async_apply_options`` calls it when the due time options
         change, with no reload (#467). Each moved task fires
         ``home_keeper_task_updated`` with ``changed_fields: ["next_due"]``.
         """
+        was_set = self._due_time is not None
         self._due_time = due_time
-        moved = recurrence.snap_future_floating(
-            self._tasks, due_time, now=dt_util.now()
+        moved = schedule_edit.retime_floating(
+            self._tasks, due_time, now=dt_util.now(), was_set=was_set
         )
         if not moved:
             return
@@ -819,6 +866,11 @@ class HomeKeeperStore:
                 "This task is auto-generated from an appliance part, and the part "
                 "sets its name. Change the part in the appliance editor."
             )
+        if updates.get("enabled") and _is_paused_part_task(existing, self._assets):
+            raise models.TaskValidationError(
+                "This task is off because its appliance part does not need it now. "
+                "Set the replacement interval of the part to turn it on again."
+            )
         # ``merge_update`` does not read ``source``, so it is merged here (B02-4). A
         # locked ``source`` stays as it is, like any other locked field.
         source_update = updates.get("source")
@@ -835,10 +887,8 @@ class HomeKeeperStore:
         )
         if source_update:
             merged["source"] = source
-        cleared = False
         if "sensor" in updates:
             self._check_template_syntax(merged)
-            cleared = self._clear_unreached_target(existing, merged)
         # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
         # so it outlives the task (the mirror is deleted/recreated as the sensor is
         # excluded or the sync is toggled). Locked fields keep name/schedule owned by
@@ -851,6 +901,7 @@ class HomeKeeperStore:
                 self._problem_notes[entity_id] = note
             else:
                 self._problem_notes.pop(entity_id, None)
+        self._settle_definition(existing, merged)
         if merged == existing and self._problem_notes == notes_before:
             # An edit that changes no field writes nothing and announces nothing.
             # Each save writes the whole document (#467 audit, S3).
@@ -860,8 +911,6 @@ class HomeKeeperStore:
         # Fire only on a real change; carry which fields moved so automations can react
         # selectively (e.g. a rename vs. a schedule change).
         changed = _changed_fields(existing, merged)
-        if cleared:
-            changed = sorted([*changed, "next_due"])
         if changed:
             self._fire(
                 EVENT_TASK_UPDATED,
@@ -869,23 +918,53 @@ class HomeKeeperStore:
             )
         return merged
 
-    def _clear_unreached_target(
-        self, before: dict[str, Any], after: dict[str, Any]
-    ) -> bool:
-        """Make usage task *after* dormant if only its old limits are reached.
+    @callback
+    def _settle_definition(self, before: dict[str, Any], after: dict[str, Any]) -> bool:
+        """Send a due sensor task back to waiting if an edit ended its condition.
 
-        *before* is the task before the edit. The rule is in
-        :func:`sensor_tasks.target_edit_clears`. Changes *after* in place, and
-        returns whether it did, so that the caller names ``next_due`` in its event.
+        Every writer of a ``sensor`` block calls this between the change and the save,
+        with no await, so the watcher never reads an old due date with a new
+        condition. It would take that for a reading that went back to normal, and
+        Auto-clear would record a completion that nobody made. The task gets no
+        completion and no stock change. The coordinator fires
+        ``home_keeper_task_overdue_resolved`` on its next refresh. Returns whether the
+        task went back to waiting.
+
+        If the reading went back to normal just before the edit, and the watcher did
+        not see it yet, the task also waits with no completion. A usage task whose
+        ``also_every`` time has passed stays due after any change of its limit.
+
+        A task that a person or an automation triggered stays due. With no reading, the
+        check that :func:`due_cause.mark_edited` set waits for the first one.
         """
-        reading = sensor_watcher.read_sensor_value(
-            self._hass, sensor_tasks.sensor_config(after)
-        )
-        if not sensor_tasks.target_edit_clears(
-            before, after, reading=reading, now=dt_util.now()
+        if (
+            after.get("next_due") is None
+            or due_cause.cause_of(after) == due_cause.CAUSE_REQUEST
+            or sensor_tasks.definition(before) == sensor_tasks.definition(after)
         ):
             return False
-        after["next_due"] = None
+        now = dt_util.now()
+        is_met = sensor_watcher.read_condition(self._hass, after, now=now)
+        if is_met is None:
+            # An import does not go through ``merge_update``, so ask here too.
+            due_cause.mark_edited(after, before.get("sensor"), after.get("sensor"))
+            return False
+        if not sensor_tasks.edit_ends_due(
+            before,
+            after,
+            was_met=sensor_watcher.read_condition(self._hass, before, now=now),
+            is_met=is_met,
+        ):
+            if not is_met and due_cause.cause_of(before) is None:
+                # An older version stored no reason, and the old limit was not reached
+                # either. So this is probably a request, and no later reading ends it.
+                after.pop(due_cause.DUE_CAUSE, None)
+            if due_cause.pending_check(after) == due_cause.CHECK_CONDITION:
+                due_cause.clear_check(after)
+            return False
+        due_cause.release(after)
+        sensor_watcher.async_forget_edge(self._hass, after["id"])
+        _LOGGER.debug("Task %s waits: an edit ended its condition", after["id"])
         return True
 
     async def set_task_consumable(
@@ -1019,7 +1098,11 @@ class HomeKeeperStore:
         return clean
 
     async def trigger_task(
-        self, task_id: str, *, origin: str | None = None
+        self,
+        task_id: str,
+        *,
+        origin: str | None = None,
+        cause: str = due_cause.CAUSE_REQUEST,
     ) -> dict[str, Any]:
         """Arm a condition-driven (``triggered``) or sensor-based task so it's due-now.
 
@@ -1032,6 +1115,10 @@ class HomeKeeperStore:
         does not announce the task as overdue again. The triggered event fires for each
         call. Only valid for ``triggered`` / ``sensor`` tasks; rejects others so callers
         don't accidentally strand a scheduled task on a fixed due date.
+
+        *cause* is why the task is due (:mod:`due_cause`). The watcher and the use
+        count pass ``limit``. Every other caller asks for the task, so an edit of its
+        limit does not take the due date away, also when the limit made it due first.
         """
         existing = self._tasks.get(task_id)
         if existing is None:
@@ -1041,11 +1128,40 @@ class HomeKeeperStore:
                 "trigger_task is only valid for triggered or sensor-based tasks"
             )
         _reject_synced_problem(existing, origin)
-        if lifecycle.arm(existing, now=dt_util.now()):
+        armed = lifecycle.arm(existing, now=dt_util.now())
+        if armed or (
+            cause == due_cause.CAUSE_REQUEST and due_cause.cause_of(existing) != cause
+        ):
+            due_cause.set_cause(existing, cause)
             await self._save()
         _LOGGER.debug("Triggered task %s (due %s)", task_id, existing["next_due"])
         self._fire(EVENT_TASK_TRIGGERED, self._task_event_data(existing))
         return existing
+
+    async def release_task(self, task_id: str) -> None:
+        """Make a due task dormant with no completion: its limit is not reached.
+
+        An edit or a correction took the reason of the due date away, so there is
+        nothing to do and nothing was done. Fires ``home_keeper_task_updated`` with
+        ``changed_fields: ["next_due"]``. The coordinator then sees the task leave the
+        overdue state, and it fires ``home_keeper_task_overdue_resolved``.
+        """
+        task = self._tasks.get(task_id)
+        if task is None or not task.get("next_due"):
+            return
+        due_cause.release(task)
+        await self._save()
+        _LOGGER.debug("Task %s is no longer due under its limit", task_id)
+        self._fire(
+            EVENT_TASK_UPDATED,
+            self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
+        )
+
+    async def confirm_due(self, task_id: str) -> None:
+        """Take the pending check off a task that stays due under its edited limit."""
+        task = self._tasks.get(task_id)
+        if task is not None and due_cause.clear_check(task):
+            await self._save()
 
     async def snooze_task(
         self, task_id: str, until: Any, *, origin: str | None = None
@@ -1315,6 +1431,8 @@ class HomeKeeperStore:
         if not isinstance(cfg, dict):
             return task
         if cfg.get("baseline") != baseline:
+            if not silent:
+                due_cause.mark_edited(task, cfg, {**cfg, "baseline": baseline})
             cfg["baseline"] = baseline
             await self._save()
             _LOGGER.debug("Set usage baseline for task %s -> %s", task_id, baseline)
@@ -1482,6 +1600,7 @@ class HomeKeeperStore:
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
         self._tasks.update(reanchored)
+        resumed = self._resume_part_tasks(existing, merged)
         # A raised limit clears the task that the old limit made due.
         cleared = _clear_unreached_limits(existing, merged, self._tasks, now=now)
         self._tasks.update(cleared)
@@ -1489,13 +1608,9 @@ class HomeKeeperStore:
         await self._delete_dropped_part_files(
             asset_id, existing.get("parts"), merged.get("parts")
         )
-        for task in reanchored.values():
-            self._fire(
-                EVENT_TASK_UPDATED,
-                self._task_event_data(
-                    task, extra={"changed_fields": ["last_completed", "next_due"]}
-                ),
-            )
+        self._fire_reanchored(reanchored)
+        for event_type, data in resumed:
+            self._fire(event_type, data)
         self._fire_cleared(cleared)
         changed = _changed_fields(existing, merged)
         if changed:
@@ -1505,6 +1620,36 @@ class HomeKeeperStore:
             )
         self._emit_stock_crossings(existing, merged)
         return merged
+
+    def _fire_reanchored(self, reanchored: dict[str, dict[str, Any]]) -> None:
+        """Announce each task that an edit of its part's replacement date moved."""
+        for task in reanchored.values():
+            self._fire(
+                EVENT_TASK_UPDATED,
+                self._task_event_data(
+                    task, extra={"changed_fields": ["last_completed", "next_due"]}
+                ),
+            )
+
+    def _resume_part_tasks(
+        self, before: dict[str, Any], after: dict[str, Any]
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Enable the paused wear tasks that this edit of an appliance needs again.
+
+        Every writer of ``parts`` calls this before its save, and fires the returned
+        ``(event type, data)`` pairs after it.
+        """
+        resumed = _resume_part_tasks(before, after, self._tasks, now=dt_util.now())
+        pairs = []
+        for task_id, task in resumed.items():
+            was_due = self._tasks[task_id].get("next_due") is not None
+            fields = ["enabled"]
+            if was_due and task.get("next_due") is None:
+                fields.append("next_due")
+            data = self._task_event_data(task, extra={"changed_fields": fields})
+            pairs.append((EVENT_TASK_UPDATED, data))
+        self._tasks.update(resumed)
+        return pairs
 
     def _fire_cleared(self, cleared: dict[str, dict[str, Any]]) -> None:
         """Announce each task that an edit of its part's limits made dormant.
@@ -1576,6 +1721,8 @@ class HomeKeeperStore:
                 )
         for task_id, record, is_new in tasks_to_write:
             existing = self._tasks.get(task_id)
+            if existing is not None:
+                self._settle_definition(existing, record)
             self._tasks[task_id] = record
             if is_new or existing is None:
                 events_to_fire.append(
@@ -1624,6 +1771,7 @@ class HomeKeeperStore:
                         ),
                     )
                 )
+            events_to_fire.extend(self._resume_part_tasks(before, after))
             limits_cleared = _clear_unreached_limits(before, after, untouched, now=now)
             self._tasks.update(limits_cleared)
             cleared.update(limits_cleared)
@@ -2206,12 +2354,20 @@ class HomeKeeperStore:
         changed = _changed_fields(before, asset)
         if not changed:
             return asset
-        cleared = _clear_unreached_limits(before, asset, self._tasks, now=dt_util.now())
+        # The owner's edit moves and clears tasks as an edit of the user does.
+        now = dt_util.now()
+        reanchored = _reanchor_edited_parts(before, asset, self._tasks, now=now)
+        self._tasks.update(reanchored)
+        resumed = self._resume_part_tasks(before, asset)
+        cleared = _clear_unreached_limits(before, asset, self._tasks, now=now)
         self._tasks.update(cleared)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, before.get("parts"), asset.get("parts")
         )
+        self._fire_reanchored(reanchored)
+        for event_type, data in resumed:
+            self._fire(event_type, data)
         self._fire_cleared(cleared)
         self._fire(
             EVENT_ASSET_UPDATED,
@@ -2332,7 +2488,7 @@ class HomeKeeperStore:
         return asset
 
     async def reconcile_part_tasks(self) -> bool:
-        """Create/update/remove the maintenance tasks derived from wear parts.
+        """Create/update/pause/remove the maintenance tasks derived from wear parts.
 
         Delegates the (pure) computation to :func:`reconcile.reconcile_part_tasks`
         and persists the result. Returns ``True`` if any task changed.
@@ -2358,9 +2514,7 @@ class HomeKeeperStore:
         )
         # The pure reconciler measures a wear-part task from ``last_replaced`` with
         # no set due time. Snap its future dates here (#438).
-        if recurrence.snap_future_floating(
-            new_tasks, self._due_time, now=dt_util.now()
-        ):
+        if schedule_edit.retime_floating(new_tasks, self._due_time, now=dt_util.now()):
             changed = True
         if changed:
             # A part-derived task dropped here means its wear part was removed while
@@ -2384,15 +2538,21 @@ class HomeKeeperStore:
                 if tid not in old_tasks:
                     self._fire(EVENT_TASK_CREATED, self._task_event_data(task))
             # A consumable link whose part was removed is cleared by the reconcile (the
-            # task survives with its other links); announce the source change.
+            # task survives with its other links); announce the source change. A paused
+            # task leaves the to-do list and its entities go, so announce that too.
             for tid, task in new_tasks.items():
                 old = old_tasks.get(tid)
-                if old is not None and old.get("source") != task.get("source"):
+                if old is None:
+                    continue
+                fields = []
+                if old.get("enabled", True) != task.get("enabled", True):
+                    fields.append("enabled")
+                if old.get("source") != task.get("source"):
+                    fields.append("source")
+                if fields:
                     self._fire(
                         EVENT_TASK_UPDATED,
-                        self._task_event_data(
-                            task, extra={"changed_fields": ["source"]}
-                        ),
+                        self._task_event_data(task, extra={"changed_fields": fields}),
                     )
         return changed
 
@@ -2474,9 +2634,15 @@ class HomeKeeperStore:
                 continue
             # Through trigger_task rather than by assignment: it is the chokepoint that
             # fires the triggered event, and it saves.
-            await self.trigger_task(task_id)
+            await self.trigger_task(task_id, cause=due_cause.CAUSE_LIMIT)
             armed = True
-        return trimmed or armed
+        # After the arming, because both answer the same question for the same tasks.
+        to_release = _replacements_to_release(
+            self._assets, self._tasks, now=dt_util.now()
+        )
+        for task_id in to_release:
+            await self.release_task(task_id)
+        return trimmed or armed or bool(to_release)
 
     async def async_rename_problem_sensor(
         self, old_entity_id: str, new_entity_id: str
@@ -2769,20 +2935,29 @@ class HomeKeeperStore:
         )
         if not changed:
             return False, []
-        cleared: set[str] = set()
         # A deleted task's completions belong to its appliance, as for delete_task
         # (B01-4). Archive them before the task list is replaced.
+        settled_ids: list[str] = []
         for kind, task in ops:
             if kind == "deleted":
                 self._archive_task_history(task)
-            elif kind == "updated" and self._clear_unreached_target(
-                before.get(task["id"], {}), task
-            ):
-                cleared.add(task["id"])
+            elif kind in ("updated", "resumed"):
+                old = before[task["id"]]
+                # The match key is the registry id, so a new entity id is a rename of
+                # the same entity and not a new condition.
+                entity_id = task["sensor"]["entity_id"]
+                old = {
+                    **old,
+                    "sensor": {**(old.get("sensor") or {}), "entity_id": entity_id},
+                }
+                if self._settle_definition(old, task) and kind == "updated":
+                    settled_ids.append(task["id"])
         self._tasks = new_tasks
         await self._save()
         entity_set_changed = False
-        created_ids: list[str] = []
+        # A settled task counts as new for the baseline of the watcher at setup. Its
+        # entity can have no reading yet, and the new condition can be true already.
+        created_ids = settled_ids
         for kind, task in ops:
             if kind == "created":
                 created_ids.append(task["id"])
@@ -2799,9 +2974,11 @@ class HomeKeeperStore:
                 # sensor watcher, which must arm it on a condition that became true
                 # while the companion was off.
                 created_ids.append(task["id"])
+                edited = _changed_fields(before.get(task["id"], {}), task)
+                fields = [f for f in ("enabled", "next_due") if f in edited]
                 self._fire(
                     EVENT_TASK_UPDATED,
-                    self._task_event_data(task, extra={"changed_fields": ["enabled"]}),
+                    self._task_event_data(task, extra={"changed_fields": fields}),
                 )
                 if owns_entities(task):
                     entity_set_changed = True
@@ -2818,12 +2995,11 @@ class HomeKeeperStore:
                 # The fields the pass really changed (B12-4). An automation that
                 # filters on ``changed_fields`` reads the same list as for an edit.
                 old = before.get(task["id"], {})
-                fields = _changed_fields(old, task)
-                if task["id"] in cleared:
-                    fields = sorted([*fields, "next_due"])
                 self._fire(
                     EVENT_TASK_UPDATED,
-                    self._task_event_data(task, extra={"changed_fields": fields}),
+                    self._task_event_data(
+                        task, extra={"changed_fields": _changed_fields(old, task)}
+                    ),
                 )
                 # A new rendered name, a companion rename or a new ``clear_on_recover``
                 # changes the names or the button on the device page, which only an
@@ -2952,9 +3128,8 @@ class HomeKeeperStore:
         10,000 miles ago, it really is due). ``delete_completion`` moves the baseline
         for the same reason in reverse: undoing the anchoring completion restores the
         baseline that completion had replaced (recorded on it as ``meter_start``), so
-        the meter reverts to the progress the user had. ``move_completion`` leaves the
-        baseline alone — the meter follows the *reading*, and re-timestamping a
-        completion changes none.
+        the meter reverts to the progress the user had. ``move_completion`` changes
+        the baseline only when the move changes which completion is the latest.
 
         Cleans the fields the same way as :meth:`complete_task`, persists, and fires
         ``home_keeper_task_completion_updated`` (carrying ``meter_baseline`` when the
@@ -3060,9 +3235,23 @@ class HomeKeeperStore:
         # last — undoing a completion that a later skip has since superseded must not
         # rewind the baseline the skip set.
         was_latest = ts == sensor_tasks.latest_decision_ts(existing)
-        updated = recurrence.remove_completion(
-            dict(existing), ts, now=dt_util.now(), due_time=self._due_time
+        now = dt_util.now()
+        # First the date on the part, because a wear task with no completion left
+        # counts from it, as it did before its first completion.
+        remaining = [
+            e for e in existing.get("completions", []) if e is not removed_entry
+        ]
+        self._restamp_last_replaced(
+            {**existing, "completions": remaining}, removed_entry
         )
+        updated = recurrence.remove_completion(
+            dict(existing),
+            ts,
+            now=now,
+            due_time=self._due_time,
+            start=self._wear_start(existing),
+        )
+        sensor_tasks.unlink_meter_start(updated, removed_entry)
         # Undoing the anchoring completion of a usage meter restores the baseline it
         # moved — putting the partial progress the user had back, instead of leaving
         # the meter stuck at zero. Only the anchoring entry counts, so undoing an
@@ -3074,11 +3263,18 @@ class HomeKeeperStore:
             cfg = sensor_tasks.sensor_config(updated)
             if cfg is not None:
                 cfg["baseline"] = restored
+        # Auto-clear completes a due task with a normal reading, so an undo that made
+        # this task due again would only write the same completion once more.
+        if (
+            updated.get("next_due") is not None
+            and sensor_tasks.auto_clears(updated)
+            and sensor_watcher.read_condition(self._hass, updated, now=now) is False
+        ):
+            due_cause.release(updated)
         self._tasks[task_id] = updated
         # A completion of a linked task took stock. Its undo gives that stock back, so
         # a mistaken tick does not leave the count one short.
         self._return_stock_drawn(removed_entry)
-        self._restamp_last_replaced(updated, removed_entry)
         await self._save()
         self._fire(
             EVENT_TASK_UNCOMPLETED,
@@ -3125,17 +3321,15 @@ class HomeKeeperStore:
             )
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
-        if moved_entry:
-            self._restamp_last_replaced(updated, moved_entry)
-        self._tasks[task_id] = updated
-        await self._save()
         # Mirror recurrence.move_completion's own naive-timestamp qualification so
         # the entry we look up (for the echoed metadata) matches exactly what was
         # persisted, then use its ``ts`` as the completed-event ``when``.
-        new_dt = dt_util.parse_datetime(new_ts) or now
-        if new_dt.tzinfo is None:
-            new_dt = new_dt.replace(tzinfo=now.tzinfo)
-        when_ts = new_dt.isoformat()
+        when_ts = _qualified_ts(new_ts, now)
+        if moved_entry:
+            self._restamp_last_replaced(updated, moved_entry, moved_to=when_ts)
+            sensor_tasks.move_meter_start(updated, moved_entry, when_ts)
+        self._tasks[task_id] = updated
+        await self._save()
         moved = next(
             (e for e in updated.get("completions", []) if e.get("ts") == when_ts),
             None,
@@ -3249,6 +3443,7 @@ class HomeKeeperStore:
             return dict(existing)
         was_latest = ts == sensor_tasks.latest_decision_ts(existing)
         updated = recurrence.remove_skip(dict(existing), ts)
+        sensor_tasks.unlink_meter_start(updated, removed_entry)
         should_set, restored = sensor_tasks.baseline_after_delete(
             updated, removed_entry, was_latest=was_latest
         )
@@ -3285,6 +3480,8 @@ class HomeKeeperStore:
             updated = recurrence.move_skip(dict(existing), old_ts, new_ts, now=now)
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
+        old = next(e for e in existing["skips"] if e.get("ts") == old_ts)
+        sensor_tasks.move_meter_start(updated, old, _qualified_ts(new_ts, now))
         self._tasks[task_id] = updated
         await self._save()
         self._fire(
@@ -3473,32 +3670,74 @@ class HomeKeeperStore:
                 transition = assets.adjust_part_stock(part, quantity)
                 self._emit_stock_event(transition, asset, part)
 
+    def _wear_start(self, task: dict[str, Any]) -> str | None:
+        """The date that a time wear *task* counts from when it has no completion.
+
+        It is the date its part was last replaced, as when the task was made
+        (:func:`reconcile.reconcile_part_tasks`). Every other task has none.
+        """
+        source = _part_source(task)
+        if (
+            not source
+            or _is_manual_part_link(task)
+            or task.get("recurrence_type") != recurrence.REC_FLOATING
+        ):
+            return None
+        asset = self._assets.get(source["asset_id"])
+        part = assets.find_part(asset, source["part_id"]) if asset else None
+        if part is None:
+            return None
+        return _qualify_iso(part.get("last_replaced"), dt_util.now().tzinfo)
+
     def _restamp_last_replaced(
-        self, task: dict[str, Any], entry: dict[str, Any]
+        self,
+        task: dict[str, Any],
+        entry: dict[str, Any],
+        *,
+        moved_to: str | None = None,
     ) -> None:
         """Correct ``last_replaced`` after *entry* was deleted or moved (B01-3).
 
-        For each part that *entry* stamped, and only when the part still shows the
-        date that *entry* stamped. The new date comes from the latest completion left
-        in *task* that stamped the same part. If none is left, the date that *entry*
-        replaced comes back.
+        *entry* is the entry as it was, and *task* holds the log as it is now. For each
+        part that *entry* stamped, the other entries get the right date to put back
+        (:mod:`undo_chain`). Then, if the part still shows the date that *entry*
+        stamped, the new date comes from the latest completion left in *task* that
+        stamped the same part. If none is left, the date that *entry* replaced comes
+        back.
         """
         if _is_use_task(task) or LAST_REPLACED_BEFORE not in entry:
             return
         today = dt_util.as_local(dt_util.now()).date().isoformat()
         stamped_date = min(_local_date(entry.get("ts")), today)
         links = _stock_links(task)
-        for (asset_id, part_id), prior in _replaced_before(entry, links).items():
-            asset = self._assets.get(asset_id)
-            part = assets.find_part(asset, part_id) if asset else None
-            if part is None or part.get("last_replaced") != stamped_date:
-                continue
-            remaining = [
-                _local_date(c.get("ts"))
+        for key, prior in _replaced_before(entry, links).items():
+            asset = self._assets.get(key[0])
+            part = assets.find_part(asset, key[1]) if asset else None
+            current = part.get("last_replaced") if part else None
+            chain = {
+                c["ts"]: undo_chain.Link(
+                    at=datetime.fromisoformat(c["ts"]),
+                    before=_replaced_before(c, links)[key],
+                    after=min(_local_date(c["ts"]), today),
+                )
                 for c in task.get("completions") or []
-                if c.get("ts") and (asset_id, part_id) in _replaced_before(c, links)
-            ]
-            part["last_replaced"] = min(max(remaining), today) if remaining else prior
+                if c.get("ts") and key in _replaced_before(c, links)
+            }
+            old = undo_chain.Link(
+                at=datetime.fromisoformat(entry["ts"]), before=prior, after=stamped_date
+            )
+            if moved_to is None:
+                undo_chain.remove(chain.values(), old)
+            else:
+                others = [link for ts, link in chain.items() if ts != moved_to]
+                undo_chain.move(others, old, chain[moved_to], current)
+            for c in task.get("completions") or []:
+                if c.get("ts") in chain:
+                    _set_replaced_before(c, key, chain[c["ts"]].before)
+            if part is None or current != stamped_date:
+                continue
+            remaining = [link.after for link in chain.values()]
+            part["last_replaced"] = max(remaining) if remaining else prior
 
     def _stamp_buy_restock(self, task: dict[str, Any], when: Any = None) -> None:
         """On completing an auto-created buy task, restock its part.

@@ -163,7 +163,7 @@ def test_orphan_removes_both_tasks():
     assert emptied == {}
 
 
-def test_switching_from_uses_to_months_retires_the_use_task():
+def test_switching_from_uses_to_months_pauses_the_use_task():
     assets = {"a1": _asset(parts=[_counted_part()])}
     tasks, _ = _reconcile(assets)
     timed = {
@@ -175,10 +175,11 @@ def test_switching_from_uses_to_months_retires_the_use_task():
     }
     after, changed = _reconcile({"a1": _asset(parts=[timed])}, dict(tasks))
     assert changed is True
-    assert len(after) == 1
-    task = next(iter(after.values()))
-    assert task["recurrence_type"] == "floating"
-    assert task["next_due"] is not None
+    roles = _by_role(after)
+    assert roles["use"] == {**_by_role(tasks)["use"], "enabled": False}
+    assert roles["replace"]["enabled"] is True
+    assert roles["replace"]["recurrence_type"] == "floating"
+    assert roles["replace"]["next_due"] is not None
 
 
 def test_switching_from_months_to_uses_starts_the_cycle_dormant():
