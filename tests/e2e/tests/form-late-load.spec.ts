@@ -44,8 +44,12 @@ test.describe('Home Keeper panel — a load that ends under an open form', () =>
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
 
-    // The first load is over when the Add button is there.
+    // The first load is over when the Add button is there. For 2 s after it, the panel takes
+    // a change as the echo of its own work and does not load again (`refresh-machine.ts`).
     await expect(panel.locator('#add-btn')).toBeVisible();
+    await expect
+      .poll(() => panel.evaluate((p) => Date.now() >= (p as any)._live.echoUntil))
+      .toBe(true);
 
     // Another surface adds a task, so the panel loads again.
     const load = await holdNextLoad(page);
