@@ -91,10 +91,9 @@ walk after each tap.
 A walk sends only the head of the queue and keeps no cursor: Done, Snooze and Skip each move the
 task out of the queue. The advance sends with `when_empty: all_clear`, so an empty queue closes with
 an "All caught up" card. It also keeps the changed task out, because under `due_soon` or `all` that
-task can still match. A digest is 1 card with up to 5 task names. `notifications.notification_tag`
-gives 1 stable tag per notification, so a new card replaces the old card. A long id gets a hash: a
-tag has at most 64 bytes (iOS). A send with no saved notification gets a `notifications.route_id`
-that `resolve_tap_notification` reads.
+task can still match. A digest is 1 card with up to 5 names. `notifications.notification_tag` gives
+1 stable tag per notification, so a new card replaces the old card. A long id gets a hash. With no
+saved notification, a send gets a `notifications.route_id` that `resolve_tap_notification` reads.
 
 ### Buttons and the stale-tap guard
 
