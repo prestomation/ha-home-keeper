@@ -53,12 +53,15 @@ This setting affects only tasks that repeat after each completion. Fixed schedul
 the time of their start date, and one-off tasks keep their own due time.
 
 When you save a set time, the tasks that are not yet due move to that time on the same
-day. A task that was due later today can become overdue right away. Tasks that are
-already due stay as they are. This includes new tasks that have never been done and tasks
-that you moved with **Due today**.
+day. A snooze that you made before stays as it is, so it does not end early. A task that
+was due later today can become overdue right away. Tasks that are already due stay as they
+are. This includes new tasks that have never been done and tasks that you moved with
+**Due today**.
 
-If you go back to **At the time of completion**, each task keeps the set time until you
-next complete it.
+If you go back to **At the time of completion**, the tasks that are not yet due get the
+time of their last completion or skip back at once, on the same day. A snoozed task keeps
+its date and time. A task that is due later today can become overdue right away. Tasks
+that are already due stay as they are.
 
 You can also change this setting with a service:
 

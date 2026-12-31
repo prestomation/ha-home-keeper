@@ -64,7 +64,8 @@ In an automation, set the `snooze_hours` field of `home_keeper.add_task` or
 If you set a time under **Settings → Due time**, a snooze of a task that repeats after
 each completion lasts until the next set time after the snooze length. For example, with a
 set time of 08:00, a 1 day snooze of an overdue task at 15:00 on Monday ends at 08:00 on
-Wednesday. See [Due time](../views/settings.md#due-time).
+Wednesday. A change of this setting does not move a snooze that you made before. See
+[Due time](../views/settings.md#due-time).
 
 ## Skips in the history
 

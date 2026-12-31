@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 6664221fdbc1
+source_hash: 6fbceaa75eb3
 ---
 
 # Task model and recurrence
@@ -124,16 +124,16 @@ calls `trigger_task`, and the watcher arms a sensor task. One-off returns `due`.
 clamps the day (Jan 31 + 1 month is Feb 28) for a floating task. In the `set_time` due time mode the
 store passes `due_time` to each call. `recurrence.floating_due` adds the interval, clamps to the
 season, and `snap_to_due_time` sets that time on the date. A due `now` does not snap, and a floating
-snooze rounds up. Each entry load runs `snap_future_floating`, which moves each future floating date
-to the set time. Every datetime is aware. A stored ISO string keeps only a UTC offset, so
-`recurrence._regrid` and `recurrence._local` move the anchor and `last_completed` into the zone of
-`now`: 10:00 stays 10:00 after a daylight-saving change. A naive input gets the configured zone, and
-`models.normalize_fields` refuses a naive fixed anchor in a daylight-saving gap. The window for a
-stored datetime is `recurrence.DATETIME_MIN` (1900 UTC) to `recurrence.DATETIME_MAX` (2200 UTC).
-Both are far from the limits of Python, even after the longest interval. `models.check_datetime`
-refuses an input outside it in `build_task`, `merge_update`, the store mutations and the import.
-Load runs `models.clamp_task_datetimes`: a naive value gets the configured zone and a value outside
-moves to its edge. Readers catch `OverflowError`.
+snooze rounds up. On load and due time change, `schedule_edit.retime_floating` retimes future
+floating dates. `chosen` and off-schedule days stay. Every datetime is aware. A stored ISO string
+keeps only a UTC offset, so `recurrence._regrid` and `recurrence._local` move the anchor and
+`last_completed` into the zone of `now`: 10:00 stays 10:00 after a daylight-saving change. A naive
+input gets the configured zone, and `models.normalize_fields` refuses a naive fixed anchor in a
+daylight-saving gap. The window for a stored datetime is `recurrence.DATETIME_MIN` (1900 UTC) to
+`recurrence.DATETIME_MAX` (2200 UTC). Both are far from the limits of Python, even after the longest
+interval. `models.check_datetime` refuses an input outside it in `build_task`, `merge_update`, the
+store mutations and the import. Load runs `models.clamp_task_datetimes`: a naive value gets the
+configured zone and a value outside moves to its edge. Readers catch `OverflowError`.
 
 ### Completion and skip
 
