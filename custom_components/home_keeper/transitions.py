@@ -8,6 +8,9 @@ like now" plus "what we already announced" into the set of `home_keeper_task_ove
 at most once per ``next_due`` value. When an announced overdue task stops being
 overdue, it fires `home_keeper_task_overdue_resolved` once (#467).
 
+An automatic *notification* is different: :func:`overdue_repeats` sends it again each
+time the interval of an overdue recurring task passes (#637). The bus gets no event.
+
 It imports nothing from Home Assistant (only the pure ``recurrence``/``events`` core
 and ``const``), so the crossing logic — fire-once, reset-on-reschedule, skip
 dormant/disabled — is unit-testable with an injected ``now``. The coordinator owns the
@@ -17,7 +20,7 @@ small state map and does the actual ``hass.bus`` firing; see
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from . import events, recurrence
@@ -33,11 +36,12 @@ ANNOUNCED_MEMORY = 8
 
 # Per-task edge state carried between coordinator refreshes. Keyed by task id:
 #   {"next_due": <iso|None>, "due_soon_fired": bool, "overdue_fired": bool,
-#    "announced": [(kind, next_due), ...]}
+#    "announced": [(kind, next_due), ...], "checked": <datetime>}
 # The two flags are independent because a task crosses *due-soon first, then overdue*
 # against the **same** ``next_due`` — a bare next_due key couldn't fire both. The flags
 # reset whenever ``next_due`` changes (a completion/reschedule/re-arm), which naturally
 # re-arms the next announcement. ``announced`` holds the latest pairs, oldest first.
+# ``checked`` is the time of the pass, which :func:`overdue_repeats` counts from.
 TaskEdgeState = dict[str, Any]
 StateMap = dict[str, TaskEdgeState]
 
@@ -141,6 +145,7 @@ def detect_transitions(
             "due_soon_fired": due_soon_fired,
             "overdue_fired": overdue_fired,
             "announced": announced[-ANNOUNCED_MEMORY:],
+            "checked": now,
         }
 
     return fired, next_state
@@ -191,3 +196,33 @@ def auto_crossings(
             continue
         crossed.append((kind, str(task_id)))
     return crossed
+
+
+def overdue_repeats(
+    prev: StateMap, tasks: dict[str, dict[str, Any]], *, now: datetime
+) -> list[tuple[str, str]]:
+    """The ``("overdue", task_id)`` pairs whose overdue notification sends again (#637).
+
+    *prev* is the edge state before this pass. A recurring task that stays overdue
+    sends its automatic notification again on each repeat date
+    (:func:`recurrence.overdue_repeat_passed`). Only the notification repeats: no
+    event goes on the bus, because ``home_keeper_task_overdue`` announces a date once.
+
+    The dates between the last pass and *now* count as 1 repeat. A restart has no
+    edge state, so its first pass gives no repeat, and the next date sends. A task
+    that was not overdue on this ``next_due`` in the last pass gives none: a new
+    ``next_due`` starts again, and its first notification is the overdue crossing.
+    """
+    repeats: list[tuple[str, str]] = []
+    for tid, task in tasks.items():
+        prior = prev.get(tid)
+        if (
+            prior is None
+            or not prior["overdue_fired"]
+            or prior["next_due"] != task.get("next_due")
+            or not task.get("enabled", True)
+        ):
+            continue
+        if recurrence.overdue_repeat_passed(task, since=prior["checked"], now=now):
+            repeats.append(("overdue", tid))
+    return repeats

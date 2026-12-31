@@ -20,16 +20,15 @@ implements:
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: 78a3a6bc86f1
+source_hash: f29d49b00605
 ---
 
 # Events and API surface
 
-Services (`home_keeper.*` actions) change or export data. Bus events
-(`home_keeper_<noun>_<verb>`) report each change after it occurs. The panel uses websocket
-commands, which call the same store methods. `api_surface.py` declares all of these
-surfaces, and tests compare that model with the source.
-Payloads: [EVENTS.md](../EVENTS.md). Contract: [INTEGRATING.md](../INTEGRATING.md).
+Services (`home_keeper.*` actions) change or export data. Bus events (`home_keeper_<noun>_<verb>`)
+report each change after it occurs. The panel uses websocket commands, which call the same store
+methods. `api_surface.py` declares all of these surfaces, and tests compare that model with the
+source. Payloads: [EVENTS.md](../EVENTS.md). Contract: [INTEGRATING.md](../INTEGRATING.md).
 
 ## Goals
 
@@ -72,8 +71,9 @@ command, upload or entity action), so the logbook names the user, and keeps it p
 
 `transitions.detect_transitions` is pure. It maps the previous edge state, the task map and an
 injected `now` to the events and the next state. The state per task is `next_due`, `due_soon_fired`,
-`overdue_fired` and `announced`, the last `ANNOUNCED_MEMORY` announced `(kind, next_due)` pairs. A
-changed `next_due` clears both flags. `due_soon_fired` stays true if the old date announced and the
+`overdue_fired`, `checked` (the time of the pass, for `transitions.overdue_repeats`) and `announced`
+(the last `ANNOUNCED_MEMORY` `(kind, next_due)` pairs). A changed `next_due` clears both flags.
+`due_soon_fired` stays true if the old date announced and the
 new one is in the window, or if the new date is in `announced`. No `next_due`, or disabled: no
 crossing fires. `DUE_SOON_WINDOW` is 3 days. A task with `overdue_fired` that is not overdue now
 fires `overdue_resolved` once and clears the flag. Its context is `store.caller_of`, the change that
