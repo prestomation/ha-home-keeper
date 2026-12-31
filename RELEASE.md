@@ -116,6 +116,13 @@ How the job behaves:
 - **It cannot fail a release.** The release is tagged and published before the job runs.
   A bad issue number becomes a warning and a row in the job summary.
 
+### Issues that a companion fixes
+
+`companion-issues.yml` runs each day and does the same for a companion release that fixes an
+issue here ([rules](.amazonq/rules/changelog-and-release.md#issues-that-a-companion-fixes)). To run
+it by hand, use Actions → Companion issue notices → Run workflow. **dry_run** is on by default
+and shows each comment. Clear it to post. If a run is red, its summary names what to do by hand.
+
 ### Rehearse the job
 
 Run the workflow manually (Actions → Release → Run workflow). Select **notify_dry_run**

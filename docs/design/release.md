@@ -3,11 +3,13 @@ title: Release and issue notices
 summary: How a merge to main tags and publishes a release, and how the release tells each fixed issue, with links to the rendered docs.
 implements:
   - ci/release-issues.py
+  - ci/companion_issues.py
   - .github/workflows/release.yml
+  - .github/workflows/companion-issues.yml
   - .github/workflows/docs-deploy.yml
   - ci/publish-gh-pages.sh
 related: [architecture]
-source_hash: 1f807ad4bc44
+source_hash: 624d5b7f387e
 ---
 
 # Release and issue notices
@@ -110,6 +112,15 @@ The marker counts only in a
 comment from `github-actions[bot]`. A real run takes `prerelease` from the `release` job, so a beta
 never closes an issue. Only a dry run for another version derives it from that version.
 
+### Issues that a companion fixes
+
+`companion-issues.yml` runs `ci/companion_issues.py` each day, with the parser and
+`render_comment` of `ci/release-issues.py`. The rules for each issue are in
+[changelog-and-release.md](../../.amazonq/rules/changelog-and-release.md).
+It stores no state: the marker, the issue events and the publish date decide. `safe_text`
+cleans the bullet, because the text comes from another repository. Only the `notify` job on
+`main` has `issues: write`.
+
 ### Dry run
 
 A dispatch with `notify_dry_run` builds every comment and writes each full body to the
@@ -132,6 +143,7 @@ log and to the run summary. It posts no comment. It never tags or publishes.
   separated by commas, or `none`. CHANGELOG authors and `ci/release-issues.py` depend
   on it.
 - **The `--json` shape** `[{number, summary, docs: [{path, url}]}]`.
-- **The marker** `<!-- home-keeper-release vX.Y.Z -->`. Old comments have it.
+- **The markers** `<!-- home-keeper-release vX.Y.Z -->` and
+  `<!-- home-keeper-companion-release <repository> vX.Y.Z -->`. Old comments have them.
 - **The site URLs** `https://prestomation.github.io/ha-home-keeper/docs/guide/<page>` and
   the same under `next/`. Old comments link them.
