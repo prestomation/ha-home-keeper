@@ -32,7 +32,7 @@ def _step(steps: list[dict], name: str) -> dict:
 def _run(
     tmp_path: Path, step: dict, tools: dict[str, str], **env: str
 ) -> tuple[int, str, str]:
-    """Run a shell step. *tools* gives the body of each fake command."""
+    """Run a step as GitHub does: no pipefail. *tools* are fake commands."""
     tools_dir = tmp_path / "bin"
     tools_dir.mkdir(exist_ok=True)
     for name, body in tools.items():
@@ -41,7 +41,7 @@ def _run(
     output = tmp_path / "output"
     output.write_text("")
     done = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step["run"]],
+        ["bash", "-e", "-c", step["run"]],
         cwd=tmp_path,
         env={
             **os.environ,
