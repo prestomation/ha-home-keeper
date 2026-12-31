@@ -19,7 +19,8 @@ and a user can edit, re-date or delete each entry. A tag scan also completes a t
 
 ## Goals
 
-- **G1. One-tap Done stays fast.** A task with no detail mode completes in 1 tap with Undo.
+- **G1. One-tap Done stays fast.** A task with no detail mode and no open step completes in 1 tap
+  with Undo.
 - **G2. Optional detail per task.** The task owner picks if Done asks for detail.
 - **G3. A correctable log.** A user can fix an entry's detail or date, or delete it, and
   the schedule stays correct.
@@ -135,8 +136,7 @@ tag-scan origin. A refusal on one task is logged at debug level and the rest con
   stays usable by automations that have no person to ask.
 - **Photo stored as a URL** over bytes: the single JSON store stays small.
 - **Move as uncompleted plus completed events** over a new event type: listeners know both.
-- **Origin markers trusted as given** over authentication: the scan gate is household
-  accountability, not a security boundary.
+- **Origin markers trusted as given** over authentication: the scan gate is no security boundary.
 
 ## One-way doors
 

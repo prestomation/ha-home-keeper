@@ -815,7 +815,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     steps: ['Close the outdoor tap', 'Drain the hose', 'Cover the pump'].map((text) => ({ text })),
   });
   try {
-    await panel.locator(`.detail-open[data-detail-id="${prepId}"]`).click();
+    await panel.locator('.detail-open').filter({ hasText: 'Winter prep' }).click();
     await openTaskTab(panel, 'steps');
     await panel.locator('.hk-step').nth(0).click();
     await panel.locator('.hk-step').nth(1).click();
