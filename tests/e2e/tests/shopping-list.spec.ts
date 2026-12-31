@@ -215,7 +215,7 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
     // The setting of a user from before the profile is a profile now.
     const panel = page.locator('home-keeper-panel').first();
     const row = await openBuyProfile(page, panel, 'Shopping');
-    await expect(row.locator('.hk-sync-group')).toContainText('Shopping List');
+    await expect(row.locator('.hk-sync-group')).toContainText('Shopping list');
     await expect(row.getByText('Only buy tasks', { exact: true })).toBeVisible();
     await row.getByText('Fabric softener', { exact: true }).click();
 
