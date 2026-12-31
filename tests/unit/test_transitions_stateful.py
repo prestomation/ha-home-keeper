@@ -13,6 +13,8 @@ The oracle is short and does not read the code under test:
 2. A task announces ``due_soon`` 1 time for a date. A return to the date by an undo
    does not announce it again.
 3. A task sends 1 automatic notification of a kind for a date between 2 restarts.
+4. An overdue recurring task sends again (#637), but never 2 times inside its interval,
+   and never in the pass that sends the overdue crossing.
 
 The plain tests at the end keep each sequence that the machine found as 1 step test.
 
@@ -87,6 +89,7 @@ class Announcements(RuleBasedStateMachine):
         self.open: dict[str, bool] = {}
         self.seen: dict[str, list[tuple[str, str]]] = {}
         self.pushed: dict[str, list[tuple[str, str]]] = {}
+        self.repeated: set[tuple[str, str, int]] = set()
         self._add(rec_type)
 
     # ── Helpers ──────────────────────────────────────────────────────────────
@@ -112,7 +115,9 @@ class Announcements(RuleBasedStateMachine):
     def _pass(self) -> None:
         fired, state = t.detect_transitions(self.state, self.tasks, now=self.now)
         crossed = t.auto_crossings(self.state, fired)
+        repeats = t.overdue_repeats(self.state, self.tasks, now=self.now)
         self.state = state
+        self._check_repeats(repeats, crossed)
         for name, payload in fired:
             tid = payload["task_id"]
             seen = self.seen.setdefault(tid, [])
@@ -132,6 +137,27 @@ class Announcements(RuleBasedStateMachine):
             pushed = self.pushed.setdefault(tid, [])
             assert pair not in pushed[-_MEMORY:], f"a second push: {pair}"
             self._remember(pushed, pair)
+
+    def _check_repeats(self, repeats, crossed) -> None:
+        for pair in repeats:
+            assert pair not in crossed, "a crossing and a repeat in 1 pass"
+            task = self.tasks[pair[1]]
+            assert self.open.get(task["id"]), "a repeat with no open overdue"
+            assert task["recurrence_type"] != "triggered"
+            days = 2 if task["recurrence_type"] == "floating" else 4
+            due = datetime.fromisoformat(task["next_due"]).astimezone(_TZ)
+            # The number of the interval that the task is in now. 1 number sends 1
+            # time. A fixed task that was snoozed repeats on its schedule, so only a
+            # task on its own grid has the number.
+            if task["recurrence_type"] == "fixed" and not r.is_task_occurrence(
+                task, due
+            ):
+                continue
+            period = (self.now - due).days // days
+            assert period >= 1, "a repeat before the first interval passed"
+            key = (task["id"], task["next_due"], period)
+            assert key not in self.repeated, "a second repeat for 1 interval"
+            self.repeated.add(key)
 
     def _ids(self, data, check=lambda task: True) -> str:
         ids = sorted(tid for tid, task in self.tasks.items() if check(task))

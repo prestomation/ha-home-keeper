@@ -67,6 +67,7 @@ def test_due_soon_then_overdue_both_fire_once_for_one_next_due():
             ("due_soon", tasks["t1"]["next_due"]),
             ("overdue", tasks["t1"]["next_due"]),
         ],
+        "checked": later,
     }
 
 
