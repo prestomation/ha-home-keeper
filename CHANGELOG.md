@@ -6,6 +6,17 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b24] - 2026-12-31
+
+### Fixed
+
+- **Stock events after appliance edits.** A change to the stock or to the reorder number of a part
+  in the appliance form now fires the low stock, out of stock and restocked events, 1 time for each
+  crossing. Automations that use these events can start more often than before.
+- **Next buy reminder.** If the stock is still low after you complete a buy task, a new buy task
+  comes when the stock goes down again or when you raise the reorder number. Before, no new one
+  came until the stock was above the reorder number.
+
 ## [0.40.0b16] - 2026-12-31
 
 ### Changed

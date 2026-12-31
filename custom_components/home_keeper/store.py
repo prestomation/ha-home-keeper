@@ -86,7 +86,9 @@ from .problem_tasks import problem_sensor_entity_id as _problem_entity
 from .problem_tasks import problem_source as _problem_source
 from .problem_tasks import reconcile_problem_tasks as _reconcile_problem_tasks
 from .problem_tasks import rename_problem_entity as _rename_problem_entity
+from .reconcile import BUY_LEVEL
 from .reconcile import adopt_part_tags as _adopt_part_tags
+from .reconcile import buy_level as _buy_level
 from .reconcile import buy_source as _buy_source
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
@@ -1473,6 +1475,7 @@ class HomeKeeperStore:
                 EVENT_ASSET_UPDATED,
                 events.asset_event_data(merged, extra={"changed_fields": changed}),
             )
+        self._emit_stock_crossings(existing, merged)
         return merged
 
     async def async_import_records(
@@ -2166,6 +2169,7 @@ class HomeKeeperStore:
             EVENT_ASSET_UPDATED,
             events.asset_event_data(asset, extra={"changed_fields": changed}),
         )
+        self._emit_stock_crossings(before, asset)
         return asset
 
     async def delete_asset(
@@ -2351,7 +2355,8 @@ class HomeKeeperStore:
         Delegates the (pure) diff to :func:`reconcile.reconcile_buy_tasks` and persists
         the result. A buy task exists exactly while its part opts in
         (``create_buy_task``) and is low; it's created when the part crosses low and
-        removed once restocked / opted out / the part or asset is gone. Because these
+        removed once restocked / opted out / the part or asset is gone. A completed one
+        is replaced when a part that stayed low gets lower. Because these
         tasks bypass ``add_task``/``delete_task``, fire their lifecycle events here.
 
         Returns ``True`` when the per-task **entity set** changed (a buy task that owns
@@ -3451,6 +3456,10 @@ class HomeKeeperStore:
         the next buy-task reconcile turns into removal of this now-satisfied reminder.
         Buy tasks never carry a ``part`` source, so ``_stamp_part_replacement`` leaves
         them untouched (no double-mutation).
+
+        The entry also records the level of the part after the restock (``buy_level``).
+        If the part is still low, :func:`reconcile.reconcile_buy_tasks` makes the next
+        reminder when the part gets lower than that.
         """
         src = _buy_source(task)
         if not src:
@@ -3468,12 +3477,15 @@ class HomeKeeperStore:
             # completion takes back the same amount (B01-5).
             added = assets.stock_delta(before, part.get("stock"))
             entry = _completion_entry(task, when) if when is not None else None
-            if entry is not None and added > 0:
+            if entry is None:
+                return
+            if added > 0:
                 entry["stock_added"] = {
                     "asset_id": asset.get("id"),
                     "part_id": part.get("id"),
                     "quantity": added,
                 }
+            entry[BUY_LEVEL] = _buy_level(part)
 
     def _emit_stock_event(
         self, transition: str, asset: dict[str, Any], part: dict[str, Any]
@@ -3493,6 +3505,19 @@ class HomeKeeperStore:
         event = _STOCK_EVENT.get(transition)
         if event is not None:
             self._fire(event, events.stock_event_data(asset, part))
+
+    def _emit_stock_crossings(
+        self, before: dict[str, Any], after: dict[str, Any]
+    ) -> None:
+        """Fire the stock event of each part that an edit of an appliance moved.
+
+        An import does not call this. It is a record of a state, so it fires 1 event
+        for each appliance and not 1 for each low part.
+        """
+        for transition, part in assets.stock_crossings(
+            before.get("parts") or [], after.get("parts") or []
+        ):
+            self._emit_stock_event(transition, after, part)
 
     async def adjust_part_stock(
         self, asset_id: str, part_id: str, delta: float

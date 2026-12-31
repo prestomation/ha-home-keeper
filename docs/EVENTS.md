@@ -145,17 +145,17 @@ never replays "overdue". The per-task overdue `binary_sensor` always shows the c
 ### Stock transitions (edge-triggered)
 
 When spare stock falls to **≤ `reorder_at`**, `home_keeper_part_low_stock` fires. At
-**0**, `home_keeper_part_out_of_stock` fires instead. When stock goes back above the
-threshold, `home_keeper_part_restocked` fires.
+**0**, `home_keeper_part_out_of_stock` fires instead. Back above it, `home_keeper_part_restocked`.
 
 Each crossing fires 1 event, not 1 for each step while the part is low. A part that tracks
 `stock` fires **`out_of_stock`** at 0; **`low_stock`** and **`restocked`** need `reorder_at`
-too. A low part that goes to 0 fires only **`out_of_stock`**. Each part fires its own.
+too. A low part that goes to 0 fires only **`out_of_stock`**. A changed `reorder_at` can cross
+too. An edit of the appliance fires them as `adjust_part_stock` does. An import fires none.
 
-Stock goes down, and these events fire, when a user completes a task **linked to that
-part**. This includes an automatic wear-part replacement task and a task linked by hand
-with `home_keeper.set_task_consumable`. Each completion removes the **Used per
-completion** amount of the part (1 spare if unset). With `0.33`, a bottle lasts 3 refills.
+Stock goes down when a user completes a task **linked to that part**, such as a wear-part
+replacement task or one linked with `home_keeper.set_task_consumable`. Each completion removes
+the **Used per completion** amount of the part (1 spare if unset). With `0.33`, a bottle lasts
+3 refills.
 
 A deleted completion gives the stock back. The completion records the amount that it
 really took: if it found 1 of the 2 spares it needed, it gives back 1. The return fires
@@ -165,8 +165,8 @@ With **Auto-create buy task** on, a part that crosses the reorder threshold gets
 one-off *"Buy {part}"* task (`home_keeper_task_created`). A restock removes the task
 (`home_keeper_task_deleted`). A completion of the buy task restocks the part by its
 `restock_quantity` and fires `home_keeper_part_restocked`. A deleted completion takes the
-restock back and fires `home_keeper_part_low_stock` or `home_keeper_part_out_of_stock`
-if the count crosses the threshold again.
+restock back and fires `home_keeper_part_low_stock` or `home_keeper_part_out_of_stock` if the
+count crosses again. A new task replaces a completed one if a part that stayed low gets lower.
 
 ### Asset (appliance) lifecycle
 

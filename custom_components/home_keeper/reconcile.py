@@ -1030,6 +1030,52 @@ def reanchor_edited_parts(
     return moved
 
 
+#: Completion entry key of a buy task: the level of the part after the Done, as
+#: ``{"stock", "reorder_at"}``. Store bookkeeping like ``stock_added``, not metadata.
+BUY_LEVEL = "buy_level"
+
+
+def buy_level(part: dict[str, Any]) -> dict[str, Any]:
+    """The level that a completed buy task keeps: the count and the reorder number."""
+    return {"stock": part["stock"], "reorder_at": part.get("reorder_at")}
+
+
+def _needs_next_buy(level: dict[str, Any], part: dict[str, Any]) -> bool:
+    """Whether a low *part* got lower than *level*: less stock, or a higher number."""
+    return part["stock"] < level["stock"] or part["reorder_at"] > level["reorder_at"]
+
+
+def _raised_level(level: dict[str, Any], part: dict[str, Any]) -> dict[str, Any]:
+    """*level* after *part* got better but stayed low, so a later drop counts again."""
+    return {
+        "stock": max(level["stock"], part["stock"]),
+        "reorder_at": min(level["reorder_at"], part["reorder_at"]),
+    }
+
+
+def _new_buy_task(
+    asset: dict[str, Any], part: dict[str, Any], name: str, *, now: datetime
+) -> dict[str, dict[str, Any]]:
+    """A new open buy task for *part*, as ``{task_id: task}``."""
+    task = models.build_task(
+        {
+            "name": name,
+            "recurrence_type": REC_ONE_OFF,
+            "device_id": asset.get("device_id"),
+            "area_id": asset.get("area_id"),
+            "source": {
+                "buy": {
+                    "asset_id": asset["id"],
+                    "part_id": part["id"],
+                    BUY_GENERATED_NAME: name,
+                }
+            },
+        },
+        now=now,
+    )
+    return {task["id"]: task}
+
+
 def reconcile_buy_tasks(
     assets: dict[str, dict[str, Any]],
     tasks: dict[str, dict[str, Any]],
@@ -1047,7 +1093,10 @@ def reconcile_buy_tasks(
 
     Idempotency is **per low episode**: the existing index counts a buy task for a
     part whether it is open *or already completed*, so completing the reminder does
-    not respawn it while the part stays low. The buy task is orphan-removed the moment
+    not respawn it at once. If the part stays low and then gets lower than the level
+    of that completion (:data:`BUY_LEVEL`), a new reminder replaces the completed one.
+    A completion with no level comes from an older version, and it takes the level of
+    this pass. The buy task is orphan-removed the moment
     its key leaves the desired set — the part restocked above the threshold, opted
     out, or was deleted — which also ends the episode and re-arms the next one.
 
@@ -1092,6 +1141,26 @@ def reconcile_buy_tasks(
             tid = existing_by_key[key]
             current = result[tid]
             if recurrence.one_off_completed(current):
+                entries = current.get("completions") or []
+                if not entries:
+                    continue
+                last = max(entries, key=lambda e: datetime.fromisoformat(e["ts"]))
+                level = last.get(BUY_LEVEL) or buy_level(part)
+                if not _needs_next_buy(level, part):
+                    level = _raised_level(level, part)
+                    if level != last.get(BUY_LEVEL):
+                        result[tid] = {
+                            **current,
+                            "completions": [
+                                {**e, BUY_LEVEL: level} if e is last else e
+                                for e in entries
+                            ],
+                        }
+                        changed = True
+                    continue
+                del result[tid]
+                result.update(_new_buy_task(asset, part, name, now=now))
+                changed = True
                 continue
             updates: dict[str, Any] = {}
             stored = str(current.get("name") or "")
@@ -1111,23 +1180,7 @@ def reconcile_buy_tasks(
                 result[tid] = updated
                 changed = True
             continue
-        task = models.build_task(
-            {
-                "name": name,
-                "recurrence_type": REC_ONE_OFF,
-                "device_id": asset.get("device_id"),
-                "area_id": asset.get("area_id"),
-                "source": {
-                    "buy": {
-                        "asset_id": asset["id"],
-                        "part_id": part["id"],
-                        BUY_GENERATED_NAME: name,
-                    }
-                },
-            },
-            now=now,
-        )
-        result[task["id"]] = task
+        result.update(_new_buy_task(asset, part, name, now=now))
         changed = True
 
     return result, changed
