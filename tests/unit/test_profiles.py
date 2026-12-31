@@ -365,6 +365,17 @@ def test_due_queue_orders_most_overdue_first():
     assert [t["name"] for t in q] == ["Earliest", "Middle", "Later"]
 
 
+def test_due_queue_sorts_equal_dates_by_name_and_uses_the_window():
+    now = dt(2026, 6, 13, 12)
+    due = dt(2026, 6, 20)
+    tasks = [task("1", "B", due), task("2", "A", due), task("3", "C", due)]
+    wide = p.due_queue(
+        tasks, {"status": "due_soon"}, now=now, window=timedelta(days=10)
+    )
+    assert [t["name"] for t in wide] == ["A", "B", "C"]
+    assert p.due_queue(tasks, {"status": "due_soon"}, now=now) == []
+
+
 # ── companions (filter by the integration that owns the task) ───────────────
 
 
