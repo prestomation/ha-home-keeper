@@ -13,6 +13,17 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Open forms during loads.** A form or dialog that you open during a load of the panel now keeps
   your choices. Before, a task could be saved without the last choice that you made.
 
+## [0.40.0b25] - 2026-12-31
+
+### Fixed
+
+- **Stock events after appliance edits.** A change to the stock or to the reorder number of a part
+  in the appliance form now fires the low stock, out of stock and restocked events, 1 time for each
+  crossing. Automations that use these events can start more often than before.
+- **Next buy reminder.** A part can still be low after you complete its buy task. Home Keeper now
+  adds a new buy task when the stock goes down again or when you raise the reorder number. Older
+  versions waited until the stock was above the reorder number.
+
 ## [0.40.0b24] - 2026-12-31
 
 ### Fixed
