@@ -140,6 +140,39 @@ def test_todo_due_date_uses_home_assistants_timezone(ha):
         call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
 
 
+def test_todo_items_are_in_due_order(ha):
+    """#699: ``todo.get_items`` gives the task that is due first at the top.
+
+    The first 2 tasks are on 1 local date in the container's zone (America/New_York)
+    and on 2 dates in UTC, so an order by the stored date fails here.
+    """
+    dues = {
+        "Order probe C": "2026-07-16T16:00:00+00:00",
+        "order probe b": "2026-07-15T16:00:00+00:00",
+        "Order probe A": "2026-07-16T02:00:00+00:00",
+    }
+    task_ids = []
+    try:
+        for name, due in dues.items():
+            resp = call_service(
+                ha,
+                "home_keeper",
+                "add_task",
+                {"name": name, "recurrence_type": "one-off", "due": due},
+                return_response=True,
+            )
+            task_ids.append(resp.get("service_response", resp)["task_id"])
+        items = _todo_items(ha)
+        probes = [i["summary"] for i in items if i["summary"] in dues]
+        assert probes == ["Order probe A", "order probe b", "Order probe C"]
+        # The full list is in date order, and the items with no date are last.
+        days = [i.get("due") or "9999" for i in items]
+        assert days == sorted(days)
+    finally:
+        for task_id in task_ids:
+            call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
+
+
 def test_calendar_entity_exists(ha):
     state = get_state(ha, "calendar.home_keeper_upcoming_tasks")
     assert state is not None

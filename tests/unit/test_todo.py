@@ -575,3 +575,72 @@ def test_a_due_outside_the_window_is_listed_with_no_date(due) -> None:
     (item,) = entity.todo_items
     assert item.uid == "far"
     assert item.due is None
+
+
+# --- todo_items: the order of the list (#699) ---------------------------------
+
+
+def _due(day: int, hour: int = 9) -> str:
+    return datetime(2026, 7, day, hour, tzinfo=TZ).isoformat()
+
+
+def test_the_list_shows_the_task_that_is_due_first_at_the_top(monkeypatch) -> None:
+    # A use task has no date. A buy task sorts by its stored due date.
+    _local_tz(monkeypatch, -4)
+    buy = {"buy": {"asset_id": "a1", "part_id": "p1"}}
+    entity, _store, _calls = _entity(
+        _task("wash", "use", name="Count a wash"),
+        _task("far", "floating", name="A far task", next_due=_due(30)),
+        _task("buy", "one-off", name="Buy filter", next_due=_due(20), source=buy),
+        _task("brush", "use", name="Brush teeth"),
+        _task("late", "fixed", name="Z overdue task", next_due=_due(1)),
+        _task("today", "sensor", name="M today task", next_due=_due(15)),
+    )
+    assert _uids(entity) == ["late", "today", "buy", "far", "brush", "wash"]
+
+
+def test_tasks_on_1_date_sort_by_name_and_not_by_the_hidden_time(monkeypatch) -> None:
+    _local_tz(monkeypatch, -4)
+    entity, _store, _calls = _entity(
+        _task("1", "floating", name="fan", next_due=_due(15, 7)),
+        _task("2", "floating", name="Évier", next_due=_due(15, 12)),
+        _task("3", "floating", name="Dryer", next_due=_due(15, 22)),
+    )
+    assert _uids(entity) == ["3", "2", "1"]
+
+
+def test_the_order_uses_the_local_date_near_midnight_utc(monkeypatch) -> None:
+    """2 stored times on 1 UTC date can be on 2 local dates, and the reverse."""
+    tasks = [
+        # 21:00 on 14 July at UTC-4.
+        _task("early", "floating", name="B", next_due="2026-07-15T01:00:00+00:00"),
+        # 08:00 on 14 July at UTC-4.
+        _task("same", "floating", name="A", next_due="2026-07-14T12:00:00+00:00"),
+        # 08:00 on 15 July at UTC-4.
+        _task("next", "floating", name="0", next_due="2026-07-15T12:00:00+00:00"),
+    ]
+    _local_tz(monkeypatch, -4)
+    entity, _store, _calls = _entity(*tasks)
+    assert _uids(entity) == ["same", "early", "next"]
+    # In UTC, the first task is on 15 July, with the third one.
+    monkeypatch.undo()
+    _local_tz(monkeypatch, 0)
+    assert _uids(entity) == ["same", "next", "early"]
+
+
+def test_a_task_moves_when_its_due_date_changes() -> None:
+    first = _task("a", "floating", next_due=_due(10))
+    entity, _store, _calls = _entity(
+        first, _task("b", "floating", next_due=_due(12)), _task("c", "use")
+    )
+    assert _uids(entity) == ["a", "b", "c"]
+    first["next_due"] = _due(17)
+    assert _uids(entity) == ["b", "a", "c"]
+
+
+def test_a_due_outside_the_window_goes_last() -> None:
+    entity, _store, _calls = _entity(
+        _task("bad", "floating", name="A", next_due="0001-01-01T00:00:00+14:00"),
+        _task("ok", "floating", name="B", next_due=_due(30)),
+    )
+    assert _uids(entity) == ["ok", "bad"]
