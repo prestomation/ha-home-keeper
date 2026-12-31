@@ -383,8 +383,9 @@ test.describe('Home Keeper panel — task list layouts', () => {
 
     const tile = panel.locator(`.hk-tile[data-id="${TASK.waterFilter}"]`);
     await expect(tile).toBeVisible();
-    const box = (await tile.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // `hover` waits until the launch screen of Home Assistant is gone. While it fades,
+    // it covers the panel and takes the press.
+    await tile.hover();
     await page.mouse.down();
     // The product holds for 500ms (`HOLD_MS` in panel-lists.ts, not exported). Hold
     // for 900ms, so a slow runner that delays the timer still lands past it.

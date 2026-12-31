@@ -37,7 +37,7 @@ test.describe('Home Keeper panel — Settings on a narrow screen', { tag: '@narr
     // The row states the section's current value, so the index answers "is the sync
     // on" without opening anything — the job the rail does on a wide screen.
     await expect(panel.locator('.hk-index-row[data-section="problem"]')).toContainText(
-      /not synced/i,
+      /synced as tasks/i,
     );
     // *Every* row, not just that one. The three sections whose summary is the names of
     // what they hold (Profiles, Notifications, Companions) said nothing at all when

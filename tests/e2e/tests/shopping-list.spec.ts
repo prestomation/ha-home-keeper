@@ -216,7 +216,7 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
     const panel = page.locator('home-keeper-panel').first();
     const row = await openBuyProfile(page, panel, 'Shopping');
     await expect(row.locator('.hk-sync-group')).toContainText('Shopping list');
-    await expect(row.getByText('Only buy tasks', { exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Buy tasks Only buy tasks' })).toBeVisible();
     await row.getByText('Fabric softener', { exact: true }).click();
 
     // The line on the household list is renamed in place: same item, no verb.
