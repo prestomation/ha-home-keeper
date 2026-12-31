@@ -2183,6 +2183,72 @@ describe('Task layouts', () => {
     }
   });
 
+  for (const layout of ['tiles', 'board']) {
+    const cardOf = (panel, id) => panel.shadowRoot.querySelector(`.hk-press[data-id="${id}"]`);
+
+    it(`keeps a hold through a refresh that draws the ${layout} again`, async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const { panel } = await mountAt(layout);
+        await vi.waitFor(() => expect(cardOf(panel, 't2')).toBeTruthy());
+        const old = cardOf(panel, 't2');
+        old.dispatchEvent(new Event('pointerdown'));
+        await panel._refresh();
+        expect(old.isConnected, 'the refresh must replace the card').toBe(false);
+        const now = cardOf(panel, 't2');
+        expect(now.classList.contains('hk-pressing'), 'the new card shows the press').toBe(true);
+        // The old card is out of the list, so an event on it does not end the press.
+        old.dispatchEvent(new Event('pointerleave'));
+        await vi.advanceTimersByTimeAsync(500);
+        expect(location.pathname).toContain('t2');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it(`ends a hold that is released after a refresh of the ${layout}`, async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const { panel } = await mountAt(layout);
+        await vi.waitFor(() => expect(cardOf(panel, 't2')).toBeTruthy());
+        const depth = history.length;
+        for (const release of [
+          () => window.dispatchEvent(new Event('pointerup')),
+          () => window.dispatchEvent(new Event('pointercancel')),
+          () => cardOf(panel, 't2').dispatchEvent(new Event('pointerleave')),
+        ]) {
+          cardOf(panel, 't2').dispatchEvent(new Event('pointerdown'));
+          await panel._refresh();
+          release();
+          expect(cardOf(panel, 't2').classList.contains('hk-pressing')).toBe(false);
+          await vi.advanceTimersByTimeAsync(600);
+          expect(history.length, 'a released press opened the page').toBe(depth);
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it(`opens nothing if the task is deleted during a hold in the ${layout}`, async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const { panel } = await mountAt(layout);
+        await vi.waitFor(() => expect(cardOf(panel, 't2')).toBeTruthy());
+        const depth = history.length;
+        cardOf(panel, 't2').dispatchEvent(new Event('pointerdown'));
+        panel._tasks = panel._tasks.filter((task) => task.id !== 't2');
+        panel._render();
+        expect(cardOf(panel, 't2')).toBeNull();
+        await vi.advanceTimersByTimeAsync(600);
+        window.dispatchEvent(new Event('pointerup'));
+        expect(history.length).toBe(depth);
+        expect(panel._isOpen('actionSheet')).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  }
+
   it('opens the sheet from the keyboard, on Enter and on Space', async () => {
     for (const key of ['Enter', ' ']) {
       const { panel } = await mountAt('tiles');

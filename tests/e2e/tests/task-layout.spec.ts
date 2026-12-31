@@ -401,6 +401,24 @@ test.describe('Home Keeper panel — task list layouts', () => {
     expect(errors).toEqual([]);
   });
 
+  for (const layout of ['tiles', 'board']) {
+    test(`a press held on a card survives a refresh of the ${layout}`, async ({ page }) => {
+      const errors = trackPanelErrors(page);
+      const panel = await openPanelIn(page, layout);
+      const card = panel.locator(`.hk-press[data-id="${TASK.waterFilter}"]`);
+      await card.hover();
+      await page.mouse.down();
+      // The refresh draws every card again while the button is down.
+      await panel.evaluate((el) => (el as unknown as { _refresh(): Promise<void> })._refresh());
+      await expect(page).toHaveURL(new RegExp(`/home-keeper/tasks/${TASK.waterFilter}$`));
+      await page.mouse.up();
+      await expect(panel.locator('#back-btn')).toBeVisible();
+      await expect(panel.locator(':is(ha-dialog, ha-adaptive-dialog)[open]')).toHaveCount(0);
+
+      expect(errors).toEqual([]);
+    });
+  }
+
   test('the layout belongs to the user, so it survives a reload', async ({ page }) => {
     const errors = trackPanelErrors(page);
     await openPanel(page);

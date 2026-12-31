@@ -645,6 +645,54 @@ export function renderActionSheet(p: PanelHost, host: HTMLElement): void {
   host.appendChild(dialog);
 }
 
+/** The last press on a tile or a board card. */
+interface Press {
+  id: string;
+  touch: boolean;
+  /** The running hold timer, or undefined when the press ended. */
+  timer: number | undefined;
+  end: () => void;
+}
+
+/** The last press in each panel. It outlives the card that it started on. */
+const PRESSES = new WeakMap<PanelHost, Press>();
+
+/** The card that the list shows for task *id* now. */
+function pressCard(p: PanelHost, id: string): HTMLElement | undefined {
+  if (!p.isConnected) return undefined;
+  const cards = p.shadowRoot?.querySelectorAll<HTMLElement>('.hk-press') ?? [];
+  return [...cards].find((c) => c.dataset.id === id);
+}
+
+/** Start the hold timer for task *id*. *onHeld* runs when the hold opens the page. */
+function startPress(p: PanelHost, id: string, touch: boolean, onHeld: () => void): void {
+  PRESSES.get(p)?.end();
+  const end = (): void => {
+    window.clearTimeout(press.timer);
+    press.timer = undefined;
+    // On the window, because the release can land on a card that a refresh drew, or
+    // beside the list.
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    pressCard(p, id)?.classList.remove('hk-pressing');
+  };
+  const press: Press = {
+    id,
+    touch,
+    end,
+    timer: window.setTimeout(() => {
+      end();
+      if (!pressCard(p, id) || !p._tasks.some((x) => x.id === id)) return;
+      onHeld();
+      p._openDetail('task', id);
+    }, HOLD_MS),
+  };
+  PRESSES.set(p, press);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  pressCard(p, id)?.classList.add('hk-pressing');
+}
+
 /**
  * Wire the tiles and the board cards: a press opens the action sheet, a press
  * held past `HOLD_MS` opens the task's page instead.
@@ -653,46 +701,41 @@ export function renderActionSheet(p: PanelHost, host: HTMLElement): void {
  * press and hold (`card.ts`). There is no `pointermove` cancel: a finger never
  * holds perfectly still, and a real scroll sends `pointercancel` anyway.
  *
- * `_applyQuery` replaces the whole list, so a timer armed on a card that has
- * since left the DOM would open the page of a task nobody is pressing. The
- * connection check in the timer is what stops that.
+ * A refresh can replace every card while the user holds one. The press belongs to
+ * the task, so it continues on the card that takes the place of the pressed one. When
+ * the hold ends, the page opens only if the list still shows a card for that task.
  */
 export function wirePressCards(p: PanelHost, root: ParentNode): void {
   root.querySelectorAll<HTMLElement>('.hk-press').forEach((card) => {
-    let timer: number | undefined;
     let held = false;
     const taskOf = (): Task | undefined => p._tasks.find((x) => x.id === card.dataset.id);
-    const cancelTimer = (): void => {
-      if (timer !== undefined) window.clearTimeout(timer);
-      timer = undefined;
-      card.classList.remove('hk-pressing');
+    const pressHere = (): Press | undefined => {
+      const press = PRESSES.get(p);
+      return press?.id === card.dataset.id ? press : undefined;
     };
-    let touch = false;
+    if (pressHere()?.timer !== undefined) card.classList.add('hk-pressing');
     card.addEventListener('pointerdown', (e) => {
       // Only the primary button starts a hold. A right-click opens the browser's
       // menu, and the card does not always get the pointerup after it, so the
       // timer would open the task page behind the menu.
       if ((e as PointerEvent).button > 0) return;
-      touch = (e as PointerEvent).pointerType === 'touch';
       held = false;
-      card.classList.add('hk-pressing');
-      timer = window.setTimeout(() => {
-        if (!card.isConnected) return;
+      startPress(p, card.dataset.id ?? '', (e as PointerEvent).pointerType === 'touch', () => {
         held = true;
-        card.classList.remove('hk-pressing');
-        const task = taskOf();
-        if (task) p._openDetail('task', task.id);
-      }, HOLD_MS);
+      });
     });
     for (const evt of ['pointerup', 'pointerleave', 'pointercancel']) {
-      card.addEventListener(evt, cancelTimer);
+      card.addEventListener(evt, () => {
+        // A card that a refresh took out says nothing about the pointer.
+        if (card.isConnected) pressHere()?.end();
+      });
     }
     // A long touch on a phone fires `contextmenu` near the same 500 ms. Stop the
     // browser's menu there so the hold can finish. Any other context menu (a
     // right-click, the menu key) cancels the hold.
     card.addEventListener('contextmenu', (e) => {
-      if (touch) e.preventDefault();
-      else cancelTimer();
+      if (pressHere()?.touch) e.preventDefault();
+      else pressHere()?.end();
     });
     const activate = (): void => {
       // The click that ends a hold must not also open the sheet on top of the
