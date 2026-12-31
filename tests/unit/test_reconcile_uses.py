@@ -618,3 +618,120 @@ def test_b07_4_the_wear_backstop_counts_on_the_ha_wall_clock():
     assert rc.replacement_backstop_due(part, replace_task, tz=la) == datetime(
         2026, 3, 20, 23, 30, tzinfo=la
     )
+
+
+# ── an edit of the limits clears a task that only they made due ───────────────
+_REPORT = {
+    "last_replaced": "2026-01-13",
+    "replace_also_every": {"interval": 3, "unit": "months"},
+}
+_RAISED = {
+    "last_replaced": "2026-01-13",
+    "replace_also_every": {"interval": 12, "unit": "months"},
+}
+
+
+def _due_pair(part, uses=0, due=NOW):
+    """The tasks of *part*, with its replacement task due at *due*."""
+    _assets, tasks, roles = _pair(part=part, uses=uses)
+    roles["replace"]["next_due"] = due.isoformat()
+    return tasks, roles["replace"]
+
+
+def _clear(before_part, after_part, tasks):
+    before, after = (
+        _asset(parts=before_part if isinstance(before_part, list) else [before_part]),
+        _asset(parts=after_part if isinstance(after_part, list) else [after_part]),
+    )
+    return rc.clear_unreached_limits(before, after, tasks, now=NOW)
+
+
+def test_raised_limits_clear_the_task_that_they_made_due():
+    """30 uses or 3 months, replaced 5 months ago, then 250 uses or 12 months."""
+    old = _counted_part(target=30, **_REPORT)
+    tasks, task = _due_pair(old)
+    given = dict(task)
+
+    cleared = _clear(old, _counted_part(target=250, **_RAISED), tasks)
+
+    assert cleared == {task["id"]: {**given, "next_due": None}}
+    assert task == given, "the input task is not mutated"
+
+
+def test_a_limit_that_is_still_reached_keeps_the_task_due():
+    old = _counted_part(target=30, **_REPORT)
+    tasks, _ = _due_pair(old, uses=30)
+    # The time limit is gone, and the count still reaches the new target.
+    assert _clear(old, _counted_part(target=30), tasks) == {}
+    assert len(_clear(old, _counted_part(target=31), tasks)) == 1
+
+
+def test_a_task_that_a_person_made_due_survives_a_limit_edit():
+    old = _counted_part(target=30)
+    tasks, _ = _due_pair(old, uses=29)
+    assert _clear(old, _counted_part(target=250), tasks) == {}
+
+
+def test_an_edit_that_changes_no_limit_clears_nothing():
+    old = _counted_part(target=30, **_REPORT)
+    tasks, _ = _due_pair(old)
+    assert _clear(old, {**old, "stock": 4, "reorder_at": 1}, tasks) == {}
+
+
+def test_a_corrected_last_replaced_clears_the_task():
+    old = _counted_part(target=30, **_REPORT)
+    tasks, _ = _due_pair(old)
+    assert len(_clear(old, {**old, "last_replaced": "2026-06-01"}, tasks)) == 1
+
+
+@pytest.mark.parametrize(
+    "state",
+    [{"next_due": (NOW + timedelta(days=3)).isoformat()}, {"enabled": False}],
+    ids=["snoozed", "disabled"],
+)
+def test_a_snoozed_or_disabled_task_follows_the_same_rule(state):
+    old = _counted_part(target=30, **_REPORT)
+    tasks, task = _due_pair(old)
+    task.update(state)
+    cleared = _clear(old, _counted_part(target=250, **_RAISED), tasks)
+    assert cleared == {task["id"]: {**task, "next_due": None}}
+
+
+def test_a_dormant_task_is_not_reported_as_cleared():
+    old = _counted_part(target=30, **_REPORT)
+    _assets, tasks, _ = _pair(part=old)
+    assert _clear(old, _counted_part(target=250, **_RAISED), tasks) == {}
+
+
+def test_each_part_is_compared_with_its_own_old_limits():
+    """A new, a dormant and a kept part before it do not stop the raised one."""
+    raised = _counted_part("p9", target=30, **_REPORT)
+    dormant = _counted_part("p2", target=30)
+    was_months = _counted_part("p3", target=5)
+    kept = _counted_part("p4", target=30, **_REPORT)
+    new = _counted_part("p1", target=5)
+    parts = [new, dormant, was_months, kept, raised]
+    tasks, _ = _reconcile({"a1": _asset(parts=parts)})
+    ids = {}
+    for task in tasks.values():
+        if rc.part_role(task) == "use":
+            _uses(task, 6)
+        elif task["source"]["part"]["part_id"] != "p2":
+            task["next_due"] = NOW.isoformat()
+            ids[task["source"]["part"]["part_id"]] = task["id"]
+    before = [dormant, {**was_months, "replace_unit": "months"}, kept, raised]
+    after = [
+        {**new, "replace_interval": 250},
+        dormant,
+        {**was_months, "replace_interval": 250},
+        kept,
+        {**raised, "replace_interval": 250, **_RAISED},
+    ]
+    assert list(_clear(before, after, tasks)) == [ids["p9"]]
+
+
+def test_an_appliance_with_no_parts_clears_nothing():
+    old = _counted_part(target=30, **_REPORT)
+    tasks, _ = _due_pair(old)
+    after = _asset(parts=[old])
+    assert rc.clear_unreached_limits({"id": "a1"}, after, tasks, now=NOW) == {}

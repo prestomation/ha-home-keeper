@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a1cd187591c
+source_hash: 23c9da370cdd
 ---
 
 # Sensor tasks and problem sensors
@@ -67,8 +67,8 @@ old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it 
 - **Time backstop.** `also_every` (`interval`, `unit`) counts from `sensor_tasks.latest_decision_ts`
   or `created`, in local time (`sensor_tasks.backstop_due`). A meter reset does not move it.
   `combinator` `any` arms on the first limit met; `all` needs both.
-- **No reading.** A task with `also_every` is evaluated with no reading, so an offline
-  machine still comes due on time. A task without it is skipped.
+- **No reading.** With `also_every`, an offline machine still comes due. Else it is skipped.
+- **Edited limit.** `sensor_tasks.target_edit_clears` ends a due date that only the old limit gave.
 
 ### Edge modes
 

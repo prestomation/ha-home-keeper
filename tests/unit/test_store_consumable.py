@@ -1980,3 +1980,96 @@ def test_a_rule_with_no_date_is_still_refused_after_the_check(executor_store):
                 {**_FIXED, "rrule": "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=31"}
             )
         )
+
+
+# ── a raised limit clears the task that only the old limit made due ──────────
+_COUNTED = {
+    "name": "Coating",
+    "type": "wear",
+    "last_replaced": "2026-01-13",
+    "replace_interval": 30,
+    "replace_unit": "uses",
+    "replace_also_every": {"interval": 3, "unit": "months"},
+}
+_RAISED = {
+    "replace_interval": 250,
+    "replace_also_every": {"interval": 12, "unit": "months"},
+}
+
+
+def _due_coating(store):
+    """A coating past its 3 months, and its replacement task, which is due."""
+    asset = _asset(store, parts=[_COUNTED])
+    _run(store.reconcile_part_tasks())
+    _run(store.settle_use_tasks())
+    [task] = [t for t in store._tasks.values() if t["next_due"]]
+    store._hass.bus.fired.clear()
+    return asset, task
+
+
+def test_an_import_that_raises_the_limits_clears_the_due_task(store):
+    asset, task = _due_coating(store)
+    _import_merge(store, asset, [{**asset["parts"][0], **_RAISED}])
+    assert store._tasks[task["id"]]["next_due"] is None
+    assert store._tasks[task["id"]]["completions"] == []
+    assert [e["changed_fields"] for e in _updated(store)] == [["next_due"]]
+
+
+def test_an_import_that_writes_the_task_keeps_the_schedule_of_the_file(store):
+    asset, task = _due_coating(store)
+    _import_merge(
+        store,
+        asset,
+        [{**asset["parts"][0], **_RAISED}],
+        tasks_to_write=[(task["id"], dict(task), False)],
+    )
+    assert store._tasks[task["id"]]["next_due"] == task["next_due"]
+    assert _updated(store) == []
+
+
+@pytest.mark.parametrize(("raised", "due"), [(500, False), (110, True)])
+def test_a_companion_with_a_raised_target_clears_its_due_task(
+    store, monkeypatch, raised, due
+):
+    dc = sys.modules["hk.declarative_companions"]
+    watcher = types.SimpleNamespace(read_sensor_value=lambda hass, cfg: 120.0)
+    monkeypatch.setattr(store_mod, "sensor_watcher", watcher)
+    key = ("spec1", "reg1")
+    entity_id = "sensor.printer_hours"
+    entity = {
+        "entity_registry_id": "reg1",
+        "entity_id": entity_id,
+        "device_id": None,
+        "area_id": None,
+    }
+
+    def reconcile(target):
+        sensor = {"entity_id": entity_id, "mode": "usage", "target": target}
+        spec = dc.normalize_declarative_companion(
+            {
+                "id": "spec1",
+                "name": "Hours",
+                "selection": {"target_integration": "demo"},
+                "trigger": {"mode": "usage", "target": target},
+                "task_template": {"name_template": "Grease"},
+            }
+        )
+        match = {"entity_registry_id": "reg1", "entity": entity, "sensor": sensor}
+        _run(
+            store.reconcile_declarative_companion_tasks(
+                spec, {key: match}, {key: ("Grease", "")}, config_entry_id="e"
+            )
+        )
+
+    reconcile(100)
+    [task] = store._tasks.values()
+    task["sensor"]["baseline"] = 0
+    _run(store.trigger_task(task["id"]))
+
+    reconcile(raised)
+
+    [task] = store._tasks.values()
+    assert (task["next_due"] is not None) is due
+    fields = ["sensor"] if due else ["next_due", "sensor"]
+    assert [e["changed_fields"] for e in _updated(store)] == [fields]
+    assert task["completions"] == []
