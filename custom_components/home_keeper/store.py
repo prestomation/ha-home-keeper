@@ -3043,9 +3043,8 @@ class HomeKeeperStore:
         10,000 miles ago, it really is due). ``delete_completion`` moves the baseline
         for the same reason in reverse: undoing the anchoring completion restores the
         baseline that completion had replaced (recorded on it as ``meter_start``), so
-        the meter reverts to the progress the user had. ``move_completion`` leaves the
-        baseline alone — the meter follows the *reading*, and re-timestamping a
-        completion changes none.
+        the meter reverts to the progress the user had. ``move_completion`` changes
+        the baseline only when the move changes which completion is the latest.
 
         Cleans the fields the same way as :meth:`complete_task`, persists, and fires
         ``home_keeper_task_completion_updated`` (carrying ``meter_baseline`` when the

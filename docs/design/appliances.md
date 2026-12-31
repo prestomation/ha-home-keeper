@@ -83,10 +83,9 @@ foreign device through `device_entry`. 2 setup steps repair data from the merge 
 
 ### Parts and spares
 
-A part is `consumable` or `wear` (`assets._normalize_part`). Stock is decimal;
-`assets._round_stock` keeps a whole value an `int`. `assets.consume_part_stock` and
-`assets.adjust_part_stock` return a transition (`low`, `out`, `restocked`) for the store to
-fire. `reconcile.reconcile_buy_tasks` keeps a "Buy" task while an opted-in part is low.
+A part is `consumable` or `wear` (`assets._normalize_part`). Stock is decimal (`assets._round_stock`
+keeps a whole value an `int`). `assets.consume_part_stock` and `adjust_part_stock` return `low`,
+`out` or `restocked` to fire. `reconcile.reconcile_buy_tasks` keeps a "Buy" task for a low part.
 
 A task takes parts through `source.parts`, a list of `{asset_id, part_id, quantity}` from
 `store.set_task_consumables`. A completion draws each part in `reconcile.stock_links` and
@@ -105,7 +104,8 @@ and a part it drops stays if the part tracks stock.
 Consumable links (`reconcile.consumable_links`) are outside its scope.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
-  completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).
+  completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and
+  move correct it (`store._restamp_last_replaced`, `store._wear_start`).
 - **Counted wear** (`replace_unit: "uses"`, `assets.part_counts_uses`): a `use` task whose
   `next_due` is always `None`, and a dormant `triggered` replacement task. A use completion
   records only a completion (`reconcile.is_use_task` gates the stamp).

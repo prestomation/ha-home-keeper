@@ -12,7 +12,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: d521aabdc53e
+source_hash: 079c7d731b02
 ---
 
 # Task model and recurrence
@@ -44,10 +44,10 @@ panel and the dashboard card the Snooze, Skip and Due today actions and the sche
 
 ### Task dict
 
-`models.build_task` gives `id` (a UUID), `created`, `name`, `notes`, `recurrence_type`,
-`device_id`, `area_id`, `enabled`, `last_completed`, `next_due`, `completions`, `skips`,
-`active_season`, `snooze_hours`, provenance (`source`, `managed_by`) and display fields.
-`models.normalize_fields` adds only the schedule keys of the type:
+`models.build_task` gives `id` (a UUID), `created`, `name`, `notes`, `recurrence_type`, `device_id`,
+`area_id`, `enabled`, `last_completed`, `next_due`, `completions`, `skips`, `active_season`,
+`snooze_hours`, provenance (`source`, `managed_by`) and display fields. `models.normalize_fields`
+adds only the schedule keys of the type:
 
 | Type | Schedule keys | Created as | After completion |
 |---|---|---|---|
@@ -136,11 +136,11 @@ zone and a value outside moves to its edge. Readers catch `OverflowError`.
 
 ### Completion and skip
 
-`recurrence.apply_completion` writes the log entry and moves `next_due`. A completion older than the
-latest one only fills in the log. For a fixed task, `_advance_fixed_schedule` moves past `max(now,
-next_due)`: Done before the time of day clears today's occurrence, and an overdue task skips all
-missed ones in 1 step. The entry keeps `prior_due` and, for a fixed task, `pruned_moves` for
-`remove_completion`; a floating entry only after a snooze, a due today or a moved date.
+`recurrence.apply_completion` writes the log entry and moves `next_due`. An older completion only
+fills in the log. For a fixed task, `_advance_fixed_schedule` moves past `max(now, next_due)`: Done
+before the time of day clears today's occurrence, and an overdue task skips all missed ones in 1
+step. The entry keeps `prior_due` and, for a fixed task, `pruned_moves` for `remove_completion`; a
+floating entry only after a snooze, a due today or a moved date. A wear `start` fills an empty log.
 
 `recurrence.skip_occurrence` writes to `skips`, never to `completions`, and does not change
 `last_completed`. A floating task becomes due 1 interval from `now`. A fixed task moves as it
