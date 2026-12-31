@@ -113,6 +113,8 @@ only_mutate = [
     "custom_components/home_keeper/due_cause.py",
     # The values that a completion replaced, driven by tests/unit/test_undo_chain.py.
     "custom_components/home_keeper/undo_chain.py",
+    # The due date after an edit of a schedule, driven by tests/unit/test_schedule_edit.py.
+    "custom_components/home_keeper/schedule_edit.py",
     "custom_components/home_keeper/models.py",
     "custom_components/home_keeper/assets.py",
     "custom_components/home_keeper/reconcile.py",
