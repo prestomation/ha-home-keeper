@@ -214,6 +214,7 @@
   "due.yesterday": "вчера",
   "error.actionFailed": "Что-то пошло не так. Повторите попытку.",
   "error.exportFailed": "Не удалось экспортировать",
+  "error.formNotLoaded": "Home Assistant не загрузил форму. Перезагрузите страницу.",
   "error.loadFailed": "Не удалось загрузить Home Keeper.",
   "error.nameRequired": "Требуется название",
   "error.nameRequiredAppliance": "Для нового устройства требуется название",

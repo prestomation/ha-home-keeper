@@ -192,6 +192,7 @@
   "due.yesterday": "eilen",
   "error.actionFailed": "Jotain meni vikaan. Yritä uudelleen.",
   "error.exportFailed": "Vienti epäonnistui",
+  "error.formNotLoaded": "Home Assistant ei ladannut lomaketta. Lataa sivu uudelleen.",
   "error.loadFailed": "Home Keeperin lataus epäonnistui.",
   "error.nameRequired": "Nimi vaaditaan",
   "error.nameRequiredAppliance": "Nimi vaaditaan uudelle laitteelle",

@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.39.1] - 2026-12-31
+
+### Fixed
+
+- **Empty forms on Home Assistant 2027.1.** The forms and dialogs of Home Keeper show their fields
+  and buttons again on Home Assistant 2027.1. Install this update before you update Home Assistant.
+  (Fixes #746)
+  Docs: none
+
 ## [0.39.0] - 2026-12-13
 
 ### Added
