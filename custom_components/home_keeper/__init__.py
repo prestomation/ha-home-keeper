@@ -1102,6 +1102,8 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, _relocalize_on_language_change)
     )
+    # A device that names an appliance can get a new name while Home Assistant runs.
+    entry.async_on_unload(devices.async_track_device_names(hass, entry, store))
     # Now that platforms are up, start the live problem-sensor listeners (a synced
     # task that comes or goes adds or removes entities, so they run last).
     problem_sync.async_start_listeners()

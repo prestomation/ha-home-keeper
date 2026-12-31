@@ -16,6 +16,7 @@ from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -81,6 +82,7 @@ from .const import (
     resolve_use_task_naming,
     resolve_wear_task_naming,
 )
+from .device_compat import device_name, resolve_device
 from .models import StoreClosedError
 from .problem_tasks import problem_sensor_entity_id as _problem_entity
 from .problem_tasks import problem_source as _problem_source
@@ -2280,6 +2282,29 @@ class HomeKeeperStore:
         self._fire(EVENT_ASSET_RESTORED, events.asset_event_data(asset))
         return asset
 
+    def _naming_devices(self) -> set[str]:
+        """The ids of the devices of the appliances with no name of their own."""
+        return {
+            asset["device_id"]
+            for asset in self._assets.values()
+            if not asset.get("name") and asset.get("device_id")
+        }
+
+    def names_tasks_by_device(self, device_id: str) -> bool:
+        """Whether an appliance with no name of its own is on this device."""
+        return device_id in self._naming_devices()
+
+    def _unnamed_appliance_device_names(self) -> dict[str, str]:
+        """The names of the devices of the unnamed appliances, by device id."""
+        device_ids = self._naming_devices()
+        if not device_ids:
+            return {}
+        registry = dr.async_get(self._hass)
+        return {
+            device_id: device_name(resolve_device(registry, device_id))
+            for device_id in device_ids
+        }
+
     async def reconcile_part_tasks(self) -> bool:
         """Create/update/remove the maintenance tasks derived from wear parts.
 
@@ -2303,6 +2328,7 @@ class HomeKeeperStore:
             appliance_fallback=appliance_fallback,
             use_name_template=resolve_use_task_naming(language),
             language=language,
+            device_names=self._unnamed_appliance_device_names(),
             now=dt_util.now(),
         )
         # The pure reconciler measures a wear-part task from ``last_replaced`` with

@@ -1,0 +1,189 @@
+"""An unnamed appliance takes the name of its device in its task names."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry
+
+from .conftest import coordinator
+
+SHOPPING = "todo.shopping_list"
+
+
+@pytest.fixture
+def hk_store() -> dict[str, Any]:
+    return {"tasks": {}, "assets": {}}
+
+
+@pytest.fixture(autouse=True)
+async def shopping_list(
+    hass: HomeAssistant, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The list of the household. It exists before Home Keeper sets up.
+
+    The config folder of the harness does not exist, and an add that Home Assistant
+    cannot save is a failed add for the sync. So this test has its own folder.
+    """
+    monkeypatch.setattr(hass.config, "config_dir", str(tmp_path))
+    hass.http = MagicMock()
+    hass.config.components.add("http")
+    MockConfigEntry(domain="shopping_list").add_to_hass(hass)
+    assert await async_setup_component(hass, "shopping_list", {})
+    await hass.async_block_till_done()
+
+
+@pytest.fixture
+def device(hass: HomeAssistant) -> dr.DeviceEntry:
+    other = MockConfigEntry(domain="coffee")
+    other.add_to_hass(hass)
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id,
+        identifiers={("coffee", "1")},
+        name="Linea Mini",
+    )
+
+
+async def _call(hass: HomeAssistant, service: str, **data: Any) -> None:
+    await hass.services.async_call("home_keeper", service, data, blocking=True)
+    await hass.async_block_till_done()
+
+
+async def _add_appliance(
+    hass: HomeAssistant, device_id: str, unit: str = "uses", **extra: Any
+) -> None:
+    await _call(
+        hass,
+        "add_asset",
+        kind="existing",
+        device_id=device_id,
+        parts=[
+            {
+                "name": "Descaler",
+                "type": "wear",
+                "replace_interval": 20,
+                "replace_unit": unit,
+            }
+        ],
+        **extra,
+    )
+
+
+def _names(hass: HomeAssistant) -> set[str]:
+    return {task["name"] for task in coordinator(hass).store.get_tasks().values()}
+
+
+def _ids(hass: HomeAssistant) -> set[str]:
+    return set(coordinator(hass).store.get_tasks())
+
+
+async def test_the_device_names_the_tasks_and_a_rename_follows(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id)
+    assert _names(hass) == {"Replace Descaler (Linea Mini)", "Use Linea Mini"}
+    ids = _ids(hass)
+    registry = er.async_get(hass)
+    entities = {e.entity_id: e.unique_id for e in registry.entities.values()}
+
+    devices = dr.async_get(hass)
+    devices.async_update_device(device.id, name_by_user="Espresso")
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Espresso)", "Use Espresso"}
+    # The integration gives the device a new name. The name of the user stays first.
+    devices.async_update_device(device.id, name="Linea Mini 2")
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Espresso)", "Use Espresso"}
+    devices.async_update_device(device.id, name_by_user=None)
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Linea Mini 2)", "Use Linea Mini 2"}
+
+    assert _ids(hass) == ids
+    assert {e.entity_id: e.unique_id for e in registry.entities.values()} == entities
+
+
+async def test_the_name_of_the_appliance_is_first(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, name="Coffee machine")
+    dr.async_get(hass).async_update_device(device.id, name_by_user="Espresso")
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Coffee machine)", "Use Coffee machine"}
+
+
+async def test_an_unrelated_change_writes_nothing(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _add_appliance(hass, device.id)
+    other = dr.async_get(hass).async_get_or_create(
+        config_entry_id=device.config_entry_id,
+        identifiers={("coffee", "2")},
+        name="Grinder",
+    )
+    passes = MagicMock()
+    store = coordinator(hass).store
+    monkeypatch.setattr(store, "reconcile_part_tasks", passes)
+    devices = dr.async_get(hass)
+    devices.async_update_device(device.id, sw_version="2")
+    devices.async_update_device(other.id, name_by_user="Mill")
+    await hass.async_block_till_done()
+    passes.assert_not_called()
+
+
+async def test_present_tasks_get_the_new_name_at_setup(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    """A task that has the old fallback name keeps its id and gets the device name."""
+    await _add_appliance(hass, device.id)
+    ids = _ids(hass)
+    for task in coordinator(hass).store.get_tasks().values():
+        task["name"] = task["name"].replace("Linea Mini", "Appliance")
+    entry = coordinator(hass).entry
+    await coordinator(hass).store.reconcile_part_tasks()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Linea Mini)", "Use Linea Mini"}
+    assert _ids(hass) == ids
+
+
+async def test_a_synced_list_renames_the_item(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    await _call(
+        hass,
+        "set_options",
+        profiles=[
+            {
+                "name": "All",
+                "filter": {"status": "all"},
+                "sync": {"entity_id": SHOPPING},
+            }
+        ],
+    )
+
+    async def items() -> list[tuple[str, str]]:
+        reply = await hass.services.async_call(
+            "todo",
+            "get_items",
+            {"entity_id": SHOPPING},
+            blocking=True,
+            return_response=True,
+        )
+        return [(i["uid"], i["summary"]) for i in reply[SHOPPING]["items"]]
+
+    before = await items()
+    assert before
+    assert all("Linea Mini" in name for _uid, name in before)
+    dr.async_get(hass).async_update_device(device.id, name_by_user="Espresso")
+    await hass.async_block_till_done()
+    assert await items() == [
+        (uid, name.replace("Linea Mini", "Espresso")) for uid, name in before
+    ]

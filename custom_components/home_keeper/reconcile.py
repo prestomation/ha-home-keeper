@@ -721,6 +721,16 @@ def is_part_owned_name_update(task: dict[str, Any], updates: dict[str, Any]) -> 
     return str(updates["name"]).strip() != task.get("name")
 
 
+def appliance_name(asset: Mapping[str, Any], device_names: Mapping[str, str]) -> str:
+    """The name of *asset*: its own, else the name of its device, else ``""``.
+
+    ``device_names`` maps a device id to its name. An appliance on an existing device
+    can have no name of its own. The panel shows the same name (``assetTitle`` in
+    ``utils.ts``).
+    """
+    return asset.get("name") or device_names.get(asset.get("device_id") or "") or ""
+
+
 def reconcile_part_tasks(
     assets: dict[str, dict[str, Any]],
     tasks: dict[str, dict[str, Any]],
@@ -729,6 +739,7 @@ def reconcile_part_tasks(
     appliance_fallback: str = _DEFAULT_APPLIANCE_FALLBACK,
     use_name_template: str = _DEFAULT_USE_NAME_TEMPLATE,
     language: str | None = None,
+    device_names: Mapping[str, str] | None = None,
     now: datetime,
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     """Compute the task map derived from wear parts.
@@ -738,7 +749,8 @@ def reconcile_part_tasks(
     without a part source are carried through untouched.
 
     ``name_template`` (with ``{part}``/``{asset}`` placeholders) and
-    ``appliance_fallback`` (substituted for an unnamed appliance) are the localized
+    ``appliance_fallback`` (for an appliance with no name of its own, whose device has
+    no name in ``device_names`` either) are the localized
     strings for the generated task name; the caller resolves them from
     ``hass.config.language`` (see ``const.resolve_wear_task_naming``). Defaulting to
     English keeps this function pure and independently testable. Because the name is
@@ -787,7 +799,7 @@ def reconcile_part_tasks(
     # Create or update the rest.
     for key, (asset, part) in desired.items():
         role = key[2]
-        asset_name = asset.get("name") or appliance_fallback
+        asset_name = appliance_name(asset, device_names or {}) or appliance_fallback
         counted = part_counts_uses(part)
         if role == PART_ROLE_USE:
             # A part may name its use task outright ("Wear rain jacket"); otherwise it

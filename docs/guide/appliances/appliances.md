@@ -70,6 +70,10 @@ page gets a **Mark done** button and a next-due sensor for it. When you complete
 the **last replaced** date of the part is updated. If you last replaced the part before
 you added it, set that date yourself so that the schedule starts from it.
 
+The task name includes the name of the appliance. If an appliance on an existing device has no
+name of its own, Home Keeper uses the name of the device. A name that you gave the device in
+Home Assistant comes first. If you rename the device, the tasks get the new name.
+
 To see the parts of all your appliances in 1 list, use the
 [Parts overview](parts-overview.md).
 

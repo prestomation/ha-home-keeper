@@ -71,6 +71,13 @@ def resolve_device(
     return device
 
 
+def device_name(device: dr.DeviceEntry | None) -> str:
+    """The name that Home Assistant shows for *device*, or ``""`` for none."""
+    if device is None:
+        return ""
+    return device.name_by_user or device.name or ""
+
+
 def all_devices(registry: dr.DeviceRegistry) -> list[dr.DeviceEntry]:
     """Every main device in the registry.
 

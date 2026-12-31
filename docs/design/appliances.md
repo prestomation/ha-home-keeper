@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: aa2ac8405da1
+source_hash: a9ad7f6ff8ec
 ---
 
 # Appliances and parts
@@ -102,8 +102,8 @@ and a part it drops stays if the part tracks stock.
 ### Wear tasks and counted wear
 
 `reconcile.reconcile_part_tasks` is pure. It keys tasks by `(asset_id, part_id, role)` from
-`source.part`, deletes orphans, and writes the rest with localized names from the store.
-Consumable links (`reconcile.consumable_links`) are outside its scope.
+`source.part` (never a consumable link), deletes orphans, and localizes names. An unnamed
+appliance takes its device name, and `devices.async_track_device_names` follows a rename.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).

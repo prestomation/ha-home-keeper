@@ -38,6 +38,45 @@ def _only(tasks):
     return next(iter(tasks.values()))
 
 
+# ── the name of an appliance with no name of its own ──────────────────────────
+@pytest.mark.parametrize(
+    ("asset", "device_names", "expected"),
+    [
+        ({"name": "Heater", "device_id": "d1"}, {"d1": "Boiler"}, "Heater"),
+        ({"name": "", "device_id": "d1"}, {"d1": "Boiler"}, "Boiler"),
+        ({"device_id": "d1"}, {"d1": "Boiler"}, "Boiler"),
+        ({"name": "", "device_id": "d1"}, {"d1": ""}, ""),
+        ({"name": "", "device_id": "d1"}, {"d2": "Boiler"}, ""),
+        ({"name": "", "device_id": None}, {"d1": "Boiler"}, ""),
+        ({"name": ""}, {"d1": "Boiler"}, ""),
+    ],
+)
+def test_appliance_name(asset, device_names, expected):
+    assert rc.appliance_name(asset, device_names) == expected
+
+
+def test_the_device_names_both_tasks_of_a_counted_part():
+    asset = _asset(name="", device_id="d1", parts=[_wear_part(unit="uses")])
+    old, _ = rc.reconcile_part_tasks({"a1": asset}, {}, now=NOW)
+    assert {t["name"] for t in old.values()} == {
+        "Replace Anode (Appliance)",
+        "Use Appliance",
+    }
+    new, changed = rc.reconcile_part_tasks(
+        {"a1": asset}, old, device_names={"d1": "Boiler"}, now=NOW
+    )
+    assert changed is True
+    assert {t["name"] for t in new.values()} == {"Replace Anode (Boiler)", "Use Boiler"}
+    # The same tasks, with only the name changed.
+    assert set(new) == set(old)
+    for tid, task in new.items():
+        assert {**task, "name": ""} == {**old[tid], "name": ""}
+    again, changed = rc.reconcile_part_tasks(
+        {"a1": asset}, new, device_names={"d1": "Boiler"}, now=NOW
+    )
+    assert (again, changed) == (new, False)
+
+
 # ── creation / anchoring ──────────────────────────────────────────────────────
 def test_creates_task_anchored_on_last_replaced():
     asset = _asset(device_id="dev1", parts=[_wear_part(last_replaced="2025-05-01")])
