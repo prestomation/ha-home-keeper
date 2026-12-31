@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: 7d000517234e
+source_hash: a7c45f5b68eb
 ---
 
 # Store
@@ -76,8 +76,9 @@ write. Then it changes the in-memory dicts, awaits `_save`, fires its events thr
 with the caller's context ([events-api](events-api.md)) and returns the new record.
 
 Events fire after the save, so a listener that reads the store back sees saved state.
-`_changed_fields` ignores history and schedule keys, so a reschedule is not an edit, and
-an update with no changed field fires no event. `caller_of` gives a task's last caller.
+`_changed_fields` ignores history and schedule keys, so a reschedule is not an edit (an edit that
+ends a due sensor task does list `next_due`), and an update with no changed field fires no event.
+`caller_of` gives a task's last caller.
 
 Guards that every surface must meet live here: reserved `source` namespaces in `add_task`,
 part-owned names and tags, `_check_deletable`, and the completion origin gates.

@@ -99,8 +99,8 @@ The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a
 service fires `home_keeper_task_updated` with `changed_fields: ["sensor"]`.
 
 **No longer due.** An edit or a correction can put a due task below its limit. Home Keeper then
-fires `home_keeper_task_updated` with `changed_fields: ["next_due"]` and no completion event. An
-overdue task also fires `home_keeper_task_overdue_resolved`.
+fires `home_keeper_task_updated` with no completion event. `changed_fields` lists `next_due`, and
+also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_overdue_resolved`.
 
 **Task photos.** A photo change is a task change. When a user adds a photo, removes a
 photo or makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with

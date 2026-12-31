@@ -52,6 +52,8 @@ Details are in [sensor-tasks](../../docs/design/sensor-tasks.md).
   pending hold. Route a missing reading through the evaluator. Do not skip the task.
 - Carried edge state is stamped with `sensor_tasks.condition_fingerprint`. A changed
   condition retires it.
+- **A change of a definition is not a recovery.** Each writer of a `sensor` block calls
+  `store._settle_definition` before its save, with no await between them.
 - **A new recurrence dimension goes in the `sensor` block** with a branch in the pure
   evaluator, never in `interval`, `unit` or `rrule`. Anchor a time dimension to
   `last_completed`, then `created`, never to the meter baseline. A dimension that does not

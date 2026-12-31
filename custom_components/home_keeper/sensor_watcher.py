@@ -123,6 +123,18 @@ def async_discard_edge_state(hass: HomeAssistant, entry_id: str) -> None:
     _edge_store(hass).pop(entry_id, None)
 
 
+@callback
+def async_forget_edge(hass: HomeAssistant, task_id: str) -> None:
+    """Drop the kept edge state of 1 task, so its condition counts as not seen yet.
+
+    The store calls this when an edit sends a due task back to waiting. Without it, an
+    edit back to the old limit found the old edge state, which says that the condition
+    already made the task due, and the task stayed dormant.
+    """
+    for edges in _edge_store(hass).values():
+        edges.pop(task_id, None)
+
+
 def _entity_loaded(hass: HomeAssistant, entity_id: str | None) -> bool:
     """Whether *entity_id* has a real state in the state machine.
 
@@ -337,6 +349,41 @@ def read_template_result(
     return render_template_result(hass, str(cfg.get("template") or ""), variables)
 
 
+def read_condition(
+    hass: HomeAssistant, task: dict[str, Any], *, now: datetime
+) -> bool | None:
+    """Whether the condition of a sensor task is true now, or ``None`` if unknown.
+
+    The live answer with no edge state and no hold. The baseline records it, and the
+    store asks for it when an edit changes the condition of a due task.
+    """
+    cfg = sensor_tasks.sensor_config(task)
+    if cfg is None:
+        return None
+    mode = cfg.get("mode")
+    if mode == SENSOR_MODE_THRESHOLD:
+        reading = read_sensor_value(hass, cfg)
+        if reading is None:
+            return None
+        return sensor_tasks.compare(reading, cfg["comparison"], float(cfg["value"]))
+    if mode == SENSOR_MODE_STATE:
+        state = read_sensor_state(hass, cfg)
+        return None if state is None else state == cfg.get("state")
+    if mode == SENSOR_MODE_AVAILABILITY:
+        status = read_availability_status(hass, cfg)
+        if status == sensor_tasks.AVAILABILITY_MISSING:
+            return None
+        return status == sensor_tasks.AVAILABILITY_UNAVAILABLE
+    if mode == SENSOR_MODE_TEMPLATE:
+        # A template can give a definite answer for an entity that is not loaded yet.
+        if not _entity_loaded(hass, cfg.get("entity_id")):
+            return None
+        return read_template_result(hass, cfg)[0]
+    return sensor_tasks.usage_condition(
+        task, reading=read_sensor_value(hass, cfg), now=now
+    )
+
+
 def _expected_failure(hass: HomeAssistant, cfg: dict[str, Any]) -> bool:
     """Whether a failed render of *cfg* says nothing against its template.
 
@@ -499,72 +546,31 @@ class SensorTaskWatcher:
                 # evaluation arms on a condition that is already true. A usage meter
                 # has no edge, so it is still anchored below.
                 continue
-            # Recorded with the state, so an edit between now and the first
-            # evaluation retires it (see :meth:`_carried_edge`).
-            condition = sensor_tasks.condition_fingerprint(task)
-            # An entity with no reading yet gets an unknown baseline (``None``), not
-            # "not met" (B14-1). Home Keeper can set up before the integration that
-            # owns the entity (MQTT discovery, ZHA, a retrying config entry). If the
-            # baseline read "not met", the first real state was a rising edge, and
-            # each restart armed a task again that the user had dealt with. The
-            # first definite reading after an unknown baseline is a baseline too.
-            if mode == SENSOR_MODE_THRESHOLD:
-                reading = read_sensor_value(self._hass, cfg)
-                met: bool | None = (
-                    None
-                    if reading is None
-                    else sensor_tasks.compare(
-                        reading, cfg["comparison"], float(cfg["value"])
-                    )
-                )
+            if sensor_tasks.holds_edge_state(mode):
+                # A condition that is true now is met with no crossing. So a sensor
+                # that was over its limit before a restart does not make a task due
+                # again that the user dealt with.
+                #
+                # An entity with no reading yet gets an unknown baseline (``None``),
+                # not "not met" (B14-1). Home Keeper can set up before the integration
+                # that owns the entity (MQTT discovery, ZHA, a retrying config entry).
+                # If the baseline read "not met", the first real state was a rising
+                # edge. The first definite reading after an unknown baseline is a
+                # baseline too.
+                #
+                # The condition goes with it, so an edit between now and the first
+                # evaluation retires it (see :meth:`_carried_edge`).
                 self._edge[tid] = {
-                    "condition_met": met,
+                    "condition_met": read_condition(
+                        self._hass, task, now=dt_util.now()
+                    ),
                     "crossed_at": None,
-                    "condition": condition,
+                    "condition": sensor_tasks.condition_fingerprint(task),
                 }
-            elif mode == SENSOR_MODE_STATE:
-                # Record an already-matching sensor as met-without-a-crossing, so a
-                # vacuum still reporting "water tank low" across a restart doesn't
-                # re-arm a task the user already dealt with.
-                state = read_sensor_state(self._hass, cfg)
-                self._edge[tid] = {
-                    "condition_met": None
-                    if state is None
-                    else state == cfg.get("state"),
-                    "crossed_at": None,
-                    "condition": condition,
-                }
-            elif mode == SENSOR_MODE_AVAILABILITY:
-                # Record an already-unavailable entity as met-without-a-crossing:
-                # a device that was offline before HA restarted must not fabricate a
-                # fresh "gone offline" task the first time we look at it. A ``missing``
-                # (not-yet-loaded) entity is indeterminate, so its baseline is unknown.
-                status = read_availability_status(self._hass, cfg)
-                self._edge[tid] = {
-                    "condition_met": None
-                    if status == sensor_tasks.AVAILABILITY_MISSING
-                    else status == sensor_tasks.AVAILABILITY_UNAVAILABLE,
-                    "crossed_at": None,
-                    "condition": condition,
-                }
-            elif mode == SENSOR_MODE_TEMPLATE:
-                # Record an already-true template as met-without-a-crossing, the same
-                # way the three modes above record theirs: a sensor that was quiet
-                # before Home Assistant restarted must not open a second task for the
-                # same silence. A template that cannot render, or an entity that is
-                # not loaded yet, gives an unknown baseline.
-                result: bool | None = None
-                if _entity_loaded(self._hass, cfg.get("entity_id")):
-                    result, _error = read_template_result(self._hass, cfg)
-                self._edge[tid] = {
-                    "condition_met": result,
-                    "crossed_at": None,
-                    "condition": condition,
-                }
-            else:
-                reading = read_sensor_value(self._hass, cfg)
-                if reading is not None and cfg.get("baseline") is None:
-                    await self._coordinator.store.set_sensor_baseline(tid, reading)
+                continue
+            reading = read_sensor_value(self._hass, cfg)
+            if reading is not None and cfg.get("baseline") is None:
+                await self._coordinator.store.set_sensor_baseline(tid, reading)
 
     @callback
     def async_start_listeners(self) -> None:
@@ -889,8 +895,7 @@ class SensorTaskWatcher:
             await self._coordinator.store.set_sensor_baseline(tid, decision["baseline"])
             return False
         if action == sensor_tasks.ACTION_ARM:
-            await self._async_arm(tid)
-            return True
+            return await self._async_arm(tid, task)
         return await self._apply_check(tid, action)
 
     async def _apply_check(self, tid: str, action: str | None) -> bool:
@@ -1033,7 +1038,7 @@ class SensorTaskWatcher:
             ),
         )
 
-    async def _async_arm(self, tid: str) -> None:
+    async def _async_arm(self, tid: str, task: dict[str, Any]) -> bool:
         """Arm a task, refreshing a declarative companion's notes first.
 
         The notes of a task a declarative companion manages are rendered from the
@@ -1050,14 +1055,26 @@ class SensorTaskWatcher:
 
         A refresh must never stop a task from arming, so a failure is logged and
         swallowed.
+
+        The refresh can wait for a save, and an edit can come in that time. *task* is
+        the one that was evaluated. If its definition changed since then, the decision
+        is about the old one: the task does not arm, and 1 more pass evaluates it.
+        Returns whether the task armed.
         """
+        decided = sensor_tasks.definition(task)
         sync = self._coordinator.declarative_sync
         if sync is not None:
             try:
                 await sync.async_refresh_task_notes(tid)
             except Exception:  # pragma: no cover - defensive
                 _LOGGER.exception("Could not refresh the notes of task %s", tid)
+        live = self._live_sensor_task(tid)
+        if live is None or sensor_tasks.definition(live) != decided:
+            self._edge.pop(tid, None)
+            self._pending_all = True
+            return False
         await self._coordinator.store.trigger_task(tid, cause=due_cause.CAUSE_LIMIT)
+        return True
 
     async def _apply_edge(
         self, tid: str, task: dict[str, Any], decision: dict[str, Any]
@@ -1081,8 +1098,7 @@ class SensorTaskWatcher:
         self._schedule_hold(tid, decision["hold_due_at"])
         action = decision["action"]
         if action == sensor_tasks.ACTION_ARM:
-            await self._async_arm(tid)
-            return True
+            return await self._async_arm(tid, task)
         if action == sensor_tasks.ACTION_CLEAR:
             # The condition went away on its own, so the work is done: record a real
             # completion (history, events, the todo/calendar surfaces all follow) and

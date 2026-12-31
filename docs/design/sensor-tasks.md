@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 93ce3c4068cf
+source_hash: 80f6db39b1cc
 ---
 
 # Sensor tasks and problem sensors
@@ -50,12 +50,11 @@ and the mode fields, and rejects the fields of other modes. The 4 edge modes als
 | `availability` | (none) | the entity becomes `unavailable` or `unknown` |
 | `template` | `template` (no `attribute`) | the template renders true |
 
-`sensor_watcher.render_template_result` renders strict, so a typo is an error. It accepts a `bool`
-or the words true/yes/on/enable and false/no/off/disable, not a number. An error is logged once per
-task, at DEBUG if `sensor_watcher._expected_failure` (no reading, or no unit for a life preset),
-else as a WARNING. `template_context.template_variables` gives the variables that
-[Settings](../guide/views/settings.md) lists, `state`, `attributes`, `device_id` and `area_id`.
-`template_context.cached_template` keeps 64 templates.
+`sensor_watcher.render_template_result` is strict: a typo or a number is an error. It accepts `bool`
+or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at DEBUG if
+`sensor_watcher._expected_failure` (no reading, or no unit for a life preset), else WARNING.
+`template_context.template_variables` gives the [Settings](../guide/views/settings.md) variables,
+`state`, `attributes`, `device_id` and `area_id`. `cached_template` keeps 64.
 
 ### Usage meters
 
@@ -74,9 +73,8 @@ else as a WARNING. `template_context.template_variables` gives the variables tha
 
 ### Edge modes
 
-`threshold`, `state`, `availability` and `template` share `sensor_tasks._evaluate_edge` and differ
-only in the test for "condition met". The watcher carries `condition_met`, `crossed_at` and
-`sensor_tasks.condition_fingerprint` for each task.
+`threshold`, `state`, `availability` and `template` share `sensor_tasks._evaluate_edge`, with their
+own "condition met" test, `condition_met`, `crossed_at` and `sensor_tasks.condition_fingerprint`.
 
 - A false-to-true change sets `crossed_at`. The task arms when the condition stays true for
   `for_seconds`, and the arm consumes the crossing. An armed task consumes a new crossing at once,
@@ -91,33 +89,34 @@ only in the test for "condition met". The watcher carries `condition_met`, `cros
 
 ### The watcher
 
-- **Baseline.** `SensorTaskWatcher` applies the decisions, and setup runs
-  `sensor_watcher.async_baseline` first. It records the condition of each edge task as met with no
-  crossing, or `None` if the entity has no state or only a `restored` placeholder. The first
-  definite reading after `None` is a baseline too. A task with kept edge state skips it.
-- **New tasks.** At setup the first companion pass marks its new ids (`async_mark_tasks_new`), so
-  the baseline leaves their edge unset. A later task has none either. Both arm on a true condition.
+- **Baseline.** `SensorTaskWatcher` applies the decisions, and setup first runs
+  `sensor_watcher.async_baseline`. Each edge task records its condition with no crossing, or `None`
+  for no reading. The first definite reading after `None` is a baseline too. Kept edge state stays.
+- **New tasks.** At setup the first companion pass marks its new and settled ids
+  (`async_mark_tasks_new`). With no edge, a task arms on a true condition.
 - **Triggers.** A state listener evaluates the tasks bound to the changed entity, or a template
   that names it. The 5-minute tick evaluates all tasks. A hold books a timer. 1 pass runs at a
   time; a request during a pass adds 1 more. A task that raises is logged and skipped.
-- **Apply.** `arm` renders the companion notes again, then calls `store.trigger_task` for the
-  `limit` reason. `rebaseline` calls `store.set_sensor_baseline` with no event. `clear` calls
-  `store.complete_task` with `ORIGIN_SENSOR_RECOVER` if the task is still armed. `release` and
-  `keep` call `store.release_task` and `store.confirm_due`.
+- **Apply.** `arm` renders the companion notes, then calls `store.trigger_task` for the `limit`
+  reason, unless the definition changed in that time. `rebaseline` calls `store.set_sensor_baseline`
+  with no event. `clear` calls `store.complete_task` with `ORIGIN_SENSOR_RECOVER` if the task is
+  still armed. `release` and `keep` call `store.release_task` or `confirm_due`.
 - **Kept for a reload.** Edge state is in `hass.data` per entry; a disable or a removal drops it
   (`sensor_watcher.async_discard_edge_state`). Unload cancels the timers. Reset candidates are in
   memory. `store.async_repoint_sensor_entity` follows an entity id rename.
 
 ### Why a task is due
 
-Task key `due_cause` holds `{kind, next_due, check}`. It counts only while its `next_due` is that of
-the task, so an undo restores the reason. `kind` is `limit` or `request` (`trigger_task` by a
-caller). A request replaces a limit, and no edit removes a requested date. A reading alone releases
-no due task. `set_task_meter`, or an edit of the limit in `sensor` (`due_cause.mark_edited`), sets
-`check`, which a restart keeps. A change of `clear_on_recover`, a shorter hold or a renamed id is no
-such edit. The first definite reading keeps the date, with no 2nd overdue event, or makes the task
-dormant with no completion. A longer hold counts from the due date (a snoozed, true one stays due).
-A due task with no reason stays due until such an edit or a completion.
+Task key `due_cause` holds `{kind, next_due, check}`, and counts only for that `next_due`, so
+an undo restores it. `kind` is `limit` or `request` (`trigger_task`). A request replaces a limit,
+and no edit removes it. **An edit settles the task.** Each `sensor` block writer calls
+`store._settle_definition` before its save, with no await, so no pass mixes an old date and a new
+condition. It reads both conditions of a changed `sensor_tasks.definition` live, and
+`sensor_tasks.edit_ends_due` can make the task dormant in that save: no completion, no stock change.
+With no Auto-clear, a task stays due if its reading went to normal before the edit, except on a
+usage meter. With no reading, a longer hold or `set_task_meter`, the stored `check`
+(`due_cause.mark_edited`) waits for a reading, past a restart too. A longer hold counts from the due
+date, and a snoozed, true task stays due. A task with no stored reason stays due until such an edit.
 
 ### Problem-sensor sync
 
@@ -136,8 +135,9 @@ or a new name or device, waits for the entities (also after an options change).
 
 ## Trade-offs
 
+- **The edit settles the task** over **a mark for the watcher**: 1 save holds the result or `check`.
 - **Edge state in `hass.data`** over **stored edge state**: a restart re-baselines from live
-  readings, so an old crossing cannot replay as a false arm. A reload keeps a hold.
+  readings, so an old crossing cannot replay as a false arm.
 - **A check after an edit** over **a check on each reading**: a dropout or reset takes no date away.
 - **Indeterminate ends the hold** over **keeping the crossing**: no reading is no true condition.
 - **Strict boolean templates** over **truthy results**: a number or typo cannot arm or clear.

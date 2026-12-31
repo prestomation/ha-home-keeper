@@ -154,8 +154,8 @@ async def test_a_higher_limit_takes_the_due_date_away(home: Home, clear: bool) -
     await home.tick(hours=1)
     assert not home.due(task_id)
     assert home.task(task_id)["completions"] == []
-    assert home.names() == ["task_updated", "task_updated", "task_overdue_resolved"]
-    assert home.events[1][1]["changed_fields"] == ["next_due"]
+    assert home.names() == ["task_updated", "task_overdue_resolved"]
+    assert home.events[0][1]["changed_fields"] == ["next_due", "sensor"]
 
     # The new limit works as on a new task.
     await home.read("sensor.h", "55")
@@ -214,8 +214,11 @@ async def test_no_reading_for_a_moment_waits_for_the_next_one(home: Home) -> Non
     await home.edit(task_id, usage(target=500))
     await home.tick(hours=1)
     assert home.due(task_id)
+    home.events.clear()
     await home.read("sensor.m", "151")
     assert not home.due(task_id)
+    assert home.events[0][0] == "task_updated"
+    assert home.events[0][1]["changed_fields"] == ["next_due"]
 
 
 @pytest.mark.parametrize(("reading", "due"), [("35", False), ("60", True)])
