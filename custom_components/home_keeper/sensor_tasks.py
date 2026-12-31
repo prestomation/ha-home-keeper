@@ -571,13 +571,17 @@ def edit_ends_due(
     With Auto-clear, a due task stands for a condition that is true. With no
     Auto-clear, the user completes the task, also after the reading went back to
     normal. So the task waits only if the edit itself, and not the reading, made the
-    condition false. A meter does not go back, so there the edit always decides.
+    condition false. A meter does not go back, so there the edit always decides for a
+    task that its limit made due.
     """
     return is_met is False and (
         was_met is True
         or auto_clears(before)
         or auto_clears(after)
-        or (sensor_config(after) or {}).get("mode") == SENSOR_MODE_USAGE
+        or (
+            (sensor_config(after) or {}).get("mode") == SENSOR_MODE_USAGE
+            and due_cause.cause_of(before) == due_cause.CAUSE_LIMIT
+        )
     )
 
 

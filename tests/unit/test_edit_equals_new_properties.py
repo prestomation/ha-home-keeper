@@ -384,7 +384,7 @@ def _play_counted(part: dict, steps: list, edit: dict | None) -> tuple[bool, int
         _settle(assets, tasks, now)
     if edit is not None:
         after = {**assets["a1"], "parts": [edit]}
-        rc.adopt_edited_limits(assets["a1"], after, tasks)
+        tasks.update(rc.clear_unreached_limits(assets["a1"], after, tasks, now=now))
         assets = {"a1": after}
         tasks, _changed = rc.reconcile_part_tasks(assets, tasks, now=now)
     _settle(assets, tasks, now)

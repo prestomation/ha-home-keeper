@@ -384,38 +384,29 @@ def test_a_disabled_counted_item_keeps_its_date():
     assert _released(assets, tasks) == []
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"replace_interval": 250},
-        {"replace_also_every": {"interval": 1, "unit": "months"}},
-        {"last_replaced": "2026-03-01"},
-    ],
-)
-def test_the_first_edit_of_its_limit_gives_an_old_due_item_a_reason(change):
-    assets, tasks, replace = _counted(cause=None)
+def _edited_part(assets, tasks, **change):
     before = assets["a1"]
     after = {**before, "parts": [{**before["parts"][0], **change}]}
-    assert rc.adopt_edited_limits(before, after, tasks) is True
-    assert dc.cause_of(replace) == "limit"
-    assert rc.adopt_edited_limits(before, after, tasks) is False
+    return list(rc.clear_unreached_limits(before, after, tasks, now=NOW).values())
 
 
-def test_another_edit_gives_no_reason():
+def test_an_edit_releases_an_old_due_item_that_its_old_limit_made_due():
     assets, tasks, replace = _counted(cause=None)
-    before = assets["a1"]
-    after = {**before, "parts": [{**before["parts"][0], "name": "Wax"}]}
-    assert rc.adopt_edited_limits(before, after, tasks) is False
-    # A part that is new in this edit has no limit to compare with.
-    assert rc.adopt_edited_limits({"id": "a1"}, before, tasks) is False
-    assert dc.cause_of(replace) is None
+    [cleared] = _edited_part(assets, tasks, replace_interval=250)
+    assert cleared["next_due"] is None
+    assert replace["next_due"] is not None
 
 
-def test_an_edit_gives_a_dormant_or_requested_item_no_new_reason():
+def test_an_edit_keeps_an_old_due_item_that_its_old_limit_did_not_make_due():
+    assets, tasks, _replace = _counted(uses=2, cause=None)
+    assert _edited_part(assets, tasks, replace_interval=250) == []
+    # With a stored reason, the old limit is not a question.
+    assets, tasks, _replace = _counted(uses=2)
+    [cleared] = _edited_part(assets, tasks, replace_interval=250)
+    assert "due_cause" not in cleared
+
+
+def test_an_edit_keeps_a_dormant_or_requested_item():
     for kept in ({"due": None}, {"cause": "request"}):
-        assets, tasks, replace = _counted(**kept)
-        stored = dict(replace)
-        before = assets["a1"]
-        after = {**before, "parts": [{**before["parts"][0], "replace_interval": 9}]}
-        assert rc.adopt_edited_limits(before, after, tasks) is False
-        assert replace == stored
+        assets, tasks, _replace = _counted(**kept)
+        assert _edited_part(assets, tasks, replace_interval=9) == []

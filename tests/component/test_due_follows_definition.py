@@ -252,34 +252,38 @@ async def test_a_restart_directly_after_an_edit_keeps_the_check(
         {"kind": "limit", "next_due": "2020-01-01T00:00:00+00:00"},
     ],
 )
+@pytest.mark.parametrize("reached", [True, False])
 async def test_a_task_that_an_older_version_made_due_waits_for_an_edit(
-    home: Home, stored: dict | None
+    home: Home, stored: dict | None, reached: bool
 ) -> None:
     await home.read("sensor.m", "150")
     task_id = await home.sensor_task(usage())
     asset_id, use, replace = await home.counted()
-    await home.call(
-        "delete_completion",
-        task_id=use,
-        ts=home.task(use)["completions"][0]["ts"],
-    )
-    await home.tick()
-    assert not home.due(replace)
     for each in (task_id, replace):
         task = home.store._tasks[each]
         task["next_due"] = (home.time - timedelta(days=1)).isoformat()
         task.pop(due_cause.DUE_CAUSE, None)
         if stored:
             task[due_cause.DUE_CAUSE] = copy.deepcopy(stored)
-    await home.read("sensor.m", "50")
+    if not reached:
+        # The old limit does not explain the due date, so a person could have made it.
+        await home.read("sensor.m", "50")
+        await home.call(
+            "delete_completion",
+            task_id=use,
+            ts=home.task(use)["completions"][0]["ts"],
+        )
     await home.tick(hours=1)
     assert home.due(task_id)
     assert home.due(replace)
 
     await home.edit(task_id, usage(target=500))
     await home.edit_part(asset_id, replace_interval=250)
-    assert not home.due(task_id)
-    assert not home.due(replace)
+    assert home.due(task_id) is not reached
+    assert home.due(replace) is not reached
+    await home.tick(hours=1)
+    assert home.due(task_id) is not reached
+    assert home.due(replace) is not reached
 
 
 async def test_a_requested_task_stays_due_after_an_edit(home: Home) -> None:
