@@ -62,6 +62,8 @@ _PURE_MODULES = (
     "shopping",
     "problem_tasks",
     "sensor_tasks",
+    # ``usage`` imports ``reconcile`` and ``sensor_tasks``, so it comes after both.
+    "usage",
     "appliance_report",
     "companions_catalog",
     # The companion panel tab contract. It imports only ``const`` at run time.

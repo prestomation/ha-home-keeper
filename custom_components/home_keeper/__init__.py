@@ -56,6 +56,7 @@ from . import (
     tag_listener,
     transfer,
     transfer_http,
+    usage,
     websocket_api,
 )
 from .assets import has_archived_completion
@@ -520,6 +521,10 @@ _PART_SCHEMA = vol.Schema(
     }
 )
 
+# A part list. The ``usage`` that ``list_assets`` adds to a part is dropped, so a caller
+# can send a listed part back.
+_PART_LIST = [vol.All(usage.without_usage, _PART_SCHEMA)]
+
 # Free-form metadata entry for the add/update asset schema. ``value`` is a plain
 # string (the pure model validates it per type — date / link / text).
 _METADATA_SCHEMA = vol.Schema(
@@ -566,7 +571,7 @@ _ASSET_FIELDS: dict[Any, Any] = {
     vol.Optional("cost"): vol.Coerce(float),
     vol.Optional("documents"): [_DOCUMENT_SCHEMA],
     vol.Optional("metadata"): [_METADATA_SCHEMA],
-    vol.Optional("parts"): [_PART_SCHEMA],
+    vol.Optional("parts"): _PART_LIST,
     vol.Optional("parent_asset_id"): cv.string,
     vol.Optional("related_device_ids"): [cv.string],
     # Opaque provenance, namespaced by the integration that created the appliance —
@@ -607,7 +612,7 @@ UPDATE_MANAGED_ASSET_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Optional("name"): cv.string,
-        vol.Optional("parts"): [_PART_SCHEMA],
+        vol.Optional("parts"): _PART_LIST,
     }
 )
 
@@ -1673,7 +1678,14 @@ def _register_services(hass: HomeAssistant) -> None:
 
     async def handle_list_tasks(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
-        return {"tasks": coord.store.list_tasks()}
+        return {
+            "tasks": usage.tasks_with_usage(
+                coord.store.get_assets(),
+                coord.store.get_tasks(),
+                lambda cfg: read_sensor_value(hass, cfg),
+                tz=dt_util.get_default_time_zone(),
+            )
+        }
 
     async def handle_list_profiles(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
@@ -1778,8 +1790,16 @@ def _register_services(hass: HomeAssistant) -> None:
             )
 
     async def handle_list_assets(call: ServiceCall) -> dict[str, Any]:
-        # The service twin of ``ws_get_assets``: the full record, to every user.
-        return {"assets": _coordinator().store.list_assets()}
+        # The service twin of ``ws_get_assets``: the full record, to every user. The
+        # panel calculates the usage itself, so only the service adds it.
+        store = _coordinator().store
+        return {
+            "assets": usage.assets_with_usage(
+                store.get_assets(),
+                store.get_tasks(),
+                tz=dt_util.get_default_time_zone(),
+            )
+        }
 
     async def handle_adjust_part_stock(call: ServiceCall) -> dict[str, Any]:
         await _verify_admin(call)

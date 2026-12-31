@@ -13,9 +13,9 @@ schedule. It uses only the **event bus and services**, with no Python import and
 dependency. The 1 exception is a panel tab (§10), which is a Python API. Home Keeper stores
 and echoes the `source` and `origin` values verbatim. Only the completion gates read `origin`.
 
-Every action, field, event and payload is in the generated
-[API reference](https://prestomation.github.io/ha-home-keeper/developer/api). The event
-catalog is in [EVENTS.md](EVENTS.md).
+Every action, field, event and payload is in the generated [API
+reference](https://prestomation.github.io/ha-home-keeper/developer/api). The event catalog is in
+[EVENTS.md](EVENTS.md).
 
 **Rules for every integration:**
 
@@ -53,12 +53,13 @@ if hass.services.has_service(DOMAIN_HK, "add_task"):
 With a `device_id`, the next-due sensor, overdue binary_sensor and mark-done button show on
 that device page. Get the id with `async_get_device_by_identifier` (Home Assistant 2026.9+).
 
-**Find a task again** after a restart. Call `list_tasks` with `return_response=True`, then
-match on your `source` namespace. Put a unique id of your own, such as a `schedule_id`, in
-`source`. **Put a device id at the top level of your namespace, under the key
-`device_id`.** When Home Assistant renumbers a device, Home Keeper heals only the task
-`device_id` and `source.<your-namespace>.device_id`. Another place is not healed, and your
-next reconcile makes a duplicate.
+**Find a task again** after a restart. Call `list_tasks` with `return_response=True`, then match on
+your `source` namespace. A usage meter task or a counted task also has a read-only
+[`usage`](https://prestomation.github.io/ha-home-keeper/docs/guide/services#used-amount-and-limit)
+object. Put a unique id of your own, such as a `schedule_id`, in `source`. **Put a device id at the
+top level of your namespace, under the key `device_id`.** When Home Assistant renumbers a device,
+Home Keeper heals only the task `device_id` and `source.<your-namespace>.device_id`. If it is
+elsewhere, your next reconcile makes a duplicate.
 
 ## 2. Reacting to a completion
 
@@ -216,10 +217,9 @@ The response is `{stock, applied_delta, reorder_at, unit, status}`. To undo, sen
 counted part on a virtual appliance has a spares `number` entity,
 `home_keeper_asset_<asset id>_part_<part id>_stock`, which all users can read.
 
-`source` is a map of namespaces. Home Keeper owns `part`, `buy` and `declarative_companion`.
-**Merge into `source` and remove only your own key.** On `update_task`, each namespace in the
-call replaces the stored one, `null` removes it, and a reserved name fails with
-`invalid_task`.
+`source` is a map of namespaces. Home Keeper owns `part`, `buy` and `declarative_companion`. **Merge
+into `source` and remove only your own key.** On `update_task`, each namespace in the call replaces
+the stored one, `null` removes it, and a reserved name fails with `invalid_task`.
 
 **Uninstall.** A delete of a managed appliance deletes the user's stock counts. In
 `async_remove_entry`, call `update_asset` with `{"asset_id": asset_id, "managed_by": None}`.
