@@ -585,3 +585,65 @@ async def test_a_new_wear_interval_keeps_a_snooze(home: Home) -> None:
     snoozed = home.task(task["id"])["next_due"]
     await home.edit_part(asset["id"], replace_interval=8)
     assert home.task(task["id"])["next_due"] == snoozed
+
+
+async def test_a_new_replacement_date_of_the_owner_moves_the_task(home: Home) -> None:
+    """An owner integration corrects the date of a months-only part."""
+
+    def part(days: int) -> dict[str, Any]:
+        replaced = (home.time - timedelta(days=days)).date().isoformat()
+        return {**FILTER, "id": "p1", "last_replaced": replaced}
+
+    owner = {"integration": "glue", "display_name": "Glue"}
+    await home.call("add_asset", name="Purifier", parts=[part(30)], managed_by=owner)
+    await home.tick()
+    [task] = home.store.list_tasks()
+    [asset] = home.store.list_assets()
+    due = datetime.fromisoformat(task["next_due"])
+    home.events.clear()
+
+    await home.call("update_managed_asset", asset_id=asset["id"], parts=[part(10)])
+    moved = datetime.fromisoformat(home.task(task["id"])["next_due"])
+    assert timedelta(days=17) < moved - due < timedelta(days=23)
+    assert home.names().count("task_updated") == 1
+
+
+@pytest.mark.parametrize("off", [False, True])
+async def test_a_companion_that_was_off_uses_its_new_target(
+    home: Home, off: bool
+) -> None:
+    registry = er.async_get(home.hass)
+    entity_id = registry.async_get_or_create(
+        "sensor", "x", "hrs", suggested_object_id="hrs"
+    ).entity_id
+    await home.read(entity_id, "0")
+    result = await home.call(
+        "add_declarative_companion",
+        response=True,
+        name="Hours",
+        selection={"domain": "sensor", "entity_regex": "sensor.hrs.*"},
+        trigger={"mode": "usage", "target": 100},
+        task_template={"name_template": "Service {{ friendly_name }}"},
+    )
+    companion = result["companion"]["id"]
+    await home.tick()
+    [task] = home.store.list_tasks()
+    await home.read(entity_id, "150")
+    assert home.due(task["id"])
+
+    async def change(**fields: Any) -> None:
+        await home.call(
+            "update_declarative_companion", response=True, id=companion, **fields
+        )
+        await home.tick()
+
+    if off:
+        await change(enabled=False)
+        assert home.task(task["id"])["enabled"] is False
+    await change(trigger={"mode": "usage", "target": 500})
+    if off:
+        await change(enabled=True)
+    after = home.task(task["id"])
+    assert after["enabled"] is True
+    assert after["next_due"] is None
+    assert after["completions"] == []
