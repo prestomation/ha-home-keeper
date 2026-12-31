@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 1aebe2c6b052
+source_hash: fd4fe7f8e8da
 ---
 
 # Appliances and parts
@@ -103,8 +103,7 @@ and a part it drops stays if the part tracks stock.
 ### Wear tasks and counted wear
 
 `reconcile.reconcile_part_tasks` is pure. It keys tasks by `(asset_id, part_id, role)` from
-`source.part`, deletes orphans, and writes the rest with localized names from the store.
-Consumable links (`reconcile.consumable_links`) are outside its scope.
+`source.part`, deletes orphans and writes localized names. It skips consumable links.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).
@@ -115,9 +114,10 @@ Consumable links (`reconcile.consumable_links`) are outside its scope.
 `reconcile.uses_since_replacement` counts use completions after `reconcile.cycle_start`, the last
 completion or skip of the replacement task, as instants (a stamp with no offset is UTC).
 `reconcile.counted_uses` adds an imported `carried_uses` until the first cycle starts.
-`reconcile.settle_use_tasks` picks replacement tasks at the target or past the `replace_also_every`
-backstop, and `store.settle_use_tasks` arms them. `reconcile.trim_use_completions` keeps
-`assets.use_retention_cap` entries and never trims the live count.
+`store.settle_use_tasks` arms a replacement task at the target or past the `replace_also_every`
+backstop. If an edit leaves a task due by the old limits only, `reconcile.clear_unreached_limits`
+makes it dormant with no completion. If the old limits are not reached, a person made it due, and it
+stays. `reconcile.trim_use_completions` keeps the live count and `assets.use_retention_cap` entries.
 
 ### Appliance report and panel
 

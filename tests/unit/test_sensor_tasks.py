@@ -1530,3 +1530,58 @@ def test_x04_8_hold_counts_real_seconds_across_autumn_dst():
     assert s.hold_due_at(task, crossed_at=cross, now=cross) == datetime(
         2026, 11, 1, 6, 0, tzinfo=UTC
     )
+
+
+# ── an edit of a usage task's limits ─────────────────────────────────────────
+_NOW = dt(2026, 6, 1)
+
+
+def _clears(before, after, reading):
+    return s.target_edit_clears(before, after, reading=reading, now=_NOW)
+
+
+def test_a_raised_target_clears_only_below_the_new_target():
+    old = _usage(100, 0, armed=True)
+    assert _clears(old, _usage(500, 0, armed=True), 120) is True
+    assert _clears(old, _usage(120, 0, armed=True), 120) is False
+    assert _clears(old, _usage(121, 0, armed=True), 120) is True
+
+
+def test_a_usage_task_that_a_person_made_due_survives_an_edit():
+    old = _usage(100, 0, armed=True)
+    assert _clears(old, _usage(500, 0, armed=True), 99) is False
+    assert _clears(old, _usage(500, 0, armed=True), None) is False
+
+
+def test_a_dormant_usage_task_has_no_due_date_to_clear():
+    assert _clears(_usage(100, 0), _usage(500, 0), 120) is False
+
+
+def test_a_raised_time_limit_clears_with_no_reading():
+    def task(months):
+        built = _usage(100, 0, armed=True, created=dt(2026, 1, 1).isoformat())
+        built["sensor"]["also_every"] = {"interval": months, "unit": "months"}
+        return built
+
+    assert _clears(task(3), task(12), None) is True
+    assert _clears(task(3), task(4), None) is False
+
+
+def test_an_edit_to_another_meter_or_mode_clears_nothing():
+    old = _usage(100, 0, armed=True)
+    other = _usage(500, 0, armed=True)
+    other["sensor"]["entity_id"] = "sensor.other"
+    assert _clears(old, other, 120) is False
+    attribute = _usage(500, 0, armed=True)
+    attribute["sensor"]["attribute"] = "km"
+    assert _clears(old, attribute, 120) is False
+    new = _usage(500, 0, armed=True)
+    same_entity = {"entity_id": "sensor.odometer"}
+    edge = _threshold("above", 10, armed=True)
+    edge["sensor"].update(same_entity)
+    assert _clears(old, edge, 120) is False
+    assert _clears(edge, new, 120) is False
+    assert _clears(edge, edge, 120) is False
+    floating = {"recurrence_type": "floating", "next_due": old["next_due"]}
+    assert _clears(floating, new, 120) is False
+    assert _clears(old, floating, 120) is False

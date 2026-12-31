@@ -17,6 +17,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   comes when the stock goes down again or when you raise the reorder number. Before, no new one
   came until the stock was above the reorder number.
 
+## [0.40.0b17] - 2026-12-31
+
+### Fixed
+
+- **Due tasks after limit changes.** If you raise the limit of a wear item that counts uses, its
+  task is no longer due when the new limit is not reached. The same applies to the target of a
+  usage or meter task.
+  Docs: none
+
 ## [0.40.0b16] - 2026-12-31
 
 ### Changed
