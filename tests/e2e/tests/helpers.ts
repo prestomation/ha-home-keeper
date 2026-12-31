@@ -204,6 +204,22 @@ export const todoCard = (page: Page) =>
     .filter({ hasText: 'Home Keeper tasks' })
     .first();
 
+/** Open the row of the profile *name* on a fresh Settings page, and wait for its text
+ *  choice. Home Assistant can replace the panel, which folds each row again. */
+export async function openBuyProfile(page: Page, panel: Locator, name: string): Promise<Locator> {
+  await openPanel(page);
+  await openSettingsSection(panel, 'profiles');
+  const header = panel
+    .locator('#hk-profiles .hk-item-card > .hk-item-header')
+    .filter({ has: page.locator('.hk-item-name', { hasText: name }) });
+  const row = header.locator('..');
+  await expect(async () => {
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await expect(row.getByText('Fabric softener', { exact: true })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  return row;
+}
+
 /** The household shopping list card — what the buy-reminder mirror writes onto. */
 export const shoppingListCard = (page: Page) =>
   page
@@ -414,7 +430,6 @@ export async function openSettingsSection(
     | 'general'
     | 'duetime'
     | 'cost'
-    | 'shopping'
     | 'problem'
     | 'profiles'
     | 'notifications'

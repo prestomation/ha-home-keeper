@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "En synkronisert oppgave lukkes først når kildeintegrasjonen løser problemet, ikke når du trykker Ferdig. Påminnelser for den tilbyr Utsett i stedet for Ferdig.",
           "one_off_retention_days": "Slett automatisk en fullført engangsoppgave så mange dager etter at den er fullført. 0 beholder fullførte engangsoppgaver for alltid.",
-          "shopping_list_entity": "Synkroniserer automatiske kjøpspåminnelser til denne oppgavelisten. Å krysse av et element der fullfører påminnelsen i Home Keeper og fyller på reservedelen. La feltet stå tomt for å slå av synkroniseringen.",
-          "shopping_line_style": "Slik vises en kjøpspåminnelse på handlelisten. «Bare produkt» viser navnet på delen uten verb, for eksempel «Tøymykner» i stedet for «Kjøp tøymykner».",
+          "shopping_list_entity": "Oppgavelisten til profilen «Shopping» i Home Keeper-panelet. La feltet stå tomt for å slå av synkroniseringen.",
+          "shopping_line_style": "Slik vises en kjøpsoppgave på listen til profilen «Shopping». «Bare produkt» viser navnet på delen uten verb, for eksempel «Tøymykner» i stedet for «Kjøp tøymykner».",
           "due_time_mode": "Når en oppgave som gjentas etter hver utførelse, forfaller. Med et fast klokkeslett forfaller oppgaven på det klokkeslettet på forfallsdatoen. En utsettelse slutter også på det klokkeslettet.",
           "due_time": "Det lokale klokkeslettet da disse oppgavene forfaller. Brukes bare med et fast klokkeslett."
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "Handleliste",
-          "description": "En eksisterende oppgaveliste å synkronisere automatiske kjøpspåminnelser til. Å krysse av et element der fullfører påminnelsen og fyller på lageret. Et tomt felt slår funksjonen av."
+          "description": "Utfaset: bruk en profil i stedet. Oppgavelisten til profilen «Shopping»."
         },
         "shopping_line_style": {
           "name": "Tekst på handlelisten",
-          "description": "Slik vises en kjøpspåminnelse på handlelisten. with_verb (standard) viser navnet på påminnelsen, for eksempel «Kjøp tøymykner». product_only viser bare navnet på delen."
+          "description": "Utfaset: bruk en profil i stedet. Teksten på hver linje på listen, with_verb eller product_only."
         },
         "due_time_mode": {
           "name": "Forfallstid",

@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "Zsynchronizowane zadanie zamyka się dopiero, gdy integracja źródłowa rozwiąże problem, a nie po naciśnięciu Gotowe. Przypomnienia o nim oferują Odłóż zamiast Gotowe.",
           "one_off_retention_days": "Automatycznie usuwaj ukończone zadanie jednorazowe po upływie tylu dni od jego ukończenia. Wartość 0 zachowuje ukończone zadania jednorazowe na zawsze.",
-          "shopping_list_entity": "Synchronizuje automatyczne przypomnienia o zakupie z tą listą zadań. Odhaczenie pozycji tam kończy przypomnienie w Home Keeper i uzupełnia zapas części. Pozostaw puste, aby wyłączyć synchronizację.",
-          "shopping_line_style": "Jak przypomnienie o zakupie wygląda na liście zakupów. „Tylko produkt” pokazuje nazwę części bez czasownika, na przykład „Płyn do płukania” zamiast „Kup płyn do płukania”.",
+          "shopping_list_entity": "Lista zadań profilu „Shopping” w panelu Home Keeper. Pozostaw puste, aby wyłączyć synchronizację.",
+          "shopping_line_style": "Jak zadanie zakupu wygląda na liście profilu „Shopping”. „Tylko produkt” pokazuje nazwę części bez czasownika, na przykład „Płyn do płukania” zamiast „Kup płyn do płukania”.",
           "due_time_mode": "Kiedy przypada termin zadania, które powtarza się po każdym wykonaniu. Przy stałej godzinie termin zadania przypada o tej godzinie w dniu terminu. Odłożenie też kończy się o tej godzinie.",
           "due_time": "Godzina lokalna, o której przypada termin tych zadań. Używana tylko przy stałej godzinie."
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "Lista zakupów",
-          "description": "Istniejąca lista zadań, z którą synchronizowane są automatyczne przypomnienia o zakupie. Odhaczenie pozycji tam kończy przypomnienie i uzupełnia zapas. Puste pole wyłącza tę funkcję."
+          "description": "Przestarzałe: użyj profilu. Lista zadań profilu „Shopping”."
         },
         "shopping_line_style": {
           "name": "Tekst na liście zakupów",
-          "description": "Jak przypomnienie o zakupie wygląda na liście zakupów. with_verb (domyślnie) pokazuje nazwę przypomnienia, na przykład „Kup płyn do płukania”. product_only pokazuje tylko nazwę części."
+          "description": "Przestarzałe: użyj profilu. Tekst każdej pozycji na liście, with_verb lub product_only."
         },
         "due_time_mode": {
           "name": "Godzina terminu",

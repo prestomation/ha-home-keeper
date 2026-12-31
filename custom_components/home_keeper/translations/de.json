@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "Eine synchronisierte Aufgabe wird erst geschlossen, wenn die Quellintegration das Problem behebt, nicht beim Tippen auf Erledigt. Erinnerungen dazu bieten Später statt Erledigt.",
           "one_off_retention_days": "Eine abgeschlossene one-off-Aufgabe (Einmalaufgabe) so viele Tage nach ihrem Abschluss automatisch löschen. 0 behält abgeschlossene Einmalaufgaben dauerhaft.",
-          "shopping_list_entity": "Synchronisiert automatische Einkaufserinnerungen mit dieser Aufgabenliste. Wird ein Eintrag dort abgehakt, schließt Home Keeper die Erinnerung ab und füllt den Bestand des Ersatzteils auf. Leer lassen, um die Synchronisierung abzuschalten.",
-          "shopping_line_style": "So erscheint eine Kauferinnerung auf der Einkaufsliste. „Nur Produkt“ zeigt den Namen des Teils ohne Verb, zum Beispiel „Weichspüler“ statt „Weichspüler kaufen“.",
+          "shopping_list_entity": "Die Aufgabenliste des Profils „Shopping“ im Home Keeper-Panel. Leer lassen, um die Synchronisierung abzuschalten.",
+          "shopping_line_style": "So erscheint eine Kaufaufgabe auf der Liste des Profils „Shopping“. „Nur Produkt“ zeigt den Namen des Teils ohne Verb, zum Beispiel „Weichspüler“ statt „Weichspüler kaufen“.",
           "due_time_mode": "Wann eine Aufgabe fällig ist, die nach jeder Erledigung wiederkehrt. Mit einer festen Uhrzeit ist die Aufgabe an ihrem Fälligkeitstag zu dieser Uhrzeit fällig. Auch ein Aufschub endet zu dieser Uhrzeit.",
           "due_time": "Die lokale Uhrzeit, zu der diese Aufgaben fällig sind. Gilt nur bei einer festen Uhrzeit."
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "Einkaufsliste",
-          "description": "Eine vorhandene Aufgabenliste, mit der automatische Einkaufserinnerungen synchronisiert werden. Ein dort abgehakter Eintrag schließt die Erinnerung ab und füllt den Bestand auf. Ein leeres Feld schaltet das ab."
+          "description": "Veraltet: Verwende stattdessen ein Profil. Die Aufgabenliste des Profils „Shopping“."
         },
         "shopping_line_style": {
           "name": "Text auf der Einkaufsliste",
-          "description": "So erscheint eine Kauferinnerung auf der Einkaufsliste. with_verb (Standard) zeigt den Namen der Erinnerung, zum Beispiel „Weichspüler kaufen“. product_only zeigt nur den Namen des Teils."
+          "description": "Veraltet: Verwende stattdessen ein Profil. Der Text jeder Zeile auf der Liste, with_verb oder product_only."
         },
         "due_time_mode": {
           "name": "Fälligkeitszeit",

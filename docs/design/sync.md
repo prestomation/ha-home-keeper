@@ -10,9 +10,9 @@ implements:
   - custom_components/home_keeper/calendar.py
   - custom_components/home_keeper/shopping.py
   - custom_components/home_keeper/shopping_sync.py
-  - custom_components/home_keeper/frontend/src/shopping-preview.ts
+  - custom_components/home_keeper/frontend/src/line-style.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 1c030c08ee2d
+source_hash: 6456ed3ae87f
 ---
 
 # To-do, calendar and list sync
@@ -57,7 +57,7 @@ The read-only `calendar.HomeKeeperCalendarEntity` makes 1-hour events, `uid` `{t
 shows no `triggered` or `sensor` task. Each other task is 1 event at a readable `next_due`.
 `calendar._fixed_events` expands a `fixed` task with its moves, inside its `active_season`. The
 dates from now to `next_due` are left out (`calendar._due_ahead`); a snooze or a due today is its
-own event. Range queries run in an executor thread.
+own event.
 
 ### Pure planners and HA drivers
 
@@ -114,16 +114,19 @@ the item is ticked off. When the task is due again, a new item goes next to it.
 
 ### Buy lines
 
-`shopping_sync._buy_lists` gives the lists: the `shopping_list_entity` option, then each profile
-that `profiles.syncs_buy_tasks`. `shopping.wanted_lines` gives 1 line for each part and list; the
-first owner of a shared list sets its text, `two_way` and vanish rule. In `shopping_items`, the
-first list of a part has the bare part key and each other list has `<part key>@<list>`.
-`shopping.buy_tasks_by_part` keys each reminder by `shopping.part_key`. The line style sets the
-title: the reminder name or the part name. `shopping.line_for` puts the amount in the description,
-or in the title. A tick completes the reminder with `ORIGIN_SHOPPING_LIST`, and a second pass ticks
-off its other lists before the settle. A deleted line stays deleted, or means "bought" on a profile
-with both toggles on. A note that a person wrote is kept (`user_described`).
-`coordinator.async_settle_buy_tasks` runs this before and after the reconcile.
+`shopping_sync._buy_lists` gives the lists: 1 for each profile that `profiles.syncs_buy_tasks`,
+"Shopping" first. `shopping.wanted_lines` gives 1 line for each part and list; the first owner of a
+shared list sets its text, `two_way` and vanish rule. In `shopping_items`, the first list of a part
+has the bare part key and each other list has `<part key>@<list>`. `shopping.buy_tasks_by_part` keys
+each reminder by `shopping.part_key`. The line style sets the title: the reminder name or the part
+name. `shopping.line_for` puts the amount in the description, or in the title. A tick completes the
+reminder with `ORIGIN_SHOPPING_LIST`, and a second pass ticks off its other lists before the settle.
+A deleted line stays deleted, or means "bought" on a profile with both toggles on.
+
+The profile "Shopping" (`profiles.SHOPPING_PROFILE_ID`) replaced the shopping list setting.
+`options.current_options` makes it when `shopping_list_entity` is set and no such profile is saved.
+The 2 old options and its `sync` block always agree (`profiles.link_shopping_write`). The list is
+saved in the option only: 0.39 would put every task on a list that the profile names.
 
 ### When a pass runs
 
@@ -136,15 +139,12 @@ warns. An options change moves the watch (`_watch_lists`).
 ## Trade-offs
 
 - **A sync inside a profile** over **a sync record**: a sync never points at a missing filter.
-- **A wall-clock grace** over **a pass count or a forced refresh**: a pass count runs out in
-  milliseconds. A forced refresh costs a round trip and still races the background refresh.
+- **A wall-clock grace** over **a pass count or a forced refresh**: both race the slow list.
 - **Vanish means done, with a uid only** over **vanish means deleted**: Todoist needs it.
-- **Retry** over **compensating writes**: a failed call keeps its entry, so no item is orphaned.
 
 ## One-way doors
 
-- Each `sync` key of a profile (`profiles.normalize_sync`).
-- Options `shopping_list_entity` and `shopping_line_style` (`with_verb`, `product_only`).
+- Each `profiles.normalize_sync` key. Profile id `home_keeper_shopping`. The 2 shopping options.
 - Origins `home_keeper_todo_sync` and `home_keeper_shopping_list` in event payloads.
 - Unique ids `home_keeper_tasks`, `home_keeper_calendar`; calendar event `uid`; to-do item order.
 - Storage keys `todo_list_items` and `shopping_items` and their entry fields.

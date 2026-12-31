@@ -1593,9 +1593,8 @@ set_options:
     shopping_list_entity:
       name: Shopping list
       description: >-
-        An existing to-do list to sync auto-buy reminders onto. Ticking an item
-        off there completes the Home Keeper reminder and restocks the part. Leave
-        empty to turn the sync off.
+        Deprecated: use a profile instead. The to-do list of the profile
+        "Shopping".
       selector:
         entity:
           filter:
@@ -1603,9 +1602,8 @@ set_options:
     shopping_line_style:
       name: Shopping list line text
       description: >-
-        How a buy reminder reads on the shopping list. with_verb (the default)
-        shows the reminder name, such as "Buy fabric softener". product_only
-        shows only the part name.
+        Deprecated: use a profile instead. The text of each line on the list,
+        with_verb or product_only.
       selector:
         select:
           translation_key: shopping_line_style

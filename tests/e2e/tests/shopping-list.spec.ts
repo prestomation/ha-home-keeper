@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { callService, openDashboard, openPanel, shoppingListCard } from './helpers';
+import {
+  callService,
+  openBuyProfile,
+  openDashboard,
+  openPanel,
+  openSettingsSection,
+  shoppingListCard,
+} from './helpers';
 
 /**
  * The buy-reminder mirror, from the shopper's side.
@@ -194,9 +201,7 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
       .toBe(false);
   });
 
-  test('"Fabric softener" puts the part name on the line, and the preview says so', async ({
-    page,
-  }) => {
+  test('the profile "Shopping" sets the text of the line', async ({ page }) => {
     await callWhenReady('adjust_part_stock', {
       asset_id: ids!.assetId,
       part_id: ids!.partId,
@@ -206,21 +211,47 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
       .poll(async () => await shoppingSummaries(['needs_action']), { timeout: 40_000 })
       .toContain(REMINDER);
 
-    // Pick the style in Settings, the way a user would.
-    await openPanel(page);
+    // The setting of a user from before the profile is a profile now.
     const panel = page.locator('home-keeper-panel').first();
-    await panel.locator('#tab-settings').click();
-    const card = panel.locator('#hk-settings-shopping');
-    await expect(card.locator('.hk-shopping-preview')).toContainText(REMINDER);
-    await card.getByText('Fabric softener', { exact: true }).click();
-    // The preview follows the choice at once, before anything is saved.
-    await expect(card.locator('.hk-shopping-preview')).toContainText(PRODUCT_LINE);
-    await expect(card.locator('.hk-shopping-preview')).not.toContainText(REMINDER);
+    const row = await openBuyProfile(page, panel, 'Shopping');
+    await expect(row.locator('.hk-sync-group')).toContainText('Shopping List');
+    await expect(row.getByText('Only buy tasks', { exact: true })).toBeVisible();
+    await row.getByText('Fabric softener', { exact: true }).click();
 
     // The line on the household list is renamed in place: same item, no verb.
     await expect
       .poll(async () => await shoppingSummaries(['needs_action']), { timeout: 40_000 })
       .toContain(PRODUCT_LINE);
     expect(await shoppingSummaries()).not.toContain(REMINDER);
+  });
+
+  test('a saved address of the old setting opens the profiles', async ({ page }) => {
+    await openPanel(page);
+    await page.goto('/home-keeper/settings/shopping');
+    const panel = page.locator('home-keeper-panel').first();
+    await expect(panel.locator('#hk-profiles')).toBeVisible();
+    await expect(panel.locator('#hk-settings-shopping')).toHaveCount(0);
+  });
+
+  test('a deleted profile takes its line back and stays away', async ({ page }) => {
+    await callWhenReady('adjust_part_stock', {
+      asset_id: ids!.assetId,
+      part_id: ids!.partId,
+      delta: -1,
+    });
+    await expect
+      .poll(async () => await shoppingSummaries(['needs_action']), { timeout: 40_000 })
+      .toContain(REMINDER);
+
+    const panel = page.locator('home-keeper-panel').first();
+    const row = await openBuyProfile(page, panel, 'Shopping');
+    await row.getByRole('button', { name: 'Delete' }).click();
+    await page.locator('.hk-confirm-scrim ha-button').last().click();
+    await expect
+      .poll(async () => await shoppingSummaries(), { timeout: 40_000 })
+      .not.toContain(REMINDER);
+    await openPanel(page);
+    await openSettingsSection(panel, 'profiles');
+    await expect(panel.locator('#hk-profiles .hk-item-name', { hasText: 'Shopping' })).toHaveCount(0);
   });
 });

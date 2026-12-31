@@ -37,7 +37,8 @@ sets what the list gets:
 - **Only buy tasks**: the list always gets the buy tasks.
 - **Leave out**: the list gets no buy tasks.
 
-The other filters of the Profile apply to buy tasks too.
+The other filters of the Profile apply to buy tasks too. The
+[profile **Shopping**](./profiles.md#the-profile-shopping) is a profile with **Only buy tasks**.
 
 **Text for buy tasks** sets how a line reads, such as "Buy fabric softener" or "Fabric
 softener". The line also shows the amount to buy, such as "500 ml" or "×4". The amount is in
@@ -47,10 +48,9 @@ With **Two-way sync** on, if you check off a buy task, Home Keeper completes it 
 the part. **Treat removed items as completed** applies to buy tasks too. With that option
 off, a buy task that you remove stays off the list.
 
-A buy task shows once on a list, also if the
-[shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list) or a
-second Profile uses that list. If a buy task is on 2 lists and you check it off on one,
-Home Keeper restocks the part once and checks off the other line.
+A buy task shows once on a list, also if 2 Profiles use that list. If a buy task is on 2
+lists and you check it off on one, Home Keeper restocks the part once and checks off the other
+line.
 
 #### Two-way sync
 
