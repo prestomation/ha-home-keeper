@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: f6f94139513f
+source_hash: 0e4806e80571
 ---
 
 # Appliances and parts
@@ -84,14 +84,14 @@ foreign device through `device_entry`. 2 setup steps repair data from the merge 
 ### Parts and spares
 
 A part is `consumable` or `wear` (`assets._normalize_part`). Stock is decimal (`assets._round_stock`
-keeps a whole value an `int`). `assets.consume_part_stock` and `adjust_part_stock` return `low`,
-`out` or `restocked` to fire. `reconcile.reconcile_buy_tasks` keeps a "Buy" task for a low part.
+keeps a whole value an `int`). `assets.stock_crossing` gives `low`, `out` or `restocked` to fire.
+`reconcile.reconcile_buy_tasks` keeps a "Buy" task for a low part, and a new one below `buy_level`.
 
 A task takes parts through `source.parts`, a list of `{asset_id, part_id, quantity}` from
 `store.set_task_consumables`. A completion draws each part in `reconcile.stock_links` and
 keeps lists in `stock_drawn` and `last_replaced_before`, so an undo gives each part back. The
 load moves an old manual `source.part` into the list (`reconcile.migrate_consumable_link`). A
-save drops links to a removed part, so the Remove part confirm names the tasks that take it.
+save drops links to a removed part, so the Remove part confirm names those tasks.
 
 `assets.PART_USER_KEYS` (stock) and `assets.PART_OWNER_KEYS` split every part key. On a managed
 appliance the user edits only stock. The owner writes the rest (`assets.apply_managed_parts`),
@@ -134,8 +134,7 @@ headers and escapes formula-like cells. The `export_appliance_report` service is
 - **Count from the completion log** over **a stored counter**: no reset path can drift, and
   each use keeps its note and photo. The cost is a retention rule and a target cap
   (`MAX_USE_TARGET`, 250), so the 500-entry completion cap never cuts the live count.
-- **2 tasks per counted part** over **1**: a use and a renewal are different events, and the
-  replacement task keeps the renewal history. **Task names in the instance language**: 1 name.
+- **2 tasks per counted part** over **1**: a use and a renewal are different events.
 - **A list of links on a task** over **parts that a wear item names**: any task takes parts.
 
 ## One-way doors
@@ -146,4 +145,4 @@ headers and escapes formula-like cells. The `export_appliance_report` service is
   `action`, `use_noun`, `use_task_name`, `carried_uses`, the stock fields.
 - Task: `recurrence_type: "use"`, `source.part` with `role` (absent is `replace`),
   `source.parts`, and `source.buy`. The `export_appliance_report` response keys.
-- Completion entry: the `stock_drawn` and `last_replaced_before` lists.
+- Completion entry: the `stock_drawn` and `last_replaced_before` lists, and `buy_level`.

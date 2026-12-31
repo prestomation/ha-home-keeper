@@ -128,6 +128,8 @@ Details are in [completions](../../docs/design/completions.md).
   when unset or bad.
 - Buy tasks are level-triggered. Settle them through `coordinator.async_settle_buy_tasks`,
   never from the stock event.
+- **Each writer of `stock` or `reorder_at` fires the crossing** (`assets.stock_crossing`). Only
+  an import does not, because it fires 1 event for each record.
 - `archived_at` is set only by `archive_asset` and `restore_asset`. Archiving hides an
   appliance. It does not remove its device, entities or tasks.
 - Reject a parent cycle with `assets.would_create_cycle`.
