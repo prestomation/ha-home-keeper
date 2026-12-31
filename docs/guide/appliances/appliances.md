@@ -138,6 +138,9 @@ Home Keeper then creates **2 tasks**:
 
 When you complete the replacement task, the count starts again at zero.
 
+You can raise the target, or delete a use that you added by mistake. If the count is then below
+the target, the replacement task is not due any more. Nothing goes in its history.
+
 Anything that can complete a task can record a use:
 
 - the **Done** button in the panel

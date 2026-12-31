@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b20] - 2026-12-31
+
+### Fixed
+
+- **Due dates after corrections.** A task that a count or sensor limit made due is no longer due
+  after you raise the limit or correct the record, and nothing goes in its history. A task that you,
+  an automation or an integration triggered stays due.
+
 ## [0.40.0b16] - 2026-12-31
 
 ### Changed

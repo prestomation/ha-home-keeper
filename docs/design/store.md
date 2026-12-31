@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: b785b17eb036
+source_hash: 7d000517234e
 ---
 
 # Store
@@ -84,7 +84,7 @@ part-owned names and tags, `_check_deletable`, and the completion origin gates.
 `_reject_completion_blocked` accepts a system origin, or `managed_by.integration` if it is not
 `home_keeper`. Some writes fire no event, because they record internal state: the 2 sync
 bookkeeping setters (which also skip an unchanged save), `set_sensor_baseline` with `silent=True`,
-and part reconcile edits.
+`confirm_due` and part reconcile edits.
 
 ### Responsibilities
 

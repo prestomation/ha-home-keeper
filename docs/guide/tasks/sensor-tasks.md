@@ -54,8 +54,10 @@ A due task stays due until you complete it, even if the reading goes back to nor
 while, unless the task clears itself. After you complete it, the task is due again when
 the condition has gone away and then returns.
 
-If you change the condition of a task, Home Keeper checks the entity against the new
-condition right away. If you rename the entity ID of the sensor, the task follows it.
+If you change the condition of a task, Home Keeper checks the entity against the new condition right
+away. A due task that does not meet the new condition is no longer due, and nothing goes in its
+history. A task that you triggered yourself stays due. If you rename the entity ID of the sensor,
+the task follows it.
 
 #### What you see
 

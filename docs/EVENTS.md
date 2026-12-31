@@ -52,19 +52,17 @@ A snooze, a due-today, and a skip all re-arm the overdue and due-soon events for
 `move_occurrence` moves 1 date of a fixed task and fires `home_keeper_task_occurrence_moved`
 with `occurrence` (the rule date), `to` and `previous_to`. An undo sets `to` to `occurrence`.
 
-Home Keeper records a skip in a `skips` list, next to the `completions` list. A skip
-never sets `last_completed`, and nothing that uses the completion log counts it.
-`home_keeper_task_skipped` includes the `ts` of the new entry. `update_skip`,
-`move_skip`, and `delete_skip` use `ts` to find the entry, and the `_skip_updated` and
-`_skip_removed` events include it.
+Home Keeper records a skip in a `skips` list, next to the `completions` list. A skip never sets
+`last_completed`, and nothing that uses the completion log counts it. `home_keeper_task_skipped`
+includes the `ts` of the new entry. `update_skip`, `move_skip`, and `delete_skip` use `ts` to find
+the entry, and the `_skip_updated` and `_skip_removed` events include it.
 
-A skip on a **usage** task resets its meter, as a completion does. The next interval
-starts from the reading at the skip. The time backstop, `also_every`, starts from the
-same point. The default `combinator` is `"any"`, so the meter or the backstop can re-arm
-the task. If the backstop stays at its old point, it can re-arm the task soon after a
-skip. When a user edits the `reading` on the completion or skip that anchors the meter,
-Home Keeper re-anchors the meter, and the `_completion_updated` and `_skip_updated`
-events can add a `meter_baseline`.
+A skip on a **usage** task resets its meter, as a completion does. The next interval starts from the
+reading at the skip. The time backstop, `also_every`, starts from the same point. The default
+`combinator` is `"any"`, so the meter or the backstop can re-arm the task. If the backstop stays at
+its old point, it can re-arm the task soon after a skip. When a user edits the `reading` on the
+completion or skip that anchors the meter, Home Keeper re-anchors the meter, and the
+`_completion_updated` and `_skip_updated` events can add a `meter_baseline`.
 
 ### Completion origins
 
@@ -90,17 +88,19 @@ the baseline of a usage meter. A usage meter with a **time backstop** (`also_eve
 `sensor` block) arms on the first half that is due, also while the entity is unavailable.
 
 With `clear_on_recover`, the task completes itself. A task that a declarative companion with
-`clear_on_recover` made cannot be completed by hand: `home_keeper.complete_task` refuses it,
-and its device page has no Mark done button. If the task is linked to a consumable, the
-auto-completion uses 1 spare. It can then fire `home_keeper_part_low_stock` or
-`home_keeper_part_out_of_stock`. An `unavailable` or `unknown` entity is not a recovery. It
-counts as no reading and fires no event. A device that goes off the network never completes
-a task.
+`clear_on_recover` made cannot be completed by hand: `home_keeper.complete_task` refuses it, and its
+device page has no Mark done button. If the task is linked to a consumable, the auto-completion uses
+1 spare. It can then fire `home_keeper_part_low_stock` or `home_keeper_part_out_of_stock`. An
+`unavailable` or `unknown` entity is not a recovery. It counts as no reading and fires no event. A
+device that goes off the network never completes a task.
 
-The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a meter
-reset) fires **no event**, because it is internal state. A baseline that a user moves
-with the `set_task_meter` service fires `home_keeper_task_updated` with
-`changed_fields: ["sensor"]`.
+The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a meter reset) fires
+**no event**, because it is internal state. A baseline that a user moves with the `set_task_meter`
+service fires `home_keeper_task_updated` with `changed_fields: ["sensor"]`.
+
+**No longer due.** An edit or a correction can put a due task below its limit. Home Keeper then
+fires `home_keeper_task_updated` with `changed_fields: ["next_due"]` and no completion event. An
+overdue task also fires `home_keeper_task_overdue_resolved`.
 
 **Task photos.** A photo change is a task change. When a user adds a photo, removes a
 photo or makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with
