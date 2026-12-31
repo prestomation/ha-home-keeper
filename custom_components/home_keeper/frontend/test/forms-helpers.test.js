@@ -771,6 +771,11 @@ describe('skipSnoozeSchema', () => {
 });
 
 describe('the default snooze length in Settings (#664)', () => {
+  it('names the empty choice "Not set", for there is no other default to use', () => {
+    const [empty] = skipSnoozeSchema()[1].selector.select.options;
+    expect(empty).toEqual({ value: '', label: 'Not set' });
+  });
+
   it('keeps a length that has no preset as a choice', () => {
     expect(skipSnoozeSchema(72)[1].selector.select.options.at(-1).value).toBe('72');
   });

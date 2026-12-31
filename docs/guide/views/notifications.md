@@ -38,11 +38,11 @@ fields:
   shows the text in Home Assistant, with no buttons, so a walk does not move to the
   next task.
 - **Buttons**: which of the 4 buttons are shown.
-- **Snooze length**: how far the **Snooze** button moves a task. **Usual length** uses the
-  [default snooze length](../tasks/snooze-and-skip.md#default-snooze-length) from Settings,
-  or 24 hours if that is empty. A new notification starts on **Usual length**. A notification
-  that you made before keeps its length, often 1 day. To use the default, select
-  **Usual length** in that notification.
+- **Snooze length**: how far the **Snooze** button moves a task. If it is empty
+  (**Use the default**), the notification uses the
+  [default snooze length](../tasks/snooze-and-skip.md#default-snooze-length) from Settings. A
+  new notification starts empty. A notification that you made before keeps its length, often
+  1 day, until you clear **Snooze length**.
 - **Style**: **walk** or **digest**. A walk sends the first due task. Each Mark done,
   Snooze, or Skip then sends the next due task. When no task is due the walk sends
   an "All caught up" notification. The digest style sends one summary of all due

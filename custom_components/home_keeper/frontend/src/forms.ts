@@ -473,12 +473,16 @@ function seasonWindowFields(task: Partial<Task>, i: number): FormField[] {
  * both in Settings.
  *
  * The first choice is empty: no length here, so the next one in the order applies
- * (`dialogSnoozeHours`, and `notifications.snooze_hours_for` in the backend). Then one
- * choice per fixed preset, valued in hours. A length that no preset has (set through the service) gets a
- * choice of its own, so the form shows it and a save does not drop it.
+ * (`dialogSnoozeHours`, and `notifications.snooze_hours_for` in the backend). *empty* is
+ * its label. Then one choice per fixed preset, valued in hours. A length that no preset
+ * has (set through the service) gets a choice of its own, so the form shows it and a save
+ * does not drop it.
  */
-export function snoozeHoursOptions(current?: unknown): { value: string; label: string }[] {
-  const options = [{ value: '', label: t('opt.snooze_hours.default') }];
+export function snoozeHoursOptions(
+  current?: unknown,
+  empty: string = t('opt.snooze_hours.default'),
+): { value: string; label: string }[] {
+  const options = [{ value: '', label: empty }];
   for (const p of SNOOZE_PRESETS) {
     const hours = snoozePresetHours(p.id);
     if (hours != null) options.push({ value: String(hours), label: t('defer.preset.' + p.id) });
@@ -1952,9 +1956,10 @@ export function problemSyncToggleSchema(): FormField[] {
  * automation someone already wrote.
  */
 export function skipSnoozeSchema(defaultSnoozeHours?: unknown): FormField[] {
+  const lengths = snoozeHoursOptions(defaultSnoozeHours, t('opt.snooze_hours.none'));
   return [
     { name: 'allow_snooze', selector: selBool() },
-    { name: 'default_snooze_hours', selector: selSelect(snoozeHoursOptions(defaultSnoozeHours)) },
+    { name: 'default_snooze_hours', selector: selSelect(lengths) },
     { name: 'allow_skip', selector: selBool() },
     { name: 'allow_due_today', selector: selBool() },
   ];

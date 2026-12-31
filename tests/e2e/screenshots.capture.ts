@@ -336,12 +336,12 @@ async function openTaskEdit(page: Page, panel: Locator): Promise<void> {
   throw new Error('the task form did not stay open');
 }
 
-/** Set the open task back to the usual snooze length through its form. */
+/** Set the open task back to the default snooze length through its form. */
 async function clearSnoozeLength(page: Page, panel: Locator): Promise<void> {
   await openTaskEdit(page, panel);
   const field = panel.locator('#hk-task-form ha-selector-select').filter({ hasText: 'Snooze length' });
   await centre(field);
-  await chooseSnoozeLength(page, field, 'Usual length', '');
+  await chooseSnoozeLength(page, field, 'Use the default', '');
   await panel.locator('#f-save').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
 }
@@ -2117,13 +2117,13 @@ test('capture Settings and the usage surfaces', async () => {
   });
 
   // 80. The same card with a default snooze length chosen (#664). The choice autosaves,
-  // so it is put back at once: the shots below show the usual length.
+  // so it is put back at once: the shots below show the empty field.
   const snoozeCard = panel.locator('#hk-settings-skipsnooze');
   await chooseSnoozeLength(page, snoozeCard, '1 day', '24');
   await expect(snoozeCard.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(600);
   await docShot(page, '80-panel-settings-default-snooze', { element: snoozeCard });
-  await chooseSnoozeLength(page, snoozeCard, 'Usual length', '');
+  await chooseSnoozeLength(page, snoozeCard, 'Not set', '');
 
   // 45f. The Due time card with a set time chosen (#438). The choice autosaves and
   // moves the stored floating dates, so it is put back at once: the shots below show
@@ -2798,7 +2798,7 @@ test('capture the phone layout', async () => {
   await expect(mobileSnooze.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(600);
   await docShot(page, '80b-panel-mobile-settings-default-snooze');
-  await chooseSnoozeLength(page, mobileSnooze, 'Usual length', '');
+  await chooseSnoozeLength(page, mobileSnooze, 'Not set', '');
 
   // 45e. The Shopping list section on a phone: the list picker, the line style below
   // it, and the preview, one under the other in a single column.

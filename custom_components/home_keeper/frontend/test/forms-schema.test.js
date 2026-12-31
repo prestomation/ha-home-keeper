@@ -2839,9 +2839,9 @@ describe('companionOptions for Home Keeper sources', () => {
 describe('task snooze length', () => {
   beforeEach(() => setLanguage('en'));
 
-  it('offers the usual length, then each fixed preset valued in hours', () => {
+  it('offers the default, then each fixed preset valued in hours', () => {
     expect(snoozeHoursOptions()).toEqual([
-      { value: '', label: 'Usual length' },
+      { value: '', label: 'Use the default' },
       { value: '1', label: '1 hour' },
       { value: '4', label: '4 hours' },
       { value: '24', label: '1 day' },

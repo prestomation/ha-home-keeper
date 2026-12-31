@@ -12,7 +12,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **[Default snooze length](https://prestomation.github.io/ha-home-keeper/docs/guide/snooze-and-skip).**
   Set 1 snooze length in Settings for all tasks and notifications that have no length of their own.
-  Your existing notifications keep their length until you select **Usual length** in them.
+  Your existing notifications keep their length until you clear **Snooze length** in them.
   (Fixes #664) (Thanks @amundsf84!)
   Docs: docs/guide/tasks/snooze-and-skip.md, docs/guide/views/notifications.md, docs/guide/views/settings.md
 

@@ -190,7 +190,7 @@ export interface Task {
   // that tag — the UI's Done action is blocked and explains why.
   require_tag_scan?: boolean;
   // How long Snooze moves this task, in whole hours. The snooze dialog opens on it
-  // and a notification's Snooze button uses it. Null/absent = the usual lengths.
+  // and a notification's Snooze button uses it. Null/absent = the default.
   snooze_hours?: number | null;
   active_season?: Array<{ start: string; end: string }> | { start: string; end: string } | null;
   // Which metadata fields a `required` task makes mandatory. The panel gates a
@@ -677,7 +677,7 @@ export interface HomeKeeperOptions {
   allow_skip: boolean;
   allow_due_today: boolean;
   // The snooze length, in hours, for a task and a notification with none of their own
-  // (#664). Null or absent keeps the usual lengths.
+  // (#664). Null or absent means 1 week in a dialog and 24 hours on a button.
   default_snooze_hours?: number | null;
   // When a floating task is due: at the clock time of its completion, or at
   // `due_time` (local "HH:MM") on its due date (#438). Absent reads as 'completion'.

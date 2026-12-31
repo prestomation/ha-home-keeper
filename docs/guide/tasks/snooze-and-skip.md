@@ -44,8 +44,7 @@ this coming one.
 
 You can set 1 snooze length for all tasks. Open
 **Settings → Snooze, skip and due today** and set **Default snooze length** to 1 hour,
-4 hours, 1 day, 1 week, or 1 month. **Usual length** is the start value. It gives 1 week in
-the panel and on the card, and 1 day on a notification.
+4 hours, 1 day, 1 week, or 1 month. The setting is empty (**Not set**) at the start.
 
 A task or a notification can have its own length. The snooze dialog in the panel and on the
 card opens on the first of these lengths:
@@ -59,10 +58,13 @@ The **Snooze** button on a notification uses the first of these lengths:
 1. The snooze length of the task.
 2. The **Snooze length** of the [notification](../views/notifications.md#configuration).
 3. The default snooze length.
-4. 24 hours.
+4. 1 day.
 
-A call to `home_keeper.snooze_task` without `hours` or `until` uses the default snooze
-length, or 24 hours if it is empty.
+A call to `home_keeper.snooze_task` without `hours` or `until` uses the first of these
+lengths:
+
+1. The default snooze length.
+2. 24 hours.
 
 To set any length from 1 to 8760 hours, call `home_keeper.set_options`. Only admins can use
 this service. An empty value clears the default.
@@ -83,9 +85,8 @@ Some tasks need a short snooze and others a long one, such as 1 hour for medicin
 for a filter change. To set the length for a task, edit it and set **Snooze length** under
 **Completion** to 1 hour, 4 hours, 1 day, 1 week, or 1 month.
 
-The snooze dialog then opens on that length, and the **Snooze** button on a notification uses
-it in place of the length of the notification. On a notification button, a month is 30 days.
-To remove the length of the task, select **Usual length**.
+On a notification button, a month is 30 days. To remove the length of the task, clear
+**Snooze length** (**Use the default**).
 
 <img src="../../images/71-panel-task-snooze-length.png" alt="The Completion section of the task form, with the Snooze length field open on its list of lengths" width="820">
 
@@ -109,8 +110,8 @@ decided to skip.
 
 You can also use these services:
 
-- `home_keeper.snooze_task` takes `hours`, or an exact date and time in `until`. Without
-  them, it uses the [default snooze length](#default-snooze-length), or 24 hours.
+- `home_keeper.snooze_task` takes `hours`, or an exact date and time in `until`. Both are
+  optional. See [Default snooze length](#default-snooze-length).
 - `home_keeper.skip_task` records a skip.
 - `home_keeper.set_due_today` moves the due date to today. An overdue task keeps its due
   date, so you get no second overdue notification.

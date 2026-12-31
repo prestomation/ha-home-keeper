@@ -2278,7 +2278,7 @@ export function snoozePresetForHours(hours: number): SnoozePresetId | null {
  * A task's own snooze length in whole hours, or `null` when it has none.
  *
  * The backend stores an integer of 1 or more, or null. Anything else (a task from an
- * older version has no key at all) means "use the usual length".
+ * older version has no key at all) means "use the default".
  */
 export function taskSnoozeHours(task: { snooze_hours?: unknown } | null | undefined): number | null {
   const hours = task?.snooze_hours;
