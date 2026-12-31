@@ -28,6 +28,10 @@ How the surfaces work is in [events-api](../../docs/design/events-api.md). Integ
 - A websocket command is optional. If the service already does what the panel needs, the
   panel can call it through `call_service` with `return_response: true`. Settings,
   Notifications, **Test** (`api.runNotification`) does this on purpose.
+- **The panel can call a native action for an entity of another integration,** such as
+  `input_number.set_value` in the Meters card (`api.setMeterValue`). It changes no Home Keeper
+  data, so it needs no `home_keeper.*` service. It uses the user's own connection, so Home
+  Assistant checks the permission.
 - **Register services once, in `async_setup`, and never remove them.** A reload unloads the
   entry. A handler finds the coordinator for each call and raises the localized
   `integration_not_loaded` while no entry is loaded.

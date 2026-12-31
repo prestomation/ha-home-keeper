@@ -10,12 +10,10 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-chips.ts
   - custom_components/home_keeper/frontend/src/panel-controls.ts
   - custom_components/home_keeper/frontend/src/panel-detail.ts
-  - custom_components/home_keeper/frontend/src/panel-icons.ts
-  - custom_components/home_keeper/frontend/src/panel-indent.ts
-  - custom_components/home_keeper/frontend/src/panel-lists.ts
-  - custom_components/home_keeper/frontend/src/panel-parts.ts
-  - custom_components/home_keeper/frontend/src/parts-overview.ts
-  - custom_components/home_keeper/frontend/src/panel-list-patch.ts
+  - custom_components/home_keeper/frontend/src/panel-i*.ts
+  - custom_components/home_keeper/frontend/src/panel-list*.ts
+  - custom_components/home_keeper/frontend/src/*meters.ts
+  - custom_components/home_keeper/frontend/src/*parts*.ts
   - custom_components/home_keeper/frontend/src/panel-styles.ts
   - custom_components/home_keeper/frontend/src/panel-task-form.ts
   - custom_components/home_keeper/frontend/src/panel-types.ts
@@ -38,7 +36,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: bc7f16c0e555
+source_hash: b149867b700c
 ---
 
 # Frontend
@@ -104,7 +102,9 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
 change during a load or before a failed one loads again, and a `_refresh` during a load waits for
 the next one. The panel waits while `_busy()`, and loads when the last overlay closes. A change in
-2 s of its own clean load is its echo. `panel-list-patch.ts` redraws changed rows.
+2 s of its own clean load is its echo. `panel-list-patch.ts` redraws changed rows. The Meters card
+of an appliance (`panel-meters.ts`) writes each live state in place. Its dialog calls the native
+`set_value` action with the user's connection, and `meters.ts` predicts the result for each task.
 
 ### Task layouts, the list bar, preferences and styles
 

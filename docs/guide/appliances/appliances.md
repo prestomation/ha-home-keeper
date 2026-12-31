@@ -58,6 +58,42 @@ To see each subdevice under its parent, use the **View** toggle on the Appliance
 
 ![Tree view](../../images/5c-panel-appliances-tree-view.png)
 
+#### Meters
+
+You can set the value of a meter from the page of its appliance, such as the reading of a
+car odometer. The **Tasks** tab has a **Meters** card above the related tasks. It shows each
+entity that a [usage task](../tasks/sensor-tasks.md#usage-or-meter) of the appliance reads,
+with its live value.
+
+![The Meters card with an odometer that 3 tasks use and a read-only hour meter](../../images/appliance-meters.png)
+
+The **Edit value** button shows for an `input_number`, a `number` or a `counter` that is
+available. A sensor shows its value only. To set such a meter by hand, make a **Number**
+helper in Home Assistant under **Settings → Devices & services → Helpers**. Then use the
+helper as the [sensor of the task](../tasks/sensor-tasks.md).
+
+To set a value:
+
+1. Open the **Tasks** tab of the appliance page.
+2. Select **Edit value** on the meter.
+3. Type the **New value**.
+4. Read the result for each task under **After the change**.
+5. Select **Set value**.
+
+The value goes to the entity in Home Assistant, so dashboards and automations see it too.
+Any user who can open the page can do this, if Home Assistant lets that user control the
+entity. The dialog shows the message from Home Assistant when a value is not accepted.
+
+![The dialog that sets a meter, with the new value and the result for each task](../../images/appliance-meter-dialog.png)
+
+If the value makes a task due, the dialog shows a warning, and you must select **Set value
+anyway**. The task stays due even if you correct the value later.
+
+The same second step applies to a value below the reading where the count of a task started.
+That reading is the one at the last completion, or the starting reading of the task. The
+count then shows 0. If the next value is above that reading, the count continues as before.
+If the next value is also below it, the count starts again from that next value.
+
 #### Parts & wear items
 
 Each appliance has a **parts** list. A part is either a **consumable**, such as a bag of
