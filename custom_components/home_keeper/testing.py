@@ -87,8 +87,8 @@ class FakeHomeKeeper:
     ``home_keeper_task_uncompleted`` events as completions are recorded and undone.
 
     The appliance half is here too (``add_asset``/``update_asset``/
-    ``update_managed_asset``/``list_assets``/``set_task_consumable``/
-    ``adjust_part_stock``), for an integration that keeps an appliance of its own and
+    ``update_part``/``update_managed_asset``/``list_assets``/
+    ``set_task_consumable``/``adjust_part_stock``), for an integration that keeps an appliance of its own and
     draws stock off its parts. Completing a linked task consumes the spares, so a
     glue asserts on the count the same way it would against the real Home Keeper.
     """
@@ -186,6 +186,15 @@ class FakeHomeKeeper:
         before = self.assets[asset_id]
         merged = assets_model.merge_update(before, data, now=dt_util.now())
         self.assets[asset_id] = merged
+        self._announce_asset(before, merged)
+
+    async def _update_part(self, call: ServiceCall) -> None:
+        changes = dict(call.data)
+        before = self.assets[changes.pop("asset_id")]
+        merged = assets_model.merge_part_update(
+            before, changes.pop("part_id"), changes, now=dt_util.now()
+        )
+        self.assets[before["id"]] = merged
         self._announce_asset(before, merged)
 
     async def _update_managed_asset(self, call: ServiceCall) -> None:
@@ -458,6 +467,7 @@ class FakeHomeKeeper:
         )
         reg(DOMAIN, "add_asset", self._add_asset, _ANY)
         reg(DOMAIN, "update_asset", self._update_asset, _ANY)
+        reg(DOMAIN, "update_part", self._update_part, _ANY)
         reg(DOMAIN, "update_managed_asset", self._update_managed_asset, _ANY)
         reg(DOMAIN, "set_task_consumable", self._set_task_consumable, _ANY)
         reg(
@@ -486,6 +496,7 @@ class FakeHomeKeeper:
             "list_tasks",
             "add_asset",
             "update_asset",
+            "update_part",
             "update_managed_asset",
             "set_task_consumable",
             "adjust_part_stock",

@@ -634,6 +634,25 @@ UPDATE_ASSET_DOCUMENT_SCHEMA = vol.Schema(
     }
 )
 
+# The part fields that ``update_part`` does not take, each with its reason.
+_UPDATE_PART_EXCLUDED = {
+    "id": "part_id names the part, and an id never changes",
+    "carried_uses": "only an import sets it, and an edit of a stored part ignores it",
+}
+# Change some fields of 1 part. The fields come from ``_PART_SCHEMA``, so a new part
+# field is in both services. Each one also takes null or "", which clears it.
+UPDATE_PART_SCHEMA = vol.Schema(
+    {
+        vol.Required("asset_id"): cv.string,
+        vol.Required("part_id"): cv.string,
+        **{
+            vol.Optional(str(field)): vol.Any(None, "", validator)
+            for field, validator in _PART_SCHEMA.schema.items()
+            if str(field) not in _UPDATE_PART_EXCLUDED
+        },
+    }
+)
+
 # Adjust a part's on-hand spare quantity by a (signed) delta; clamped at zero. The
 # delta is a float because stock is: a part measured in millilitres draws down by 250,
 # a bottle topped up a third at a time by 0.33.
@@ -1680,6 +1699,23 @@ def _register_services(hass: HomeAssistant) -> None:
         before = dict(coord.store.get_asset(asset_id) or {})
         with _store_errors(asset_id=asset_id):
             updated = await coord.store.update_asset(asset_id, data)
+        await _after_asset_edit(coord, before, updated)
+
+    async def handle_update_part(call: ServiceCall) -> None:
+        await _verify_admin(call)
+        coord = _coordinator()
+        changes = dict(call.data)
+        asset_id = _asset_ref(coord, changes.pop("asset_id"))
+        part_id = _part_ref(coord, asset_id, changes.pop("part_id"))
+        before = dict(coord.store.get_asset(asset_id) or {})
+        with _store_errors(asset_id=asset_id, part_id=part_id):
+            updated = await coord.store.update_part(asset_id, part_id, changes)
+        await _after_asset_edit(coord, before, updated)
+
+    async def _after_asset_edit(
+        coord: HomeKeeperCoordinator, before: dict[str, Any], updated: dict[str, Any]
+    ) -> None:
+        """Bring the devices, the made tasks and the entities in line with an edit."""
         if updated == before:
             # The call restated what is stored. The follow-up below reconciles the
             # devices and the entities, so a no-op edit must stay one (#467 audit, R2).
@@ -2024,6 +2060,9 @@ def _register_services(hass: HomeAssistant) -> None:
     services.async_register(DOMAIN, "add_asset", handle_add_asset, ADD_ASSET_SCHEMA)
     services.async_register(
         DOMAIN, "update_asset", handle_update_asset, UPDATE_ASSET_SCHEMA
+    )
+    services.async_register(
+        DOMAIN, "update_part", handle_update_part, UPDATE_PART_SCHEMA
     )
     services.async_register(
         DOMAIN,
