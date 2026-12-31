@@ -35,6 +35,7 @@ import {
   ensureMarkdown,
   markdownBlock,
   markdownReady,
+  upgradeMarkdown,
   wireMarkdown,
   type MarkdownPreview,
 } from './markdown';
@@ -2421,33 +2422,19 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   }
 
   /**
-   * Keep trying to register HA's lazy `<ha-markdown>` until it sticks, re-rendering
-   * once it does so notes upgrade from the escaped-text fallback to real Markdown.
+   * Keep trying to register HA's lazy `<ha-markdown>` until it sticks. Then change the
+   * notes on the page from the escaped-text fallback to real Markdown, in place.
    *
-   * The retry matters for a cold deep-link to `/home-keeper`: `window.loadCardHelpers`
-   * is installed by HA's Lovelace chunk, so it can be absent at first paint and appear
-   * later once the user has visited a dashboard. Each attempt is a cheap no-op when
-   * the helper is still missing, and `markdownReady()` short-circuits it forever after
-   * the element registers — so this cannot loop.
-   *
-   * The registration attempt outlives a single render (it awaits a lazy chunk load), so
-   * the callback checks `isConnected` before re-rendering: without that, unmounting
-   * while one is in flight would rebuild the whole panel — forms, previews and their
-   * debounce timers — onto a detached element that nothing will ever tear down again.
+   * Home Assistant 2027.1 has `window.loadCardHelpers` on each page. Before that, a cold
+   * deep-link to `/home-keeper` has it only after the user visited a dashboard, so each
+   * full render tries again. That is a cheap no-op while the helper is missing.
    */
   private _ensureMarkdown(): void {
     if (markdownReady()) return;
-    void ensureMarkdown().then((ok) => {
-      if (!ok || !this.isConnected) return;
-      // Never mid-edit: this resolves a lazy chunk load later, so a user who opened a
-      // form and started typing would have the field replaced under them — focus falls
-      // back to `<body>` and HA's global one-letter shortcuts start eating the word.
-      // Nothing is lost by waiting: each live preview re-checks `markdownReady()` when
-      // it paints, so the open form upgrades on the next keystroke, and the panel-wide
-      // upgrade lands on the next render.
-      if (this._busy()) return;
-      this._render();
-    });
+    // A render here would remove what the user did while the chunk loaded: a form, the
+    // focus, an import preview. So only the notes on the page change. A live preview
+    // checks `markdownReady()` each time it paints.
+    void ensureMarkdown().then(() => upgradeMarkdown(this.shadowRoot));
   }
 
   /** Whether the side drawer holds a form right now. Narrower than `_busy`:

@@ -49,6 +49,8 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - Every notes field renders as Markdown through `markdown.ts` (`markdownBlock`,
   `wireMarkdown`) and HA's `ha-markdown`. Never bundle a parser.
 - `ha-markdown` loads lazily. Always keep the escaped-text fallback working.
+- **Never render the page because a Home Assistant component arrived late.** It upgrades in
+  place. A render removes the focus and the work of the user.
 - Store Markdown source, never HTML. Debounce a preview and update it in place.
 
 ## Styles

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: b8a66be1f38d
+source_hash: 5791e56a38ad
 ---
 
 # Documents and photos
@@ -124,10 +124,10 @@ accepts an `http(s)` URL or a site-relative path, and the panel checks it with `
 `markdown.ts` renders through Home Assistant's `<ha-markdown>`, which parses with `marked`
 and sanitizes with DOMPurify in a Web Worker. Home Keeper bundles no parser or sanitizer.
 `markdownBlock` puts the escaped text in `data-md`, and `wireMarkdown` sets the `content`
-property after the render. `ensureMarkdown` loads the element through the card helpers;
-without it, the note shows as escaped text in `pre-wrap`. `createPreview` shows a debounced
-preview only when `looksLikeMarkdown` finds markup. Its bounded patterns keep each keystroke
-linear.
+property after the render. `ensureMarkdown` loads the element through the card helpers. Until it
+is there, the note shows as escaped text in `pre-wrap`. In the panel, `upgradeMarkdown` then
+changes only the notes, not the page. `createPreview` shows a debounced preview only when
+`looksLikeMarkdown` finds markup. Its bounded patterns keep each keystroke linear.
 
 ## Trade-offs
 

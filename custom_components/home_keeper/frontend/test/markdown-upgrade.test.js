@@ -2,14 +2,13 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   definePanelStubs,
   makeHass,
-  mountPanel,
   stubLazyMarkdown,
   waitFor,
 } from './panel-harness.js';
 
 /**
- * The positive control for the guard in `form-focus.test.js`: holding a late
- * `ha-markdown` upgrade back while a form is open must not turn into never taking it.
+ * A late `ha-markdown` must not repaint the page (`form-focus.test.js`), but the notes
+ * must still change from the escaped text to the formatted one.
  *
  * Own file because a custom element cannot be un-registered — this needs a registry
  * that has never seen `ha-markdown`, and each vitest file gets a fresh one.
@@ -21,19 +20,39 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('a late ha-markdown upgrade repaints when nothing is being edited', () => {
-  it('re-renders so notes stop showing the escaped-text fallback', async () => {
+const NOTE = 'Use a **9V** battery & <b>test</b> it';
+const task = {
+  id: 'A',
+  name: 'Change battery',
+  notes: NOTE,
+  recurrence_type: 'floating',
+  interval: 3,
+  unit: 'months',
+  enabled: true,
+};
+
+describe('a late ha-markdown upgrade', () => {
+  it('formats the notes in place and leaves the rest of the page as it is', async () => {
     const registerMarkdown = stubLazyMarkdown();
-    const { panel } = await mountPanel('/tasks', makeHass());
-    const listBefore = panel.shadowRoot.querySelector('#hk-list');
-    expect(listBefore, 'the task list should be painted').toBeTruthy();
+    const panel = document.createElement('home-keeper-panel');
+    panel.route = { prefix: '/home-keeper', path: '/tasks/A/notes' };
+    document.body.appendChild(panel);
+    panel.hass = makeHass({ tasks: [task] });
+    const root = panel.shadowRoot;
+    const plain = await waitFor(() => root.querySelector('.hk-md-plain'));
+    expect(plain?.textContent).toBe(NOTE);
+    const { className } = plain;
+    const page = root.querySelector('.hk-wrap');
 
     registerMarkdown();
 
-    const repainted = await waitFor(() => {
-      const list = panel.shadowRoot?.querySelector('#hk-list');
-      return list && list !== listBefore ? list : null;
-    });
-    expect(repainted, 'the upgrade should repaint the panel').toBeTruthy();
+    const note = await waitFor(() => root.querySelector('ha-markdown'));
+    expect(note, 'the note is formatted').toBeTruthy();
+    expect(note.content).toBe(NOTE);
+    expect(note.hasAttribute('breaks')).toBe(true);
+    expect(note.className).toBe(className.replace(' hk-md-plain', ''));
+    expect(root.querySelector('.hk-md-plain')).toBeNull();
+    // The same page element: a new one would lose the focus and the work of the user.
+    expect(root.querySelector('.hk-wrap')).toBe(page);
   });
 });
