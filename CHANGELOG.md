@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b21] - 2026-12-31
+
+### Fixed
+
+- **History corrections.** The task and its part go back to what they are without an entry when you
+  delete or move that entry in the history. After an undo, a wear item with 1 completion is not due
+  right away and a usage meter has its old start again.
+
 ## [0.40.0b20] - 2026-12-31
 
 ### Fixed

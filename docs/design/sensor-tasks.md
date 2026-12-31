@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 6ddb25b07dd1
+source_hash: 0a8932a43fee
 ---
 
 # Sensor tasks and problem sensors
@@ -60,9 +60,9 @@ or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at D
 
 `sensor_tasks.evaluate_usage` returns `arm`, `rebaseline`, no action or the result of a check. The
 `baseline` is the meter reading at the latest completion or skip, as its history entry records it
-(`store._reset_usage_baseline`). The first valid reading fills an empty one.
-`store._stamp_meter_start` keeps the old baseline on the entry, and
-`sensor_tasks.baseline_after_delete` restores it on undo.
+(`store._reset_usage_baseline`). A first reading fills an empty one. `store._stamp_meter_start`
+keeps the old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it, and
+`unlink_meter_start` and `move_meter_start` fix the other entries.
 
 - **Debounced reset.** 1 reading below the baseline is only a candidate. A second one, from a new
   entity report (`last_reported`), re-anchors the meter.

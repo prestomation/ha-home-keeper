@@ -34,6 +34,7 @@ from . import (
     sensor_watcher,
     tags,
     task_photos,
+    undo_chain,
 )
 from .assets import STOCK_LOW, STOCK_OUT, STOCK_RESTOCKED
 from .const import (
@@ -98,6 +99,7 @@ from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
+from .reconcile import qualify_iso as _qualify_iso
 from .reconcile import reanchor_edited_parts as _reanchor_edited_parts
 from .reconcile import reconcile_buy_tasks as _reconcile_buy_tasks
 from .reconcile import reconcile_part_tasks as _reconcile_part_tasks
@@ -165,6 +167,14 @@ def _completion_entry(task: dict[str, Any], when: Any) -> dict[str, Any] | None:
     return next((c for c in task.get("completions", []) if c.get("ts") == ts), None)
 
 
+def _qualified_ts(value: str, now: datetime) -> str:
+    """The ``ts`` that a move to *value* stores: a time with no zone is local."""
+    when = dt_util.parse_datetime(value) or now
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=now.tzinfo)
+    return when.isoformat()
+
+
 def _replaced_before(
     entry: dict[str, Any], links: list[dict[str, Any]]
 ) -> dict[tuple[str, str], Any]:
@@ -191,6 +201,22 @@ def _replaced_before(
     else:
         return {}
     return {(str(owner.get("asset_id")), str(owner.get("part_id"))): stamped}
+
+
+def _set_replaced_before(
+    entry: dict[str, Any], key: tuple[str, str], value: Any
+) -> None:
+    """Store *value* as the date that *entry* replaced on the part *key*."""
+    stamped = entry.get(LAST_REPLACED_BEFORE)
+    if not isinstance(stamped, list):
+        # An entry from before the list belongs to 1 part (:func:`_replaced_before`).
+        # One with no key at all never knew the date, so it stays without.
+        if LAST_REPLACED_BEFORE in entry:
+            entry[LAST_REPLACED_BEFORE] = value
+        return
+    for record in stamped:
+        if (str(record.get("asset_id")), str(record.get("part_id"))) == key:
+            record["last_replaced"] = value
 
 
 # Source namespaces Home Keeper writes itself. They name no contributor device, so
@@ -3087,9 +3113,8 @@ class HomeKeeperStore:
         10,000 miles ago, it really is due). ``delete_completion`` moves the baseline
         for the same reason in reverse: undoing the anchoring completion restores the
         baseline that completion had replaced (recorded on it as ``meter_start``), so
-        the meter reverts to the progress the user had. ``move_completion`` leaves the
-        baseline alone — the meter follows the *reading*, and re-timestamping a
-        completion changes none.
+        the meter reverts to the progress the user had. ``move_completion`` changes
+        the baseline only when the move changes which completion is the latest.
 
         Cleans the fields the same way as :meth:`complete_task`, persists, and fires
         ``home_keeper_task_completion_updated`` (carrying ``meter_baseline`` when the
@@ -3196,9 +3221,22 @@ class HomeKeeperStore:
         # rewind the baseline the skip set.
         was_latest = ts == sensor_tasks.latest_decision_ts(existing)
         now = dt_util.now()
-        updated = recurrence.remove_completion(
-            dict(existing), ts, now=now, due_time=self._due_time
+        # First the date on the part, because a wear task with no completion left
+        # counts from it, as it did before its first completion.
+        remaining = [
+            e for e in existing.get("completions", []) if e is not removed_entry
+        ]
+        self._restamp_last_replaced(
+            {**existing, "completions": remaining}, removed_entry
         )
+        updated = recurrence.remove_completion(
+            dict(existing),
+            ts,
+            now=now,
+            due_time=self._due_time,
+            start=self._wear_start(existing),
+        )
+        sensor_tasks.unlink_meter_start(updated, removed_entry)
         # Undoing the anchoring completion of a usage meter restores the baseline it
         # moved — putting the partial progress the user had back, instead of leaving
         # the meter stuck at zero. Only the anchoring entry counts, so undoing an
@@ -3222,7 +3260,6 @@ class HomeKeeperStore:
         # A completion of a linked task took stock. Its undo gives that stock back, so
         # a mistaken tick does not leave the count one short.
         self._return_stock_drawn(removed_entry)
-        self._restamp_last_replaced(updated, removed_entry)
         await self._save()
         self._fire(
             EVENT_TASK_UNCOMPLETED,
@@ -3269,17 +3306,15 @@ class HomeKeeperStore:
             )
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
-        if moved_entry:
-            self._restamp_last_replaced(updated, moved_entry)
-        self._tasks[task_id] = updated
-        await self._save()
         # Mirror recurrence.move_completion's own naive-timestamp qualification so
         # the entry we look up (for the echoed metadata) matches exactly what was
         # persisted, then use its ``ts`` as the completed-event ``when``.
-        new_dt = dt_util.parse_datetime(new_ts) or now
-        if new_dt.tzinfo is None:
-            new_dt = new_dt.replace(tzinfo=now.tzinfo)
-        when_ts = new_dt.isoformat()
+        when_ts = _qualified_ts(new_ts, now)
+        if moved_entry:
+            self._restamp_last_replaced(updated, moved_entry, moved_to=when_ts)
+            sensor_tasks.move_meter_start(updated, moved_entry, when_ts)
+        self._tasks[task_id] = updated
+        await self._save()
         moved = next(
             (e for e in updated.get("completions", []) if e.get("ts") == when_ts),
             None,
@@ -3393,6 +3428,7 @@ class HomeKeeperStore:
             return dict(existing)
         was_latest = ts == sensor_tasks.latest_decision_ts(existing)
         updated = recurrence.remove_skip(dict(existing), ts)
+        sensor_tasks.unlink_meter_start(updated, removed_entry)
         should_set, restored = sensor_tasks.baseline_after_delete(
             updated, removed_entry, was_latest=was_latest
         )
@@ -3429,6 +3465,8 @@ class HomeKeeperStore:
             updated = recurrence.move_skip(dict(existing), old_ts, new_ts, now=now)
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
+        old = next(e for e in existing["skips"] if e.get("ts") == old_ts)
+        sensor_tasks.move_meter_start(updated, old, _qualified_ts(new_ts, now))
         self._tasks[task_id] = updated
         await self._save()
         self._fire(
@@ -3617,32 +3655,74 @@ class HomeKeeperStore:
                 transition = assets.adjust_part_stock(part, quantity)
                 self._emit_stock_event(transition, asset, part)
 
+    def _wear_start(self, task: dict[str, Any]) -> str | None:
+        """The date that a time wear *task* counts from when it has no completion.
+
+        It is the date its part was last replaced, as when the task was made
+        (:func:`reconcile.reconcile_part_tasks`). Every other task has none.
+        """
+        source = _part_source(task)
+        if (
+            not source
+            or _is_manual_part_link(task)
+            or task.get("recurrence_type") != recurrence.REC_FLOATING
+        ):
+            return None
+        asset = self._assets.get(source["asset_id"])
+        part = assets.find_part(asset, source["part_id"]) if asset else None
+        if part is None:
+            return None
+        return _qualify_iso(part.get("last_replaced"), dt_util.now().tzinfo)
+
     def _restamp_last_replaced(
-        self, task: dict[str, Any], entry: dict[str, Any]
+        self,
+        task: dict[str, Any],
+        entry: dict[str, Any],
+        *,
+        moved_to: str | None = None,
     ) -> None:
         """Correct ``last_replaced`` after *entry* was deleted or moved (B01-3).
 
-        For each part that *entry* stamped, and only when the part still shows the
-        date that *entry* stamped. The new date comes from the latest completion left
-        in *task* that stamped the same part. If none is left, the date that *entry*
-        replaced comes back.
+        *entry* is the entry as it was, and *task* holds the log as it is now. For each
+        part that *entry* stamped, the other entries get the right date to put back
+        (:mod:`undo_chain`). Then, if the part still shows the date that *entry*
+        stamped, the new date comes from the latest completion left in *task* that
+        stamped the same part. If none is left, the date that *entry* replaced comes
+        back.
         """
         if _is_use_task(task) or LAST_REPLACED_BEFORE not in entry:
             return
         today = dt_util.as_local(dt_util.now()).date().isoformat()
         stamped_date = min(_local_date(entry.get("ts")), today)
         links = _stock_links(task)
-        for (asset_id, part_id), prior in _replaced_before(entry, links).items():
-            asset = self._assets.get(asset_id)
-            part = assets.find_part(asset, part_id) if asset else None
-            if part is None or part.get("last_replaced") != stamped_date:
-                continue
-            remaining = [
-                _local_date(c.get("ts"))
+        for key, prior in _replaced_before(entry, links).items():
+            asset = self._assets.get(key[0])
+            part = assets.find_part(asset, key[1]) if asset else None
+            current = part.get("last_replaced") if part else None
+            chain = {
+                c["ts"]: undo_chain.Link(
+                    at=datetime.fromisoformat(c["ts"]),
+                    before=_replaced_before(c, links)[key],
+                    after=min(_local_date(c["ts"]), today),
+                )
                 for c in task.get("completions") or []
-                if c.get("ts") and (asset_id, part_id) in _replaced_before(c, links)
-            ]
-            part["last_replaced"] = min(max(remaining), today) if remaining else prior
+                if c.get("ts") and key in _replaced_before(c, links)
+            }
+            old = undo_chain.Link(
+                at=datetime.fromisoformat(entry["ts"]), before=prior, after=stamped_date
+            )
+            if moved_to is None:
+                undo_chain.remove(chain.values(), old)
+            else:
+                others = [link for ts, link in chain.items() if ts != moved_to]
+                undo_chain.move(others, old, chain[moved_to], current)
+            for c in task.get("completions") or []:
+                if c.get("ts") in chain:
+                    _set_replaced_before(c, key, chain[c["ts"]].before)
+            if part is None or current != stamped_date:
+                continue
+            remaining = [link.after for link in chain.values()]
+            part["last_replaced"] = max(remaining) if remaining else prior
 
     def _stamp_buy_restock(self, task: dict[str, Any], when: Any = None) -> None:
         """On completing an auto-created buy task, restock its part.
