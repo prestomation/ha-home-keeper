@@ -11,9 +11,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Fixed
 
 - **Due dates after corrections.** A counted wear item or a usage meter is no longer due when a
-  correction puts it below its limit, such as a higher target, a deleted use, a new meter start or
-  an undo. Nothing goes in its history, and a task that you, an automation or an integration
-  triggered stays due.
+  correction puts it below its limit, such as a deleted use, a new meter start or an undo. Nothing
+  goes in its history. A task that you, an automation or an integration triggered stays due.
 
 ## [0.40.0b18] - 2026-12-31
 
@@ -23,6 +22,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   companion no longer marks the task as done or takes stock. If the task is not due by the new
   limit, it waits. To correct a false entry from an older version, delete the completion in the
   history of the task.
+
+## [0.40.0b17] - 2026-12-31
+
+### Fixed
+
+- **Due tasks after limit changes.** If you raise the limit of a wear item that counts uses, its
+  task is no longer due when the new limit is not reached. The same applies to the target of a
+  usage or meter task.
+  Docs: none
 
 ## [0.40.0b16] - 2026-12-31
 

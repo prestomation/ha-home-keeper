@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 80f6db39b1cc
+source_hash: 6ddb25b07dd1
 ---
 
 # Sensor tasks and problem sensors
@@ -115,8 +115,8 @@ condition. It reads both conditions of a changed `sensor_tasks.definition` live,
 `sensor_tasks.edit_ends_due` can make the task dormant in that save: no completion, no stock change.
 With no Auto-clear, a task stays due if its reading went to normal before the edit, except on a
 usage meter. With no reading, a longer hold or `set_task_meter`, the stored `check`
-(`due_cause.mark_edited`) waits for a reading, past a restart too. A longer hold counts from the due
-date, and a snoozed, true task stays due. A task with no stored reason stays due until such an edit.
+(`due_cause.mark_edited`) waits for a reading. A longer hold counts from the due date, and a
+snoozed, true task stays due. With no stored reason, only an edit of a reached limit ends it.
 
 ### Problem-sensor sync
 

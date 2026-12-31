@@ -576,42 +576,6 @@ def replacements_to_release(
     ]
 
 
-#: The part fields that decide when a counted wear item is due.
-_COUNTED_LIMIT_KEYS = (
-    "replace_interval",
-    "replace_unit",
-    "replace_also_every",
-    "last_replaced",
-)
-
-
-def adopt_edited_limits(
-    before: dict[str, Any], after: dict[str, Any], tasks: dict[str, dict[str, Any]]
-) -> bool:
-    """Give a due replacement task with no reason one, when its limit was edited.
-
-    *before* and *after* are the appliance before and after one update. A task that
-    came due before the reason was stored stays due until such an edit. Changes the
-    tasks in place, and returns whether one changed.
-    """
-    old_parts = {part.get("id"): part for part in before.get("parts") or []}
-    changed = False
-    for _asset, part, _use, replace_task in counted_part_pairs(
-        {str(after.get("id")): after}, tasks
-    ):
-        old = old_parts.get(part["id"])
-        if (
-            old is None
-            or all(old.get(key) == part.get(key) for key in _COUNTED_LIMIT_KEYS)
-            or not replace_task.get("next_due")
-            or due_cause.cause_of(replace_task) is not None
-        ):
-            continue
-        due_cause.adopt_limit(replace_task)
-        changed = True
-    return changed
-
-
 def qualify_iso(value: str | None, tz: tzinfo | None) -> str | None:
     """Parse an ISO date/datetime and return an aware ISO string (or None).
 
@@ -1086,6 +1050,46 @@ def reanchor_edited_parts(
         updated["next_due"] = recurrence.compute_next_due(updated, now=now).isoformat()
         moved[tid] = updated
     return moved
+
+
+def clear_unreached_limits(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+) -> dict[str, dict[str, Any]]:
+    """Make a replacement task dormant when an edit leaves no limit that is reached.
+
+    :func:`settle_use_tasks` only arms a task. Without this step, a task that the old
+    limits made due stays due after the user raises them. *before* and *after* are the
+    appliance before and after one update. Returns ``{task_id: updated task}`` for each
+    task that it cleared. The input is not mutated.
+
+    The stored reason decides (:mod:`due_cause`): a task that a person or an automation
+    made due stays due. A task from an older version has no reason. There, the task
+    was made due by the limits if the part is due by its old values at the same *now*.
+    A snoozed or a disabled task follows the same rule. No completion or skip is
+    recorded.
+    """
+    old_parts = {part.get("id"): part for part in before.get("parts") or []}
+    cleared: dict[str, dict[str, Any]] = {}
+    pairs = counted_part_pairs({after["id"]: after}, tasks)
+    for _asset, part, use_task, replace_task in pairs:
+        old = old_parts.get(part["id"])
+        if old is None or not part_counts_uses(old):
+            continue
+        if replace_task.get("next_due") is None or replacement_is_due(
+            part, use_task, replace_task, now=now
+        ):
+            continue
+        cause = due_cause.cause_of(replace_task)
+        if cause == due_cause.CAUSE_LIMIT or (
+            cause is None and replacement_is_due(old, use_task, replace_task, now=now)
+        ):
+            cleared[replace_task["id"]] = {**replace_task}
+            due_cause.release(cleared[replace_task["id"]])
+    return cleared
 
 
 def reconcile_buy_tasks(
