@@ -12,7 +12,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **History corrections.** When you delete or move an entry in the history of a task, the task and
   its part go back to what they are without that entry. The undo of the first Done of a wear item no
-  longer makes the item due now. A usage meter gets its old start back.
+  longer makes the item due now, and a usage meter gets its old start back.
 
 ## [0.40.0b20] - 2026-12-31
 
