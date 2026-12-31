@@ -199,6 +199,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   The presets now open a task when an air filter or a water filter of the Home Assistant
   Electrolux integration needs changing.
 
+## [0.39.1] - 2026-12-31
+
+### Fixed
+
+- **Empty forms on Home Assistant 2027.1.** The forms and dialogs of Home Keeper show their fields
+  and buttons again on Home Assistant 2027.1. Install this update before you update Home Assistant.
+  (Fixes #746)
+  Docs: none
+
 ## [0.39.0] - 2026-12-13
 
 ### Added
