@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Utelat følgesvenner",
   "notify.exclude_shopping": "Utelat handling",
   "notify.include_use_tasks": "Ta med bruksoppgaver",
-  "notify.include_use_tasks_help": "En bruksoppgave har ingen forfallsdato. Den vises i oppgavelisten, på kort og på oppgavelister.",
+  "notify.include_use_tasks_help": "En bruksoppgave teller hvor ofte du bruker noe, for eksempel hvor mange ganger du har brukt en jakke. Den har ingen forfallsdato.",
   "notify.filters_help": "En oppgave må samsvare med minst én verdi i hvert filter du angir.",
   "notify.icon": "Varselikon",
   "notify.icon_help": "Android viser dette ikonet i statuslinjen. Selve varselet beholder appens ikon.",

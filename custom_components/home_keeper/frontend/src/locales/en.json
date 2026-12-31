@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Exclude companions",
   "notify.exclude_shopping": "Exclude shopping",
   "notify.include_use_tasks": "Include use tasks",
-  "notify.include_use_tasks_help": "A use task has no due date. It shows in the task list, on cards and on to-do lists.",
+  "notify.include_use_tasks_help": "A use task counts how often you use something, such as the wears of a jacket. It has no due date.",
   "notify.filters_help": "A task must match at least one value in each filter you set.",
   "notify.icon": "Notification icon",
   "notify.icon_help": "Android shows this icon in the status bar. The notification itself uses the icon of the app.",

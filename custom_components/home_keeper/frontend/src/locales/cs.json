@@ -879,7 +879,7 @@
   "notify.exclude_companions": "Vyloučit doplňky",
   "notify.exclude_shopping": "Vyloučit nákup",
   "notify.include_use_tasks": "Zahrnout úlohy použití",
-  "notify.include_use_tasks_help": "Úloha použití nemá termín. Zobrazuje se v seznamu úkolů, na kartách a v seznamech úkolů.",
+  "notify.include_use_tasks_help": "Úloha použití počítá, jak často něco používáte, například kolikrát jste měli na sobě bundu. Nemá termín.",
   "notify.filters_help": "Úkol musí odpovídat alespoň jedné hodnotě v každém filtru, který nastavíte.",
   "notify.icon": "Ikona oznámení",
   "notify.icon_help": "Android zobrazuje tuto ikonu ve stavovém řádku. Samotné oznámení si ponechává ikonu aplikace.",

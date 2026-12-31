@@ -853,7 +853,7 @@
   "notify.exclude_companions": "Exclure les compagnons",
   "notify.exclude_shopping": "Exclure les achats",
   "notify.include_use_tasks": "Inclure les tâches d'utilisation",
-  "notify.include_use_tasks_help": "Une tâche d'utilisation n'a pas d'échéance. Elle apparaît dans la liste des tâches, sur les cartes et sur les listes de tâches.",
+  "notify.include_use_tasks_help": "Une tâche d'utilisation compte combien de fois vous utilisez quelque chose, par exemple combien de fois vous portez une veste. Elle n'a pas d'échéance.",
   "notify.filters_help": "Une tâche doit correspondre à au moins une valeur dans chaque filtre que vous définissez.",
   "notify.icon": "Icône de notification",
   "notify.icon_help": "Android affiche cette icône dans la barre d'état. La notification elle-même conserve l'icône de l'application.",

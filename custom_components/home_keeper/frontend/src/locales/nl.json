@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Metgezellen uitsluiten",
   "notify.exclude_shopping": "Boodschappen uitsluiten",
   "notify.include_use_tasks": "Gebruikstaken opnemen",
-  "notify.include_use_tasks_help": "Een gebruikstaak heeft geen vervaldatum. Ze verschijnt in de takenlijst, op kaarten en op takenlijsten.",
+  "notify.include_use_tasks_help": "Een gebruikstaak telt hoe vaak je iets gebruikt, bijvoorbeeld hoe vaak je een jas draagt. Ze heeft geen vervaldatum.",
   "notify.filters_help": "Een taak moet overeenkomen met minstens één waarde in elk filter dat je instelt.",
   "notify.icon": "Meldingspictogram",
   "notify.icon_help": "Android toont dit pictogram in de statusbalk. De melding zelf behoudt het pictogram van de app.",
