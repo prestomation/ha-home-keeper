@@ -33,6 +33,9 @@ from .const import (
     MAX_SENSOR_TEMPLATE_LEN,
     MAX_SENSOR_UNIT_LEN,
     MAX_SNOOZE_HOURS,
+    MAX_STEP_ID_LEN,
+    MAX_STEP_TEXT_LEN,
+    MAX_TASK_STEPS,
     MAX_URL_LEN,
     REC_FIXED,
     REC_FLOATING,
@@ -811,6 +814,74 @@ def normalize_task_chips(value: Any) -> list[dict[str, str]]:
     return result
 
 
+def _normalize_step(raw: Any, index: int) -> dict[str, Any]:
+    """1 step as ``{id, text, done}``, with ``done`` as sent or ``None``."""
+    if not isinstance(raw, dict):
+        raise TaskValidationError(f"steps[{index}] must be an object")
+    # A step is 1 line, so a line break in the text becomes a space.
+    text = " ".join(str(raw.get("text") or "").split())
+    if not text:
+        raise TaskValidationError(f"steps[{index}] needs a text")
+    raw_id = raw.get("id")
+    if raw_id not in (None, "") and not isinstance(raw_id, str):
+        raise TaskValidationError(f"steps[{index}].id must be text")
+    step_id = (raw_id or "").strip() or str(uuid.uuid4())
+    done = raw.get("done")
+    if done is not None and not isinstance(done, bool):
+        raise TaskValidationError(f"steps[{index}].done must be true or false")
+    return {
+        "id": _at_most(step_id, MAX_STEP_ID_LEN, f"steps[{index}].id"),
+        "text": _at_most(text, MAX_STEP_TEXT_LEN, f"steps[{index}].text"),
+        "done": done,
+    }
+
+
+def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
+    """Validate a task's ``steps``: an ordered list of ``{id, text, done}`` (#658).
+
+    A step with no ``id`` is new and gets one. A step with no ``done`` keeps the check
+    that the *stored* step with the same id has, so an edit of the text never changes a
+    check. Only an import sends ``done`` (see :func:`refuse_step_checks`).
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise TaskValidationError("steps must be a list")
+    if len(value) > MAX_TASK_STEPS:
+        raise TaskValidationError(f"a task has at most {MAX_TASK_STEPS} steps")
+    checked = {
+        step.get("id")
+        for step in (stored if isinstance(stored, list) else [])
+        if isinstance(step, dict) and step.get("done") is True
+    }
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, raw in enumerate(value):
+        step = _normalize_step(raw, index)
+        if step["id"] in seen:
+            raise TaskValidationError(f"steps[{index}] has the id of another step")
+        seen.add(step["id"])
+        if step["done"] is None:
+            step["done"] = step["id"] in checked
+        out.append(step)
+    return out
+
+
+def refuse_step_checks(data: dict[str, Any]) -> None:
+    """Refuse ``done`` in the ``steps`` of a task add or edit.
+
+    ``check_step`` is the 1 way to check off a step. A list with checks in it is a copy
+    from an earlier time, so it would remove a check that another person made since. An
+    import keeps the checks, because it builds the task with this module directly.
+    """
+    steps = data.get("steps")
+    for step in steps if isinstance(steps, list) else []:
+        if isinstance(step, dict) and "done" in step:
+            raise TaskValidationError(
+                "steps cannot set done here; use check_step to check off a step"
+            )
+
+
 def _validate_season_window(data: Any, *, index: int | None = None) -> dict:
     """Validate a single ``{"start": "MM-DD", "end": "MM-DD"}`` window."""
     prefix = f"active_season[{index}]" if index is not None else "active_season"
@@ -1448,6 +1519,8 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         # dashboard card. Each chip is {label, icon?, url?}. Integration-owned; the
         # panel does not expose an editor for this field.
         "task_chips": normalize_task_chips(data.get("task_chips")),
+        # The checklist of the task. See ``steps.py``.
+        "steps": normalize_steps(data.get("steps")),
         # The NFC/RFID tag that completes this task, and whether a scan is the *only*
         # way to complete it (a physical presence check: you have to be at the thing).
         "tag_id": tag_id,
@@ -1688,6 +1761,11 @@ def merge_update(
     # a routine update_task call can't accidentally clear chips set at creation time.
     if "task_chips" in updates:
         merged["task_chips"] = normalize_task_chips(updates["task_chips"])
+
+    # The checklist follows the same rule, so a rename keeps the steps. A step keeps its
+    # check by id.
+    if "steps" in updates:
+        merged["steps"] = normalize_steps(updates["steps"], existing.get("steps"))
 
     # The stable import/export key follows the same only-when-sent rule. This is what
     # makes an import that omits ``external_id`` on an update leave the stored key

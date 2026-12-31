@@ -1,0 +1,194 @@
+{
+  "_comment": "Shared cases for the step count of a task (#658). Python (steps.step_counts) and TypeScript (steps.stepCounts) count the steps of a task and the steps whose done value is true. A value that is not a list has no steps.",
+  "cases": [
+    {
+      "name": "no steps key",
+      "input": {},
+      "expected": {
+        "done": 0,
+        "total": 0
+      }
+    },
+    {
+      "name": "null steps",
+      "input": {
+        "steps": null
+      },
+      "expected": {
+        "done": 0,
+        "total": 0
+      }
+    },
+    {
+      "name": "steps that are not a list",
+      "input": {
+        "steps": "a"
+      },
+      "expected": {
+        "done": 0,
+        "total": 0
+      }
+    },
+    {
+      "name": "an empty list",
+      "input": {
+        "steps": []
+      },
+      "expected": {
+        "done": 0,
+        "total": 0
+      }
+    },
+    {
+      "name": "1 open step",
+      "input": {
+        "steps": [
+          {
+            "id": "s0",
+            "text": "Step 0",
+            "done": false
+          }
+        ]
+      },
+      "expected": {
+        "done": 0,
+        "total": 1
+      }
+    },
+    {
+      "name": "1 done step",
+      "input": {
+        "steps": [
+          {
+            "id": "s0",
+            "text": "Step 0",
+            "done": true
+          }
+        ]
+      },
+      "expected": {
+        "done": 1,
+        "total": 1
+      }
+    },
+    {
+      "name": "some done",
+      "input": {
+        "steps": [
+          {
+            "id": "s0",
+            "text": "Step 0",
+            "done": true
+          },
+          {
+            "id": "s1",
+            "text": "Step 1",
+            "done": false
+          },
+          {
+            "id": "s2",
+            "text": "Step 2",
+            "done": true
+          },
+          {
+            "id": "s3",
+            "text": "Step 3",
+            "done": false
+          },
+          {
+            "id": "s4",
+            "text": "Step 4",
+            "done": false
+          }
+        ]
+      },
+      "expected": {
+        "done": 2,
+        "total": 5
+      }
+    },
+    {
+      "name": "all done",
+      "input": {
+        "steps": [
+          {
+            "id": "s0",
+            "text": "Step 0",
+            "done": true
+          },
+          {
+            "id": "s1",
+            "text": "Step 1",
+            "done": true
+          },
+          {
+            "id": "s2",
+            "text": "Step 2",
+            "done": true
+          }
+        ]
+      },
+      "expected": {
+        "done": 3,
+        "total": 3
+      }
+    },
+    {
+      "name": "a step with no done value is open",
+      "input": {
+        "steps": [
+          {
+            "id": "a",
+            "text": "A"
+          }
+        ]
+      },
+      "expected": {
+        "done": 0,
+        "total": 1
+      }
+    },
+    {
+      "name": "only true counts as done",
+      "input": {
+        "steps": [
+          {
+            "id": "a",
+            "text": "A",
+            "done": 1
+          },
+          {
+            "id": "b",
+            "text": "B",
+            "done": "yes"
+          },
+          {
+            "id": "c",
+            "text": "C",
+            "done": true
+          }
+        ]
+      },
+      "expected": {
+        "done": 1,
+        "total": 3
+      }
+    },
+    {
+      "name": "a null done is open",
+      "input": {
+        "steps": [
+          {
+            "id": "a",
+            "text": "A",
+            "done": null
+          }
+        ]
+      },
+      "expected": {
+        "done": 0,
+        "total": 1
+      }
+    }
+  ]
+}

@@ -341,12 +341,12 @@ export async function openAppliance(page: Page, assetId: string, tab?: string): 
 }
 
 /**
- * Open one of a task page's sub-tabs (Schedule, Notes, History). The page opens on
+ * Open one of a task page's sub-tabs (Schedule, Steps, Notes, History). The page opens on
  * Schedule, so a test about the notes or the history says which it wants.
  */
 export async function openTaskTab(
   panel: Locator,
-  tab: 'schedule' | 'notes' | 'history',
+  tab: 'schedule' | 'steps' | 'notes' | 'history',
 ): Promise<void> {
   await panel.locator(`.hk-subtab[data-tab="${tab}"]`).click();
   await expect(panel.locator(`.hk-subtab[data-tab="${tab}"].active`)).toBeVisible();

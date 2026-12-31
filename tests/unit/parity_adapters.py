@@ -19,6 +19,7 @@ import hk_notifications as notifications
 import hk_profiles as profiles
 import hk_reconcile as reconcile
 import hk_sensor_tasks as sensor_tasks
+import hk_steps as steps
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = json.loads((ROOT / "tests/fixtures/parity.json").read_text())
@@ -75,5 +76,6 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "buy_task": lambda c, _d: reconcile.buy_source(c["input"]) is not None,
     "use_count": _use_count,
     "usage_intervals": _usage,
+    "step_counts": lambda c, _d: steps.step_counts(c["input"]),
     "edge_sensor_modes": lambda c, _d: sensor_tasks.holds_edge_state(c["input"]),
 }

@@ -1,0 +1,339 @@
+/** The Steps tab of the task page (#658), its editor, and the question of Done. */
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { HomeKeeperPanel } from '../src/panel.ts';
+
+beforeAll(() => {
+  for (const tag of [
+    'ha-card', 'ha-form', 'ha-button', 'ha-icon-button', 'ha-tab-group', 'ha-tab-group-tab',
+    'ha-alert', 'ha-assist-chip', 'ha-menu-button', 'ha-svg-icon', 'ha-spinner', 'ha-icon',
+  ]) {
+    if (customElements.get(tag)) continue;
+    // An icon button takes the keyboard, as the one of Home Assistant does.
+    customElements.define(tag, class extends HTMLElement {
+      connectedCallback() {
+        if (tag === 'ha-icon-button') this.tabIndex = 0;
+      }
+    });
+  }
+  if (!customElements.get('home-keeper-panel')) {
+    customElements.define('home-keeper-panel', HomeKeeperPanel);
+  }
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+async function waitFor(fn, timeout = 2000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const v = fn();
+    if (v) return v;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  throw new Error(`timeout: ${fn}`);
+}
+
+const TASK = {
+  id: 't1',
+  name: 'Winter prep',
+  recurrence_type: 'floating',
+  interval: 1,
+  unit: 'years',
+  next_due: '2030-01-01T00:00:00+00:00',
+  completions: [],
+  steps: [
+    { id: 'a', text: 'Drain <b>hose</b>', done: true },
+    { id: 'b', text: 'Cover the pump', done: false },
+    { id: 'c', text: 'Close the tap', done: false },
+  ],
+};
+
+/** A panel over a small backend that keeps the steps as the store does. */
+async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
+  let task = structuredClone({ ...TASK, ...over });
+  const sent = [];
+  const hass = {
+    language: 'en',
+    states: {},
+    devices: {},
+    user: { is_admin: true },
+    async callWS(msg) {
+      if (/check_step|update_task|complete_task/.test(msg.type)) sent.push(msg);
+      const held = answer?.(msg);
+      if (held) await held;
+      switch (msg.type) {
+        case 'home_keeper/get_tasks':
+          return { tasks: [structuredClone(task)] };
+        case 'home_keeper/check_step':
+          task.steps = task.steps.map((s) => (s.id === msg.step_id ? { ...s, done: msg.done } : s));
+          return { task: structuredClone(task) };
+        case 'home_keeper/update_task':
+          task = { ...task, ...msg.updates };
+          return { task: structuredClone(task) };
+        case 'home_keeper/complete_task':
+          return { task: { ...task, completions: [{ ts: '2026-09-24T07:00:00+00:00' }] } };
+        case 'home_keeper/get_assets':
+          return { assets: [] };
+        case 'home_keeper/get_options':
+          return { options: {}, own_todo_entities: [] };
+        case 'config_entries/get':
+        case 'config/label_registry/list':
+          return [];
+        case 'frontend/get_user_data':
+          return { value: null };
+        default:
+          return {};
+      }
+    },
+  };
+  const panel = document.createElement('home-keeper-panel');
+  panel.route = { prefix: '/home-keeper', path };
+  document.body.appendChild(panel);
+  panel.hass = hass;
+  const q = (sel) => panel.shadowRoot.querySelector(sel);
+  const all = (sel) => [...panel.shadowRoot.querySelectorAll(sel)];
+  await waitFor(() => all('.hk-subtab').length || all('#hk-list ha-card').length);
+  return { panel, sent, q, all };
+}
+
+const scrim = () => document.querySelector('.hk-confirm-scrim');
+const press = (label) =>
+  [...scrim().querySelectorAll('ha-button')].find((b) => b.textContent.trim() === label).click();
+const type = (input, value) => {
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+};
+const texts = (all) => all('.hk-step-row input').map((i) => i.value);
+/** What Save sent, with the shape that the store reads. */
+const saved = (sent) => sent.filter((m) => m.type === 'home_keeper/update_task');
+
+describe('the Steps tab', () => {
+  it('shows the progress, the boxes and the count', async () => {
+    const { q, all } = await mount();
+    expect(all('[data-step-check]').map((b) => [b.dataset.stepCheck, b.checked])).toEqual([
+      ['a', true],
+      ['b', false],
+      ['c', false],
+    ]);
+    expect(q('.hk-step span').textContent).toBe('Drain <b>hose</b>');
+    expect(q('.hk-steps-count').textContent).toBe('1 of 3 steps done');
+    const bar = q('.hk-steps-progress [role="progressbar"]');
+    expect(bar.getAttribute('aria-valuenow')).toBe('1');
+    expect(bar.getAttribute('aria-valuemax')).toBe('3');
+    expect(q('.hk-subtab[data-tab="steps"] .hk-subtab-count').textContent).toBe('1/3');
+    expect(q('.hk-asset-head .hk-steps-chip').getAttribute('label')).toBe('1 of 3 steps');
+  });
+
+  it('offers Add steps on a task with no steps', async () => {
+    const { q, all } = await mount({ steps: [] });
+    expect(q('#hk-steps-edit').textContent).toBe('Add steps');
+    expect(all('[data-step-check], .hk-steps-progress, .hk-steps-chip')).toEqual([]);
+    expect(q('.hk-subtab[data-tab="steps"] .hk-subtab-count')).toBeNull();
+  });
+
+  it('has no editor when the integration owns the list', async () => {
+    const managed = { integration: 'glue', display_name: 'Glue', locked_fields: ['steps'] };
+    const { q, all } = await mount({ managed_by: managed });
+    expect(q('#hk-steps-edit')).toBeNull();
+    expect(all('[data-step-check]')).toHaveLength(3);
+  });
+
+  it('saves 1 check, and shows it before the answer in the same box', async () => {
+    let release;
+    const { panel, sent, q } = await mount({}, {
+      answer: (m) =>
+        m.type.endsWith('check_step') ? new Promise((resolve) => (release = resolve)) : null,
+    });
+    const box = q('[data-step-check="b"]');
+    box.click();
+    expect(sent).toEqual([
+      { type: 'home_keeper/check_step', task_id: 't1', step_id: 'b', done: true },
+    ]);
+    expect(q('.hk-steps-count').textContent).toBe('2 of 3 steps done');
+    expect(q('.hk-steps-progress span').style.width).toBe('66.7%');
+    // A live load that comes before the answer keeps the check.
+    await panel._refresh();
+    expect(q('[data-step-check="b"]').checked).toBe(true);
+    release();
+    await waitFor(() => !panel._stepChecks.size);
+    expect(q('[data-step-check="b"]').checked).toBe(true);
+    expect(q('.hk-subtab[data-tab="steps"] .hk-subtab-count').textContent).toBe('2/3');
+  });
+
+  it('puts the box back when the check fails', async () => {
+    const { panel, q } = await mount({}, {
+      answer: (m) => (m.type.endsWith('check_step') ? Promise.reject(new Error('no')) : null),
+    });
+    const toasts = [];
+    panel.addEventListener('hass-notification', (e) => toasts.push(e.detail.message));
+    q('[data-step-check="b"]').click();
+    await waitFor(() => toasts.length);
+    await waitFor(() => !q('[data-step-check="b"]').checked);
+    expect(q('.hk-steps-count').textContent).toBe('1 of 3 steps done');
+  });
+});
+
+describe('the step editor', () => {
+  async function edit(over) {
+    const m = await mount(over);
+    m.q('#hk-steps-edit').click();
+    await waitFor(() => m.q('.hk-step-add input'));
+    return m;
+  }
+
+  it('adds, changes and moves steps, and sends no check', async () => {
+    const { sent, q, all, panel } = await edit();
+    type(q('.hk-step-add input'), 'Check the roof');
+    q('.hk-step-add input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(texts(all)).toEqual([...TASK.steps.map((s) => s.text), 'Check the roof']);
+    type(q('[data-step-row="b"] input'), 'Cover the pool pump');
+    q('[data-step-row="b"] .hk-step-up').click();
+    // The step is at the top now, so its Down button has the keyboard.
+    expect(panel.shadowRoot.activeElement.closest('[data-step-row]').dataset.stepRow).toBe('b');
+    expect(panel.shadowRoot.activeElement.className).toBe('hk-step-down');
+    q('.hk-steps-save').click();
+    await waitFor(() => saved(sent).length);
+    expect(scrim()).toBeNull();
+    expect(JSON.stringify(saved(sent)[0])).not.toContain('"done"');
+    expect(saved(sent)[0]).toMatchObject({ task_id: 't1' });
+    const list = saved(sent)[0].steps ?? saved(sent)[0].updates.steps;
+    expect(list).toEqual([
+      { id: 'b', text: 'Cover the pool pump' },
+      { id: 'a', text: 'Drain <b>hose</b>' },
+      { id: 'c', text: 'Close the tap' },
+      { text: 'Check the roof' },
+    ]);
+    await waitFor(() => !q('.hk-steps-editor'));
+  });
+
+  it('turns a pasted list into 1 step for each line', async () => {
+    const { q, all } = await edit({ steps: [] });
+    const paste = new Event('paste', { cancelable: true });
+    paste.clipboardData = { getData: () => 'One\nTwo\n\nThree\n' };
+    q('.hk-step-add input').dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    expect(texts(all)).toEqual(['One', 'Two', 'Three']);
+  });
+
+  it('leaves a pasted line to the text box', async () => {
+    const { q, all } = await edit({ steps: [] });
+    const paste = new Event('paste', { cancelable: true });
+    paste.clipboardData = { getData: () => 'One\n' };
+    q('.hk-step-add input').dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(false);
+    expect(texts(all)).toEqual([]);
+  });
+
+  it('labels each button with its step, and turns off a move past an end', async () => {
+    const { q } = await edit();
+    expect(q('[data-step-row="b"] .hk-step-up').getAttribute('label')).toBe(
+      'Move "Cover the pump" up',
+    );
+    expect(q('[data-step-row="b"] .hk-step-remove').getAttribute('label')).toBe(
+      'Remove "Cover the pump"',
+    );
+    expect(q('[data-step-row="a"] .hk-step-up').hasAttribute('disabled')).toBe(true);
+    expect(q('[data-step-row="a"] .hk-step-down').hasAttribute('disabled')).toBe(false);
+    expect(q('[data-step-row="c"] .hk-step-down').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('asks 1 time before a save that removes stored steps', async () => {
+    const { sent, q } = await edit();
+    q('[data-step-row="a"] .hk-step-remove').click();
+    q('.hk-steps-save').click();
+    expect(scrim().querySelector('#hk-confirm-title').textContent).toContain('Drain <b>hose</b>');
+    press('Cancel');
+    expect(sent).toEqual([]);
+    expect(q('.hk-steps-editor'), 'the draft stays').toBeTruthy();
+
+    q('[data-step-row="b"] .hk-step-remove').click();
+    q('.hk-steps-save').click();
+    expect(scrim().querySelector('#hk-confirm-title').textContent).toBe('Remove 2 steps?');
+    press('Remove steps');
+    await waitFor(() => saved(sent).length);
+    await waitFor(() => !q('.hk-steps-editor'));
+  });
+
+  it('removes a new row with no question', async () => {
+    const { sent, q, all } = await edit();
+    type(q('.hk-step-add input'), 'New');
+    q('.hk-step-add-btn').click();
+    all('.hk-step-row').at(-1).querySelector('.hk-step-remove').click();
+    q('.hk-steps-save').click();
+    expect(scrim()).toBeNull();
+    await waitFor(() => saved(sent).length);
+  });
+
+  it('saves the text that is still in the add box', async () => {
+    const { sent, q } = await edit({ steps: [] });
+    type(q('.hk-step-add input'), 'Last one');
+    q('.hk-steps-save').click();
+    await waitFor(() => saved(sent).length);
+    expect(JSON.stringify(saved(sent)[0])).toContain('"steps":[{"text":"Last one"}]');
+  });
+
+  it('says why it cannot save', async () => {
+    const { sent, q } = await edit();
+    type(q('[data-step-row="b"] input'), ' ');
+    q('.hk-steps-save').click();
+    expect(q('.hk-steps-error[role="alert"]').textContent).toBe(
+      'Enter text for each step, or remove the empty step.',
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('drops the draft on Cancel', async () => {
+    const { sent, q, all } = await edit();
+    type(q('[data-step-row="b"] input'), 'Changed');
+    q('.hk-steps-cancel').click();
+    await waitFor(() => all('[data-step-check]').length === 3);
+    expect(all('.hk-step span')[1].textContent).toBe('Cover the pump');
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('Done with open steps', () => {
+  it('asks first, and completes on Complete task', async () => {
+    const { panel, sent } = await mount();
+    await panel._complete(panel._tasks[0]);
+    expect(scrim().querySelector('#hk-confirm-title').textContent).toBe(
+      'Complete "Winter prep" with 2 open steps?',
+    );
+    press('Cancel');
+    expect(sent).toEqual([]);
+    await panel._complete(panel._tasks[0]);
+    press('Complete task');
+    await waitFor(() => sent.length);
+    expect(sent[0]).toMatchObject({ type: 'home_keeper/complete_task', task_id: 't1' });
+  });
+
+  it('completes at once when each step is done', async () => {
+    const { panel, sent } = await mount({ steps: [{ id: 'a', text: 'A', done: true }] });
+    await panel._complete(panel._tasks[0]);
+    expect(scrim()).toBeNull();
+    expect(sent.map((m) => m.type)).toEqual(['home_keeper/complete_task']);
+  });
+
+  it('asks before the dialog for the details', async () => {
+    const { panel, sent } = await mount({ completion_detail: 'required' });
+    await panel._complete(panel._tasks[0]);
+    expect(scrim()).toBeTruthy();
+    expect(panel._isOpen('completion')).toBe(false);
+    press('Complete task');
+    await waitFor(() => panel._isOpen('completion'));
+    expect(sent).toEqual([]);
+  });
+
+  it('shows the count in the task list', async () => {
+    const { all } = await mount({}, { path: '/tasks' });
+    expect(all('.hk-steps-chip').map((c) => c.getAttribute('label'))).toEqual(['1/3 steps']);
+  });
+
+  it('shows the count of a past Done in the history', async () => {
+    const entry = { ts: '2026-09-24T07:00:00+00:00', steps_checked: ['a', 'b'], steps_total: 3 };
+    const { q } = await mount({ completions: [entry] }, { path: '/tasks/t1/history' });
+    await waitFor(() => q('.hk-hist-list'));
+    expect(q('.hk-hist-list').textContent).toContain('2 of 3 steps');
+  });
+});

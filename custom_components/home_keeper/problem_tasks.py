@@ -24,7 +24,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from . import models, recurrence
+from . import models, recurrence, steps
 from .backend_i18n import resolve_string
 from .const import (
     DOMAIN,
@@ -222,6 +222,9 @@ def reconcile_problem_tasks(
             changed = True
         elif problem is False and armed:
             recurrence.apply_completion(task, now, now=now)
+            # This completion does not go through ``store.complete_task``, so it clears
+            # the steps itself.
+            steps.clear_for_next_time(task, now.isoformat())
             ops.append(("cleared", task))
             changed = True
 

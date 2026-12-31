@@ -107,6 +107,7 @@ A record also takes these fields:
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
 | `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
+| `steps` | tasks | The [checklist](../tasks/task-steps.md), in order. Each step needs `text`, and can add `id` and `done`. History entries keep `steps_checked` and `steps_total`. |
 | `parent_asset_id` | appliances | The appliance this one sits under, by `external_id`, name, or id. List a parent before its children. An appliance cannot sit under itself, through one link or a chain of them. |
 | `archived` | appliances | `true` for an archived appliance. On an update, `false` restores an archived appliance. |
 

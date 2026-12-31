@@ -104,6 +104,10 @@ export interface Completion {
    *  history row; on a usage task, editing it on the latest completion re-anchors
    *  the meter. Absent on non-sensor tasks and on history predating the feature. */
   reading?: number;
+  /** The ids of the steps that were checked, and how many steps the task had. Absent on
+   *  an entry of a task that had no steps. */
+  steps_checked?: string[];
+  steps_total?: number;
 }
 
 /**
@@ -122,6 +126,10 @@ export interface Skip {
    *  meter just as completing does, so this is the reading the next interval counts
    *  from. */
   reading?: number;
+  /** The ids of the steps that were checked, and how many steps the task had. Absent on
+   *  an entry of a task that had no steps. */
+  steps_checked?: string[];
+  steps_total?: number;
 }
 
 /** The ownership fields a managed task and a managed appliance share. Split out
@@ -249,6 +257,16 @@ export interface Task {
   // Uploaded photos (#399), at most 6. The first is the cover. Upload-only: the
   // task form never sends this field, and the backend ignores it if it does.
   photos?: TaskPhoto[];
+  // The checklist (#658), in order. `api.checkStep` changes 1 check. An update sends
+  // only the ids and the texts.
+  steps?: TaskStep[];
+}
+
+/** 1 step of a task's checklist. Done and Skip clear `done` for the next time. */
+export interface TaskStep {
+  id: string;
+  text: string;
+  done: boolean;
 }
 
 /** A photo on a task. The bytes are served through a short-lived signed URL (see

@@ -50,7 +50,8 @@ async function waitFor(fn, timeout = 2000) {
   return null;
 }
 
-async function mount(config) {
+async function mount(config, over = {}) {
+  const task = { ...TASK, ...over };
   const calls = [];
   const card = document.createElement('home-keeper-card');
   card.setConfig({ type: 'custom:home-keeper-card', ...config });
@@ -59,8 +60,8 @@ async function mount(config) {
     language: 'en',
     callWS: async (msg) => {
       calls.push(msg.type);
-      if (msg.type === 'home_keeper/get_tasks') return { tasks: [TASK] };
-      if (msg.type === 'home_keeper/complete_task') return { task: TASK };
+      if (msg.type === 'home_keeper/get_tasks') return { tasks: [task] };
+      if (msg.type === 'home_keeper/complete_task') return { task };
       return {};
     },
   };
@@ -126,5 +127,50 @@ describe('the card asks before it marks a task done', () => {
     expect(scrim()).toBeTruthy();
     card.remove();
     expect(scrim()).toBeNull();
+  });
+});
+
+describe('the card and the steps of a task (#658)', () => {
+  const steps = [
+    { id: 'a', text: 'Drain', done: true },
+    { id: 'b', text: 'Cover', done: false },
+  ];
+  const chip = (card) => card.shadowRoot.querySelector('.hk-steps-chip');
+  const title = () => document.querySelector('#hk-confirm-title').textContent;
+
+  it('shows the count and no boxes', async () => {
+    const { card } = await mount({}, { steps });
+    expect(chip(card).getAttribute('label')).toBe('1 of 2 steps');
+    expect(card.shadowRoot.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(chip((await mount({})).card)).toBeNull();
+  });
+
+  it('asks before Done while a step is open', async () => {
+    const { card, calls } = await mount({}, { steps });
+    done(card).click();
+    expect(title()).toBe('Complete "Replace filter" with 1 open step?');
+    expect(completed(calls)).toBe(0);
+    button('Complete task').click();
+    await waitFor(() => completed(calls) === 1);
+    expect(completed(calls)).toBe(1);
+  });
+
+  it('asks 1 time when the integration also has a question', async () => {
+    const managed_by = { completion_prompt: 'Did you swap the battery?' };
+    const { card, calls } = await mount({ confirm_complete: true }, { steps, managed_by });
+    done(card).click();
+    expect(title()).toBe('Complete "Replace filter" with 1 open step?');
+    expect(scrim().textContent).toContain('Did you swap the battery?');
+    button('Complete task').click();
+    expect(scrim()).toBeNull();
+    await waitFor(() => completed(calls) === 1);
+  });
+
+  it('asks nothing when each step is done', async () => {
+    const { card, calls } = await mount({}, { steps: [steps[0]] });
+    done(card).click();
+    expect(scrim()).toBeNull();
+    await waitFor(() => completed(calls) === 1);
+    expect(completed(calls)).toBe(1);
   });
 });

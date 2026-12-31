@@ -1,0 +1,107 @@
+---
+title: Task steps
+summary: Keeps a checklist of steps in a task, clears it on Done and Skip, and puts it back on an undo.
+implements:
+  - custom_components/home_keeper/steps.py
+  - custom_components/home_keeper/frontend/src/steps.ts
+  - custom_components/home_keeper/frontend/src/panel-steps.ts
+related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
+source_hash: ecce29c12e2d
+---
+
+# Task steps
+
+A task can hold an ordered list of steps. A user checks off each step on the Steps tab of the
+task page while they work. Done and Skip clear the checks for the next time.
+
+## Goals
+
+- **G1. A check is never lost.** An undo puts the checks back, an edit of the list keeps them,
+  and 2 people can check steps at the same time.
+- **G2. Each way to complete clears.** The panel, the card, the to-do list, the device button,
+  a tag scan, a notification, a list sync, a sensor and the service do the same.
+- **G3. The user completes the task.** The last step leaves the task open.
+- **G4. Open to the household.** Any signed-in user can check, add, change and remove steps.
+
+## Non-goals
+
+- Steps in the native to-do list and calendar. Their text is the name and the notes, because an
+  edit of the item writes that text back to the notes.
+- Boxes on the dashboard card. The card shows the count and links to the task page.
+
+## Design
+
+### Stored shape
+
+`steps` on a task is a list of `{id, text, done}`. An absent key is an empty list.
+`const.MAX_TASK_STEPS` (100), `MAX_STEP_TEXT_LEN` (255) and `MAX_STEP_ID_LEN` bound it, and
+`limits.ts` mirrors the first 2. `models.normalize_steps` is the 1 validator. It makes the text
+1 line, gives an id to a step that has none, and refuses 2 steps with 1 id.
+
+`add_task` and `update_task` take the whole list as `{id, text}`. `models.refuse_step_checks`
+refuses `done` there, so an old copy of the list cannot change a check. `normalize_steps` takes
+each check from the stored step with the same id. Only an import sends `done`.
+
+### Check a step
+
+`store.check_step` sets 1 step to an absolute value through `steps.check`, and fires
+`home_keeper_task_step_checked`. A call that changes nothing saves nothing and fires nothing.
+The service `home_keeper.check_step` and the websocket command `home_keeper/check_step` both
+call it. `resolve.resolve_step_id` finds the step by id, then by text.
+
+### Clear and undo
+
+`steps.clear_for_next_time` is the 1 function that clears. It writes `steps_checked` (ids) and
+`steps_total` on the log entry, then clears each step. These paths call it:
+
+- `store.complete_task`, which each surface, sync and listener uses.
+- `store.skip_task`.
+- `problem_tasks.py`, which completes a mirrored task when its problem ends.
+- `testing.py`, the fake for other integrations.
+
+Only the latest Done or Skip clears. An older one fills in the log, so the checks of the open
+job stay. `store.delete_completion` and `store.delete_skip` call `steps.restore` for the latest
+entry. It checks the recorded steps again, and leaves a check that came after the Done.
+
+`recurrence.apply_completion` never clears, because `transfer.apply_history` replays an old
+history through it. The scan `test_each_completion_path_clears_the_steps` in
+`tests/unit/test_architecture.py` fails on a new path that skips the clear.
+
+### Count
+
+`steps.step_counts` and `stepCounts` in `steps.ts` are 1 parity rule (`step_counts` in
+`tests/fixtures/parity.json`). The event, the tab, the chips and the question of Done read it.
+
+### Steps tab and editor
+
+`panel-steps.ts` draws the tab at `/home-keeper/tasks/<id>/steps`. A tap shows at once and
+changes the page in place (`patchChecklist`). `_stepChecks` holds the checks with no answer yet,
+and `withPendingChecks` puts them over each live load. A check that fails goes back.
+
+The editor is a draft in `_stepEdit`. The rules of its rows are pure functions in `steps.ts`. A
+pasted list adds 1 step for each line, whole or not at all. Save sends ids and texts. If it
+removes stored steps, it asks 1 time through `confirmDestructive`. A task whose
+`managed_by.locked_fields` has `steps` offers the boxes and no editor.
+
+### Done with open steps
+
+`openStepsQuestion` gives the question, or null. `confirmOpenSteps` in `panel-dialogs.ts` asks it
+before a one-tap Done and before the completion dialog. The card asks it in `card.ts`, in 1
+dialog with the prompt of a managing integration. The other surfaces have no dialog, so they
+complete at once.
+
+## Trade-offs
+
+- **A whole-list edit plus a service for 1 check** over a service for each edit: the editor
+  saves 1 time, and a check never races with the text. Cost: for 2 edits of the list at the same
+  time, the last Save wins.
+- **Ids on the log entry** over a copy of the steps: the history stays small. Cost: an undo
+  cannot bring back a step that a user removed.
+
+## One-way doors
+
+- The task field `steps` and its keys `id`, `text`, `done`, in storage, services and exports.
+- The log keys `steps_checked` and `steps_total` on a completion and a skip.
+- The service `check_step`, the websocket command `home_keeper/check_step`, and the event
+  `home_keeper_task_step_checked` with its payload.
+- The value `steps` in `changed_fields`, and the panel address `/home-keeper/tasks/<id>/steps`.

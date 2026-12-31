@@ -84,6 +84,20 @@ def test_clears_armed_task_when_problem_resolves():
     assert len(task["completions"]) == 1
 
 
+def test_the_sync_clears_the_steps_when_the_problem_resolves():
+    tasks, _, _ = _reconcile(_eligible(is_problem=True))
+    task = _only(tasks)
+    task["steps"] = [
+        {"id": "a", "text": "Drain", "done": True},
+        {"id": "b", "text": "Refill", "done": False},
+    ]
+    tasks2, _, _ = _reconcile(_eligible(is_problem=False), tasks)
+    cleared = _only(tasks2)
+    assert [s["done"] for s in cleared["steps"]] == [False, False]
+    assert cleared["completions"][0]["steps_checked"] == ["a"]
+    assert cleared["completions"][0]["steps_total"] == 2
+
+
 def test_no_op_when_state_unchanged():
     tasks, _, _ = _reconcile(_eligible(is_problem=True))
     _, ops, changed = _reconcile(_eligible(is_problem=True), tasks)

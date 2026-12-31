@@ -70,6 +70,7 @@ import {
   type OverlayKind,
   type OverlayState,
 } from './overlay-state';
+import { openStepsQuestion, stepCountText, stepCounts } from './steps';
 import { TaskPhotoUrlCache, coverOf, taskPhotoKey } from './task-photos';
 import { MAX_TASK_PHOTOS } from './limits';
 import type { Asset, Hass, HassLabel, Profile, RecurrenceType, Task } from './types';
@@ -1085,11 +1086,24 @@ export class HomeKeeperCard extends HTMLElement {
       return;
     }
     const prompt = task.managed_by?.completion_prompt;
+    // Open steps ask first, also when the card does not confirm a Done. 1 dialog says it
+    // all, so a prompt of the managing integration goes above the text about the steps.
+    const question = openStepsQuestion(task);
+    if (question) {
+      const body = [prompt, question.body].filter(Boolean).join('\n\n');
+      this._askComplete({ ...question, body }, () => void this._record(task));
+      return;
+    }
     if (this._config.confirm_complete || prompt) {
       // The same dialog the panel uses. Nothing is lost by saying yes, so the button
       // is the plain primary one and says what it does.
-      this._askComplete(prompt || t('confirm.completeTask', { name: task.name }), () =>
-        void this._record(task),
+      this._askComplete(
+        {
+          title: prompt || t('confirm.completeTask', { name: task.name }),
+          body: '',
+          confirmLabel: t('btn.done'),
+        },
+        () => void this._record(task),
       );
       return;
     }
@@ -1097,7 +1111,10 @@ export class HomeKeeperCard extends HTMLElement {
   }
 
   /** Ask "mark done?" in the shared dialog; *onYes* runs only on the confirm button. */
-  private _askComplete(title: string, onYes: () => void): void {
+  private _askComplete(
+    question: { title: string; body: string; confirmLabel: string },
+    onYes: () => void,
+  ): void {
     this._confirmHandle?.close();
     this._openOverlay('confirm');
     const close = (): void => {
@@ -1107,7 +1124,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._render();
     };
     this._confirmHandle = mountConfirm(
-      { title, body: '', confirmLabel: t('btn.done'), tone: 'primary' },
+      { ...question, tone: 'primary' },
       {
         onCancel: close,
         onConfirm: () => {
@@ -1583,6 +1600,11 @@ export class HomeKeeperCard extends HTMLElement {
     const statusChip = statusChipHtml(task, this._hass, {
       counted: countedProgress(task, this._assets, this._tasks),
     });
+    // How far the checklist is (#658). The boxes are on the task page.
+    const steps = stepCounts(task);
+    const stepsChip = steps.total
+      ? `<ha-assist-chip class="hk-steps-chip" label="${escapeHTML(stepCountText(steps))}"></ha-assist-chip>`
+      : '';
     // Managed-by reads as a compact icon-only chip (the integration's own icon,
     // else a generic one) with the full "Managed by X" as a hover/long-press
     // tooltip — keeps the row tight instead of a full-width pill.
@@ -1672,7 +1694,7 @@ export class HomeKeeperCard extends HTMLElement {
           <div class="hk-name"><a class="hk-name-link" data-id="${escapeHTML(task.id)}" href="${escapeHTML(taskPageHref(task.id))}">${escapeHTML(task.name)}</a></div>
           ${meta}
           ${notes}
-          <div class="hk-chips">${statusChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
+          <div class="hk-chips">${statusChip}${stepsChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
         </div>
         <div class="hk-acts">${this._deferActions(task)}${done}</div>
       </div>`;

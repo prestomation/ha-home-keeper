@@ -10,6 +10,9 @@ invariants say:
 3. An undo straight after Done gives back the ``next_due`` from before Done (goal G4).
 4. Every stored date is aware.
 
+A second machine, ``TaskStepsLifeCycle``, does the same for the checklist of a task
+(#658), through the store.
+
 The plain tests at the end keep each sequence that the machine found as 1 step test.
 
 Run just these: `pytest tests/unit -m property`.
@@ -18,6 +21,7 @@ Run just these: `pytest tests/unit -m property`.
 from __future__ import annotations
 
 import os
+import types
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -34,6 +38,7 @@ from hypothesis.stateful import (
     precondition,
     rule,
 )
+from test_store_consumable import _FakeHass, _FakeStore, _run, store_mod
 
 pytestmark = pytest.mark.property
 
@@ -216,6 +221,130 @@ class TaskLifeCycleAllTypes(RuleBasedStateMachine):
         for entry in self.task["completions"] + list(self.task.get("skips") or []):
             assert _aware(entry["ts"])
             assert _aware(entry.get(r.PRIOR_DUE))
+
+
+class TaskStepsLifeCycle(RuleBasedStateMachine):
+    """The checklist of 1 task (#658), driven through the store.
+
+    ``checked`` is the model: the ids that must be checked now. ``log`` holds each Done
+    and Skip that the store has, with the ids that it cleared.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._prior = store_mod.Store, store_mod.dt_util
+        store_mod.Store = _FakeStore
+        self.store = store_mod.HomeKeeperStore(_FakeHass())
+        self.now = _START
+        self._set_clock()
+        self.task_id = self._add()["id"]
+        self.checked: set[str] = set()
+        self.log: list[dict] = []
+
+    def teardown(self) -> None:
+        store_mod.Store, store_mod.dt_util = self._prior
+
+    def _add(self) -> dict:
+        steps = [{"id": f"s{i}", "text": f"Step {i}"} for i in range(4)]
+        payload = {**_payload("floating", self.now), "steps": steps}
+        return _run(self.store.add_task(payload))
+
+    def _set_clock(self) -> None:
+        now = self.now
+        store_mod.dt_util = types.SimpleNamespace(
+            **{**vars(store_mod.dt_util), "now": lambda: now}
+        )
+
+    def _act(self, minutes: int) -> None:
+        self.now += timedelta(minutes=minutes)
+        self._set_clock()
+
+    @property
+    def task(self) -> dict:
+        return self.store.get_task(self.task_id)
+
+    @property
+    def ids(self) -> list[str]:
+        return [s["id"] for s in self.task["steps"]]
+
+    @property
+    def latest(self) -> dict | None:
+        return max(self.log, key=lambda e: e["at"], default=None)
+
+    @precondition(lambda self: self.ids)
+    @rule(data=st.data(), done=st.booleans())
+    def check(self, data, done):
+        step_id = data.draw(st.sampled_from(self.ids))
+        _run(self.store.check_step(self.task_id, step_id, done))
+        self.checked = self.checked - {step_id} | ({step_id} if done else set())
+
+    @rule(keep=st.permutations(["s0", "s1", "s2", "s3"]), count=st.integers(0, 4))
+    def edit(self, keep, count):
+        """Remove, move or add again some steps. A step that stays keeps its check."""
+        sent = [{"id": i, "text": f"Step {i}"} for i in keep[:count]]
+        _run(self.store.update_task(self.task_id, {"steps": sent}))
+        self.checked &= set(keep[:count])
+
+    @rule(minutes=_MINUTES)
+    def done(self, minutes):
+        self._act(minutes)
+        _run(self.store.complete_task(self.task_id))
+        self._cleared("completions", self.now)
+
+    @rule(minutes=_MINUTES)
+    def skip(self, minutes):
+        self._act(minutes)
+        _run(self.store.skip_task(self.task_id))
+        self._cleared("skips", self.now)
+
+    def _cleared(self, log: str, at: datetime) -> None:
+        entry = next(e for e in self.task[log] if e["ts"] == at.isoformat())
+        if self.ids:
+            assert set(entry["steps_checked"]) == self.checked
+            assert entry["steps_total"] == len(self.ids)
+        else:
+            assert "steps_checked" not in entry
+        self.log.append({"at": at, "log": log, "checked": self.checked})
+        self.checked = set()
+
+    @precondition(lambda self: self.log)
+    @rule(back=st.integers(1, 60 * 24 * 20))
+    def backdated_done(self, back):
+        """A Done from before the latest Done or Skip only fills in the history."""
+        at = self.latest["at"] - timedelta(minutes=back)
+        if any(e["at"] == at for e in self.log):
+            return
+        _run(self.store.complete_task(self.task_id, at))
+        self.log.append({"at": at, "log": "completions", "checked": set()})
+
+    @precondition(lambda self: self.log)
+    @rule(data=st.data())
+    def undo(self, data):
+        """Delete any entry. Only the latest one gives its checks back."""
+        entry = data.draw(st.sampled_from(self.log))
+        latest = self.latest is entry
+        remove = {
+            "completions": self.store.delete_completion,
+            "skips": self.store.delete_skip,
+        }[entry["log"]]
+        _run(remove(self.task_id, entry["at"].isoformat()))
+        self.log.remove(entry)
+        if latest:
+            self.checked |= entry["checked"] & set(self.ids)
+
+    @invariant()
+    def the_checks_are_those_of_the_model(self):
+        assert {s["id"] for s in self.task["steps"] if s["done"]} == self.checked
+
+
+TaskStepsLifeCycle.TestCase.settings = settings(
+    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "300")),
+    stateful_step_count=15,
+    deadline=None,
+    derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
+    database=None,
+)
+TestTaskStepsLifeCycle = TaskStepsLifeCycle.TestCase
 
 
 TaskLifeCycleAllTypes.TestCase.settings = settings(

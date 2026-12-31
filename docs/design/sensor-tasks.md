@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a1cd187591c
+source_hash: 1bea9f81dc32
 ---
 
 # Sensor tasks and problem sensors
@@ -123,14 +123,14 @@ for a life preset), else as a WARNING. `template_context.template_variables` giv
 `friendly_name`, but with no live state a mirror keeps its name. Passes run 1 at a time
 (`_pass_lock`); the requests during a pass give 1 more pass.
 
-`problem_tasks.reconcile_problem_tasks` is the pure diff. It returns the new task map,
-ordered ops (`created`, `deleted`, `updated`, `armed`, `cleared`) and a changed flag.
-`None` never arms or clears. `cleared` records a completion with the sync origin.
+`problem_tasks.reconcile_problem_tasks` is the pure diff. It returns the new task map, ordered ops
+(`created`, `deleted`, `updated`, `armed`, `cleared`) and a changed flag. `None` never arms or
+clears. `cleared` records a completion with the sync origin and clears the [steps](task-steps.md).
 `problem_tasks.build_managed_by` locks the name, type, device and area and sets
-`completion_blocked`. `store._reject_synced_problem` refuses complete, skip and trigger from
-users; snooze is allowed. `notes` is editable and kept by entity id in `problem_notes`.
-`problem_tasks.rename_problem_entity` moves a mirror to a renamed id. A created or deleted
-mirror, or a new name or device, waits for the entities (also after an options change).
+`completion_blocked`. `store._reject_synced_problem` refuses complete, skip and trigger from users;
+snooze is allowed. `notes` is editable and kept by entity id in `problem_notes`.
+`problem_tasks.rename_problem_entity` moves a mirror to a renamed id. A created or deleted mirror,
+or a new name or device, waits for the entities (also after an options change).
 
 ## Trade-offs
 

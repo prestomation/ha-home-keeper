@@ -31,6 +31,7 @@ from . import (
     recurrence,
     sensor_tasks,
     sensor_watcher,
+    steps,
     tags,
     task_photos,
 )
@@ -60,6 +61,7 @@ from .const import (
     EVENT_TASK_SKIP_UPDATED,
     EVENT_TASK_SKIPPED,
     EVENT_TASK_SNOOZED,
+    EVENT_TASK_STEP_CHECKED,
     EVENT_TASK_TRIGGERED,
     EVENT_TASK_UNCOMPLETED,
     EVENT_TASK_UPDATED,
@@ -220,6 +222,11 @@ def _refuse_moves(data: dict[str, Any]) -> None:
         raise models.TaskValidationError(
             "moved_occurrences cannot be set here; use move_occurrence to move a date"
         )
+
+
+def _log_entry(task: dict[str, Any], log: str, ts: str) -> dict[str, Any] | None:
+    """The entry of *task* at *ts* in *log* (``completions`` or ``skips``), or None."""
+    return next((e for e in task.get(log) or [] if e.get("ts") == ts), None)
 
 
 def _reject_synced_problem(task: dict[str, Any], origin: str | None) -> None:
@@ -751,6 +758,7 @@ class HomeKeeperStore:
                     "own task reconcilers and cannot be set via add_task"
                 )
         _refuse_moves(data)
+        models.refuse_step_checks(data)
         await self._warm_rule(data)
         task = models.build_task(data, now=dt_util.now(), due_time=self._due_time)
         self._check_template_syntax(task)
@@ -803,6 +811,7 @@ class HomeKeeperStore:
         if existing is None:
             raise KeyError(task_id)
         _refuse_moves(updates)
+        models.refuse_step_checks(updates)
         # The reconciler writes a wear part task's tag from its part, so a change
         # made here would be undone on the next pass without a message.
         if _is_part_owned_tag_update(existing, updates):
@@ -1252,6 +1261,10 @@ class HomeKeeperStore:
         # the user had (see ``delete_skip``). Mirrors ``complete_task``.
         self._stamp_meter_start(updated, now, entries="skips")
         self._reset_usage_baseline(updated, reading)
+        ts = now.isoformat()
+        steps.clear_for_next_time(
+            updated, ts, log="skips", replaced=_log_entry(existing, "skips", ts)
+        )
         self._tasks[task_id] = updated
         await self._save()
         _LOGGER.debug("Skipped task %s; next due %s", task_id, updated.get("next_due"))
@@ -1261,6 +1274,35 @@ class HomeKeeperStore:
                 updated, extra={"ts": now.isoformat(), "origin": origin}
             ),
         )
+        return updated
+
+    async def check_step(
+        self, task_id: str, step_id: str, done: bool, *, origin: str | None = None
+    ) -> dict[str, Any]:
+        """Set 1 step of a task to *done* or not done (#658). Return the task.
+
+        The call changes 1 step and never sends the list, so 2 people can check off
+        steps of 1 task at the same time. There is no ``await`` between the read and the
+        write. A call that changes nothing saves nothing and fires nothing.
+
+        Any user can check off a step, as any user can complete a task. The last step
+        does not complete the task. Raises ``KeyError`` for an unknown task or step.
+        """
+        existing = self._tasks.get(task_id)
+        if existing is None:
+            raise KeyError(task_id)
+        updated = dict(existing)
+        if not steps.check(updated, step_id, done):
+            return existing
+        self._tasks[task_id] = updated
+        # Built before the save, so that the counts are those of this change.
+        extra = events.step_checked_extra(
+            steps.find_step(updated, step_id) or {},
+            steps.step_counts(updated),
+            origin=origin,
+        )
+        await self._save()
+        self._fire(EVENT_TASK_STEP_CHECKED, self._task_event_data(updated, extra=extra))
         return updated
 
     async def set_sensor_baseline(
@@ -2849,11 +2891,16 @@ class HomeKeeperStore:
         # completion then restores exactly the meter progress the user had, rather
         # than leaving it stranded at zero (see ``delete_completion``).
         # A completion older than the latest completion or skip only fills in the
-        # log. The meter stays on the baseline that the later decision set (B07-3).
+        # log. The meter stays on the baseline that the later decision set (B07-3), and
+        # the steps stay too: their checks are for the job that comes next (#658).
         latest_decision = recurrence._parse(sensor_tasks.latest_decision_ts(existing))
         if latest_decision is None or when >= latest_decision:
             self._stamp_meter_start(updated, when)
             self._reset_usage_baseline(updated, reading)
+            ts = when.isoformat()
+            steps.clear_for_next_time(
+                updated, ts, replaced=_log_entry(existing, "completions", ts)
+            )
         self._tasks[task_id] = updated
         # A task carries at most one reserved source, so exactly one stock side-effect
         # applies: a part-linked completion *consumes* spares, a buy reminder
@@ -2990,9 +3037,7 @@ class HomeKeeperStore:
         # A synced problem task's history is owned by the sync (arm/clear), not the
         # user; don't let the panel/websocket rewrite it.
         _reject_synced_problem(existing, None)
-        removed_entry = next(
-            (e for e in existing.get("completions", []) if e.get("ts") == ts), None
-        )
+        removed_entry = _log_entry(existing, "completions", ts)
         if removed_entry is None:
             # Copy for the same reason the removal path does: this method's contract is
             # "returns the task", and handing back the live stored dict would make the
@@ -3016,6 +3061,9 @@ class HomeKeeperStore:
             cfg = sensor_tasks.sensor_config(updated)
             if cfg is not None:
                 cfg["baseline"] = restored
+        # Only the latest Done or Skip cleared the steps of the job that is open now.
+        if was_latest:
+            steps.restore(updated, removed_entry)
         self._tasks[task_id] = updated
         # A completion of a linked task took stock. Its undo gives that stock back, so
         # a mistaken tick does not leave the count one short.
@@ -3181,9 +3229,7 @@ class HomeKeeperStore:
         if existing is None:
             raise KeyError(task_id)
         _reject_synced_problem(existing, None)
-        removed_entry = next(
-            (e for e in existing.get("skips", []) if e.get("ts") == ts), None
-        )
+        removed_entry = _log_entry(existing, "skips", ts)
         if removed_entry is None:
             # Copy for the same reason delete_completion's no-op branch does: the
             # contract is "returns the task", and handing back the live stored dict
@@ -3198,6 +3244,9 @@ class HomeKeeperStore:
             cfg = sensor_tasks.sensor_config(updated)
             if cfg is not None:
                 cfg["baseline"] = restored
+        # Only the latest Done or Skip cleared the steps of the job that is open now.
+        if was_latest:
+            steps.restore(updated, removed_entry)
         self._tasks[task_id] = updated
         await self._save()
         self._fire(

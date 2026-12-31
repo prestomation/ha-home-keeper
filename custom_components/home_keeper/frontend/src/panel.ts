@@ -53,6 +53,7 @@ import { renderDeclarativeDialog } from './panel-declarative';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
 import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
+  confirmOpenSteps,
   openCompletionDialog,
   renderCompletionDialog,
   renderMoveCompletionDialog,
@@ -145,6 +146,7 @@ import {
   type MoveCompletionDialogState,
   type NoteTarget,
   type PresetDialogState,
+  type StepEditState,
   type TaskFilter,
   type TransferState,
 } from './panel-types';
@@ -464,6 +466,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   // The textarea is uncontrolled: its value is read on Save, so typing doesn't trigger
   // a re-render (which would drop focus) — only the live preview updates, in place.
   private _noteEdit: NoteTarget | null = null;
+  _stepEdit: StepEditState | null = null;
+  _stepChecks = new Map<string, boolean>();
   // Every live Markdown preview on screen — the inline note editors and the notes
   // fields in the edit forms/dialogs. All are built by `_attachNotePreview` (the only
   // constructor) and torn down together: they're rebuilt each render pass, and each
@@ -654,6 +658,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       !this._isOpen('taskForm') &&
       !this._isOpen('assetForm') &&
       !this._noteEdit &&
+      !this._stepEdit &&
       !this._pendingEdit &&
       !this._pendingAssetEdit;
     this._view = loc.view;
@@ -674,6 +679,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._abortUpload();
     this._setAssetEdit({ open: false, asset: null });
     this._setNoteEdit(null);
+    this._setStepEdit(null);
     // The spend sheet belongs to the task list.
     this._closeOverlay('spendSheet', false);
     // A confirmation asks about the page that opened it. Its button would act on a
@@ -1630,6 +1636,12 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     else this._closeOverlay('note');
   }
 
+  _setStepEdit(edit: StepEditState | null): void {
+    this._stepEdit = edit;
+    if (edit) this._openOverlay('steps');
+    else this._closeOverlay('steps');
+  }
+
   async _submitForm(button?: Element | null): Promise<void> {
     if (!this._hass || !this._edit.task) return;
     // A second press while the first save runs must not create a second task (X12-4).
@@ -1856,6 +1868,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       openCompletionDialog(this, task);
       return;
     }
+    await confirmOpenSteps(this, task, () => this._recordDone(task, button));
+  }
+
+  /** Record a Done, after any question about open steps. */
+  private async _recordDone(task: Task, button?: Element | null): Promise<void> {
     // One completion at a time per task: a double click must not log two (X12-3).
     const guard = (this._completing[task.id] ??= {});
     await guardWrite(
@@ -2799,6 +2816,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       const where = el.closest('.hk-spend-sheet') ? '.hk-spend-sheet' : '#hk-list';
       return `${where} [data-spend="${CSS.escape(spend)}"]`;
     }
+    const step = el.getAttribute('data-step-check');
+    if (step !== null) return `[data-step-check="${CSS.escape(step)}"]`;
     for (const attr of ['data-seg-val', 'data-seg-select', 'data-section', 'data-rail', 'data-tab']) {
       const v = el.getAttribute(attr);
       // Two segments can share a value ("active" appears in more than one), so the

@@ -41,6 +41,7 @@ import type {
   MoveCompletionDialogState,
   NoteTarget,
   PresetDialogState,
+  StepEditState,
   TaskFilter,
   TransferState,
 } from './panel-types';
@@ -206,6 +207,12 @@ export interface PanelHost extends HTMLElement {
   _spend: SpendSummary | null;
   /** The total whose records are open under the strip, or '' (see `panel-spend.ts`). */
   _spendOpen: string;
+  /** The open step editor of a task page, or null. */
+  _stepEdit: StepEditState | null;
+  /** Open the step editor with this draft, or close it with null. */
+  _setStepEdit(edit: StepEditState | null): void;
+  /** The step checks that the backend did not confirm yet, by `steps.pendingKey`. */
+  _stepChecks: Map<string, boolean>;
   /** Open the spend sheet and move focus into it. */
   _openSpendSheet(): void;
   /** Close the spend sheet and give focus back to the spend button. */

@@ -60,6 +60,9 @@ _PURE_MODULES = (
     # copies of it loaded, one of them nobody's tests can reach.
     "todo_items",
     "shopping",
+    # The checklist of steps in a task. Stdlib only. ``problem_tasks`` and ``transfer``
+    # import it.
+    "steps",
     "problem_tasks",
     "sensor_tasks",
     "appliance_report",

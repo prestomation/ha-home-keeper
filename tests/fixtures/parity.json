@@ -87,6 +87,13 @@
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::EDGE_SENSOR_MODES",
       "cases": "tests/fixtures/edge_sensor_mode_cases.json",
       "min_cases": 8
+    },
+    {
+      "id": "step_counts",
+      "python": "custom_components/home_keeper/steps.py::step_counts",
+      "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepCounts",
+      "cases": "tests/fixtures/step_counts_cases.json",
+      "min_cases": 11
     }
   ]
 }

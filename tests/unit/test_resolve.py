@@ -286,3 +286,34 @@ def test_b02_7_a_uuid_looks_like_an_id(key):
 )
 def test_b02_7_a_name_does_not_look_like_an_id(key):
     assert r.looks_like_id(key) is False
+
+
+# ── steps ───────────────────────────────────────────────────────────────────────
+
+_PREP = {
+    "steps": [
+        {"id": "s1", "text": "Drain the hose"},
+        {"id": "s2", "text": "drain the HOSE"},
+        {"id": "s3", "text": "Cover the pump"},
+    ]
+}
+
+
+@pytest.mark.parametrize(
+    ("key", "step_id"),
+    [("s1", "s1"), ("Drain the hose", "s1"), (" cover the pump ", "s3")],
+)
+def test_resolves_a_step_by_its_id_or_its_text(key, step_id):
+    assert r.resolve_step_id(_PREP, key) == step_id
+
+
+def test_a_text_that_matches_2_steps_is_ambiguous():
+    with pytest.raises(r.AmbiguousName) as err:
+        r.resolve_step_id(_PREP, "DRAIN THE HOSE")
+    assert err.value.ids == ["s1", "s2"]
+
+
+@pytest.mark.parametrize("task_", [_PREP, {}, {"steps": None}])
+def test_a_step_that_is_not_there_is_not_found(task_):
+    with pytest.raises(r.NotFound):
+        r.resolve_step_id(task_, "Paint")

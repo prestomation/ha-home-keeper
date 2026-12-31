@@ -14,6 +14,7 @@ import { taskAreaId } from './card-filter';
 import { t, tn } from './i18n';
 import type { PanelHost } from './panel-host';
 import { MDI_DEVICES } from './panel-icons';
+import { stepCountText, stepCounts, withPendingChecks } from './steps';
 import type { Asset, ManagedByBase, Part, Task } from './types';
 import {
   HK_DOMAIN,
@@ -116,6 +117,18 @@ export function taskChipsList(task: Task): string[] {
         ? `<a class="hk-task-chip-link" href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${chip}</a>`
         : chip;
     });
+}
+
+/** The "7 of 20 steps" chip of the task page and the action sheet, or nothing for a task
+ *  with no steps. With *short* it is the "7/20 steps" chip of a list row. */
+export function stepsChip(p: PanelHost, task: Task, short = false): string {
+  const counts = stepCounts(withPendingChecks(task, p._stepChecks));
+  if (!counts.total) return '';
+  const full = stepCountText(counts);
+  const label = short ? tn('steps.countShort', counts.total, { done: counts.done }) : full;
+  return `<ha-assist-chip class="hk-steps-chip" label="${escapeHTML(label)}" title="${escapeHTML(
+    full,
+  )}"></ha-assist-chip>`;
 }
 
 /**

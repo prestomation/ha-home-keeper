@@ -103,6 +103,10 @@
           "name": "Odkazy na kartě",
           "description": "Odkazy na spotřebič, které se zobrazí v řádku tohoto úkolu na kartě nástěnky – seznam objektů (asset_id, entry_id) odkazujících na dokument spotřebiče nebo jeho metadatové odkazy. Obvykle se nastavuje z editoru úkolů v panelu."
         },
+        "steps": {
+          "name": "Kroky",
+          "description": "Kroky úkolu v daném pořadí, každý s textem a volitelným id. U nového kroku id vynechte."
+        },
         "task_chips": {
           "name": "Čipy úkolu",
           "description": "Metadatové čipy poskytnuté integrací, zobrazené v seznamu úkolů a na kartě nástěnky – seznam objektů (label, icon?, url?). V panelu je nelze uživatelsky upravovat."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Odkazy na kartě",
           "description": "Odkazy na spotřebič, které se zobrazí v řádku tohoto úkolu na kartě nástěnky (nahradí aktuální sadu) – seznam objektů (asset_id, entry_id). Obvykle se nastavuje z editoru úkolů v panelu."
+        },
+        "steps": {
+          "name": "Kroky",
+          "description": "Nahradí kroky úkolu tímto seznamem v daném pořadí. Pošlete id uloženého kroku, aby si zachoval zaškrtnutí."
         },
         "task_chips": {
           "name": "Čipy úkolu",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Původ",
           "description": "Volitelná značka ve volném textu, která se vrací zpět v události home_keeper_task_skipped, aby přispívající integrace mohla rozpoznat a ignorovat přeskočení, které sama vyvolala (prevence smyčky). Home Keeper ji neinterpretuje."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Odškrtnout krok",
+      "description": "Odškrtne 1 krok úkolu, nebo jeho zaškrtnutí zruší. Úkol zůstane otevřený, dokud ho nedokončíte.",
+      "fields": {
+        "task_id": {
+          "name": "Název nebo ID úkolu",
+          "description": "ID nebo název úkolu."
+        },
+        "step_id": {
+          "name": "Text nebo ID kroku",
+          "description": "Text nebo id kroku. Když mají 2 kroky stejný text, použijte id."
+        },
+        "done": {
+          "name": "Hotovo",
+          "description": "Zapnuto krok odškrtne. Vypnuto jeho zaškrtnutí zruší."
+        },
+        "origin": {
+          "name": "Původ",
+          "description": "Značka, kterou událost home_keeper_task_step_checked zopakuje. Integrace podle ní ignoruje své vlastní změny."
         }
       }
     },
@@ -1231,6 +1261,7 @@
               "task_triggered": "Úkol spuštěn",
               "task_snoozed": "Úkol odložen",
               "task_skipped": "Úkol přeskočen",
+              "task_step_checked": "Krok úkolu odškrtnut",
               "task_due_today_set": "Úkol nastaven na dnešek",
               "task_skip_updated": "Přeskočení upraveno",
               "task_skip_removed": "Přeskočení odebráno",
@@ -1309,6 +1340,10 @@
     "task_skipped": {
       "name": "Úkol přeskočen",
       "description": "Spustí se, když je úkol přeskočen."
+    },
+    "task_step_checked": {
+      "name": "Krok úkolu odškrtnut",
+      "description": "Spustí se, když je krok úkolu odškrtnut nebo je jeho zaškrtnutí zrušeno."
     },
     "task_due_today_set": {
       "name": "Úkol nastaven na dnešek",
@@ -1492,6 +1527,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Text {name} má v úkolu více kroků. Použijte místo něj id: {ids}"
+    },
+    "unknown_step": {
+      "message": "Úkol nemá krok {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

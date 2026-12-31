@@ -1,0 +1,93 @@
+# Task steps
+
+A task can have a checklist of steps, in the order that you set. Use it for work with many
+parts, such as the 20 steps of a winter prep. You check off each step while you work.
+
+![The Steps tab of a task page, with the count of steps done, a progress bar and a box for each step](../../images/task-steps.png)
+
+## Add steps
+
+1. Open the task and select the **Steps** tab.
+2. Select **Add steps**. If the task has steps, select **Edit steps**.
+3. Type a step in the **Add a step** box and press Enter. To add many steps at once, paste
+   a list. Each line becomes 1 step.
+4. Change the text of a step in its box, and use the arrows to move it up or down.
+5. Select **Save**.
+
+To remove a step, select its red remove button, then **Save**. If the step was stored,
+Home Keeper asks you to confirm. A task can have up to 100 steps, each with up to 255
+characters.
+
+![The step editor, with the Add a step box and a row for each step with move and remove buttons](../../images/task-steps-edit.png)
+
+If you [duplicate a task](../start/panel.md#duplicate-a-task), the copy has the same steps,
+with all boxes clear.
+
+## Check off steps
+
+Select a box or its text on the **Steps** tab. Home Keeper saves each check at once, so 2
+people can work on 1 task together. Any user can check off steps and edit
+the list. For some tasks of an integration, the integration sets the list, and you check
+off the steps.
+
+The count of steps done shows on the task page, in the task list, on the
+[dashboard card](../views/dashboard-card.md) and in the history of each **Done** and **Skip**.
+
+## Complete the task
+
+When you check the last step, the task stays open until you select **Done**. If steps are
+open, **Done** in the panel and on the card asks you first. Select **Complete task** to
+continue.
+
+![The question before a task with open steps is completed, with the Cancel and Complete task buttons](../../images/task-steps-done.png)
+
+These complete the task at once:
+
+- the to-do list and a tag scan
+- the button on the device page and a notification button
+- the `home_keeper.complete_task` service
+
+**Done** and **Skip** clear all boxes for the next time. The history entry keeps which steps
+were checked. If you undo or delete the latest entry, those checks come back, and later
+checks stay. A **Done** with an earlier date than the latest entry only adds to the history.
+
+## Automations
+
+The `home_keeper.check_step` service checks off a step, or clears its check with
+`done: false`. In `step_id`, give the text of the step or its id. This automation checks off
+a step when a valve closes:
+
+```yaml
+automation:
+  - alias: "Outdoor tap closed"
+    triggers:
+      - trigger: state
+        entity_id: valve.outdoor_tap
+        to: closed
+    actions:
+      - action: home_keeper.check_step
+        data:
+          task_id: Winter prep
+          step_id: Close the outdoor tap
+          done: true
+```
+
+To create a task with steps, give `home_keeper.add_task` a `steps` list:
+
+```yaml
+action: home_keeper.add_task
+data:
+  name: Winter prep
+  interval: 12
+  unit: months
+  steps:
+    - text: Close the outdoor tap
+    - text: Drain the hose
+```
+
+In `home_keeper.update_task`, `steps` replaces the list. Send the `id` of each step that you
+keep, and its check stays. A step with no `id` is new.
+
+A change to 1 check fires `home_keeper_task_step_checked`. To automate on it, use the
+**Task step checked** [trigger](../automation/events.md#triggers). An
+[export](../automation/import-export.md) keeps the steps and their checks.

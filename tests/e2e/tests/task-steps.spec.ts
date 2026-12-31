@@ -1,0 +1,174 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  createTask,
+  deleteTask,
+  listTasks,
+  openCardDashboard,
+  openPanel,
+  openTaskTab,
+  trackPanelErrors,
+} from './helpers';
+
+/**
+ * The checklist of steps in a task (#658): the boxes, the editor, the count on each
+ * surface, and the question of Done. Every test makes its own task and deletes it.
+ */
+const NAME = 'Winter prep e2e';
+const STEPS = ['Close the outdoor tap', 'Drain the hose', 'Cover the pump'];
+
+const step = (panel: Locator, text: string) =>
+  panel.locator('.hk-steps-list').getByRole('checkbox', { name: text, exact: true });
+const rowTexts = (panel: Locator) =>
+  panel
+    .locator('.hk-step-row .hk-step-input')
+    .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+const scrim = (page: Page) => page.locator('.hk-confirm-scrim');
+
+test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
+  let taskId: string | undefined;
+
+  test.beforeEach(async () => {
+    taskId = await createTask({
+      name: NAME,
+      interval: 12,
+      unit: 'months',
+      steps: STEPS.map((text) => ({ text })),
+    });
+  });
+  test.afterEach(async () => {
+    await deleteTask(taskId);
+  });
+
+  const stored = async () => (await listTasks()).find((t) => t.id === taskId)!;
+  const openSteps = async (page: Page): Promise<Locator> => {
+    await page.goto(`/home-keeper/tasks/${taskId}/steps`, { waitUntil: 'domcontentloaded' });
+    const panel = page.locator('home-keeper-panel').first();
+    await expect(panel.locator('.hk-subtab[data-tab="steps"].active')).toBeVisible({
+      timeout: 45_000,
+    });
+    return panel;
+  };
+
+  test('a check saves at once and moves the count on each surface', async ({ page }) => {
+    const errors = trackPanelErrors(page);
+    const panel = await openSteps(page);
+    const header = panel.locator('.hk-asset-head .hk-steps-chip');
+    await expect(header).toHaveAttribute('label', '0 of 3 steps');
+
+    // The keyboard checks a box, and the focus stays on it for the next one.
+    await step(panel, 'Close the outdoor tap').focus();
+    await page.keyboard.press('Space');
+    await panel.locator('.hk-step', { hasText: 'Cover the pump' }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('2 of 3 steps done');
+    await expect(header).toHaveAttribute('label', '2 of 3 steps');
+    await expect(panel.getByRole('progressbar', { name: 'Steps' })).toHaveAttribute(
+      'aria-valuenow',
+      '2',
+    );
+    await expect
+      .poll(async () => (await stored()).steps.map((s: any) => s.done))
+      .toEqual([true, false, true]);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(step(panel, 'Cover the pump')).toBeChecked({ timeout: 45_000 });
+    await expect(step(panel, 'Drain the hose')).not.toBeChecked();
+
+    await openPanel(page);
+    const row = panel.locator('#hk-list ha-card', { hasText: NAME });
+    await expect(row.locator('.hk-steps-chip')).toHaveAttribute('label', '2/3 steps');
+    expect(errors).toEqual([]);
+  });
+
+  test('the editor adds a pasted list, moves a step, and asks before a removal', async ({
+    page,
+  }) => {
+    const errors = trackPanelErrors(page);
+    const panel = await openSteps(page);
+    await panel.locator('.hk-step', { hasText: 'Drain the hose' }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 3 steps done');
+    await panel.getByRole('button', { name: 'Edit steps' }).click();
+    const add = panel.getByRole('textbox', { name: 'Add a step' });
+    await expect(add).toBeFocused();
+
+    await add.evaluate((el) => {
+      const data = new DataTransfer();
+      data.setData('text', 'Check the roof\nClean the gutters\n');
+      el.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    });
+    await expect.poll(() => rowTexts(panel)).toEqual([...STEPS, 'Check the roof', 'Clean the gutters']);
+
+    // The keyboard stays on the moved step, so 2 presses move it 2 places.
+    const up = panel.getByRole('button', { name: 'Move "Clean the gutters" up' });
+    await up.focus();
+    await page.keyboard.press('Enter');
+    await expect(up).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => rowTexts(panel))
+      .toEqual([STEPS[0], STEPS[1], 'Clean the gutters', STEPS[2], 'Check the roof']);
+
+    await panel.getByRole('button', { name: 'Remove "Cover the pump"' }).click();
+    await panel.getByRole('button', { name: 'Save' }).click();
+    await expect(scrim(page).locator('#hk-confirm-title')).toContainText('Cover the pump');
+    await scrim(page).getByRole('button', { name: 'Remove step' }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 4 steps done');
+    await expect(step(panel, 'Drain the hose')).toBeChecked();
+    expect((await stored()).steps.map((s: any) => s.text)).toEqual([
+      STEPS[0],
+      STEPS[1],
+      'Clean the gutters',
+      'Check the roof',
+    ]);
+    expect(errors).toEqual([]);
+  });
+
+  test('Done asks while a step is open, clears the steps, and Undo puts them back', async ({
+    page,
+  }) => {
+    const errors = trackPanelErrors(page);
+    const panel = await openSteps(page);
+    await panel.locator('.hk-step', { hasText: 'Drain the hose' }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 3 steps done');
+
+    const done = panel.locator('.hk-detail-actions .d-done');
+    await done.click();
+    await expect(scrim(page).locator('#hk-confirm-title')).toHaveText(
+      `Complete "${NAME}" with 2 open steps?`,
+    );
+    await scrim(page).getByRole('button', { name: 'Cancel' }).click();
+    expect((await stored()).completions).toEqual([]);
+
+    await done.click();
+    await scrim(page).getByRole('button', { name: 'Complete task' }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('0 of 3 steps done');
+    const toast = page.locator('ha-toast');
+    await toast.getByText('Undo', { exact: true }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 3 steps done');
+    await expect(step(panel, 'Drain the hose')).toBeChecked();
+
+    // Each step is done now, so Done asks nothing.
+    await panel.locator('.hk-step', { hasText: STEPS[0] }).click();
+    await panel.locator('.hk-step', { hasText: STEPS[2] }).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('3 of 3 steps done');
+    await expect.poll(async () => (await stored()).completions.length).toBe(0);
+    await done.click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('0 of 3 steps done');
+    await expect(scrim(page)).toHaveCount(0);
+    await openTaskTab(panel, 'history');
+    await expect(panel.locator('.hk-hist-list')).toContainText('3 of 3 steps');
+    expect(errors).toEqual([]);
+  });
+
+  test('the card shows the count, and its Done asks first', async ({ page }) => {
+    const card = await openCardDashboard(page);
+    const row = card.locator('.hk-row', { hasText: NAME });
+    await expect(row.locator('.hk-steps-chip')).toHaveAttribute('label', '0 of 3 steps');
+    await expect(row.getByRole('checkbox')).toHaveCount(0);
+    await row.locator('.hk-done').click();
+    await expect(scrim(page)).toContainText('0 of 3 steps are done.');
+    await scrim(page).getByRole('button', { name: 'Complete task' }).click();
+    await expect.poll(async () => (await stored()).completions.length).toBe(1);
+  });
+});

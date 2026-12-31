@@ -42,7 +42,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 
 from . import assets as assets_model
-from . import events, models, recurrence
+from . import events, models, recurrence, steps
 from .const import (
     DOMAIN,
     EVENT_ASSET_CREATED,
@@ -53,6 +53,7 @@ from .const import (
     EVENT_TASK_COMPLETED,
     EVENT_TASK_CREATED,
     EVENT_TASK_DELETED,
+    EVENT_TASK_STEP_CHECKED,
     EVENT_TASK_TRIGGERED,
     EVENT_TASK_UNCOMPLETED,
     EVENT_TASK_UPDATED,
@@ -61,6 +62,8 @@ from .const import (
     TASK_SOURCE_PARTS,
 )
 from .reconcile import is_use_task, stock_links
+from .resolve import resolve_step_id
+from .sensor_tasks import latest_decision_ts
 from .service_errors import store_errors
 from .store import _changed_fields as _store_changed_fields
 from .store import _check_deletable, _reject_completion_blocked
@@ -105,6 +108,7 @@ class FakeHomeKeeper:
     # -- service handlers (names + shapes match the real integration) ---------
 
     async def _add_task(self, call: ServiceCall) -> dict[str, Any]:
+        models.refuse_step_checks(dict(call.data))
         task = models.build_task(dict(call.data), now=dt_util.now())
         self.tasks[task["id"]] = task
         self.hass.bus.async_fire(EVENT_TASK_CREATED, events.task_event_data(task))
@@ -114,6 +118,7 @@ class FakeHomeKeeper:
         data = dict(call.data)
         task_id = data.pop("task_id")
         before = self.tasks[task_id]
+        models.refuse_step_checks(data)
         merged = models.merge_update(before, data, now=dt_util.now())
         # Compute changed_fields as a real before/after diff — matching the store — so
         # the fake fires the update event only "when a task actually changes" (an
@@ -150,6 +155,23 @@ class FakeHomeKeeper:
             call.data["task_id"],
             call.data["ts"],
             call.data.get("origin"),
+        )
+
+    async def _check_step(self, call: ServiceCall) -> None:
+        # 1 step to an absolute value, like ``store.check_step``: a call that changes
+        # nothing fires nothing.
+        task = dict(self.tasks[call.data["task_id"]])
+        step_id = resolve_step_id(task, call.data["step_id"])
+        if not steps.check(task, step_id, call.data["done"]):
+            return
+        self.tasks[task["id"]] = task
+        extra = events.step_checked_extra(
+            steps.find_step(task, step_id) or {},
+            steps.step_counts(task),
+            origin=call.data.get("origin"),
+        )
+        self.hass.bus.async_fire(
+            EVENT_TASK_STEP_CHECKED, events.task_event_data(task, extra=extra)
         )
 
     async def _trigger_task(self, call: ServiceCall) -> None:
@@ -367,6 +389,11 @@ class FakeHomeKeeper:
         if isinstance(when, str):
             when = dt_util.parse_datetime(when) or now
         updated = recurrence.apply_completion(dict(task), when, now=now)
+        # The latest Done clears the steps, like the real store.
+        ts = str(updated["last_completed"])
+        latest = latest_decision_ts(updated)
+        if ts == latest and ts != task.get("last_completed"):
+            steps.clear_for_next_time(updated, ts)
         self.tasks[task_id] = updated
         # Completing a task linked to a consumable draws the spares off the part, at
         # Home Keeper's own chokepoint — so it happens whatever the ``origin`` is, and
@@ -389,6 +416,8 @@ class FakeHomeKeeper:
         if removed is None:
             return task
         updated = recurrence.remove_completion(dict(task), ts, now=dt_util.now())
+        if ts == latest_decision_ts(task):
+            steps.restore(updated, removed)
         self.tasks[task_id] = updated
         self._return_stock_drawn(removed)
         self.hass.bus.async_fire(
@@ -448,6 +477,7 @@ class FakeHomeKeeper:
         reg(DOMAIN, "delete_task", self._delete_task, _ANY)
         reg(DOMAIN, "complete_task", self._complete_task, _ANY)
         reg(DOMAIN, "delete_completion", self._delete_completion, _ANY)
+        reg(DOMAIN, "check_step", self._check_step, _ANY)
         reg(DOMAIN, "trigger_task", self._trigger_task, _ANY)
         reg(
             DOMAIN,
@@ -482,6 +512,7 @@ class FakeHomeKeeper:
             "delete_task",
             "complete_task",
             "delete_completion",
+            "check_step",
             "trigger_task",
             "list_tasks",
             "add_asset",

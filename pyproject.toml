@@ -141,6 +141,9 @@ only_mutate = [
     # The repeat guard of the tag and notification listeners. Driven by
     # tests/unit/test_repeats.py.
     "custom_components/home_keeper/repeats.py",
+    # The checklist of steps in a task (#658). Pure, and driven by tests/unit/test_steps.py
+    # and test_task_lifecycle_stateful.py.
+    "custom_components/home_keeper/steps.py",
     "custom_components/home_keeper/card_resource.py",
     "custom_components/home_keeper/resolve.py",
     "custom_components/home_keeper/todo_list.py",

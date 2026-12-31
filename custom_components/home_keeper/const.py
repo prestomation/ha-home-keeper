@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.40.0b16"
+PANEL_VERSION = "0.40.0b22"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -229,6 +229,12 @@ EVENT_TASK_COMPLETION_UPDATED = f"{DOMAIN}_task_completion_updated"
 # mirrors a completion. See docs/EVENTS.md.
 EVENT_TASK_SKIP_UPDATED = f"{DOMAIN}_task_skip_updated"
 EVENT_TASK_SKIP_REMOVED = f"{DOMAIN}_task_skip_removed"
+
+# Fired when a user, a script or an integration checks off 1 step of a task, or clears
+# its check (#658). ``check_step`` sets a value, so a call that changes no step fires
+# nothing. Done and Skip clear all steps with no event of their own: their own event
+# already says that the task moved on.
+EVENT_TASK_STEP_CHECKED = f"{DOMAIN}_task_step_checked"
 # Asset (appliance) lifecycle — fired at the store.py asset chokepoints.
 EVENT_ASSET_CREATED = f"{DOMAIN}_asset_created"
 EVENT_ASSET_UPDATED = f"{DOMAIN}_asset_updated"  # payload carries ``changed_fields``
@@ -715,6 +721,12 @@ MIN_USE_RETENTION = 50
 # A part's ``use_noun`` is a short label rendered beside a number ("17 of 25 wears"),
 # not prose. Same budget as a stock unit.
 MAX_USE_NOUN_LEN = 16
+
+# The checklist of steps in a task (#658): how many steps a task can have, and how long
+# the text and the id of a step can be.
+MAX_TASK_STEPS = 100
+MAX_STEP_TEXT_LEN = 255
+MAX_STEP_ID_LEN = 100
 
 # DEFERRED (not implemented this prototype): a stable cross-integration contribution
 # interface so integrations like Battery Notes can push maintenance tasks without

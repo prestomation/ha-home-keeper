@@ -33,14 +33,20 @@ import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
 import { dialogCoverEl } from './panel-photo-markup';
+import { openStepsQuestion, withPendingChecks } from './steps';
 import { coverOf } from './task-photos';
 import type { Completion, Hass, Task } from './types';
 import { guardWrite, setBtnWeight, taskRecordsReading, toast } from './utils';
 
 // ── completion dialog lifecycle ─────────────────────────────────────────────
 
-/** Open the completion-details dialog to log a new completion for *task*. */
+/** Open the completion-details dialog to log a new completion for *task*. A task with
+ *  open steps asks about them first. */
 export function openCompletionDialog(p: PanelHost, task: Task): void {
+  void confirmOpenSteps(p, task, () => showCompletionDialog(p, task));
+}
+
+function showCompletionDialog(p: PanelHost, task: Task): void {
   p._completion = {
     task,
     data: {},
@@ -207,6 +213,28 @@ export function teardownOverlay(p: PanelHost): void {
  * that). An action that is easy to reverse asks nothing.
  */
 export function confirmDestructive(p: PanelHost, spec: ConfirmSpec): void {
+  openConfirm(p, spec);
+}
+
+/**
+ * Ask before Done when *task* has open steps (#658), then run *onYes*. With no open step
+ * it runs at once. The answer loses nothing, because Undo puts the checks back, so the
+ * confirm button is not red. The promise settles when *onYes* does, or at once when the
+ * question opens.
+ */
+export async function confirmOpenSteps(
+  p: PanelHost,
+  task: Task,
+  onYes: () => void | Promise<void>,
+): Promise<void> {
+  // The action sheet keeps the task that it opened with, so read the task as it is now.
+  const now = withPendingChecks(p._tasks.find((x) => x.id === task.id) ?? task, p._stepChecks);
+  const question = openStepsQuestion(now);
+  if (question) openConfirm(p, { ...question, onConfirm: () => void onYes() }, 'primary');
+  else await onYes();
+}
+
+function openConfirm(p: PanelHost, spec: ConfirmSpec, tone?: 'primary'): void {
   // Drop any prior scrim (and its keydown listener) before opening a new one, so a
   // second open, or a stale scrim, cannot orphan the earlier overlay and handler.
   teardownOverlay(p);
@@ -216,6 +244,7 @@ export function confirmDestructive(p: PanelHost, spec: ConfirmSpec): void {
       title: spec.title,
       body: spec.body ?? t('confirm.cannotUndo'),
       confirmLabel: spec.confirmLabel ?? t('btn.delete'),
+      tone,
     },
     {
       onCancel: () => closeConfirmDialog(p),
