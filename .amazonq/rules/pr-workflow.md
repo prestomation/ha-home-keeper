@@ -49,7 +49,8 @@ This file sets the Home Keeper PR body layout (R-03) and the process.
   Findings and status go in the PR or in the reply to the person who asked. The PR links
   the issue with `Fixes #N` and the release closes it. PR comments, `/q review` and
   replies to review threads are still required. Repo automation that posts from a fixed
-  template (`notify-issues` in `release.yml`, the `ha-beta.yml` reporter) is allowed.
+  template (`notify-issues` in `release.yml`, `companion-issues.yml`, the `ha-beta.yml`
+  reporter) is allowed.
   Only the maintainer posts an issue comment. You can draft one for the maintainer to copy.
   The `preview-comment` skill (`.claude/skills/preview-comment/SKILL.md`) drafts the note
   about a preview build.

@@ -76,8 +76,8 @@ def test_auto_clears_reads_the_binding_of_a_sensor_task_only():
         (_task(**AUTO), _task(value=50, **AUTO), True, False, True),
         (_task(**AUTO), _task(value=50, **AUTO), False, False, True),
         (_task(**AUTO), _task(value=50, **AUTO), True, True, False),
-        # No reading: the task stays due, and the first reading decides.
         (_task(**AUTO), _task(value=50, **AUTO), None, None, False),
+        (_task(**AUTO), _task(value=50, **AUTO), True, None, False),
         # Only Auto-clear changed: the condition is the one that made the task due.
         (_task(), _task(**AUTO), None, None, False),
         (_task(), _task(**AUTO), False, False, True),

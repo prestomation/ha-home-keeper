@@ -736,6 +736,7 @@
   "tasks.intro.title": "Witamy w Home Keeper",
   "tasks.noMatch": "Żadne zadania nie pasują do tego filtra.",
   "tasks.disabledBanner": "To zadanie jest wyłączone. Home Keeper trzyma je poza przypomnieniami i listami, dopóki go nie włączysz.",
+  "tasks.pausedPartBanner": "To zadanie jest wyłączone, ponieważ jego część teraz go nie potrzebuje. Home Keeper zachowuje jego notatki, zdjęcia i historię. Aby włączyć je ponownie, ustaw „{field}” w tej części.",
   "btn.duplicate": "Duplikuj",
   "declarative.companions.add": "Dodaj towarzysza",
   "declarative.companions.add_from_preset": "Dodaj z gotowca ▾",

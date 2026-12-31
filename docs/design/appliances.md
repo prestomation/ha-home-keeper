@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 1478d9ffd4cf
+source_hash: da8e57630acd
 ---
 
 # Appliances and parts
@@ -99,8 +99,8 @@ and a part it drops stays if the part tracks stock.
 
 ### Wear tasks and counted wear
 
-`reconcile.reconcile_part_tasks` is pure. It keys tasks by `(asset_id, part_id, role)` from
-`source.part`, deletes orphans and writes localized names. It skips consumable links.
+`reconcile.reconcile_part_tasks` keys tasks by `source.part`. A part that needs no task now keeps it
+disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and
@@ -116,8 +116,7 @@ completion or skip of the replacement task, as instants (no offset means UTC).
 backstop. With no completion, it releases an enabled task that is below the limit that made it due
 (`reconcile.replacements_to_release`). An edit does this in its own save
 (`reconcile.clear_unreached_limits`). There, a task with no `due_cause` goes only if the old limits
-were reached. `reconcile.trim_use_completions` keeps `assets.use_retention_cap` entries, never less
-than the live count.
+were reached. `reconcile.trim_use_completions` keeps `assets.use_retention_cap` or all live uses.
 
 ### Appliance report and panel
 
