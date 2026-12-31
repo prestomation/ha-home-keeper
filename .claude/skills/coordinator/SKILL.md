@@ -85,14 +85,13 @@ Order: P0, then bugs, then dependency batches, then features that the maintainer
 
 ## Options Artifact for a feature request
 
-A worker builds the Artifact. It must use the real UI, not a drawing.
+A worker builds the Artifact with the `options-page` skill
+([SKILL.md](../options-page/SKILL.md)). The skill has the template, the order of the page and
+the marker for new parts. The mockups use the real UI, at desktop and phone width.
 
-1. Run the real panel with the Playwright harness in `tests/e2e/`.
-2. For each option, change the UI in a branch and capture desktop and phone screenshots.
-3. Publish one Artifact page that shows each option with its images, what a user gains, what
-   it costs, and one recommendation.
-4. Put the Artifact link in the backlog item. Set the status to `waiting-operator`.
-5. Do not open a PR for the options. Do not comment on the issue.
+1. The page gives 1 recommendation and numbered questions with choices.
+2. Put the Artifact link in the backlog item. Set the status to `waiting-operator`.
+3. Do not open a PR for the options. Do not comment on the issue.
 
 ## Workers
 

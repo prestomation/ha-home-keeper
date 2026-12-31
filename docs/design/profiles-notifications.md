@@ -8,14 +8,13 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 62fd3114239d
+source_hash: 5de30ec4ccba
 ---
 
 # Profiles and notifications
 
 A profile is a saved filter that answers "which tasks". A notification sends the tasks of 1 profile
-to phones, with buttons that act on the task. The panel list, the card, notifications and to-do list
-sync all read the same profile.
+to phones, with buttons that act on the task. The panel, the card and to-do list sync read it too.
 
 ## Goals
 
@@ -29,7 +28,8 @@ sync all read the same profile.
 ## Non-goals
 
 - No built-in send time. An automation calls `home_keeper.notify` at the time it wants.
-  The only automatic send is the overdue or due-soon transition trigger.
+  The only automatic send is the overdue or due-soon transition trigger. An overdue recurring
+  task sends again each time its interval passes.
 - No target other than `mobile_app_*` and `persistent_notification` ([SECURITY.md](../SECURITY.md)).
 - The to-do list sync engine reads the profile `sync` block. It is in the `sync` doc.
 
@@ -55,7 +55,7 @@ inside 1 list and AND across lists, and an empty list means "any". Exclude lists
 key for a declarative companion or a problem-sensor task. `buy_tasks` goes by kind, as a buy task
 has no id of its own: `include`, `exclude` or `only`. `profiles.buy_filter` reads it, and falls back
 to the deprecated `exclude_shopping`, which each answer still has. `profiles.due_queue` sorts the
-dated matches by `next_due`, then by name. It leaves out use tasks.
+dated matches by `next_due`, then name.
 
 ### Effective ids and the TypeScript twin (`card-filter.ts`)
 
@@ -64,9 +64,9 @@ in `card-filter.ts` resolves these inline with `taskLabelIds` and `taskAreaId`.
 `notifier.effective_filter_tasks` writes the same effective ids onto task copies before the pure
 matcher runs. `DUE_SOON_DAYS` (3) mirrors the backend window and is different from the card's 7-day
 `soon` section. The matcher and `companionKeys` are in the parity registry
-(`tests/fixtures/parity.json`) with their shared cases. The card `profile` setting and the active
-profile in `panel-lists.ts` use `profileMatches` in place of their own filters. The card keeps its
-own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
+(`tests/fixtures/parity.json`). The card `profile` setting and the active profile in
+`panel-lists.ts` use `profileMatches` in place of their own filters. The card keeps its own `labels`
+and `label_match` on top of a profile (`matchesCardLabels`).
 
 ### Notification model (`notifications.py`)
 
@@ -76,8 +76,7 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 `None` `profile_id` covers every overdue task; one that no longer resolves sends nothing.
 `notifications.split_targets` drops a target that is not allowed when the value is stored.
 `notifier.available_targets` offers the same set to the **Send to** picker (`get_options`
-`notify_targets`): each `mobile_app_*` service, and `persistent_notification` when its service is
-registered.
+`notify_targets`): each `mobile_app_*` service, and `persistent_notification` if it exists.
 
 ### Send and walk (`notifier.py`)
 
@@ -85,26 +84,27 @@ Three paths send. `notifier.async_run_notify` serves `home_keeper.notify`: a sav
 profile, with optional `target`, `status` and `when_empty`. It applies `status` with
 `profiles.with_status` on a copy; only this path accepts `none`, which selects no task.
 `notifier.async_send_auto` gets the crossings of each refresh from `transitions.auto_crossings`, and
-sends a notification 1 time if a crossed task passes its profile. The action listener advances a
-walk after each tap.
+sends a notification 1 time if a crossed task passes its profile. It also gets the repeats of
+`transitions.overdue_repeats`, which fire no event: tasks that stay overdue, with a
+`recurrence.overdue_repeat_passed` date. A tap advances a walk.
 
 A walk sends only the head of the queue and keeps no cursor: Done, Snooze and Skip each move the
-task out of the queue. The advance sends with `when_empty: all_clear`, so an empty queue closes with
-an "All caught up" card. It also keeps the changed task out, because under `due_soon` or `all` that
-task can still match. A digest is 1 card with up to 5 names. `notifications.notification_tag` gives
-1 stable tag per notification, so a new card replaces the old card. A long id gets a hash. With no
-saved notification, a send gets a `notifications.route_id` that `resolve_tap_notification` reads.
+task out of the queue. The advance sends with `when_empty: all_clear`, so an empty queue ends with
+"All caught up". It also keeps the changed task out, because under `due_soon` or `all` that task can
+still match. A digest is 1 card with up to 5 names. `notifications.notification_tag` gives 1 stable
+tag per notification, so a new card replaces the old one. A long id gets a hash. A send with no
+saved notification gets a `notifications.route_id`.
 
 ### Buttons and the stale-tap guard
 
 A Done, Snooze or Skip action is `home_keeper::<verb>::<task_id>::<notification_id>::<due_token>`.
 Open sends `URI` and a `uri`, because Android opens a `uri` only with that action. iOS opens it with
 any action, and its `URI` tap event decodes to nothing. `notifications.due_token` is the task's
-`next_due` at send time. On a tap, `notifier.async_setup_notifications` decodes the action with
-`notifications.decode_action` and calls `notifications.is_current_action`. A different `next_due`
-means the task moved after the send, so the tap does nothing. No `await` comes between the check and
-the store change, so 2 taps at once cannot both pass. A tokenless 4-field action accepts Snooze and
-Skip, and Done only on an overdue task. `repeats.RepeatGuard` ignores a repeat within 10 s.
+`next_due` at send time. On a tap, `notifier.async_setup_notifications` decodes the action and calls
+`notifications.is_current_action`. A different `next_due` means the task moved after the send, so
+the tap does nothing. No `await` comes between the check and the store change, so 2 taps cannot both
+pass. A tokenless 4-field action accepts Snooze and Skip, and Done only on an overdue task.
+`repeats.RepeatGuard` ignores a repeat within 10 s.
 
 `notifications.actions_for` removes a verb that the `allow_snooze` or `allow_skip` option turns off.
 It removes Done and Skip for a completion-blocked task, and Done for a task that needs a tag scan.
