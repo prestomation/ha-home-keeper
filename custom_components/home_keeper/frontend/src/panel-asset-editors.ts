@@ -736,9 +736,18 @@ export function renderPartsEditor(p: PanelHost, inner: HTMLElement): void {
       // The selectors inside an ha-form load lazily and grow the rows above the
       // target after the first frame; one late correction puts the row back where
       // the first pass aimed.
-      setTimeout(() => {
+      // The reader's own input ends it: a form in use must not move.
+      const scroller = target.closest<HTMLElement>('.hk-drawer-sticky');
+      const inputs = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+      const stop = (): void => {
+        clearTimeout(late);
+        for (const e of inputs) scroller?.removeEventListener(e, stop);
+      };
+      const late = setTimeout(() => {
+        stop();
         if (target.isConnected) revealInDrawer(p, target);
       }, 300);
+      for (const e of inputs) scroller?.addEventListener(e, stop, { passive: true });
     });
   }
 }

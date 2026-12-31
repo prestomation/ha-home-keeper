@@ -13,6 +13,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Long press during refresh.** In the Tiles and Board layouts, a long press on a task opens its
   page even if the list refreshes during the press.
   Docs: none
+- **Part form scroll.** If you tap or scroll in the form just after you select **Edit** on a part,
+  the form stays where you put it.
+  Docs: none
 
 ## [0.40.0b17] - 2026-12-31
 

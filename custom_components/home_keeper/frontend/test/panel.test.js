@@ -1576,6 +1576,37 @@ describe('Parts editor — folded rows, and the Parts tab as a way in (issue #29
     expect(heater.parts).toHaveLength(3);
   });
 
+  it('scrolls to the part a second time only while the form is not in use', async () => {
+    const scrollBy = vi.fn();
+    const had = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollBy');
+    Object.defineProperty(HTMLElement.prototype, 'scrollBy', {
+      value: scrollBy,
+      configurable: true,
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      for (const input of [null, 'pointerdown', 'keydown', 'wheel', 'touchmove']) {
+        const panel = await mountPanel(makeHassWith({ assets: [heater] }).hass, '/appliances/a1');
+        const edit = await vi.waitFor(() => {
+          const button = panel.shadowRoot?.querySelector('#part-edit-1');
+          expect(button).toBeTruthy();
+          return button;
+        });
+        scrollBy.mockClear();
+        edit.click();
+        await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledTimes(1));
+        if (input) rows(panel)[1].dispatchEvent(new Event(input, { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(400);
+        expect(scrollBy, `input: ${input}`).toHaveBeenCalledTimes(input ? 1 : 2);
+        panel.remove();
+      }
+    } finally {
+      vi.useRealTimers();
+      if (had) Object.defineProperty(HTMLElement.prototype, 'scrollBy', had);
+      else delete HTMLElement.prototype.scrollBy;
+    }
+  });
+
   it('removing an open part closes the list rather than opening a stranger', async () => {
     const panel = await mountPanel(makeHassWith({ assets: [heater] }).hass, '/appliances/a1');
     (await waitFor(() => panel.shadowRoot?.querySelector('#part-edit-0'))).click();
