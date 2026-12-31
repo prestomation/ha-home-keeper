@@ -15,7 +15,7 @@ from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -863,6 +863,7 @@ class HomeKeeperStore:
             )
         return merged
 
+    @callback
     def _settle_definition(self, before: dict[str, Any], after: dict[str, Any]) -> bool:
         """Send a due sensor task back to waiting if an edit ended its condition.
 
@@ -873,6 +874,10 @@ class HomeKeeperStore:
         completion and no stock change. The coordinator fires
         ``home_keeper_task_overdue_resolved`` on its next refresh. Returns whether the
         task went back to waiting.
+
+        If the reading went back to normal just before the edit, and the watcher did
+        not see it yet, the task also waits with no completion. A usage task whose
+        ``also_every`` time has passed stays due after any change of its limit.
         """
         if after.get("next_due") is None or sensor_tasks.definition(
             before
@@ -3047,8 +3052,9 @@ class HomeKeeperStore:
         # last — undoing a completion that a later skip has since superseded must not
         # rewind the baseline the skip set.
         was_latest = ts == sensor_tasks.latest_decision_ts(existing)
+        now = dt_util.now()
         updated = recurrence.remove_completion(
-            dict(existing), ts, now=dt_util.now(), due_time=self._due_time
+            dict(existing), ts, now=now, due_time=self._due_time
         )
         # Undoing the anchoring completion of a usage meter restores the baseline it
         # moved — putting the partial progress the user had back, instead of leaving
@@ -3066,8 +3072,7 @@ class HomeKeeperStore:
         if (
             updated.get("next_due") is not None
             and sensor_tasks.auto_clears(updated)
-            and sensor_watcher.read_condition(self._hass, updated, now=dt_util.now())
-            is False
+            and sensor_watcher.read_condition(self._hass, updated, now=now) is False
         ):
             lifecycle.disarm(updated)
         self._tasks[task_id] = updated

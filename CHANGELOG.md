@@ -10,9 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **False completions after limit changes.** If you change the limit of a due sensor task or of a
-  companion and the task is no longer due, it goes back to waiting with no completion and no change
-  to your stock. To correct a false entry from an older version, delete the completion in the
+- **False completions after limit changes.** A change to the limit of a due sensor task or of a
+  companion no longer marks the task as done or takes stock. If the task is not due by the new
+  limit, it waits. To correct a false entry from an older version, delete the completion in the
   history of the task.
 
 ## [0.40.0b16] - 2026-12-31
