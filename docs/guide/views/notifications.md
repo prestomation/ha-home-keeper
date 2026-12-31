@@ -19,10 +19,22 @@ notification then do nothing, so the task does not move again.
 #### When notifications are sent
 
 Home Keeper sends a notification when a task in the profile becomes overdue or becomes
-due soon. Home Keeper sends each notification once. If nobody taps a button, nothing
-more happens and no reminder repeats. To repeat a reminder, use a Home Assistant
-automation. See the [automation examples](#automation-examples) for a repeat every
-2 hours and a repeat every 15 minutes.
+due soon. **Send when due soon** sends 1 time for each due date. With **Send when
+overdue** on, a recurring task that stays overdue sends again each time its interval
+passes. A weekly task sends each week until a user completes, skips or snoozes it.
+
+- A task on a fixed schedule sends again on each later date of the schedule.
+- A floating task sends again after each full interval past its due date.
+- A one-off task sends 1 time. A task that a sensor or a count of uses makes due also
+  sends 1 time.
+- The task stays 1 task on the list and keeps its due date.
+- When a user skips or snoozes the task, the repeats start again from the new due date.
+- A disabled task sends no notification. The same applies to a task out of its season.
+- If Home Assistant is off on a repeat date, the task sends on the next repeat date.
+
+To repeat a notification every few hours or minutes, use a Home Assistant automation.
+The [automation examples](#automation-examples) show a repeat every 2 hours and a
+repeat every 15 minutes.
 
 #### Configuration
 
