@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b14] - 2026-12-31
+
+### Fixed
+
+- **To-do list order.** The Home Keeper to-do list shows the task that is due first at the
+  top, also in the phone widget. Tasks with the same due date are in name order, and tasks with
+  no due date are at the end. (Fixes #699) (Thanks @Dlico23!)
+  Docs: docs/guide/start/concepts.md
+
 ## [0.40.0b12] - 2026-12-28
 
 ### Added

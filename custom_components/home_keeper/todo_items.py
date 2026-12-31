@@ -10,6 +10,9 @@ either sync, so they live here once and the planners keep only what genuinely
 differs between them — what a *vanished* line means, what a key is, when a line
 is wanted at all.
 
+:func:`order_key` is the 1 order of tasks on a to-do list. The Home Keeper list
+(``todo.py``) and the add loop of the profile sync (``todo_list.py``) both use it.
+
 Pure like the planners it serves: nothing here imports Home Assistant, so every
 branch is unit-testable without an HA runtime (see
 ``tests/unit/test_todo_items.py``).
@@ -17,6 +20,7 @@ branch is unit-testable without an HA runtime (see
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -32,6 +36,7 @@ __all__ = [
     "find_open",
     "item_identity",
     "item_is_open",
+    "order_key",
     "resolve_tracked",
     "same_text",
 ]
@@ -78,6 +83,34 @@ def same_text(live: str, ours: str) -> bool:
     lower case, a note can come back trimmed).
     """
     return _text_key(live) == _text_key(ours)
+
+
+def _name_key(name: str) -> str:
+    """The form of *name* that sorts, with no case and no accents.
+
+    ``NFKD`` splits an accented letter into the letter and its accent, so "Évier"
+    sorts with the names in "e". A letter with no such split, such as "ø" or "ł",
+    keeps its code point and sorts after "z".
+    """
+    folded = name.casefold()
+    if folded.isascii():
+        return folded
+    return "".join(
+        char
+        for char in unicodedata.normalize("NFKD", folded)
+        if not unicodedata.combining(char)
+    )
+
+
+def order_key(due: str | None, name: str, task_id: str) -> tuple[bool, str, str, str]:
+    """Where a task goes on a to-do list: by due date, then name, then id.
+
+    *due* is the date that the list shows, as ``YYYY-MM-DD`` in the time zone of
+    Home Assistant. A time of day would give an order that the user cannot see. A
+    task with no date goes last. The id keeps 2 tasks with the same date and name
+    in the same order each time.
+    """
+    return (due is None, due or "", _name_key(name), task_id)
 
 
 class ItemIndex:

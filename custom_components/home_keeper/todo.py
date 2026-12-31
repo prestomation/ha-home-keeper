@@ -13,6 +13,8 @@ it is armed again.
 
 from __future__ import annotations
 
+from operator import itemgetter
+
 from homeassistant.components.todo import (
     TodoItem,
     TodoItemStatus,
@@ -33,6 +35,7 @@ from .models import TaskValidationError
 from .recurrence import one_off_completed, stored_moment
 from .service_device import service_device_info
 from .task_entities import update_changes_entities
+from .todo_items import order_key
 
 
 async def async_setup_entry(
@@ -74,8 +77,12 @@ class HomeKeeperTodoListEntity(
 
     @property
     def todo_items(self) -> list[TodoItem]:
-        """Return one item per enabled, non-dormant task, dated by next_due."""
-        items: list[TodoItem] = []
+        """Return one item per enabled, non-dormant task, dated by next_due.
+
+        The task that is due first is at the top (``todo_items.order_key``). The
+        phone widgets and the to-do panel show the items in this order.
+        """
+        keyed: list[tuple[tuple[bool, str, str, str], TodoItem]] = []
         for task in self.coordinator.data.values():
             if not task.get("enabled", True):
                 continue
@@ -97,24 +104,26 @@ class HomeKeeperTodoListEntity(
             # a thing you use again tomorrow.
             if rec_type in (REC_ONE_OFF, REC_TRIGGERED, REC_SENSOR) and not due_iso:
                 continue
-            due = stored_moment(due_iso)
-            items.append(
-                TodoItem(
-                    uid=task["id"],
-                    summary=task["name"],
-                    status=TodoItemStatus.NEEDS_ACTION,
-                    # ``as_local`` before ``date()``, never ``due.date()`` (#250). A
-                    # stored ``next_due`` carries whatever offset it was written with —
-                    # a completion made "now" gets the local one, one entered through
-                    # the panel's date picker gets UTC — and ``.date()`` takes the
-                    # calendar date *in that offset*. A task due at local midnight then
-                    # reads as the previous day here while the panel reads it right,
-                    # and everything downstream of the entity inherits the shift.
-                    due=dt_util.as_local(due).date() if due else None,
-                    description=task.get("notes") or None,
-                )
+            moment = stored_moment(due_iso)
+            # ``as_local`` before ``date()``, never ``moment.date()`` (#250). A stored
+            # ``next_due`` carries whatever offset it was written with — a completion
+            # made "now" gets the local one, one entered through the panel's date
+            # picker gets UTC — and ``.date()`` takes the calendar date *in that
+            # offset*. A task due at local midnight then reads as the previous day
+            # here while the panel reads it right, and everything downstream of the
+            # entity inherits the shift.
+            due = dt_util.as_local(moment).date() if moment else None
+            item = TodoItem(
+                uid=task["id"],
+                summary=task["name"],
+                status=TodoItemStatus.NEEDS_ACTION,
+                due=due,
+                description=task.get("notes") or None,
             )
-        return items
+            day = due.isoformat() if due else None
+            keyed.append((order_key(day, task["name"], task["id"]), item))
+        keyed.sort(key=itemgetter(0))
+        return [item for _key, item in keyed]
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         """Handle a to-do item edit from HA's card.

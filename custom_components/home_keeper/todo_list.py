@@ -108,6 +108,7 @@ from .todo_items import (
     find_open,
     item_identity,
     item_is_open,
+    order_key,
     resolve_tracked,
     same_text,
 )
@@ -694,7 +695,12 @@ def plan_sync(
             continue
         caps = capabilities.get(target, frozenset())
         wants = desired[profile_id]
-        for task_id in sorted(wants):
+        # The soonest task first, as on the Home Keeper list: most lists show a new
+        # item at the end. An item that is on the list keeps its position.
+        for task_id in sorted(
+            wants,
+            key=lambda tid: order_key(wants[tid]["due"], wants[tid]["name"], tid),
+        ):
             key = sync_key(profile_id, task_id)
             if key in plan.tracked or key in settled:
                 continue
