@@ -1,6 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
 import {
-  callService,
   createTask,
   deleteTask,
   listStates,
@@ -10,15 +9,64 @@ import {
 } from './helpers';
 
 /**
+ * Turn the task entities on, and wait until Home Assistant has reloaded the entry.
+ *
+ * Home Assistant reloads an entry 30 seconds after one of its entities is enabled. A
+ * reload that no spec waits for occurs in the middle of a later spec, and a service call
+ * there fails with "Home Keeper isn't loaded right now". The entity states do not show
+ * the reload: they come back before it.
+ */
+async function enableTaskEntities(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    type Update = { type: string | null; entry: { domain: string; state: string } };
+    const { hass } = document.querySelector('home-assistant') as unknown as {
+      hass: {
+        callWS: (m: Record<string, unknown>) => Promise<{ options: Record<string, unknown> }>;
+        callService: (d: string, s: string, data: Record<string, unknown>) => Promise<unknown>;
+        connection: {
+          subscribeMessage: (
+            cb: (updates: Update[]) => void,
+            m: Record<string, unknown>,
+          ) => Promise<() => void>;
+        };
+      };
+    };
+    const { options } = await hass.callWS({ type: 'home_keeper/get_options' });
+    // No entity is enabled when the option is on already, so no reload comes.
+    if (options.task_device_entities === true) return;
+    let reloaded = (): void => {};
+    const reload = new Promise<void>((resolve) => {
+      reloaded = resolve;
+    });
+    let unloaded = false;
+    const unsubscribe = await hass.connection.subscribeMessage(
+      (updates) => {
+        for (const { entry } of updates) {
+          if (entry.domain !== 'home_keeper') continue;
+          if (entry.state !== 'loaded') unloaded = true;
+          else if (unloaded) reloaded();
+        }
+      },
+      { type: 'config_entries/subscribe' },
+    );
+    await hass.callService('home_keeper', 'set_options', { task_device_entities: true });
+    await reload;
+    unsubscribe();
+  });
+}
+
+/**
  * The switch for the task entities on device pages (#496). Off disables the
  * per-task entities in the entity registry, so Home Assistant removes their states.
  */
 test.describe('Home Keeper panel — task entities on device pages', { tag: '@responsive' }, () => {
   const created: string[] = [];
 
-  test.afterEach(async () => {
+  test.afterEach(async ({ page }, testInfo) => {
+    // The reload comes after 30 seconds, on top of the time of the test.
+    testInfo.setTimeout(testInfo.timeout + 60_000);
     // Put the default back, so no other spec sees disabled entities.
-    await callService('home_keeper', 'set_options', { task_device_entities: true });
+    await enableTaskEntities(page);
     while (created.length) await deleteTask(created.pop());
   });
 
