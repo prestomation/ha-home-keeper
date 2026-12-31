@@ -19,6 +19,17 @@
     ]
   },
   "images": {
+    "746-before.png": {"kind": "evidence"},
+    "746-card-mobile.png": {"kind": "evidence"},
+    "746-card.png": {"kind": "evidence"},
+    "746-dialog-mobile.png": {"kind": "evidence"},
+    "746-dialog.png": {"kind": "evidence"},
+    "746-form-mobile.png": {"kind": "evidence"},
+    "746-form.png": {"kind": "evidence"},
+    "746-message-mobile.png": {"kind": "evidence"},
+    "746-message.png": {"kind": "evidence"},
+    "746-settings-mobile.png": {"kind": "evidence"},
+    "746-settings.png": {"kind": "evidence"},
     "wear-1-interval-cleared.png": {"kind": "evidence"},
     "wear-1b-mobile-interval-cleared.png": {"kind": "evidence"},
     "wear-2-parts-no-date.png": {"kind": "evidence"},

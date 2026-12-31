@@ -7,9 +7,10 @@ implements:
   - .github/workflows/release.yml
   - .github/workflows/companion-issues.yml
   - .github/workflows/docs-deploy.yml
+  - .github/workflows/pages-publish.yml
   - ci/publish-gh-pages.sh
 related: [architecture]
-source_hash: 0ba0994e3d93
+source_hash: bf661dafc373
 ---
 
 # Release and issue notices
@@ -104,13 +105,12 @@ previews, and a next deploy cleans only `next/`. `ci/publish-gh-pages.sh` makes 
 because a deploy action can report an HTTP 500 as a success. It never forces a push, so a PR
 preview that lands at the same time stays. A shared concurrency group can lose that preview. After
 a push that lost or failed, it reads the branch and tries again for up to 15 minutes. It succeeds
-only when the branch contains its commit or needs no change. Each target has its own queue, and a
-deploy waits and is never cancelled. Each target first runs the tag's guide captures in 3 read-only
-`shots` jobs. The `build-deploy` job, the only one that can write, builds from their images
-([dev-docs](../../.amazonq/rules/dev-docs.md#guide-images)).
-The marker counts only in a
-comment from `github-actions[bot]`. A real run takes `prerelease` from the `release` job, so a beta
-never closes an issue. Only a dry run for another version derives it from that version.
+only when the branch contains its commit or needs no change. Then it starts `pages-publish.yml`,
+which puts the branch online without the folders of closed PRs and never cancels a running publish.
+Each target has its own queue, and a deploy is never cancelled. It builds from the tag's guide
+captures ([dev-docs](../../.amazonq/rules/dev-docs.md#guide-images)).
+The marker counts only in a comment from `github-actions[bot]`. A real run takes `prerelease` from
+the `release` job. Only a dry run for another version derives it from that version.
 
 ### Issues that a companion fixes
 

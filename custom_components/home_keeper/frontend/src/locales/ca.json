@@ -203,6 +203,7 @@
   "due.yesterday": "ahir",
   "error.actionFailed": "Alguna cosa ha anat malament. Torneu-ho a provar.",
   "error.exportFailed": "Ha fallat l'exportació",
+  "error.formNotLoaded": "Home Assistant no ha carregat el formulari. Torneu a carregar la pàgina.",
   "error.loadFailed": "No s'ha pogut carregar Home Keeper.",
   "error.nameRequired": "El nom és obligatori",
   "error.nameRequiredAppliance": "El nom és obligatori per a un electrodomèstic nou",

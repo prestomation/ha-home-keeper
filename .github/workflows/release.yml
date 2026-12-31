@@ -228,6 +228,7 @@ jobs:
       needs.publish.outputs.published == 'true' &&
       needs.release.outputs.prerelease == 'false'
     permissions:
+      actions: write # docs-deploy.yml starts pages-publish.yml
       contents: write
     uses: ./.github/workflows/docs-deploy.yml
     with:
@@ -245,6 +246,7 @@ jobs:
       needs.publish.result == 'success' &&
       needs.publish.outputs.published == 'true'
     permissions:
+      actions: write # docs-deploy.yml starts pages-publish.yml
       contents: write
     uses: ./.github/workflows/docs-deploy.yml
     with:
