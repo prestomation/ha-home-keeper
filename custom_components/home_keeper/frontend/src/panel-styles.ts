@@ -1992,6 +1992,29 @@ export const STYLES = `
     display: block; height: 100%; border-radius: 3px;
     background: var(--primary-color);
   }
+  /* The Meters card of an appliance: name and tasks at the left, value and button at
+     the right. The side wraps below the name where the row is narrow. */
+  .hk-meter-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0;
+    border-bottom: 1px solid var(--divider-color);
+  }
+  .hk-meter-row:last-child { border-bottom: none; }
+  .hk-meter-row .grow { flex: 1 1 220px; min-width: 0; }
+  .hk-meter-row .hk-name { font-weight: 500; }
+  .hk-meter-entity { overflow-wrap: anywhere; }
+  .hk-meter-side { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .hk-meter-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hk-meter-edit[hidden] { display: none; }
+  /* The dialog that sets a meter. */
+  .hk-meter-info { display: flex; flex-direction: column; gap: 8px; }
+  .hk-meter-now { color: var(--secondary-text-color); font-size: 0.85rem; }
+  .hk-meter-problem { color: var(--hk-danger-ink); font-size: 0.9rem; }
+  .hk-meter-problem:empty, .hk-meter-effects:empty, .hk-meter-alerts:empty { display: none; }
+  .hk-meter-effects .hk-section { margin-top: 4px; }
+  .hk-meter-effects .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .hk-meter-result { font-variant-numeric: tabular-nums; }
+  .hk-meter-result.risky { color: var(--hk-danger-ink); font-weight: 600; }
+  .hk-meter-alerts { display: flex; flex-direction: column; gap: 8px; }
   .hk-meter-note { color: var(--secondary-text-color); font-size: 0.85rem; }
   /* Anything linked from a detail row must *look* clickable — an anchor whose href is
      filled in asynchronously (a signed file URL) gets no default affordance, which is

@@ -50,6 +50,7 @@ import {
   wireControls,
 } from './panel-controls';
 import { renderDeclarativeDialog } from './panel-declarative';
+import { emptyMeterDialog, patchMeters, renderMeterDialog } from './panel-meters';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
 import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
@@ -142,6 +143,7 @@ import {
   type EditState,
   type GroupBy,
   type ActionSheetState,
+  type MeterDialogState,
   type MoveCompletionDialogState,
   type NoteTarget,
   type PresetDialogState,
@@ -272,6 +274,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     task: null,
     ts: '',
   };
+  _meterDialog: MeterDialogState = emptyMeterDialog();
   _snooze: SnoozeState = emptySnoozeState();
   _skip: SkipState = emptySkipState();
   _actionSheet: ActionSheetState = { task: null };
@@ -489,6 +492,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // Keep selectors/pickers current without a disruptive full re-render.
     for (const el of this._liveHassEls) el.hass = hass;
     feedTabsHass(this, hass);
+    patchMeters(this);
     if (first && !this._loaded && !this._refreshing) void this._refresh();
     else this._liveRefresh(hass);
   }
@@ -3084,6 +3088,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       ['declarative', renderDeclarativeDialog],
       ['preset', renderPresetDialog],
       ['label', renderLabelDialog],
+      ['meter', renderMeterDialog],
     ];
     for (const [kind, draw] of dialogs) if (dialogHost && this._isOpen(kind)) draw(this, dialogHost);
     // renderConfirmDeleteDialog appends directly to document.body (not shadow root).

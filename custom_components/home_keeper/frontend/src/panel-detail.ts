@@ -40,6 +40,7 @@ import { completionGroupsFor, historyBody, setIcon, wireHistory } from './panel-
 import { deferMenu, wireSkipHistoryRows } from './panel-defer';
 import type { PanelHost } from './panel-host';
 import { openLabelDialog } from './panel-labels';
+import { metersSection, relatedTaskChip, wireMeters } from './panel-meters';
 import {
   MDI_CONSUMABLE,
   MDI_EDIT,
@@ -660,7 +661,7 @@ function assetDetail(p: PanelHost, asset: Asset): string {
   // section builders are unchanged — only one of them renders at a time.
   const bodies: Record<AssetTab, string> = {
     parts: partsSection(p, asset),
-    tasks: relatedTasksSection(p, asset),
+    tasks: `${metersSection(p, asset)}${relatedTasksSection(p, asset)}`,
     documents: documentsSection(p, asset),
     details: `${detailsCard}${p._assetNotesSection(asset)}`,
     related: `${subdevicesSection(p, asset)}${relatedDevicesSection(p, asset)}`,
@@ -1151,9 +1152,7 @@ function relatedTasksSection(p: PanelHost, asset: Asset): string {
   if (!tasks.length) return '';
   const rows = tasks
     .map((task) => {
-      const chip = statusChipHtml(task, p._hass, {
-        counted: countedProgress(task, p._assets, p._tasks),
-      });
+      const chip = relatedTaskChip(p, task);
       return `
           <div class="hk-rel detail-open" data-detail-kind="task" data-detail-id="${escapeHTML(
             task.id,
@@ -1413,6 +1412,7 @@ function wireDetailActions(p: PanelHost, root: ShadowRoot): void {
     .querySelector('.d-add-part')
     ?.addEventListener('click', () => p._openEditAsset(asset, { part: 'new' }));
   wireStockSteppers(p, root, asset);
+  wireMeters(p, root, asset);
   p._wireNoteEditor(root, { kind: 'asset', id: asset.id });
   root.querySelector('.d-archive')?.addEventListener('click', () => void p._archiveAsset(asset));
   root.querySelector('.d-label')?.addEventListener('click', () => openLabelDialog(p, 'asset', asset.id));

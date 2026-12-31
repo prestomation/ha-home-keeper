@@ -1,0 +1,544 @@
+{
+  "_comment": "What a change of a meter from now to next does to a task that reads it. Python (sensor_tasks) decides it, and the dialog of the panel that sets a meter shows it first (meters.ts). expected is the action of the watcher: arm, rebaseline, clear or null. The task was made on the day of the change, so a time limit of 12 months has not passed.",
+  "cases": [
+    {
+      "name": "counts on below the target",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 48210,
+        "next": 49500
+      },
+      "expected": null
+    },
+    {
+      "name": "1 unit below the target is not due",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 48210,
+        "next": 54999
+      },
+      "expected": null
+    },
+    {
+      "name": "is due exactly at the target",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "is due past the target",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 48210,
+        "next": 61000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "a due task stays due",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 56000,
+        "next": 61000
+      },
+      "expected": null
+    },
+    {
+      "name": "a due task stays due when the value goes back",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 56000,
+        "next": 50000
+      },
+      "expected": null
+    },
+    {
+      "name": "exactly at the start is not below it",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 48210,
+        "next": 45000
+      },
+      "expected": null
+    },
+    {
+      "name": "a first value below the start changes nothing",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 48210,
+        "next": 40000
+      },
+      "expected": null
+    },
+    {
+      "name": "a second value below the start starts the count again",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 40000,
+        "next": 41000
+      },
+      "expected": "rebaseline"
+    },
+    {
+      "name": "a second low value does so for a due task too",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 40000,
+        "next": 41000
+      },
+      "expected": "rebaseline"
+    },
+    {
+      "name": "a value back above the start counts on",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 40000,
+        "next": 46000
+      },
+      "expected": null
+    },
+    {
+      "name": "a value from below the start to past the target is due",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 40000,
+        "next": 56000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "a first value below the start with no value before",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": null,
+        "next": 40000
+      },
+      "expected": null
+    },
+    {
+      "name": "a start of 0 is a start",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 0
+          }
+        },
+        "now": 0,
+        "next": 10000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "a negative start is a start",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": -5000
+          }
+        },
+        "now": 0,
+        "next": 5000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "whichever comes first is due at the target",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "any"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "both limits wait for the time",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": null
+    },
+    {
+      "name": "above a limit",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80
+          }
+        },
+        "now": 70,
+        "next": 81
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "at a limit that excludes it",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80
+          }
+        },
+        "now": 70,
+        "next": 80
+      },
+      "expected": null
+    },
+    {
+      "name": "at a limit that includes it",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">=",
+            "value": 80
+          }
+        },
+        "now": 70,
+        "next": 80
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "below a limit",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": "<",
+            "value": 20
+          }
+        },
+        "now": 30,
+        "next": 19
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "at a lower limit that excludes it",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": "<",
+            "value": 20
+          }
+        },
+        "now": 30,
+        "next": 20
+      },
+      "expected": null
+    },
+    {
+      "name": "at a lower limit that includes it",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": "<=",
+            "value": 20
+          }
+        },
+        "now": 30,
+        "next": 20
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "equal to a value",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": "==",
+            "value": 5
+          }
+        },
+        "now": 4,
+        "next": 5
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "not equal to a value",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": "!=",
+            "value": 5
+          }
+        },
+        "now": 5,
+        "next": 6
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "still equal is no change",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": "!=",
+            "value": 5
+          }
+        },
+        "now": 5,
+        "next": 5
+      },
+      "expected": null
+    },
+    {
+      "name": "a condition that was true already is no change",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80
+          }
+        },
+        "now": 85,
+        "next": 90
+      },
+      "expected": null
+    },
+    {
+      "name": "no value before makes the first value the start",
+      "input": {
+        "task": {
+          "next_due": null,
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80
+          }
+        },
+        "now": null,
+        "next": 90
+      },
+      "expected": null
+    },
+    {
+      "name": "a due threshold task stays due",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80
+          }
+        },
+        "now": 90,
+        "next": 70
+      },
+      "expected": null
+    },
+    {
+      "name": "a task that clears itself completes",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": 90,
+        "next": 70
+      },
+      "expected": "clear"
+    },
+    {
+      "name": "a task that clears itself stays while the condition is true",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.odometer",
+            "comparison": ">",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": 90,
+        "next": 95
+      },
+      "expected": null
+    }
+  ]
+}

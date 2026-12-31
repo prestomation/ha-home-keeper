@@ -87,6 +87,13 @@
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::EDGE_SENSOR_MODES",
       "cases": "tests/fixtures/edge_sensor_mode_cases.json",
       "min_cases": 8
+    },
+    {
+      "id": "meter_effect",
+      "python": "custom_components/home_keeper/sensor_tasks.py::evaluate_usage",
+      "typescript": "custom_components/home_keeper/frontend/src/meters.ts::meterEffect",
+      "cases": "tests/fixtures/meter_effect_cases.json",
+      "min_cases": 20
     }
   ]
 }

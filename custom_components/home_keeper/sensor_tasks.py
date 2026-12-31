@@ -349,6 +349,7 @@ def usage_interval_stats(task: dict[str, Any]) -> dict[str, float]:
     }
 
 
+# parity: meter_effect
 def evaluate_usage(
     task: dict[str, Any],
     *,

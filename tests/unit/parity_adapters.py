@@ -63,6 +63,34 @@ def _usage(case: dict[str, Any], _data: dict[str, Any]) -> dict[str, float]:
     return sensor_tasks.usage_interval_stats(task)
 
 
+def _meter_effect(case: dict[str, Any], _data: dict[str, Any]) -> str | None:
+    now = _when("2026-06-01T12:00:00Z")
+    given = case["input"]
+    task = {
+        "recurrence_type": "sensor",
+        "created": now.isoformat(),
+        **given["task"],
+    }
+    cfg = task["sensor"]
+    before, after = given["now"], given["next"]
+    if cfg["mode"] == "usage":
+        # The watcher has seen the reading of now, so a low one is a first report.
+        low = before is not None and before < cfg["baseline"]
+        return sensor_tasks.evaluate_usage(
+            task, reading=after, reset_candidate=before if low else None, now=now
+        )["action"]
+    met = before is not None and sensor_tasks.compare(
+        before, cfg["comparison"], cfg["value"]
+    )
+    return sensor_tasks.evaluate_threshold(
+        task,
+        reading=after,
+        condition_met_prev=None if before is None else met,
+        crossed_at=None,
+        now=now,
+    )["action"]
+
+
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
@@ -76,4 +104,5 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "use_count": _use_count,
     "usage_intervals": _usage,
     "edge_sensor_modes": lambda c, _d: sensor_tasks.holds_edge_state(c["input"]),
+    "meter_effect": _meter_effect,
 }
