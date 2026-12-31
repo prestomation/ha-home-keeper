@@ -19,6 +19,10 @@
     ]
   },
   "images": {
+    "wear-1-interval-cleared.png": {"kind": "evidence"},
+    "wear-1b-mobile-interval-cleared.png": {"kind": "evidence"},
+    "wear-2-parts-no-date.png": {"kind": "evidence"},
+    "wear-2b-mobile-parts-no-date.png": {"kind": "evidence"},
     "confirm-route-open.png": {"kind": "evidence"},
     "confirm-route-back.png": {"kind": "evidence"},
     "confirm-route-mobile-open.png": {"kind": "evidence"},
