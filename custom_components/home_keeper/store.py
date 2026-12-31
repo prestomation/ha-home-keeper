@@ -88,6 +88,7 @@ from .problem_tasks import reconcile_problem_tasks as _reconcile_problem_tasks
 from .problem_tasks import rename_problem_entity as _rename_problem_entity
 from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_source as _buy_source
+from .reconcile import clear_unreached_limits as _clear_unreached_limits
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
@@ -834,6 +835,7 @@ class HomeKeeperStore:
             merged["source"] = source
         if "sensor" in updates:
             self._check_template_syntax(merged)
+            self._clear_unreached_target(existing, merged)
         # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
         # so it outlives the task (the mirror is deleted/recreated as the sensor is
         # excluded or the sync is toggled). Locked fields keep name/schedule owned by
@@ -861,6 +863,22 @@ class HomeKeeperStore:
                 self._task_event_data(merged, extra={"changed_fields": changed}),
             )
         return merged
+
+    def _clear_unreached_target(
+        self, before: dict[str, Any], after: dict[str, Any]
+    ) -> None:
+        """Make usage task *after* dormant if only its old limits are reached.
+
+        *before* is the task before the edit. The rule is in
+        :func:`sensor_tasks.target_edit_clears`. Changes *after* in place.
+        """
+        reading = sensor_watcher.read_sensor_value(
+            self._hass, sensor_tasks.sensor_config(after)
+        )
+        if sensor_tasks.target_edit_clears(
+            before, after, reading=reading, now=dt_util.now()
+        ):
+            after["next_due"] = None
 
     async def set_task_consumable(
         self,
@@ -1456,6 +1474,9 @@ class HomeKeeperStore:
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
         self._tasks.update(reanchored)
+        # A raised limit clears the task that the old limit made due.
+        cleared = _clear_unreached_limits(existing, merged, self._tasks, now=now)
+        self._tasks.update(cleared)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, existing.get("parts"), merged.get("parts")
@@ -1467,6 +1488,7 @@ class HomeKeeperStore:
                     task, extra={"changed_fields": ["last_completed", "next_due"]}
                 ),
             )
+        self._fire_cleared(cleared)
         changed = _changed_fields(existing, merged)
         if changed:
             self._fire(
@@ -1474,6 +1496,18 @@ class HomeKeeperStore:
                 events.asset_event_data(merged, extra={"changed_fields": changed}),
             )
         return merged
+
+    def _fire_cleared(self, cleared: dict[str, dict[str, Any]]) -> None:
+        """Announce each task that an edit of its part's limits made dormant.
+
+        The coordinator then fires ``home_keeper_task_overdue_resolved`` for a task
+        that was overdue. This event gives that one its caller.
+        """
+        for task in cleared.values():
+            self._fire(
+                EVENT_TASK_UPDATED,
+                self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
+            )
 
     async def async_import_records(
         self,
@@ -1566,6 +1600,7 @@ class HomeKeeperStore:
             if tid not in imported_task_ids
         }
         now = dt_util.now()
+        cleared: dict[str, dict[str, Any]] = {}
         for before, after in merged_assets:
             reanchored = _reanchor_edited_parts(before, after, untouched, now=now)
             self._tasks.update(reanchored)
@@ -1580,6 +1615,9 @@ class HomeKeeperStore:
                         ),
                     )
                 )
+            limits_cleared = _clear_unreached_limits(before, after, untouched, now=now)
+            self._tasks.update(limits_cleared)
+            cleared.update(limits_cleared)
         await self._save()
         for asset_id, parts_before, parts_after in replaced_parts:
             await self._delete_dropped_part_files(asset_id, parts_before, parts_after)
@@ -1592,6 +1630,7 @@ class HomeKeeperStore:
         # (the to-do sync does) must not see a half-applied import.
         for event_type, data in events_to_fire:
             self._fire(event_type, data)
+        self._fire_cleared(cleared)
 
     async def _mutate_task_photos(self, task_id: str, op: _AssetOp) -> Any:
         """Run *op* against a task's photos, then save and fire ``task_updated``.
@@ -2158,10 +2197,13 @@ class HomeKeeperStore:
         changed = _changed_fields(before, asset)
         if not changed:
             return asset
+        cleared = _clear_unreached_limits(before, asset, self._tasks, now=dt_util.now())
+        self._tasks.update(cleared)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, before.get("parts"), asset.get("parts")
         )
+        self._fire_cleared(cleared)
         self._fire(
             EVENT_ASSET_UPDATED,
             events.asset_event_data(asset, extra={"changed_fields": changed}),
@@ -2722,6 +2764,8 @@ class HomeKeeperStore:
         for kind, task in ops:
             if kind == "deleted":
                 self._archive_task_history(task)
+            elif kind == "updated":
+                self._clear_unreached_target(before.get(task["id"], {}), task)
         self._tasks = new_tasks
         await self._save()
         entity_set_changed = False

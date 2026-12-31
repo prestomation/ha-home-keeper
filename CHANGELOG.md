@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b21] - 2026-12-31
+
+### Fixed
+
+- **Due tasks after limit changes.** If you raise the limit of a wear item that counts uses, its
+  task is no longer due when the new limit is not reached. The same applies to the target of a
+  usage or meter task.
+  Docs: none
+
 ## [0.40.0b15] - 2026-12-31
 
 ### Added
