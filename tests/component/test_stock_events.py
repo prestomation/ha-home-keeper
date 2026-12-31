@@ -125,3 +125,24 @@ async def test_a_new_reminder_comes_when_a_low_part_gets_lower(home: _Home) -> N
     await home.edit(stock=0)
     (second,) = home.reminders
     assert second["id"] != first["id"]
+
+
+async def test_a_done_with_no_reorder_number_does_not_stop_the_pass(
+    home: _Home,
+) -> None:
+    """The user clears the number, completes the task and sets the number again.
+
+    The 3 changes come before a pass, so the store writes them with no refresh.
+    """
+    await home.edit(stock=0)
+    (task,) = home.reminders
+    store = coordinator(home.hass).store
+    asset_id = home.asset["id"]
+    await store.update_asset(asset_id, {"parts": home.parts(reorder_at=None)})
+    await store.complete_task(task["id"])
+    await store.update_asset(asset_id, {"parts": home.parts(reorder_at=3)})
+    await home.edit(name="Salt block")
+    assert home.reminders == []
+    await home.edit(stock=0)
+    (new,) = home.reminders
+    assert new["id"] != task["id"]

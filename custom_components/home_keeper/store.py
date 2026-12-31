@@ -3484,7 +3484,10 @@ class HomeKeeperStore:
                     "part_id": part.get("id"),
                     "quantity": added,
                 }
-            entry[BUY_LEVEL] = _buy_level(part)
+            # With no reorder number there is no level. The next pass removes the task,
+            # or it takes the level of the part then.
+            if assets.part_has_reorder(part):
+                entry[BUY_LEVEL] = _buy_level(part)
 
     def _emit_stock_event(
         self, transition: str, asset: dict[str, Any], part: dict[str, Any]
@@ -3512,6 +3515,8 @@ class HomeKeeperStore:
 
         An import does not call this. It is a record of a state, so it fires 1 event
         for each appliance and not 1 for each low part.
+        ``update_managed_asset`` does not call it either: an owner cannot write the
+        stock or the reorder number (:data:`assets.PART_USER_KEYS`).
         """
         for transition, part in assets.stock_crossings(
             before.get("parts") or [], after.get("parts") or []

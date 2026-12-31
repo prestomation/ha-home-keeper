@@ -1142,9 +1142,9 @@ def reconcile_buy_tasks(
             current = result[tid]
             if recurrence.one_off_completed(current):
                 entries = current.get("completions") or []
-                if not entries:
+                last = recurrence.latest_completion(entries)
+                if last is None:
                     continue
-                last = max(entries, key=lambda e: datetime.fromisoformat(e["ts"]))
                 level = last.get(BUY_LEVEL) or buy_level(part)
                 if not _needs_next_buy(level, part):
                     level = _raised_level(level, part)

@@ -519,6 +519,17 @@ def test_each_part_gets_its_own_answer_after_the_done():
     assert after["less"]["recurrence_type"] == "one-off"
 
 
+def test_a_buy_completion_with_no_valid_time_stops_no_pass():
+    asset = _asset(parts=[_consumable(stock=0, reorder_at=1)])
+    tasks, _ = _buy_reconcile({"a1": asset})
+    task = _only(tasks)
+    task["last_completed"] = NOW.isoformat()
+    task["next_due"] = None
+    task["completions"] = [{"ts": "not a time"}, {}]
+    after, changed = _buy_reconcile({"a1": asset}, tasks)
+    assert (after, changed) == (tasks, False)
+
+
 def test_removes_buy_task_when_part_gone():
     asset = _asset(parts=[_consumable(stock=0, reorder_at=1)])
     tasks, _ = _buy_reconcile({"a1": asset})
