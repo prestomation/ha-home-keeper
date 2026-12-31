@@ -40,6 +40,12 @@ this coming one.
 
 <img src="../../images/52-panel-snooze-dialog.png" alt="The snooze dialog: a duration dropdown and a line stating the date the due date moves to" width="820">
 
+## Change the schedule
+
+A snooze, a due today or a missed date stays when you change the schedule, unless a new season does
+not have the date. A new interval counts from your last completion or skip, and a task that you
+never did stays due. A date that you did or skipped early does not come back.
+
 ## Snooze length for each task
 
 Some tasks need a short snooze and others a long one, such as 1 hour for medicine and 1 week
