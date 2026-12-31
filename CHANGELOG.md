@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b24] - 2026-12-31
+
+### Fixed
+
+- **Due time changes.** Your snooze now stays when you change the due time or when Home Assistant
+  restarts with a set time. If you go back to **At the time of completion**, other tasks that are
+  not yet due get their completion time back at once.
+
 ## [0.40.0b23] - 2026-12-31
 
 ### Changed
