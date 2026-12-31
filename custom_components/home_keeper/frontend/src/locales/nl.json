@@ -192,6 +192,7 @@
   "due.yesterday": "gisteren",
   "error.actionFailed": "Er ging iets mis. Probeer het opnieuw.",
   "error.exportFailed": "Exporteren mislukt",
+  "error.formNotLoaded": "Home Assistant heeft het formulier niet geladen. Laad de pagina opnieuw.",
   "error.loadFailed": "Home Keeper kon niet worden geladen.",
   "error.nameRequired": "Naam is vereist",
   "error.nameRequiredAppliance": "Naam is vereist voor een nieuw apparaat",

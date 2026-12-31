@@ -180,9 +180,10 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 
 ## Home Assistant elements
 
-- **Use only HA elements that a custom panel page registers.** Check with
-  `customElements.get('<tag>')` in the e2e container. Otherwise build from plain DOM and
-  theme variables.
+- **Use only HA elements that a custom panel page registers.** The rest is plain DOM and theme
+  variables. `tests/e2e/tests/ha-components.spec.ts` checks each `ha-*` tag in `src/`.
+- **An element that Home Assistant does not load on each page gets a loader** in
+  `ha-components.ts`. A page of Home Assistant that has it today can lose it tomorrow (#746).
 - **Probe a real element before you design against it.** `observedAttributes` tells you
   what it still reads. Assert on rendered pixels, not markup, where HA draws.
 - Build an `ha-dialog` with `makeDialog` from `dialogs.ts`. Do not write a new one. The

@@ -59,6 +59,8 @@ import {
   teardownOverlay,
 } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
+import { createHaForm } from './dialogs';
+import { ensureHaComponents } from './ha-components';
 import { REQUIRED_COMPONENTS } from './panel-icons';
 import {
   adoptPatchedList,
@@ -1338,15 +1340,15 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   private async _init(): Promise<void> {
     // Best-effort: let HA's lazy components register before first paint.
+    // A companion tab loads after the first render, so it finds them too.
     await Promise.all(
-      REQUIRED_COMPONENTS.map((n) =>
-        Promise.race([
-          customElements.whenDefined(n),
-          new Promise((r) => setTimeout(r, 4000)),
-        ]),
+      [ensureHaComponents(), ...REQUIRED_COMPONENTS.map((n) => customElements.whenDefined(n))].map(
+        (ready) => Promise.race([ready, new Promise((r) => setTimeout(r, 4000))]),
       ),
     );
-    this._render();
+    // The data can be on the page before the components are. They upgrade in place, and
+    // a second render would remove what the user did since the first one.
+    if (!this._renderedShell) this._render();
     if (this._hass && !this._loaded && !this._refreshing) void this._refresh();
   }
 
@@ -3281,7 +3283,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       computeHelper?: (s: { name: string }) => string;
     },
   ): HaFormElement {
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = schema;
     form.data = data;

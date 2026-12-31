@@ -203,6 +203,7 @@
   "due.yesterday": "hier",
   "error.actionFailed": "Une erreur s'est produite. Veuillez réessayer.",
   "error.exportFailed": "Échec de l'export",
+  "error.formNotLoaded": "Home Assistant n'a pas chargé le formulaire. Rechargez la page.",
   "error.loadFailed": "Impossible de charger Home Keeper.",
   "error.nameRequired": "Le nom est obligatoire",
   "error.nameRequiredAppliance": "Le nom est obligatoire pour un nouvel appareil",

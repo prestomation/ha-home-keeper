@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b22] - 2026-12-31
+
+### Fixed
+
+- **Empty forms and dialogs.** On Home Assistant 2027.1, each form and settings card shows its
+  fields again, and each dialog shows its buttons, in the panel and on the dashboard card. If Home
+  Assistant does not load a form, a message now tells you to load the page again. (Fixes #746)
+  Docs: none
+
 ## [0.40.0b21] - 2026-12-31
 
 ### Fixed

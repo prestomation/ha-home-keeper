@@ -192,6 +192,7 @@
   "due.yesterday": "昨天",
   "error.actionFailed": "出了点问题。请重试。",
   "error.exportFailed": "导出失败",
+  "error.formNotLoaded": "Home Assistant 未加载表单。请重新加载页面。",
   "error.loadFailed": "无法加载 Home Keeper。",
   "error.nameRequired": "名称为必填项",
   "error.nameRequiredAppliance": "新电器需要填写名称",

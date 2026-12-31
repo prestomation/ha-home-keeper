@@ -192,6 +192,7 @@
   "due.yesterday": "i går",
   "error.actionFailed": "Något gick fel. Försök igen.",
   "error.exportFailed": "Exporten misslyckades",
+  "error.formNotLoaded": "Home Assistant läste inte in formuläret. Läs in sidan igen.",
   "error.loadFailed": "Kunde inte läsa in Home Keeper.",
   "error.nameRequired": "Namn krävs",
   "error.nameRequiredAppliance": "Namn krävs för en ny apparat",

@@ -55,6 +55,37 @@ describe('F10-4: a late Markdown upgrade waits while the skip dialog is open', (
   });
 });
 
+describe('components that load after the data (#746)', () => {
+  afterEach(() => {
+    delete window.loadCardHelpers;
+  });
+
+  it('do not paint the page again over what the user did', async () => {
+    let finish;
+    window.loadCardHelpers = vi.fn(() => new Promise((r) => (finish = r)));
+    const { panel } = await mountPanel('/tasks', makeHass({ tasks: [task] }));
+    expect(window.loadCardHelpers).toHaveBeenCalled();
+    const row = await waitFor(() => panel.shadowRoot.querySelector('ha-card.hk-card'));
+    expect(row, 'the task shows before the components are there').toBeTruthy();
+    const render = vi.spyOn(panel, '_render');
+
+    finish({});
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(render).not.toHaveBeenCalled();
+    expect(panel.shadowRoot.querySelector('ha-card.hk-card')).toBe(row);
+  });
+
+  it('paint the page again when the panel comes back after an unmount', async () => {
+    const { panel } = await mountPanel('/tasks', makeHass({ tasks: [task] }));
+    await waitFor(() => panel.shadowRoot.querySelector('ha-card.hk-card'));
+    panel.remove();
+    const render = vi.spyOn(panel, '_render');
+    document.body.appendChild(panel);
+    expect(await waitFor(() => render.mock.calls.length > 0)).toBeTruthy();
+  });
+});
+
 /** Boot on *path* with a stand-in for HA's router, as `upload.test.js` does. */
 async function bootRouted(path, hass) {
   history.replaceState(null, '', `${PREFIX}${path}`);
