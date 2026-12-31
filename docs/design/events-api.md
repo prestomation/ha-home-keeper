@@ -132,7 +132,7 @@ It uses `models.build_task`, the `events.py` builders and 2 store guards, but no
 
 - **Fire from the store** over **from the handlers**: every surface reaches 1 method.
 - **Silent baseline at startup** over **saved edge state**: no overdue storm after a
-  restart, no storage write per tick. A crossing during downtime is not announced.
+  restart, no storage write per tick. A crossing or a repeat in downtime is not sent later.
 - **Home Keeper triggers** over **an event entity on each device**: the Add trigger dialog
   of Home Assistant 2026.7 lists only these by target, and 2026.8 offers device triggers
   only on Home Keeper's own devices. A trigger works on each device from 2026.1 and reads

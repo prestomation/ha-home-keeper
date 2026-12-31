@@ -245,13 +245,16 @@ def test_a_skip_starts_again_from_the_new_date(make):
 @pytest.mark.parametrize("make", [_floating, _fixed])
 def test_done_stops_the_repeat_and_undo_starts_it_again(make):
     task = make(MONDAY)
+    if make is _floating:
+        # The undo counts the due date from the completion before.
+        r.apply_completion(task, MONDAY - WEEK, now=MONDAY - WEEK)
     home = Home(task, MONDAY)
     done = MONDAY + WEEK + DAY
     assert home.look(MONDAY + WEEK) == SENT
     r.apply_completion(task, done, now=done)
     assert home.look(done) == []
     r.remove_completion(task, done.isoformat(), now=done + MINUTE)
-    task["next_due"] = MONDAY.isoformat()
+    assert datetime.fromisoformat(task["next_due"]) == MONDAY
     # The week that sent before Done does not send again.
     assert home.look(done + MINUTE) == []
     assert home.look(done + 2 * MINUTE) == []
