@@ -22,6 +22,19 @@ _WORKFLOW = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _no_coverage_in_child(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Do not measure the child processes.
+
+    pytest-cov 6 also measures the Python that a workflow step starts. That Python runs
+    in a temporary folder with no coverage settings, and its data stops the coverage run
+    with ``Can't combine statement coverage data with branch data``.
+    """
+    for name in list(os.environ):
+        if name.startswith(("COV_CORE_", "COVERAGE_PROCESS_")):
+            monkeypatch.delenv(name)
+
+
 def _doc() -> dict:
     return yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))
 
