@@ -36,7 +36,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 9809b2296500
+source_hash: e7734490f63d
 ---
 
 # Frontend

@@ -16,6 +16,16 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   task that uses the meter. (Fixes #603) (Thanks @Tomblarom!)
   Docs: docs/guide/appliances/appliances.md, docs/guide/tasks/sensor-tasks.md
 
+## [0.40.0b16] - 2026-12-31
+
+### Changed
+
+- **Repeated overdue notifications.** With **Send when overdue** on, a recurring task that stays
+  overdue now sends its notification again each time its interval passes. A weekly task sends each
+  week until you complete, skip or snooze it, so you get more notifications than before if you
+  leave tasks overdue. (Fixes #637) (Thanks @mauritsivs!)
+  Docs: docs/guide/views/notifications.md
+
 ## [0.40.0b15] - 2026-12-31
 
 ### Added

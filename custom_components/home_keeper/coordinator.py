@@ -453,8 +453,9 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         if self.sensor_watcher is not None:
             await self.sensor_watcher.async_evaluate(refresh=False)
         tasks = self.store.get_tasks()
+        now = dt_util.now()
         fired, next_state = transitions.detect_transitions(
-            self._edge_state, tasks, now=dt_util.now()
+            self._edge_state, tasks, now=now
         )
         if self._events_enabled:
             prev_state = self._edge_state
@@ -474,7 +475,10 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             # profile (once per notification, deduped). The task id goes with the
             # kind so the notifier can check the profile (B16-1). A due-soon event
             # that a snooze or a completion caused sends no push (B16-6).
+            # A recurring task that stays overdue sends again each time its interval
+            # passes, with no event (#637).
             crossed = transitions.auto_crossings(prev_state, fired)
+            crossed += transitions.overdue_repeats(prev_state, tasks, now=now)
             if crossed:
                 await notifier.async_send_auto(self.hass, self, crossed)
         elif not self._had_prior_edge_state:

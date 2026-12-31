@@ -1758,6 +1758,86 @@ def is_overdue(task: dict, *, now: datetime) -> bool:
     return now >= next_due
 
 
+def _latest_interval_date(
+    due: datetime, interval: int, unit: str, *, now: datetime
+) -> datetime:
+    """The latest date at or before *now* that is whole intervals after *due*.
+
+    *due* itself is the answer before the first full interval. Each date counts from
+    *due*, not from the date before it, so a monthly task that is due on January 31
+    gets February 28 and then March 31. *due* carries the zone of *now*, so a date
+    keeps its wall time across a daylight-saving change.
+    """
+    if unit == UNIT_MONTHS:
+        periods = (now.year - due.year) * 12 + now.month - due.month
+    else:
+        periods = (now - due).days // (7 if unit == UNIT_WEEKS else 1)
+    # 1 more than the estimate, then back to the first date that is not after *now*.
+    # Only the instant decides, because the wall clock repeats 1 hour in autumn.
+    count = periods // interval + 1
+    while count > 0:
+        date = add_interval(due, count * interval, unit)
+        if _instant(date) <= _instant(now):
+            return date
+        count -= 1
+    return due
+
+
+def overdue_repeat_passed(task: dict, *, since: datetime, now: datetime) -> bool:
+    """True if an overdue *task* reached a repeat date after *since*, up to *now*.
+
+    A repeat date is a date on which the interval of the task passes again while
+    ``next_due`` stays on the missed date (#637):
+
+    * floating -> each full interval after ``next_due``
+    * fixed    -> each date of the schedule after ``next_due``, moves included
+
+    Every other type has no interval of time, so it has no repeat date. The answer is
+    1 yes or no for the whole period, so a long gap between 2 checks gives 1 repeat.
+    A date outside the season does not count, and out of season there is no repeat.
+    """
+    due = _local(_parse(task.get("next_due")), now)
+    if due is None:
+        return False
+    season = task.get("active_season")
+    if season and not in_season(now, season):
+        return False
+    since = since.astimezone(now.tzinfo)
+    rec_type = task.get("recurrence_type", REC_FLOATING)
+    if rec_type == REC_FLOATING:
+        latest = _latest_interval_date(
+            due, int(task["interval"]), task["unit"], now=now
+        )
+        if season and not in_season(latest, season):
+            return False
+        return _instant(latest) > max(_instant(since), _instant(due))
+    if rec_type != REC_FIXED:
+        return False
+    starts = [since, due]
+    anchor = _parse(task["anchor"])
+    assert anchor is not None
+    moved = _local(_parse(task.get(DEFERRED_FROM)), now)
+    if moved is not None and not _is_occurrence(task, anchor, due):
+        # A due-today puts ``next_due`` before the occurrence that it moved. That
+        # occurrence is the one that is overdue now, so it is not a repeat. A due
+        # date on the schedule has no deferral, so its record is an old one.
+        starts.append(moved)
+    after = max(starts, key=_instant)
+    # Start early, as :func:`_on_schedule` does. In spring, a date in the hour that
+    # does not exist is an instant after *after*, but its wall time is before it.
+    found: datetime | None = after - _OCCURRENCE_PROBE
+    try:
+        while found is not None and _instant(found) <= _instant(after):
+            found = (
+                next_in_season_occurrence(task, season, after=found)
+                if season
+                else next_task_occurrence(task, after=found)
+            )
+    except ValueError:
+        return False
+    return found is not None and _instant(found) <= _instant(now)
+
+
 def is_due_soon(task: dict, window: timedelta, *, now: datetime) -> bool:
     """True when the task becomes due within *window* (and is not yet overdue)."""
     next_due = _parse(task.get("next_due"))

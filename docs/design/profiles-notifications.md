@@ -8,14 +8,14 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: a58869ff1541
+source_hash: f063f4cefc09
 ---
 
 # Profiles and notifications
 
-A profile is a saved filter that answers "which tasks". A notification sends the tasks of
-1 profile to phones, with buttons that act on the task. The panel list, the card,
-notifications and to-do list sync all read the same profile.
+A profile is a saved filter that answers "which tasks". A notification sends the tasks of 1 profile
+to phones, with buttons that act on the task. The panel list, the card, notifications and to-do list
+sync all read the same profile.
 
 ## Goals
 
@@ -29,7 +29,8 @@ notifications and to-do list sync all read the same profile.
 ## Non-goals
 
 - No built-in send time. An automation calls `home_keeper.notify` at the time it wants.
-  The only automatic send is the overdue or due-soon transition trigger.
+  The only automatic send is the overdue or due-soon transition trigger. An overdue recurring
+  task sends again each time its interval passes.
 - No target other than `mobile_app_*` and `persistent_notification` ([SECURITY.md](../SECURITY.md)).
 - The to-do list sync engine reads the profile `sync` block. It is in the `sync` doc.
 
@@ -69,11 +70,10 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 `snooze_hours`, `style` (`walk` or `digest`), `channel`, `urgency`, `icon`, `color` and
 `auto` (`{overdue, due_soon}`). A `None` `profile_id` covers every overdue task; one that
 no longer resolves sends nothing. `notifications.split_targets` drops a target that is
-not allowed when the value is stored. `notifier.available_targets` offers the same set to
-the **Send to** picker (`get_options` `notify_targets`): each `mobile_app_*` service, and
-`persistent_notification` when its service is registered. Per-person delivery is 1
-notification for each person: a profile for that person's tasks and the `mobile_app_*`
-service of the phone.
+not allowed when the value is stored. `notifier.available_targets` offers the same set to the
+**Send to** picker (`get_options` `notify_targets`): each `mobile_app_*` service, and
+`persistent_notification` when its service is registered. Per-person delivery is 1 notification for
+each person: a profile for that person's tasks and the `mobile_app_*` service of the phone.
 
 ### Send and walk (`notifier.py`)
 
@@ -82,7 +82,9 @@ notification or profile, with optional `target`, `status` and `when_empty`. It a
 `status` with `profiles.with_status` on a copy; only this path accepts `none`, which
 selects no task. `notifier.async_send_auto` gets the crossings of each refresh from
 `transitions.auto_crossings`, and sends a notification 1 time if a crossed task passes its
-profile. The action listener advances a walk after each tap.
+profile. It also gets the repeats of `transitions.overdue_repeats`, which fire no event: tasks
+overdue since the last pass or longer with a `recurrence.overdue_repeat_passed` date. The listener
+advances a walk after each tap.
 
 A walk sends only the head of the queue and keeps no cursor: Done, Snooze and Skip each
 move the task out of the queue. The advance sends with `when_empty: all_clear`, so an
@@ -114,19 +116,17 @@ before the other buttons, also when `allow_snooze` is off. Snooze length is the 
 `notifications.payload_data` builds every `data` block. It expands `channel` and
 `urgency` into the Android and iOS keys and adds `icon` and `color`; `normal` adds no
 keys. Text comes from flat files in `notification_strings/`, 1 for each locale.
-`notifications._t` tries each language of `backend_i18n.language_chain`, and
-`notifications._tn` picks the Babel CLDR plural form. Babel reads files on first use, so
-`notifier` builds payloads in the executor.
+`notifications._t` tries each language of `backend_i18n.language_chain`, and `notifications._tn`
+picks the Babel CLDR plural form. Babel reads files on first use, so payloads use the executor.
 
 ### Where settings live
 
-`profiles`, `notifications`, `allow_snooze` and `allow_skip` are config entry options,
-normalized on each read by `options.current_options`. The Settings tab
-(`panel-settings.ts`) edits both lists through `set_options`. Its Test button sends
-`status: all` with `when_empty: all_clear`, so a card always arrives. A second button
-sends `status: none` for the all-clear card, and `profileHasAnyTask` decides which of the
-2 cards is the other one. `options.profile_removals_in_use` refuses a save that deletes a
-profile that a remaining notification uses.
+`profiles`, `notifications`, `allow_snooze` and `allow_skip` are config entry options, normalized on
+each read by `options.current_options`. The Settings tab (`panel-settings.ts`) edits both lists
+through `set_options`. Its Test button sends `status: all` with `when_empty: all_clear`, so a card
+always arrives. A second button sends `status: none` for the all-clear card, and `profileHasAnyTask`
+decides which of the 2 cards is the other one. `options.profile_removals_in_use` refuses a save that
+deletes a profile that a remaining notification uses.
 
 ## Trade-offs
 

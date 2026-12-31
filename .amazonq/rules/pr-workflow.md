@@ -151,3 +151,5 @@ the video. You never commit one: `docs/videos/` is gitignored.
 - **A UI change with a subjective visual choice starts with an artifact.** Mock up the
   options in the panel's own tokens, with real markup, at desktop and phone width. Agree
   on one before you write the plan. A change with one obvious rendering does not need it.
+  The `options-page` skill (`.claude/skills/options-page/SKILL.md`) has the template, the
+  order of the page and the helper that marks the new parts.
