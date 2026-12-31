@@ -16,7 +16,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `companions.yml` | the Home Keeper tests of our companions against the PR ([Companion contract tests](#companion-contract-tests)) |
 | `e2e.yml` | Docker and Playwright; uploads the report on a failure. 4 parts, each with its own Home Assistant; the required check `e2e` is green only if each part passes. Add a part when 1 takes more than 10 min, and never raise the 15 min limit |
 | `walkthrough-preview.yml` | records the walkthrough, and publishes it for a panel change ([pr-workflow.md](pr-workflow.md#walkthrough-video)) |
-| `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression` |
+| `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression`. `E2E components` names each frontend component that is gone |
 | `bombadil.yml` | nightly and on demand; Bombadil explores the panel and the card; gates nothing ([Bombadil exploration](#bombadil-exploration)) |
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
 | `release.yml` | tags and publishes on merge ([changelog-and-release.md](changelog-and-release.md)) |
