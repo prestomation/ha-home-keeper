@@ -10,9 +10,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Open forms during loads.** A form or dialog that you open while the panel still loads now keeps
-  its open menu and the choice that you make. Before, the end of the load could close the menu, and
-  the task was then saved without your choice.
+- **Open forms during loads.** A form or dialog that you open during a load of the panel now keeps
+  your choices. Before, a task could be saved without the last choice that you made.
 
 ## [0.40.0b24] - 2026-12-31
 
