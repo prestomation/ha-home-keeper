@@ -60,7 +60,7 @@ _DAY_SECONDS = 86400.0
 def _due_date(task: dict[str, Any], now: datetime) -> date | None:
     """The calendar date *task* falls due on, read in ``now``'s timezone.
 
-    ``next_due`` is guaranteed non-None by ``matches_filter``, which every task in
+    ``next_due`` is guaranteed non-None by ``due_queue``, which every task in
     the scope has passed — the same invariant ``profiles._due_key`` reads on. A
     date that overflows in the zone of ``now`` gives ``None``.
     """
@@ -110,7 +110,7 @@ def count_tasks(
     Every other count is taken over the profile's **scope** — the same filter with the
     status widened to ``all`` — so ``total`` stays the size of the profile's world
     however its status tier is set, and the pointers name a task even when the state
-    is 0.
+    is 0. A use task has no date, so it counts in ``state`` and ``total`` only.
     """
     scope_filt = profiles.with_status(filt, profiles.STATUS_ALL)
     # due_queue sorts earliest next_due first, so scope[0] is the next task up and the
@@ -135,10 +135,18 @@ def count_tasks(
         due_soon += is_due_soon
         due_today += _due_date(task, now) == today
         state += _in_status(status, is_overdue=is_overdue, is_due_soon=is_due_soon)
+    # The use tasks. Each status but ``none`` selects them.
+    undated = sum(
+        profiles.matches_filter(t, scope_filt, now=now)
+        for t in tasks
+        if t.get("next_due") is None
+    )
+    if status != profiles.STATUS_NONE:
+        state += undated
     upcoming = scope[0] if scope else None
     return {
         "state": state,
-        "total": len(scope),
+        "total": len(scope) + undated,
         "overdue": len(overdue),
         "due_soon": due_soon,
         "due_today": due_today,

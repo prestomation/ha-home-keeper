@@ -7,6 +7,8 @@ import {
   nextShowLimit,
   normalizeCardConfig,
   showMoreStep,
+  findProfile,
+  profileLabel,
   profileMatches,
   sortTasks,
   startsCollapsed,
@@ -951,7 +953,7 @@ export class HomeKeeperCard extends HTMLElement {
   private _profile(): Profile | undefined {
     const wanted = this._config.profile;
     if (!wanted) return undefined;
-    return this._profiles.find((p) => p.id === wanted || p.name === wanted);
+    return findProfile(this._profiles, wanted);
   }
 
   /** Whether the card names a profile that does not exist (F05-4). */
@@ -2061,7 +2063,10 @@ export class HomeKeeperCardEditor extends HTMLElement {
         name: 'profile',
         selector: selSelect([
           { value: '', label: S.profileNone },
-          ...this._profiles.map((p) => ({ value: p.id, label: p.name })),
+          ...this._profiles.map((p) => ({
+            value: p.id,
+            label: profileLabel(p, this._profiles),
+          })),
         ]),
       },
       {

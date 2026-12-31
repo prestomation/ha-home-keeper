@@ -2080,3 +2080,44 @@ def test_a_pass_that_adds_every_task_reads_the_list_a_few_times_not_once_per_tas
     plan = _plan(tracked={}, desired=desired, items=items)
     assert len(plan.add) == count
     assert _CountingList.reads <= 5 * count, _CountingList.reads
+
+
+# ── tasks with no due date ───────────────────────────────────────────────────
+
+
+def test_a_use_task_is_wanted_with_no_due_date():
+    use = _task(due=None, recurrence_type="use")
+    profile = _synced_profile(filt={"include_use_tasks": True})
+    wanted = tm.desired_by_sync([profile], [use], now=NOW)
+    assert wanted == {M1: {T1: _want(due="")}}
+    assert tm.desired_by_sync([_synced_profile()], [use], now=NOW) == {M1: {}}
+
+
+def test_a_task_with_no_date_is_added_with_no_date():
+    plan = _plan(desired=_desired([_want(due="")]), items=[])
+    assert [(op.summary, op.due) for op in plan.add] == [(NAME, None)]
+
+
+def test_a_task_with_no_date_is_settled_on_an_item_with_no_date():
+    wants = _desired([_want(due="")])
+    tracked = _tracked(_entry(due=""))
+    plan = _plan(tracked=tracked, desired=wants, items=[_item(due=None)])
+    assert (plan.add, plan.update, plan.remove, plan.reschedule) == ([], [], [], [])
+    assert plan.tracked == tracked
+    assert not tm.needs_pass(
+        tracked=plan.tracked, desired=wants, synced=[_synced_profile()]
+    )
+
+
+def test_a_date_on_the_item_of_a_task_with_no_date_is_cleared():
+    # A person set the date on the list, or the task had a date before.
+    wants = _desired([_want(due="")])
+    for due in ("", DUE):
+        plan = _plan(
+            tracked=_tracked(_entry(due=due)),
+            desired=wants,
+            items=[_item(due="2026-07-01")],
+        )
+        assert plan.reschedule == []
+        assert [op.due for op in plan.update] == [""]
+        assert plan.tracked[KEY]["due"] == ""

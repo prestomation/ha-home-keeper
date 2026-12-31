@@ -65,7 +65,7 @@ def available_targets(hass: HomeAssistant) -> list[str]:
 
 def _profiles(entry: ConfigEntry) -> list[dict[str, Any]]:
     value = current_options(entry).get(OPTION_PROFILES, [])
-    return value if isinstance(value, list) else []
+    return profiles.with_built_in(value if isinstance(value, list) else [])
 
 
 def _notifications(entry: ConfigEntry) -> list[dict[str, Any]]:

@@ -44,6 +44,7 @@ def test_normalize_profile_defaults_and_id():
         "exclude_devices": [],
         "exclude_companions": [],
         "exclude_shopping": False,
+        "include_use_tasks": False,
         "status": "overdue",
     }
 
@@ -224,6 +225,7 @@ def test_normalize_filter_reads_every_input_key():
         "exclude_devices": ["xd"],
         "exclude_companions": ["xc"],
         "exclude_shopping": True,
+        "include_use_tasks": True,
         "status": "all",
     }
     assert p.normalize_filter(raw) == raw
@@ -643,3 +645,93 @@ def test_a_stored_none_status_reads_back_as_overdue():
         "overdue"
     )
     assert p.STATUS_NONE not in p.STATUSES
+
+
+# ── use tasks ────────────────────────────────────────────────────────────────
+
+
+def test_include_use_tasks_is_off_for_a_saved_profile_and_survives_a_save():
+    assert p.normalize_filter({})["include_use_tasks"] is False
+    assert p.normalize_filter({"include_use_tasks": 1})["include_use_tasks"] is True
+
+
+def test_status_none_matches_no_use_task():
+    now = dt(2026, 6, 13, 12)
+    use = task("u", "Hours", None, recurrence_type="use")
+    filt = p.normalize_filter({"status": "all", "include_use_tasks": True})
+    assert p.matches_filter(use, filt, now=now) is True
+    assert p.matches_filter(use, p.with_status(filt, p.STATUS_NONE), now=now) is False
+
+
+def test_the_notification_queue_holds_dated_tasks_only():
+    # A use task never ends, so a walk that sends it would never reach its end.
+    now = dt(2026, 6, 13, 12)
+    use = task("u", "Hours", None, recurrence_type="use")
+    late = task("t", "Filter", dt(2026, 6, 1))
+    filt = p.normalize_filter({"status": "all", "include_use_tasks": True})
+    assert [t["id"] for t in p.due_queue([use, late], filt, now=now)] == ["t"]
+
+
+# ── the built-in profile ─────────────────────────────────────────────────────
+
+
+def test_the_built_in_profile_is_first_and_names_the_home_keeper_list():
+    mine = p.normalize_profile({"id": "x", "name": "Mine"})
+    listed = p.with_built_in([mine], "todo.renamed")
+    assert listed[1:] == [mine]
+    assert listed[0] == {
+        "id": "home_keeper_all_tasks",
+        "name": "All tasks",
+        "filter": {
+            **p.normalize_filter({}),
+            "status": "all",
+            "include_use_tasks": True,
+        },
+        "sync": {
+            "entity_id": "todo.renamed",
+            "two_way": True,
+            "vanish_as_completed": False,
+        },
+    }
+
+
+def test_the_built_in_profile_has_no_list_while_the_entity_is_missing():
+    assert p.with_built_in([], None)[0]["sync"]["entity_id"] == ""
+    assert p.with_built_in([])[0]["sync"]["entity_id"] == ""
+
+
+def test_the_built_in_profile_selects_dated_use_and_buy_tasks():
+    now = dt(2026, 6, 13, 12)
+    filt = p.with_built_in([])[0]["filter"]
+    buy = {"buy": {"asset_id": "a", "part_id": "b"}}
+    for item in (
+        task("a", "Far", dt(2027, 6, 1)),
+        task("b", "Late", dt(2026, 6, 1)),
+        task("c", "Hours", None, recurrence_type="use"),
+        task("d", "Buy filter", dt(2026, 6, 13), recurrence_type="one-off", source=buy),
+    ):
+        assert p.matches_filter(item, filt, now=now), item["name"]
+    waits = task("e", "Waits", None, recurrence_type="triggered")
+    assert not p.matches_filter(waits, filt, now=now)
+    off = task("f", "Off", dt(2026, 6, 1), enabled=False)
+    assert not p.matches_filter(off, filt, now=now)
+
+
+def test_the_built_in_profile_is_never_stored():
+    listed = p.with_built_in([p.normalize_profile({"id": "x", "name": "Mine"})])
+    assert [q["id"] for q in p.normalize_profiles(listed)] == ["x"]
+
+
+def test_a_user_profile_wins_the_name_of_the_built_in_profile():
+    mine = p.normalize_profile({"id": "x", "name": "All tasks"})
+    assert p.resolve_profile(p.with_built_in([mine]), "All tasks")["id"] == "x"
+    assert p.resolve_profile(p.with_built_in([]), "All tasks")["id"] == (
+        p.BUILT_IN_ALL_TASKS_ID
+    )
+    by_id = p.resolve_profile(p.with_built_in([mine]), p.BUILT_IN_ALL_TASKS_ID)
+    assert by_id["id"] == p.BUILT_IN_ALL_TASKS_ID
+
+
+def test_the_first_of_2_profiles_with_1_name_wins():
+    twins = [p.normalize_profile({"id": i, "name": "Twin"}) for i in ("z", "a")]
+    assert p.resolve_profile(twins, "Twin")["id"] == "z"

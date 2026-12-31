@@ -385,6 +385,66 @@
       "task": {"id": "t", "enabled": true, "next_due": "2026-06-13T12:00:00Z", "labels": [], "managed_by": {"integration": "home_keeper", "display_name": "Home Keeper"}, "source": {"problem_sensor": "binary_sensor.x"}},
       "filter": {"status": "overdue", "labels": [], "areas": [], "devices": [], "companions": ["home_keeper:problem_sensors"]},
       "expected": false
+    },
+    {
+      "name": "include_use_tasks: a use task matches when the switch is on",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": [], "recurrence_type": "use"},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": [], "include_use_tasks": true},
+      "expected": true
+    },
+    {
+      "name": "include_use_tasks: a use task does not match when the key is missing",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": [], "recurrence_type": "use"},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": []},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: a use task does not match when the switch is off",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": [], "recurrence_type": "use"},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": [], "include_use_tasks": false},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: the status tier does not drop a use task",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": [], "recurrence_type": "use"},
+      "filter": {"status": "overdue", "labels": [], "areas": [], "devices": [], "include_use_tasks": true},
+      "expected": true
+    },
+    {
+      "name": "include_use_tasks: a disabled use task does not match",
+      "task": {"id": "t", "enabled": false, "next_due": null, "labels": [], "recurrence_type": "use"},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": [], "include_use_tasks": true},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: a dormant triggered task does not match",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": [], "recurrence_type": "triggered"},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": [], "include_use_tasks": true},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: a dormant task with no type does not match",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": []},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": [], "include_use_tasks": true},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: a use task must pass the area filter",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": [], "recurrence_type": "use", "area_id": "attic"},
+      "filter": {"status": "all", "labels": [], "areas": ["garage"], "devices": [], "include_use_tasks": true},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: an excluded label drops a use task",
+      "task": {"id": "t", "enabled": true, "next_due": null, "labels": ["pro"], "recurrence_type": "use"},
+      "filter": {"status": "all", "labels": [], "areas": [], "devices": [], "exclude_labels": ["pro"], "include_use_tasks": true},
+      "expected": false
+    },
+    {
+      "name": "include_use_tasks: a dated task still needs its status",
+      "task": {"id": "t", "enabled": true, "next_due": "2030-01-01T12:00:00Z", "labels": [], "recurrence_type": "floating"},
+      "filter": {"status": "overdue", "labels": [], "areas": [], "devices": [], "include_use_tasks": true},
+      "expected": false
     }
   ]
 }
