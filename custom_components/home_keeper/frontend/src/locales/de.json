@@ -694,6 +694,7 @@
   "tasks.intro.title": "Willkommen bei Home Keeper",
   "tasks.noMatch": "Keine Aufgaben entsprechen diesem Filter.",
   "tasks.disabledBanner": "Diese Aufgabe ist deaktiviert. Home Keeper hält sie aus Ihren Erinnerungen und Listen heraus, bis Sie sie aktivieren.",
+  "tasks.pausedPartBanner": "Diese Aufgabe ist deaktiviert, weil ihr Teil sie zurzeit nicht braucht. Home Keeper behält ihre Notizen, Fotos und ihren Verlauf. Um sie wieder zu aktivieren, setzen Sie „{field}“ am Teil.",
   "btn.duplicate": "Duplizieren",
   "declarative.companions.add": "Companion hinzufügen",
   "declarative.companions.add_from_preset": "Aus Vorlage hinzufügen ▾",

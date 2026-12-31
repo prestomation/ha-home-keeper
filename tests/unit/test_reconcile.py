@@ -170,12 +170,126 @@ def test_removes_task_when_part_disappears():
     assert changed is True and tasks == {}
 
 
-def test_removes_task_when_wear_cadence_cleared():
-    asset = _asset(parts=[_wear_part()])
-    created, _ = _reconcile({"a1": asset})
-    cleared = _asset(parts=[_wear_part(interval=None)])
-    tasks, changed = _reconcile({"a1": cleared}, created)
-    assert changed is True and tasks == {}
+@pytest.mark.parametrize(
+    "part", [_wear_part(interval=None), {"id": "p1", "name": "Anode", "type": "x"}]
+)
+def test_pauses_task_when_wear_cadence_cleared(part):
+    created, _ = _reconcile({"a1": _asset(parts=[_wear_part()])})
+    before = _only(created)
+    before["notes"] = "Mine"
+    tasks, changed = _reconcile({"a1": _asset(parts=[part])}, created)
+    assert changed is True
+    assert _only(tasks) == {**before, "enabled": False}
+    again, changed = _reconcile({"a1": _asset(parts=[part])}, tasks)
+    assert changed is False and again == tasks
+
+
+def test_a_paused_task_follows_its_part():
+    created, _ = _reconcile({"a1": _asset(parts=[_wear_part()])})
+    paused, _ = _reconcile({"a1": _asset(parts=[_wear_part(interval=None)])}, created)
+    moved = _asset(
+        name="Boiler",
+        device_id="d9",
+        area_id="attic",
+        parts=[_wear_part(name="Rod", interval=None, tag_id="t")],
+    )
+    tasks, changed = _reconcile({"a1": moved}, paused)
+    task = _only(tasks)
+    assert changed is True
+    assert task["name"] == "Replace Rod (Boiler)"
+    assert (task["device_id"], task["area_id"], task["tag_id"]) == ("d9", "attic", "t")
+    assert task["enabled"] is False
+    gone, changed = _reconcile({"a1": _asset(name="Boiler")}, tasks)
+    assert changed is True and gone == {}
+
+
+def _edit(before_part, after_part, tasks):
+    before = _asset(parts=[before_part] if before_part else [])
+    return rc.resume_part_tasks(before, _asset(parts=[after_part]), tasks, now=NOW)
+
+
+def _part_task(enabled, part_id="p1", asset_id="a1", **link):
+    part = {"asset_id": asset_id, "part_id": part_id, **link}
+    task = {"id": "t1", "source": {"part": part}}
+    return {"t1": task if enabled is None else {**task, "enabled": enabled}}
+
+
+def test_a_new_interval_resumes_the_paused_task():
+    tasks = _part_task(False)
+    resumed = _edit(_wear_part(interval=None), _wear_part(), tasks)
+    assert resumed == {"t1": {**tasks["t1"], "enabled": True}}
+    assert tasks["t1"]["enabled"] is False
+    assert set(_edit(None, _wear_part(), tasks)) == {"t1"}
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "tasks"),
+    [
+        (12, 6, _part_task(False)),
+        (12, None, _part_task(False)),
+        (None, 12, _part_task(True)),
+        (None, 12, _part_task(None)),
+        (None, 12, _part_task(False, part_id="p2")),
+        (None, 12, _part_task(False, asset_id="a2")),
+        (None, 12, _part_task(False, role="use")),
+        (None, 12, _part_task(False, manual=True)),
+        (None, 12, {"t1": {"id": "t1", "enabled": False}}),
+    ],
+)
+def test_every_other_task_stays_as_it_is(old, new, tasks):
+    assert _edit(_wear_part(interval=old), _wear_part(interval=new), tasks) == {}
+
+
+@pytest.mark.parametrize(("limit", "due"), [(3, True), (4, False)])
+def test_a_resumed_counted_item_is_due_only_at_its_new_limit(limit, due):
+    counted = {**_wear_part(interval=limit), "replace_unit": "uses"}
+    replace = {**_part_task(False)["t1"], "next_due": "2026-06-01T10:00:00+00:00"}
+    done = [{"ts": f"2026-06-0{day}T10:00:00+00:00"} for day in (1, 2, 3)]
+    use = {**_part_task(False, role="use")["t1"], "id": "u1", "completions": done}
+    tasks = {"t1": replace, "u1": use}
+    resumed = _edit({**counted, "replace_interval": None}, counted, tasks)
+    next_due = replace["next_due"] if due else None
+    assert resumed == {
+        "t1": {**replace, "enabled": True, "next_due": next_due},
+        "u1": {**use, "enabled": True},
+    }
+    # A task that the edit does not enable keeps its due date.
+    on = {"t1": {**replace, "enabled": True}, "u1": use}
+    assert set(_edit({**counted, "replace_interval": None}, counted, on)) == {"u1"}
+
+
+def test_resume_goes_past_a_task_that_does_not_match():
+    tasks = {
+        "none": {"id": "none", "enabled": False},
+        "other": {**_part_task(False, part_id="p2")["t1"], "id": "other"},
+        **_part_task(False),
+    }
+    assert set(_edit(_wear_part(interval=None), _wear_part(), tasks)) == {"t1"}
+
+
+@pytest.mark.parametrize(
+    ("part", "tasks", "paused"),
+    [
+        (_wear_part(), _part_task(True), False),
+        (_wear_part(interval=None), _part_task(True), True),
+        (_wear_part(), _part_task(True, role="use"), True),
+        (_wear_part(unit="uses"), _part_task(True, role="use"), False),
+        (_wear_part(unit="uses"), _part_task(True), False),
+        (_wear_part(interval=None), _part_task(True, manual=True), False),
+        (_wear_part(interval=None), _part_task(True, part_id="p2"), False),
+        (_wear_part(interval=None), _part_task(True, asset_id="a2"), False),
+        (_wear_part(interval=None), {"t1": {"id": "t1"}}, False),
+    ],
+)
+def test_is_paused_part_task(part, tasks, paused):
+    assets = {"a1": _asset(parts=[part])}
+    assert rc.is_paused_part_task(tasks["t1"], assets) is paused
+
+
+def test_no_task_is_paused_on_an_appliance_with_no_part_list():
+    task = _part_task(False)["t1"]
+    assert rc.is_paused_part_task(task, {"a1": {"id": "a1"}}) is False
+    assert rc.is_paused_part_task(task, {"a1": {"id": "a1", "parts": None}}) is False
 
 
 # ── updates ───────────────────────────────────────────────────────────────────
@@ -923,7 +1037,7 @@ def _switched_to_months(last_replaced, *, last_completed=None):
     timed = _wear_part(last_replaced=last_replaced, interval=6)
     new_tasks, changed = _reconcile({"a1": _asset(parts=[timed])}, tasks)
     assert changed is True
-    return _only(new_tasks)
+    return _replace_task(new_tasks)
 
 
 def test_b09_3_switching_a_counted_part_to_months_starts_from_last_replaced():

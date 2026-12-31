@@ -736,6 +736,7 @@
   "tasks.intro.title": "Ласкаво просимо до Home Keeper",
   "tasks.noMatch": "Жодне завдання не відповідає цьому фільтру.",
   "tasks.disabledBanner": "Це завдання вимкнено. Home Keeper не містить його у ваших нагадуваннях і списках, доки ви його не ввімкнете.",
+  "tasks.pausedPartBanner": "Це завдання вимкнено, бо зараз воно не потрібне його деталі. Home Keeper зберігає його нотатки, фото та історію. Щоб знову ввімкнути його, задайте для деталі «{field}».",
   "btn.duplicate": "Дублювати",
   "declarative.companions.add": "Додати компаньйона",
   "declarative.companions.add_from_preset": "Додати з пресета ▾",
