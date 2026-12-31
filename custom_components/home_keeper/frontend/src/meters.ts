@@ -125,6 +125,8 @@ export function checkMeterValue(value: number | undefined, limits: MeterLimits):
   let near = base + whole * step;
   if (max !== undefined && near > max) near -= step;
   if (min !== undefined && near < min) near += step;
+  // A step wider than the range leaves no value to suggest. Home Assistant decides.
+  if (max !== undefined && near > max) return null;
   return { kind: 'step', near: Number(near.toFixed(meterDecimals(limits))) };
 }
 

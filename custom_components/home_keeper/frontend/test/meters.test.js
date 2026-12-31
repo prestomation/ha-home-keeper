@@ -175,6 +175,14 @@ describe('checkMeterValue', () => {
     expect(checkMeterValue(11, { min: 11, max: 100, step: 5, base: 0 }).near).toBe(15);
     expect(checkMeterValue(11, { min: 10, max: 100, step: 5, base: 0 }).near).toBe(10);
   });
+  it('leaves the value to Home Assistant when no step is inside the limits', () => {
+    expect(checkMeterValue(3, { min: 1, max: 5, step: 10, base: 0 })).toBeNull();
+    // The nearest value can be the maximum itself.
+    expect(checkMeterValue(3, { min: 1, max: 10, step: 10, base: 0 })).toEqual({
+      kind: 'step',
+      near: 10,
+    });
+  });
   it('accepts a decimal step that has no exact binary form', () => {
     const tenth = { min: 0, max: 10, step: 0.1, base: 0 };
     expect(checkMeterValue(0.3, tenth)).toBeNull();
