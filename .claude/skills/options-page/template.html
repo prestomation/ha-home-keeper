@@ -94,8 +94,9 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
 <section>
 <h2>Proposed CHANGELOG entry</h2>
 <p>This is the text for option A, as a user sees it in the release notes.</p>
-<!-- The exact bullet of the recommended option. The heading is Added, Changed or Fixed. -->
-<div class="card log"><h4>{{Added}}</h4><ul><li><b><a href="{{absolute URL of the guide page}}" target="_blank" rel="noopener">{{Lead of 2 to 5 words}}</a>.</b> {{What a user gets.}} (Fixes <a href="https://github.com/{{owner}}/{{repo}}/issues/{{N}}" target="_blank" rel="noopener">#{{N}}</a>)<br><span>Docs: {{docs/guide/group/page.md}}</span></li></ul></div>
+<!-- The exact bullet of the recommended option. The heading is Added, Changed or Fixed.
+     The Fixes and Thanks parts stay before the line break. -->
+<div class="card log"><h4>{{Added}}</h4><ul><li><b><a href="{{absolute URL of the guide page}}" target="_blank" rel="noopener">{{Lead of 2 to 5 words}}</a>.</b> {{What a user gets.}} (Fixes <a href="https://github.com/{{owner}}/{{repo}}/issues/{{N}}" target="_blank" rel="noopener">#{{N}}</a>) (Thanks <a href="https://github.com/{{user}}" target="_blank" rel="noopener">@{{user}}</a>!)<br><span>Docs: {{docs/guide/group/page.md}}</span></li></ul></div>
 </section>
 
 <section>
@@ -134,7 +135,7 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
 <!-- Only in the options that are not recommended. -->
 <div class="view own">
 <h3>Changelog, compatibility and one-way doors</h3>
-<!-- The .log card of this option, if its bullet is different. -->
+<!-- The .log card of this option, if its bullet is different. Keep the icon and the word in each answer. -->
 <ul><li><b>Breaks something that exists today?</b> {{✓ No. / ! Yes. What breaks.}}</li><li><b>Includes a migration?</b> {{✓ No. / ! Yes. What changes.}}</li></ul>
 <h4>One-way doors</h4>
 <ul><li>{{Name and place, or "None."}}</li></ul>
@@ -204,14 +205,16 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
   for (const link of document.querySelectorAll('.shot')) {
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      const small = link.querySelector('img');
-      big.src = small.src;
-      big.alt = small.alt;
-      big.width = small.naturalWidth / 2;
+      big.removeAttribute('width');
+      big.src = link.href;
+      big.alt = link.querySelector('img').alt;
       box.showModal();
       box.scrollTo(0, 0);
     });
   }
+  // The width is known only after the load, and a slow phone can open a picture before that.
+  big.addEventListener('load', () => { big.width = big.naturalWidth / 2; });
+  // A tap on Close, on the picture or beside it closes the view.
   box.addEventListener('click', () => box.close());
 }
 </script>

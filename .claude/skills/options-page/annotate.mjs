@@ -26,6 +26,7 @@ export async function boxOf(page, targets, pad = 16) {
     boxes.push(box);
   }
   const view = page.viewportSize();
+  if (!view) throw new Error('boxOf: open the browser context with a viewport');
   const x = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
   const y = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
   const right = Math.min(view.width, Math.max(...boxes.map((b) => b.x + b.width)) + pad);
@@ -58,16 +59,16 @@ export async function markNew(page, targets, { dim = 0.35 } = {}) {
         parent.append(node);
         return node;
       };
-      const svg = document.createElementNS(ns, 'svg');
-      svg.id = id;
-      svg.setAttribute('width', '100%');
-      svg.setAttribute('height', '100%');
       // A modal dialog is in the top layer, above each z-index. A popover shown later is
-      // above the dialog, so the marks also work on a dialog.
-      svg.setAttribute('popover', 'manual');
-      svg.style.cssText =
+      // above the dialog, so the marks also work on a dialog. Only an HTML element can be a
+      // popover, so a div holds the SVG.
+      const host = document.createElement('div');
+      host.id = id;
+      host.setAttribute('popover', 'manual');
+      host.style.cssText =
         'position:fixed;inset:0;width:100vw;height:100vh;margin:0;padding:0;border:0;' +
-        'background:none;overflow:hidden;pointer-events:none;z-index:2147483647';
+        'background:none;overflow:hidden;pointer-events:none';
+      const svg = add(host, 'svg', { width: '100%', height: '100%' });
       const mask = add(add(svg, 'defs', {}), 'mask', { id: `${id}-mask` });
       add(mask, 'rect', { width: '100%', height: '100%', fill: '#fff' });
       const size = (m) => ({ x: m.x, y: m.y, width: m.width, height: m.height, rx: 8 });
@@ -107,8 +108,8 @@ export async function markNew(page, targets, { dim = 0.35 } = {}) {
           'font-weight': 700,
         }).textContent = String(i + 1);
       });
-      document.body.append(svg);
-      svg.showPopover?.();
+      document.body.append(host);
+      host.showPopover();
     },
     { marks, dim, id: ID, color: MARK },
   );
