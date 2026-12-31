@@ -286,7 +286,9 @@ def docs_links(pages: list[str], docs_base: str) -> list[dict[str, str]]:
     return links
 
 
-def issues(text: str, docs_base: str = SITE_ROOT) -> list[dict[str, object]]:
+def issues(
+    text: str, docs_base: str = SITE_ROOT, closes: re.Pattern[str] = _CLOSES
+) -> list[dict[str, object]]:
     """Issues *text* claims to fix, in first-mention order, deduped.
 
     A number can legitimately appear in more than one bullet (a fix split across two
@@ -294,11 +296,12 @@ def issues(text: str, docs_base: str = SITE_ROOT) -> list[dict[str, object]]:
     optional. ``docs`` links the guide pages of the bullet that first names the issue,
     on the site at *docs_base*. A bullet with no valid ``Docs:`` page gives ``[]``:
     at release time a bad trailer must not fail a release that is already published.
+    Group 1 of *closes* is the issue number (``ci/companion_issues.py`` passes its own).
     """
     seen: dict[int, dict[str, object]] = {}
     for bullet in parse_bullets(text):
         summary = summarize(bullet.text)
-        for match in _CLOSES.finditer(bullet.text):
+        for match in closes.finditer(bullet.text):
             number = int(match.group(1))
             if number not in seen:
                 seen[number] = {
@@ -315,6 +318,10 @@ def render_comment(
     beta: bool,
     release_url: str,
     titles: dict[str, str] | None = None,
+    *,
+    name: str = "Home Keeper",
+    marker: str | None = None,
+    closes: bool = True,
 ) -> str:
     """The comment that ``notify-issues`` posts on the issue of *entry*.
 
@@ -322,8 +329,11 @@ def render_comment(
     beta says how to try the fix and leaves the issue open. A stable says that the
     fix shipped. ``titles`` maps a page path to its link text. A page with no title
     shows its path. The docs section is left out when *entry* has no page.
+
+    ``ci/companion_issues.py`` passes the *name* and the *marker* of a companion, and
+    ``closes=False`` for a stable that leaves the issue open.
     """
-    marker = f"<!-- home-keeper-release v{version} -->"
+    marker = marker or f"<!-- home-keeper-release v{version} -->"
     summary = str(entry.get("summary") or "")
     quote = f"\n> {summary}\n" if summary else ""
     docs = entry.get("docs") or []
@@ -338,18 +348,24 @@ def render_comment(
     notes = f"\n\n[Release notes]({release_url})"
     if beta:
         return (
-            f"{marker}\n**Fixed in Home Keeper v{version}**, out now as a beta.\n"
+            f"{marker}\n**Fixed in {name} v{version}**, out now as a beta.\n"
             f"{quote}{section_lines}\n"
-            "To try it before it ships to everyone, turn on **Show beta versions** "
-            "for Home Keeper in HACS and update. This issue stays open until the fix "
-            f"reaches a stable release.{notes}"
+            f"To try it before it ships to everyone, open {name} in Home Assistant "
+            "Marketplace, turn on **Include pre-releases** in the ⋮ menu and update. "
+            f"This issue stays open until the fix reaches a stable release.{notes}"
         )
-    return (
-        f"{marker}\n**Shipped in Home Keeper v{version}.** "
-        "Update through HACS to get it.\n"
-        f"{quote}{section_lines}\n"
+    ending = (
         "Closing this out. If you still run into it after updating, reopen the issue "
-        f"or leave a comment and it'll be picked back up.{notes}"
+        "or leave a comment and it'll be picked back up."
+        if closes
+        else "This issue was opened again before, so it stays open. "
+        "Close it if the update fixes it for you."
+    )
+    return (
+        f"{marker}\n**Shipped in {name} v{version}.** "
+        "Update in Home Assistant Marketplace to get it.\n"
+        f"{quote}{section_lines}\n"
+        f"{ending}{notes}"
     )
 
 

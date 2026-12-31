@@ -743,6 +743,78 @@ def is_part_owned_name_update(task: dict[str, Any], updates: dict[str, Any]) -> 
     return str(updates["name"]).strip() != task.get("name")
 
 
+def part_task_roles(part: dict[str, Any]) -> tuple[str, ...]:
+    """The roles of the tasks that *part* needs now. With no interval it needs none."""
+    if part.get("type") != PART_WEAR or not part.get("replace_interval"):
+        return ()
+    if part_counts_uses(part):
+        return (PART_ROLE_REPLACE, PART_ROLE_USE)
+    return (PART_ROLE_REPLACE,)
+
+
+def is_paused_part_task(
+    task: dict[str, Any], assets: dict[str, dict[str, Any]]
+) -> bool:
+    """Whether *task* is a wear task that its part exists for but does not need now.
+
+    :func:`reconcile_part_tasks` keeps such a task disabled, with all that the user
+    wrote on it. It comes back when the part gets its interval again.
+    """
+    src = part_source(task)
+    if src is None or src.get("manual"):
+        return False
+    asset = assets.get(src["asset_id"]) or {}
+    return any(
+        part.get("id") == src["part_id"]
+        and part_role(task) not in part_task_roles(part)
+        for part in asset.get("parts") or []
+    )
+
+
+def resume_part_tasks(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+) -> dict[str, dict[str, Any]]:
+    """Enable the paused wear tasks that an edit of an appliance needs again.
+
+    *before* and *after* are the appliance before and after 1 update. Returns
+    ``{task_id: updated task}``. The input is not mutated. Only a role that the edit
+    adds is enabled, so a task that the user disabled stays off on any other edit.
+
+    A replacement task of a counted item keeps an old due date only if a new limit is
+    reached, or if a person or an automation asked for it (:mod:`due_cause`). Its old
+    limits are gone, so :func:`clear_unreached_limits` cannot decide.
+    """
+    old_roles = {
+        part.get("id"): part_task_roles(part) for part in before.get("parts") or []
+    }
+    added = {
+        (part.get("id"), role)
+        for part in after.get("parts") or []
+        for role in part_task_roles(part)
+        if role not in old_roles.get(part.get("id"), ())
+    }
+    resumed: dict[str, dict[str, Any]] = {}
+    for tid, task in tasks.items():
+        src = part_source(task)
+        if src is None or src.get("manual") or src["asset_id"] != after.get("id"):
+            continue
+        if (src["part_id"], part_role(task)) in added and not task.get("enabled", True):
+            resumed[tid] = {**task, "enabled": True}
+    pairs = counted_part_pairs({after["id"]: after}, {**tasks, **resumed})
+    for _asset, part, use_task, replace_task in pairs:
+        if (
+            replace_task["id"] in resumed
+            and due_cause.cause_of(replace_task) != due_cause.CAUSE_REQUEST
+            and not replacement_is_due(part, use_task, replace_task, now=now)
+        ):
+            due_cause.release(replace_task)
+    return resumed
+
+
 def reconcile_part_tasks(
     assets: dict[str, dict[str, Any]],
     tasks: dict[str, dict[str, Any]],
@@ -777,16 +849,58 @@ def reconcile_part_tasks(
     ``(asset_id, part_id, role)`` rather than by the part alone. Keyed by the part, the
     2 tasks collide, the second overwrites the first, and the orphan sweep deletes
     whichever one lost.
+
+    **A task that its part does not need now is paused, not deleted**: the part has no
+    interval, or it no longer counts uses. The task holds notes, photos and a history
+    that the user wrote, so it stays, disabled. :func:`resume_part_tasks` enables it
+    again. Only a part that is gone takes its tasks with it.
     """
     result = dict(tasks)
 
     desired: dict[tuple[str, str, str], tuple[dict, dict]] = {}
+    parts_by_id: dict[tuple[str, str], tuple[dict, dict]] = {}
     for asset in assets.values():
         for part in asset.get("parts", []):
-            if part.get("type") == PART_WEAR and part.get("replace_interval"):
-                desired[(asset["id"], part["id"], PART_ROLE_REPLACE)] = (asset, part)
-                if part_counts_uses(part):
-                    desired[(asset["id"], part["id"], PART_ROLE_USE)] = (asset, part)
+            parts_by_id[(asset["id"], part.get("id"))] = (asset, part)
+            for role in part_task_roles(part):
+                desired[(asset["id"], part["id"], role)] = (asset, part)
+
+    def task_name(asset: dict[str, Any], part: dict[str, Any], role: str) -> str:
+        """The localized name of the *role* task of *part*."""
+        asset_name = asset.get("name") or appliance_fallback
+        if role == PART_ROLE_USE:
+            # A part may name its use task outright ("Wear rain jacket"); otherwise it
+            # gets the localized "Use {asset}". The part is not named either way — the
+            # household taps this to record using the *thing*, not the component that
+            # wears out.
+            return part.get("use_task_name") or use_name_template.format(
+                asset=asset_name
+            )
+        return _replace_name_template(part, name_template, language).format(
+            part=part["name"], asset=asset_name
+        )
+
+    def drift(
+        before: dict[str, Any], asset: dict[str, Any], part: dict[str, Any], role: str
+    ) -> dict[str, Any]:
+        """The fields that the part owns on its task and that differ from *before*."""
+        updates: dict[str, Any] = {}
+        name = task_name(asset, part, role)
+        if before.get("name") != name:
+            updates["name"] = name
+        if before.get("device_id") != asset.get("device_id"):
+            updates["device_id"] = asset.get("device_id")
+        if before.get("area_id") != asset.get("area_id"):
+            updates["area_id"] = asset.get("area_id")
+        tag = _tag_fields(part, role)
+        if (
+            before.get("tag_id") != tag["tag_id"]
+            or bool(before.get("require_tag_scan")) != tag["require_tag_scan"]
+        ):
+            # Both keys together, always: ``merge_update`` validates the pair, and
+            # a tag cleared on its own while the flag stood would be refused.
+            updates.update(tag)
+        return updates
 
     existing_by_key: dict[tuple[str, str, str], str] = {}
     for tid, task in result.items():
@@ -799,30 +913,28 @@ def reconcile_part_tasks(
 
     changed = False
 
-    # Remove orphaned part-tasks (the part or its wear cadence went away).
-    for key, tid in list(existing_by_key.items()):
-        if key not in desired:
+    # Pause the tasks that a part does not need now, and remove those of a part that
+    # is gone. A paused task still follows its part's name, device, area and tag.
+    for key, tid in existing_by_key.items():
+        if key in desired:
+            continue
+        owner = parts_by_id.get(key[:2])
+        if owner is None:
             del result[tid]
-            existing_by_key.pop(key, None)
+            changed = True
+            continue
+        before = result[tid]
+        updates = drift(before, *owner, key[2])
+        if before.get("enabled", True):
+            updates["enabled"] = False
+        if updates:
+            result[tid] = models.merge_update(before, updates, now=now)
             changed = True
 
     # Create or update the rest.
     for key, (asset, part) in desired.items():
         role = key[2]
-        asset_name = asset.get("name") or appliance_fallback
         counted = part_counts_uses(part)
-        if role == PART_ROLE_USE:
-            # A part may name its use task outright ("Wear rain jacket"); otherwise it
-            # gets the localized "Use {asset}". The part is not named either way — the
-            # household taps this to record using the *thing*, not the component that
-            # wears out.
-            name = part.get("use_task_name") or use_name_template.format(
-                asset=asset_name
-            )
-        else:
-            name = _replace_name_template(part, name_template, language).format(
-                part=part["name"], asset=asset_name
-            )
         # The replacement half of a counted wear item is ``triggered``: dormant until
         # the settle step arms it, which is the existing shape for "something else
         # decides when this is due". A time-measured part keeps its floating cadence.
@@ -850,7 +962,7 @@ def reconcile_part_tasks(
             if role == PART_ROLE_USE:
                 part_link["role"] = PART_ROLE_USE
             payload: dict[str, Any] = {
-                "name": name,
+                "name": task_name(asset, part, role),
                 "recurrence_type": rec_type,
                 "device_id": asset.get("device_id"),
                 "area_id": asset.get("area_id"),
@@ -886,9 +998,7 @@ def reconcile_part_tasks(
             # unconditionally would re-trigger a next_due recompute on every
             # reconcile (setup, any asset edit), needlessly churning the schedule.
             before = result[existing_tid]
-            updates: dict[str, Any] = {}
-            if before.get("name") != name:
-                updates["name"] = name
+            updates = drift(before, asset, part, role)
             if before.get("recurrence_type") != rec_type:
                 # The unit was switched between time and uses (or the storage document
                 # predates counted wear items). This is a real conversion, not drift:
@@ -899,18 +1009,6 @@ def reconcile_part_tasks(
                     updates["interval"] = part["replace_interval"]
                 if before.get("unit") != part["replace_unit"]:
                     updates["unit"] = part["replace_unit"]
-            if before.get("device_id") != asset.get("device_id"):
-                updates["device_id"] = asset.get("device_id")
-            if before.get("area_id") != asset.get("area_id"):
-                updates["area_id"] = asset.get("area_id")
-            tag = _tag_fields(part, role)
-            if (
-                before.get("tag_id") != tag["tag_id"]
-                or bool(before.get("require_tag_scan")) != tag["require_tag_scan"]
-            ):
-                # Both keys together, always: ``merge_update`` validates the pair, and
-                # a tag cleared on its own while the flag stood would be refused.
-                updates.update(tag)
             merged = (
                 models.merge_update(before, updates, now=now) if updates else before
             )

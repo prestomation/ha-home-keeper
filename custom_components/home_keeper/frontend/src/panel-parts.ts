@@ -31,6 +31,7 @@ import {
   dueLabel,
   escapeHTML,
   formatQuantity,
+  isPausedPartTask,
   safeHref,
   useCountLabel,
 } from './utils';
@@ -55,7 +56,8 @@ function nextText(p: PanelHost, row: PartRow): string {
     if (progress) return useCountLabel(progress.count, progress.target, progress.noun);
   }
   const task = replaceTaskForPart(p._tasks, row.asset.id, id);
-  return task ? dueLabel(task, new Date(), p._hass) : '';
+  // A paused task keeps its old date, which is not a date the part is due.
+  return task && !isPausedPartTask(task, p._assets) ? dueLabel(task, new Date(), p._hass) : '';
 }
 
 function row(p: PanelHost, r: PartRow, readOnly: boolean): string {

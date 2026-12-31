@@ -694,6 +694,7 @@
   "tasks.intro.title": "Välkommen till Home Keeper",
   "tasks.noMatch": "Inga uppgifter matchar detta filter.",
   "tasks.disabledBanner": "Den här uppgiften är inaktiverad. Home Keeper håller den utanför dina påminnelser och listor tills du aktiverar den.",
+  "tasks.pausedPartBanner": "Den här uppgiften är avstängd eftersom delen inte behöver den nu. Home Keeper behåller dess anteckningar, foton och historik. Ange ”{field}” på delen för att slå på den igen.",
   "btn.duplicate": "Duplicera",
   "declarative.companions.add": "Lägg till companion",
   "declarative.companions.add_from_preset": "Lägg till från förinställning ▾",

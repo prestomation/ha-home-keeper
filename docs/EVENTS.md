@@ -102,32 +102,33 @@ service fires `home_keeper_task_updated` with `changed_fields: ["sensor"]`.
 fires `home_keeper_task_updated` with no completion event. `changed_fields` lists `next_due`, and
 also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_overdue_resolved`.
 
-**Task photos.** A photo change is a task change. When a user adds a photo, removes a
-photo or makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with
-`changed_fields: ["photos"]`. There is no separate photo event.
+**Task photos.** A photo change is a task change. When a user adds a photo, removes a photo or
+makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `changed_fields:
+["photos"]`. There is no separate photo event.
 
 **New appliance device.** If an appliance gets a new device, each moved task and appliance fires
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.
 
-**Shopping list.** When *Settings → Shopping list* names a to-do list, each automatic
-"Buy {part}" reminder goes on it. The completion has
-`source: {"buy": {"asset_id": …, "part_id": …}}`. It restocks the part by its restock
-quantity, which usually fires `home_keeper_part_restocked`. Home Keeper then deletes the
-reminder with `home_keeper_task_deleted`.
+**Wear tasks.** Home Keeper disables the task of a wear part that needs no task now, and enables it
+later. `home_keeper_task_updated` then has `enabled` in `changed_fields`, and `next_due` if a new
+limit is not reached. A removed part or appliance fires `home_keeper_task_deleted`.
 
-**To-do sync.** When a Profile in *Settings → Profiles* names an external to-do list, its
-tasks go on that list while they qualify. An item that disappears from a list whose
-provider removes completed items also completes the task, while the *treat removed items
-as completed* toggle is on. A completion in Home Keeper ticks off the synced item and
-keeps it as the record. When a recurring task is due again, a new item goes next to it.
+**Shopping list.** When *Settings → Shopping list* names a to-do list, each automatic "Buy {part}"
+reminder goes on it. The completion has `source: {"buy": {"asset_id": …, "part_id": …}}`. It
+restocks the part by its restock quantity, which usually fires `home_keeper_part_restocked`. Home
+Keeper then deletes the reminder with `home_keeper_task_deleted`.
 
-**Problem sensors.** When *Sync problem sensors* is on, Home Keeper creates a task for
-each `device_class: problem` sensor. The task is `triggered` when the sensor reports a
-problem and `completed` when it clears. The completion has
-`source: {"problem_sensor": {"entity_id": …}}`. A user cannot complete these tasks by
-hand.
+**To-do sync.** When a Profile in *Settings → Profiles* names an external to-do list, its tasks go
+on that list while they qualify. An item that disappears from a list whose provider removes
+completed items also completes the task, while the *treat removed items as completed* toggle is on.
+A completion in Home Keeper ticks off the synced item and keeps it as the record. When a recurring
+task is due again, a new item goes next to it.
 
-The bookkeeping of each sync (which list item stands for which task) fires **no event**.
+**Problem sensors.** When *Sync problem sensors* is on, Home Keeper creates a task for each
+`device_class: problem` sensor. The task is `triggered` when the sensor reports a problem and
+`completed` when it clears. The completion has `source: {"problem_sensor": {"entity_id": …}}`. A
+user cannot complete these tasks by hand. The bookkeeping of each sync (which list item stands for
+which task) fires **no event**.
 
 ### Time-based transitions (edge-triggered)
 
@@ -137,10 +138,9 @@ finds these on its 5-minute refresh. Each fires **at most once per `next_due` va
 or a new date re-arms the next event. An undo that puts back a date fires only `overdue` again, with
 no notification. `home_keeper_task_overdue_resolved` fires once when a task that fired `overdue`
 stops being overdue: its new date is in the future, or it is dormant or disabled. A deleted task
-fires only `home_keeper_task_deleted`. The context is that of the change that ended the period.
-
-**Restart.** At startup Home Keeper records the current state with no events, so a restart
-never replays "overdue". The per-task overdue `binary_sensor` always shows the current state.
+fires only `home_keeper_task_deleted`. The context is that of the change that ended the period. At
+startup Home Keeper records the current state with no events, so a restart never replays
+"overdue". The per-task overdue `binary_sensor` always shows the current state.
 
 ### Stock transitions (edge-triggered)
 

@@ -29,7 +29,7 @@ Use this template:
 ```text
 Thanks for the suggestion. {Feature} is available in preview build **{version}** if you'd like to try it out. {Usage sentence}
 
-In Home Assistant Marketplace, open Home Keeper → "Include pre-releases", then **Install Another Version**. Then install `{version}`. The docs for it are here: {guide links}. I'd appreciate feedback before merging this feature.
+In Home Assistant Marketplace, open Home Keeper → "Include pre-releases", then **Install another version**. Then install `{version}`. The docs for it are here: {guide links}. I'd appreciate feedback before merging this feature.
 ```
 
 - For a bug, start with "Thanks for the report." and end with "before merging this fix."

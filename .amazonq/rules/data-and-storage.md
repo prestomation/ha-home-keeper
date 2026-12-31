@@ -110,6 +110,9 @@ Details are in [completions](../../docs/design/completions.md).
   changes its device. Prefer native device fields and keep only the gap in the asset.
 - A wear part's task is made by `store.reconcile_part_tasks`. Reuse `models.build_task`
   and the per-task entities. Never build a parallel part sensor.
+- **A wear task that its part does not need now is disabled, never deleted.** Its notes,
+  photos and history belong to the user. Each writer of `parts` calls
+  `store._resume_part_tasks` between the change and the save.
 - Generated task names (wear and buy) are localized to `hass.config.language` when they
   are written. The pure reconciler takes the template as an argument.
 - `reconcile_part_tasks` skips the consumable links in `source.parts`. Read them only

@@ -1,0 +1,66 @@
+name: Companion issue notices
+
+# A companion release can fix an issue of this repository, and its own token cannot write
+# here. This workflow reads the companion releases, comments on each fixed issue, and
+# closes it on a stable. See RELEASE.md, "Issues that a companion fixes".
+
+on:
+  schedule:
+    # 09:41 UTC daily.
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Show what it would post, post nothing"
+        type: boolean
+        default: true
+  # A dry run with a read-only token, so a change to the job shows its result.
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/companion-issues.yml'
+      - 'ci/companion_issues.py'
+      - 'ci/release-issues.py'
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: companion-issues-rehearse-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Show the plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/companion_issues.py
+
+  notify:
+    # Only the code of main gets the write token.
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      github.repository == 'prestomation/ha-home-keeper'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 2 runs at the same time could post a comment 2 times.
+    concurrency:
+      group: companion-issues
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Comment and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POST: ${{ (github.event_name == 'schedule' || !inputs.dry_run) && '--post' || '' }}
+        run: python3 ci/companion_issues.py $POST
