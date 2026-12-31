@@ -33,7 +33,7 @@ from .const import (
     TASK_SOURCE_PROBLEM_SENSOR,
 )
 from .reconcile import buy_source
-from .shopping import normalize_target
+from .shopping import normalize_line_style, normalize_target
 from .transitions import DUE_SOON_WINDOW
 
 # Filter status: which due-state a task must be in to belong to a profile's list.
@@ -55,6 +55,13 @@ STATUS_NONE = "none"
 # ask for something a stored profile is not allowed to be.
 SERVICE_STATUSES = (*STATUSES, STATUS_NONE)
 
+# What a filter does with the auto-created buy tasks. The values are stored and accepted
+# by ``set_options``, so they are a contract.
+BUY_INCLUDE = "include"
+BUY_EXCLUDE = "exclude"
+BUY_ONLY = "only"
+BUY_FILTERS = (BUY_INCLUDE, BUY_EXCLUDE, BUY_ONLY)
+
 # The profile that is always there. Its list is Home Keeper's own to-do list.
 # ``with_built_in`` adds it to each answer, and ``normalize_profiles`` drops it, so it
 # is never stored and a user cannot change or delete it.
@@ -67,6 +74,19 @@ def _str_list(value: Any) -> list[str]:
     if not isinstance(value, (list, tuple)):
         return []
     return [str(v) for v in value if v not in (None, "")]
+
+
+# parity: buy_filter
+def buy_filter(filt: dict[str, Any]) -> str:
+    """What *filt* does with buy tasks: 1 of :data:`BUY_FILTERS`.
+
+    ``buy_tasks`` wins. A filter without it, or with an unknown value, is from before
+    the key existed and has only the deprecated ``exclude_shopping``.
+    """
+    choice = filt.get("buy_tasks")
+    if choice in BUY_FILTERS:
+        return str(choice)
+    return BUY_EXCLUDE if filt.get("exclude_shopping") else BUY_INCLUDE
 
 
 def normalize_filter(raw: Any) -> dict[str, Any]:
@@ -85,6 +105,7 @@ def normalize_filter(raw: Any) -> dict[str, Any]:
     """
     raw = raw if isinstance(raw, dict) else {}
     status = raw.get("status")
+    buy = buy_filter(raw)
     return {
         "labels": _str_list(raw.get("labels")),
         "areas": _str_list(raw.get("areas")),
@@ -94,7 +115,9 @@ def normalize_filter(raw: Any) -> dict[str, Any]:
         "exclude_areas": _str_list(raw.get("exclude_areas")),
         "exclude_devices": _str_list(raw.get("exclude_devices")),
         "exclude_companions": _str_list(raw.get("exclude_companions")),
-        "exclude_shopping": bool(raw.get("exclude_shopping")),
+        "buy_tasks": buy,
+        # Deprecated: a reader or an older version that knows only this key.
+        "exclude_shopping": buy == BUY_EXCLUDE,
         "include_use_tasks": bool(raw.get("include_use_tasks")),
         "status": status if status in STATUSES else STATUS_OVERDUE,
     }
@@ -110,12 +133,16 @@ def normalize_sync(raw: Any) -> dict[str, Any]:
     outside the ``todo`` domain, a typo — collapses to ``""``, which is both the off
     switch and, since a sync *is* its profile, the delete. Both toggles default on,
     because a household that picks a list means the obvious thing by it.
+    ``include_buy_tasks`` defaults off, because a list had no buy tasks before the key
+    existed. ``line_style`` is how a buy task reads on the list.
     """
     raw = raw if isinstance(raw, dict) else {}
     return {
         "entity_id": normalize_target(raw.get("entity_id")),
         "two_way": bool(raw.get("two_way", True)),
         "vanish_as_completed": bool(raw.get("vanish_as_completed", True)),
+        "include_buy_tasks": bool(raw.get("include_buy_tasks")),
+        "line_style": normalize_line_style(raw.get("line_style")),
     }
 
 
@@ -177,6 +204,19 @@ def synced_profiles(profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
     cleared still has items out there to take back off.
     """
     return [p for p in profiles if str(p["sync"]["entity_id"])]
+
+
+def syncs_buy_tasks(profile: dict[str, Any]) -> bool:
+    """Whether the list of a normalized *profile* gets its buy tasks.
+
+    A profile that selects only buy tasks always puts them on its list, or the list
+    would stay empty.
+    """
+    sync = profile["sync"]
+    if not sync["entity_id"]:
+        return False
+    choice = buy_filter(profile["filter"])
+    return choice == BUY_ONLY or (choice == BUY_INCLUDE and sync["include_buy_tasks"])
 
 
 def resolve_profile(
@@ -292,9 +332,9 @@ def matches_filter(
     keys is in it. A task no source claims has no keys: a ``companions`` list never
     selects it, and an ``exclude_companions`` list never drops it.
 
-    ``exclude_shopping`` subtracts alongside them, but by *kind*: it drops the
-    auto-created "Buy {part}" reminders, which have no id of their own to name. Off by
-    default, so a profile saved before it existed keeps every task it had.
+    ``buy_tasks`` works by *kind*, read through :func:`buy_filter`: it leaves out the
+    auto-created "Buy {part}" reminders, which have no id of their own to name, or
+    leaves out every other task. The default keeps them all.
 
     This pure matcher reads the ``labels``/``area_id``/
     ``device_id``/``managed_by`` on the task dict; the HA-aware caller
@@ -355,11 +395,12 @@ def matches_filter(
         return False
     if device_id in (filt.get("exclude_devices") or []):
         return False
-    # Shopping is excluded by *kind* rather than by id, because an auto-created buy
+    # Buy tasks go by *kind* rather than by id, because an auto-created buy
     # reminder carries no label or area of its own to name — it inherits the
     # appliance's. Without this the only way to keep "Buy softener" out of a spoken
     # digest was a script filtering on ``source.buy`` by hand (#220).
-    if filt.get("exclude_shopping") and buy_source(task) is not None:
+    buy = buy_filter(filt)
+    if buy != BUY_INCLUDE and (buy == BUY_ONLY) != (buy_source(task) is not None):
         return False
     return not companions_of_task & set(filt.get("exclude_companions") or [])
 

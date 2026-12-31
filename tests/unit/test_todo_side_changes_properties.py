@@ -186,12 +186,11 @@ def _shopping_loop(fake, tasks, assets, caps, tracked, at):
     """Run passes to a fixed point. Returns ``(tracked, completed)``."""
     completed: list[str] = []
     for _ in range(MAX_PASSES):
-        desired = sh.buy_tasks_by_part(tasks, assets)
+        desired = sh.wanted_lines([sh.BuyList(LIST)], tasks, assets, tracked=tracked)
         plan = sh.plan_sync(
             tracked=tracked,
             desired=desired,
             items_by_entity={LIST: fake.snapshot()},
-            target=LIST,
             now=at,
             capabilities={LIST: caps},
         )

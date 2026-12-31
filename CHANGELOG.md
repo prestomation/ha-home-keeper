@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b18] - 2026-12-31
+
+### Added
+
+- **[Synced buy tasks](https://prestomation.github.io/ha-home-keeper/docs/guide/todo-sync).**
+  To put buy tasks on the to-do list of a profile, turn on **Add buy tasks to this list**.
+  In the filter of a profile, **Buy tasks** includes them, leaves them out or selects only them.
+
 ## [0.40.0b17] - 2026-12-31
 
 ### Added

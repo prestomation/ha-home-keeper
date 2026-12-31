@@ -114,6 +114,8 @@ def test_merge_flow_input_preserves_the_keys_the_form_does_not_render() -> None:
         "entity_id": "todo.family",
         "two_way": False,
         "vanish_as_completed": True,
+        "include_buy_tasks": False,
+        "line_style": "with_verb",
     }
     # ...and the fields the form *does* own took their new values.
     for key, value in _SUBMISSION.items():

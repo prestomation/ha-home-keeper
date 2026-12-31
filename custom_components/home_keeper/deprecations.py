@@ -21,6 +21,9 @@ _LOGGER = logging.getLogger(__package__)
 SERVICE_SINGLE_CONSUMABLE_LINK: Final = "service_set_task_consumable_single_link"
 WS_SINGLE_CONSUMABLE_LINK: Final = "ws_set_task_consumable_single_link"
 
+# The on/off key of a profile filter. ``buy_tasks`` with 3 choices replaces it.
+FILTER_EXCLUDE_SHOPPING: Final = "profile_filter_exclude_shopping"
+
 DEPRECATIONS: Final[dict[str, str]] = {
     SERVICE_SINGLE_CONSUMABLE_LINK: (
         "The asset_id, part_id and quantity fields of home_keeper.set_task_consumable "
@@ -32,6 +35,11 @@ DEPRECATIONS: Final[dict[str, str]] = {
         "set_task_consumable websocket command are deprecated and will be removed in "
         "a later release. Send the `parts` list instead. Send `parts: []` to clear "
         "the links."
+    ),
+    FILTER_EXCLUDE_SHOPPING: (
+        "The exclude_shopping key in the filter of a Home Keeper profile is deprecated "
+        "and will be removed in a later release. Send `buy_tasks` instead: `include`, "
+        "`exclude` or `only`."
     ),
 }
 
@@ -62,3 +70,20 @@ def warn_single_consumable_link(data: Mapping[str, Any], key: str) -> bool:
     if "parts" in data:
         return False
     return warn_once(key)
+
+
+def warn_exclude_shopping(updates: Mapping[str, Any]) -> bool:
+    """Warn once when a ``set_options`` call sends the old buy key with no new one.
+
+    A caller that reads the profiles and sends them back sends both keys, and is quiet.
+    """
+    sent = updates.get("profiles")
+    for profile in sent if isinstance(sent, (list, tuple)) else ():
+        filt = profile.get("filter") if isinstance(profile, Mapping) else None
+        if (
+            isinstance(filt, Mapping)
+            and "exclude_shopping" in filt
+            and "buy_tasks" not in filt
+        ):
+            return warn_once(FILTER_EXCLUDE_SHOPPING)
+    return False

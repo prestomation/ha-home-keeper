@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 import hk_profiles as p
+import pytest
 
 TZ = timezone(timedelta(hours=-4))
 
@@ -43,6 +44,7 @@ def test_normalize_profile_defaults_and_id():
         "exclude_areas": [],
         "exclude_devices": [],
         "exclude_companions": [],
+        "buy_tasks": "include",
         "exclude_shopping": False,
         "include_use_tasks": False,
         "status": "overdue",
@@ -76,7 +78,38 @@ def test_a_profile_saved_before_sync_existed_reads_back_switched_off():
         "entity_id": "",
         "two_way": True,
         "vanish_as_completed": True,
+        "include_buy_tasks": False,
+        "line_style": "with_verb",
     }
+
+
+def test_normalize_sync_reads_the_buy_task_keys():
+    sync = p.normalize_sync({"include_buy_tasks": 1, "line_style": "product_only"})
+    assert sync["include_buy_tasks"] is True
+    assert sync["line_style"] == "product_only"
+    assert p.normalize_sync({"line_style": "loud"})["line_style"] == "with_verb"
+
+
+@pytest.mark.parametrize(
+    ("choice", "switch", "entity_id", "expected"),
+    [
+        ("include", False, "todo.shop", False),
+        ("include", True, "todo.shop", True),
+        ("exclude", True, "todo.shop", False),
+        ("only", False, "todo.shop", True),
+        ("only", True, "", False),
+    ],
+)
+def test_which_profiles_put_buy_tasks_on_their_list(
+    choice, switch, entity_id, expected
+):
+    profile = p.normalize_profile(
+        {
+            "filter": {"buy_tasks": choice},
+            "sync": {"entity_id": entity_id, "include_buy_tasks": switch},
+        }
+    )
+    assert p.syncs_buy_tasks(profile) is expected
 
 
 def test_normalize_sync_defaults_both_toggles_on():
@@ -224,11 +257,42 @@ def test_normalize_filter_reads_every_input_key():
         "exclude_areas": ["xa"],
         "exclude_devices": ["xd"],
         "exclude_companions": ["xc"],
+        "buy_tasks": "exclude",
         "exclude_shopping": True,
         "include_use_tasks": True,
         "status": "all",
     }
     assert p.normalize_filter(raw) == raw
+
+
+@pytest.mark.parametrize(
+    ("raw", "choice", "old_key"),
+    [
+        ({}, "include", False),
+        ({"exclude_shopping": False}, "include", False),
+        ({"exclude_shopping": True}, "exclude", True),
+        ({"buy_tasks": "only"}, "only", False),
+        # The new key wins, also over an old key that says something else.
+        ({"buy_tasks": "include", "exclude_shopping": True}, "include", False),
+        ({"buy_tasks": "exclude", "exclude_shopping": False}, "exclude", True),
+        ({"buy_tasks": "other", "exclude_shopping": True}, "exclude", True),
+    ],
+)
+def test_normalize_filter_answers_both_buy_keys(raw, choice, old_key):
+    filt = p.normalize_filter(raw)
+    assert filt["buy_tasks"] == choice
+    assert filt["exclude_shopping"] is old_key
+    assert p.normalize_filter(filt) == filt
+
+
+def test_buy_tasks_only_selects_nothing_but_buy_tasks():
+    now = dt(2026, 6, 13, 12)
+    buy = task("1", "Buy softener", dt(2026, 6, 10))
+    buy["source"] = {"buy": {"asset_id": "a1", "part_id": "p1"}}
+    chore = task("2", "Clean gutters", dt(2026, 6, 10))
+    only = {"status": "all", "buy_tasks": "only"}
+    assert p.matches_filter(buy, only, now=now)
+    assert not p.matches_filter(chore, only, now=now)
 
 
 def test_normalize_filter_defaults_and_coerces_exclusions():
@@ -702,6 +766,8 @@ def test_the_built_in_profile_is_first_and_names_the_home_keeper_list():
             "entity_id": "todo.renamed",
             "two_way": True,
             "vanish_as_completed": False,
+            "include_buy_tasks": False,
+            "line_style": "with_verb",
         },
     }
 

@@ -56,6 +56,7 @@ __all__ = [
     "STATUS_NEEDS_ACTION",
     "TODO_DOMAIN",
     "AddOp",
+    "BuyList",
     "CompleteOp",
     "RemoveOp",
     "SyncPlan",
@@ -70,6 +71,7 @@ __all__ = [
     "part_key",
     "plan_sync",
     "source_key",
+    "wanted_lines",
 ]
 
 # How a reminder's line is titled on the shopping list: the reminder's own name
@@ -87,6 +89,10 @@ TODO_DOMAIN = "todo"
 # part — not the buy task — is the identity: a reminder is deleted and minted
 # afresh for each low episode, and the mirror has to survive that.
 _KEY_SEP = ":"
+
+# Separator for the list in the key of a part that is on more than 1 list. The first
+# list of a part has the bare part key, which is the only key an older version knows.
+_LIST_SEP = "@"
 
 
 def part_key(asset_id: str, part_id: str) -> str:
@@ -172,6 +178,75 @@ def buy_tasks_by_part(
         if current is None or (current["completed"] and not entry["completed"]):
             indexed[key] = entry
     return indexed
+
+
+@dataclass(frozen=True)
+class BuyList:
+    """1 to-do list that gets buy reminders, and how a line on it works.
+
+    *task_ids* are the reminders its owner selects, or ``None`` for each of them.
+    *two_way* off means that a tick on the list completes nothing. *vanish* on means
+    that a line somebody removed counts as bought.
+    """
+
+    entity_id: str
+    style: str = LINE_STYLE_WITH_VERB
+    two_way: bool = True
+    vanish: bool = False
+    task_ids: frozenset[str] | None = None
+
+
+def wanted_lines(
+    lists: list[BuyList],
+    tasks: dict[str, dict[str, Any]],
+    assets: dict[str, dict[str, Any]] | None = None,
+    *,
+    tracked: dict[str, dict[str, Any]],
+    lang: str | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Every line wanted on every list: ``tracking key -> want``.
+
+    A want is a :func:`buy_tasks_by_part` entry plus the ``entity_id`` it belongs on
+    and the ``two_way`` and ``vanish`` of that list. Two owners of 1 list give 1 line
+    for each part, and the first owner decides how the line reads and works.
+
+    A completed reminder is wanted whatever an owner selects: it has no due date any
+    more, so a filter cannot match it, and its line must be ticked off.
+
+    A line that is on a list keeps its key from *tracked*, so a change in the order of
+    the owners moves nothing. A new line takes the bare part key when it is free.
+    """
+    by_part: dict[str, dict[str, dict[str, Any]]] = {}
+    for owner in lists:
+        selected = {
+            task_id: task
+            for task_id, task in tasks.items()
+            if owner.task_ids is None
+            or task_id in owner.task_ids
+            or one_off_completed(task)
+        }
+        indexed = buy_tasks_by_part(selected, assets, style=owner.style, lang=lang)
+        for part, line in indexed.items():
+            wants = by_part.setdefault(part, {})
+            current = wants.get(owner.entity_id)
+            if current is None or (current["completed"] and not line["completed"]):
+                wants[owner.entity_id] = {
+                    **line,
+                    "entity_id": owner.entity_id,
+                    "two_way": owner.two_way,
+                    "vanish": owner.vanish,
+                }
+    desired: dict[str, dict[str, Any]] = {}
+    for key in sorted(tracked):
+        wants = by_part.get(key.split(_LIST_SEP, 1)[0], {})
+        want = wants.pop(str(tracked[key].get("entity_id") or ""), None)
+        if want is not None:
+            desired[key] = want
+    for part, wants in by_part.items():
+        for entity_id, want in wants.items():
+            key = part if part not in desired else f"{part}{_LIST_SEP}{entity_id}"
+            desired[key] = want
+    return desired
 
 
 def line_for(
@@ -296,7 +371,6 @@ def plan_sync(
     tracked: dict[str, dict[str, Any]],
     desired: dict[str, dict[str, Any]],
     items_by_entity: dict[str, list[dict[str, Any]]],
-    target: str,
     now: datetime,
     capabilities: dict[str, frozenset[str]] | None = None,
     gone: frozenset[str] = frozenset(),
@@ -305,10 +379,9 @@ def plan_sync(
 
     *tracked* is what we mirrored last time (``key -> {entity_id, summary, uid,
     description?, user_named?, user_described?, adopted?}``), *desired* is
-    :func:`buy_tasks_by_part` over the current task map, *items_by_entity* holds
-    the live contents of every list we could read, *target* is the configured list
-    (``""`` when the mirror is off), and *capabilities* says which optional fields
-    each list can hold (see :func:`line_for`).
+    :func:`wanted_lines` over the current task map, *items_by_entity* holds the live
+    contents of every list we could read, and *capabilities* says which optional
+    fields each list can hold (see :func:`line_for`).
 
     ``summary`` in *tracked* is the text Home Keeper last wrote. An item that has a
     uid and reads differently was renamed by the user, so it is marked
@@ -328,7 +401,7 @@ def plan_sync(
     its bookkeeping is carried forward untouched. That is what keeps a broken
     shopping list from quietly deleting the mirror's memory of it. A list in
     *gone* does not exist at all any more (no state, no registry entry): an entry
-    on it that is not on *target* is dropped, because its line went with the list,
+    on it that is not wanted there is dropped, because its line went with the list,
     and pass two can then put the reminder on the new list (B10-2).
 
     A fresh add carries ``added_at`` (stamped from *now*) until a pass sees the
@@ -354,6 +427,7 @@ def plan_sync(
         entity_id = str(entry.get("entity_id") or "")
         summary = str(entry.get("summary") or "")
         want = desired.get(key)
+        target = str(want["entity_id"]) if want is not None else ""
 
         items = items_by_entity.get(entity_id)
         if items is None:
@@ -373,9 +447,20 @@ def plan_sync(
             # thanks" and leave it deleted — re-adding it every five minutes
             # would just be an argument. Keep the bookkeeping while the reminder
             # is open so the mirror stays quiet, and let it go when the reminder
-            # does.
+            # does. An owner can also ask for the other reading, for a list that drops
+            # a completed item: gone means bought. That needs the uid, because a line
+            # we never saw on the list did not leave it.
             if want is not None and not want["completed"]:
-                plan.tracked[key] = dict(entry)
+                if (
+                    want.get("vanish")
+                    and want.get("two_way", True)
+                    and entry.get("uid")
+                    and entity_id == target
+                ):
+                    plan.complete.append(CompleteOp(key, str(want["task_id"])))
+                    settled.add(key)
+                else:
+                    plan.tracked[key] = dict(entry)
             continue
 
         identity = item_identity(item)
@@ -385,6 +470,11 @@ def plan_sync(
             # Ticked off. If the reminder is still open, that tick is the user
             # telling Home Keeper they bought it.
             if want is not None and not want["completed"]:
+                if not want.get("two_way", True):
+                    # The owner wants no answer from this list. Keep the entry, or
+                    # the next pass would add a second line.
+                    plan.tracked[key] = dict(entry)
+                    continue
                 if entry.get("added_at") and not add_unconfirmed(entry, now=now):
                     # An add we have not seen back yet, resolving to a ticked-off
                     # line: that is last episode's record, found by its text
@@ -415,18 +505,19 @@ def plan_sync(
                 settled.add(key)
             continue
 
+        if want is None:
+            # The reminder went away without anyone buying anything, or its list no
+            # longer gets buy reminders.
+            plan.remove.append(RemoveOp(key, entity_id, identity))
+            continue
         if entity_id != target:
-            # The target moved (or the mirror was switched off): clear the item
+            # The reminder moved to another list: clear the item
             # from the list it is on. The next pass puts it on the new list, after
             # the remove lands. An add in this pass shares the key with the remove,
             # so a failed remove and its add overwrite each other's bookkeeping
             # (B11-4).
             plan.remove.append(RemoveOp(key, entity_id, identity))
             settled.add(key)
-            continue
-        if want is None:
-            # The reminder went away without anyone buying anything.
-            plan.remove.append(RemoveOp(key, entity_id, identity))
             continue
         if want["completed"]:
             # Completed inside Home Keeper — tick the mirror off to match, so the
@@ -494,17 +585,16 @@ def plan_sync(
             new_entry["description"] = written
         plan.tracked[key] = new_entry
 
-    if not target:
-        return plan
-    items = items_by_entity.get(target)
-    if items is None:
-        return plan
     for key in sorted(desired):
         if key in plan.tracked or key in settled:
             continue
         want = desired[key]
         if want["completed"]:
             # Never open a shopping entry for something already bought.
+            continue
+        target = str(want["entity_id"])
+        items = items_by_entity.get(target)
+        if items is None:
             continue
         caps = caps_by_entity.get(target, frozenset())
         name, description = line_for(want, caps)
@@ -538,8 +628,10 @@ def plan_sync(
     return plan
 
 
-def lists_to_read(tracked: dict[str, dict[str, Any]], *, target: str) -> list[str]:
-    """Every to-do list a pass must snapshot: the target plus any we still hold.
+def lists_to_read(
+    tracked: dict[str, dict[str, Any]], *, targets: set[str]
+) -> list[str]:
+    """Every to-do list a pass must snapshot: *targets* plus any we still hold.
 
     A tracked entry names the list its item is on, so switching targets — even
     twice, even while Home Assistant was down — still leaves a trail back to
@@ -550,21 +642,18 @@ def lists_to_read(tracked: dict[str, dict[str, Any]], *, target: str) -> list[st
         for entry in tracked.values()
         if entry.get("entity_id")
     }
-    if target:
-        entities.add(target)
-    return sorted(entities)
+    return sorted(entities | targets)
 
 
 def needs_pass(
     *,
     tracked: dict[str, dict[str, Any]],
     desired: dict[str, dict[str, Any]],
-    target: str,
-    capabilities: frozenset[str] = frozenset(),
+    capabilities: dict[str, frozenset[str]] | None = None,
 ) -> bool:
     """Whether Home Keeper's own state has drifted from what it last mirrored.
 
-    *capabilities* belong to *target*, and come from the entity's state, so the
+    *capabilities* are keyed by list, and come from the state of each entity, so the
     answer still costs no list read.
 
     Reading a to-do list means a service call, and most reasons the mirror is
@@ -577,14 +666,16 @@ def needs_pass(
     own state changes, and the periodic sweep — ask for a full pass regardless.
     """
     for key, entry in tracked.items():
-        if str(entry.get("entity_id") or "") != target:
-            return True
         want = desired.get(key)
         if want is None or want["completed"]:
             return True
+        target = str(want["entity_id"])
+        if str(entry.get("entity_id") or "") != target:
+            return True
         if entry.get("adopted"):
             continue
-        name, description = line_for(want, capabilities)
+        caps = (capabilities or {}).get(target, frozenset())
+        name, description = line_for(want, caps)
         if not entry.get("user_named") and name != str(entry.get("summary") or ""):
             return True
         if (
@@ -593,8 +684,6 @@ def needs_pass(
             and description != str(entry.get("description") or "")
         ):
             return True
-    if target:
-        for key, want in desired.items():
-            if key not in tracked and not want["completed"]:
-                return True
-    return False
+    return any(
+        key not in tracked and not want["completed"] for key, want in desired.items()
+    )

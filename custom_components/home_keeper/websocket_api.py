@@ -1629,6 +1629,7 @@ async def ws_set_options(
     exclusions) is administration, which HA core reserves for admins — a non-admin
     could otherwise wipe another user's saved settings.
     """
+    deprecations.warn_exclude_shopping(msg["options"])
     merged = await options.async_set_options(hass, coord.entry, msg["options"])
     connection.send_result(
         msg["id"],

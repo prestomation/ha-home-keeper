@@ -60,12 +60,27 @@ def _tracked(entity_id=TARGET, summary="Buy Anode rod", uid="i1", key=KEY):
     return {key: {"entity_id": entity_id, "summary": summary, "uid": uid}}
 
 
+def _on(desired, target):
+    """*desired* as ``wanted_lines`` gives it for 1 list. No list wants nothing."""
+    if not target:
+        return {}
+    return {key: {"entity_id": target, **want} for key, want in desired.items()}
+
+
+def _plan_sync(*, desired, target, **kwargs):
+    return sh.plan_sync(desired=_on(desired, target), **kwargs)
+
+
+def _needs_pass(*, desired, target, **kwargs):
+    return sh.needs_pass(desired=_on(desired, target), **kwargs)
+
+
 def _plan(tracked=None, desired=None, items=None, target=TARGET, entity=None):
     """Run one pass. *items* is the target list's contents (None = unreadable)."""
     by_entity = {}
     if items is not None:
         by_entity[entity or target or TARGET] = items
-    return sh.plan_sync(
+    return _plan_sync(
         now=NOW,
         tracked=tracked or {},
         desired=desired or {},
@@ -450,12 +465,12 @@ def test_a_line_already_carrying_its_amount_is_left_alone():
         items=[_item(summary="Buy Anode rod (500 ml)")],
     )
     assert plan.add == [] and plan.update == [] and plan.remove == []
-    assert not sh.needs_pass(tracked=tracked, desired=desired, target=TARGET)
+    assert not _needs_pass(tracked=tracked, desired=desired, target=TARGET)
 
 
 def test_needs_pass_notices_an_amount_that_changed():
     # Editing the part's restock quantity has to reach the list.
-    assert sh.needs_pass(
+    assert _needs_pass(
         tracked=_tracked(),
         desired=sh.buy_tasks_by_part({"t1": _buy_task()}, _assets(restock_quantity=2)),
         target=TARGET,
@@ -482,7 +497,7 @@ def test_a_reminder_that_went_away_unbought_takes_its_item_with_it():
 def test_switching_the_target_list_moves_the_item():
     # B11-4: the remove comes first. The add waits for the next pass, so the remove
     # and the add never share the key's bookkeeping.
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked=_tracked(entity_id=OTHER),
         desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
@@ -493,7 +508,7 @@ def test_switching_the_target_list_moves_the_item():
     assert plan.add == []
     assert plan.tracked == {}
     # The next pass, after the remove landed, adds the line to the new list.
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked={},
         desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
@@ -512,7 +527,7 @@ def test_switching_the_target_list_moves_the_item():
 
 
 def test_turning_the_mirror_off_clears_the_items_it_put_there():
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked=_tracked(),
         desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
@@ -535,7 +550,7 @@ def test_an_item_addressed_by_summary_when_the_list_hands_out_no_uid():
 
 def test_an_unreadable_list_leaves_its_bookkeeping_untouched():
     tracked = _tracked()
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         tracked=tracked, desired={}, items_by_entity={}, target=TARGET, now=NOW
     )
     assert plan.remove == [] and plan.update == [] and plan.add == []
@@ -614,7 +629,7 @@ def test_b09_2_a_held_add_binds_once_the_list_shows_the_new_line():
 
 def test_b10_2_a_line_on_a_list_that_is_gone_moves_to_the_new_one():
     # B10-2: the old list does not exist any more, so its line went with it.
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked=_tracked(entity_id=OTHER),
         desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
@@ -628,7 +643,7 @@ def test_b10_2_a_line_on_a_list_that_is_gone_moves_to_the_new_one():
 
 def test_b10_2_a_target_that_is_gone_keeps_its_bookkeeping():
     tracked = _tracked()
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked=tracked,
         desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
@@ -658,7 +673,7 @@ def test_b09_2_b10_2_a_gone_or_held_line_never_stops_the_next_part():
         key: {"task_id": f"t-{key}", "name": entry["summary"], "completed": False}
         for key, entry in tracked.items()
     }
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked=tracked,
         desired=desired,
@@ -737,22 +752,22 @@ def test_lists_to_read_covers_the_target_and_anything_still_held():
         "a:2": {"entity_id": TARGET, "summary": "y", "uid": None},
         "a:3": {"entity_id": "", "summary": "z", "uid": None},
     }
-    assert sh.lists_to_read(tracked, target=TARGET) == [OTHER, TARGET]
+    assert sh.lists_to_read(tracked, targets={TARGET}) == [OTHER, TARGET]
 
 
 def test_lists_to_read_still_names_a_left_behind_list_when_the_mirror_is_off():
     # Turning the mirror off must not blind it to the list it has to tidy up.
     tracked = {"a:1": {"entity_id": OTHER, "summary": "x", "uid": None}}
-    assert sh.lists_to_read(tracked, target="") == [OTHER]
-    assert sh.lists_to_read({}, target="") == []
-    assert sh.lists_to_read({}, target=TARGET) == [TARGET]
+    assert sh.lists_to_read(tracked, targets=set()) == [OTHER]
+    assert sh.lists_to_read({}, targets=set()) == []
+    assert sh.lists_to_read({}, targets={TARGET}) == [TARGET]
 
 
 # ── needs_pass ────────────────────────────────────────────────────────────────
 
 
 def _needs(tracked=None, desired=None, target=TARGET):
-    return sh.needs_pass(tracked=tracked or {}, desired=desired or {}, target=target)
+    return _needs_pass(tracked=tracked or {}, desired=desired or {}, target=target)
 
 
 def test_needs_pass_is_false_for_a_settled_mirror():
@@ -967,7 +982,7 @@ def test_each_part_is_planned_independently_in_one_pass():
         # Brand new: nothing on the list for it yet.
         "a:new": {"task_id": "t-new", "name": "Buy anode", "completed": False},
     }
-    plan = sh.plan_sync(
+    plan = _plan_sync(
         now=NOW,
         tracked=tracked,
         desired=desired,
@@ -1119,7 +1134,7 @@ def _desired(amount="500 ml", name="Buy Anode rod", completed=False):
 
 
 def _plan_caps(tracked=None, desired=None, items=None, caps=_DESC):
-    return sh.plan_sync(
+    return _plan_sync(
         now=NOW,
         tracked=tracked or {},
         desired=desired or {},
@@ -1281,21 +1296,27 @@ def test_needs_pass_ignores_the_title_of_a_user_named_line():
         }
     }
     desired = sh.buy_tasks_by_part({"t1": _buy_task()})
-    assert sh.needs_pass(tracked=tracked, desired=desired, target=TARGET) is False
+    assert _needs_pass(tracked=tracked, desired=desired, target=TARGET) is False
 
 
 def test_needs_pass_notices_a_new_description():
     tracked = {KEY: {**_tracked()[KEY]}}
     assert (
-        sh.needs_pass(
-            tracked=tracked, desired=_desired(), target=TARGET, capabilities=_DESC
+        _needs_pass(
+            tracked=tracked,
+            desired=_desired(),
+            target=TARGET,
+            capabilities={TARGET: _DESC},
         )
         is True
     )
     tracked[KEY]["description"] = "500 ml"
     assert (
-        sh.needs_pass(
-            tracked=tracked, desired=_desired(), target=TARGET, capabilities=_DESC
+        _needs_pass(
+            tracked=tracked,
+            desired=_desired(),
+            target=TARGET,
+            capabilities={TARGET: _DESC},
         )
         is False
     )
@@ -1314,11 +1335,11 @@ def test_needs_pass_is_quiet_for_a_line_with_no_amount_and_no_description():
     # A list that holds descriptions, a part with no amount, and nothing written:
     # there is nothing to do, so no list is read.
     assert (
-        sh.needs_pass(
+        _needs_pass(
             tracked=_tracked(),
             desired=_desired(amount=""),
             target=TARGET,
-            capabilities=_DESC,
+            capabilities={TARGET: _DESC},
         )
         is False
     )
@@ -1332,11 +1353,11 @@ def test_a_shopper_note_is_not_recorded_as_ours_and_survives_the_next_pass():
     assert first.update == []
     assert "description" not in first.tracked[KEY]
     assert (
-        sh.needs_pass(
+        _needs_pass(
             tracked=first.tracked,
             desired=_desired(amount=""),
             target=TARGET,
-            capabilities=_DESC,
+            capabilities={TARGET: _DESC},
         )
         is False
     )
@@ -1377,8 +1398,11 @@ def test_an_adopted_line_keeps_the_shopper_note_instead_of_the_amount():
     assert plan.tracked[KEY]["user_described"] is True
     assert "description" not in plan.tracked[KEY]
     assert (
-        sh.needs_pass(
-            tracked=plan.tracked, desired=_desired(), target=TARGET, capabilities=_DESC
+        _needs_pass(
+            tracked=plan.tracked,
+            desired=_desired(),
+            target=TARGET,
+            capabilities={TARGET: _DESC},
         )
         is False
     )
@@ -1416,8 +1440,11 @@ def test_b11_3_a_note_typed_over_the_amount_is_kept():
     again = _plan_caps(tracked=plan.tracked, desired=_desired(), items=[item])
     assert again.update == []
     assert (
-        sh.needs_pass(
-            tracked=plan.tracked, desired=_desired(), target=TARGET, capabilities=_DESC
+        _needs_pass(
+            tracked=plan.tracked,
+            desired=_desired(),
+            target=TARGET,
+            capabilities={TARGET: _DESC},
         )
         is False
     )
@@ -1483,3 +1510,118 @@ def test_a_title_in_upper_case_on_a_list_with_no_uid_gets_no_rename():
         items=[_item(summary="BUY ANODE ROD", uid=None)],
     )
     assert plan.update == []
+
+
+# ── wanted_lines ──────────────────────────────────────────────────────────────
+
+
+def _wanted(*lists, tasks=None, tracked=None):
+    tasks = tasks if tasks is not None else {"t1": _buy_task()}
+    return sh.wanted_lines(list(lists), tasks, _assets(), tracked=tracked or {})
+
+
+def test_the_first_owner_of_a_shared_list_decides_how_the_line_works():
+    wanted = _wanted(
+        sh.BuyList(TARGET, style=sh.LINE_STYLE_PRODUCT_ONLY, two_way=False),
+        sh.BuyList(TARGET, vanish=True),
+    )
+    assert list(wanted) == [KEY]
+    line = wanted[KEY]
+    assert (line["name"], line["two_way"], line["vanish"]) == (
+        "Anode rod",
+        False,
+        False,
+    )
+
+
+def test_a_later_owner_wants_the_reminder_that_the_first_one_does_not_select():
+    tasks = {"t1": _buy_task(), "t2": _buy_task("t2", "Buy Filter", part="part2")}
+    wanted = _wanted(
+        sh.BuyList(TARGET, task_ids=frozenset({"t2"})),
+        sh.BuyList(TARGET, task_ids=frozenset({"t1"}), vanish=True),
+        tasks=tasks,
+    )
+    assert {key: want["vanish"] for key, want in wanted.items()} == {
+        KEY: True,
+        "asset1:part2": False,
+    }
+
+
+def test_an_open_reminder_wins_over_the_completed_one_of_an_earlier_owner():
+    tasks = {
+        "t1": _completed(_buy_task()),
+        "t2": _buy_task("t2"),
+    }
+    wanted = _wanted(
+        sh.BuyList(TARGET, task_ids=frozenset()), sh.BuyList(TARGET), tasks=tasks
+    )
+    assert wanted[KEY]["task_id"] == "t2"
+    assert wanted[KEY]["completed"] is False
+
+
+def test_a_completed_reminder_is_wanted_whatever_the_owner_selects():
+    wanted = _wanted(
+        sh.BuyList(TARGET, task_ids=frozenset()),
+        tasks={"t1": _completed(_buy_task())},
+    )
+    assert wanted[KEY]["completed"] is True
+
+
+def test_a_line_keeps_its_key_when_the_order_of_the_owners_changes():
+    tracked = {**_tracked(), **_tracked(entity_id=OTHER, key=f"{KEY}@{OTHER}")}
+    for lists in ((TARGET, OTHER), (OTHER, TARGET)):
+        wanted = _wanted(*(sh.BuyList(entity) for entity in lists), tracked=tracked)
+        assert {key: want["entity_id"] for key, want in wanted.items()} == {
+            KEY: TARGET,
+            f"{KEY}@{OTHER}": OTHER,
+        }
+
+
+def test_a_new_line_takes_the_free_key_that_an_older_version_knows():
+    tracked = _tracked(entity_id=OTHER, key=f"{KEY}@{OTHER}")
+    wanted = _wanted(sh.BuyList(OTHER), sh.BuyList(TARGET), tracked=tracked)
+    assert {key: want["entity_id"] for key, want in wanted.items()} == {
+        f"{KEY}@{OTHER}": OTHER,
+        KEY: TARGET,
+    }
+
+
+def test_no_list_wants_nothing():
+    assert _wanted() == {}
+
+
+def test_an_unreadable_list_does_not_stop_the_next_one():
+    wanted = _wanted(sh.BuyList(OTHER), sh.BuyList(TARGET))
+    plan = sh.plan_sync(
+        now=NOW, tracked={}, desired=wanted, items_by_entity={TARGET: []}
+    )
+    assert plan.add == [sh.AddOp(f"{KEY}@{TARGET}", TARGET, "Buy Anode rod")]
+
+
+def test_a_line_never_seen_on_the_list_does_not_count_as_bought():
+    wanted = _wanted(sh.BuyList(TARGET, vanish=True))
+    tracked = _tracked(uid=None)
+    plan = sh.plan_sync(
+        now=NOW, tracked=tracked, desired=wanted, items_by_entity={TARGET: []}
+    )
+    assert plan.complete == []
+    assert plan.tracked == tracked
+
+
+def test_a_line_that_moves_list_does_not_count_as_bought():
+    wanted = _wanted(sh.BuyList(TARGET, vanish=True))
+    plan = sh.plan_sync(
+        now=NOW,
+        tracked=_tracked(entity_id=OTHER),
+        desired=wanted,
+        items_by_entity={OTHER: [], TARGET: []},
+    )
+    assert plan.complete == []
+
+
+def test_needs_pass_reads_the_capabilities_of_each_list():
+    wanted = {KEY: {**_desired()[KEY], "entity_id": TARGET}}
+    tracked = {KEY: {**_tracked()[KEY], "summary": "Buy Anode rod (500 ml)"}}
+    quiet = {OTHER: _DESC, TARGET: frozenset()}
+    assert not sh.needs_pass(tracked=tracked, desired=wanted, capabilities=quiet)
+    assert sh.needs_pass(tracked=tracked, desired=wanted, capabilities={TARGET: _DESC})

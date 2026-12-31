@@ -2087,12 +2087,12 @@ test('capture Settings and the usage surfaces', async () => {
   await docShot(page, '17-panel-settings', { fullPage: true });
 
   // 17s. The Shopping list card on its own, for the guide section about mirroring
-  // buy reminders onto an existing to-do list. "Product only" is picked so the shot
+  // buy reminders onto an existing to-do list. "Fabric softener" is picked so the shot
   // shows the line style and the preview under it with the part name alone (#369).
   // The preview is asserted, not only photographed: it is what says the choice works.
   const shoppingSettings = panel.locator('#hk-settings-shopping');
   await shoppingSettings.scrollIntoViewIfNeeded();
-  await shoppingSettings.getByText('Product only', { exact: true }).click();
+  await shoppingSettings.getByText('Fabric softener', { exact: true }).click();
   await expect(shoppingSettings.locator('.hk-shopping-preview-title').first()).toHaveText(
     /^Anode rod/,
     { timeout: 10_000 },
@@ -2462,7 +2462,7 @@ test('capture Settings and the usage surfaces', async () => {
     .locator('hui-todo-list-card, todo-list-card')
     .filter({ hasText: 'Shopping list' })
     .first();
-  // Shot 17s picked "Product only", so the line is the part name without the verb.
+  // Shot 17s picked "Fabric softener", so the line is the part name without the verb.
   await expect(shoppingCard).toContainText('Anode rod', { timeout: 30_000 });
   await expect(shoppingCard).not.toContainText('Buy Anode rod', { timeout: 30_000 });
   await page.waitForTimeout(600);

@@ -19,7 +19,7 @@ const APPLIANCE = 'E2E mirror appliance';
  * still plain "Buy E2E cartridge" in the panel.
  */
 const REMINDER = 'Buy E2E cartridge (×4)';
-/** The same line with the "Product only" line style: the part name, no verb (#369). */
+/** The same line with the "Fabric softener" line style: the part name, no verb (#369). */
 const PRODUCT_LINE = 'E2E cartridge (×4)';
 
 type Ids = { assetId: string; partId: string };
@@ -194,7 +194,7 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
       .toBe(false);
   });
 
-  test('"Product only" puts the part name on the line, and the preview says so', async ({
+  test('"Fabric softener" puts the part name on the line, and the preview says so', async ({
     page,
   }) => {
     await callWhenReady('adjust_part_stock', {
@@ -212,7 +212,7 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
     await panel.locator('#tab-settings').click();
     const card = panel.locator('#hk-settings-shopping');
     await expect(card.locator('.hk-shopping-preview')).toContainText(REMINDER);
-    await card.getByText('Product only', { exact: true }).click();
+    await card.getByText('Fabric softener', { exact: true }).click();
     // The preview follows the choice at once, before anything is saved.
     await expect(card.locator('.hk-shopping-preview')).toContainText(PRODUCT_LINE);
     await expect(card.locator('.hk-shopping-preview')).not.toContainText(REMINDER);

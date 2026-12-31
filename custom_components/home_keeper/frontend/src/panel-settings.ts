@@ -22,7 +22,7 @@
 
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
-import { BUILT_IN_ALL_TASKS_ID, profileHasAnyTask, profileLabel } from './card-filter';
+import { BUILT_IN_ALL_TASKS_ID, buyFilter, profileHasAnyTask, profileLabel } from './card-filter';
 import {
   coerceCost,
   companionOptions,
@@ -1377,6 +1377,15 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
       // configured list, which is what saving the filter form alone would do.
       let filter = profileFormData(profile);
       let sync: ProfileSync = toProfileSync(profile.sync);
+      let syncForm: HaFormElement | null = null;
+      // The rows for buy tasks depend on the filter form and on the switch above them.
+      const syncSchema = (): FormField[] =>
+        profileSyncSchema(p._ownTodoEntities, buyFilter(filter), sync.include_buy_tasks);
+      const refreshSync = (): void => {
+        if (!syncForm) return;
+        syncForm.schema = syncSchema();
+        syncForm.data = { ...sync };
+      };
       const saveProfile = (): void => {
         persistDebounced(p, 'profiles', profile.id, () =>
           (p._options?.profiles ?? []).map((x) =>
@@ -1397,6 +1406,7 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
           (value) => {
             filter = value;
             if (typeof filter.name === 'string') nameSpan.textContent = filter.name;
+            refreshSync();
             saveProfile();
           },
           {
@@ -1414,6 +1424,7 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
               // A task the user made has no owning integration, so a companion
               // filter silently leaves it out. Say so where the choice is made.
               if (s.name === 'companions') return t('notify.companions_help');
+              if (s.name === 'buy_tasks') return t('notify.buy_tasks_help');
               if (s.name === 'include_use_tasks') return t('notify.include_use_tasks_help');
               return '';
             },
@@ -1422,11 +1433,31 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
       );
 
       body.appendChild(
-        profileSyncGroup(p, profile, sync, (next) => {
-          sync = next;
-          paintSyncChip(p, syncChip, next.entity_id);
-          saveProfile();
-        }),
+        profileSyncGroup(
+          p,
+          profile,
+          () => {
+            syncForm = p._makeForm(
+              syncSchema(),
+              { ...sync },
+              // Clearing the picker emits `undefined`, which JSON drops on the way to the
+              // backend; normalizing to '' is what makes "switch the sync off" stick.
+              // The rows that the schema hides keep their saved values.
+              (value) => {
+                sync = toProfileSync({ ...sync, ...value });
+                refreshSync();
+                paintSyncChip(p, syncChip, sync.entity_id);
+                saveProfile();
+              },
+              {
+                computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : ''),
+                computeHelper: (s) =>
+                  s.name === 'include_buy_tasks' ? t('todo_sync.include_buy_tasks_help') : '',
+              },
+            );
+            return syncForm;
+          },
+        ),
       );
     },
   });
@@ -1495,8 +1526,7 @@ function paintSyncChip(p: PanelHost, chip: HTMLElement, entityId: string): void 
 function profileSyncGroup(
   p: PanelHost,
   profile: Profile,
-  initial: ProfileSync,
-  onChange: (sync: ProfileSync) => void,
+  makeForm: () => HaFormElement,
 ): HTMLElement {
   return itemCard({
     className: 'hk-sync-group',
@@ -1509,16 +1539,7 @@ function profileSyncGroup(
       intro.textContent = t('todo_sync.group_help');
       body.appendChild(intro);
 
-      body.appendChild(
-        p._makeForm(
-          profileSyncSchema(p._ownTodoEntities),
-          { ...initial },
-          // Clearing the picker emits `undefined`, which JSON drops on the way to the
-          // backend; normalizing to '' is what makes "switch the sync off" stick.
-          (value) => onChange(toProfileSync(value)),
-          { computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : '') },
-        ),
-      );
+      body.appendChild(makeForm());
     },
   });
 }
@@ -1537,12 +1558,13 @@ function addProfile(p: PanelHost): Promise<void> {
       exclude_areas: [],
       exclude_devices: [],
       exclude_companions: [],
+      buy_tasks: 'include',
       exclude_shopping: false,
       include_use_tasks: false,
     },
     // No list picked: the sync does nothing until one is, and both switches
     // carry the defaults the backend normalizer would fill in.
-    sync: { entity_id: '', two_way: true, vanish_as_completed: true },
+    sync: toProfileSync({}),
   };
   // A failed add puts the list back. Kept, the blank row is off screen but rides on
   // every later save of the list, and a second Add sends 2 blanks (F03-2).

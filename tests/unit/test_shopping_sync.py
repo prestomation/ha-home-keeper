@@ -388,14 +388,13 @@ def test_no_usable_target_means_no_mirroring(target):
 
 def test_the_periodic_sweep_costs_nothing_until_something_is_mirrored():
     hass = _FakeHass({TARGET: []})
+    off = types.SimpleNamespace(options={}, async_on_unload=lambda _cb: None)
+    sync = shopping_sync.ShoppingListSync(hass, off, FakeSyncCoordinator(_FakeStore()))
+    sync.async_schedule_sweep()
+    assert hass.tasks == []
     entry = types.SimpleNamespace(
         options={"shopping_list_entity": TARGET}, async_on_unload=lambda _cb: None
     )
-    sync = shopping_sync.ShoppingListSync(
-        hass, entry, FakeSyncCoordinator(_FakeStore())
-    )
-    sync.async_schedule_sweep()
-    assert hass.tasks == []
 
     mirrored = _FakeStore(
         items={KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
@@ -620,3 +619,201 @@ def test_an_options_change_moves_the_watch_to_the_new_list(monkeypatch):
     asyncio.run(sync.async_apply_options())
     assert stopped == [[TARGET], [other]]
     assert watched == [[TARGET], [other]]
+
+
+# ── the lists of profiles ─────────────────────────────────────────────────────
+
+GROCERIES = "todo.groceries"
+
+
+def _profile(entity_id=GROCERIES, *, buy_tasks="include", pid="p1", labels=(), **sync):
+    """A stored profile. Another suite can leave an ``hk.options`` that gives the
+    options back as they are, so the profile is normalized here."""
+    return shopping_sync.profiles.normalize_profile(
+        {
+            "id": pid,
+            "filter": {"status": "all", "buy_tasks": buy_tasks, "labels": labels},
+            "sync": {"entity_id": entity_id, "include_buy_tasks": True, **sync},
+        }
+    )
+
+
+def _profile_sync(hass, store, *profiles, target="", force=True):
+    """Run 1 ``async_sync`` with *profiles* and the shopping list *target*."""
+    entry = types.SimpleNamespace(
+        options={"shopping_list_entity": target, "profiles": list(profiles)},
+        async_on_unload=lambda _cb: None,
+    )
+    coordinator = FakeSyncCoordinator(store)
+    sync = shopping_sync.ShoppingListSync(hass, entry, coordinator)
+    asyncio.run(sync.async_sync(force=force))
+    return sync, coordinator
+
+
+@pytest.fixture(autouse=True)
+def _own_labels(monkeypatch):
+    """The stub tree has no device or area registry: a task has its own labels only."""
+    monkeypatch.setattr(
+        shopping_sync.notifier,
+        "effective_filter_tasks",
+        lambda _hass, tasks: tasks,
+        raising=False,
+    )
+
+
+def _adds(hass):
+    return [(d["entity_id"], d["item"]) for d in _services(hass, "add_item")]
+
+
+def test_a_profile_puts_its_buy_tasks_on_its_list():
+    hass = _FakeHass({GROCERIES: []})
+    store = _FakeStore(tasks={"t1": _buy_task()}, assets=_asset())
+    _profile_sync(hass, store, _profile(line_style="product_only"))
+    assert _adds(hass) == [(GROCERIES, "Anode rod")]
+    assert store.get_shopping_items()[KEY]["entity_id"] == GROCERIES
+
+
+@pytest.mark.parametrize(
+    "profile",
+    [
+        _profile(include_buy_tasks=False),
+        _profile(buy_tasks="exclude"),
+        _profile(""),
+        _profile(labels=("other",)),
+        _profile(OURS),
+    ],
+)
+def test_a_profile_that_does_not_select_buy_tasks_adds_none(registry, profile):
+    registry[OURS] = types.SimpleNamespace(
+        entity_id=OURS, platform="home_keeper", domain="todo"
+    )
+    hass = _FakeHass({GROCERIES: [], OURS: []})
+    _profile_sync(hass, _FakeStore(tasks={"t1": _buy_task()}), profile)
+    assert hass.services.calls == []
+
+
+def test_a_list_that_the_shopping_list_and_2_profiles_share_gets_1_line():
+    hass = _FakeHass({TARGET: []})
+    store = _FakeStore(tasks={"t1": _buy_task()}, assets=_asset())
+    profiles = [
+        _profile(TARGET, line_style="product_only"),
+        _profile(TARGET, buy_tasks="only", pid="p2"),
+    ]
+    _profile_sync(hass, store, *profiles, target=TARGET)
+    assert _adds(hass) == [(TARGET, "Buy Anode rod")]
+    assert list(store.get_shopping_items()) == [KEY]
+
+
+def test_2_lists_each_get_a_line_and_the_shopping_list_keeps_its_key():
+    hass = _FakeHass({TARGET: [_item()], GROCERIES: []})
+    tracked = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    store = _FakeStore(tasks={"t1": _buy_task()}, items=dict(tracked))
+    _profile_sync(hass, store, _profile(), target=TARGET)
+    assert _adds(hass) == [(GROCERIES, "Buy Anode rod")]
+    items = store.get_shopping_items()
+    assert items[KEY] == tracked[KEY]
+    assert items[f"{KEY}@{GROCERIES}"]["entity_id"] == GROCERIES
+    assert len(items) == 2
+
+
+def _on_2_lists():
+    return {
+        KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"},
+        f"{KEY}@{GROCERIES}": {
+            "entity_id": GROCERIES,
+            "summary": "Buy Anode rod",
+            "uid": "g1",
+        },
+    }
+
+
+class _CompletingStore(_FakeStore):
+    """A store in which a completion shows on the task, as in the real one."""
+
+    async def complete_task(self, task_id, **kwargs):
+        await super().complete_task(task_id, **kwargs)
+        self._tasks = {**self.get_tasks(), task_id: _buy_task(task_id, completed=True)}
+
+
+def test_a_tick_on_1_list_buys_once_and_ticks_the_other_list():
+    hass = _FakeHass(
+        {TARGET: [_item(status=sh.STATUS_COMPLETED)], GROCERIES: [_item(uid="g1")]}
+    )
+    store = _CompletingStore(tasks={"t1": _buy_task()}, items=_on_2_lists())
+    _, coordinator = _profile_sync(hass, store, _profile(), target=TARGET)
+    assert store.completed == [("t1", ORIGIN)]
+    assert coordinator.settles == 1
+    assert _services(hass, "update_item") == [
+        {"entity_id": GROCERIES, "item": "g1", "status": sh.STATUS_COMPLETED}
+    ]
+    assert _services(hass, "remove_item") == []
+    assert store.get_shopping_items() == {}
+
+
+def test_a_tick_on_2_lists_in_1_pass_buys_once():
+    done = sh.STATUS_COMPLETED
+    hass = _FakeHass(
+        {TARGET: [_item(status=done)], GROCERIES: [_item(uid="g1", status=done)]}
+    )
+    store = _CompletingStore(tasks={"t1": _buy_task()}, items=_on_2_lists())
+    _profile_sync(hass, store, _profile(), target=TARGET)
+    assert store.completed == [("t1", ORIGIN)]
+
+
+def test_with_two_way_off_a_tick_buys_nothing_and_adds_no_second_line():
+    hass = _FakeHass({GROCERIES: [_item(status=sh.STATUS_COMPLETED)]})
+    tracked = {KEY: {"entity_id": GROCERIES, "summary": "Buy Anode rod", "uid": "i1"}}
+    store = _FakeStore(tasks={"t1": _buy_task()}, items=dict(tracked))
+    _profile_sync(hass, store, _profile(two_way=False))
+    assert store.completed == []
+    assert hass.services.calls == []
+    assert store.get_shopping_items() == tracked
+
+
+@pytest.mark.parametrize(
+    ("sync", "bought"),
+    [
+        ({"vanish_as_completed": True}, True),
+        ({"vanish_as_completed": False}, False),
+        ({"vanish_as_completed": True, "two_way": False}, False),
+    ],
+)
+def test_a_line_removed_from_a_profile_list_follows_the_profile(sync, bought):
+    hass = _FakeHass({GROCERIES: []})
+    items = {KEY: {"entity_id": GROCERIES, "summary": "Buy Anode rod", "uid": "i1"}}
+    store = _CompletingStore(tasks={"t1": _buy_task()}, items=items)
+    _profile_sync(hass, store, _profile(**sync))
+    assert store.completed == ([("t1", ORIGIN)] if bought else [])
+    assert _adds(hass) == []
+
+
+def test_a_profile_that_stops_asking_takes_its_lines_back():
+    hass = _FakeHass({TARGET: [_item()], GROCERIES: [_item(uid="g1")]})
+    store = _FakeStore(tasks={"t1": _buy_task()}, items=_on_2_lists())
+    off = _profile(include_buy_tasks=False)
+    _profile_sync(hass, store, off, target=TARGET, force=False)
+    assert _services(hass, "remove_item") == [{"entity_id": GROCERIES, "item": ["g1"]}]
+    assert list(store.get_shopping_items()) == [KEY]
+
+
+def test_the_sweep_looks_for_a_buy_task_that_a_profile_selects_now():
+    """A new label or the end of a snooze changes no list and no stored line."""
+    hass = _FakeHass({GROCERIES: []})
+    entry = types.SimpleNamespace(
+        options={"profiles": [_profile()]}, async_on_unload=lambda _cb: None
+    )
+    store = _FakeStore(tasks={"t1": _buy_task()})
+    sync = shopping_sync.ShoppingListSync(hass, entry, FakeSyncCoordinator(store))
+    sync.async_schedule_sweep()
+    assert len(hass.tasks) == 1
+
+
+def test_each_list_of_a_profile_is_watched():
+    entry = types.SimpleNamespace(
+        options={"shopping_list_entity": TARGET, "profiles": [_profile()]},
+        async_on_unload=lambda _cb: None,
+    )
+    sync = shopping_sync.ShoppingListSync(
+        _FakeHass(), entry, FakeSyncCoordinator(_FakeStore())
+    )
+    assert sync._watched_lists() == [TARGET, GROCERIES]

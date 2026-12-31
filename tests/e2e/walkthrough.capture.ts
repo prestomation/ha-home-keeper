@@ -1331,6 +1331,17 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await openSyncedProfile();
   await syncedProfile.locator('.hk-sync-group').scrollIntoViewIfNeeded();
   await page.waitForTimeout(BEAT * 3);
+  // Buy tasks can go on this list too. The switch opens the choice of their text.
+  await openSyncedProfile();
+  const buyTasksSwitch = syncedProfile
+    .locator('.hk-sync-group')
+    .locator('ha-selector-boolean', { hasText: 'Add buy tasks to this list' })
+      .locator('ha-switch');
+  await buyTasksSwitch.click();
+  const buyText = syncedProfile.getByText('Text for buy tasks');
+  await expect(buyText).toBeVisible();
+  await buyText.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(BEAT * 3);
 
   // 7. Settings sections are addresses now. Walking the rail moves the URL and
   //    marks the section it lands on — the same route the phone tour opens as a
@@ -1685,13 +1696,13 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   await expect(panel.locator('.hk-index-row').first()).toBeVisible();
   await page.waitForTimeout(BEAT);
 
-  //    The Shopping list section: "Product only" drops the verb from each line, and
+  //    The Shopping list section: "Fabric softener" drops the verb from each line, and
   //    the preview under the choice shows the list as it will read (#369).
   await panel.locator('.hk-index-row[data-section="shopping"]').click();
   const shopping = panel.locator('#hk-settings-shopping');
   await expect(shopping.locator('.hk-shopping-preview')).toBeVisible();
   await page.waitForTimeout(BEAT);
-  await shopping.getByText('Product only', { exact: true }).click();
+  await shopping.getByText('Fabric softener', { exact: true }).click();
   await expect(shopping.locator('.hk-shopping-preview-title').first()).not.toContainText(
     'Buy',
   );

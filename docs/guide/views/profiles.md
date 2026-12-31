@@ -93,13 +93,6 @@ label, such as `professional`.
 Exclusions apply to inherited labels and areas. A task that has the `professional`
 label through its device or its area is also excluded.
 
-**Exclude shopping** removes every auto-created
-["Buy {part}"](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) task from the Profile. It
-is a switch and not a picker. A buy task has only the label and the area of its
-appliance, so a picker cannot select it. The switch is off by default, so an existing
-Profile includes the buy tasks until you turn it on. Use it to limit a spoken
-notification digest to the maintenance tasks.
-
 #### Use tasks
 
 A [use task](../appliances/appliances.md#count-uses-instead-of-months) has no due date.
@@ -108,6 +101,18 @@ default. When it is on, the Profile selects use tasks at each status tier.
 
 The use tasks show in the task list, on cards and on a synced to-do list. A notification
 sends the tasks that have a due date.
+
+#### Buy tasks
+
+The **Buy tasks** setting of the filter sets what a Profile does with
+[buy tasks](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low):
+
+- **Include** (the default): the Profile selects buy tasks and other tasks.
+- **Leave out**: the Profile selects no buy tasks. Use it for a spoken notification digest
+  of maintenance only.
+- **Only buy tasks**: the Profile selects only buy tasks. Use it for a shopping list.
+
+To put buy tasks on a to-do list, see [Buy tasks on a synced list](./todo-sync.md#buy-tasks).
 
 #### Synced problem sensors
 

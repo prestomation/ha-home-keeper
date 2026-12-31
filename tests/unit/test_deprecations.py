@@ -85,3 +85,31 @@ def test_warn_once_refuses_an_unknown_key():
 
 def test_the_warning_goes_to_the_integration_logger():
     assert dep._LOGGER.name == "custom_components.home_keeper"
+
+
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {},
+        {"profiles": None},
+        {"profiles": ["x", {"name": "no filter"}, {"filter": None}]},
+        {"profiles": [{"filter": {"status": "all"}}]},
+        # A caller that sends back what it read has both keys.
+        {"profiles": [{"filter": {"exclude_shopping": True, "buy_tasks": "exclude"}}]},
+    ],
+)
+def test_a_filter_without_the_old_key_alone_never_warns(caplog, updates):
+    with caplog.at_level(logging.WARNING):
+        assert dep.warn_exclude_shopping(updates) is False
+    assert not _warnings(caplog)
+
+
+def test_the_old_buy_key_warns_once_and_names_the_new_one(caplog):
+    new = {"filter": {"buy_tasks": "only"}}
+    updates = {"profiles": [new, {"filter": {"exclude_shopping": False}}]}
+    with caplog.at_level(logging.WARNING):
+        assert dep.warn_exclude_shopping(updates) is True
+        assert dep.warn_exclude_shopping(updates) is False
+    [record] = _warnings(caplog)
+    assert record.getMessage() == dep.DEPRECATIONS[dep.FILTER_EXCLUDE_SHOPPING]
+    assert "`buy_tasks`" in record.getMessage()

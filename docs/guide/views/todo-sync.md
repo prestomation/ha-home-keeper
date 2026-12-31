@@ -26,9 +26,31 @@ tasks, with no due date. If you check off a use task, Home Keeper counts 1 use.
 Each profile syncs to 1 list. To give each child their own list, for example, create a
 profile for each one.
 
-Home Keeper sends buy tasks to your
-[shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list)
-instead of this list.
+#### Buy tasks
+
+You can put [buy tasks](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low)
+on the list of a Profile. The **Buy tasks** setting of the [filter](./profiles.md#buy-tasks)
+sets what the list gets:
+
+- **Include**: to add buy tasks, turn on **Add buy tasks to this list**. The switch is off by
+  default.
+- **Only buy tasks**: the list always gets the buy tasks.
+- **Leave out**: the list gets no buy tasks.
+
+The other filters of the Profile apply to buy tasks too.
+
+**Text for buy tasks** sets how a line reads, such as "Buy fabric softener" or "Fabric
+softener". The line also shows the amount to buy, such as "500 ml" or "×4". The amount is in
+the item description if the list has one, and in brackets after the name if not.
+
+With **Two-way sync** on, if you check off a buy task, Home Keeper completes it and restocks
+the part. **Treat removed items as completed** applies to buy tasks too. With that option
+off, a buy task that you remove stays off the list.
+
+A buy task shows once on a list, also if the
+[shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list) or a
+second Profile uses that list. If a buy task is on 2 lists and you check it off on one,
+Home Keeper restocks the part once and checks off the other line.
 
 #### Two-way sync
 
@@ -72,7 +94,7 @@ back at the next sync:
 
 #### Options
 
-There are 2 options under the list picker, and both are on by default.
+Both sync options under the list picker are on by default.
 
 - **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
   then ignores check-offs and date changes on the list.

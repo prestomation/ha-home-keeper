@@ -60,6 +60,7 @@
       "garden"
      ],
      "exclude_shopping": true,
+     "buy_tasks": "only",
      "include_use_tasks": false
     },
     "now": "2026-01-31T23:30:00-05:00",
@@ -68,210 +69,42 @@
    {
     "task": {
      "id": "t",
-     "next_due": "2026-06-15T17:30:00+05:30",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "managed_by": {},
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "due_soon",
+     "next_due": "2026-02-01T04:23:31Z",
      "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "battery_notes"
-     ],
-     "exclude_labels": [],
-     "exclude_areas": [
-      "garage",
-      "kitchen"
-     ],
-     "exclude_devices": [],
-     "exclude_shopping": false,
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T12:33:20+00:00",
-     "labels": [
-      "dog"
-     ],
-     "device_id": "d2",
+     "area_id": null,
+     "device_id": null,
      "managed_by": {
-      "integration": "home_keeper"
+      "integration": ""
      },
      "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
+      "declarative_companion": {
+       "spec_id": "other"
       }
      },
-     "recurrence_type": "triggered"
+     "recurrence_type": "use"
     },
     "filter": {
      "status": "overdue",
      "labels": [],
-     "areas": [
-      "garage",
-      "kitchen"
-     ],
+     "areas": [],
      "devices": [],
      "exclude_labels": [],
      "exclude_areas": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T01:35:44Z",
-     "labels": [
-      "dog",
-      "pool"
+     "exclude_devices": [
+      "d2",
+      "d1"
      ],
-     "area_id": "garage",
-     "device_id": null,
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
+     "exclude_companions": [],
+     "buy_tasks": "include",
+     "include_use_tasks": false
     },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "garden",
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "garden"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
+    "now": "2026-01-31T23:30:00-05:00",
     "expected": true
    },
    {
     "task": {
      "id": "t",
-     "next_due": "2026-02-01T04:36:35+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {},
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "garage",
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:36:35+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {},
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:36:35+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {},
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:36:35+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {},
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
+     "enabled": false,
      "next_due": "2026-06-16T12:00:00+00:00",
      "labels": []
     },
@@ -282,436 +115,59 @@
      "devices": []
     },
     "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-23T12:00:00Z",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "source": {
-      "buy": {
-       "asset_id": "",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_companions": [
-      "home_keeper:problem_sensors",
-      "home_keeper:declarative:filter"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-23T12:00:00Z",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "source": {
-      "buy": {
-       "asset_id": "",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_companions": [
-      "home_keeper:problem_sensors",
-      "home_keeper:declarative:filter"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-23T12:00:00Z",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "source": {
-      "buy": {
-       "asset_id": "",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_companions": [
-      "battery_notes",
-      "home_keeper:problem_sensors"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-23T12:00:00Z",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "source": {
-      "buy": {
-       "asset_id": "",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_companions": [
-      "battery_notes",
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T11:59:59Z",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "source": {
-      "buy": {
-       "asset_id": "",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_companions": [
-      "battery_notes",
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T11:59:59Z",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "source": {
-      "buy": {
-       "asset_id": "",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "dog",
-      "pool"
-     ],
-     "exclude_devices": [],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:35:10+00:00",
-     "labels": []
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "pool"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "pool"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:35:10-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_areas": [
-      "garage"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
     "expected": false
    },
    {
     "task": {
      "id": "t",
      "enabled": false,
+     "next_due": "2026-06-16T17:09:29+05:30",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_devices": [
+      "d2",
+      "d1"
+     ],
+     "exclude_companions": [],
+     "buy_tasks": "only",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
      "next_due": "2026-02-01T04:30:00+00:00",
      "labels": []
     },
@@ -722,151 +178,37 @@
      "devices": []
     },
     "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
+    "expected": true
    },
    {
     "task": {
      "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T09:37:12+05:30",
-     "labels": [
-      "dog",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
+     "enabled": true,
+     "next_due": "2026-02-01T09:25:40-04:00",
      "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "companions": [
-      "battery_notes"
-     ],
-     "exclude_labels": [],
-     "exclude_companions": [],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T09:37:12+05:30",
-     "labels": [
-      "dog",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": null,
+     "area_id": null,
      "managed_by": {
       "integration": ""
      },
      "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
     },
     "filter": {
      "status": "all",
      "labels": [],
      "areas": [
-      "kitchen"
+      "garage"
      ],
-     "devices": [],
-     "companions": [
-      "battery_notes"
-     ],
-     "exclude_labels": [],
-     "exclude_companions": [],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T04:07:12+00:00",
-     "labels": [
-      "dog",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "companions": [
-      "battery_notes"
-     ],
-     "exclude_labels": [],
-     "exclude_companions": [],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T04:07:12+00:00",
-     "labels": [
-      "dog",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_devices": [
+     "devices": [
       "d1"
      ],
-     "exclude_companions": []
+     "companions": [],
+     "exclude_labels": [
+      "dog"
+     ],
+     "exclude_shopping": false
     },
     "now": "2026-01-31T23:30:00-05:00",
     "expected": false
@@ -874,32 +216,32 @@
    {
     "task": {
      "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T11:37:12+00:00",
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
      "labels": [
       "dog",
       "garden"
      ],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
      "areas": [],
      "devices": [],
-     "exclude_devices": [
-      "d1"
-     ],
-     "exclude_companions": []
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
     "expected": false
@@ -907,30 +249,1826 @@
    {
     "task": {
      "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T11:37:12+00:00",
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T04:09:10+00:00",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T04:09:10+00:00",
+     "labels": [],
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:39:10+00:00",
+     "labels": [],
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:39:10+00:00",
+     "labels": [],
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T04:34:59+00:00",
      "labels": []
     },
     "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": []
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:34:59-04:00",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
      "status": "overdue",
      "labels": [],
      "areas": [],
      "devices": [],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
      "exclude_shopping": false,
-     "include_use_tasks": false
+     "buy_tasks": "exclude",
+     "include_use_tasks": true
     },
-    "now": "2026-06-16T12:00:00+00:00",
+    "now": "2026-01-31T23:30:00-05:00",
     "expected": false
    },
    {
     "task": {
      "id": "t",
-     "next_due": "2026-06-16T07:47:31-04:00",
+     "next_due": "2026-02-01T00:34:59-04:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "exclude",
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:34:59-04:00",
      "labels": [
       "garden",
       "dog"
      ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "exclude",
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:34:59-04:00",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "exclude"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:34:59-04:00",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d2",
+      "d1"
+     ],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "exclude"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:34:59-04:00",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "exclude"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:34:59-04:00",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "exclude"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T19:10:12+05:30",
+     "labels": [
+      "garden"
+     ],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ]
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T19:10:12+05:30",
+     "labels": [
+      "garden"
+     ],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ]
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T19:10:12+05:30",
+     "labels": [
+      "garden"
+     ],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ]
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T19:10:12+05:30",
+     "labels": [
+      "garden"
+     ],
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T19:10:12+05:30",
+     "labels": [
+      "garden"
+     ],
+     "device_id": null,
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [],
      "area_id": "kitchen",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1"
+     ],
+     "companions": [
+      "home_keeper:problem_sensors",
+      "home_keeper:declarative:filter"
+     ],
+     "exclude_labels": [
+      "dog"
+     ],
+     "exclude_areas": [
+      "kitchen"
+     ]
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [
+      "dog"
+     ],
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "home_keeper:problem_sensors",
+      "home_keeper:declarative:filter"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [
+      "dog"
+     ],
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "home_keeper:problem_sensors"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [
+      "dog"
+     ],
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [
+      "dog"
+     ],
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [
+      "dog"
+     ],
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-02-08T10:00:00+05:30",
+     "labels": [],
+     "managed_by": {
+      "integration": "battery_notes"
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-01-27T03:56:47+00:00",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_labels": [
+      "garden",
+      "dog"
+     ],
+     "buy_tasks": "include"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-01-27T03:56:47+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_labels": [
+      "garden",
+      "dog"
+     ],
+     "buy_tasks": "include"
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-01-27T03:56:47+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [
+      "garage"
+     ],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false,
+     "buy_tasks": "only",
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-01-27T03:56:47+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_companions": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-11T11:26:47+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_companions": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T11:59:59+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [],
+     "companions": [],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:59:59+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [],
+     "companions": [],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:59:59+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [
+      "d1"
+     ],
+     "companions": [],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:59:59+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:59:59+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T11:59:59+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T09:27:55-04:00",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_labels": [
+      "pool"
+     ],
+     "exclude_devices": [
+      "d2"
+     ],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T09:27:55-04:00",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_labels": [
+      "pool"
+     ],
+     "exclude_devices": [
+      "d1"
+     ],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T09:27:55-04:00",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [
+      "kitchen"
+     ],
+     "exclude_devices": [
+      "d2"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T09:27:55-04:00",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [
+      "kitchen"
+     ],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T13:27:55Z",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [
+      "kitchen"
+     ],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T13:27:55Z",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [
+      "kitchen",
+      "garage"
+     ],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T13:27:55Z",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [
+      "garage",
+      "kitchen"
+     ],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:10:29-04:00",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "battery_notes",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_labels": [
+      "garden"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:10:29-04:00",
+     "labels": [
+      "garden"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "battery_notes",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_labels": [
+      "garden"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:40:29-04:00",
+     "labels": [
+      "garden"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "battery_notes",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_labels": [
+      "garden"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:40:29-04:00",
+     "labels": [
+      "garden"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "battery_notes",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_labels": [
+      "pool"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:40:29-04:00",
+     "labels": [
+      "garden"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper:declarative:filter"
+     ],
+     "exclude_labels": [
+      "pool"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T04:40:29+00:00",
+     "labels": [
+      "garden"
+     ],
+     "device_id": null,
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper:declarative:filter"
+     ],
+     "exclude_labels": [
+      "pool"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     }
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d1"
+     ],
+     "exclude_shopping": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     }
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [],
+     "exclude_shopping": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-02-04T09:59:59+05:30",
+     "labels": [],
+     "area_id": "garage",
      "device_id": "d2",
      "managed_by": {
       "integration": "battery_notes"
@@ -940,744 +2078,19 @@
        "asset_id": "a",
        "part_id": "p"
       }
-     }
+     },
+     "recurrence_type": "floating"
     },
     "filter": {
      "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T11:47:31+00:00",
-     "labels": [
-      "garden",
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     }
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-23T12:00:00+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": null,
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "due_soon",
      "labels": [],
      "areas": [
+      "kitchen",
       "garage"
      ],
      "devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-23T12:00:00+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": null,
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "garage"
-     ],
-     "devices": [
-      "d2"
-     ],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-23T12:00:00+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": null,
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [
-      "d2"
-     ],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-23T12:00:00+00:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": null,
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [],
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
      "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [
-      "dog"
-     ],
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [
-      "dog"
-     ],
-     "device_id": "d1",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-11T10:00:00+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_areas": [],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-11T10:00:00+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_areas": [],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-11T10:00:00+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_areas": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-04T10:00:01+05:30",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_companions": [
-      "battery_notes"
-     ],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-04T10:00:01+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_companions": [
-      "battery_notes"
-     ],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-04T10:00:01+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_companions": [
-      "battery_notes"
-     ],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-04T10:00:01+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_companions": [
-      "battery_notes"
-     ],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-04T10:00:01+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_companions": [
-      "battery_notes",
-      "home_keeper"
-     ],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-04T10:00:01+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "garage",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_companions": [
-      "battery_notes",
-      "home_keeper"
-     ],
-     "exclude_shopping": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T12:02:39+00:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "companions": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T12:02:39+00:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T12:02:39+00:00",
-     "labels": []
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_devices": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T12:02:39+00:00",
-     "labels": []
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T12:02:39+00:00",
-     "labels": []
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T12:02:39+00:00",
-     "labels": []
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-01T08:52:29+05:30",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": [],
-     "exclude_companions": [],
+     "buy_tasks": "only",
      "include_use_tasks": true
     },
     "now": "2026-01-31T23:30:00-05:00",
@@ -1686,1392 +2099,432 @@
    {
     "task": {
      "id": "t",
-     "next_due": null,
+     "enabled": true,
+     "next_due": "2026-02-04T09:59:59+05:30",
      "labels": [],
      "area_id": "garage",
      "device_id": "d2",
-     "source": {
-      "problem_sensor": []
+     "managed_by": {
+      "integration": "battery_notes"
      },
-     "recurrence_type": "triggered"
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
     },
     "filter": {
      "status": "all",
      "labels": [
-      "pool",
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper"
-     ],
-     "exclude_areas": [
-      "kitchen"
-     ],
-     "exclude_devices": [
-      "d2"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool",
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper"
-     ],
-     "exclude_areas": [],
-     "exclude_devices": [
-      "d2"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
+      "dog",
       "pool"
      ],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper"
-     ],
-     "exclude_areas": [],
-     "exclude_devices": [
-      "d2"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool"
-     ],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper"
-     ],
-     "exclude_areas": [],
-     "exclude_devices": [
-      "d2"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool"
-     ],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper"
-     ],
-     "exclude_areas": [
-      "garage"
-     ],
-     "exclude_devices": [
-      "d2"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "triggered"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool"
-     ],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper"
-     ],
-     "exclude_labels": [],
-     "exclude_devices": [],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
      "areas": [
       "kitchen",
       "garage"
      ],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T22:59:22+05:30",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "companions": [],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-19T12:00:01Z",
-     "labels": [],
-     "device_id": "d1",
-     "managed_by": {},
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [
-      "garage"
-     ],
      "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": []
+     "exclude_devices": [],
+     "buy_tasks": "only",
+     "include_use_tasks": true
     },
-    "now": "2026-06-16T12:00:00+00:00",
+    "now": "2026-01-31T23:30:00-05:00",
     "expected": false
    },
    {
     "task": {
      "id": "t",
      "enabled": true,
-     "next_due": "2026-06-19T12:00:01Z",
-     "labels": [
-      "pool"
-     ],
-     "device_id": "d1",
-     "managed_by": {},
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
+     "next_due": "2026-02-04T09:59:59+05:30",
      "labels": [],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-19T12:00:01Z",
-     "labels": [
-      "pool"
-     ],
-     "device_id": "d1",
-     "managed_by": {},
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": [
-      "d2"
-     ]
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-19T12:00:01Z",
-     "labels": [
-      "pool"
-     ],
-     "device_id": "d1",
-     "managed_by": {},
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "pool"
-     ],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": [
-      "d2"
-     ]
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-19T12:00:01Z",
-     "labels": [
-      "pool"
-     ],
-     "device_id": "d1",
-     "managed_by": {},
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool"
-     ],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": [
-      "d2"
-     ]
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-01T00:26:43-04:00",
-     "labels": [
-      "pool",
-      "dog"
-     ],
+     "area_id": "garage",
      "device_id": "d2",
-     "managed_by": {},
+     "managed_by": {
+      "integration": "battery_notes"
+     },
      "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
       }
      },
      "recurrence_type": "floating"
     },
     "filter": {
-     "status": "overdue",
+     "status": "all",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-02-04T09:59:59+05:30",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
      "labels": [
       "dog"
      ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ]
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-19T17:29:59+05:30",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "buy": {
+       "asset_id": "a",
+       "part_id": "p"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ]
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-01-29T20:25:54Z",
+     "labels": [
+      "garden"
+     ],
+     "area_id": null,
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
      "areas": [
       "kitchen"
      ],
      "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors",
-      "battery_notes"
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-01-29T20:25:54Z",
+     "labels": [
+      "garden"
      ],
+     "area_id": null,
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-14T03:55:54Z",
+     "labels": [
+      "garden"
+     ],
+     "area_id": null,
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false,
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-14T03:55:54Z",
+     "labels": [
+      "garden"
+     ],
+     "area_id": null,
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-14T03:55:54Z",
+     "labels": [
+      "garden"
+     ],
+     "area_id": null,
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-14T03:55:54Z",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-10T15:40:21Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_labels": [],
      "exclude_devices": [],
      "exclude_companions": [
-      "battery_notes"
+      "home_keeper:declarative:filter",
+      "home_keeper"
      ],
-     "include_use_tasks": false
+     "buy_tasks": "include"
     },
-    "now": "2026-01-31T23:30:00-05:00",
+    "now": "2026-06-16T12:00:00+00:00",
     "expected": false
    },
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-01T00:26:43-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": "d2",
-     "managed_by": {},
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
+     "next_due": "2026-06-10T15:40:21Z",
      "labels": [
       "dog"
      ],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors",
-      "battery_notes"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [
-      "battery_notes"
-     ],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-01T00:26:43-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": "d2",
-     "managed_by": {},
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     }
     },
     "filter": {
-     "status": "overdue",
+     "status": "all",
      "labels": [
-      "dog"
-     ],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors",
-      "battery_notes"
-     ],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-01T00:26:43-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": "d2",
-     "managed_by": {},
-     "source": {
-      "problem_sensor": {
-       "entity_id": "binary_sensor.leak"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog"
+      "pool",
+      "garden"
      ],
      "areas": [],
      "devices": [],
-     "exclude_devices": [
+     "companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_labels": [],
+     "exclude_devices": [],
+     "buy_tasks": "only",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-10T15:40:21Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "pool",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [
       "d1",
       "d2"
      ],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper:problem_sensors"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper:problem_sensors"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "home_keeper:problem_sensors"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper",
-      "home_keeper:declarative:filter"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper",
-      "home_keeper:declarative:filter"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T08:06:20-04:00",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "garage",
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "pool",
-      "dog"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "garden"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": null,
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "garden"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": null,
-     "labels": [
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "garden"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": null,
-     "labels": [
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "dog",
-      "pool"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": null,
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "dog",
-      "pool"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:33:39+00:00",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "dog"
-     ],
      "exclude_areas": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:33:39+00:00",
-     "labels": [],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "dog"
-     ],
-     "exclude_areas": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:33:39+00:00",
-     "labels": [],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "dog"
-     ],
-     "exclude_areas": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:33:39+00:00",
-     "labels": [],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "dog",
-      "pool"
-     ],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T04:33:39+00:00",
-     "labels": [],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
-      "dog"
-     ],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T12:17:09-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "garden"
-     ],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_devices": [],
+     "exclude_companions": [],
      "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
@@ -3080,167 +2533,27 @@
    {
     "task": {
      "id": "t",
-     "next_due": "2026-06-16T12:17:09-04:00",
+     "next_due": "2026-06-10T15:40:21Z",
      "labels": [
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "pool"
-     ],
-     "areas": [],
-     "devices": [],
-     "companions": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T12:17:09-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T21:47:09+05:30",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T21:47:09+05:30",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "device_id": null,
-     "managed_by": {
-      "integration": "home_keeper"
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_devices": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": null,
-     "labels": [
-      "pool",
-      "garden"
+      "dog"
      ],
      "area_id": "garage",
-     "device_id": "d2",
+     "device_id": "d1",
      "managed_by": {
       "integration": ""
-     },
-     "source": {
-      "problem_sensor": []
      }
     },
     "filter": {
-     "status": "overdue",
-     "labels": [],
+     "status": "all",
+     "labels": [
+      "pool",
+      "garden"
+     ],
      "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors"
+     "devices": [
+      "d1",
+      "d2"
      ],
-     "exclude_labels": [],
-     "exclude_areas": [
-      "kitchen"
-     ],
-     "exclude_devices": [],
      "exclude_shopping": false
     },
     "now": "2026-06-16T12:00:00+00:00",
@@ -3249,34 +2562,28 @@
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": null,
+     "next_due": "2026-06-10T15:40:21Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
      "labels": [
       "pool",
       "garden"
      ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "problem_sensor": []
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
      "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors"
+     "devices": [
+      "d1",
+      "d2"
      ],
-     "exclude_labels": [],
-     "exclude_areas": [
-      "kitchen"
-     ],
-     "include_use_tasks": false
+     "buy_tasks": "include"
     },
     "now": "2026-06-16T12:00:00+00:00",
     "expected": false
@@ -3284,35 +2591,65 @@
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": null,
+     "next_due": "2026-06-10T15:40:21Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": "garage",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
      "labels": [
       "pool",
       "garden"
      ],
-     "area_id": "garage",
-     "device_id": "d2",
+     "areas": [],
+     "devices": [
+      "d2",
+      "d1"
+     ],
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:00:00-04:00",
+     "labels": [],
      "managed_by": {
       "integration": ""
      },
-     "source": {
-      "problem_sensor": []
-     }
+     "recurrence_type": "use"
     },
     "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
      "devices": [],
      "companions": [
-      "home_keeper:problem_sensors"
+      "home_keeper:declarative:filter",
+      "battery_notes"
      ],
      "exclude_labels": [],
      "exclude_areas": [
       "garage",
       "kitchen"
      ],
-     "include_use_tasks": false
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
     },
     "now": "2026-06-16T12:00:00+00:00",
     "expected": false
@@ -3320,34 +2657,251 @@
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": null,
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
+     "next_due": "2026-06-16T08:00:00-04:00",
+     "labels": [],
      "managed_by": {
       "integration": ""
      },
-     "source": {
-      "problem_sensor": []
-     }
+     "recurrence_type": "use"
     },
     "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors"
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
      ],
-     "exclude_labels": [],
-     "exclude_areas": [
+     "areas": [
       "kitchen",
       "garage"
      ],
+     "devices": [],
+     "companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [
+      "garage",
+      "kitchen"
+     ],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:00:00-04:00",
+     "labels": [],
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [],
+     "companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [
+      "garage",
+      "kitchen"
+     ],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:00:00-04:00",
+     "labels": [],
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [],
+     "companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [
+      "garage",
+      "kitchen"
+     ],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:00:00-04:00",
+     "labels": [],
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [
+      "garage",
+      "kitchen"
+     ],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-16T08:00:00-04:00",
+     "labels": [],
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [
+      "garage",
+      "kitchen"
+     ],
+     "exclude_companions": [
+      "home_keeper",
+      "battery_notes"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-16T08:00:01-04:00",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_shopping": true,
+     "buy_tasks": "exclude"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-16T08:00:01-04:00",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "buy_tasks": "include",
      "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
@@ -3356,33 +2910,37 @@
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": null,
+     "enabled": false,
+     "next_due": "2026-06-16T08:00:01-04:00",
      "labels": [
       "pool",
-      "garden"
+      "dog"
      ],
-     "area_id": "garage",
-     "device_id": "d2",
+     "area_id": "kitchen",
+     "device_id": null,
      "managed_by": {
       "integration": ""
      },
      "source": {
-      "problem_sensor": []
-     }
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
     },
     "filter": {
-     "status": "overdue",
+     "status": "due_soon",
      "labels": [],
-     "areas": [],
-     "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors"
+     "areas": [
+      "garage",
+      "kitchen"
      ],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ]
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "buy_tasks": "include",
+     "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
     "expected": false
@@ -3390,611 +2948,294 @@
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": null,
+     "enabled": false,
+     "next_due": "2026-06-19T08:00:00-04:00",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "area_id": "kitchen",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "buy_tasks": "include",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T08:00:00-04:00",
      "labels": [
       "pool"
      ],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
+     "area_id": "garage",
+     "device_id": null,
      "source": {
       "problem_sensor": []
-     }
+     },
+     "recurrence_type": "triggered"
     },
     "filter": {
-     "status": "overdue",
+     "status": "due_soon",
      "labels": [],
      "areas": [],
      "devices": [],
-     "companions": [
-      "home_keeper:problem_sensors"
-     ],
-     "exclude_labels": [
-      "garden",
-      "dog"
-     ]
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-04T00:30:00-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "problem_sensor": []
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d2",
-      "d1"
+     "exclude_areas": [
+      "garage"
      ],
      "exclude_devices": [
       "d1",
       "d2"
      ],
-     "exclude_companions": [],
-     "exclude_shopping": true
+     "exclude_companions": [
+      "home_keeper:problem_sensors",
+      "home_keeper:declarative:filter"
+     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include"
     },
-    "now": "2026-01-31T23:30:00-05:00",
+    "now": "2026-06-16T12:00:00+00:00",
     "expected": false
    },
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-04T00:30:00-04:00",
-     "labels": [],
+     "next_due": "2026-06-19T08:00:00-04:00",
+     "labels": [
+      "pool"
+     ],
      "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
+     "device_id": null,
      "source": {
       "problem_sensor": []
-     }
+     },
+     "recurrence_type": "triggered"
     },
     "filter": {
-     "status": "overdue",
+     "status": "due_soon",
      "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d2",
-      "d1"
-     ],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [],
      "exclude_devices": [],
-     "exclude_companions": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-02-04T00:30:00-04:00",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "problem_sensor": []
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [
-      "d1"
-     ],
-     "exclude_devices": [],
-     "exclude_companions": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:29:59+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_areas": [
-      "kitchen"
-     ],
+     "exclude_shopping": false,
+     "buy_tasks": "include",
      "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
+    "expected": true
    },
    {
     "task": {
      "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:29:59+05:30",
+     "next_due": "2026-06-19T11:59:59Z",
      "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_areas": [
-      "kitchen"
-     ],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:29:59+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-15T17:30:00+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-15T17:30:00+05:30",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-15T17:30:00+05:30",
-     "labels": [
-      "dog"
-     ],
-     "device_id": null,
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_areas": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T00:26:59-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T00:26:59-04:00",
-     "labels": [],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T00:26:59-04:00",
-     "labels": [],
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T00:26:59-04:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     },
-     "source": {
-      "buy": {
-       "asset_id": "a",
-       "part_id": "p"
-      }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-02-01T00:26:59-04:00",
-     "labels": [],
-     "area_id": null,
-     "device_id": "d2",
-     "managed_by": {
-      "integration": ""
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_devices": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
-     "labels": [],
-     "area_id": "kitchen",
-     "device_id": "d1",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [
       "pool",
       "dog"
      ],
-     "exclude_devices": []
+     "area_id": null,
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [
+      "d1"
+     ],
+     "buy_tasks": "only",
+     "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
+    "expected": false
    },
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
+     "next_due": "2026-06-19T11:59:59Z",
      "labels": [
+      "pool",
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [],
+     "buy_tasks": "only",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [
+      "kitchen"
+     ],
+     "devices": [],
+     "buy_tasks": "only",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "source": {
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "buy_tasks": "only",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59Z",
+     "labels": [
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": "d2",
+     "managed_by": {
+      "integration": "battery_notes"
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "buy_tasks": "only",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59Z",
+     "labels": [
+      "dog",
       "pool"
      ],
-     "area_id": "kitchen",
-     "managed_by": {
-      "integration": "battery_notes"
-     },
+     "device_id": "d2",
      "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
       }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "kitchen",
-     "managed_by": {
-      "integration": "battery_notes"
      },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
-     "labels": [],
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
-     "labels": [],
-     "managed_by": {
-      "integration": "battery_notes"
-     },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
+     "recurrence_type": "floating"
     },
     "filter": {
      "status": "due_soon",
      "labels": [],
      "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": []
+     "devices": []
     },
     "now": "2026-06-16T12:00:00+00:00",
     "expected": true
@@ -4002,425 +3243,436 @@
    {
     "task": {
      "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
-     "labels": [],
-     "area_id": null,
-     "managed_by": {
-      "integration": "battery_notes"
-     },
+     "next_due": "2026-06-19T11:59:59Z",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "device_id": "d2",
      "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
+      "problem_sensor": {
+       "entity_id": "binary_sensor.leak"
       }
-     }
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": true,
-     "next_due": "2026-06-16T17:30:00+05:30",
-     "labels": [],
-     "area_id": null,
-     "managed_by": {
-      "integration": "battery_notes"
      },
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     }
+     "recurrence_type": "floating"
     },
     "filter": {
      "status": "all",
      "labels": [],
      "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": []
+     "devices": []
     },
     "now": "2026-06-16T12:00:00+00:00",
     "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d2"
+     ],
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_devices": [
+      "d2"
+     ],
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "home_keeper",
+      "home_keeper:problem_sensors"
+     ],
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "battery_notes"
+     ]
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "other"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "battery_notes"
+     ]
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "garden"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "battery_notes"
+     ]
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T00:22:03-04:00",
+     "labels": [
+      "pool"
+     ],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "battery_notes"
+     ]
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [],
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_areas": [],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [],
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_devices": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [
+      "dog",
+      "garden"
+     ],
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_companions": [],
+     "buy_tasks": "include"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
    },
    {
     "task": {
      "id": "t",
      "next_due": null,
      "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool",
+      "dog",
       "garden"
      ],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_areas": [],
-     "exclude_companions": [
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:31:30-04:00",
-     "labels": [
-      "pool"
-     ],
      "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
+     "managed_by": {
+      "integration": ""
+     }
     },
     "filter": {
      "status": "all",
      "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_areas": [],
-     "exclude_companions": [
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:31:30-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_areas": [],
-     "exclude_companions": [
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T08:01:30-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "exclude_labels": [],
-     "exclude_areas": [],
-     "exclude_companions": [
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T08:01:30-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool",
-      "garden"
-     ],
-     "areas": [],
-     "devices": [
-      "d2",
-      "d1"
-     ],
-     "exclude_labels": [
-      "pool"
-     ],
-     "exclude_areas": [],
-     "exclude_companions": [
-      "home_keeper"
-     ],
-     "include_use_tasks": true
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T08:01:30-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool"
+      "dog"
      ],
      "areas": [],
      "devices": [],
-     "exclude_labels": [],
-     "exclude_areas": [],
-     "exclude_shopping": false,
-     "include_use_tasks": false
+     "exclude_companions": [],
+     "buy_tasks": "include"
     },
     "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
+    "expected": false
    },
    {
     "task": {
      "id": "t",
-     "next_due": "2026-06-16T08:01:30-04:00",
-     "labels": [
-      "pool"
-     ],
-     "area_id": "garage",
-     "device_id": "d2",
-     "source": {
-      "problem_sensor": []
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [
-      "pool"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_labels": [],
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T11:23:35-04:00",
+     "next_due": null,
      "labels": [
       "dog",
-      "pool"
+      "garden"
      ],
-     "area_id": null,
-     "device_id": "d2",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "floating"
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     }
     },
     "filter": {
-     "status": "overdue",
+     "status": "all",
      "labels": [],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "pool",
-      "dog"
-     ],
-     "exclude_companions": [
-      "home_keeper:problem_sensors",
-      "home_keeper"
-     ]
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T11:23:35-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": null,
-     "device_id": "d2",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "companions": [],
-     "exclude_labels": [
-      "dog",
-      "garden"
-     ],
-     "exclude_companions": [
-      "home_keeper:problem_sensors",
-      "home_keeper"
-     ]
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T11:23:35-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": null,
-     "device_id": "d2",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [],
-     "areas": [
-      "garage"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "battery_notes"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T11:23:35-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": null,
-     "device_id": "d2",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog"
-     ],
      "areas": [],
      "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "battery_notes"
-     ],
-     "exclude_shopping": false,
      "include_use_tasks": false
     },
     "now": "2026-06-16T12:00:00+00:00",
@@ -4429,243 +3681,16 @@
    {
     "task": {
      "id": "t",
-     "next_due": "2026-06-16T11:23:35-04:00",
+     "next_due": null,
      "labels": [
       "dog",
-      "pool"
-     ],
-     "area_id": null,
-     "device_id": "d2",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "dog"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "battery_notes"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-06-16T11:23:35-04:00",
-     "labels": [
-      "dog",
-      "pool"
-     ],
-     "area_id": null,
-     "device_id": "d2",
-     "source": {
-      "declarative_companion": {
-       "spec_id": "other"
-      }
-     },
-     "recurrence_type": "floating"
-    },
-    "filter": {
-     "status": "overdue",
-     "labels": [
-      "garden",
-      "dog"
-     ],
-     "areas": [
-      "kitchen",
-      "garage"
-     ],
-     "devices": [],
-     "companions": [
-      "home_keeper:declarative:filter",
-      "battery_notes"
-     ],
-     "exclude_shopping": false,
-     "include_use_tasks": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:23:21-04:00",
-     "labels": [
       "garden"
      ],
      "area_id": "kitchen",
-     "device_id": "d2",
-     "managed_by": {},
-     "source": {
-      "declarative_companion": {
-       "spec_id": "filter"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:23:21-04:00",
-     "labels": [
-      "garden"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d2",
-     "managed_by": {},
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "next_due": "2026-02-01T00:23:21-04:00",
-     "labels": [
-      "dog"
-     ],
-     "area_id": "kitchen",
-     "device_id": "d2",
-     "managed_by": {},
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "all",
-     "labels": [],
-     "areas": [
-      "kitchen"
-     ],
-     "devices": [],
-     "exclude_devices": [],
-     "exclude_companions": []
-    },
-    "now": "2026-01-31T23:30:00-05:00",
-    "expected": true
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:25:30+05:30",
-     "labels": [],
-     "area_id": "garage",
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1",
-      "d2"
-     ],
-     "exclude_devices": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:25:30+05:30",
-     "labels": [],
-     "area_id": "garage",
-     "source": {
-      "buy": {
-       "asset_id": "a"
-      }
-     },
-     "recurrence_type": "use"
-    },
-    "filter": {
-     "status": "due_soon",
-     "labels": [],
-     "areas": [],
-     "devices": [
-      "d1"
-     ],
-     "exclude_companions": []
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:25:30+05:30",
-     "labels": [],
-     "area_id": "garage",
      "device_id": "d2"
     },
     "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog"
-     ],
-     "areas": [],
-     "devices": [],
-     "exclude_shopping": false
-    },
-    "now": "2026-06-16T12:00:00+00:00",
-    "expected": false
-   },
-   {
-    "task": {
-     "id": "t",
-     "enabled": false,
-     "next_due": "2026-06-16T17:25:30+05:30",
-     "labels": [],
-     "area_id": "garage",
-     "device_id": "d2"
-    },
-    "filter": {
-     "status": "due_soon",
+     "status": "all",
      "labels": [],
      "areas": [],
      "devices": []
@@ -4677,12 +3702,13 @@
     "task": {
      "id": "t",
      "enabled": false,
-     "next_due": "2026-02-01T10:05:10+05:30",
+     "next_due": "2026-06-19T12:00:00Z",
      "labels": [
-      "dog"
+      "pool"
      ],
+     "device_id": "d1",
      "managed_by": {
-      "integration": "battery_notes"
+      "integration": "home_keeper"
      },
      "source": {
       "declarative_companion": {
@@ -4691,16 +3717,130 @@
      }
     },
     "filter": {
-     "status": "due_soon",
-     "labels": [
-      "dog",
-      "garden"
-     ],
+     "status": "all",
+     "labels": [],
      "areas": [],
      "devices": [],
-     "exclude_areas": [],
-     "exclude_devices": [],
-     "exclude_companions": []
+     "companions": [],
+     "exclude_labels": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:00Z",
+     "labels": [],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:00Z",
+     "labels": [],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:00Z",
+     "labels": [],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-02-04T10:00:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [],
+     "exclude_devices": [
+      "d2"
+     ],
+     "include_use_tasks": false
     },
     "now": "2026-01-31T23:30:00-05:00",
     "expected": false
@@ -4709,13 +3849,301 @@
     "task": {
      "id": "t",
      "enabled": false,
-     "next_due": "2026-02-01T10:05:10+05:30",
+     "next_due": "2026-06-19T17:30:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
      "labels": [
+      "pool",
       "dog"
      ],
-     "managed_by": {
-      "integration": "battery_notes"
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [],
+     "exclude_devices": [
+      "d2"
+     ],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T17:30:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
      },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper"
+     ],
+     "exclude_devices": [
+      "d2"
+     ],
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T17:30:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T17:30:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T17:30:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T17:30:00+05:30",
+     "labels": [],
+     "area_id": "kitchen",
+     "device_id": null,
+     "source": {
+      "problem_sensor": []
+     },
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [
+      "pool",
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper"
+     ],
+     "exclude_areas": [],
+     "exclude_companions": []
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T10:00:01+05:30",
+     "labels": [],
+     "area_id": null,
+     "device_id": "d2"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "exclude_shopping": true,
+     "include_use_tasks": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T10:00:01+05:30",
+     "labels": [],
+     "area_id": null,
+     "device_id": "d2"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T10:00:01+05:30",
+     "labels": [],
+     "area_id": "garage"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T10:00:01+05:30",
+     "labels": [],
+     "area_id": "garage"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-02-01T10:00:01+05:30",
+     "labels": [],
+     "area_id": "garage",
      "source": {
       "declarative_companion": {
        "spec_id": "filter"
@@ -4723,18 +4151,726 @@
      }
     },
     "filter": {
-     "status": "due_soon",
+     "status": "all",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": true
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
      "labels": [
-      "dog",
-      "garden"
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_labels": [
+      "garden",
+      "pool"
+     ],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [
+      "garden",
+      "pool"
+     ],
+     "exclude_devices": [],
+     "exclude_companions": [],
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [
+      "garden",
+      "pool"
+     ],
+     "exclude_companions": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": null,
+     "labels": [
+      "dog"
+     ],
+     "area_id": null,
+     "device_id": null,
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "pool"
+     ],
+     "areas": [],
+     "devices": [],
+     "exclude_labels": [
+      "garden",
+      "pool"
+     ],
+     "exclude_companions": [],
+     "exclude_shopping": false
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ],
+     "exclude_shopping": true,
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "managed_by": {
+      "integration": ""
+     },
+     "recurrence_type": "triggered"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [
+      "kitchen",
+      "garage"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": "d2",
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
      ],
      "areas": [],
      "devices": [],
      "exclude_labels": [],
-     "exclude_devices": [],
-     "exclude_companions": []
+     "exclude_areas": [],
+     "exclude_companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ]
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": "d2",
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [
+      "home_keeper:declarative:filter",
+      "home_keeper:problem_sensors"
+     ]
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": "d2",
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "buy_tasks": "only"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [
+      "dog"
+     ],
+     "area_id": "garage",
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_labels": [],
+     "exclude_areas": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "buy_tasks": "only"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": "2026-06-19T12:00:01+00:00",
+     "labels": [
+      "dog"
+     ],
+     "area_id": "garage",
+     "recurrence_type": "use"
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog"
+     ],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_labels": [],
+     "exclude_companions": [],
+     "exclude_shopping": false,
+     "include_use_tasks": false
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": null,
+     "labels": [
+      "garden",
+      "dog"
+     ],
+     "area_id": "kitchen",
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_areas": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
     },
     "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": null,
+     "labels": [
+      "garden"
+     ],
+     "device_id": "d1",
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_areas": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": false,
+     "next_due": null,
+     "labels": [],
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "problem_sensor": []
+     }
+    },
+    "filter": {
+     "status": "overdue",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_areas": [],
+     "exclude_shopping": true,
+     "include_use_tasks": true
+    },
+    "now": "2026-01-31T23:30:00-05:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T07:59:59-04:00",
+     "labels": [],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper:declarative:filter"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59+00:00",
+     "labels": [],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [],
+     "exclude_devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper:declarative:filter"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59+00:00",
+     "labels": [],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper:declarative:filter"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper:declarative:filter"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "device_id": "d1",
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper:declarative:filter"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "next_due": "2026-06-19T11:59:59+00:00",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "managed_by": {},
+     "source": {
+      "buy": {
+       "asset_id": "a"
+      }
+     }
+    },
+    "filter": {
+     "status": "all",
+     "labels": [
+      "dog",
+      "pool"
+     ],
+     "areas": [
+      "garage",
+      "kitchen"
+     ],
+     "devices": [
+      "d1",
+      "d2"
+     ],
+     "exclude_areas": [],
+     "exclude_devices": [],
+     "exclude_companions": [
+      "battery_notes",
+      "home_keeper:declarative:filter"
+     ],
+     "buy_tasks": "include",
+     "include_use_tasks": true
+    },
+    "now": "2026-06-16T12:00:00+00:00",
+    "expected": false
+   },
+   {
+    "task": {
+     "id": "t",
+     "enabled": true,
+     "next_due": "2026-06-16T12:01:14Z",
+     "labels": [],
+     "area_id": "garage",
+     "device_id": null,
+     "managed_by": {
+      "integration": "home_keeper"
+     },
+     "source": {
+      "declarative_companion": {
+       "spec_id": "filter"
+      }
+     },
+     "recurrence_type": "floating"
+    },
+    "filter": {
+     "status": "due_soon",
+     "labels": [],
+     "areas": [],
+     "devices": [],
+     "companions": [],
+     "exclude_devices": [
+      "d1"
+     ],
+     "exclude_companions": [],
+     "exclude_shopping": true,
+     "buy_tasks": "only"
+    },
+    "now": "2026-06-16T12:00:00+00:00",
     "expected": false
    }
   ],

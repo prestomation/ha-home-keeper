@@ -144,6 +144,8 @@ def _profile_case(draw: st.DrawFn) -> dict[str, Any]:
     if draw(st.booleans()):
         filt["exclude_shopping"] = draw(st.booleans())
     if draw(st.booleans()):
+        filt["buy_tasks"] = draw(st.sampled_from(["include", "exclude", "only"]))
+    if draw(st.booleans()):
         filt["include_use_tasks"] = draw(st.booleans())
     return {"task": task, "filter": filt, "now": now}
 

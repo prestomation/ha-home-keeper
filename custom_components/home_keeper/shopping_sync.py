@@ -1,6 +1,6 @@
 """Home-Assistant-aware half of the shopping-list mirror.
 
-Reads the configured to-do list over ``todo.get_items``, asks the pure planner
+Reads the configured to-do lists over ``todo.get_items``, asks the pure planner
 in ``shopping.py`` what to do about it, applies the answer with
 ``todo.add_item`` / ``todo.update_item`` / ``todo.remove_item``, and feeds the
 shopper's side of the loop — an item ticked off at the shop — back into the
@@ -11,8 +11,9 @@ pass budget in ``async_sync``, snapshotting lists, making a ``todo`` call that
 may not be supported, warning once — live in ``TodoSyncDriver``
 (``todo_sync_driver.py``), which also carries the three properties this module
 owes its callers. What stays here is what is particular to mirroring buy
-reminders: one configured target, a plan of add/tick-off/rename/remove, and a
-line ticked off at the shop meaning "bought".
+reminders: the lists that get them (the shopping list, and the list of each profile
+that asks for them), a plan of add/tick-off/rename/remove, and a line ticked off at
+the shop meaning "bought".
 """
 
 from __future__ import annotations
@@ -26,15 +27,17 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import shopping
+from . import notifier, profiles, shopping
 from .const import (
     DOMAIN,
+    OPTION_PROFILES,
     OPTION_SHOPPING_LINE_STYLE,
     OPTION_SHOPPING_LIST_ENTITY,
     ORIGIN_SHOPPING_LIST,
 )
 from .models import TaskValidationError
 from .options import current_options
+from .reconcile import buy_source
 from .shopping import TODO_DOMAIN
 from .todo_sync_driver import TodoSyncDriver
 
@@ -92,8 +95,7 @@ class ShoppingListSync(TodoSyncDriver):
         self._rewatch_lists()
 
     def _watched_lists(self) -> list[str]:
-        target = self._resolve_target()
-        return [target] if target else []
+        return [owner.entity_id for owner in self._buy_lists([])]
 
     @callback
     def _rewatch_lists(self) -> None:
@@ -105,12 +107,15 @@ class ShoppingListSync(TodoSyncDriver):
 
         A list whose outstanding count happens to land back where it started —
         one item ticked off while another was added — produces no state change at
-        all, so the listener alone can miss a tick-off. Costs nothing until
-        something is actually mirrored.
+        all, so the listener alone can miss a tick-off. With nothing on a list, the
+        pass reads no list: it only looks for a reminder that a profile selects now,
+        after a snooze or a new label.
         """
-        if self._stopped or not self._coordinator.store.get_shopping_items():
+        if self._stopped:
             return
-        self._hass.async_create_task(self.async_sync(force=True))
+        tracked = bool(self._coordinator.store.get_shopping_items())
+        if tracked or self._watched_lists():
+            self._hass.async_create_task(self.async_sync(force=tracked))
 
     # ── the pass ─────────────────────────────────────────────────────────────
     async def _sync_once(self, *, force: bool) -> bool:
@@ -119,37 +124,38 @@ class ShoppingListSync(TodoSyncDriver):
             return False
         store = self._coordinator.store
         tracked = store.get_shopping_items()
-        desired = shopping.buy_tasks_by_part(
-            store.get_tasks(),
+        tasks = {
+            task_id: task
+            for task_id, task in store.get_tasks().items()
+            if buy_source(task) is not None
+        }
+        lists = self._buy_lists(list(tasks.values()))
+        desired = shopping.wanted_lines(
+            lists,
+            tasks,
             store.get_assets(),
-            style=shopping.normalize_line_style(
-                current_options(self._entry).get(OPTION_SHOPPING_LINE_STYLE)
-            ),
+            tracked=tracked,
             lang=self._hass.config.language,
         )
-        target = self._resolve_target()
+        targets = {owner.entity_id for owner in lists}
         if not force and not shopping.needs_pass(
             tracked=tracked,
             desired=desired,
-            target=target,
-            capabilities=self._capabilities(target) if target else frozenset(),
+            capabilities={eid: self._capabilities(eid) for eid in targets},
         ):
             return False
 
-        to_read = shopping.lists_to_read(tracked, target=target)
-        items_by_entity = await self._read_lists(
-            to_read, targets={target} if target else set()
-        )
+        to_read = shopping.lists_to_read(tracked, targets=targets)
+        items_by_entity = await self._read_lists(to_read, targets=targets)
         if self._stopped:
             return False
         plan = shopping.plan_sync(
             tracked=tracked,
             desired=desired,
             items_by_entity=items_by_entity,
-            target=target,
             capabilities={eid: self._capabilities(eid) for eid in items_by_entity},
             now=dt_util.now(),
-            gone=self._gone_lists(to_read),
+            gone=self._gone_lists(to_read) - targets,
         )
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
@@ -160,7 +166,7 @@ class ShoppingListSync(TodoSyncDriver):
         await store.async_set_shopping_items(settled)
         # A line moved off the old list goes on the new list in the next pass, which
         # the planner holds until the remove has landed (B11-4).
-        moved = bool(target) and any(
+        moved = any(
             op.key in desired
             and not desired[op.key]["completed"]
             and op.key not in settled
@@ -168,6 +174,12 @@ class ShoppingListSync(TodoSyncDriver):
         )
         if not completed:
             return moved
+        if any(
+            key in desired and desired[key]["task_id"] in completed for key in settled
+        ):
+            # The part is on another list too. Tick it off there now: the settle below
+            # retires the reminder, and the line would then be removed.
+            await self._sync_once(force=True)
         # Completing a buy reminder restocks the part, which normally lifts it
         # back above its threshold — the reconciler then retires the reminder, and
         # the next pass tidies whatever that leaves on the list.
@@ -180,11 +192,16 @@ class ShoppingListSync(TodoSyncDriver):
         settled: dict[str, dict[str, Any]],
         *,
         before: dict[str, dict[str, Any]],
-    ) -> bool:
-        """Complete the reminders whose items were ticked off at the shop."""
+    ) -> set[str]:
+        """Complete the reminders whose items were ticked off at the shop.
+
+        Returns their task ids. A reminder ticked off on 2 lists is bought once.
+        """
         store = self._coordinator.store
-        completed = False
+        completed: set[str] = set()
         for op in plan.complete:
+            if op.task_id in completed:
+                continue
             try:
                 await store.complete_task(op.task_id, origin=ORIGIN_SHOPPING_LIST)
             except (KeyError, TaskValidationError) as err:
@@ -197,24 +214,55 @@ class ShoppingListSync(TodoSyncDriver):
                 if op.key in before:
                     settled[op.key] = dict(before[op.key])
             else:
-                completed = True
+                completed.add(op.task_id)
         return completed
 
     # ── reading ──────────────────────────────────────────────────────────────
-    def _resolve_target(self) -> str:
-        """The list to mirror onto, or ``""`` when there isn't a usable one."""
-        target = shopping.normalize_target(
-            current_options(self._entry).get(OPTION_SHOPPING_LIST_ENTITY, "")
-        )
-        if target and target in own_todo_entity_ids(self._hass):
-            self._warn_once(
-                f"own:{target}",
-                "Home Keeper cannot mirror buy reminders onto its own to-do list "
-                "(%s); pick a different list in Settings",
-                target,
+    def _buy_lists(self, tasks: list[dict[str, Any]]) -> list[shopping.BuyList]:
+        """The lists that get buy reminders: the shopping list, then the profiles.
+
+        *tasks* are the buy reminders. Each profile selects from them with its filter,
+        on the effective labels and area, as each other reader of a profile does.
+        """
+        opts = current_options(self._entry)
+        lists = [
+            shopping.BuyList(
+                entity_id=shopping.normalize_target(opts[OPTION_SHOPPING_LIST_ENTITY]),
+                style=shopping.normalize_line_style(opts[OPTION_SHOPPING_LINE_STYLE]),
             )
-            return ""
-        return target
+        ]
+        owners = [p for p in opts[OPTION_PROFILES] if profiles.syncs_buy_tasks(p)]
+        if owners:
+            enriched = notifier.effective_filter_tasks(self._hass, tasks)
+            now = dt_util.now()
+        for profile in owners:
+            sync = profile["sync"]
+            lists.append(
+                shopping.BuyList(
+                    entity_id=sync["entity_id"],
+                    style=sync["line_style"],
+                    two_way=sync["two_way"],
+                    vanish=sync["vanish_as_completed"],
+                    task_ids=frozenset(
+                        str(task["id"])
+                        for task in enriched
+                        if profiles.matches_filter(task, profile["filter"], now=now)
+                    ),
+                )
+            )
+        ours = own_todo_entity_ids(self._hass)
+        usable = []
+        for owner in lists:
+            if owner.entity_id in ours:
+                self._warn_once(
+                    f"own:{owner.entity_id}",
+                    "Home Keeper cannot mirror buy reminders onto its own to-do list "
+                    "(%s); pick a different list in Settings",
+                    owner.entity_id,
+                )
+            elif owner.entity_id:
+                usable.append(owner)
+        return usable
 
     # ── writing ──────────────────────────────────────────────────────────────
     async def _apply(

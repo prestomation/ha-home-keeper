@@ -547,20 +547,12 @@
     "built-in-profile-filter.png": {"kind": "evidence"},
     "built-in-profile-filter-mobile.png": {"kind": "evidence"},
     "built-in-profile-card.png": {"kind": "evidence"},
-<<<<<<< HEAD
     "built-in-profile-card-mobile.png": {"kind": "evidence"},
-    "plan-buy-tasks-include.png": {"kind": "evidence"},
-    "plan-buy-tasks-include-mobile.png": {"kind": "evidence"},
-    "plan-buy-tasks-only.png": {"kind": "evidence"},
-    "plan-buy-tasks-only-mobile.png": {"kind": "evidence"},
-    "plan-profile-all-tasks.png": {"kind": "evidence"},
-    "plan-profile-all-tasks-mobile.png": {"kind": "evidence"},
-    "plan-profile-buy-tasks.png": {"kind": "evidence"},
-    "plan-profile-buy-tasks-mobile.png": {"kind": "evidence"},
-    "plan-profile-shopping.png": {"kind": "evidence"},
-    "plan-profile-shopping-mobile.png": {"kind": "evidence"}
-=======
-    "built-in-profile-card-mobile.png": {"kind": "evidence"}
->>>>>>> feat/profiles-all-tasks
+    "profile-buy-tasks-include.png": {"kind": "evidence"},
+    "profile-buy-tasks-include-mobile.png": {"kind": "evidence"},
+    "profile-buy-tasks-only.png": {"kind": "evidence"},
+    "profile-buy-tasks-only-mobile.png": {"kind": "evidence"},
+    "profile-buy-tasks-setting.png": {"kind": "evidence"},
+    "profile-buy-tasks-setting-mobile.png": {"kind": "evidence"}
   }
 }

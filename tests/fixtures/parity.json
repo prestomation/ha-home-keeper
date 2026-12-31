@@ -61,6 +61,13 @@
       "min_cases": 10
     },
     {
+      "id": "buy_filter",
+      "python": "custom_components/home_keeper/profiles.py::buy_filter",
+      "typescript": "custom_components/home_keeper/frontend/src/card-filter.ts::buyFilter",
+      "cases": "tests/fixtures/buy_filter_cases.json",
+      "min_cases": 10
+    },
+    {
       "id": "buy_task",
       "python": "custom_components/home_keeper/reconcile.py::buy_source",
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::isBuyTask",

@@ -23,18 +23,21 @@ const FILTER = {
   exclude_devices: [],
 };
 
+// The values of a sync that adds no buy tasks.
+const NO_BUY = { include_buy_tasks: false, line_style: 'with_verb' };
+
 const SYNCED = {
   id: 'p1',
   name: 'Overdue',
   filter: FILTER,
-  sync: { entity_id: 'todo.family', two_way: true, vanish_as_completed: true },
+  sync: { entity_id: 'todo.family', two_way: true, vanish_as_completed: true, ...NO_BUY },
 };
 
 const UNSYNCED = {
   id: 'p2',
   name: 'Weekend',
   filter: FILTER,
-  sync: { entity_id: '', two_way: true, vanish_as_completed: true },
+  sync: { entity_id: '', two_way: true, vanish_as_completed: true, ...NO_BUY },
 };
 
 /** A `hass` whose options round-trip through a mutable store, the way the backend's
@@ -153,6 +156,7 @@ describe('Settings tab — the profile sync group', () => {
       entity_id: 'todo.family',
       two_way: true,
       vanish_as_completed: true,
+      ...NO_BUY,
     });
     // Syncing Home Keeper's own list onto itself is a loop.
     const entityField = form.schema.find((f) => f.name === 'entity_id');
@@ -162,6 +166,7 @@ describe('Settings tab — the profile sync group', () => {
       'entity_id',
       'two_way',
       'vanish_as_completed',
+      'include_buy_tasks',
     ]);
   });
 
@@ -172,6 +177,7 @@ describe('Settings tab — the profile sync group', () => {
       entity_id: '',
       two_way: true,
       vanish_as_completed: true,
+      ...NO_BUY,
     });
   });
 
@@ -299,6 +305,7 @@ describe('Settings tab — the profile sync group', () => {
       entity_id: 'todo.groceries',
       two_way: false,
       vanish_as_completed: true,
+      ...NO_BUY,
     });
     // The other profile is untouched.
     expect(calls.lastSetOptions.profiles[1].sync).toEqual(SYNCED.sync);
@@ -345,6 +352,7 @@ describe('Settings tab — the profile sync group', () => {
       entity_id: 'todo.other',
       two_way: false,
       vanish_as_completed: false,
+      ...NO_BUY,
     });
   });
 
@@ -357,6 +365,67 @@ describe('Settings tab — the profile sync group', () => {
       entity_id: '',
       two_way: true,
       vanish_as_completed: true,
+      ...NO_BUY,
     });
+  });
+});
+
+describe('Settings tab — buy tasks on the list of a profile', () => {
+  const names = (row) => syncForm(row).schema.map((f) => f.name);
+  const BASE = ['entity_id', 'two_way', 'vanish_as_completed'];
+
+  async function openRow(profile) {
+    const { hass, calls } = makeHass({ profiles: [profile] });
+    const panel = await mountSettings(hass);
+    return { row: rows(panel)[0], calls };
+  }
+
+  it('shows the text choice only when the list gets buy tasks', async () => {
+    const { row } = await openRow(SYNCED);
+    expect(names(row)).toEqual([...BASE, 'include_buy_tasks']);
+    emit(syncForm(row), { ...syncForm(row).data, include_buy_tasks: true });
+    expect(names(row)).toEqual([...BASE, 'include_buy_tasks', 'line_style']);
+  });
+
+  it('follows the choice in the filter form', async () => {
+    const { row } = await openRow(SYNCED);
+    emit(filterForm(row), { ...filterForm(row).data, buy_tasks: 'only' });
+    expect(names(row)).toEqual([...BASE, 'line_style']);
+    emit(filterForm(row), { ...filterForm(row).data, buy_tasks: 'exclude' });
+    expect(names(row)).toEqual(BASE);
+  });
+
+  it('keeps the values of the rows that it hides', async () => {
+    const sync = { ...SYNCED.sync, include_buy_tasks: true, line_style: 'product_only' };
+    const { row, calls } = await openRow({ ...SYNCED, sync });
+    emit(filterForm(row), { ...filterForm(row).data, buy_tasks: 'exclude' });
+    // A form emits only the rows that it shows.
+    emit(syncForm(row), { entity_id: 'todo.family', two_way: false, vanish_as_completed: true });
+    await waitFor(() => calls.lastSetOptions);
+    expect(calls.lastSetOptions.profiles[0].sync).toEqual({ ...sync, two_way: false });
+  });
+
+  it('turns the sync off when the picker is cleared', async () => {
+    const { row, calls } = await openRow(SYNCED);
+    emit(syncForm(row), { ...syncForm(row).data, entity_id: undefined });
+    await waitFor(() => calls.lastSetOptions);
+    expect(calls.lastSetOptions.profiles[0].sync.entity_id).toBe('');
+  });
+
+  it('labels each text choice with an example, and explains the switch', async () => {
+    const { row } = await openRow({
+      ...SYNCED,
+      sync: { ...SYNCED.sync, include_buy_tasks: true },
+    });
+    const form = syncForm(row);
+    const style = form.schema.find((f) => f.name === 'line_style');
+    expect(form.computeLabel(style)).toBe('Text for buy tasks');
+    expect(style.selector.select.options.map((o) => o.label)).toEqual([
+      'Buy fabric softener',
+      'Fabric softener',
+    ]);
+    expect(form.computeHelper({ name: 'include_buy_tasks' })).toContain('restocks');
+    expect(form.computeHelper({ name: 'two_way' })).toBe('');
+    expect(filterForm(row).computeHelper({ name: 'buy_tasks' })).toContain('low');
   });
 });
