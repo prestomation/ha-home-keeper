@@ -215,6 +215,8 @@ def test_an_empty_id_is_a_new_step(raw_id):
         ("Drain", "steps must be a list"),
         (["Drain"], "steps[0] must be an object"),
         ([{"text": "A"}, {"text": "  "}], "steps[1] needs a text"),
+        ([{"text": ""}], "steps[0] needs a text"),
+        ([{"id": "a"}], "steps[0] needs a text"),
         ([{"id": 5, "text": "A"}], "steps[0].id must be text"),
         (
             [{"id": "a", "text": "A", "done": 1}],
