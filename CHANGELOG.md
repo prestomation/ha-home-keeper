@@ -11,7 +11,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[Task steps](https://prestomation.github.io/ha-home-keeper/docs/guide/task-steps).** Add a
-  checklist of steps to a task, such as the 20 small jobs of a winter prep. Check off each step on
+  checklist to a task for work such as the 20 small jobs of a winter prep. Check off each step on
   the task page while you work, and **Done** clears them for the next time. (Fixes #658)
   (Thanks @amundsf84!)
   Docs: docs/guide/tasks/task-steps.md
