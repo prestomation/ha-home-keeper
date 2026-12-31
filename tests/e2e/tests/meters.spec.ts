@@ -89,7 +89,7 @@ test.describe('Home Keeper panel — meters of an appliance', { tag: '@responsiv
     const set = dialog.locator('.hk-meter-set');
     await expect(input).toHaveValue(String(ODOMETER_START));
     await expect(dialog.locator('.hk-meter-now')).toHaveText(
-      'Now 48,210 km · Step 1 · Range 0 to 999,999',
+      'Current value: 48,210 km · Steps of 1 · Range 0 to 999,999',
     );
     await expect(set).toHaveAttribute('disabled', '');
 
