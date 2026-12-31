@@ -2247,8 +2247,8 @@ export const SNOOZE_PRESETS = [
 
 export type SnoozePresetId = (typeof SNOOZE_PRESETS)[number]['id'];
 
-/** The preset the dialog opens on when no setting gives a length. A week is the middle of the range and the one a
- *  "not this time" deferral most often means. */
+/** The preset the dialog opens on when no setting gives a length. A week is the middle
+ *  of the range and the one a "not this time" deferral most often means. */
 export const DEFAULT_SNOOZE_PRESET: SnoozePresetId = '1w';
 
 /**
