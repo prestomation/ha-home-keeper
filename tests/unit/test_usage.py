@@ -154,7 +154,9 @@ def _machine(uses: int = 0, **part) -> tuple[dict, dict]:
         },
         now=NOW,
     )
-    other = models.build_task({"name": "Other", "interval": 1, "unit": "months"}, now=NOW)
+    other = models.build_task(
+        {"name": "Other", "interval": 1, "unit": "months"}, now=NOW
+    )
     assets = {asset["id"]: asset}
     tasks, _ = reconcile.reconcile_part_tasks(assets, {other["id"]: other}, now=NOW)
     for task in tasks.values():

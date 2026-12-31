@@ -2,9 +2,10 @@
 
 A usage meter task and a counted wear item answer the same question: how much is used,
 what is the limit, and when does the time limit end. This module builds that answer
-for the next-due sensor and for the replies of ``list_tasks`` and ``list_assets``, so
-they cannot disagree. The amounts come from :mod:`reconcile` (a count) and from the
-reading of the meter, and the dates from the functions that make the task due.
+for the replies of ``list_tasks`` and ``list_assets``, and for the next-due sensor of a
+usage meter task, so they cannot disagree. The amounts come from :mod:`reconcile` (a
+count) and from the reading of the meter, and the dates from the functions that make the
+task due.
 
 Pure: the caller passes the time zone and a function that reads a meter.
 """
