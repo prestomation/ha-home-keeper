@@ -8,7 +8,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { centre, docShot } from './shots';
-import { callService, listTasks, openAppliance } from './tests/helpers';
+import { callService, listTasks, openAppliance, openPanel } from './tests/helpers';
 import { PHONE } from './viewports';
 
 const DEVICE = 'E2E Battery Device';
@@ -36,13 +36,17 @@ test('capture the task names of an appliance that its device names', async ({ pa
   const assetId = task.source.part.asset_id as string;
 
   const preview = async () => {
+    await openPanel(page);
     const panel = await openAppliance(page, assetId, 'parts');
     await panel.locator('#part-edit-0').click();
     const box = panel.locator('#hk-asset-form .hk-part-preview');
     await expect(box.locator('.hk-form-summary-task')).toHaveText(NAMES);
+    // The fields load late and grow the form, so scroll only when it has its full height.
+    await page.waitForTimeout(1500);
     await centre(box);
     await page.mouse.move(0, 0);
     await page.waitForTimeout(500);
+    await expect(box).toBeInViewport({ ratio: 1 });
   };
   const taskPage = async () => {
     await page.goto(`/home-keeper/tasks/${task.id}`, { waitUntil: 'domcontentloaded' });
