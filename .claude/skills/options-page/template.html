@@ -11,10 +11,10 @@
 <style>
 /* The colors, fonts, chips and cards are those of the backlog board. --new is the marker
    color of annotate.mjs. Use it for the marker only. */
-:root{color-scheme:light;--bg:#f6f7f5;--fg:#1d2420;--muted:#5a665f;--line:#d5dbd6;--card:#fff;--accent:#1f6f5c;--code:#eceee9;--new:#d1007a;
+:root{color-scheme:light;--bg:#f6f7f5;--fg:#1d2420;--muted:#5a665f;--line:#d5dbd6;--card:#fff;--accent:#1f6f5c;--code:#eceee9;--new:#d1007a;--warn:#a34a00;
 --display:"Fraunces",Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141916;--fg:#e6ebe7;--muted:#9aa8a0;--line:#2c352f;--card:#1b221e;--accent:#5cc2a6;--code:#232b26}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#141916;--fg:#e6ebe7;--muted:#9aa8a0;--line:#2c352f;--card:#1b221e;--accent:#5cc2a6;--code:#232b26}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141916;--fg:#e6ebe7;--muted:#9aa8a0;--line:#2c352f;--card:#1b221e;--accent:#5cc2a6;--code:#232b26;--warn:#f0a35e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141916;--fg:#e6ebe7;--muted:#9aa8a0;--line:#2c352f;--card:#1b221e;--accent:#5cc2a6;--code:#232b26;--warn:#f0a35e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;padding:20px 16px 48px;background:var(--bg);color:var(--fg);font:17px/1.5 var(--body);overflow-wrap:break-word}
 main{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
@@ -54,6 +54,14 @@ th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px sol
 .choices{list-style:none;padding:0;display:grid;gap:8px}
 .choices li{padding:10px 12px;border:1px solid var(--line);border-radius:8px}.choices li.pick{border-color:var(--accent);background:var(--code)}
 .choices span{display:block;color:var(--muted)}.choices .chip{display:inline-block;margin-left:6px}
+.log h4{font-family:var(--display)}.log ul{padding-left:1.2em;margin-top:8px}.log span{color:var(--muted);font-size:.92rem}
+/* The 2 compatibility answers. The icon and the word give the answer, not only the color. */
+.answers{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.answer{display:flex;flex-direction:column;gap:10px;border:2px solid var(--accent)}.answer.yes{border-color:var(--warn)}
+.verdict{display:flex;gap:10px;align-items:center;font-size:1.5rem;line-height:1.2;color:var(--accent)}.yes .verdict{color:var(--warn)}
+.verdict i{flex:none;width:32px;height:32px;border-radius:50%;background:currentColor;font:700 20px/32px system-ui,sans-serif;text-align:center}.verdict i::first-letter{color:var(--card)}
+pre{margin:0;padding:12px 14px;background:var(--code);border-radius:8px;font:.84rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.own{gap:14px}.own ul{padding-left:1.2em}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 summary::before{content:"+";width:1.2em}details[open]>summary::before{content:"\2212"}
 details>div{display:flex;flex-direction:column;gap:14px;padding:8px 0}details ul{padding-left:1.2em}
@@ -84,6 +92,23 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
 </section>
 
 <section>
+<h2>Proposed CHANGELOG entry</h2>
+<p>This is the text for option A, as a user sees it in the release notes.</p>
+<!-- The exact bullet of the recommended option. The heading is Added, Changed or Fixed. -->
+<div class="card log"><h4>{{Added}}</h4><ul><li><b><a href="{{absolute URL of the guide page}}" target="_blank" rel="noopener">{{Lead of 2 to 5 words}}</a>.</b> {{What a user gets.}} (Fixes <a href="https://github.com/{{owner}}/{{repo}}/issues/{{N}}" target="_blank" rel="noopener">#{{N}}</a>)<br><span>Docs: {{docs/guide/group/page.md}}</span></li></ul></div>
+</section>
+
+<section>
+<h2>Compatibility</h2>
+<p>These are the answers for option A.</p>
+<div class="answers">
+<div class="card answer"><h3>Breaks something that exists today?</h3><p class="verdict"><i aria-hidden="true">✓</i><b>No</b></p><p>{{Why nothing breaks.}}</p></div>
+<!-- The form of a Yes. For a No, use the form above and say what an old backup and a downgrade do. -->
+<div class="card answer yes"><h3>Includes a migration?</h3><p class="verdict"><i aria-hidden="true">!</i><b>Yes</b></p><p>{{What changes by itself on upgrade, and what a user sees after it.}}</p><ul><li><b>Old backup:</b> {{...}}</li><li><b>Downgrade:</b> {{...}}</li></ul></div>
+</div>
+</section>
+
+<section>
 <h2>The options</h2>
 <div class="card legend"><i aria-hidden="true"></i><p><b>A dashed outline with a number is new.</b> All other parts exist today and are a little faded. Tap a picture to see it at full size.</p></div>
 </section>
@@ -105,6 +130,15 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
 <figure><a class="shot" href="img/{{new}}-phone.png"><img src="img/{{new}}-phone.png" alt="{{What the picture shows}}"></a><figcaption><b>New, phone.</b> Mockup</figcaption></figure>
 </div>
 </div>
+
+<!-- Only in the options that are not recommended. -->
+<div class="view own">
+<h3>Changelog, compatibility and one-way doors</h3>
+<!-- The .log card of this option, if its bullet is different. -->
+<ul><li><b>Breaks something that exists today?</b> {{✓ No. / ! Yes. What breaks.}}</li><li><b>Includes a migration?</b> {{✓ No. / ! Yes. What changes.}}</li></ul>
+<h4>One-way doors</h4>
+<ul><li>{{Name and place, or "None."}}</li></ul>
+</div>
 </section>
 
 <section>
@@ -112,8 +146,34 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
 <!-- data-l repeats the column heading. A phone shows it before each cell. -->
 <table class="stack">
 <thead><tr><th>What matters to a user</th><th>A. {{Name}}</th><th>B. {{Name}}</th></tr></thead>
-<tbody><tr><th>{{Reminders for 1 job}}</th><td data-l="A">{{1}}</td><td data-l="B">{{Up to 21}}</td></tr></tbody>
+<tbody><tr><th>{{Reminders for 1 job}}</th><td data-l="A">{{1}}</td><td data-l="B">{{Up to 21}}</td></tr>
+<tr><th>Breaks something</th><td data-l="A">{{✓ No}}</td><td data-l="B">{{! Yes. What.}}</td></tr>
+<tr><th>Migration</th><td data-l="A">{{✓ No}}</td><td data-l="B">{{✓ No}}</td></tr></tbody>
 </table>
+</section>
+
+<section>
+<h2>One-way doors</h2>
+<p>A one-way door is a name or a format that users, automations or other integrations start to depend on, so it is hard to change after the release. {{Option A adds N. It changes and removes none.}}</p>
+<!-- If there are none, write "None." in place of the table. -->
+<table class="stack">
+<thead><tr><th>Where</th><th>Name</th><th>Change</th><th>Why hard to change later</th></tr></thead>
+<tbody><tr><th>{{Service}}</th><td data-l="Name"><code>{{home_keeper.name}}</code> with <code>{{field}}</code></td><td data-l="Change">{{New, Changed or Removed}}</td><td data-l="Why hard to change later">{{Who depends on it.}}</td></tr></tbody>
+</table>
+<!-- Optional: an example of the call or of the event data. -->
+<h3>Example: {{what the call does}}</h3>
+<pre>{{action: home_keeper.name}}</pre>
+</section>
+
+<section>
+<h2>How we prevent bugs</h2>
+<p>This table is for option A. The worst bug is first.</p>
+<!-- 5 to 8 rows. -->
+<table class="stack">
+<thead><tr><th>What can go wrong</th><th>Design that stops it</th><th>Test that proves it</th></tr></thead>
+<tbody><tr><th>{{What a user does, and what goes wrong.}}</th><td data-l="Design that stops it">{{The rule that makes the bug impossible or very hard.}}</td><td data-l="Test that proves it">{{The kind of test, and the present suite it goes in.}}</td></tr></tbody>
+</table>
+<p><b>The risk that stays:</b> {{1 or 2 sentences.}}</p>
 </section>
 
 <section>
@@ -129,8 +189,8 @@ table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thea
 
 <details class="card">
 <summary>Technical details</summary>
-<!-- For each option: storage, services, events, permissions, import and export, effort, risks. -->
-<div><h3>Option A</h3><ul><li><b>Storage.</b> {{...}}</li><li><b>Services.</b> {{...}}</li><li><b>Events.</b> {{...}}</li><li><b>Permissions.</b> {{...}}</li><li><b>Import and export.</b> {{...}}</li><li><b>Effort.</b> {{...}}</li><li><b>Risks.</b> {{...}}</li></ul></div>
+<!-- For each option, what is not above: permissions, effort, risks, tests, limits. -->
+<div><h3>Option A</h3><ul><li><b>Permissions.</b> {{...}}</li><li><b>Effort.</b> {{...}}</li><li><b>Risks.</b> {{...}}</li><li><b>Tests.</b> {{...}}</li></ul></div>
 </details>
 </main>
 

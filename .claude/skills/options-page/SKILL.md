@@ -23,13 +23,54 @@ Do not change the styles of 1 page. If the look must change, change the template
    - Quote each later comment that changes the request.
    - After the quote, write at most 2 sentences, and only if the reader needs them.
 3. **Recommendation.** The option and the reason, in 2 or 3 sentences.
-4. **The options.** 1 block for each option, the recommended option first. Each block has
-   desktop and phone pictures.
-5. **Comparison.** A short table in the words of a user.
-6. **Questions for you.** Numbered, with choices A, B and C. Mark the recommended choice, and
-   say what each choice means for a user.
-7. **Technical details.** A closed section with storage, services, events, permissions, import
-   and export, effort and risks.
+4. **Proposed CHANGELOG entry.** The exact bullet of the recommended option, with its heading
+   (Added, Changed or Fixed), formatted as a user sees it. It follows the
+   [CHANGELOG rules](../../../.amazonq/rules/changelog-and-release.md).
+5. **Compatibility.** 2 questions with a large Yes or No ([rules](#compatibility)).
+6. **The options.** 1 block for each option, the recommended option first. Each block has
+   desktop and phone pictures. The block of each other option ends with its own CHANGELOG
+   bullet, its 2 compatibility answers and a short list of its one-way doors.
+7. **Comparison.** A short table in the words of a user. 2 of its rows are "Breaks something"
+   and "Migration".
+8. **One-way doors.** An open section with a table ([rules](#one-way-doors)).
+9. **How we prevent bugs.** An open section with a table ([rules](#how-we-prevent-bugs)).
+10. **Questions for you.** Numbered, with choices A, B and C. Mark the recommended choice, and
+    say what each choice means for a user.
+11. **Technical details.** A closed section with what is left: permissions, effort, risks and
+    tests. Do not put a one-way door or a break only here.
+
+## Compatibility
+
+Each answer has an icon and a word. Never show it with a color only.
+
+- **Breaks something that exists today?** For a Yes, say what breaks, for whom (automations,
+  dashboards, companions, saved settings, backups), what they must do, and when.
+- **Includes a migration?** For a Yes, say what changes by itself on upgrade and what a user
+  sees after it. For a Yes and for a No, say what a downgrade and an old backup do.
+- Read the load and the save code before you answer. For example, an old version keeps an
+  unknown key of a task, but it deletes an unknown section of the store.
+
+## One-way doors
+
+- 1 sentence explains the term. The template has it.
+- 1 row for each surface that is new, changed or removed: service and fields, event and data,
+  entity attribute, stored data and backup format, option key, address, or text on a list.
+- Give the exact name, "New", "Changed" or "Removed", and why it is hard to change later.
+- Show an example of the call or the event data if it helps. If there are no doors, write
+  "None".
+
+## How we prevent bugs
+
+The section answers 1 question: how does the design stop bugs, and which tests find the rest?
+
+- **Prefer a design that removes a class of bugs to a test that finds it.**
+- Write 5 to 8 rows, the worst bug first. "What can go wrong" is a concrete story of a user.
+  "Design that stops it" is a rule that makes the bug impossible or very hard. "Test that
+  proves it" names the kind of test and the present suite.
+- Never write a generic item, such as "unit tests" or "code review".
+- Trace each row in the code. Find every caller of the function that the design changes, also
+  the import, the syncs and the undo.
+- End with 1 or 2 sentences on the risk that stays.
 
 ## Mockups
 
@@ -69,8 +110,8 @@ Bring the container down and restore `tests/integration/ha_config/` after the ca
 
 - Write plain, direct English in short sentences
   ([writing style](../../../.amazonq/rules/writing-style.md)).
-- Explain each term. Use no in-house word (session, worker, coordinator, tick, one-way door)
-  before the technical details.
+- Explain each term. Use no in-house word (session, worker, coordinator, tick) before the
+  technical details. "One-way door" is permitted, with its explanation.
 - Check each fact against the code of today, also when you make an old page again.
 
 ## Before you publish
