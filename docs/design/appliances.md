@@ -54,17 +54,18 @@ and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
 
 ### Virtual and existing devices
 
-`devices.async_reconcile_assets` runs at setup and after each change, parents first. - **Virtual.**
-`devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, apart from task devices keyed on
-the bare task id. It syncs name, make, model, parent and a `configuration_url` to the appliance
-page, and writes the device id back. The serial number stays off the device, because any signed-in
-user can list devices. - **Existing.** `devices._reconcile_existing` refreshes an
-`identifiers`/`connections` snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the
-new device of the owner. - **Move.** If an appliance has a new device and its old id is gone from
-the registry, `devices._async_repoint_device_ids` moves the tasks, the related devices and the
-options to the new id. The store fires an updated event for each task and appliance that moves. -
-**Prune.** An `asset_` device with no appliance is removed. A delete removes the virtual device,
-detaches its tasks, drops derived and buy tasks, and drops links to its parts.
+`devices.async_reconcile_assets` runs at setup and after each change, parents first.
+- **Virtual.** `devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, apart
+  from task devices keyed on the bare task id. It syncs name, make, model, parent and a
+  `configuration_url` to the appliance page, and writes the device id back. The serial
+  number stays off the device, because any signed-in user can list devices.
+- **Existing.** `devices._reconcile_existing` refreshes an `identifiers`/`connections`
+  snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the new device of the owner.
+- **Move.** If an appliance has a new device and its old id is gone from the registry,
+  `devices._async_repoint_device_ids` moves the tasks, the related devices and the options
+  to the new id. The store fires an updated event for each task and appliance that moves.
+- **Prune.** An `asset_` device with no appliance is removed. A delete removes the virtual
+  device, detaches its tasks, drops derived and buy tasks, and drops links to its parts.
 
 ### The per-entry device split
 
@@ -100,9 +101,8 @@ and a part it drops stays if the part tracks stock.
 
 ### Wear tasks and counted wear
 
-`reconcile.reconcile_part_tasks` is pure. It keys tasks by `source.part`. A part that needs no task
-now keeps it disabled (`reconcile.is_paused_part_task`). `reconcile.resume_part_tasks` enables it,
-due only if a counted item is at its new limit.
+`reconcile.reconcile_part_tasks` keys tasks by `source.part`. A part that needs no task now keeps it
+disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).

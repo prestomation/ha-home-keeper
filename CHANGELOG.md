@@ -10,11 +10,10 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Wear tasks after interval changes.** If you clear the interval of a wear item or change its
-  unit, Home Keeper keeps the notes, photos, snooze, history and use count of its tasks. It turns
-  off a task that the item does not need now, and a new interval turns the task on again.
-  Automations that wait for `home_keeper_task_deleted` after such a change must use
-  `home_keeper_task_updated`.
+- **Wear tasks after interval changes.** If you clear or change the interval of a wear item, Home
+  Keeper keeps its tasks with their notes, photos, snooze, history and use count, and turns off a
+  task that the item does not need now. A new interval turns the same task on again, and automations
+  that wait for `home_keeper_task_deleted` here must use `home_keeper_task_updated`.
 
 ## [0.40.0b18] - 2026-12-31
 
