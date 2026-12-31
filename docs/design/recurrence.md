@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 6664221fdbc1
+source_hash: 0cd6ffa3f5fd
 ---
 
 # Task model and recurrence

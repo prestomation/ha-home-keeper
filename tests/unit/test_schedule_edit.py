@@ -260,6 +260,15 @@ def test_a_moved_date_goes_with_the_day_that_the_rule_drops():
     assert due(task) == at(3, 3, 18)
 
 
+@pytest.mark.parametrize("bad", [{"from": "x", "to": "y"}, {"to": "y"}, "x"])
+def test_an_edit_drops_a_moved_date_that_is_not_valid(bad):
+    task = _moved(at(3, 4, 9))
+    [good] = task["moved_occurrences"]
+    task["moved_occurrences"] = [bad, good]
+    [move] = se.rehome_moves(task, at(3, 1))
+    assert move == good
+
+
 def test_a_moved_date_that_is_done_does_not_come_back():
     task = done(_moved(at(3, 4, 9)), at(3, 3))
     assert due(task) == at(3, 9, 18)

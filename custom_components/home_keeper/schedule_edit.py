@@ -167,16 +167,14 @@ def rehome_moves(task: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
 
     A move belongs to 1 date of the schedule. After an edit of the time, that date is
     on the same day, so the move goes with it. A move of a day that the schedule does
-    not have goes away.
+    not have goes away, and so does a row that is not valid.
     """
     rows: list[dict[str, Any]] = []
     plain = {**task, "moved_occurrences": None, "active_season": None}
-    for move in task.get("moved_occurrences") or []:
-        source = recurrence.local_date_of(move["from"], now)
-        assert source is not None
-        found = _on_day(plain, source.date(), now)
+    for source, target in recurrence.task_moves(task):
+        found = _on_day(plain, source.astimezone(now.tzinfo).date(), now)
         if found is not None:
-            rows.append({**move, "from": found.isoformat()})
+            rows.append({"from": found.isoformat(), "to": target.isoformat()})
     return rows
 
 
