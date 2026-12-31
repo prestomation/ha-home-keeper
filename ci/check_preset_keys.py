@@ -11,7 +11,8 @@ translation file (``source``, a raw GitHub URL on a branch) and the commit of th
 branch we last read (``verified.ref``). This script reads the file at the branch head
 and at the pinned commit, and reports:
 
-* the catalog keys that are gone at the head (a break), and
+* the catalog keys that are gone at the head (a break),
+* the keys that the entry marks as ``retired`` and that the head has again, and
 * the keys added and removed since the pinned commit, per entity platform, with the
   added keys whose names look like a maintenance duty listed first as hints.
 
@@ -141,6 +142,16 @@ def missing_keys(
     return missing
 
 
+def retired_keys(entry: dict[str, Any]) -> set[str]:
+    """The keys of *entry* that we know are not upstream, as ``platform.key``."""
+    return set((entry.get("retired") or {}).get("keys") or ())
+
+
+def has_problem(record: dict[str, Any]) -> bool:
+    """Whether a person must look at *record*. Such an entry is not pinned."""
+    return bool(record["fetch_error"] or record["missing"] or record["returned"])
+
+
 def key_diff(
     old: dict[str, set[str]], new: dict[str, set[str]]
 ) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
@@ -196,6 +207,7 @@ def check_entry(
         "pinned_ref": pinned,
         "head_ref": head_ref,
         "missing": [],
+        "returned": [],
         "added": {},
         "removed": {},
         "hints": [],
@@ -217,7 +229,10 @@ def check_entry(
     if head is None:
         record["fetch_error"] = "cannot read the source at the branch head"
         return record
-    record["missing"] = [f"{p}.{k}" for p, k in missing_keys(entry, head)]
+    missing = [f"{p}.{k}" for p, k in missing_keys(entry, head)]
+    retired = retired_keys(entry)
+    record["missing"] = [key for key in missing if key not in retired]
+    record["returned"] = sorted(retired - set(missing))
     if pinned and pinned != head_ref:
         old = fetch(raw_url(source, pinned))
         if old is None:
@@ -348,6 +363,10 @@ def _print(records: list[dict[str, Any]]) -> int:
             print(
                 f"[DRIFT] {domain}: {', '.join(record['missing'])} not found upstream"
             )
+        if record["returned"]:
+            keys = ", ".join(record["returned"])
+            print(f"[RETURNED] {domain}: {keys} is retired, but upstream has it")
+        if has_problem(record):
             problems += 1
         else:
             print(f"[OK] {domain}")
@@ -390,7 +409,7 @@ def main(argv: list[str]) -> int:
         text = _CATALOG.read_text(encoding="utf-8")
         pinned = 0
         for record in records:
-            if record["fetch_error"] or record["missing"]:
+            if has_problem(record):
                 print(f"  not pinned: {record['domain']} (fix it first)")
                 continue
             text = pin_text(text, record["domain"], record["head_ref"], today)
