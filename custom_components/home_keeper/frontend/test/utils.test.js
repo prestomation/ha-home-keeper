@@ -5,6 +5,7 @@ import {
   DEFAULT_ASSET_TAB,
   DEFAULT_TASK_TAB,
   DEFAULT_SNOOZE_PRESET,
+  dialogSnoozeHours,
   SETTINGS_SECTIONS,
   TASK_TABS,
   SNOOZE_PRESETS,
@@ -2164,6 +2165,20 @@ describe('snooze preset hours', () => {
   it('finds no preset for a length none of them has', () => {
     expect(snoozePresetForHours(3)).toBeNull();
     expect(snoozePresetForHours(0)).toBeNull();
+  });
+});
+
+describe('dialogSnoozeHours', () => {
+  it('takes the task length, then the default option, then none (#664)', () => {
+    const task = { snooze_hours: 1 };
+    const options = { default_snooze_hours: 72 };
+    expect(dialogSnoozeHours(task, options)).toBe(1);
+    expect(dialogSnoozeHours({ snooze_hours: null }, options)).toBe(72);
+    expect(dialogSnoozeHours({}, options)).toBe(72);
+    expect(dialogSnoozeHours(null, options)).toBe(72);
+    expect(dialogSnoozeHours(task, null)).toBe(1);
+    expect(dialogSnoozeHours({}, { default_snooze_hours: null })).toBeNull();
+    expect(dialogSnoozeHours({}, undefined)).toBeNull();
   });
 });
 

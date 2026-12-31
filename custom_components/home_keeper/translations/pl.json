@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Godziny",
-          "description": "O ile godzin odłożyć zadanie (domyślnie 24). Nie ustawiaj pól Godziny i Do kiedy w tym samym wywołaniu."
+          "description": "O ile godzin odłożyć zadanie. Domyślnie jest to domyślny czas odłożenia z opcji lub 24. Nie ustawiaj pól Godziny i Do kiedy w tym samym wywołaniu."
         },
         "until": {
           "name": "Do kiedy",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Stała godzina terminu",
           "description": "Godzina lokalna (HH:MM) dla set_time. Domyślnie 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Domyślny czas odłożenia",
+          "description": "Czas odłożenia w godzinach, gdy zadanie i powiadomienie nie mają własnego czasu. Wyślij pustą wartość, aby go wyczyścić."
         },
         "dismissed_companions": {
           "name": "Odrzuceni towarzysze",

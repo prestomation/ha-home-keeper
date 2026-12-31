@@ -2116,6 +2116,15 @@ test('capture Settings and the usage surfaces', async () => {
     element: panel.locator('#hk-settings-skipsnooze'),
   });
 
+  // 80. The same card with a default snooze length chosen (#664). The choice autosaves,
+  // so it is put back at once: the shots below show the usual length.
+  const snoozeCard = panel.locator('#hk-settings-skipsnooze');
+  await chooseSnoozeLength(page, snoozeCard, '1 day', '24');
+  await expect(snoozeCard.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(600);
+  await docShot(page, '80-panel-settings-default-snooze', { element: snoozeCard });
+  await chooseSnoozeLength(page, snoozeCard, 'Usual length', '');
+
   // 45f. The Due time card with a set time chosen (#438). The choice autosaves and
   // moves the stored floating dates, so it is put back at once: the shots below show
   // the default.
@@ -2782,6 +2791,14 @@ test('capture the phone layout', async () => {
   await expect(panel.locator('#hk-settings-skipsnooze')).toBeVisible();
   await page.waitForTimeout(600);
   await docShot(page, '45d-panel-mobile-settings-skipsnooze');
+
+  // 80b. The default snooze length on a phone (#664), chosen and then put back.
+  const mobileSnooze = panel.locator('#hk-settings-skipsnooze');
+  await chooseSnoozeLength(page, mobileSnooze, '1 day', '24');
+  await expect(mobileSnooze.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(600);
+  await docShot(page, '80b-panel-mobile-settings-default-snooze');
+  await chooseSnoozeLength(page, mobileSnooze, 'Usual length', '');
 
   // 45e. The Shopping list section on a phone: the list picker, the line style below
   // it, and the preview, one under the other in a single column.

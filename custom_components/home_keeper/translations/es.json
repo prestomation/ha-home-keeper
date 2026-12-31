@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Horas",
-          "description": "Cuántas horas posponer la tarea (24 por defecto). No indiques Horas y Hasta en la misma llamada."
+          "description": "Cuántas horas posponer la tarea. El valor predeterminado es la duración predeterminada de Posponer de las opciones, o 24. No indiques Horas y Hasta en la misma llamada."
         },
         "until": {
           "name": "Hasta",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Hora de vencimiento fija",
           "description": "La hora local (HH:MM) para set_time. El valor predeterminado es 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Duración predeterminada de Posponer",
+          "description": "Duración de Posponer en horas cuando la tarea y la notificación no tienen una duración propia. Envía un valor vacío para borrarla."
         },
         "dismissed_companions": {
           "name": "Companions descartados",

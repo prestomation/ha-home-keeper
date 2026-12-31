@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Horas",
-          "description": "Quantas horas adiar a tarefa (padrão 24). Não defina Horas e Até na mesma chamada."
+          "description": "Quantas horas adiar a tarefa. O padrão é a duração padrão do adiamento definida nas opções, ou 24. Não defina Horas e Até na mesma chamada."
         },
         "until": {
           "name": "Até",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Horário de vencimento fixo",
           "description": "O horário local (HH:MM) para set_time. O padrão é 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Duração padrão do adiamento",
+          "description": "Duração do adiamento em horas quando a tarefa e a notificação não têm duração própria. Envie um valor vazio para apagá-la."
         },
         "dismissed_companions": {
           "name": "Companions dispensados",

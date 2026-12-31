@@ -28,6 +28,8 @@ import {
   profileFormToProfile,
   profileSchema,
   skipSnoozeFlags,
+  coerceSkipSnooze,
+  skipSnoozeFormData,
   skipSnoozeSchema,
   deviceEntitiesSchema,
   seasonCount,
@@ -749,12 +751,46 @@ describe('taskFormSchemaKey', () => {
 });
 
 describe('skipSnoozeSchema', () => {
-  it('renders exactly the three switches, in the order the section reads', () => {
-    expect(skipSnoozeSchema()).toEqual([
+  it('renders the switches, with the default length under the snooze switch', () => {
+    const schema = skipSnoozeSchema();
+    expect(schema[1].name).toBe('default_snooze_hours');
+    expect(schema[1].selector.select.options.map((o) => o.value)).toEqual([
+      '',
+      '1',
+      '4',
+      '24',
+      '168',
+      '720',
+    ]);
+    expect(schema.filter((f) => f.name !== 'default_snooze_hours')).toEqual([
       { name: 'allow_snooze', selector: { boolean: {} } },
       { name: 'allow_skip', selector: { boolean: {} } },
       { name: 'allow_due_today', selector: { boolean: {} } },
     ]);
+  });
+});
+
+describe('the default snooze length in Settings (#664)', () => {
+  it('keeps a length that has no preset as a choice', () => {
+    expect(skipSnoozeSchema(72)[1].selector.select.options.at(-1).value).toBe('72');
+  });
+
+  it('seeds the select with text and leaves the other options alone', () => {
+    const seed = (hours) => skipSnoozeFormData({ allow_skip: false, default_snooze_hours: hours });
+    expect(seed(72)).toEqual({ allow_skip: false, default_snooze_hours: '72' });
+    expect(seed(null).default_snooze_hours).toBe('');
+    expect(seed(undefined).default_snooze_hours).toBe('');
+  });
+
+  it('saves a number, and null for the empty choice or a cleared select', () => {
+    const saved = (hours) => coerceSkipSnooze({ allow_snooze: true, default_snooze_hours: hours });
+    expect(saved('72')).toEqual({ allow_snooze: true, default_snooze_hours: 72 });
+    expect(saved('')).toEqual({ allow_snooze: true, default_snooze_hours: null });
+    expect(saved(undefined)).toEqual({ allow_snooze: true, default_snooze_hours: null });
+  });
+
+  it('sends only its own fields, and only the ones it got', () => {
+    expect(coerceSkipSnooze({ allow_skip: false, profiles: [] })).toEqual({ allow_skip: false });
   });
 });
 

@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Stunden",
-          "description": "Um wie viele Stunden die Aufgabe verschoben wird (Standard 24). Setzen Sie Stunden und Bis nicht im selben Aufruf."
+          "description": "Um wie viele Stunden die Aufgabe verschoben wird. Standard ist die Standard-Verschiebedauer aus den Optionen, sonst 24. Setzen Sie Stunden und Bis nicht im selben Aufruf."
         },
         "until": {
           "name": "Bis",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Feste Fälligkeitszeit",
           "description": "Die lokale Uhrzeit (HH:MM) für set_time. Standard ist 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standard-Verschiebedauer",
+          "description": "Verschiebedauer in Stunden, wenn weder die Aufgabe noch die Benachrichtigung eine eigene Dauer hat. Zum Löschen einen leeren Wert senden."
         },
         "dismissed_companions": {
           "name": "Ausgeblendete Companions",

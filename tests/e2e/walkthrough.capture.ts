@@ -1093,6 +1093,12 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(BEAT * 2);
 
+  //    Settings → Snooze, skip and due today — the default snooze length (#664).
+  await expect(panel.locator('#hk-settings-skipsnooze ha-select')).toBeVisible();
+  await panel.locator('#hk-settings-skipsnooze').scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(BEAT * 2);
+
   //    Settings → Shopping list — where auto-buy reminders get mirrored onto an
   //    existing to-do list, so "go buy more" reaches a voice assistant.
   await expect(panel.locator('#hk-settings-shopping ha-form')).toBeVisible();

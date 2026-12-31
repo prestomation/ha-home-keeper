@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Timer",
-          "description": "Hvor mange timer opgaven skal udsættes (standard 24). Angiv ikke både Timer og Indtil i samme kald."
+          "description": "Hvor mange timer opgaven skal udsættes. Standard er standardlængden for udsættelse fra indstillingerne, ellers 24. Angiv ikke både Timer og Indtil i samme kald."
         },
         "until": {
           "name": "Indtil",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Fast forfaldstid",
           "description": "Det lokale tidspunkt (TT:MM) for set_time. Standard er 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standardlængde for udsættelse",
+          "description": "Udsættelseslængde i timer, når opgaven og notifikationen ikke har deres egen længde. Send en tom værdi for at rydde den."
         },
         "dismissed_companions": {
           "name": "Afviste ledsagere",

@@ -453,6 +453,16 @@ describe('snoozeStateFor', () => {
     expect(snoozeStateFor(task({ snooze_hours: null }), NOW).preset).toBe(DEFAULT_SNOOZE_PRESET);
   });
 
+  it('opens on the default option for a task with no length of its own (#664)', () => {
+    const open = (own, hours) =>
+      snoozeStateFor(task({ snooze_hours: own }), NOW, null, { default_snooze_hours: hours });
+    expect(open(null, 24).preset).toBe('1d');
+    expect(open(1, 24).preset).toBe('1h');
+    expect(open(null, null).preset).toBe(DEFAULT_SNOOZE_PRESET);
+    // A service can set a length that no preset has.
+    expect(open(null, 72)).toMatchObject({ preset: 'custom', customAt: expect.any(String) });
+  });
+
   it('opens on the preset of the task length', () => {
     const tk = task({ snooze_hours: 1 });
     expect(snoozeStateFor(tk, NOW)).toEqual({ task: tk, preset: '1h' });

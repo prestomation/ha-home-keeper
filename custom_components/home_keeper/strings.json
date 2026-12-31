@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Hours",
-          "description": "How many hours to defer the task (defaults to 24). Do not set Hours and Until in the same call."
+          "description": "How many hours to defer the task. The default is the default snooze length from the options, or 24. Do not set Hours and Until in the same call."
         },
         "until": {
           "name": "Until",
@@ -923,6 +923,10 @@
         "due_time": {
           "name": "Set due time",
           "description": "The local time of day (HH:MM) for set_time. The default is 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Default snooze length",
+          "description": "Snooze length in hours when the task and the notification have no length of their own. Send an empty value to clear it."
         },
         "dismissed_companions": {
           "name": "Dismissed companions",

@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "小时",
-          "description": "将任务推迟多少小时（默认 24）。不要在同一次调用中同时设置“小时”和“截止时间”。"
+          "description": "将任务推迟多少小时。默认为选项中的默认延后时长，否则为 24。不要在同一次调用中同时设置“小时”和“截止时间”。"
         },
         "until": {
           "name": "截止时间",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "固定到期时间",
           "description": "set_time 使用的本地时间（HH:MM）。默认值为 08:00。"
+        },
+        "default_snooze_hours": {
+          "name": "默认延后时长",
+          "description": "当任务和通知都没有自己的时长时使用的延后时长（小时）。发送空值可清除。"
         },
         "dismissed_companions": {
           "name": "已忽略的搭档",

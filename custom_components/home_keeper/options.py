@@ -29,7 +29,7 @@ from __future__ import annotations
 from datetime import time
 from typing import TYPE_CHECKING, Any
 
-from . import cost_summary, notifications, profiles, shopping
+from . import cost_summary, models, notifications, profiles, shopping
 from .const import (
     DEFAULT_DUE_TIME,
     DUE_TIME_MODE_COMPLETION,
@@ -43,6 +43,7 @@ from .const import (
     OPTION_ALLOW_SNOOZE,
     OPTION_COST_SUMMARY_PANEL,
     OPTION_COST_WINDOWS,
+    OPTION_DEFAULT_SNOOZE_HOURS,
     OPTION_DISMISSED_COMPANIONS,
     OPTION_DUE_TIME,
     OPTION_DUE_TIME_MODE,
@@ -115,6 +116,7 @@ def _empty_options() -> dict[str, Any]:
         OPTION_ALLOW_SNOOZE: True,
         OPTION_ALLOW_SKIP: True,
         OPTION_ALLOW_DUE_TODAY: True,
+        OPTION_DEFAULT_SNOOZE_HOURS: None,
         OPTION_DUE_TIME_MODE: DUE_TIME_MODE_COMPLETION,
         OPTION_DUE_TIME: DEFAULT_DUE_TIME,
         OPTION_ONE_OFF_RETENTION_DAYS: 0,
@@ -183,6 +185,8 @@ _APPLY_STEPS: dict[str, tuple[str, ...]] = {
     OPTION_ALLOW_SNOOZE: (),
     OPTION_ALLOW_SKIP: (),
     OPTION_ALLOW_DUE_TODAY: (),
+    # Each reader of the length reads it live.
+    OPTION_DEFAULT_SNOOZE_HOURS: (),
     OPTION_ONE_OFF_RETENTION_DAYS: (),
     OPTION_COST_WINDOWS: (),
     OPTION_COST_SUMMARY_PANEL: (),
@@ -387,6 +391,18 @@ def _coerce_days(value: Any) -> int:
     return min(days, MAX_ONE_OFF_RETENTION_DAYS) if days > 0 else 0  # pragma: no mutate
 
 
+def _coerce_snooze_hours(value: Any) -> int | None:
+    """The default snooze length as whole hours, or ``None`` when it is not a length.
+
+    The task field has the same limits, so it is the same check. An empty value and a
+    value outside the limits both read as ``None``, which is "no default".
+    """
+    try:
+        return models.normalize_snooze_hours(value)
+    except models.TaskValidationError:
+        return None
+
+
 def _normalize(
     updates: dict[str, Any], base: dict[str, Any], *, read: bool = False
 ) -> dict[str, Any]:
@@ -398,6 +414,7 @@ def _normalize(
 
     - **the on/off toggles** — anything truthy becomes a real ``bool``
     - **retention days** — a ``NumberSelector`` sends a float, garbage becomes ``0``
+    - **the default snooze length** — whole hours, and anything else reads as ``None``
     - **the shopping target** — anything unusable collapses to ``""``, the off switch
     - **the shopping line style** — anything unknown reads as ``with_verb``
     - **the due time mode** — anything unknown reads as ``completion``; the due time
@@ -422,6 +439,10 @@ def _normalize(
     if OPTION_ONE_OFF_RETENTION_DAYS in updates:
         merged[OPTION_ONE_OFF_RETENTION_DAYS] = _coerce_days(
             updates[OPTION_ONE_OFF_RETENTION_DAYS]
+        )
+    if OPTION_DEFAULT_SNOOZE_HOURS in updates:
+        merged[OPTION_DEFAULT_SNOOZE_HOURS] = _coerce_snooze_hours(
+            updates[OPTION_DEFAULT_SNOOZE_HOURS]
         )
     if OPTION_SHOPPING_LIST_ENTITY in updates:
         # ``normalize_target`` collapses anything unusable (a cleared picker, an

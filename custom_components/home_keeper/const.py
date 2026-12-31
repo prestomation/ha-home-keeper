@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.40.0b15"
+PANEL_VERSION = "0.40.0b19"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -384,6 +384,10 @@ MAX_ONE_OFF_RETENTION_DAYS = 3650
 OPTION_ALLOW_SNOOZE = "allow_snooze"  # bool, default True
 OPTION_ALLOW_SKIP = "allow_skip"  # bool, default True
 OPTION_ALLOW_DUE_TODAY = "allow_due_today"  # bool, default True
+# The snooze length, in whole hours, for a task and a notification that have none of
+# their own (#664). ``None`` keeps the fixed length of each surface: 1 week in the
+# snooze dialog, 24 hours on a notification and in ``home_keeper.snooze_task``.
+OPTION_DEFAULT_SNOOZE_HOURS = "default_snooze_hours"  # int or None, default None
 # When a floating task is due (#438). ``completion`` (the default) keeps the clock
 # time of the completion, snooze or skip that set the date. ``set_time`` puts every
 # floating due date at ``OPTION_DUE_TIME`` on its local date. An enum, so later modes

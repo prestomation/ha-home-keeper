@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Timer",
-          "description": "Hvor mange timer oppgaven skal utsettes (standard 24). Ikke angi både Timer og Til i samme kall."
+          "description": "Hvor mange timer oppgaven skal utsettes. Standard er standard utsettelseslengde fra alternativene, ellers 24. Ikke angi både Timer og Til i samme kall."
         },
         "until": {
           "name": "Til",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Fast forfallstid",
           "description": "Det lokale klokkeslettet (TT:MM) for set_time. Standard er 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standard utsettelseslengde",
+          "description": "Utsettelseslengde i timer når oppgaven og varselet ikke har sin egen lengde. Send en tom verdi for å fjerne den."
         },
         "dismissed_companions": {
           "name": "Avviste følgesvenner",

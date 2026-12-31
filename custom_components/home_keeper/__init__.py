@@ -71,6 +71,7 @@ from .const import (
     OPTION_ALLOW_SNOOZE,
     OPTION_COST_SUMMARY_PANEL,
     OPTION_COST_WINDOWS,
+    OPTION_DEFAULT_SNOOZE_HOURS,
     OPTION_DISMISSED_COMPANIONS,
     OPTION_DUE_TIME,
     OPTION_DUE_TIME_MODE,
@@ -289,10 +290,10 @@ SET_TASK_METER_SCHEMA = vol.Schema(
 #
 # The deferral is either ``hours`` (whole hours from now, the original field) or
 # ``until`` (an absolute datetime). They are mutually exclusive: passing both is a
-# contradiction rather than a precedence puzzle, so voluptuous rejects it. ``hours``
-# keeps its default, so every existing caller — and a bare call passing neither — is
-# unaffected. ``until`` exists because whole hours cannot express "next Tuesday 09:00"
-# across a DST boundary, which the panel's snooze dialog needs.
+# contradiction rather than a precedence puzzle, so voluptuous rejects it. A bare
+# call that passes neither uses ``notifications.service_snooze_hours``. ``until`` exists
+# because whole hours cannot express "next Tuesday 09:00" across a DST boundary, which
+# the panel's snooze dialog needs.
 SNOOZE_TASK_SCHEMA = vol.Schema(
     {
         vol.Required("task_id"): cv.string,
@@ -874,6 +875,11 @@ SET_OPTIONS_SCHEMA = vol.Schema(
         vol.Optional(OPTION_ALLOW_SNOOZE): cv.boolean,
         vol.Optional(OPTION_ALLOW_SKIP): cv.boolean,
         vol.Optional(OPTION_ALLOW_DUE_TODAY): cv.boolean,
+        # The snooze length for a task and a notification with none of their own
+        # (#664). ``None`` clears it.
+        vol.Optional(OPTION_DEFAULT_SNOOZE_HOURS): vol.Any(
+            None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
+        ),
         vol.Optional(OPTION_TASK_DEVICE_ENTITIES): cv.boolean,
         # Cost tracking (#460): the spend windows in days, and the panel totals.
         # Duplicates are dropped before the length check, so [30, 30, 60] is 2
@@ -1554,7 +1560,7 @@ def _register_services(hass: HomeAssistant) -> None:
         coord = _coordinator()
         task_id = _task_ref(coord, call.data["task_id"])
         # ``hours`` and ``until`` are mutually exclusive (see SNOOZE_TASK_SCHEMA), so
-        # at most one is present; neither means the historical default of a day. The
+        # at most one is present; neither means ``service_snooze_hours``. The
         # default lives here rather than on the field because a schema default would
         # fill ``hours`` in even when the caller passed ``until``, and vol.Exclusive
         # would then reject its own default.
@@ -1564,7 +1570,11 @@ def _register_services(hass: HomeAssistant) -> None:
             now = dt_util.now()
             task = coord.store.get_task(task_id)
             base = recurrence.snooze_from(task, now) if task else now
-            until = base + timedelta(hours=call.data.get("hours", 24))
+            opts = options.current_options(coord.entry)
+            hours = notifications.service_snooze_hours(
+                call.data.get("hours"), opts[OPTION_DEFAULT_SNOOZE_HOURS]
+            )
+            until = base + timedelta(hours=hours)
         elif until.tzinfo is None:
             # ``cv.datetime`` parses an offset-less string naively; qualify it with
             # HA's zone so ``next_due`` is never stored naive (see apply_completion).

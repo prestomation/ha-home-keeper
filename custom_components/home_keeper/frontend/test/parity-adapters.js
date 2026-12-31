@@ -8,6 +8,7 @@ import { companionKeys, profileMatches } from '../src/card-filter.ts';
 import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
 import {
   decimalMark,
+  firstSnoozeHours,
   formatQuantity,
   isBuyTask,
   isMonitoredDormant,
@@ -42,6 +43,7 @@ export const ADAPTERS = {
   part_tracks_stock: (c) => !isUncountedPart(c.input),
   icon: (c) => normalizeIcon(c.input),
   snooze_hours: (c) => taskSnoozeHours(c.input),
+  snooze_order: (c) => firstSnoozeHours(c.input),
   buy_task: (c) => isBuyTask(c.input),
   use_count: (c) => usesSinceReplacement(c.input.use, c.input.replace ?? undefined),
   usage_intervals: (c) => usage(c.input),

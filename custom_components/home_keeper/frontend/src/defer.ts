@@ -16,6 +16,7 @@ import type { BtnWeight, SnoozePresetId } from './utils';
 import {
   DEFAULT_SNOOZE_PRESET,
   btnAttrs,
+  dialogSnoozeHours,
   escapeHTML,
   formatDateTime,
   formatOccurrenceTime,
@@ -25,7 +26,6 @@ import {
   resolveSnoozePreset,
   snapToDueTime,
   snoozePresetForHours,
-  taskSnoozeHours,
 } from './utils';
 
 /** Which deferral verbs a task may be offered right now. */
@@ -221,17 +221,19 @@ export const emptySkipState = (): SkipState => ({ task: null, data: {} });
  * A task with its own snooze length opens on the preset of that length. A length no
  * preset has (a service can set any number of hours) opens on `custom`, with the
  * date that length gives from *now* already filled in. A task with no length of its
- * own opens on the usual preset.
+ * own opens the same way on the `default_snooze_hours` of *options*, and on the usual
+ * preset when that is empty too.
  */
 export function snoozeStateFor(
   task: Task,
   now: Date = new Date(),
   setDueTime: string | null = null,
+  options: { default_snooze_hours?: unknown } | null = null,
 ): SnoozeState {
   // Only a floating task snaps. A fixed task keeps the time of its schedule.
   const dueTime = task.recurrence_type === 'floating' ? setDueTime : null;
   const snap = dueTime ? { dueTime } : {};
-  const hours = taskSnoozeHours(task);
+  const hours = dialogSnoozeHours(task, options);
   if (hours == null) return { task, preset: DEFAULT_SNOOZE_PRESET, ...snap };
   const preset = snoozePresetForHours(hours);
   if (preset) return { task, preset, ...snap };

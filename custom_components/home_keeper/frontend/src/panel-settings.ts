@@ -25,6 +25,7 @@ import * as api from './api';
 import { profileHasAnyTask } from './card-filter';
 import {
   coerceCost,
+  coerceSkipSnooze,
   companionOptions,
   costSchema,
   costWindows,
@@ -46,6 +47,7 @@ import {
   profileSyncSchema,
   shoppingSchema,
   skipSnoozeFlags,
+  skipSnoozeFormData,
   skipSnoozeSchema,
   toProfileSync,
   type FormField,
@@ -392,8 +394,9 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
       'hk-settings-skipsnooze',
       'settings.skipsnooze_heading',
       'settings.skipsnooze_help',
-      skipSnoozeSchema(),
-      opts,
+      skipSnoozeSchema(opts.default_snooze_hours),
+      skipSnoozeFormData(opts),
+      { coerce: coerceSkipSnooze },
     ),
   );
 }
@@ -1668,7 +1671,7 @@ function notificationEditor(
       // form keeps the other two halves in a closure, so whichever fires last still
       // writes the whole notification — the same arrangement `profileEditor` uses.
       const profileSchema = notificationProfileSchema(profiles);
-      const deliverySchema = notificationDeliverySchema(p._notifyTargets);
+      const deliverySchema = notificationDeliverySchema(p._notifyTargets, notification.snooze_hours);
       const triggerSchema = notificationTriggerSchema();
       const seed = notifyFormData(notification);
       let profileData = pickFormData(seed, profileSchema);
@@ -1706,6 +1709,7 @@ function notificationEditor(
           if (s.name === 'color') return t('notify.color_help');
           if (s.name === 'channel') return t('notify.channel_help');
           if (s.name === 'urgency') return t('notify.urgency_help');
+          if (s.name === 'snooze_hours') return t('notify.snooze_hours_help');
           return '';
         },
       };
@@ -1932,7 +1936,7 @@ function addNotification(p: PanelHost): Promise<void> {
     profile_id: profiles[0].id,
     targets: p._notifyTargets.length ? [p._notifyTargets[0]] : [],
     actions: ['complete', 'snooze', 'open'],
-    snooze_hours: 24,
+    snooze_hours: null,
     style: 'walk',
     channel: '',
     urgency: 'normal',

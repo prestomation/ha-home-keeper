@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Ore",
-          "description": "Di quante ore rinviare l'attività (24 come predefinito). Non impostare Ore e Fino a nella stessa chiamata."
+          "description": "Di quante ore rinviare l'attività. Il valore predefinito è la durata predefinita del rinvio delle opzioni, oppure 24. Non impostare Ore e Fino a nella stessa chiamata."
         },
         "until": {
           "name": "Fino a",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Ora di scadenza fissa",
           "description": "L'ora locale (HH:MM) per set_time. Il valore predefinito è 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Durata predefinita del rinvio",
+          "description": "Durata del rinvio in ore quando l'attività e la notifica non hanno una durata propria. Invia un valore vuoto per cancellarla."
         },
         "dismissed_companions": {
           "name": "Companion ignorati",

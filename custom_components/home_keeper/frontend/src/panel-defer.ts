@@ -46,7 +46,7 @@ export function deferMenu(
 }
 
 export function openSnooze(p: PanelHost, task: Task): void {
-  p._snooze = snoozeStateFor(task, undefined, setDueTime(p._options));
+  p._snooze = snoozeStateFor(task, undefined, setDueTime(p._options), p._options);
   p._openOverlay('snooze');
   p._render();
 }

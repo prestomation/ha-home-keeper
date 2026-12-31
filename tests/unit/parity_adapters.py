@@ -72,6 +72,7 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "part_tracks_stock": lambda c, _d: assets.part_tracks_stock(c["input"]),
     "icon": lambda c, _d: notifications.normalize_icon(c["input"]),
     "snooze_hours": _snooze,
+    "snooze_order": lambda c, _d: notifications.first_snooze_hours(c["input"]),
     "buy_task": lambda c, _d: reconcile.buy_source(c["input"]) is not None,
     "use_count": _use_count,
     "usage_intervals": _usage,

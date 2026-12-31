@@ -461,8 +461,22 @@ describe('Settings option cards — each card saves only its own fields (F03-1)'
 
     expect(options.notifications[0].channel).toBe('Trash');
     expect(options.profiles).toEqual([PROFILE]);
-    // The card sent its own field and no copy of the notifications or the profiles.
-    expect(saves[saves.length - 1]).toEqual({ allow_snooze: false });
+    // The card sent its own fields and no copy of the notifications or the profiles.
+    expect(saves[saves.length - 1]).toEqual({ allow_snooze: false, default_snooze_hours: null });
+  });
+
+  it('saves the default snooze length as a number, and the empty choice as null', async () => {
+    const { hass, saves } = makeHass([notification('n1', 'A')]);
+    const panel = await mountSettings(hass);
+    const [form] = cardForms(panel, 'hk-settings-skipsnooze');
+    expect(form.data.default_snooze_hours).toBe('');
+
+    change(form, { default_snooze_hours: '24' });
+    await waitFor(() => saves.length === 1);
+    change(form, { default_snooze_hours: '' });
+    await waitFor(() => saves.length === 2);
+
+    expect(saves.map((s) => s.default_snooze_hours)).toEqual([24, null]);
   });
 
   it('sends only the two shopping keys, and keeps a saved style when a list is picked', async () => {

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: a58869ff1541
+source_hash: 9f99212e8e4c
 ---
 
 # Profiles and notifications
@@ -67,13 +67,13 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 `notifications.normalize_notification` gives the stored shape: `id`, `name`,
 `profile_id`, `targets`, `actions` (ordered, from `complete`/`snooze`/`skip`/`open`),
 `snooze_hours`, `style` (`walk` or `digest`), `channel`, `urgency`, `icon`, `color` and
-`auto` (`{overdue, due_soon}`). A `None` `profile_id` covers every overdue task; one that
-no longer resolves sends nothing. `notifications.split_targets` drops a target that is
-not allowed when the value is stored. `notifier.available_targets` offers the same set to
-the **Send to** picker (`get_options` `notify_targets`): each `mobile_app_*` service, and
-`persistent_notification` when its service is registered. Per-person delivery is 1
-notification for each person: a profile for that person's tasks and the `mobile_app_*`
-service of the phone.
+`auto` (`{overdue, due_soon}`). A `None` `snooze_hours` uses the `default_snooze_hours` option,
+and a missing key is 24. A `None` `profile_id` covers every overdue task; one that no longer
+resolves sends nothing. `notifications.split_targets` drops a target that is not allowed when the
+value is stored. `notifier.available_targets` offers the same set to the **Send to** picker
+(`get_options` `notify_targets`): each `mobile_app_*` service, and `persistent_notification` when
+its service is registered. Per-person delivery is 1 notification for each person: a profile for
+that person's tasks and the `mobile_app_*` service of the phone.
 
 ### Send and walk (`notifier.py`)
 
@@ -106,8 +106,8 @@ Skip, and Done only on an overdue task. `repeats.RepeatGuard` ignores a repeat w
 `notifications.actions_for` removes a verb that the `allow_snooze` or `allow_skip`
 option turns off. It removes Done and Skip for a completion-blocked task, and Done for a
 task that needs a tag scan. If no verb that advances the walk is left, it adds Snooze
-before the other buttons, also when `allow_snooze` is off. Snooze length is the task's own
-`snooze_hours`, else the notification's (`notifications.snooze_hours_for`), up to 1 year.
+before the other buttons, also when `allow_snooze` is off. `notifications.snooze_hours_for` gives
+the length: the task's `snooze_hours`, the notification's, the `default_snooze_hours` option, or 24.
 
 ### Payload text and look
 
@@ -120,7 +120,7 @@ keys. Text comes from flat files in `notification_strings/`, 1 for each locale.
 
 ### Where settings live
 
-`profiles`, `notifications`, `allow_snooze` and `allow_skip` are config entry options,
+`profiles`, `notifications`, `allow_snooze`, `allow_skip` and `default_snooze_hours` are options,
 normalized on each read by `options.current_options`. The Settings tab
 (`panel-settings.ts`) edits both lists through `set_options`. Its Test button sends
 `status: all` with `when_empty: all_clear`, so a card always arrives. A second button

@@ -6,7 +6,7 @@ for completing a task from the phone lock screen and for sending each user the
 tasks from their own profile. The buttons act on the task in Home Keeper:
 
 - **Mark done** completes the task and advances the recurrence.
-- **Snooze** defers the due date by the configured snooze duration. A task with
+- **Snooze** moves the due date later by the snooze length of the notification. A task with
   its own [snooze length](../tasks/snooze-and-skip.md#snooze-length-for-each-task)
   uses that length.
 - **Skip** moves the task to its next occurrence.
@@ -37,7 +37,12 @@ fields:
   services are not supported. A phone shows the buttons. `persistent_notification`
   shows the text in Home Assistant, with no buttons, so a walk does not move to the
   next task.
-- **Buttons**: which of the 4 buttons are shown and the snooze duration.
+- **Buttons**: which of the 4 buttons are shown.
+- **Snooze length**: how far the **Snooze** button moves a task. **Usual length** uses the
+  [default snooze length](../tasks/snooze-and-skip.md#default-snooze-length) from Settings,
+  or 24 hours if that is empty. A new notification starts on **Usual length**. A notification
+  that you made before keeps its length, often 1 day. To use the default, select
+  **Usual length** in that notification.
 - **Style**: **walk** or **digest**. A walk sends the first due task. Each Mark done,
   Snooze, or Skip then sends the next due task. When no task is due the walk sends
   an "All caught up" notification. The digest style sends one summary of all due

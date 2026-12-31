@@ -738,8 +738,8 @@ snooze_task:
     hours:
       name: Hours
       description: >-
-        How many hours to defer the task (defaults to 24). Do not set Hours and Until
-        in the same call.
+        How many hours to defer the task. The default is the default snooze length from
+        the options, or 24. Do not set Hours and Until in the same call.
       selector:
         number:
           min: 1
@@ -1630,6 +1630,18 @@ set_options:
         The local time of day (HH:MM) for set_time. The default is 08:00.
       selector:
         time:
+    default_snooze_hours:
+      name: Default snooze length
+      description: >-
+        Snooze length in hours when the task and the notification have no length of
+        their own. Send an empty value to clear it.
+      example: 72
+      selector:
+        number:
+          min: 1
+          max: 8760
+          unit_of_measurement: h
+          mode: box
     problem_sensor_exclude_entities:
       name: Excluded sensors
       description: Problem binary sensors to leave out of syncing.

@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Heures",
-          "description": "De combien d'heures reporter la tâche (24 par défaut). Ne renseignez pas Heures et Jusqu'à dans le même appel."
+          "description": "De combien d'heures reporter la tâche. La valeur par défaut est la durée du report par défaut des options, ou 24. Ne renseignez pas Heures et Jusqu'à dans le même appel."
         },
         "until": {
           "name": "Jusqu'à",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Heure d'échéance fixe",
           "description": "L'heure locale (HH:MM) pour set_time. La valeur par défaut est 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Durée du report par défaut",
+          "description": "Durée du report en heures quand la tâche et la notification n'ont pas leur propre durée. Envoyez une valeur vide pour l'effacer."
         },
         "dismissed_companions": {
           "name": "Companions ignorés",

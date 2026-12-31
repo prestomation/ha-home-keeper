@@ -44,6 +44,7 @@ _RELOAD_TABLE: dict[str, tuple[Any, bool]] = {
     const.OPTION_ALLOW_SNOOZE: (False, False),
     const.OPTION_ALLOW_SKIP: (False, False),
     const.OPTION_ALLOW_DUE_TODAY: (False, False),
+    const.OPTION_DEFAULT_SNOOZE_HOURS: (72, False),
     const.OPTION_DUE_TIME_MODE: (const.DUE_TIME_MODE_SET_TIME, False),
     const.OPTION_DUE_TIME: ("09:30", False),
     const.OPTION_ONE_OFF_RETENTION_DAYS: (30, False),

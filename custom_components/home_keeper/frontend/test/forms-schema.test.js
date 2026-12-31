@@ -619,7 +619,7 @@ describe('notification form round-trip', () => {
       icon: 'mdi:broom',
       // The picker speaks RGB; the store speaks hex. #43a047 is [67, 160, 71].
       color: [67, 160, 71],
-      snooze_hours: 12,
+      snooze_hours: '12',
       auto_overdue: true,
       auto_due_soon: false,
     });
@@ -652,12 +652,12 @@ describe('notification form round-trip', () => {
     const rebuilt = notifyFormToNotification('n1', { name: 'x' });
     expect(rebuilt.style).toBe('walk');
     expect(rebuilt.snooze_hours).toBe(24);
-    // 0 and NaN would mean "snooze forever" / "snooze never"; both fall back.
-    expect(notifyFormToNotification('n1', { name: 'x', snooze_hours: 0 }).snooze_hours).toBe(24);
-    expect(notifyFormToNotification('n1', { name: 'x', snooze_hours: 'abc' }).snooze_hours).toBe(
-      24,
-    );
-    expect(notifyFormToNotification('n1', { name: 'x', snooze_hours: 6 }).snooze_hours).toBe(6);
+    const hours = (snooze_hours) =>
+      notifyFormToNotification('n1', { name: 'x', snooze_hours }).snooze_hours;
+    // The empty choice, and a cleared select, use the default option (#664).
+    for (const empty of ['', undefined, null, 0, 'abc']) expect(hours(empty)).toBeNull();
+    expect(hours('6')).toBe(6);
+    expect(hours(6)).toBe(6);
   });
 
   it('coerces the auto switches to real booleans', () => {
@@ -789,9 +789,21 @@ describe('notificationSchema', () => {
     expect(field.selector.select.multiple).toBe(true);
   });
 
-  it('keeps snooze hours at a minimum of one', () => {
-    const field = notificationSchema([], []).find((f) => f.name === 'snooze_hours');
-    expect(field.selector.number.min).toBe(1);
+  it('offers the snooze lengths of the task form, and keeps a stored length', () => {
+    const values = (hours) =>
+      notificationSchema([], [], hours)
+        .find((f) => f.name === 'snooze_hours')
+        .selector.select.options.map((o) => o.value);
+    expect(values()).toEqual(['', '1', '4', '24', '168', '720']);
+    expect(values(null)).toEqual(values());
+    expect(values(24)).toEqual(values());
+    expect(values(72)).toEqual([...values(), '72']);
+  });
+
+  it('shows a stored length as text, and no length as the empty choice', () => {
+    const base = { id: 'n1', name: 'x', targets: [], actions: [], auto: {} };
+    expect(notifyFormData({ ...base, snooze_hours: 24 }).snooze_hours).toBe('24');
+    expect(notifyFormData({ ...base, snooze_hours: null }).snooze_hours).toBe('');
   });
 
   it('offers the urgency ladder quietest first, single-select', () => {

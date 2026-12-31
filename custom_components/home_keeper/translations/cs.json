@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Hodiny",
-          "description": "O kolik hodin úkol odložit (výchozí 24). Nezadávejte Hodiny a Do kdy ve stejném volání."
+          "description": "O kolik hodin úkol odložit. Výchozí je výchozí délka odložení z možností, nebo 24. Nezadávejte Hodiny a Do kdy ve stejném volání."
         },
         "until": {
           "name": "Do kdy",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Pevný čas splatnosti",
           "description": "Místní čas (HH:MM) pro set_time. Výchozí je 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Výchozí délka odložení",
+          "description": "Délka odložení v hodinách, když úkol ani oznámení nemají vlastní délku. Odesláním prázdné hodnoty ji vymažete."
         },
         "dismissed_companions": {
           "name": "Zamítnutí společníci",

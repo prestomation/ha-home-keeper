@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Hores",
-          "description": "Quantes hores s'ha d'ajornar la tasca (per defecte 24). No indiqueu Hores i Fins a en la mateixa crida."
+          "description": "Quantes hores s'ha d'ajornar la tasca. Per defecte és la durada per defecte de Posposa de les opcions, o 24. No indiqueu Hores i Fins a en la mateixa crida."
         },
         "until": {
           "name": "Fins a",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Hora de venciment fixa",
           "description": "L'hora local (HH:MM) per a set_time. El valor per defecte és 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Durada per defecte de Posposa",
+          "description": "Durada de Posposa en hores quan la tasca i la notificació no tenen una durada pròpia. Envieu un valor buit per esborrar-la."
         },
         "dismissed_companions": {
           "name": "Companys descartats",

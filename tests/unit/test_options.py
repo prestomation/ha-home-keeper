@@ -209,6 +209,7 @@ _PROBES: dict[str, Any] = {
     const.OPTION_ALLOW_SNOOZE: False,
     const.OPTION_ALLOW_SKIP: False,
     const.OPTION_ALLOW_DUE_TODAY: False,
+    const.OPTION_DEFAULT_SNOOZE_HOURS: 72,
     const.OPTION_ONE_OFF_RETENTION_DAYS: 9,
     const.OPTION_SHOPPING_LIST_ENTITY: "todo.somewhere",
     const.OPTION_SHOPPING_LINE_STYLE: "product_only",
@@ -385,6 +386,7 @@ def test_the_defaults_change_nothing_for_an_unconfigured_entry() -> None:
         "allow_snooze": True,
         "allow_skip": True,
         "allow_due_today": True,
+        "default_snooze_hours": None,
         "due_time_mode": "completion",
         "due_time": "08:00",
         "one_off_retention_days": 0,
@@ -781,6 +783,11 @@ def test_due_time_of() -> None:
         (const.OPTION_ONE_OFF_RETENTION_DAYS, -1, True),
         (const.OPTION_ONE_OFF_RETENTION_DAYS, True, True),
         (const.OPTION_ONE_OFF_RETENTION_DAYS, 30, False),
+        (const.OPTION_DEFAULT_SNOOZE_HOURS, None, False),
+        (const.OPTION_DEFAULT_SNOOZE_HOURS, 72, False),
+        (const.OPTION_DEFAULT_SNOOZE_HOURS, 0, True),
+        (const.OPTION_DEFAULT_SNOOZE_HOURS, 8761, True),
+        (const.OPTION_DEFAULT_SNOOZE_HOURS, "often", True),
         (const.OPTION_DUE_TIME, "25:99", True),
         (const.OPTION_DUE_TIME, "nope", True),
         (const.OPTION_DUE_TIME, "8:00", False),
@@ -814,3 +821,39 @@ def test_coerce_value_is_the_stored_form() -> None:
 def test_a_stored_string_for_a_list_option_reads_as_empty() -> None:
     stored = {const.OPTION_DISMISSED_COMPANIONS: "abc"}
     assert opts.current_options(_entry(stored))[const.OPTION_DISMISSED_COMPANIONS] == []
+
+
+@pytest.mark.parametrize(
+    ("value", "stored"),
+    [
+        (1, 1),
+        (72, 72),
+        (72.0, 72),
+        ("72", 72),
+        (8760, 8760),
+        (None, None),
+        ("", None),
+        (0, None),
+        (-1, None),
+        (8761, None),
+        (1.5, None),
+        (True, None),
+        ("often", None),
+        ([4], None),
+    ],
+)
+def test_the_default_snooze_length_is_whole_hours_or_none(
+    value: Any, stored: int | None
+) -> None:
+    """The option has the limits of the task field (#664)."""
+    base = {const.OPTION_DEFAULT_SNOOZE_HOURS: 4}
+    merged = opts._normalize({const.OPTION_DEFAULT_SNOOZE_HOURS: value}, base)
+    assert merged[const.OPTION_DEFAULT_SNOOZE_HOURS] == stored
+    assert type(merged[const.OPTION_DEFAULT_SNOOZE_HOURS]) is type(stored)
+
+
+def test_the_options_flow_keeps_the_default_snooze_length() -> None:
+    """The Configure form does not show the option, so a save must not clear it."""
+    entry = _entry({const.OPTION_DEFAULT_SNOOZE_HOURS: 72})
+    saved = opts.merge_flow_input(entry, {const.OPTION_ONE_OFF_RETENTION_DAYS: 3})
+    assert saved[const.OPTION_DEFAULT_SNOOZE_HOURS] == 72

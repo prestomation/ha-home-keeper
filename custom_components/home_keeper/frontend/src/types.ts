@@ -647,7 +647,8 @@ export interface Notification {
   profile_id: string | null;
   targets: string[];
   actions: NotifyAction[];
-  snooze_hours: number;
+  /** Whole hours, or null to use `default_snooze_hours` of the options. */
+  snooze_hours: number | null;
   style: NotifyStyle;
   /** The Android notification channel to deliver on (and the iOS thread to group
    *  under). Empty means the companion app's own General channel. */
@@ -675,6 +676,9 @@ export interface HomeKeeperOptions {
   allow_snooze: boolean;
   allow_skip: boolean;
   allow_due_today: boolean;
+  // The snooze length, in hours, for a task and a notification with none of their own
+  // (#664). Null or absent keeps the usual lengths.
+  default_snooze_hours?: number | null;
   // When a floating task is due: at the clock time of its completion, or at
   // `due_time` (local "HH:MM") on its due date (#438). Absent reads as 'completion'.
   due_time_mode?: 'completion' | 'set_time';

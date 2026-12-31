@@ -367,7 +367,7 @@
         },
         "hours": {
           "name": "Uren",
-          "description": "Hoeveel uur de taak wordt uitgesteld (standaard 24). Vul Uren en Tot niet in dezelfde aanroep in."
+          "description": "Hoeveel uur de taak wordt uitgesteld. Standaard is de standaard uitstelduur uit de opties, of anders 24. Vul Uren en Tot niet in dezelfde aanroep in."
         },
         "until": {
           "name": "Tot",
@@ -789,6 +789,10 @@
         "due_time": {
           "name": "Vaste vervaltijd",
           "description": "De lokale tijd (HH:MM) voor set_time. Standaard is 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standaard uitstelduur",
+          "description": "Uitstelduur in uren als de taak en de melding geen eigen duur hebben. Stuur een lege waarde om deze te wissen."
         },
         "dismissed_companions": {
           "name": "Genegeerde companions",
