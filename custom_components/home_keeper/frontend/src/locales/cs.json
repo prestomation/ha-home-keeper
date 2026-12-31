@@ -214,6 +214,7 @@
   "due.yesterday": "včera",
   "error.actionFailed": "Něco se pokazilo. Zkuste to znovu.",
   "error.exportFailed": "Export selhal",
+  "error.formNotLoaded": "Home Assistant nenačetl formulář. Načtěte stránku znovu.",
   "error.loadFailed": "Nepodařilo se načíst Home Keeper.",
   "error.nameRequired": "Název je povinný",
   "error.nameRequiredAppliance": "Název je povinný pro nový spotřebič",
