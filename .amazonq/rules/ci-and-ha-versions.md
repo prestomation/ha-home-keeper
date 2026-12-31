@@ -38,6 +38,8 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
   50 GB of `gh-pages` files. If a check hides a failed file read, get the files in an earlier
   step (`lint.yml`). A preview job uses `fetch-depth: 2`: `git diff HEAD^1 HEAD` is the PR.
 - **Each job has `timeout-minutes`.**
+- **A PR check has a `concurrency` group that cancels only PR runs.** Copy the block of
+  `e2e.yml` with a new group name. `tests/unit/test_ci_workflow_limits.py` checks it.
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker
   and the author, so another user cannot hide or take over a bot comment.
 - **Text from a fork artifact is untrusted.** A `workflow_run` job never checks out or
