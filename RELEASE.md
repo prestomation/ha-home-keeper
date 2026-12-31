@@ -90,8 +90,8 @@ in the **Development** panel) and does not close it. Keep writing `Fixes #N`.
 The `notify-issues` job in `release.yml` reads the shipped version's `## [X.Y.Z]`
 CHANGELOG section and finds every `(Fixes #N)`. For each one:
 
-- **On a beta**, it comments that the fix is ready to test, with the "Show beta
-  versions" steps. The issue stays **open**.
+- **On a beta**, it comments that the fix is ready to test, with the "Include
+  pre-releases" steps. The issue stays **open**.
 - **On a stable**, it comments that the fix shipped, quotes the changelog bullet, and
   closes the issue as `completed`.
 
@@ -115,6 +115,13 @@ How the job behaves:
   marker, and the job skips an issue that has one.
 - **It cannot fail a release.** The release is tagged and published before the job runs.
   A bad issue number becomes a warning and a row in the job summary.
+
+### Issues that a companion fixes
+
+`companion-issues.yml` runs each day and does the same for a companion release that fixes an
+issue here ([rules](.amazonq/rules/changelog-and-release.md#issues-that-a-companion-fixes)). To run
+it by hand, use Actions → Companion issue notices → Run workflow. **dry_run** is on by default
+and shows each comment. Clear it to post. If a run is red, its summary names what to do by hand.
 
 ### Rehearse the job
 
@@ -163,8 +170,8 @@ does not bump the version or cut a real release. `preview-release.yml` does the 
 - **Build.** It runs `ci/build-panel.sh` and `ci/build-zip.sh`, as `release.yml` does.
   It then publishes a GitHub pre-release with tag `vX.Y.Z.dev<pr>` and `home_keeper.zip`
   attached, and posts a sticky PR comment with the install steps.
-- **Install.** In HACS, open *Home Keeper* → ⋮ → **Redownload**, turn on **Show beta
-  versions**, and select `X.Y.Z.dev<pr>`. HACS can need a refresh to show it. As an
+- **Install.** In Home Assistant Marketplace, open *Home Keeper* → ⋮ → **Include
+  pre-releases**, then ⋮ → **Install another version**, and install `X.Y.Z.dev<pr>`. As an
   alternative, unzip `home_keeper.zip` from the release into
   `config/custom_components/home_keeper/`.
 - **Cleanup.** Each push deletes the previous preview release and tag first. When the PR
