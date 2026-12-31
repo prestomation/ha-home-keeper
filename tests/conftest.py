@@ -38,6 +38,8 @@ _PURE_MODULES = (
     "backend_i18n",
     # Why a task is due. Imports only ``const``, and ``recurrence`` imports it.
     "due_cause",
+    # The values that a completion replaced. Imports nothing.
+    "undo_chain",
     "recurrence",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",

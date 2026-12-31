@@ -50,7 +50,7 @@ import math
 from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, recurrence
+from . import due_cause, recurrence, undo_chain
 from .const import (
     REC_SENSOR,
     SENSOR_CMP_EQ,
@@ -270,6 +270,57 @@ def baseline_after_delete(
         (c for c in task.get("completions", []) if c.get("ts") == latest_ts), None
     )
     return (True, (latest or {}).get("reading"))
+
+
+def _meter_links(
+    task: dict[str, Any],
+) -> list[tuple[dict[str, Any], undo_chain.Link]]:
+    """Each completion and skip of *task* that reset the meter, with its link."""
+    entries = [*(task.get("completions") or []), *(task.get("skips") or [])]
+    return [(entry, meter_link(entry)) for entry in entries if "meter_start" in entry]
+
+
+def meter_link(entry: dict[str, Any]) -> undo_chain.Link:
+    """The meter start that *entry* replaced, and the reading that it set."""
+    return undo_chain.Link(
+        at=datetime.fromisoformat(entry["ts"]),
+        before=entry["meter_start"],
+        after=entry.get("reading"),
+    )
+
+
+def _store_meter_links(
+    linked: list[tuple[dict[str, Any], undo_chain.Link]],
+) -> None:
+    for entry, link in linked:
+        entry["meter_start"] = link.before
+
+
+def unlink_meter_start(task: dict[str, Any], removed: dict[str, Any]) -> None:
+    """Close the chain of meter starts after *removed* left the log of *task*."""
+    if "meter_start" not in removed:
+        return
+    linked = _meter_links(task)
+    undo_chain.remove([link for _entry, link in linked], meter_link(removed))
+    _store_meter_links(linked)
+
+
+def move_meter_start(task: dict[str, Any], old: dict[str, Any], new_ts: str) -> None:
+    """Close the chain of meter starts after the entry *old* moved to *new_ts*.
+
+    *task* holds the moved entry. The baseline of the meter moves too, when the entry
+    was the latest one or is the latest one now.
+    """
+    cfg = sensor_config(task)
+    if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE or "meter_start" not in old:
+        return
+    linked = _meter_links(task)
+    moved = next(link for entry, link in linked if entry["ts"] == new_ts)
+    others = [link for _entry, link in linked if link is not moved]
+    cfg["baseline"] = undo_chain.move(
+        others, meter_link(old), moved, cfg.get("baseline")
+    )
+    _store_meter_links(linked)
 
 
 def usage_intervals(task: dict[str, Any]) -> list[float]:

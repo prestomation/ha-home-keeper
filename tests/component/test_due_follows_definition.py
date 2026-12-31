@@ -389,3 +389,101 @@ async def test_an_edit_of_a_companion_moves_its_tasks(home: Home) -> None:
     await home.tick()
     assert not home.due(task["id"])
     assert home.task(task["id"])["completions"] == []
+
+
+# ── an undo gives the state of "never done" ──────────────────────────────────
+
+FILTER = {
+    "name": "Filter",
+    "type": "wear",
+    "replace_interval": 6,
+    "replace_unit": "months",
+}
+
+
+async def _wear(home: Home, last_replaced: str | None) -> tuple[str, str]:
+    dates = {"last_replaced": last_replaced} if last_replaced else {}
+    await home.call("add_asset", name="Purifier", parts=[{**FILTER, **dates}])
+    await home.tick()
+    (task,) = home.store.list_tasks()
+    return home.store.list_assets()[0]["id"], task["id"]
+
+
+def _state(home: Home, asset_id: str, task_id: str) -> tuple[Any, ...]:
+    task = home.task(task_id)
+    part = home.store.get_asset(asset_id)["parts"][0]
+    return (task["next_due"], task["last_completed"], part.get("last_replaced"))
+
+
+async def test_an_undo_of_the_first_done_gives_the_due_date_back(home: Home) -> None:
+    start = (home.time - timedelta(days=30)).date().isoformat()
+    asset_id, task_id = await _wear(home, start)
+    before = _state(home, asset_id, task_id)
+    assert before[2] == start
+    home.events.clear()
+
+    await home.call("complete_task", task_id=task_id)
+    await home.tick(minutes=1)
+    ts = home.task(task_id)["completions"][-1]["ts"]
+    await home.call("delete_completion", task_id=task_id, ts=ts)
+    await home.tick(hours=1)
+    assert _state(home, asset_id, task_id) == before
+    assert "task_overdue" not in home.names()
+
+
+async def test_an_undo_with_an_unknown_date_is_due_as_before(home: Home) -> None:
+    asset_id, task_id = await _wear(home, None)
+    assert _state(home, asset_id, task_id)[1:] == (None, None)
+    await home.call("complete_task", task_id=task_id)
+    ts = home.task(task_id)["completions"][-1]["ts"]
+    await home.call("delete_completion", task_id=task_id, ts=ts)
+    assert _state(home, asset_id, task_id)[1:] == (None, None)
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (1, 0, 2), (2, 1, 0), (1, 2, 0)])
+@pytest.mark.parametrize("move", [False, True])
+async def test_an_undo_of_every_done_in_any_order(
+    home: Home, order: tuple[int, ...], move: bool
+) -> None:
+    start = (home.time - timedelta(days=400)).date().isoformat()
+    asset_id, task_id = await _wear(home, start)
+    await home.read("sensor.m", "0")
+    meter = await home.sensor_task(usage(target=100000))
+    before = _state(home, asset_id, task_id)
+    for reading in ("100", "200", "300"):
+        await home.read("sensor.m", reading)
+        await home.call("complete_task", task_id=task_id)
+        await home.call("complete_task", task_id=meter)
+        await home.tick(days=10)
+    for each in (task_id, meter):
+        stamps = [entry["ts"] for entry in home.task(each)["completions"]]
+        if move:
+            # The newest Done goes before the oldest one.
+            await home.call(
+                "move_completion",
+                task_id=each,
+                old_ts=stamps[2],
+                new_completed_at=home.time - timedelta(days=60),
+            )
+            stamps = [entry["ts"] for entry in home.task(each)["completions"]]
+        for index in order:
+            await home.call("delete_completion", task_id=each, ts=stamps[index])
+    assert _state(home, asset_id, task_id) == before
+    assert home.task(meter)["sensor"]["baseline"] == 0
+
+
+async def test_a_moved_done_moves_the_meter_start(home: Home) -> None:
+    await home.read("sensor.m", "0")
+    task_id = await home.sensor_task(usage(target=100000))
+    for reading in ("100", "200"):
+        await home.read("sensor.m", reading)
+        await home.call("complete_task", task_id=task_id)
+        await home.tick(days=5)
+    newest = home.task(task_id)["completions"][-1]["ts"]
+    await home.call(
+        "move_completion",
+        task_id=task_id,
+        old_ts=newest,
+        new_completed_at=home.time - timedelta(days=60),
+    )
+    assert home.task(task_id)["sensor"]["baseline"] == 100

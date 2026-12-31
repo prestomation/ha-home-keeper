@@ -1470,7 +1470,12 @@ def _restore_pruned_moves(task: dict, pruned: object) -> None:
 
 
 def remove_completion(
-    task: dict, ts: str, *, now: datetime, due_time: time | None = None
+    task: dict,
+    ts: str,
+    *,
+    now: datetime,
+    due_time: time | None = None,
+    start: str | None = None,
 ) -> dict:
     """Return *task* with the completion at ISO timestamp *ts* removed.
 
@@ -1483,6 +1488,10 @@ def remove_completion(
     back the due date that the removed completion recorded, if the task is still
     dormant. Else its ``next_due`` stays, because the owner or the watcher arms it. A
     no-op when *ts* is not present.
+
+    *start* is the date that the task counts from when no completion is left. A wear
+    task has one: the date its part was last replaced. Without it, the task would be
+    due now, as if nobody knew that date.
     """
     history = list(task.get("completions", []))
     removed: dict | None = None
@@ -1496,7 +1505,7 @@ def remove_completion(
         latest = max(history, key=lambda entry: datetime.fromisoformat(entry["ts"]))
         task["last_completed"] = latest["ts"]
     else:
-        task["last_completed"] = None
+        task["last_completed"] = start
     rec_type = task.get("recurrence_type")
     if removed is None or not _rewinds(
         task, previous, datetime.fromisoformat(removed["ts"])
