@@ -6,6 +6,20 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b22] - 2026-12-31
+
+### Changed
+
+- **Overdue fixed tasks.** When you edit the schedule of an overdue task with fixed dates, it now
+  stays overdue until you complete or skip it, unless a new season does not have that date. Before,
+  the missed date went away.
+
+### Fixed
+
+- **Schedule edits.** When you change a schedule or a replacement date, your snooze or due today
+  stays and a skip still counts. A date that you did early does not come back, and a moved date
+  stays if the new schedule has its original day.
+
 ## [0.40.0b21] - 2026-12-31
 
 ### Fixed
