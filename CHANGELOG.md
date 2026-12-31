@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b26] - 2026-12-31
+
+### Fixed
+
+- **Open forms during loads.** A form or dialog that you open while the panel still loads now keeps
+  its open menu and the choice that you make. Before, the end of the load could close the menu, and
+  the task was then saved without your choice.
+
 ## [0.40.0b23] - 2026-12-31
 
 ### Changed
