@@ -30,6 +30,7 @@ from . import (
     models,
     notifications,
     recurrence,
+    schedule_edit,
     sensor_tasks,
     sensor_watcher,
     tags,
@@ -476,16 +477,19 @@ class HomeKeeperStore:
         self._task_callers: dict[str, Context | None] = {}
 
     async def async_apply_due_time(self, due_time: time | None) -> None:
-        """Set the set due time, and move the stored future floating dates to it.
+        """Set the set due time, and give the stored future floating dates their time.
+
+        With no set time, the dates get the time of the last completion again.
 
         Setup calls this after ``load`` on each entry load, and
         ``coordinator.async_apply_options`` calls it when the due time options
         change, with no reload (#467). Each moved task fires
         ``home_keeper_task_updated`` with ``changed_fields: ["next_due"]``.
         """
+        was_set = self._due_time is not None
         self._due_time = due_time
-        moved = recurrence.snap_future_floating(
-            self._tasks, due_time, now=dt_util.now()
+        moved = schedule_edit.retime_floating(
+            self._tasks, due_time, now=dt_util.now(), was_set=was_set
         )
         if not moved:
             return
@@ -2462,9 +2466,7 @@ class HomeKeeperStore:
         )
         # The pure reconciler measures a wear-part task from ``last_replaced`` with
         # no set due time. Snap its future dates here (#438).
-        if recurrence.snap_future_floating(
-            new_tasks, self._due_time, now=dt_util.now()
-        ):
+        if schedule_edit.retime_floating(new_tasks, self._due_time, now=dt_util.now()):
             changed = True
         if changed:
             # A part-derived task dropped here means its wear part was removed while

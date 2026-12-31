@@ -1,4 +1,4 @@
-"""The due date of a scheduled task after an edit of its schedule.
+"""The due date of a scheduled task after an edit of its schedule or the due time.
 
 ``next_due`` holds more than the schedule: a snooze, a due-today, a skip, a date that
 was done early and a date that was missed. An edit must change only the schedule. So
@@ -109,11 +109,58 @@ def _floating_stays(before: dict[str, Any], shown: datetime, now: datetime) -> b
     the schedule. The set due time moves only the time. An older version counted an
     edited interval from the last completion, also when a skip was later.
     """
-    if _is_chosen(before):
-        return True
-    dates = [_floating_date(before, shown, now=now, due_time=None)]
-    dates.append(_floating_date({**before, "skips": []}, shown, now=now, due_time=None))
-    return shown.date() not in {when.date() for when in dates}
+    return _is_chosen(before) or shown.date() not in {
+        when.date() for when in _schedule_dates(before, shown, now)
+    }
+
+
+def _schedule_dates(
+    task: dict[str, Any], shown: datetime, now: datetime
+) -> list[datetime]:
+    """The dates that the schedule of a floating *task* can give, with no set time."""
+    return [
+        _floating_date(each, shown, now=now, due_time=None)
+        for each in (task, {**task, "skips": []})
+    ]
+
+
+def retime_floating(
+    tasks: dict[str, dict[str, Any]],
+    due_time: time | None,
+    *,
+    now: datetime,
+    was_set: bool = False,
+) -> list[dict[str, Any]]:
+    """Give each future date of a floating task the time of day of the option (#438).
+
+    *due_time* is the set due time, or ``None`` for the time of the last completion.
+    Then the dates move only if *was_set* says that a set time ended now. A load with no
+    set time moves nothing.
+
+    A date that the user chose stays, because the set time could end a snooze early. A
+    date at or before *now* stays too: a task that is due must not become due later.
+    Changes the tasks in place and returns the ones that moved. A second run moves none.
+    """
+    moved: list[dict[str, Any]] = []
+    if due_time is None and not was_set:
+        return moved
+    for task in tasks.values():
+        if task.get("recurrence_type") != REC_FLOATING:
+            continue
+        shown = recurrence.local_date_of(task.get("next_due"), now)
+        if shown is None or shown <= now or _floating_stays(task, shown, now):
+            continue
+        new = recurrence.snap_to_due_time(shown, due_time)
+        if due_time is None:
+            new = next(
+                when
+                for when in _schedule_dates(task, shown, now)
+                if when.date() == shown.date()
+            )
+        if new != shown:
+            task["next_due"] = new.isoformat()
+            moved.append(task)
+    return moved
 
 
 # ── fixed ────────────────────────────────────────────────────────────────────
