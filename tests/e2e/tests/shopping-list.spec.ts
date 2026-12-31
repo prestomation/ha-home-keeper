@@ -109,6 +109,7 @@ test.describe('Home Keeper — buy reminders on the household shopping list', ()
     // The container's store is the committed seed fixture, so this spec has to
     // leave nothing behind — appliance, option, and the line on the list.
     await callWhenReady('set_options', {
+      profiles: [],
       shopping_list_entity: '',
       shopping_line_style: 'with_verb',
     });

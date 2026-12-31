@@ -137,7 +137,8 @@ def mirrored(ha):
     try:
         yield asset_id, part_id, buy_task
     finally:
-        _set_target(ha, "")
+        # The empty list with the profiles deletes the profile "Shopping" too.
+        _call(ha, "set_options", {"profiles": [], "shopping_list_entity": ""})
         try:
             call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset_id})
         except Exception:
