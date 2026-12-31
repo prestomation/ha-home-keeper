@@ -38,7 +38,6 @@ import {
   schemaFieldNames,
   selUnit,
   sensorLive,
-  shoppingSchema,
   structuredDetailsSchema,
   taskFormData,
   taskFormIsEmpty,
@@ -919,43 +918,6 @@ describe('problemSyncSchema is its two halves, in order', () => {
       'problem_sensor_exclude_areas',
       'problem_sensor_exclude_labels',
     ]);
-  });
-});
-
-describe('shoppingSchema', () => {
-  it('offers a single to-do entity picker', () => {
-    expect(shoppingSchema()).toEqual([
-      {
-        name: 'shopping_list_entity',
-        selector: { entity: { filter: { domain: 'todo' }, multiple: false } },
-      },
-    ]);
-  });
-
-  it("keeps Home Keeper's own to-do lists out of the picker", () => {
-    const [field] = shoppingSchema(['todo.home_keeper_tasks']);
-    expect(field.selector.entity.exclude_entities).toEqual(['todo.home_keeper_tasks']);
-  });
-
-  it('emits no exclusion key when there is nothing to exclude', () => {
-    const [field] = shoppingSchema([]);
-    expect('exclude_entities' in field.selector.entity).toBe(false);
-  });
-
-  it('offers the line style as a radio list once a list is picked', () => {
-    const fields = shoppingSchema([], 'todo.shopping_list');
-    expect(fields.map((f) => f.name)).toEqual(['shopping_list_entity', 'shopping_line_style']);
-    expect(fields[1].selector).toEqual({
-      select: {
-        mode: 'list',
-        options: [
-          { value: 'with_verb', label: 'Buy fabric softener' },
-          { value: 'product_only', label: 'Fabric softener' },
-        ],
-        sort: false,
-        multiple: false,
-      },
-    });
   });
 });
 

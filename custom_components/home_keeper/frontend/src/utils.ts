@@ -1996,7 +1996,6 @@ export const SETTINGS_SECTIONS = [
   'general',
   'duetime',
   'cost',
-  'shopping',
   'problem',
   'skipsnooze',
   'profiles',
@@ -2138,7 +2137,9 @@ export function parseRoute(path: string | undefined | null): PanelLocation {
     // Short-circuit rather than falling back to '': an empty-string default is
     // indistinguishable from any other non-section string here, so it would only
     // add a mutant no test could ever kill.
-    const raw = parts[1] && decodeRouteSegment(parts[1]);
+    const segment = parts[1] && decodeRouteSegment(parts[1]);
+    // The shopping list setting is a profile now, so its saved address opens those.
+    const raw = segment === 'shopping' ? 'profiles' : segment;
     return raw && (SETTINGS_SECTIONS as readonly string[]).includes(raw)
       ? { view, detail: null, section: raw as SettingsSection }
       : { view, detail: null };

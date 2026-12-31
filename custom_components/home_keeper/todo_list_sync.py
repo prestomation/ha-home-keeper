@@ -305,11 +305,15 @@ class TodoListSync(TodoSyncDriver):
 
         A profile whose ``sync.entity_id`` is ``""`` has its sync switched off, and
         stays in the list: the planner has to see it to take back off whatever it
-        put on a list before.
+        put on a list before. A profile that selects only buy tasks reads as off too:
+        ``shopping_sync.py`` writes those lines.
         """
-        return profiles.normalize_profiles(
-            current_options(self._entry).get(OPTION_PROFILES, [])
-        )
+        return [
+            {**profile, "sync": {**profile["sync"], "entity_id": ""}}
+            if profiles.buy_filter(profile["filter"]) == profiles.BUY_ONLY
+            else profile
+            for profile in current_options(self._entry)[OPTION_PROFILES]
+        ]
 
     def _resolve_syncs(self) -> list[dict[str, Any]]:
         """The configured profiles, with any pointed at our own list switched off.

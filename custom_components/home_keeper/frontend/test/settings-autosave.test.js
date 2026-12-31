@@ -71,7 +71,6 @@ function makeHass(notifications, { slowFirst = false, hold, fail, notLoaded = 0 
     problem_sensor_exclude_areas: [],
     problem_sensor_exclude_labels: [],
     one_off_retention_days: 0,
-    shopping_list_entity: '',
     profiles: [PROFILE],
     notifications,
   };
@@ -420,11 +419,6 @@ describe('Settings option cards — each card saves only its own fields (F03-1)'
     expect(Object.keys(toggle.data)).toEqual(['sync_problem_sensors']);
     expect(Object.keys(exclusions.data)).not.toContain('sync_problem_sensors');
     expect(Object.keys(exclusions.data)).not.toContain('notifications');
-    const [shopping] = cardForms(panel, 'hk-settings-shopping');
-    expect(Object.keys(shopping.data).sort()).toEqual([
-      'shopping_line_style',
-      'shopping_list_entity',
-    ]);
   });
 
   it('keeps the sync switch on when an exclusion changes after it', async () => {
@@ -463,37 +457,6 @@ describe('Settings option cards — each card saves only its own fields (F03-1)'
     expect(options.profiles).toEqual([PROFILE]);
     // The card sent its own field and no copy of the notifications or the profiles.
     expect(saves[saves.length - 1]).toEqual({ allow_snooze: false });
-  });
-
-  it('sends only the two shopping keys, and keeps a saved style when a list is picked', async () => {
-    const { hass, options, saves } = makeHass([notification('n1', 'A')]);
-    options.shopping_line_style = 'product_only';
-    const panel = await mountSettings(hass);
-    const [shopping] = cardForms(panel, 'hk-settings-shopping');
-
-    change(shopping, { shopping_list_entity: 'todo.groceries' });
-    await waitFor(() => saves.length === 1);
-
-    expect(saves[0]).toEqual({
-      shopping_list_entity: 'todo.groceries',
-      shopping_line_style: 'product_only',
-    });
-    // The form keeps only its own keys after the change, too.
-    expect(Object.keys(shopping.data).sort()).toEqual([
-      'shopping_line_style',
-      'shopping_list_entity',
-    ]);
-  });
-
-  it('still sends an empty list picker as the empty string', async () => {
-    const { hass, options, saves } = makeHass([notification('n1', 'A')]);
-    options.shopping_list_entity = 'todo.groceries';
-    const panel = await mountSettings(hass);
-    const [shopping] = cardForms(panel, 'hk-settings-shopping');
-
-    change(shopping, { shopping_list_entity: undefined });
-    await waitFor(() => saves.length === 1);
-    expect(saves[0].shopping_list_entity).toBe('');
   });
 });
 

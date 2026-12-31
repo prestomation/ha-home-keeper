@@ -72,7 +72,6 @@ function makeHass({
     problem_sensor_exclude_areas: [],
     problem_sensor_exclude_labels: [],
     one_off_retention_days: 0,
-    shopping_list_entity: '',
     profiles: [PROFILE],
     notifications: [NOTIFICATION],
   };

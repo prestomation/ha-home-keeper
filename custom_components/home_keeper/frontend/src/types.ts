@@ -1,5 +1,5 @@
 import type { BuyFilter } from './card-filter';
-import type { LineStyle } from './shopping-preview';
+import type { LineStyle } from './line-style';
 
 // `triggered` is a condition-driven task with no schedule: its `next_due` is its
 // state (absent/null = dormant, a timestamp = armed/due-now). Owned by another
@@ -636,7 +636,7 @@ export interface ProfileSync {
   vanish_as_completed: boolean;
   /** Put the buy tasks of the profile on the list too. */
   include_buy_tasks: boolean;
-  /** How a buy task reads on the list, the values of `shopping_line_style`. */
+  /** How a buy task reads on the list, as in `shopping.LINE_STYLES`. */
   line_style: LineStyle;
 }
 
@@ -699,11 +699,6 @@ export interface HomeKeeperOptions {
   // Whether the per-task entities on device pages are enabled (#496). Absent reads
   // as true: each install had them before the switch.
   task_device_entities?: boolean;
-  // The to-do list auto-buy reminders are mirrored onto; '' = mirror off.
-  shopping_list_entity: string;
-  // How a mirrored reminder's line reads on that list: the reminder's own name, or the
-  // part name alone. Absent reads as 'with_verb'.
-  shopping_line_style?: 'with_verb' | 'product_only';
   // Catalog glue domains dismissed from the Companions "Suggested" list.
   dismissed_companions?: string[];
   // The ids of the companion panel tabs that the tab bar leaves out.

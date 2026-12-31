@@ -185,6 +185,10 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
 - **Remove the old buy key of a profile filter.** About 2 months after 0.40.0, stop the output
   of `exclude_shopping` and refuse it in `set_options`; `buy_tasks` replaces it. Keep reading it
   from storage and backups. Remove the `deprecations.FILTER_EXCLUDE_SHOPPING` entry.
+- **Remove the 2 shopping options.** About 2 months after 0.40.0, refuse `shopping_list_entity`
+  and `shopping_line_style` in `set_options` and take them out of the options flow. The list of the
+  profile "Shopping" is saved in them, so first move it into the profile
+  (`profiles.unlink_shopping`). Remove the `deprecations.OPTIONS_SHOPPING_LIST` entry.
 
 ## Transfer
 

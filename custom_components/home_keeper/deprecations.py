@@ -24,6 +24,9 @@ WS_SINGLE_CONSUMABLE_LINK: Final = "ws_set_task_consumable_single_link"
 # The on/off key of a profile filter. ``buy_tasks`` with 3 choices replaces it.
 FILTER_EXCLUDE_SHOPPING: Final = "profile_filter_exclude_shopping"
 
+# The 2 options of the shopping list. The profile "Shopping" replaces them.
+OPTIONS_SHOPPING_LIST: Final = "options_shopping_list"
+
 DEPRECATIONS: Final[dict[str, str]] = {
     SERVICE_SINGLE_CONSUMABLE_LINK: (
         "The asset_id, part_id and quantity fields of home_keeper.set_task_consumable "
@@ -40,6 +43,11 @@ DEPRECATIONS: Final[dict[str, str]] = {
         "The exclude_shopping key in the filter of a Home Keeper profile is deprecated "
         "and will be removed in a later release. Send `buy_tasks` instead: `include`, "
         "`exclude` or `only`."
+    ),
+    OPTIONS_SHOPPING_LIST: (
+        "The shopping_list_entity and shopping_line_style options of Home Keeper are "
+        "deprecated and will be removed in a later release. Send `profiles` instead: "
+        "set the list and the text style in the `sync` block of a profile."
     ),
 }
 
@@ -87,3 +95,15 @@ def warn_exclude_shopping(updates: Mapping[str, Any]) -> bool:
         ):
             return warn_once(FILTER_EXCLUDE_SHOPPING)
     return False
+
+
+def warn_shopping_options(updates: Mapping[str, Any]) -> bool:
+    """Warn once when a ``set_options`` call sets the shopping list the old way.
+
+    A caller that sends the profiles too knows the new form, and is quiet.
+    """
+    if "profiles" in updates or not (
+        "shopping_list_entity" in updates or "shopping_line_style" in updates
+    ):
+        return False
+    return warn_once(OPTIONS_SHOPPING_LIST)

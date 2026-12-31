@@ -1,0 +1,94 @@
+{
+  "sync_problem_sensors": false,
+  "allow_snooze": true,
+  "allow_skip": true,
+  "allow_due_today": true,
+  "due_time_mode": "completion",
+  "due_time": "08:00",
+  "one_off_retention_days": 0,
+  "shopping_list_entity": "todo.shopping_list",
+  "shopping_line_style": "product_only",
+  "profiles": [
+    {
+      "id": "p1",
+      "name": "My chores",
+      "filter": {
+        "labels": [],
+        "areas": [],
+        "devices": [],
+        "companions": [],
+        "exclude_labels": [],
+        "exclude_areas": [],
+        "exclude_devices": [],
+        "exclude_companions": [],
+        "exclude_shopping": true,
+        "status": "all"
+      },
+      "sync": {
+        "entity_id": "todo.family_chores",
+        "two_way": true,
+        "vanish_as_completed": true
+      }
+    },
+    {
+      "id": "p2",
+      "name": "Shopping",
+      "filter": {
+        "labels": [
+          "errand"
+        ],
+        "areas": [],
+        "devices": [],
+        "companions": [],
+        "exclude_labels": [],
+        "exclude_areas": [],
+        "exclude_devices": [],
+        "exclude_companions": [],
+        "exclude_shopping": false,
+        "status": "overdue"
+      },
+      "sync": {
+        "entity_id": "",
+        "two_way": true,
+        "vanish_as_completed": true
+      }
+    }
+  ],
+  "notifications": [
+    {
+      "id": "n1",
+      "name": "Morning",
+      "profile_id": "p1",
+      "targets": [
+        "mobile_app_phone"
+      ],
+      "actions": [
+        "complete",
+        "snooze",
+        "open"
+      ],
+      "snooze_hours": 24,
+      "style": "walk",
+      "channel": "",
+      "urgency": "normal",
+      "icon": "",
+      "color": "",
+      "auto": {
+        "overdue": false,
+        "due_soon": false
+      }
+    }
+  ],
+  "cost_windows": [
+    30,
+    60
+  ],
+  "cost_summary_panel": true,
+  "task_device_entities": true,
+  "problem_sensor_exclude_entities": [],
+  "problem_sensor_exclude_devices": [],
+  "problem_sensor_exclude_areas": [],
+  "problem_sensor_exclude_labels": [],
+  "dismissed_companions": [],
+  "hidden_panel_tabs": []
+}

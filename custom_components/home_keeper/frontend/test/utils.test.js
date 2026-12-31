@@ -1397,6 +1397,8 @@ describe('parseRoute', () => {
     // The segment is decoded and *then* matched, so an encoder that escaped a letter
     // still lands on the section it named rather than silently on the fallback.
     expect(parseRoute('/settings/%70rofiles').section).toBe('profiles');
+    // The saved address of the old shopping list setting.
+    expect(parseRoute('/settings/shopping').section).toBe('profiles');
     expect(parseRoute('/appliances/x/%68istory').detail).toEqual({
       kind: 'asset',
       id: 'x',

@@ -60,7 +60,6 @@ function makeHass({ profiles = [profile('p1', 'My chores', 'all')] } = {}) {
     problem_sensor_exclude_areas: [],
     problem_sensor_exclude_labels: [],
     one_off_retention_days: 0,
-    shopping_list_entity: '',
     profiles,
     notifications: [NOTIFICATION],
   };
