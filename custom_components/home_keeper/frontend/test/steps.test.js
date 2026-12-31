@@ -117,6 +117,7 @@ describe('the draft of the editor', () => {
     const list = rows('a', 'b', 'c');
     expect(keys(moveStepRow(list, 'b', -1))).toEqual(['b', 'a', 'c']);
     expect(keys(moveStepRow(list, 'b', 1))).toEqual(['a', 'c', 'b']);
+    expect(keys(moveStepRow(list, 'a', 1))).toEqual(['b', 'a', 'c']);
     expect(keys(list)).toEqual(['a', 'b', 'c']);
     expect(moveStepRow(list, 'a', -1)).toBe(list);
     expect(moveStepRow(list, 'c', 1)).toBe(list);

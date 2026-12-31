@@ -102,7 +102,7 @@ export function stepRows(steps: TaskStep[]): StepRow[] {
 /** 1 step text for each line of *text* that is not empty. */
 export function stepLines(text: string): string[] {
   return text
-    .split(/[\r\n]+/)
+    .split(/[\r\n]/)
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 }
