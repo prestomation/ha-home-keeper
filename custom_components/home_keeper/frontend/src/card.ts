@@ -409,9 +409,8 @@ const STYLES = `
     background: var(--secondary-background-color);
     border-radius: 999px; padding: 1px 8px;
   }
-  /* The note chip is a real tap target in a row of otherwise inert chips (area, labels,
-     NFC), so it says so with a pointer cursor. A document chip inherits its cursor from
-     the <a> that wraps it; this chip has no such ancestor. */
+  /* The note chip opens a dialog. The other bare chips of the row (area, labels, NFC) open
+     the task with the rest of the row. A document chip has an <a> around it. */
   ha-assist-chip.hk-note-chip { cursor: pointer; }
   .hk-note-body { min-width: 260px; max-width: 480px; }
   .hk-note-body .hk-md { word-break: break-word; }
