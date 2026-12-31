@@ -2169,7 +2169,6 @@ class HomeKeeperStore:
             EVENT_ASSET_UPDATED,
             events.asset_event_data(asset, extra={"changed_fields": changed}),
         )
-        self._emit_stock_crossings(before, asset)
         return asset
 
     async def delete_asset(
