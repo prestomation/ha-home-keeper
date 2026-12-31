@@ -350,9 +350,9 @@ def render_comment(
         return (
             f"{marker}\n**Fixed in {name} v{version}**, out now as a beta.\n"
             f"{quote}{section_lines}\n"
-            "To try it before it ships to everyone, turn on **Show beta versions** "
-            f"for {name} in HACS and update. This issue stays open until the fix "
-            f"reaches a stable release.{notes}"
+            f"To try it before it ships to everyone, open {name} in Home Assistant "
+            "Marketplace, turn on **Include pre-releases** in the ⋮ menu and update. "
+            f"This issue stays open until the fix reaches a stable release.{notes}"
         )
     ending = (
         "Closing this out. If you still run into it after updating, reopen the issue "
@@ -363,7 +363,7 @@ def render_comment(
     )
     return (
         f"{marker}\n**Shipped in {name} v{version}.** "
-        "Update through HACS to get it.\n"
+        "Update in Home Assistant Marketplace to get it.\n"
         f"{quote}{section_lines}\n"
         f"{ending}{notes}"
     )

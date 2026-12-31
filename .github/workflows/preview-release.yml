@@ -149,7 +149,7 @@ jobs:
 
             Built from commit `${{ github.event.pull_request.head.sha }}`.
 
-            **Install via HACS:** open *Home Keeper* → ⋮ → **Redownload**, enable **Show beta versions**, and pick `${{ needs.build.outputs.version }}`. Or download `home_keeper.zip` below and unzip into `config/custom_components/home_keeper/`.
+            **Install:** in Home Assistant Marketplace, open *Home Keeper* → ⋮ → **Include pre-releases**, then ⋮ → **Install another version**, and install `${{ needs.build.outputs.version }}`. Or download `home_keeper.zip` below and unzip into `config/custom_components/home_keeper/`.
           prerelease: true
           files: home_keeper.zip
 
@@ -170,7 +170,7 @@ jobs:
               '',
               '`' + version + '` — an installable **pre-release** of this PR, not a real release.',
               '',
-              '**Install via HACS:** open *Home Keeper* → ⋮ → **Redownload**, enable **Show beta versions**, and pick `' + version + '`. (HACS may need a refresh to see it.)',
+              '**Install:** in Home Assistant Marketplace, open *Home Keeper* → ⋮ → **Include pre-releases**, then ⋮ → **Install another version**, and install `' + version + '`.',
               '',
               'Or grab `home_keeper.zip` from the [release](' + url + ') and unzip into `config/custom_components/home_keeper/`.',
               '',

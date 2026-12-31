@@ -792,7 +792,7 @@ class TestCompanionText:
         assert _companion.comment_body(fix, "close") == (
             f"<!-- home-keeper-companion-release {_BATTERY} v0.5.0 -->\n"
             "**Shipped in Home Keeper — Battery Notes v0.5.0.** "
-            "Update through HACS to get it.\n"
+            "Update in Home Assistant Marketplace to get it.\n"
             f"\n> **Lead.** Text. (Fixes {_HK}#570)\n"
             "\nClosing this out. If you still run into it after updating, reopen the "
             "issue or leave a comment and it'll be picked back up.\n\n"
@@ -802,7 +802,7 @@ class TestCompanionText:
         assert "Closing this out" not in open_body
         assert "so it stays open" in open_body
         beta = _companion.comment_body(_fix("0.5.0b1"), "comment")
-        assert "for Home Keeper — Battery Notes in HACS" in beta
+        assert "open Home Keeper — Battery Notes in Home Assistant Marketplace" in beta
 
 
 class TestCompanionRun:
