@@ -32,6 +32,7 @@ from datetime import UTC, datetime, time, timedelta, tzinfo
 
 from dateutil import rrule as _dateutil_rrule
 
+from . import due_cause
 from .const import (
     FREQ_DAILY,
     FREQ_MONTHLY,
@@ -1383,7 +1384,9 @@ def defer(task: dict, until: datetime, *, now: datetime) -> dict:
             task, anchor, current.astimezone(now.tzinfo)
         ):
             task[DEFERRED_FROM] = task["next_due"]
+    old_due = task.get("next_due")
     task["next_due"] = until.isoformat()
+    due_cause.follow(task, old_due)
     return task
 
 

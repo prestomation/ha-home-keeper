@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import recurrence
+from . import due_cause, recurrence
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -1670,6 +1670,11 @@ def merge_update(
         and old_sensor.get("baseline") is not None
     ):
         new_sensor["baseline"] = old_sensor["baseline"]
+    if type_changed:
+        # The reason a task is due belongs to its type.
+        merged.pop(due_cause.DUE_CAUSE, None)
+    else:
+        due_cause.mark_edited(merged, old_sensor, new_sensor)
 
     # Labels are independent of recurrence/identity, so handle them outside
     # normalize_fields: only rewrite when the caller actually sent ``labels`` (a

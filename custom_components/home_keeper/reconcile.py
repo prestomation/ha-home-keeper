@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
-from . import models, recurrence
+from . import due_cause, models, recurrence
 from .assets import (
     part_action,
     part_carried_uses,
@@ -552,6 +552,64 @@ def settle_use_tasks(
         if trim_use_completions(use_task, replace_task, cap=use_retention_cap(part)):
             trimmed = True
     return to_arm, trimmed
+
+
+def replacements_to_release(
+    assets: dict[str, dict[str, Any]],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+) -> list[str]:
+    """The ids of the due replacement tasks whose limit is not reached any more.
+
+    The count comes from the log and never jumps, so each pass can ask the question
+    again: a higher limit, a deleted use and a corrected date all answer it the same
+    way. Only a task that its limit made due is in the list. One that a person
+    triggered stays due (:mod:`due_cause`), and so does a disabled one.
+    """
+    return [
+        replace_task["id"]
+        for _asset, part, use_task, replace_task in counted_part_pairs(assets, tasks)
+        if due_cause.cause_of(replace_task) == due_cause.CAUSE_LIMIT
+        and replace_task.get("enabled", True)
+        and not replacement_is_due(part, use_task, replace_task, now=now)
+    ]
+
+
+#: The part fields that decide when a counted wear item is due.
+_COUNTED_LIMIT_KEYS = (
+    "replace_interval",
+    "replace_unit",
+    "replace_also_every",
+    "last_replaced",
+)
+
+
+def adopt_edited_limits(
+    before: dict[str, Any], after: dict[str, Any], tasks: dict[str, dict[str, Any]]
+) -> bool:
+    """Give a due replacement task with no reason one, when its limit was edited.
+
+    *before* and *after* are the appliance before and after one update. A task that
+    came due before the reason was stored stays due until such an edit. Changes the
+    tasks in place, and returns whether one changed.
+    """
+    old_parts = {part.get("id"): part for part in before.get("parts") or []}
+    changed = False
+    for _asset, part, _use, replace_task in counted_part_pairs(
+        {str(after.get("id")): after}, tasks
+    ):
+        old = old_parts.get(part["id"])
+        if (
+            old is None
+            or all(old.get(key) == part.get(key) for key in _COUNTED_LIMIT_KEYS)
+            or not replace_task.get("next_due")
+            or due_cause.cause_of(replace_task) is not None
+        ):
+            continue
+        due_cause.adopt_limit(replace_task)
+        changed = True
+    return changed
 
 
 def qualify_iso(value: str | None, tz: tzinfo | None) -> str | None:

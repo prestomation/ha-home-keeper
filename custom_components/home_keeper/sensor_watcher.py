@@ -50,7 +50,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import TemplateError
 from homeassistant.util import dt as dt_util
 
-from . import declarative_presets, sensor_tasks, template_context
+from . import declarative_presets, due_cause, sensor_tasks, template_context
 from .const import (
     DOMAIN,
     ORIGIN_SENSOR_RECOVER,
@@ -891,6 +891,15 @@ class SensorTaskWatcher:
         if action == sensor_tasks.ACTION_ARM:
             await self._async_arm(tid)
             return True
+        return await self._apply_check(tid, action)
+
+    async def _apply_check(self, tid: str, action: str | None) -> bool:
+        """Apply the result of the check that an edit of the limit asked for."""
+        if action == sensor_tasks.ACTION_RELEASE:
+            await self._coordinator.store.release_task(tid)
+            return True
+        if action == sensor_tasks.ACTION_KEEP:
+            await self._coordinator.store.confirm_due(tid)
         return False
 
     def _carried_edge(
@@ -1048,7 +1057,7 @@ class SensorTaskWatcher:
                 await sync.async_refresh_task_notes(tid)
             except Exception:  # pragma: no cover - defensive
                 _LOGGER.exception("Could not refresh the notes of task %s", tid)
-        await self._coordinator.store.trigger_task(tid)
+        await self._coordinator.store.trigger_task(tid, cause=due_cause.CAUSE_LIMIT)
 
     async def _apply_edge(
         self, tid: str, task: dict[str, Any], decision: dict[str, Any]
@@ -1087,4 +1096,4 @@ class SensorTaskWatcher:
                 tid, origin=ORIGIN_SENSOR_RECOVER
             )
             return True
-        return False
+        return await self._apply_check(tid, action)

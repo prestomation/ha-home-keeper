@@ -50,7 +50,7 @@ import math
 from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
-from . import recurrence
+from . import due_cause, recurrence
 from .const import (
     REC_SENSOR,
     SENSOR_CMP_EQ,
@@ -73,6 +73,10 @@ ACTION_REBASELINE = "rebaseline"  # persist a new usage baseline (silent bookkee
 # Clear an armed threshold/state task because its condition recovered and the binding
 # opted into ``clear_on_recover``. The watcher applies it as a real completion.
 ACTION_CLEAR = "clear"
+# The 2 results of the check that an edit of the limit asks for (``due_cause``): the
+# task is no longer due, with no completion, or it stays due under the new limit.
+ACTION_RELEASE = "release"
+ACTION_KEEP = "keep"
 
 
 # The modes whose decision needs carried edge state (was the condition true last
@@ -385,7 +389,6 @@ def evaluate_usage(
     """
     cfg = sensor_config(task)
     assert cfg is not None
-    target = float(cfg["target"])
     raw_baseline = cfg.get("baseline")
     if reading is not None:
         if raw_baseline is None:
@@ -408,24 +411,46 @@ def evaluate_usage(
         # At/above baseline: any pending reset candidate was a blip — clear it.
         reset_candidate = None
 
+    if due_cause.pending_check(task) is not None:
+        reached = usage_reached(task, cfg, reading=reading, now=now)
+        if reached is None:
+            return {"action": None, "reset_candidate": reset_candidate}
+        return {
+            "action": ACTION_KEEP if reached else ACTION_RELEASE,
+            "reset_candidate": None,
+        }
+
+    armed = task.get("next_due") is not None
+    if not armed and usage_reached(task, cfg, reading=reading, now=now):
+        return {"action": ACTION_ARM, "reset_candidate": None}
+    return {"action": None, "reset_candidate": reset_candidate}
+
+
+def usage_reached(
+    task: dict[str, Any],
+    cfg: dict[str, Any],
+    *,
+    reading: float | None,
+    now: datetime,
+) -> bool | None:
+    """Whether a usage task's meter and time limits say that it is due.
+
+    ``None`` when the meter half would decide and there is no reading for it.
+    """
+    raw_baseline = cfg.get("baseline")
     usage_met = (
-        reading is not None
-        and raw_baseline is not None
-        and (reading - float(raw_baseline)) >= target
+        None
+        if reading is None or raw_baseline is None
+        else (reading - float(raw_baseline)) >= float(cfg["target"])
     )
+
     due_at = backstop_due(task, cfg, tz=now.tzinfo)
     time_met = due_at is not None and now >= due_at
     if due_at is None:
-        met = usage_met
-    elif cfg.get("combinator") == SENSOR_COMBINATOR_ALL:
-        met = usage_met and time_met
-    else:
-        met = usage_met or time_met
-
-    armed = task.get("next_due") is not None
-    if not armed and met:
-        return {"action": ACTION_ARM, "reset_candidate": None}
-    return {"action": None, "reset_candidate": reset_candidate}
+        return usage_met
+    if cfg.get("combinator") == SENSOR_COMBINATOR_ALL:
+        return usage_met if time_met else False
+    return True if time_met else usage_met
 
 
 def condition_fingerprint(task: dict[str, Any]) -> tuple[Any, ...]:
@@ -579,6 +604,24 @@ def _evaluate_edge(
     for_seconds = int(cfg.get("for_seconds") or 0)
     armed = task.get("next_due") is not None
 
+    if due_cause.pending_check(task) is not None:
+        # An edit changed the limit of a due task. The old limit made it due, so this
+        # reading decides under the new one, and a condition that is false now is not
+        # a recovery: the task goes dormant with no completion.
+        keep = due_cause.settle_check(
+            task, reached=met, for_seconds=for_seconds, now=now
+        )
+        # A hold that is longer now goes on from the date the task came due.
+        waiting = datetime.fromisoformat(task["next_due"]) if met and not keep else None
+        return {
+            "action": ACTION_KEEP if keep else ACTION_RELEASE,
+            "condition_met": met,
+            "crossed_at": waiting,
+            "hold_due_at": hold_due_at(
+                {**task, "next_due": None}, crossed_at=waiting, now=now
+            ),
+        }
+
     if met and condition_met_prev is None:
         # The first definite reading after an unknown baseline is a baseline too, not
         # a crossing (B14-1). An entity that was not loaded yet when the watcher took
@@ -594,7 +637,16 @@ def _evaluate_edge(
     if not met:
         # Condition false: clear the hold so the next crossing starts fresh. An armed
         # task also clears itself if it opted in — the work stopped being needed.
-        action = ACTION_CLEAR if armed and cfg.get("clear_on_recover") else None
+        # A task that a person triggered is due without the condition, so only a
+        # condition that was true can recover.
+        recovered = (
+            condition_met_prev or due_cause.cause_of(task) != due_cause.CAUSE_REQUEST
+        )
+        action = (
+            ACTION_CLEAR
+            if armed and cfg.get("clear_on_recover") and recovered
+            else None
+        )
         return {
             "action": action,
             "condition_met": False,

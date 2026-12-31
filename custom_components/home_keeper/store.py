@@ -24,6 +24,7 @@ from . import (
     assets,
     caller,
     declarative_companions,
+    due_cause,
     events,
     lifecycle,
     models,
@@ -86,6 +87,7 @@ from .problem_tasks import problem_sensor_entity_id as _problem_entity
 from .problem_tasks import problem_source as _problem_source
 from .problem_tasks import reconcile_problem_tasks as _reconcile_problem_tasks
 from .problem_tasks import rename_problem_entity as _rename_problem_entity
+from .reconcile import adopt_edited_limits as _adopt_edited_limits
 from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_source as _buy_source
 from .reconcile import is_manual_part_link as _is_manual_part_link
@@ -98,6 +100,7 @@ from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import reanchor_edited_parts as _reanchor_edited_parts
 from .reconcile import reconcile_buy_tasks as _reconcile_buy_tasks
 from .reconcile import reconcile_part_tasks as _reconcile_part_tasks
+from .reconcile import replacements_to_release as _replacements_to_release
 from .reconcile import settle_use_tasks as _settle_use_tasks
 from .reconcile import stock_links as _stock_links
 from .reconcile import stray_part_tags as _stray_part_tags
@@ -373,6 +376,7 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     ``completions`` churn as "changes".
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
+    ignore.add(due_cause.DUE_CAUSE)
     keys = (set(before) | set(after)) - ignore
     return sorted(k for k in keys if before.get(k) != after.get(k))
 
@@ -993,7 +997,11 @@ class HomeKeeperStore:
         return clean
 
     async def trigger_task(
-        self, task_id: str, *, origin: str | None = None
+        self,
+        task_id: str,
+        *,
+        origin: str | None = None,
+        cause: str = due_cause.CAUSE_REQUEST,
     ) -> dict[str, Any]:
         """Arm a condition-driven (``triggered``) or sensor-based task so it's due-now.
 
@@ -1006,6 +1014,10 @@ class HomeKeeperStore:
         does not announce the task as overdue again. The triggered event fires for each
         call. Only valid for ``triggered`` / ``sensor`` tasks; rejects others so callers
         don't accidentally strand a scheduled task on a fixed due date.
+
+        *cause* is why the task is due (:mod:`due_cause`). The watcher and the use
+        count pass ``limit``. Every other caller asks for the task, so an edit of its
+        limit does not take the due date away, also when the limit made it due first.
         """
         existing = self._tasks.get(task_id)
         if existing is None:
@@ -1015,11 +1027,40 @@ class HomeKeeperStore:
                 "trigger_task is only valid for triggered or sensor-based tasks"
             )
         _reject_synced_problem(existing, origin)
-        if lifecycle.arm(existing, now=dt_util.now()):
+        armed = lifecycle.arm(existing, now=dt_util.now())
+        if armed or (
+            cause == due_cause.CAUSE_REQUEST and due_cause.cause_of(existing) != cause
+        ):
+            due_cause.set_cause(existing, cause)
             await self._save()
         _LOGGER.debug("Triggered task %s (due %s)", task_id, existing["next_due"])
         self._fire(EVENT_TASK_TRIGGERED, self._task_event_data(existing))
         return existing
+
+    async def release_task(self, task_id: str) -> None:
+        """Make a due task dormant with no completion: its limit is not reached.
+
+        An edit or a correction took the reason of the due date away, so there is
+        nothing to do and nothing was done. Fires ``home_keeper_task_updated`` with
+        ``changed_fields: ["next_due"]``. The coordinator then sees the task leave the
+        overdue state, and it fires ``home_keeper_task_overdue_resolved``.
+        """
+        task = self._tasks.get(task_id)
+        if task is None or not task.get("next_due"):
+            return
+        due_cause.release(task)
+        await self._save()
+        _LOGGER.debug("Task %s is no longer due under its limit", task_id)
+        self._fire(
+            EVENT_TASK_UPDATED,
+            self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
+        )
+
+    async def confirm_due(self, task_id: str) -> None:
+        """Take the pending check off a task that stays due under its edited limit."""
+        task = self._tasks.get(task_id)
+        if task is not None and due_cause.clear_check(task):
+            await self._save()
 
     async def snooze_task(
         self, task_id: str, until: Any, *, origin: str | None = None
@@ -1289,6 +1330,8 @@ class HomeKeeperStore:
         if not isinstance(cfg, dict):
             return task
         if cfg.get("baseline") != baseline:
+            if not silent:
+                due_cause.mark_edited(task, cfg, {**cfg, "baseline": baseline})
             cfg["baseline"] = baseline
             await self._save()
             _LOGGER.debug("Set usage baseline for task %s -> %s", task_id, baseline)
@@ -1456,6 +1499,7 @@ class HomeKeeperStore:
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
         self._tasks.update(reanchored)
+        _adopt_edited_limits(existing, merged, self._tasks)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, existing.get("parts"), merged.get("parts")
@@ -1570,6 +1614,7 @@ class HomeKeeperStore:
             reanchored = _reanchor_edited_parts(before, after, untouched, now=now)
             self._tasks.update(reanchored)
             untouched.update(reanchored)
+            _adopt_edited_limits(before, after, untouched)
             for task in reanchored.values():
                 events_to_fire.append(
                     (
@@ -2422,9 +2467,15 @@ class HomeKeeperStore:
                 continue
             # Through trigger_task rather than by assignment: it is the chokepoint that
             # fires the triggered event, and it saves.
-            await self.trigger_task(task_id)
+            await self.trigger_task(task_id, cause=due_cause.CAUSE_LIMIT)
             armed = True
-        return trimmed or armed
+        # After the arming, because both answer the same question for the same tasks.
+        to_release = _replacements_to_release(
+            self._assets, self._tasks, now=dt_util.now()
+        )
+        for task_id in to_release:
+            await self.release_task(task_id)
+        return trimmed or armed or bool(to_release)
 
     async def async_rename_problem_sensor(
         self, old_entity_id: str, new_entity_id: str

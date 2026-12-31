@@ -38,7 +38,7 @@ from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-from . import models
+from . import due_cause, models
 from .backend_i18n import resolve_string
 from .const import (
     DOMAIN,
@@ -1020,6 +1020,13 @@ def reconcile_declarative_tasks(
         ]
         for field, value in owned:
             if task.get(field) != value:
+                if field == "sensor":
+                    # The key of a match is a registry id, so a new entity id is a
+                    # rename and not an edit of the limit.
+                    old = task.get("sensor")
+                    if isinstance(old, dict):
+                        old = {**old, "entity_id": value.get("entity_id")}
+                    due_cause.mark_edited(task, old, value)
                 task[field] = value
                 task_changed = True
         # A task this companion paused (see :func:`pause_spec_tasks`) runs again, unless
