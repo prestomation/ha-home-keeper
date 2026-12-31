@@ -428,6 +428,40 @@ def evaluate_usage(
     return {"action": None, "reset_candidate": reset_candidate}
 
 
+def target_edit_clears(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    *,
+    reading: float | None,
+    now: datetime,
+) -> bool:
+    """Whether an edit of a usage task's limits ends the reason that it is due.
+
+    *before* and *after* are the task before and after one edit, and *reading* is the
+    meter now. If the old target or time limit is reached and the new one is not, the
+    limits made the task due, so the caller makes it dormant again. If the old limits
+    are not reached, a person or an automation made it due, and it stays due. With no
+    reading, only a time limit can give that answer. A meter that the edit replaced
+    gives no answer about the old limits, so the task stays due.
+    """
+    if after.get("next_due") is None:
+        return False
+    old, new = sensor_config(before), sensor_config(after)
+    if old is None or new is None:
+        return False
+    if old.get("mode") != SENSOR_MODE_USAGE or new.get("mode") != SENSOR_MODE_USAGE:
+        return False
+    if any(old.get(key) != new.get(key) for key in ("entity_id", "attribute")):
+        return False
+
+    def reached(task: dict[str, Any]) -> bool:
+        dormant = {**task, "next_due": None}
+        decision = evaluate_usage(dormant, reading=reading, now=now)
+        return decision["action"] == ACTION_ARM
+
+    return reached(before) and not reached(after)
+
+
 def condition_fingerprint(task: dict[str, Any]) -> tuple[Any, ...]:
     """What the carried edge state of *task* was measured against.
 
