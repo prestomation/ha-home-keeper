@@ -190,6 +190,21 @@ async def test_an_edit_that_ends_the_condition_only_makes_the_task_wait(
     home.check_waiting()
 
 
+async def test_the_updated_event_says_that_the_task_is_not_due(home: _Home) -> None:
+    """The event names ``next_due`` only when the edit ended the due date."""
+    changed: list[list[str]] = []
+    home.hass.bus.async_listen(
+        f"{DOMAIN}_task_updated",
+        callback(lambda event: changed.append(event.data["changed_fields"])),
+    )
+    await home.due_task(_limit(30))
+    changed.clear()
+    await home.edit(_limit(32))
+    await home.edit(_limit(50))
+    await home.edit(_limit(60))
+    assert changed == [["sensor"], ["next_due", "sensor"], ["sensor"]]
+
+
 async def test_the_task_still_works_after_the_edit(home: _Home) -> None:
     await home.due_task(_limit(30))
     await home.edit(_limit(50))
@@ -239,14 +254,63 @@ async def test_an_edit_keeps_a_due_task_that_the_user_must_complete(
 
 
 async def test_an_edit_with_no_reading_waits_for_one(home: _Home) -> None:
+    """The task stays due until a reading answers, and that answer is no completion."""
     await home.due_task(_limit(30))
     await home.set("unavailable")
     await home.edit(_limit(50))
     assert home.task["next_due"] is not None
+    assert home.events == ["task_updated"]
     await home.set("35")
     home.check_waiting()
     await home.set("60")
     assert home.task["next_due"] is not None
+    await home.set("35")
+    assert len(home.task["completions"]) == 1
+
+
+async def test_a_true_reading_after_an_undecided_edit_keeps_auto_clear(
+    home: _Home,
+) -> None:
+    await home.due_task(_limit(30))
+    await home.set("unavailable")
+    await home.edit(_limit(50))
+    await home.set("60")
+    assert home.task["completions"] == []
+    await home.set("35")
+    assert len(home.task["completions"]) == 1
+
+
+async def test_a_completion_ends_an_undecided_edit(home: _Home) -> None:
+    await home.due_task(_limit(30))
+    await home.set("unavailable")
+    await home.edit(_limit(50))
+    await home.call("complete_task", task_id=home.task_id)
+    await home.tick()
+    await home.set("60")
+    await home.set("35")
+    assert len(home.task["completions"]) == 2
+
+
+@pytest.mark.allowed_log(
+    "did not render", reason="the template of the edit gives no answer, on purpose"
+)
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {**_limit(30), "entity_id": "sensor.not_there"},
+        {**_template(30), "template": "{{ state }}"},
+    ],
+)
+async def test_a_condition_with_no_answer_keeps_the_task_due(
+    home: _Home, broken: dict[str, Any]
+) -> None:
+    await home.due_task(_template(30))
+    await home.edit(broken)
+    await home.set("20")
+    assert home.task["next_due"] is not None
+    assert home.task["completions"] == []
+    await home.edit(_template(30))
+    home.check_waiting()
 
 
 @pytest.mark.parametrize("reading_first", [True, False])

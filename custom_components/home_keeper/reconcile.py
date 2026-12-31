@@ -1061,6 +1061,9 @@ def clear_unreached_limits(
 ) -> dict[str, dict[str, Any]]:
     """Make a replacement task dormant when an edit leaves no limit that is reached.
 
+    Only a counted wear item has such a task. A months-only item has a floating task,
+    which :func:`reanchor_edited_parts` and :func:`reconcile_part_tasks` move.
+
     :func:`settle_use_tasks` only arms a task. Without this step, a task that the old
     limits made due stays due after the user raises them. *before* and *after* are the
     appliance before and after one update. Returns ``{task_id: updated task}`` for each

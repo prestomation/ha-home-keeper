@@ -373,7 +373,9 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     Drives the ``changed_fields`` payload on the update events (and the decision to
     suppress a no-op update event entirely). Backend-managed bookkeeping keys that
     aren't user-meaningful are ignored so a reschedule doesn't spam ``next_due``/
-    ``completions`` churn as "changes".
+    ``completions`` churn as "changes". The exception is an edit of a sensor task that
+    sent it back to waiting (:meth:`HomeKeeperStore._settle_definition`): no other
+    event says that the task is not due now, so ``next_due`` is in the list.
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
     ignore.add(due_cause.DUE_CAUSE)
@@ -2891,9 +2893,11 @@ class HomeKeeperStore:
                 # sensor watcher, which must arm it on a condition that became true
                 # while the companion was off.
                 created_ids.append(task["id"])
+                edited = _changed_fields(before.get(task["id"], {}), task)
+                fields = [f for f in ("enabled", "next_due") if f in edited]
                 self._fire(
                     EVENT_TASK_UPDATED,
-                    self._task_event_data(task, extra={"changed_fields": ["enabled"]}),
+                    self._task_event_data(task, extra={"changed_fields": fields}),
                 )
                 if owns_entities(task):
                     entity_set_changed = True
