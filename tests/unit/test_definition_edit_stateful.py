@@ -218,6 +218,22 @@ class DefinitionEdits(RuleBasedStateMachine):
         self.home.tick()
         assert self._trace() == before
 
+    @rule(value=_READINGS, comparison=st.sampled_from("<>"), limit=_LIMITS)
+    def edit_with_no_reading(self, value, comparison, limit):
+        """The first reading after the edit completes nothing, whatever it says."""
+        self.home.set("unavailable")
+        self.home.tick()
+        before, due = self._trace(), self.home.due
+        binding = self.home.binding(comparison, limit)
+        if binding == self.home.task["sensor"]:
+            return
+        self.home.edit(binding)
+        self.home.tick()
+        assert self.home.due == due
+        self.home.set(value)
+        self.home.tick()
+        assert self._trace() == before
+
     @rule()
     def restart(self):
         self.home.restart()

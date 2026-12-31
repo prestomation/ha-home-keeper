@@ -715,6 +715,7 @@
   "tasks.intro.title": "Bienvenue dans Home Keeper",
   "tasks.noMatch": "Aucune tâche ne correspond à ce filtre.",
   "tasks.disabledBanner": "Cette tâche est désactivée. Home Keeper la tient à l'écart de vos rappels et de vos listes jusqu'à ce que vous l'activiez.",
+  "tasks.pausedPartBanner": "Cette tâche est désactivée, car sa pièce n'en a pas besoin pour le moment. Home Keeper conserve ses notes, ses photos et son historique. Pour la réactiver, définissez « {field} » sur la pièce.",
   "btn.duplicate": "Dupliquer",
   "declarative.companions.add": "Ajouter un companion",
   "declarative.companions.add_from_preset": "Ajouter depuis un preset ▾",

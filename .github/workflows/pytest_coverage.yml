@@ -7,6 +7,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A new push to a PR stops the run of the old commit. Each other run has its own group,
+# so it is never cancelled.
+concurrency:
+  group: pytest-coverage-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Read-only by default. The `tests` job runs PR code, so it never gets
 # `contents: write`. Only `coverage-data` gets it, and only on a push to main or a
 # dispatch, where the code is not from a PR.
