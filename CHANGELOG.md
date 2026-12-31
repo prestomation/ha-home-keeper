@@ -16,6 +16,24 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   Automations that wait for `home_keeper_task_deleted` after such a change must use
   `home_keeper_task_updated`.
 
+## [0.40.0b18] - 2026-12-31
+
+### Fixed
+
+- **False completions after limit changes.** A change to the limit of a due sensor task or of a
+  companion no longer marks the task as done or takes stock. If the task is not due by the new
+  limit, it waits. To correct a false entry from an older version, delete the completion in the
+  history of the task.
+
+## [0.40.0b17] - 2026-12-31
+
+### Fixed
+
+- **Due tasks after limit changes.** If you raise the limit of a wear item that counts uses, its
+  task is no longer due when the new limit is not reached. The same applies to the target of a
+  usage or meter task.
+  Docs: none
+
 ## [0.40.0b16] - 2026-12-31
 
 ### Changed

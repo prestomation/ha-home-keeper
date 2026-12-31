@@ -152,6 +152,31 @@ async def test_a_change_of_the_counting_unit_keeps_the_use_log(home: _Home) -> N
     assert use["name"] == "Heat the water"
 
 
+@pytest.mark.parametrize(("limit", "due"), [(5, False), (3, True), (2, True)])
+async def test_a_new_limit_decides_if_the_task_is_due(
+    home: _Home, limit: int, due: bool
+) -> None:
+    """A due counted item gets an empty interval, then a limit again."""
+    await home.edit_part(replace_interval=3, replace_unit="uses")
+    for _ in range(3):
+        await home.call("complete_task", task_id=home.tasks["use"]["id"])
+    assert home.tasks["replace"]["next_due"] is not None
+
+    await home.edit_part(**CLEARED)
+    home.events.clear()
+    await home.edit_part(replace_interval=limit, replace_unit="uses")
+
+    task = home.tasks["replace"]
+    assert task["enabled"] is True
+    assert (task["next_due"] is not None) is due
+    assert task["completions"] == []
+    assert "completed" not in home.names()
+    fields = {
+        e["task_id"]: e["changed_fields"] for n, e in home.events if n == "updated"
+    }
+    assert fields[task["id"]] == (["enabled"] if due else ["enabled", "next_due"])
+
+
 async def test_an_owner_edit_turns_the_task_off_and_on(home: _Home) -> None:
     home.asset["managed_by"] = {"integration": "glue", "display_name": "Glue"}
     await home.edit_owned_part(**MONTHS)

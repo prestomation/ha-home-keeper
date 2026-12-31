@@ -385,7 +385,6 @@ def evaluate_usage(
     """
     cfg = sensor_config(task)
     assert cfg is not None
-    target = float(cfg["target"])
     raw_baseline = cfg.get("baseline")
     if reading is not None:
         if raw_baseline is None:
@@ -408,24 +407,70 @@ def evaluate_usage(
         # At/above baseline: any pending reset candidate was a blip — clear it.
         reset_candidate = None
 
-    usage_met = (
-        reading is not None
-        and raw_baseline is not None
-        and (reading - float(raw_baseline)) >= target
-    )
-    due_at = backstop_due(task, cfg, tz=now.tzinfo)
-    time_met = due_at is not None and now >= due_at
-    if due_at is None:
-        met = usage_met
-    elif cfg.get("combinator") == SENSOR_COMBINATOR_ALL:
-        met = usage_met and time_met
-    else:
-        met = usage_met or time_met
-
     armed = task.get("next_due") is not None
-    if not armed and met:
+    if not armed and usage_condition(task, reading=reading, now=now):
         return {"action": ACTION_ARM, "reset_candidate": None}
     return {"action": None, "reset_candidate": reset_candidate}
+
+
+def usage_condition(
+    task: dict[str, Any], *, reading: float | None, now: datetime
+) -> bool | None:
+    """Whether the condition of a usage task is true, or ``None`` if unknown.
+
+    It is unknown when there is no *reading* and the time backstop does not decide.
+    A meter with no baseline has not advanced, so its half is false.
+    """
+    cfg = sensor_config(task)
+    assert cfg is not None
+    baseline = cfg.get("baseline")
+    usage_met: bool | None = None
+    if reading is not None:
+        usage_met = baseline is not None and reading - float(baseline) >= float(
+            cfg["target"]
+        )
+    due_at = backstop_due(task, cfg, tz=now.tzinfo)
+    if due_at is None:
+        return usage_met
+    # The time half decides alone when it is false for ``all`` or true for ``any``.
+    time_met = now >= due_at
+    if time_met == (cfg.get("combinator") == SENSOR_COMBINATOR_ALL):
+        return usage_met
+    return time_met
+
+
+def target_edit_clears(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    *,
+    reading: float | None,
+    now: datetime,
+) -> bool:
+    """Whether an edit of a usage task's limits ends the reason that it is due.
+
+    *before* and *after* are the task before and after one edit, and *reading* is the
+    meter now. If the old target or time limit is reached and the new one is not, the
+    limits made the task due, so the caller makes it dormant again. If the old limits
+    are not reached, a person or an automation made it due, and it stays due. With no
+    reading, only a time limit can give that answer. A meter that the edit replaced
+    gives no answer about the old limits, so the task stays due.
+    """
+    if after.get("next_due") is None:
+        return False
+    old, new = sensor_config(before), sensor_config(after)
+    if old is None or new is None:
+        return False
+    if old.get("mode") != SENSOR_MODE_USAGE or new.get("mode") != SENSOR_MODE_USAGE:
+        return False
+    if any(old.get(key) != new.get(key) for key in ("entity_id", "attribute")):
+        return False
+
+    def reached(task: dict[str, Any]) -> bool:
+        dormant = {**task, "next_due": None}
+        decision = evaluate_usage(dormant, reading=reading, now=now)
+        return decision["action"] == ACTION_ARM
+
+    return reached(before) and not reached(after)
 
 
 def condition_fingerprint(task: dict[str, Any]) -> tuple[Any, ...]:
@@ -456,6 +501,66 @@ def condition_fingerprint(task: dict[str, Any]) -> tuple[Any, ...]:
         # "below 20%" to "below 50%" bug the docstring describes, with no other field
         # changing to cover for it.
         cfg.get("template"),
+    )
+
+
+def definition(task: dict[str, Any]) -> tuple[Any, ...]:
+    """What decides when *task* is due, and if a normal reading completes it.
+
+    :func:`condition_fingerprint` with the usage fields and ``clear_on_recover``.
+    The ``baseline`` is progress and the hold is a delay, so they are not in it.
+    """
+    cfg = sensor_config(task) or {}
+    return (
+        condition_fingerprint(task),
+        cfg.get("target"),
+        cfg.get("also_every"),
+        cfg.get("combinator"),
+        auto_clears(task),
+    )
+
+
+def auto_clears(task: dict[str, Any]) -> bool:
+    """Whether a reading that goes back to normal completes *task* (Auto-clear)."""
+    return bool((sensor_config(task) or {}).get("clear_on_recover"))
+
+
+def edit_ends_due(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    *,
+    was_met: bool | None,
+    is_met: bool | None,
+) -> bool:
+    """Whether a changed definition sends the due task *after* back to waiting.
+
+    *was_met* and *is_met* answer the old and the new condition for the reading at the
+    time of the edit. ``None`` means that the reading decides nothing.
+
+    With Auto-clear, a due task stands for a condition that is true, so a condition
+    that is false now ends it. With no Auto-clear, the user completes the task, also
+    after the reading went back to normal. So the task waits only if the edit itself,
+    and not the reading, made the condition false. A condition with no answer ends
+    nothing (see :func:`edit_is_undecided`).
+    """
+    if is_met is not False:
+        return False
+    return auto_clears(after) or was_met is True or auto_clears(before)
+
+
+def edit_is_undecided(
+    before: dict[str, Any], after: dict[str, Any], *, is_met: bool | None
+) -> bool:
+    """Whether the due task *after* has a new condition that was never seen true.
+
+    The entity has no reading, or the template does not render, so the edit decides
+    nothing and the task stays due. If the first answer is then "false", nobody did
+    the work: Auto-clear must not record a completion for it.
+    """
+    return (
+        is_met is None
+        and auto_clears(after)
+        and condition_fingerprint(before) != condition_fingerprint(after)
     )
 
 

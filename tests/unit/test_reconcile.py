@@ -205,7 +205,7 @@ def test_a_paused_task_follows_its_part():
 
 def _edit(before_part, after_part, tasks):
     before = _asset(parts=[before_part] if before_part else [])
-    return rc.resume_part_tasks(before, _asset(parts=[after_part]), tasks)
+    return rc.resume_part_tasks(before, _asset(parts=[after_part]), tasks, now=NOW)
 
 
 def _part_task(enabled, part_id="p1", asset_id="a1", **link):
@@ -238,6 +238,24 @@ def test_a_new_interval_resumes_the_paused_task():
 )
 def test_every_other_task_stays_as_it_is(old, new, tasks):
     assert _edit(_wear_part(interval=old), _wear_part(interval=new), tasks) == {}
+
+
+@pytest.mark.parametrize(("limit", "due"), [(3, True), (4, False)])
+def test_a_resumed_counted_item_is_due_only_at_its_new_limit(limit, due):
+    counted = {**_wear_part(interval=limit), "replace_unit": "uses"}
+    replace = {**_part_task(False)["t1"], "next_due": "2026-06-01T10:00:00+00:00"}
+    done = [{"ts": f"2026-06-0{day}T10:00:00+00:00"} for day in (1, 2, 3)]
+    use = {**_part_task(False, role="use")["t1"], "id": "u1", "completions": done}
+    tasks = {"t1": replace, "u1": use}
+    resumed = _edit({**counted, "replace_interval": None}, counted, tasks)
+    next_due = replace["next_due"] if due else None
+    assert resumed == {
+        "t1": {**replace, "enabled": True, "next_due": next_due},
+        "u1": {**use, "enabled": True},
+    }
+    # A task that the edit does not enable keeps its due date.
+    on = {"t1": {**replace, "enabled": True}, "u1": use}
+    assert set(_edit({**counted, "replace_interval": None}, counted, on)) == {"u1"}
 
 
 def test_resume_goes_past_a_task_that_does_not_match():

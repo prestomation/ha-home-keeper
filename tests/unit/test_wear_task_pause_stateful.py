@@ -31,6 +31,7 @@ _INTERVALS = {
     None: (),
     ("months", 3): ("replace",),
     ("months", 12): ("replace",),
+    ("uses", 2): ("replace", "use"),
     ("uses", 25): ("replace", "use"),
 }
 
@@ -64,15 +65,27 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
         self.tasks, _ = rc.reconcile_part_tasks(
             {"a1": self.asset}, self.tasks, now=self.now
         )
+        self._settle()
         for tid in self.tasks:
             self.written.setdefault(tid, {"notes": "", "photos": [], "done": []})
+
+    def _settle(self) -> None:
+        armed, _ = rc.settle_use_tasks({"a1": self.asset}, self.tasks, now=self.now)
+        for tid in armed:
+            self.tasks[tid] = {**self.tasks[tid], "next_due": self.now.isoformat()}
 
     @rule(interval=st.sampled_from(list(_INTERVALS)), name=st.sampled_from(["A", "B"]))
     def edit_part(self, interval: tuple[str, int] | None, name: str) -> None:
         after = _asset(interval, name)
-        self.tasks.update(rc.resume_part_tasks(self.asset, after, self.tasks))
+        for step in (rc.resume_part_tasks, rc.clear_unreached_limits):
+            self.tasks.update(step(self.asset, after, self.tasks, now=self.now))
         self.asset, self.interval = after, interval
         self._pass()
+
+    @rule(interval=st.sampled_from([i for i in _INTERVALS if i]))
+    def clear_and_set(self, interval: tuple[str, int]) -> None:
+        self.edit_part(None, "A")
+        self.edit_part(interval, "A")
 
     @rule(text=st.sampled_from(["", "Turn off the gas", "Use tape"]), data=st.data())
     def write(self, text: str, data: st.DataObject) -> None:
@@ -82,17 +95,17 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
             self.tasks[tid] = {**self.tasks[tid], "notes": text, "photos": photos}
             self.written[tid].update(notes=text, photos=photos)
 
-    @rule(data=st.data())
-    def complete(self, data: st.DataObject) -> None:
-        live = sorted(tid for tid, task in self.tasks.items() if task["enabled"])
-        if live:
-            tid = data.draw(st.sampled_from(live))
+    @rule(role=st.sampled_from(["use", "replace"]), times=st.integers(1, 3))
+    def complete(self, role: str, times: int) -> None:
+        live = [t for t in self.tasks.values() if t["enabled"]]
+        for tid in [t["id"] for t in live if rc.part_role(t) == role] * times:
             self.now += timedelta(hours=1)
             task = self.tasks[tid]
             self.tasks[tid] = recurrence.apply_completion(
                 dict(task), self.now, now=self.now
             )
             self.written[tid]["done"].append(self.now.isoformat())
+            self._settle()
 
     @invariant()
     def content_stays(self) -> None:
@@ -107,6 +120,13 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
     def only_needed_tasks_are_on(self) -> None:
         on = sorted(rc.part_role(t) for t in self.tasks.values() if t["enabled"])
         assert on == sorted(_INTERVALS[self.interval])
+
+    @invariant()
+    def a_counted_item_is_due_only_at_its_limit(self) -> None:
+        pairs = rc.counted_part_pairs({"a1": self.asset}, self.tasks)
+        for _owner, part, use, replace in pairs:
+            reached = rc.replacement_is_due(part, use, replace, now=self.now)
+            assert (replace["next_due"] is not None) is reached
 
     @invariant()
     def a_second_pass_changes_nothing(self) -> None:

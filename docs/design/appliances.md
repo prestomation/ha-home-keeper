@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 3d0247206cdc
+source_hash: 11f1dcd53bd2
 ---
 
 # Appliances and parts
@@ -54,18 +54,17 @@ and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
 
 ### Virtual and existing devices
 
-`devices.async_reconcile_assets` runs at setup and after each change, parents first.
-- **Virtual.** `devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, apart
-  from task devices keyed on the bare task id. It syncs name, make, model, parent and a
-  `configuration_url` to the appliance page, and writes the device id back. The serial
-  number stays off the device, because any signed-in user can list devices.
-- **Existing.** `devices._reconcile_existing` refreshes an `identifiers`/`connections`
-  snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the new device of the owner.
-- **Move.** If an appliance has a new device and its old id is gone from the registry,
-  `devices._async_repoint_device_ids` moves the tasks, the related devices and the options
-  to the new id. The store fires an updated event for each task and appliance that moves.
-- **Prune.** An `asset_` device with no appliance is removed. A delete removes the virtual
-  device, detaches its tasks, drops derived and buy tasks, and drops links to its parts.
+`devices.async_reconcile_assets` runs at setup and after each change, parents first. - **Virtual.**
+`devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, apart from task devices keyed on
+the bare task id. It syncs name, make, model, parent and a `configuration_url` to the appliance
+page, and writes the device id back. The serial number stays off the device, because any signed-in
+user can list devices. - **Existing.** `devices._reconcile_existing` refreshes an
+`identifiers`/`connections` snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the
+new device of the owner. - **Move.** If an appliance has a new device and its old id is gone from
+the registry, `devices._async_repoint_device_ids` moves the tasks, the related devices and the
+options to the new id. The store fires an updated event for each task and appliance that moves. -
+**Prune.** An `asset_` device with no appliance is removed. A delete removes the virtual device,
+detaches its tasks, drops derived and buy tasks, and drops links to its parts.
 
 ### The per-entry device split
 
@@ -101,9 +100,9 @@ and a part it drops stays if the part tracks stock.
 
 ### Wear tasks and counted wear
 
-`reconcile.reconcile_part_tasks` is pure. It keys tasks by `(asset_id, part_id, role)` from
-`source.part`. A part that needs no task now keeps it disabled (`reconcile.is_paused_part_task`),
-so user content stays. `reconcile.resume_part_tasks` enables it.
+`reconcile.reconcile_part_tasks` is pure. It keys tasks by `source.part`. A part that needs no task
+now keeps it disabled (`reconcile.is_paused_part_task`). `reconcile.resume_part_tasks` enables it,
+due only if a counted item is at its new limit.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).
@@ -114,9 +113,10 @@ so user content stays. `reconcile.resume_part_tasks` enables it.
 `reconcile.uses_since_replacement` counts use completions after `reconcile.cycle_start`, the last
 completion or skip of the replacement task, as instants (a stamp with no offset is UTC).
 `reconcile.counted_uses` adds an imported `carried_uses` until the first cycle starts.
-`reconcile.settle_use_tasks` picks replacement tasks at the target or past the `replace_also_every`
-backstop, and `store.settle_use_tasks` arms them. `reconcile.trim_use_completions` keeps
-`assets.use_retention_cap` entries and never trims the live count.
+`store.settle_use_tasks` arms a replacement task at the target or past the `replace_also_every`
+backstop. If an edit leaves a task due by the old limits only, `reconcile.clear_unreached_limits`
+makes it dormant with no completion. If they are not reached, a person made it due, and it stays.
+`reconcile.trim_use_completions` keeps the live count and `assets.use_retention_cap` entries.
 
 ### Appliance report and panel
 

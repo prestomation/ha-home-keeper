@@ -15,7 +15,7 @@ from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -88,6 +88,7 @@ from .problem_tasks import reconcile_problem_tasks as _reconcile_problem_tasks
 from .problem_tasks import rename_problem_entity as _rename_problem_entity
 from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_source as _buy_source
+from .reconcile import clear_unreached_limits as _clear_unreached_limits
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
@@ -372,11 +373,20 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     Drives the ``changed_fields`` payload on the update events (and the decision to
     suppress a no-op update event entirely). Backend-managed bookkeeping keys that
     aren't user-meaningful are ignored so a reschedule doesn't spam ``next_due``/
-    ``completions`` churn as "changes".
+    ``completions`` churn as "changes". The exception is an edit of a sensor task that
+    sent it back to waiting (:meth:`HomeKeeperStore._settle_definition`): no other
+    event says that the task is not due now, so ``next_due`` is in the list.
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
     keys = (set(before) | set(after)) - ignore
-    return sorted(k for k in keys if before.get(k) != after.get(k))
+    changed = {k for k in keys if before.get(k) != after.get(k)}
+    if (
+        sensor_tasks.definition(before) != sensor_tasks.definition(after)
+        and before.get("next_due")
+        and after.get("next_due") is None
+    ):
+        changed.add("next_due")
+    return sorted(changed)
 
 
 class HomeKeeperStore:
@@ -853,6 +863,7 @@ class HomeKeeperStore:
                 self._problem_notes[entity_id] = note
             else:
                 self._problem_notes.pop(entity_id, None)
+        self._settle_definition(existing, merged)
         if merged == existing and self._problem_notes == notes_before:
             # An edit that changes no field writes nothing and announces nothing.
             # Each save writes the whole document (#467 audit, S3).
@@ -868,6 +879,70 @@ class HomeKeeperStore:
                 self._task_event_data(merged, extra={"changed_fields": changed}),
             )
         return merged
+
+    @callback
+    def _settle_definition(self, before: dict[str, Any], after: dict[str, Any]) -> bool:
+        """Send a due sensor task back to waiting if an edit ended its condition.
+
+        Every writer of a ``sensor`` block calls this between the change and the save,
+        with no await, so the watcher never reads an old due date with a new
+        condition. It would take that for a reading that went back to normal, and
+        Auto-clear would record a completion that nobody made. The task gets no
+        completion and no stock change. The coordinator fires
+        ``home_keeper_task_overdue_resolved`` on its next refresh. Returns whether the
+        task went back to waiting.
+
+        If the reading went back to normal just before the edit, and the watcher did
+        not see it yet, the task also waits with no completion. A usage task whose
+        ``also_every`` time has passed stays due after any change of its limit. With
+        no reading the edit decides nothing: the task stays due, and the watcher sends
+        it back to waiting if the first answer of the new condition is "false". The
+        exception is a time limit, which answers without a meter
+        (:func:`sensor_tasks.target_edit_clears`).
+        """
+        if after.get("next_due") is None or sensor_tasks.definition(
+            before
+        ) == sensor_tasks.definition(after):
+            return False
+        now = dt_util.now()
+        if not self._limit_edit_clears(before, after, now=now):
+            is_met = sensor_watcher.read_condition(self._hass, after, now=now)
+            if sensor_tasks.edit_is_undecided(before, after, is_met=is_met):
+                sensor_watcher.async_mark_undecided(self._hass, after["id"])
+            if not sensor_tasks.edit_ends_due(
+                before,
+                after,
+                was_met=sensor_watcher.read_condition(self._hass, before, now=now),
+                is_met=is_met,
+            ):
+                return False
+        lifecycle.disarm(after)
+        sensor_watcher.async_forget_edge(self._hass, after["id"])
+        _LOGGER.debug("Task %s waits: an edit ended its condition", after["id"])
+        return True
+
+    def _limit_edit_clears(
+        self, before: dict[str, Any], after: dict[str, Any], *, now: datetime
+    ) -> bool:
+        """Whether only the old limits of a usage task are reached."""
+        reading = sensor_watcher.read_sensor_value(
+            self._hass, sensor_tasks.sensor_config(after)
+        )
+        return sensor_tasks.target_edit_clears(before, after, reading=reading, now=now)
+
+    async def disarm_sensor_task(self, task_id: str) -> None:
+        """Send a due sensor task back to waiting, with no completion.
+
+        Only the sensor watcher calls this, for a condition that an edit changed and
+        that was never true (``sensor_tasks.edit_is_undecided``).
+        """
+        task = self._tasks[task_id]
+        lifecycle.disarm(task)
+        await self._save()
+        self._fire(
+            EVENT_TASK_UPDATED,
+            self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
+        )
 
     async def set_task_consumable(
         self,
@@ -1464,6 +1539,9 @@ class HomeKeeperStore:
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
         self._tasks.update(reanchored)
         resumed = self._resume_part_tasks(existing, merged)
+        # A raised limit clears the task that the old limit made due.
+        cleared = _clear_unreached_limits(existing, merged, self._tasks, now=now)
+        self._tasks.update(cleared)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, existing.get("parts"), merged.get("parts")
@@ -1477,6 +1555,7 @@ class HomeKeeperStore:
             )
         for event_type, data in resumed:
             self._fire(event_type, data)
+        self._fire_cleared(cleared)
         changed = _changed_fields(existing, merged)
         if changed:
             self._fire(
@@ -1493,15 +1572,29 @@ class HomeKeeperStore:
         Every writer of ``parts`` calls this before its save, and fires the returned
         ``(event type, data)`` pairs after it.
         """
-        resumed = _resume_part_tasks(before, after, self._tasks)
+        resumed = _resume_part_tasks(before, after, self._tasks, now=dt_util.now())
+        pairs = []
+        for task_id, task in resumed.items():
+            was_due = self._tasks[task_id].get("next_due") is not None
+            fields = ["enabled"]
+            if was_due and task.get("next_due") is None:
+                fields.append("next_due")
+            data = self._task_event_data(task, extra={"changed_fields": fields})
+            pairs.append((EVENT_TASK_UPDATED, data))
         self._tasks.update(resumed)
-        return [
-            (
+        return pairs
+
+    def _fire_cleared(self, cleared: dict[str, dict[str, Any]]) -> None:
+        """Announce each task that an edit of its part's limits made dormant.
+
+        The coordinator then fires ``home_keeper_task_overdue_resolved`` for a task
+        that was overdue. This event gives that one its caller.
+        """
+        for task in cleared.values():
+            self._fire(
                 EVENT_TASK_UPDATED,
-                self._task_event_data(task, extra={"changed_fields": ["enabled"]}),
+                self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
             )
-            for task in resumed.values()
-        ]
 
     async def async_import_records(
         self,
@@ -1561,6 +1654,8 @@ class HomeKeeperStore:
                 )
         for task_id, record, is_new in tasks_to_write:
             existing = self._tasks.get(task_id)
+            if existing is not None:
+                self._settle_definition(existing, record)
             self._tasks[task_id] = record
             if is_new or existing is None:
                 events_to_fire.append(
@@ -1594,6 +1689,7 @@ class HomeKeeperStore:
             if tid not in imported_task_ids
         }
         now = dt_util.now()
+        cleared: dict[str, dict[str, Any]] = {}
         for before, after in merged_assets:
             reanchored = _reanchor_edited_parts(before, after, untouched, now=now)
             self._tasks.update(reanchored)
@@ -1609,6 +1705,9 @@ class HomeKeeperStore:
                     )
                 )
             events_to_fire.extend(self._resume_part_tasks(before, after))
+            limits_cleared = _clear_unreached_limits(before, after, untouched, now=now)
+            self._tasks.update(limits_cleared)
+            cleared.update(limits_cleared)
         await self._save()
         for asset_id, parts_before, parts_after in replaced_parts:
             await self._delete_dropped_part_files(asset_id, parts_before, parts_after)
@@ -1621,6 +1720,7 @@ class HomeKeeperStore:
         # (the to-do sync does) must not see a half-applied import.
         for event_type, data in events_to_fire:
             self._fire(event_type, data)
+        self._fire_cleared(cleared)
 
     async def _mutate_task_photos(self, task_id: str, op: _AssetOp) -> Any:
         """Run *op* against a task's photos, then save and fire ``task_updated``.
@@ -2188,12 +2288,15 @@ class HomeKeeperStore:
         if not changed:
             return asset
         resumed = self._resume_part_tasks(before, asset)
+        cleared = _clear_unreached_limits(before, asset, self._tasks, now=dt_util.now())
+        self._tasks.update(cleared)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, before.get("parts"), asset.get("parts")
         )
         for event_type, data in resumed:
             self._fire(event_type, data)
+        self._fire_cleared(cleared)
         self._fire(
             EVENT_ASSET_UPDATED,
             events.asset_event_data(asset, extra={"changed_fields": changed}),
@@ -2757,13 +2860,27 @@ class HomeKeeperStore:
             return False, []
         # A deleted task's completions belong to its appliance, as for delete_task
         # (B01-4). Archive them before the task list is replaced.
+        settled_ids: list[str] = []
         for kind, task in ops:
             if kind == "deleted":
                 self._archive_task_history(task)
+            elif kind in ("updated", "resumed"):
+                old = before[task["id"]]
+                # The match key is the registry id, so a new entity id is a rename of
+                # the same entity and not a new condition.
+                entity_id = task["sensor"]["entity_id"]
+                old = {
+                    **old,
+                    "sensor": {**(old.get("sensor") or {}), "entity_id": entity_id},
+                }
+                if self._settle_definition(old, task) and kind == "updated":
+                    settled_ids.append(task["id"])
         self._tasks = new_tasks
         await self._save()
         entity_set_changed = False
-        created_ids: list[str] = []
+        # A settled task counts as new for the baseline of the watcher at setup. Its
+        # entity can have no reading yet, and the new condition can be true already.
+        created_ids = settled_ids
         for kind, task in ops:
             if kind == "created":
                 created_ids.append(task["id"])
@@ -2780,9 +2897,11 @@ class HomeKeeperStore:
                 # sensor watcher, which must arm it on a condition that became true
                 # while the companion was off.
                 created_ids.append(task["id"])
+                edited = _changed_fields(before.get(task["id"], {}), task)
+                fields = [f for f in ("enabled", "next_due") if f in edited]
                 self._fire(
                     EVENT_TASK_UPDATED,
-                    self._task_event_data(task, extra={"changed_fields": ["enabled"]}),
+                    self._task_event_data(task, extra={"changed_fields": fields}),
                 )
                 if owns_entities(task):
                     entity_set_changed = True
@@ -3040,8 +3159,9 @@ class HomeKeeperStore:
         # last — undoing a completion that a later skip has since superseded must not
         # rewind the baseline the skip set.
         was_latest = ts == sensor_tasks.latest_decision_ts(existing)
+        now = dt_util.now()
         updated = recurrence.remove_completion(
-            dict(existing), ts, now=dt_util.now(), due_time=self._due_time
+            dict(existing), ts, now=now, due_time=self._due_time
         )
         # Undoing the anchoring completion of a usage meter restores the baseline it
         # moved — putting the partial progress the user had back, instead of leaving
@@ -3054,6 +3174,14 @@ class HomeKeeperStore:
             cfg = sensor_tasks.sensor_config(updated)
             if cfg is not None:
                 cfg["baseline"] = restored
+        # Auto-clear completes a due task with a normal reading, so an undo that made
+        # this task due again would only write the same completion once more.
+        if (
+            updated.get("next_due") is not None
+            and sensor_tasks.auto_clears(updated)
+            and sensor_watcher.read_condition(self._hass, updated, now=now) is False
+        ):
+            lifecycle.disarm(updated)
         self._tasks[task_id] = updated
         # A completion of a linked task took stock. Its undo gives that stock back, so
         # a mistaken tick does not leave the count one short.

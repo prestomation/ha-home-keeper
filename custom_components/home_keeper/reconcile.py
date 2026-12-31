@@ -753,12 +753,17 @@ def resume_part_tasks(
     before: dict[str, Any],
     after: dict[str, Any],
     tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
 ) -> dict[str, dict[str, Any]]:
     """Enable the paused wear tasks that an edit of an appliance needs again.
 
     *before* and *after* are the appliance before and after 1 update. Returns
     ``{task_id: updated task}``. The input is not mutated. Only a role that the edit
     adds is enabled, so a task that the user disabled stays off on any other edit.
+
+    A replacement task of a counted item keeps an old due date only if a new limit is
+    reached. Its old limits are gone, so :func:`clear_unreached_limits` cannot decide.
     """
     old_roles = {
         part.get("id"): part_task_roles(part) for part in before.get("parts") or []
@@ -776,6 +781,12 @@ def resume_part_tasks(
             continue
         if (src["part_id"], part_role(task)) in added and not task.get("enabled", True):
             resumed[tid] = {**task, "enabled": True}
+    pairs = counted_part_pairs({after["id"]: after}, {**tasks, **resumed})
+    for _asset, part, use_task, replace_task in pairs:
+        if replace_task["id"] in resumed and not replacement_is_due(
+            part, use_task, replace_task, now=now
+        ):
+            resumed[replace_task["id"]] = {**replace_task, "next_due": None}
     return resumed
 
 
@@ -1112,6 +1123,42 @@ def reanchor_edited_parts(
         updated["next_due"] = recurrence.compute_next_due(updated, now=now).isoformat()
         moved[tid] = updated
     return moved
+
+
+def clear_unreached_limits(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+) -> dict[str, dict[str, Any]]:
+    """Make a replacement task dormant when an edit leaves no limit that is reached.
+
+    :func:`settle_use_tasks` only arms a task. Without this step, a task that the old
+    limits made due stays due after the user raises them. *before* and *after* are the
+    appliance before and after one update. Returns ``{task_id: updated task}`` for each
+    task that it cleared. The input is not mutated.
+
+    The 2 answers of :func:`replacement_is_due` at the same *now* give the cause. If
+    the part is due by its old values and not by its new ones, the limits made the task
+    due, and it goes back to dormant. If it is not due by its old values, a person or
+    an automation made it due with ``trigger_task``, and it stays due. A snoozed or a
+    disabled task follows the same rule. No completion or skip is recorded.
+    """
+    old_parts = {part.get("id"): part for part in before.get("parts") or []}
+    cleared: dict[str, dict[str, Any]] = {}
+    pairs = counted_part_pairs({after["id"]: after}, tasks)
+    for _asset, part, use_task, replace_task in pairs:
+        old = old_parts.get(part["id"])
+        if old is None or not part_counts_uses(old):
+            continue
+        if replace_task.get("next_due") is None:
+            continue
+        if replacement_is_due(
+            old, use_task, replace_task, now=now
+        ) and not replacement_is_due(part, use_task, replace_task, now=now):
+            cleared[replace_task["id"]] = {**replace_task, "next_due": None}
+    return cleared
 
 
 def reconcile_buy_tasks(

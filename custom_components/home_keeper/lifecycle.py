@@ -79,3 +79,8 @@ def arm(task: dict[str, Any], *, now: datetime) -> bool:
         return False
     task["next_due"] = now.isoformat()
     return True
+
+
+def disarm(task: dict[str, Any]) -> None:
+    """Send *task* back to dormant with no completion and no skip."""
+    task["next_due"] = None

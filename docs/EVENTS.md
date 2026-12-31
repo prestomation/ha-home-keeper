@@ -82,11 +82,11 @@ Many paths complete a task through the ordinary `home_keeper_task_completed` eve
 To complete a task whose **Require tag scan** toggle blocks every UI surface, an
 automation can pass `origin: home_keeper_tag_scan` to `complete_task`.
 
-**Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered`
-when a bound entity meets the condition of the task. A usage meter that passes its target
-is one case. A `state` entity that enters its state is another. The task then becomes
-`home_keeper_task_overdue` as any due task does. A user completion clears it and resets
-the baseline of a usage meter. A usage meter with a **time backstop** (`also_every` in its
+**Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered` when a
+bound entity meets the condition of the task, such as a usage meter that passes its target. It then
+becomes `home_keeper_task_overdue`. A completion clears it and resets the baseline of a meter. If
+an edit ends the condition, Home Keeper fires `home_keeper_task_updated` with `next_due` in
+`changed_fields`, and no completion. A usage meter with a **time backstop** (`also_every` in its
 `sensor` block) arms on the first half that is due, also while the entity is unavailable.
 
 With `clear_on_recover`, the task completes itself. A task that a declarative companion with
@@ -109,9 +109,9 @@ makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `chan
 **New appliance device.** If an appliance gets a new device, each moved task and appliance fires
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.
 
-**Wear tasks.** Home Keeper disables the task of a wear part that does not need it now, and enables
-it when the part needs it again. Both fire `home_keeper_task_updated` with `changed_fields:
-["enabled"]`. Only a removed part or appliance fires `home_keeper_task_deleted`.
+**Wear tasks.** Home Keeper disables the task of a wear part that needs no task now, and enables it
+later. `home_keeper_task_updated` then has `enabled` in `changed_fields`, and `next_due` if a new
+limit is not reached. A removed part or appliance fires `home_keeper_task_deleted`.
 
 **Shopping list.** When *Settings → Shopping list* names a to-do list, each automatic "Buy {part}"
 reminder goes on it. The completion has `source: {"buy": {"asset_id": …, "part_id": …}}`. It
