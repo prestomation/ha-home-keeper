@@ -207,6 +207,7 @@ async def test_a_raised_meter_target_clears_a_sensor_task_only_below_it(
     await _refresh(hass)
     task = coordinator(hass).store.get_tasks()[task_id]
     assert task["next_due"] is not None
+    seen = _record(hass, EVENT_TASK_UPDATED, EVENT_TASK_OVERDUE_RESOLVED)
 
     await hass.services.async_call(
         DOMAIN,
@@ -217,5 +218,12 @@ async def test_a_raised_meter_target_clears_a_sensor_task_only_below_it(
     await _refresh(hass)
     edited = coordinator(hass).store.get_tasks()[task_id]
     assert (edited["next_due"] is None) is (target == 500)
+    names = [event.event_type for event in seen]
+    if target == 500:
+        assert names == [EVENT_TASK_UPDATED, EVENT_TASK_OVERDUE_RESOLVED]
+        assert seen[0].data["changed_fields"] == ["next_due", "sensor"]
+    else:
+        assert names == [EVENT_TASK_UPDATED]
+        assert seen[0].data["changed_fields"] == ["sensor"]
     assert edited["completions"] == []
     assert edited["sensor"]["baseline"] == 0

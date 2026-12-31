@@ -2070,4 +2070,6 @@ def test_a_companion_with_a_raised_target_clears_its_due_task(
 
     [task] = store._tasks.values()
     assert (task["next_due"] is not None) is due
+    fields = ["sensor"] if due else ["next_due", "sensor"]
+    assert [e["changed_fields"] for e in _updated(store)] == [fields]
     assert task["completions"] == []

@@ -833,9 +833,10 @@ class HomeKeeperStore:
         )
         if source_update:
             merged["source"] = source
+        cleared = False
         if "sensor" in updates:
             self._check_template_syntax(merged)
-            self._clear_unreached_target(existing, merged)
+            cleared = self._clear_unreached_target(existing, merged)
         # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
         # so it outlives the task (the mirror is deleted/recreated as the sensor is
         # excluded or the sync is toggled). Locked fields keep name/schedule owned by
@@ -857,6 +858,8 @@ class HomeKeeperStore:
         # Fire only on a real change; carry which fields moved so automations can react
         # selectively (e.g. a rename vs. a schedule change).
         changed = _changed_fields(existing, merged)
+        if cleared:
+            changed = sorted([*changed, "next_due"])
         if changed:
             self._fire(
                 EVENT_TASK_UPDATED,
@@ -866,19 +869,22 @@ class HomeKeeperStore:
 
     def _clear_unreached_target(
         self, before: dict[str, Any], after: dict[str, Any]
-    ) -> None:
+    ) -> bool:
         """Make usage task *after* dormant if only its old limits are reached.
 
         *before* is the task before the edit. The rule is in
-        :func:`sensor_tasks.target_edit_clears`. Changes *after* in place.
+        :func:`sensor_tasks.target_edit_clears`. Changes *after* in place, and
+        returns whether it did, so that the caller names ``next_due`` in its event.
         """
         reading = sensor_watcher.read_sensor_value(
             self._hass, sensor_tasks.sensor_config(after)
         )
-        if sensor_tasks.target_edit_clears(
+        if not sensor_tasks.target_edit_clears(
             before, after, reading=reading, now=dt_util.now()
         ):
-            after["next_due"] = None
+            return False
+        after["next_due"] = None
+        return True
 
     async def set_task_consumable(
         self,
@@ -2759,13 +2765,16 @@ class HomeKeeperStore:
         )
         if not changed:
             return False, []
+        cleared: set[str] = set()
         # A deleted task's completions belong to its appliance, as for delete_task
         # (B01-4). Archive them before the task list is replaced.
         for kind, task in ops:
             if kind == "deleted":
                 self._archive_task_history(task)
-            elif kind == "updated":
-                self._clear_unreached_target(before.get(task["id"], {}), task)
+            elif kind == "updated" and self._clear_unreached_target(
+                before.get(task["id"], {}), task
+            ):
+                cleared.add(task["id"])
         self._tasks = new_tasks
         await self._save()
         entity_set_changed = False
@@ -2805,11 +2814,12 @@ class HomeKeeperStore:
                 # The fields the pass really changed (B12-4). An automation that
                 # filters on ``changed_fields`` reads the same list as for an edit.
                 old = before.get(task["id"], {})
+                fields = _changed_fields(old, task)
+                if task["id"] in cleared:
+                    fields = sorted([*fields, "next_due"])
                 self._fire(
                     EVENT_TASK_UPDATED,
-                    self._task_event_data(
-                        task, extra={"changed_fields": _changed_fields(old, task)}
-                    ),
+                    self._task_event_data(task, extra={"changed_fields": fields}),
                 )
                 # A new rendered name, a companion rename or a new ``clear_on_recover``
                 # changes the names or the button on the device page, which only an
