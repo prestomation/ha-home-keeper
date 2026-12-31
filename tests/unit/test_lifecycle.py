@@ -73,3 +73,9 @@ def test_arm_keeps_the_due_date_of_an_armed_task():
     task = {"recurrence_type": "triggered", "next_due": "2026-03-01T09:00:00+00:00"}
     assert lc.arm(task, now=datetime(2026, 3, 2, tzinfo=UTC)) is False
     assert task["next_due"] == "2026-03-01T09:00:00+00:00"
+
+
+def test_disarm_makes_an_armed_task_dormant_and_changes_no_log():
+    task = {"next_due": "2026-03-01T09:00:00+00:00", "completions": [], "skips": []}
+    lc.disarm(task)
+    assert task == {"next_due": None, "completions": [], "skips": []}
