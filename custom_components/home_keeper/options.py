@@ -29,7 +29,7 @@ from __future__ import annotations
 from datetime import time
 from typing import TYPE_CHECKING, Any
 
-from . import cost_summary, notifications, profiles, shopping
+from . import cost_summary, deprecations, notifications, profiles, shopping
 from .const import (
     DEFAULT_DUE_TIME,
     DUE_TIME_MODE_COMPLETION,
@@ -663,6 +663,8 @@ async def async_set_options(
     """
     base = current_options(entry)
     merged = _merge(updates, base)
+    if profiles.shopping_kept(base[OPTION_PROFILES], updates):
+        deprecations.warn_once(deprecations.OPTIONS_PROFILES_WITHOUT_SHOPPING)
     if merged == base:
         # No effective change — nothing to persist, and nothing to apply.
         return merged

@@ -20,6 +20,7 @@ must match — see ``tests/fixtures/profile_filter_cases.json`` and
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -296,13 +297,15 @@ def link_shopping_write(
     *before* is the linked state, and *after* holds the values of the write: the
     profiles, the list and the text style. A caller can use the profile or the old
     options. The profile wins, unless only the option changed. A write that drops the
-    profile also clears the list, unless it sends a list (*list_sent*).
+    profile deletes it only if it also sends an empty list (*list_sent*), as the panel
+    does. Else the caller can be an automation that does not know the profile, so the
+    profile stays.
     """
     profiles, entity_id, style = after
     old = _find_shopping(before[0])
     new = _find_shopping(profiles)
     if new is None:
-        if not (list_sent and entity_id):
+        if not entity_id and (old is None or list_sent):
             return profiles, "", style
         new = _with_list(old or shopping_profile(), entity_id, style)
         return _replaced(profiles, new), entity_id, style
@@ -312,6 +315,14 @@ def link_shopping_write(
     if new["sync"]["line_style"] != was["line_style"] or style == before[2]:
         style = new["sync"]["line_style"]
     return _replaced(profiles, _with_list(new, entity_id, style)), entity_id, style
+
+
+def shopping_kept(before: list[dict[str, Any]], updates: Mapping[str, Any]) -> bool:
+    """Whether the write *updates* drops "Shopping" from *before*, but keeps it."""
+    if "profiles" not in updates or "shopping_list_entity" in updates:
+        return False
+    sent = normalize_profiles(updates["profiles"])
+    return _find_shopping(before) is not None and _find_shopping(sent) is None
 
 
 def unlink_shopping(profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:

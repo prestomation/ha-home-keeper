@@ -11,6 +11,7 @@ import types
 from pathlib import Path
 from typing import Any
 
+import hk_deprecations as deprecations  # type: ignore[import-not-found]
 import hk_options as opts  # type: ignore[import-not-found]
 import hk_profiles as profiles  # type: ignore[import-not-found]
 import pytest
@@ -239,12 +240,61 @@ def test_a_name_and_a_filter_stay_when_an_option_changes() -> None:
 # ----------------------------------------------------------- delete and a backup
 
 
-def test_a_deleted_profile_does_not_come_back() -> None:
-    rest = [p for p in _read(SAVED)["profiles"] if p["id"] != ID]
-    answer, saved = _save(SAVED, {"profiles": rest})
+def _others() -> list[dict[str, Any]]:
+    return [p for p in _read(SAVED)["profiles"] if p["id"] != ID]
+
+
+def test_the_panel_deletes_the_profile_with_the_cleared_list() -> None:
+    answer, saved = _save(SAVED, {"profiles": _others(), "shopping_list_entity": ""})
     assert _shopping(answer) is None
     assert saved["shopping_list_entity"] == ""
     assert _shopping(_read(saved)) is None
+
+
+def test_a_profile_list_without_shopping_keeps_it(caplog: Any) -> None:
+    """An automation from before the profile sends only the profiles that it knows."""
+    deprecations._warned.clear()
+    before = _shopping(_read(SAVED))
+    answer, saved = _save(SAVED, {"profiles": _others()})
+    assert _shopping(answer) == before
+    assert answer["profiles"][:-1] == _others()
+    assert saved["shopping_list_entity"] == LIST
+    _save(saved, {"profiles": _others()})
+    [record] = [r for r in caplog.records if "Shopping" in r.getMessage()]
+    assert '`shopping_list_entity: ""`' in record.getMessage()
+
+
+def test_a_kept_profile_keeps_its_name_and_filter() -> None:
+    mine = _shopping(_read(SAVED))
+    mine = {**mine, "name": "Groceries", "filter": {**mine["filter"], "labels": ["x"]}}
+    _, saved = _save(SAVED, {"profiles": [*_others(), mine]})
+    answer, _ = _save(saved, {"profiles": _others()})
+    assert _shopping(answer)["name"] == "Groceries"
+    assert _shopping(answer)["filter"]["labels"] == ["x"]
+
+
+def test_a_kept_profile_without_a_list_stays_without_a_list() -> None:
+    _, saved = _save(SAVED, {"shopping_list_entity": ""})
+    answer, _ = _save(saved, {"profiles": _others()})
+    assert _shopping(answer)["sync"]["entity_id"] == ""
+
+
+@pytest.mark.parametrize(
+    ("saved", "updates"),
+    [
+        ({}, {"profiles": []}),
+        (SAVED, {"allow_skip": True}),
+        (SAVED, {"profiles": _others(), "shopping_list_entity": ""}),
+        (SAVED, {"profiles": _others(), "shopping_list_entity": LIST}),
+        (SAVED, {"profiles": _read(SAVED)["profiles"]}),
+    ],
+)
+def test_a_write_that_drops_nothing_never_warns(
+    caplog: Any, saved: dict[str, Any], updates: dict[str, Any]
+) -> None:
+    deprecations._warned.clear()
+    _save(saved, updates)
+    assert not [r for r in caplog.records if "Shopping" in r.getMessage()]
 
 
 def test_a_list_sent_with_no_profile_keeps_the_profile() -> None:

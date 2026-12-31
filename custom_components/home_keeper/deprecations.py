@@ -27,6 +27,9 @@ FILTER_EXCLUDE_SHOPPING: Final = "profile_filter_exclude_shopping"
 # The 2 options of the shopping list. The profile "Shopping" replaces them.
 OPTIONS_SHOPPING_LIST: Final = "options_shopping_list"
 
+# A profiles list from before the profile "Shopping" existed. It keeps the profile.
+OPTIONS_PROFILES_WITHOUT_SHOPPING: Final = "options_profiles_without_shopping"
+
 DEPRECATIONS: Final[dict[str, str]] = {
     SERVICE_SINGLE_CONSUMABLE_LINK: (
         "The asset_id, part_id and quantity fields of home_keeper.set_task_consumable "
@@ -48,6 +51,12 @@ DEPRECATIONS: Final[dict[str, str]] = {
         "The shopping_list_entity and shopping_line_style options of Home Keeper are "
         "deprecated and will be removed in a later release. Send `profiles` instead: "
         "set the list and the text style in the `sync` block of a profile."
+    ),
+    OPTIONS_PROFILES_WITHOUT_SHOPPING: (
+        "Home Keeper got a `profiles` list without the profile Shopping, and kept that "
+        "profile. This is deprecated: a later release deletes the profile. To keep it, "
+        "add it to the list. To delete it, send "
+        '`shopping_list_entity: ""` in the same call.'
     ),
 }
 

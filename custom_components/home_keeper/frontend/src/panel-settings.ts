@@ -22,7 +22,13 @@
 
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
-import { BUILT_IN_ALL_TASKS_ID, buyFilter, profileHasAnyTask, profileLabel } from './card-filter';
+import {
+  BUILT_IN_ALL_TASKS_ID,
+  buyFilter,
+  profileHasAnyTask,
+  profileLabel,
+  SHOPPING_PROFILE_ID,
+} from './card-filter';
 import {
   coerceCost,
   companionOptions,
@@ -1096,7 +1102,11 @@ async function persistOptionList(
   key: OptionListKey,
   list: Profile[] | Notification[],
   render: boolean,
-  opts: { expandLast?: boolean; rollbackOnFailure?: boolean } = {},
+  opts: {
+    expandLast?: boolean;
+    rollbackOnFailure?: boolean;
+    also?: { shopping_list_entity: '' };
+  } = {},
 ): Promise<void> {
   if (!p._hass) return;
   const cardId = LIST_CARD_ID[key];
@@ -1106,6 +1116,7 @@ async function persistOptionList(
   p._options = { ...(p._options as HomeKeeperOptions), [key]: list };
   try {
     const merged = await queuedSetOptions(p, p._hass, {
+      ...opts.also,
       [key]: list,
     } as Partial<HomeKeeperOptions>);
     // Stale answer: a newer save has already put its own value in `p._options`.
@@ -1498,7 +1509,10 @@ function deleteProfile(p: PanelHost, id: string): Promise<void> {
   const next = (p._options?.profiles ?? []).filter((x) => x.id !== id);
   // A refused save has to put the row back: the pre-check above can be out of date
   // when a second admin binds a notification to this profile in the meantime.
-  return persistOptionList(p, 'profiles', next, true, { rollbackOnFailure: true });
+  // The backend keeps "Shopping" when a list does not hold it, because an old automation
+  // does not know that profile. The cleared list says that the user deleted it.
+  const also = id === SHOPPING_PROFILE_ID ? { shopping_list_entity: '' as const } : undefined;
+  return persistOptionList(p, 'profiles', next, true, { rollbackOnFailure: true, also });
 }
 
 // ── notifications ───────────────────────────────────────────────────────────

@@ -9,6 +9,8 @@ You can also change the options under
 
 The `shopping_list_entity` and `shopping_line_style` fields of that service are deprecated.
 Use the `sync` block of a profile in the `profiles` field.
+If you send `profiles` without the profile Shopping, Home Keeper keeps that profile. To delete it,
+send `shopping_list_entity: ""` in the same call.
 
 The tab has these sections:
 

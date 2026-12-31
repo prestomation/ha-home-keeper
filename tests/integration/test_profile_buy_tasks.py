@@ -197,9 +197,16 @@ def test_the_old_option_makes_the_shopping_profile(ha, low_part, non_admin):  # 
 
 
 def test_a_deleted_shopping_profile_takes_its_line_back(ha, low_part):
+    """A profiles list alone keeps the profile. The cleared list deletes it."""
     _set(ha, shopping_list_entity=SHOP)
     low_part()
     assert _poll(lambda: _open(ha, SHOP) == [LINE])
+    [line] = _items(ha, SHOP)
+    shopping = _shopping(ha)
     _set(ha, profiles=[])
+    assert _shopping(ha) == shopping
+    assert _items(ha, SHOP) == [line]
+
+    _set(ha, profiles=[], shopping_list_entity="")
     assert _poll(lambda: _items(ha, SHOP) == [])
     assert all(p["id"] != "home_keeper_shopping" for p in _profiles(ha))

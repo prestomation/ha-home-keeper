@@ -367,6 +367,9 @@ export function buyFilter(filter: Pick<ProfileFilter, 'buy_tasks' | 'exclude_sho
 /** The profile that is always there (`profiles.BUILT_IN_ALL_TASKS_ID`). */
 export const BUILT_IN_ALL_TASKS_ID = 'home_keeper_all_tasks';
 
+/** The profile that replaced the shopping list setting (`profiles.SHOPPING_PROFILE_ID`). */
+export const SHOPPING_PROFILE_ID = 'home_keeper_shopping';
+
 interface NamedProfile {
   id: string;
   name: string;

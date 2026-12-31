@@ -125,8 +125,8 @@ A deleted line stays deleted, or means "bought" on a profile with both toggles o
 
 The profile "Shopping" (`profiles.SHOPPING_PROFILE_ID`) replaced the shopping list setting.
 `options.current_options` makes it when `shopping_list_entity` is set and no such profile is saved.
-The 2 old options and its `sync` block always agree (`profiles.link_shopping_write`). The list is
-saved in the option only: 0.39 would put every task on a list that the profile names.
+The option saves its list, as 0.39 would put every task on a list of the profile. A `profiles` write
+without it keeps it (`profiles.link_shopping_write`), unless `shopping_list_entity: ""` comes too.
 
 ### When a pass runs
 
