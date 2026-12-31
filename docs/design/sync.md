@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: d74f9f684be0
+source_hash: 12d7c9f55b88
 ---
 
 # To-do, calendar and list sync
@@ -45,13 +45,13 @@ a profile syncs its tasks onto 1 list, and the buy reminders go onto 1 list. Bot
 ### Own to-do and calendar entities
 
 `todo.HomeKeeperTodoListEntity` lists 1 item per enabled task, with `uid` = task id. A `one-off`,
-`triggered` or `sensor` task with no `next_due` is dormant and is not listed. A `use` task has no
-date and stays listed. The due date is the local date of `next_due` (`recurrence.stored_moment`).
-The entity declares only `UPDATE_TODO_ITEM`. A tick calls `store.complete_task`, then
+`triggered` or `sensor` task with no `next_due` is dormant and not listed. A `use` task has no date
+and is listed. The due date is the local date of `next_due` (`recurrence.stored_moment`).
+`todo_items.order_key` sorts by that date (none is last), then name with no case or accents, then
+id. It declares only `UPDATE_TODO_ITEM`. A tick calls `store.complete_task`, then
 `coordinator.async_settle_buy_tasks`. A tick on a completed one-off is ignored. A new summary or
-description goes to `name` and `notes` through `store.update_task`. A `TaskValidationError` becomes
-a translated `HomeAssistantError`. Home Assistant gives the `entity_id` to the store when it adds
-the entity, so the logbook ties task events to it.
+description goes to `name` and `notes` by `store.update_task`. A `TaskValidationError` becomes a
+translated `HomeAssistantError`. The store gets the `entity_id` for the logbook.
 
 The read-only `calendar.HomeKeeperCalendarEntity` makes 1-hour events, `uid` `{task_id}_{start}`. It
 shows no `triggered` or `sensor` task. Each other task is 1 event at a readable `next_due`.
@@ -92,13 +92,13 @@ ticked item with the same summary is not a tick.
 
 A sync is a profile: its `sync` block is `{entity_id, two_way, vanish_as_completed}` from
 `profiles.normalize_sync`. Both toggles default on; `entity_id: ""` is off. The built-in profile is
-not in the stored list, so no sync runs for it. A use task has no date: its want has `due: ""`, and
-a date that someone puts on its item is cleared. `todo_list.desired_by_sync` gives each profile its
-wanted tasks (name, local due date, notes, `last_completed`, `blocked`), minus the buy reminders
-that the mirror owns. The store key `todo_list_items` maps `todo_list.sync_key` (profile id, task
-id) to `{entity_id, uid, summary, due, last_completed, added_at}`, plus `user_named` and `adopted`.
-When `todo_list.completed_since` finds a newer `last_completed`, Home Keeper completed the task, so
-the item is ticked off. When the task is due again, a new item goes next to it.
+not stored, so no sync runs for it. A use task has no date: its want has `due: ""`, and a date that
+someone puts on its item is cleared. `todo_list.desired_by_sync` gives the wanted tasks of a profile
+(name, local due date, notes, `last_completed`, `blocked`), minus the buy reminders of the mirror.
+The store key `todo_list_items` maps `todo_list.sync_key` (profile id, task id) to `{entity_id, uid,
+summary, due, last_completed, added_at}`, plus `user_named` and `adopted`. When
+`todo_list.completed_since` finds a newer `last_completed`, Home Keeper completed the task, so the
+item is ticked off. When the task is due again, a new item goes next to it. Adds use `order_key`.
 
 - **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
   `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
@@ -146,5 +146,5 @@ too warns. An options change moves the watch (`_watch_lists`). A pass follows af
 - Profile `sync` keys `entity_id`, `two_way`, `vanish_as_completed`.
 - Options `shopping_list_entity` and `shopping_line_style` (`with_verb`, `product_only`).
 - Origins `home_keeper_todo_sync` and `home_keeper_shopping_list` in event payloads.
-- Unique ids `home_keeper_tasks`, `home_keeper_calendar`; calendar event `uid` shape.
+- Unique ids `home_keeper_tasks`, `home_keeper_calendar`; calendar event `uid`; to-do item order.
 - Storage keys `todo_list_items` and `shopping_items` and their entry fields.

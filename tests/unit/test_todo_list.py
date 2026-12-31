@@ -412,6 +412,51 @@ def test_a_due_task_with_no_item_yet_is_added_to_the_list():
     assert plan.update == [] and plan.remove == [] and plan.complete == []
 
 
+def test_new_items_are_added_by_due_date_then_name_then_id():
+    # The ids are in the reverse order, so an add by id fails here.
+    wants = [
+        _want("t1", "Paint", "2026-09-14"),
+        _want("t3", "Wash", "2026-06-14"),
+        _want("t2", "wash", "2026-06-14"),
+        _want("t4", "Évier", "2026-06-14"),
+        _want("t5", "dryer", "2026-06-14"),
+        _want("t6", "Zip", "2026-05-01"),
+    ]
+    plan = _plan(desired=_desired(wants), items=[])
+    assert [op.key for op in plan.add] == [
+        tm.sync_key(M1, tid) for tid in ("t6", "t5", "t4", "t2", "t3", "t1")
+    ]
+    # The order does not depend on the list support for due dates.
+    bare = _plan(desired=_desired(wants), items=[], caps={})
+    assert [op.key for op in bare.add] == [op.key for op in plan.add]
+
+
+def test_a_use_task_with_no_date_is_added_last():
+    wants = [_want("t1", "Air filter", ""), _want("t2", "Wash", "2026-06-14")]
+    plan = _plan(desired=_desired(wants), items=[])
+    assert [op.summary for op in plan.add] == ["Wash", "Air filter"]
+
+
+def test_an_item_on_the_list_keeps_its_position():
+    # A sooner task is added at the end. No op moves the item that is there.
+    later = _want("t1", "Paint", "2026-09-14")
+    sooner = _want("t2", "Wash", "2026-06-14")
+    plan = _plan(
+        desired=_desired([later, sooner]),
+        tracked={KEY: _entry(summary="Paint", due="2026-09-14")},
+        items=[_item("Paint", due="2026-09-14")],
+    )
+    assert [op.summary for op in plan.add] == ["Wash"]
+    assert plan.update == [] and plan.remove == []
+
+
+def test_the_task_that_is_due_first_adopts_an_item_with_its_name():
+    wants = [_want("t1", due="2026-09-14"), _want("t2", due="2026-06-14")]
+    plan = _plan(desired=_desired(wants), items=[_item()])
+    assert plan.tracked[tm.sync_key(M1, "t2")]["adopted"] is True
+    assert [op.key for op in plan.add] == [tm.sync_key(M1, "t1")]
+
+
 def test_a_list_that_holds_neither_extra_is_told_neither():
     # A list without due dates would otherwise be told one it silently drops.
     plan = _plan(
@@ -1657,10 +1702,11 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
         tm.CompleteOp("m1:e", "e"),
     ]
     assert plan.add == [
-        tm.AddOp("m1:d", LIST, "Change the smoke alarm", due="2026-09-14"),
-        tm.AddOp("m1:f", LIST, "Wash the windows", due=DUE),
-        tm.AddOp("m1:h", LIST, "Sweep the chimney", due=DUE),
+        # By due date, then by name.
         tm.AddOp("m1:z", LIST, "Defrost the freezer", due=DUE),
+        tm.AddOp("m1:h", LIST, "Sweep the chimney", due=DUE),
+        tm.AddOp("m1:f", LIST, "Wash the windows", due=DUE),
+        tm.AddOp("m1:d", LIST, "Change the smoke alarm", due="2026-09-14"),
     ]
     assert plan.tracked == {
         "m1:a": _entry(uid="ia", summary="Descale the kettle"),

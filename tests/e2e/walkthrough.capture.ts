@@ -1454,6 +1454,15 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(page.locator('ha-dialog[open] .hk-snooze-hint')).toHaveCount(0);
   await page.waitForTimeout(BEAT);
 
+  // 8a2. A tap on the task name opens its page in the panel, and Back returns (#702).
+  await hkCard.locator(`.hk-name-link[data-id="${TASK.fridgeFilter}"]`).click();
+  const cardBack = page.locator('home-keeper-panel #back-btn');
+  await expect(cardBack).toBeVisible();
+  await page.waitForTimeout(BEAT * 2);
+  await cardBack.click();
+  await expect(hkCard.locator('.hk-row').first()).toBeVisible();
+  await page.waitForTimeout(BEAT);
+
   // 8b. The note chip (#340). A long note used to make a row too tall for a dashboard,
   //     so the note now sits behind a tinted chip that reads like the document links
   //     beside it. Hold on the open dialog long enough to read the note, then Escape
