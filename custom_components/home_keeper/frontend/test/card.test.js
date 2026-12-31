@@ -1240,6 +1240,34 @@ describe('HomeKeeperCard profile that is gone (F05-4)', () => {
     expect(text).not.toContain('Clean the gutters');
   });
 
+  it('a saved card keeps its buy tasks choice from the old and the new key', async () => {
+    const buy = {
+      ...sampleTasks[0],
+      id: 'b',
+      name: 'Buy fabric softener',
+      source: { integration: 'home_keeper', buy: { asset_id: 'a', part_id: 'p' } },
+    };
+    const names = async (filter) => {
+      const card = makeCard({ type: 'custom:home-keeper-card', profile: 'p1' });
+      card.hass = {
+        language: 'en',
+        callWS: async (msg) => {
+          if (msg.type === 'home_keeper/get_tasks') return { tasks: [sampleTasks[0], buy] };
+          if (msg.type === 'home_keeper/get_profiles') {
+            return { profiles: [{ id: 'p1', name: 'Chores', filter: { status: 'all', ...filter } }] };
+          }
+          return {};
+        },
+      };
+      await waitFor(() => sr(card)?.querySelector('.hk-row'));
+      const text = sr(card).textContent;
+      return [text.includes(sampleTasks[0].name), text.includes('Buy fabric softener')];
+    };
+    expect(await names({ exclude_shopping: true })).toEqual([true, false]);
+    expect(await names({ exclude_shopping: false })).toEqual([true, true]);
+    expect(await names({ exclude_shopping: false, buy_tasks: 'only' })).toEqual([false, true]);
+  });
+
   it('F05-4: keeps the last profile list when a later fetch fails', async () => {
     const card = makeCard({ type: 'custom:home-keeper-card', profile: 'p1' });
     card.hass = hassWith([PROFILE]);
