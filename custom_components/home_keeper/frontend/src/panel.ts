@@ -35,6 +35,7 @@ import {
   ensureMarkdown,
   markdownBlock,
   markdownReady,
+  upgradeMarkdown,
   wireMarkdown,
   type MarkdownPreview,
 } from './markdown';
@@ -59,6 +60,8 @@ import {
   teardownOverlay,
 } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
+import { createHaForm } from './dialogs';
+import { ensureHaComponents } from './ha-components';
 import { REQUIRED_COMPONENTS } from './panel-icons';
 import {
   adoptPatchedList,
@@ -1338,15 +1341,15 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   private async _init(): Promise<void> {
     // Best-effort: let HA's lazy components register before first paint.
+    // A companion tab loads after the first render, so it finds them too.
     await Promise.all(
-      REQUIRED_COMPONENTS.map((n) =>
-        Promise.race([
-          customElements.whenDefined(n),
-          new Promise((r) => setTimeout(r, 4000)),
-        ]),
+      [ensureHaComponents(), ...REQUIRED_COMPONENTS.map((n) => customElements.whenDefined(n))].map(
+        (ready) => Promise.race([ready, new Promise((r) => setTimeout(r, 4000))]),
       ),
     );
-    this._render();
+    // The data can be on the page before the components are. They upgrade in place, and
+    // a second render would remove what the user did since the first one.
+    if (!this._renderedShell) this._render();
     if (this._hass && !this._loaded && !this._refreshing) void this._refresh();
   }
 
@@ -2419,33 +2422,19 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   }
 
   /**
-   * Keep trying to register HA's lazy `<ha-markdown>` until it sticks, re-rendering
-   * once it does so notes upgrade from the escaped-text fallback to real Markdown.
+   * Keep trying to register HA's lazy `<ha-markdown>` until it sticks. Then change the
+   * notes on the page from the escaped-text fallback to real Markdown, in place.
    *
-   * The retry matters for a cold deep-link to `/home-keeper`: `window.loadCardHelpers`
-   * is installed by HA's Lovelace chunk, so it can be absent at first paint and appear
-   * later once the user has visited a dashboard. Each attempt is a cheap no-op when
-   * the helper is still missing, and `markdownReady()` short-circuits it forever after
-   * the element registers — so this cannot loop.
-   *
-   * The registration attempt outlives a single render (it awaits a lazy chunk load), so
-   * the callback checks `isConnected` before re-rendering: without that, unmounting
-   * while one is in flight would rebuild the whole panel — forms, previews and their
-   * debounce timers — onto a detached element that nothing will ever tear down again.
+   * Home Assistant 2027.1 has `window.loadCardHelpers` on each page. Before that, a cold
+   * deep-link to `/home-keeper` has it only after the user visited a dashboard, so each
+   * full render tries again. That is a cheap no-op while the helper is missing.
    */
   private _ensureMarkdown(): void {
     if (markdownReady()) return;
-    void ensureMarkdown().then((ok) => {
-      if (!ok || !this.isConnected) return;
-      // Never mid-edit: this resolves a lazy chunk load later, so a user who opened a
-      // form and started typing would have the field replaced under them — focus falls
-      // back to `<body>` and HA's global one-letter shortcuts start eating the word.
-      // Nothing is lost by waiting: each live preview re-checks `markdownReady()` when
-      // it paints, so the open form upgrades on the next keystroke, and the panel-wide
-      // upgrade lands on the next render.
-      if (this._busy()) return;
-      this._render();
-    });
+    // A render here would remove what the user did while the chunk loaded: a form, the
+    // focus, an import preview. So only the notes on the page change. A live preview
+    // checks `markdownReady()` each time it paints.
+    void ensureMarkdown().then(() => upgradeMarkdown(this.shadowRoot));
   }
 
   /** Whether the side drawer holds a form right now. Narrower than `_busy`:
@@ -3281,7 +3270,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       computeHelper?: (s: { name: string }) => string;
     },
   ): HaFormElement {
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = schema;
     form.data = data;

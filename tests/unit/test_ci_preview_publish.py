@@ -88,6 +88,7 @@ def _run_publish(
     """Run the publish step with *script* as the script of the default branch."""
     ((_job, step),) = _publish_steps(workflow)
     (tmp_path / "ci").mkdir()
+    (tmp_path / "website" / "build").mkdir(parents=True)
     if script is not None:
         (tmp_path / SCRIPT).write_text(script)
     output = tmp_path / "output"
@@ -99,6 +100,7 @@ def _run_publish(
             **os.environ,
             "EVENT_ACTION": action,
             "NUMBER": "7",
+            "HEAD_SHA": "abc",
             "GITHUB_OUTPUT": str(output),
         },
         capture_output=True,

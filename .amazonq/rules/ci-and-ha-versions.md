@@ -21,7 +21,8 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
 | `release.yml` | tags and publishes on merge ([changelog-and-release.md](changelog-and-release.md)) |
 | `companion-issues.yml` | daily; comments on and closes each issue that a companion release fixed ([changelog-and-release.md](changelog-and-release.md#issues-that-a-companion-fixes)). A PR gets a dry run |
-| `docs-deploy.yml` | publishes the live docs site after a stable, and the `next/` build after each release |
+| `docs-deploy.yml` | pushes the live docs site after a stable, and the `next/` build after each release |
+| `pages-publish.yml` | puts `gh-pages` online; each job that pushes to the branch starts it |
 
 - `lint.yml` also fails when the top CHANGELOG section names an unreleased version that
   `manifest.json` does not carry, or when `manifest.json` and `PANEL_VERSION` differ.
@@ -161,8 +162,7 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
   that nobody runs. Run `python ci/check-ha-version.py` (`--pre` for a pre-release) (#199).
 - `[tool.mypy] python_version` follows HA's floor. HA's own source uses syntax from its
   minimum Python, and an older target cannot parse it.
-- Read the version from `homeassistant.const.__version__`. `homeassistant.__version__`
-  does not exist.
+- Read the version from `homeassistant.const.__version__`, not `homeassistant.__version__`.
 
 ## Vale
 

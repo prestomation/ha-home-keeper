@@ -14,7 +14,7 @@
 import * as api from './api';
 import { t, tn } from './i18n';
 import { errorMessage, openDeclarativeForm, seededFrom } from './panel-declarative';
-import { makeDialog } from './panel-dialogs';
+import { makeDialog } from './dialogs';
 import { presetFromBadge } from './preset-picker';
 import type { PanelHost } from './panel-host';
 import {

@@ -20,6 +20,15 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   and still counts a skip. It does not bring back a date that you did early and it keeps a moved
   date if the new schedule has the original day.
 
+## [0.40.0b22] - 2026-12-31
+
+### Fixed
+
+- **Empty forms on Home Assistant 2027.1.** The forms and dialogs of Home Keeper show their fields
+  and buttons again on Home Assistant 2027.1. Install this update before you update Home Assistant.
+  (Fixes #746)
+  Docs: none
+
 ## [0.40.0b21] - 2026-12-31
 
 ### Fixed

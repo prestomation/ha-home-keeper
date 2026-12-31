@@ -79,6 +79,9 @@ stable, under `next/`. The `next/` build has a `noindex` tag and a bar with a li
 live site. To deploy by hand, run **Docs site — deploy** with a tag in `ref` and `target`
 set to `live` or `next`. The design is in [release](docs/design/release.md).
 
+**One-time setting**: Settings → Pages → Source is **GitHub Actions**. Then run **GitHub Pages —
+publish** by hand 1 time. The `github-pages` environment must permit `main`.
+
 ## Issue notifications
 
 An issue closes when its fix **ships**, not when its PR merges. A merged PR is not in a
@@ -183,8 +186,7 @@ does not bump the version or cut a real release. `preview-release.yml` does the 
 ## Constraints
 
 - **Never push directly to `main`.** All changes go through PRs.
-- **Never create GitHub releases manually.** `release.yml` makes the tag, zip, and
-  release.
+- **Never create GitHub releases manually.** `release.yml` makes the tag, zip and release.
 - **Git ignores `dist/home-keeper-panel.js`.** CI builds it from the TypeScript source.
 - **`hacs.json` must have `zip_release: true`** with `filename: home_keeper.zip`.
 

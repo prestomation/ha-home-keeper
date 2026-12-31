@@ -101,6 +101,22 @@ export function markdownBlock(text: unknown, extraClass = ''): string {
   return `<ha-markdown breaks class="${cls}" data-md="${escapeHTML(value)}"></ha-markdown>`;
 }
 
+/**
+ * Replace each plain fallback under *root* with `ha-markdown`, once that is registered.
+ * Nothing else on the page changes, so the focus and the work of the user stay.
+ */
+export function upgradeMarkdown(root: ParentNode | null | undefined): void {
+  if (!markdownReady()) return;
+  root?.querySelectorAll<HTMLElement>('.hk-md-plain').forEach((plain) => {
+    const el = document.createElement('ha-markdown') as HaMarkdownElement;
+    el.className = plain.className;
+    el.classList.remove('hk-md-plain');
+    el.toggleAttribute('breaks', true);
+    el.content = plain.textContent as string;
+    plain.replaceWith(el);
+  });
+}
+
 /** Move `data-md` onto each `ha-markdown`'s `content` property. Run after every render. */
 export function wireMarkdown(root: ParentNode | null | undefined): void {
   root?.querySelectorAll<HaMarkdownElement>('ha-markdown[data-md]').forEach((el) => {
