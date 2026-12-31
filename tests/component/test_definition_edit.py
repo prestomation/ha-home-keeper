@@ -190,6 +190,21 @@ async def test_an_edit_that_ends_the_condition_only_makes_the_task_wait(
     home.check_waiting()
 
 
+async def test_the_updated_event_says_that_the_task_is_not_due(home: _Home) -> None:
+    """The event names ``next_due`` only when the edit ended the due date."""
+    changed: list[list[str]] = []
+    home.hass.bus.async_listen(
+        f"{DOMAIN}_task_updated",
+        callback(lambda event: changed.append(event.data["changed_fields"])),
+    )
+    await home.due_task(_limit(30))
+    changed.clear()
+    await home.edit(_limit(32))
+    await home.edit(_limit(50))
+    await home.edit(_limit(60))
+    assert changed == [["sensor"], ["next_due", "sensor"], ["sensor"]]
+
+
 async def test_the_task_still_works_after_the_edit(home: _Home) -> None:
     await home.due_task(_limit(30))
     await home.edit(_limit(50))
