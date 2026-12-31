@@ -59,7 +59,7 @@ th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px sol
 .answers{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .answer{display:flex;flex-direction:column;gap:10px;border:2px solid var(--accent)}.answer.yes{border-color:var(--warn)}
 .verdict{display:flex;gap:10px;align-items:center;font-size:1.5rem;line-height:1.2;color:var(--accent)}.yes .verdict{color:var(--warn)}
-.verdict i{flex:none;width:32px;height:32px;border-radius:50%;background:currentColor;font:700 20px/32px system-ui,sans-serif;text-align:center}.verdict i::first-letter{color:var(--card)}
+.verdict i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--card);font:700 20px/32px system-ui,sans-serif;text-align:center}.yes .verdict i{background:var(--warn)}
 pre{margin:0;padding:12px 14px;background:var(--code);border-radius:8px;font:.84rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .own{gap:14px}.own ul{padding-left:1.2em}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
