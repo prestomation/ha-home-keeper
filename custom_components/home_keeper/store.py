@@ -1450,6 +1450,32 @@ class HomeKeeperStore:
         )
         now = dt_util.now()
         merged = assets.merge_update(existing, updates, now=now)
+        return await self._commit_asset_edit(existing, merged, now=now)
+
+    async def update_part(
+        self, asset_id: str, part_id: str, changes: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Change only the fields in *changes* on 1 part; returns the appliance.
+
+        The twin of :meth:`update_asset` for a caller that does not have the full part
+        list. Raises ``KeyError`` for an unknown appliance or part.
+        """
+        existing = self._assets.get(asset_id)
+        if existing is None:
+            raise KeyError(asset_id)
+        now = dt_util.now()
+        merged = assets.merge_part_update(existing, part_id, changes, now=now)
+        return await self._commit_asset_edit(existing, merged, now=now)
+
+    async def _commit_asset_edit(
+        self, existing: dict[str, Any], merged: dict[str, Any], *, now: datetime
+    ) -> dict[str, Any]:
+        """Write an edited appliance, and do all that follows from the edit.
+
+        Every edit by a user ends here, for the full part list and for 1 part, so both
+        move the same tasks, delete the same files and fire the same events.
+        """
+        asset_id = existing["id"]
         if merged == existing:
             # An edit that changes no field writes nothing and announces nothing
             # (#467 audit, R2). Nothing moved, so no part task moves.

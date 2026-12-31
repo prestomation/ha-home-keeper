@@ -42,7 +42,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 
 from . import assets as assets_model
-from . import events, models, recurrence
+from . import events, models, recurrence, usage
 from .const import (
     DOMAIN,
     EVENT_ASSET_CREATED,
@@ -61,6 +61,7 @@ from .const import (
     TASK_SOURCE_PARTS,
 )
 from .reconcile import is_use_task, stock_links
+from .sensor_watcher import read_sensor_value
 from .service_errors import store_errors
 from .store import _changed_fields as _store_changed_fields
 from .store import _check_deletable, _reject_completion_blocked
@@ -86,7 +87,7 @@ class FakeHomeKeeper:
     fires the genuine ``home_keeper_task_completed`` /
     ``home_keeper_task_uncompleted`` events as completions are recorded and undone.
 
-    The appliance half is here too (``add_asset``/``update_asset``/
+    The appliance half is here too (``add_asset``/``update_asset``/``update_part``/
     ``update_managed_asset``/``list_assets``/``set_task_consumable``/
     ``adjust_part_stock``), for an integration that keeps an appliance of its own and
     draws stock off its parts. Completing a linked task consumes the spares, so a
@@ -169,7 +170,13 @@ class FakeHomeKeeper:
         self.hass.bus.async_fire(EVENT_TASK_TRIGGERED, events.task_event_data(task))
 
     async def _list_tasks(self, call: ServiceCall) -> dict[str, Any]:
-        return {"tasks": [dict(t) for t in self.tasks.values()]}
+        tasks = usage.tasks_with_usage(
+            self.assets,
+            self.tasks,
+            lambda cfg: read_sensor_value(self.hass, cfg),
+            tz=dt_util.get_default_time_zone(),
+        )
+        return {"tasks": [dict(t) for t in tasks]}
 
     # -- appliances -----------------------------------------------------------
 
@@ -186,6 +193,15 @@ class FakeHomeKeeper:
         before = self.assets[asset_id]
         merged = assets_model.merge_update(before, data, now=dt_util.now())
         self.assets[asset_id] = merged
+        self._announce_asset(before, merged)
+
+    async def _update_part(self, call: ServiceCall) -> None:
+        changes = dict(call.data)
+        before = self.assets[changes.pop("asset_id")]
+        merged = assets_model.merge_part_update(
+            before, changes.pop("part_id"), changes, now=dt_util.now()
+        )
+        self.assets[before["id"]] = merged
         self._announce_asset(before, merged)
 
     async def _update_managed_asset(self, call: ServiceCall) -> None:
@@ -209,7 +225,10 @@ class FakeHomeKeeper:
         self._announce_asset(before, asset)
 
     async def _list_assets(self, call: ServiceCall) -> dict[str, Any]:
-        return {"assets": [dict(a) for a in self.assets.values()]}
+        listed = usage.assets_with_usage(
+            self.assets, self.tasks, tz=dt_util.get_default_time_zone()
+        )
+        return {"assets": [dict(a) for a in listed]}
 
     async def _set_task_consumable(self, call: ServiceCall) -> None:
         data = dict(call.data)
@@ -458,6 +477,7 @@ class FakeHomeKeeper:
         )
         reg(DOMAIN, "add_asset", self._add_asset, _ANY)
         reg(DOMAIN, "update_asset", self._update_asset, _ANY)
+        reg(DOMAIN, "update_part", self._update_part, _ANY)
         reg(DOMAIN, "update_managed_asset", self._update_managed_asset, _ANY)
         reg(DOMAIN, "set_task_consumable", self._set_task_consumable, _ANY)
         reg(
@@ -486,6 +506,7 @@ class FakeHomeKeeper:
             "list_tasks",
             "add_asset",
             "update_asset",
+            "update_part",
             "update_managed_asset",
             "set_task_consumable",
             "adjust_part_stock",

@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Dodaj zadanie",
-      "description": "Utwórz nowe zadanie konserwacji lub obowiązek domowy.",
+      "description": "Utwórz nowe zadanie konserwacji lub obowiązek domowy. Przykłady znajdziesz na {guide_url}.",
       "fields": {
         "name": {
           "name": "Nazwa",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Dodaj urządzenie",
-      "description": "Zarejestruj urządzenie/zasób. Domyślnie Home Keeper tworzy dla niego urządzenie wirtualne; ustaw kind na existing, aby dołączyć metadane do urządzenia z innej integracji.",
+      "description": "Zarejestruj urządzenie/zasób. Domyślnie Home Keeper tworzy dla niego urządzenie wirtualne; ustaw kind na existing, aby dołączyć metadane do urządzenia z innej integracji. Przykłady znajdziesz na {guide_url}.",
       "fields": {
         "name": {
           "name": "Nazwa",
@@ -630,6 +630,108 @@
         "documents": {
           "name": "Dokumenty",
           "description": "Dokumenty (linki/pliki) urządzenia (zobacz add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Zaktualizuj część",
+      "description": "Zmień wybrane pola 1 części urządzenia. Pola, których nie ma w wywołaniu, zachowują wartości, a pusta wartość czyści pole.",
+      "fields": {
+        "asset_id": {
+          "name": "Nazwa lub identyfikator zasobu",
+          "description": "Identyfikator urządzenia, do którego należy część. Nazwa również działa. Panel pokazuje identyfikator."
+        },
+        "part_id": {
+          "name": "Nazwa lub identyfikator części",
+          "description": "Identyfikator części do zmiany. Nazwa również działa. Panel pokazuje identyfikator."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nowa nazwa części. Nie może być pusta."
+        },
+        "part_number": {
+          "name": "Nr części",
+          "description": "Numer części od producenta lub sprzedawcy."
+        },
+        "type": {
+          "name": "Typ",
+          "description": "consumable lub wear. Nie może być pusty."
+        },
+        "vendor": {
+          "name": "Sprzedawca",
+          "description": "Gdzie kupujesz część."
+        },
+        "cost": {
+          "name": "Koszt",
+          "description": "Koszt części."
+        },
+        "url": {
+          "name": "URL produktu",
+          "description": "Adres strony produktu z http lub https."
+        },
+        "notes": {
+          "name": "Notatki",
+          "description": "Notatki w postaci dowolnego tekstu o części."
+        },
+        "replace_interval": {
+          "name": "Wymieniaj co",
+          "description": "Interwał elementu zużywalnego. Jeśli go wyczyścisz, wyczyszczone zostaną też replace_unit i replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Jednostka",
+          "description": "days, weeks, months lub uses. Nowy interwał bez jednostki liczy się w miesiącach, a uses liczy użycia (maks. 250)."
+        },
+        "replace_also_every": {
+          "name": "Także co",
+          "description": "Limit czasu obok interwału liczonego w użyciach, z polami interval i unit. Działa tylko z uses."
+        },
+        "last_replaced": {
+          "name": "Ostatnia wymiana",
+          "description": "Data ostatniej wymiany. Nie może być z przyszłości."
+        },
+        "action": {
+          "name": "Czynność",
+          "description": "Czynność, od której pochodzi nazwa zadania konserwacji."
+        },
+        "use_noun": {
+          "name": "Licz użycia jako",
+          "description": "Słowo w liczbie mnogiej na użycia zliczanego elementu zużywalnego, na przykład wędrówki."
+        },
+        "use_task_name": {
+          "name": "Nazwa zadania użycia",
+          "description": "Nazwa zadania użycia zliczanego elementu zużywalnego."
+        },
+        "tag_id": {
+          "name": "Tag NFC/RFID",
+          "description": "Identyfikator tagu, który kończy zadanie elementu zużywalnego. Aby usunąć tag, ustaw też require_tag_scan na false."
+        },
+        "require_tag_scan": {
+          "name": "Wymagaj zeskanowania tagu do ukończenia",
+          "description": "Zadanie elementu zużywalnego kończy się dopiero po zeskanowaniu tagu."
+        },
+        "stock": {
+          "name": "Zapas",
+          "description": "Liczba części zapasowych, które masz."
+        },
+        "reorder_at": {
+          "name": "Zamów przy",
+          "description": "Zapas części jest niski, gdy jest równy tej ilości lub mniejszy."
+        },
+        "stock_unit": {
+          "name": "Jednostka zapasu",
+          "description": "W czym liczony jest zapas, na przykład ml."
+        },
+        "consume_quantity": {
+          "name": "Zużycie na ukończenie",
+          "description": "Zapas, który zużywa 1 ukończenie. Domyślnie 1."
+        },
+        "restock_quantity": {
+          "name": "Ilość uzupełnienia",
+          "description": "Zapas, który dodaje zadanie zakupu po jego ukończeniu."
+        },
+        "create_buy_task": {
+          "name": "Automatycznie utwórz zadanie zakupu",
+          "description": "Dodaj zadanie zakupu, gdy zapas części jest niski. Wymaga reorder_at."
         }
       }
     },

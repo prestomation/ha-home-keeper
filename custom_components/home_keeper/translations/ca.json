@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Afegir tasca",
-      "description": "Crear una nova tasca de manteniment o tasca domèstica.",
+      "description": "Crear una nova tasca de manteniment o tasca domèstica. Per veure exemples, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Afegir electrodomèstic",
-      "description": "Registrar un electrodomèstic/actiu. Per defecte Home Keeper crea un dispositiu virtual per a ell; estableix kind a existing per adjuntar metadades a un dispositiu d'una altra integració.",
+      "description": "Registrar un electrodomèstic/actiu. Per defecte Home Keeper crea un dispositiu virtual per a ell; estableix kind a existing per adjuntar metadades a un dispositiu d'una altra integració. Per veure exemples, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",
@@ -630,6 +630,108 @@
         "documents": {
           "name": "Documents",
           "description": "Documents (enllaços/fitxers) de l'electrodomèstic (vegeu add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Actualitzar peça",
+      "description": "Canvia alguns camps d'una peça d'un electrodomèstic. Els camps que no són a la crida conserven els valors, i un valor buit esborra un camp.",
+      "fields": {
+        "asset_id": {
+          "name": "Nom o ID d'actiu",
+          "description": "L'id de l'electrodomèstic al qual pertany la peça. El seu nom també funciona. El tauler mostra l'id."
+        },
+        "part_id": {
+          "name": "Nom o ID de la peça",
+          "description": "L'id de la peça que s'ha de canviar. El seu nom també funciona. El tauler mostra l'id."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom nou de la peça. No pot ser buit."
+        },
+        "part_number": {
+          "name": "Núm. de peça",
+          "description": "El número de peça del fabricant o del venedor."
+        },
+        "type": {
+          "name": "Tipus",
+          "description": "consumable o wear. No pot ser buit."
+        },
+        "vendor": {
+          "name": "Venedor",
+          "description": "On compres la peça."
+        },
+        "cost": {
+          "name": "Cost",
+          "description": "El cost de la peça."
+        },
+        "url": {
+          "name": "URL del producte",
+          "description": "L'adreça web de la pàgina del producte, amb http o https."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Notes de text lliure sobre la peça."
+        },
+        "replace_interval": {
+          "name": "Substitueix cada",
+          "description": "L'interval d'un element de desgast. Si l'esborres, també s'esborren replace_unit i replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Unitat",
+          "description": "days, weeks, months o uses. Un interval nou sense unitat compta en mesos, i uses compta usos (màxim 250)."
+        },
+        "replace_also_every": {
+          "name": "També cada",
+          "description": "Un límit de temps al costat d'un interval en usos, amb interval i unit. Només funciona amb uses."
+        },
+        "last_replaced": {
+          "name": "Última substitució",
+          "description": "La data de l'última substitució. No pot ser futura."
+        },
+        "action": {
+          "name": "Acció",
+          "description": "L'acció que dona nom a la tasca de manteniment."
+        },
+        "use_noun": {
+          "name": "Compta els usos com a",
+          "description": "La paraula en plural per als usos d'un element de desgast comptat, com ara excursions."
+        },
+        "use_task_name": {
+          "name": "Nom de la tasca d'ús",
+          "description": "El nom de la tasca d'ús d'un element de desgast comptat."
+        },
+        "tag_id": {
+          "name": "Etiqueta NFC/RFID",
+          "description": "L'id de l'etiqueta que completa la tasca d'un element de desgast. Per esborrar l'etiqueta, posa també require_tag_scan a false."
+        },
+        "require_tag_scan": {
+          "name": "Cal escanejar l'etiqueta per completar",
+          "description": "La tasca de l'element de desgast només es completa després d'escanejar l'etiqueta."
+        },
+        "stock": {
+          "name": "Estoc",
+          "description": "La quantitat de recanvis que tens."
+        },
+        "reorder_at": {
+          "name": "Reabastir a",
+          "description": "La peça té poc estoc quan l'estoc és igual o inferior a aquesta quantitat."
+        },
+        "stock_unit": {
+          "name": "Unitat d'estoc",
+          "description": "En què es compta l'estoc, com ara ml."
+        },
+        "consume_quantity": {
+          "name": "Quantitat consumida en completar",
+          "description": "L'estoc que consumeix 1 compleció. El valor per defecte és 1."
+        },
+        "restock_quantity": {
+          "name": "Quantitat de reposició",
+          "description": "L'estoc que afegeix la tasca de compra quan la completes."
+        },
+        "create_buy_task": {
+          "name": "Crear tasca de compra automàticament",
+          "description": "Afegeix una tasca de compra mentre la peça té poc estoc. Necessita reorder_at."
         }
       }
     },

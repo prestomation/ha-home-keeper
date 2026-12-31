@@ -56,6 +56,7 @@ from . import (
     tag_listener,
     transfer,
     transfer_http,
+    usage,
     websocket_api,
 )
 from .assets import has_archived_completion
@@ -89,6 +90,7 @@ from .const import (
     PLATFORMS,
     SENSOR_MODE_TEMPLATE,
     SENSOR_MODE_USAGE,
+    SERVICE_PLACEHOLDERS,
     SKIP_ENTRY_FIELDS,
     TRANSFER_FORMAT,
 )
@@ -520,6 +522,10 @@ _PART_SCHEMA = vol.Schema(
     }
 )
 
+# A part list. The ``usage`` that ``list_assets`` adds to a part is dropped, so a caller
+# can send a listed part back.
+_PART_LIST = [vol.All(usage.without_usage, _PART_SCHEMA)]
+
 # Free-form metadata entry for the add/update asset schema. ``value`` is a plain
 # string (the pure model validates it per type — date / link / text).
 _METADATA_SCHEMA = vol.Schema(
@@ -566,7 +572,7 @@ _ASSET_FIELDS: dict[Any, Any] = {
     vol.Optional("cost"): vol.Coerce(float),
     vol.Optional("documents"): [_DOCUMENT_SCHEMA],
     vol.Optional("metadata"): [_METADATA_SCHEMA],
-    vol.Optional("parts"): [_PART_SCHEMA],
+    vol.Optional("parts"): _PART_LIST,
     vol.Optional("parent_asset_id"): cv.string,
     vol.Optional("related_device_ids"): [cv.string],
     # Opaque provenance, namespaced by the integration that created the appliance —
@@ -607,7 +613,7 @@ UPDATE_MANAGED_ASSET_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Optional("name"): cv.string,
-        vol.Optional("parts"): [_PART_SCHEMA],
+        vol.Optional("parts"): _PART_LIST,
     }
 )
 
@@ -631,6 +637,25 @@ UPDATE_ASSET_DOCUMENT_SCHEMA = vol.Schema(
         vol.Required("changes"): vol.Schema(
             {vol.Optional("name"): cv.string, vol.Optional("url"): cv.string}
         ),
+    }
+)
+
+# The part fields that ``update_part`` does not take, each with its reason.
+_UPDATE_PART_EXCLUDED = {
+    "id": "part_id names the part, and an id never changes",
+    "carried_uses": "only an import sets it, and an edit of a stored part ignores it",
+}
+# Change some fields of 1 part. The fields come from ``_PART_SCHEMA``, so a new part
+# field is in both services. Each one also takes null or "", which clears it.
+UPDATE_PART_SCHEMA = vol.Schema(
+    {
+        vol.Required("asset_id"): cv.string,
+        vol.Required("part_id"): cv.string,
+        **{
+            vol.Optional(str(field)): vol.Any(None, "", validator)
+            for field, validator in _PART_SCHEMA.schema.items()
+            if str(field) not in _UPDATE_PART_EXCLUDED
+        },
     }
 )
 
@@ -1656,7 +1681,14 @@ def _register_services(hass: HomeAssistant) -> None:
 
     async def handle_list_tasks(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
-        return {"tasks": coord.store.list_tasks()}
+        return {
+            "tasks": usage.tasks_with_usage(
+                coord.store.get_assets(),
+                coord.store.get_tasks(),
+                lambda cfg: read_sensor_value(hass, cfg),
+                tz=dt_util.get_default_time_zone(),
+            )
+        }
 
     async def handle_list_profiles(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
@@ -1682,6 +1714,23 @@ def _register_services(hass: HomeAssistant) -> None:
         before = dict(coord.store.get_asset(asset_id) or {})
         with _store_errors(asset_id=asset_id):
             updated = await coord.store.update_asset(asset_id, data)
+        await _after_asset_edit(coord, before, updated)
+
+    async def handle_update_part(call: ServiceCall) -> None:
+        await _verify_admin(call)
+        coord = _coordinator()
+        changes = dict(call.data)
+        asset_id = _asset_ref(coord, changes.pop("asset_id"))
+        part_id = _part_ref(coord, asset_id, changes.pop("part_id"))
+        before = dict(coord.store.get_asset(asset_id) or {})
+        with _store_errors(asset_id=asset_id, part_id=part_id):
+            updated = await coord.store.update_part(asset_id, part_id, changes)
+        await _after_asset_edit(coord, before, updated)
+
+    async def _after_asset_edit(
+        coord: HomeKeeperCoordinator, before: dict[str, Any], updated: dict[str, Any]
+    ) -> None:
+        """Bring the devices, the made tasks and the entities in line with an edit."""
         if updated == before:
             # The call restated what is stored. The follow-up below reconciles the
             # devices and the entities, so a no-op edit must stay one (#467 audit, R2).
@@ -1744,8 +1793,16 @@ def _register_services(hass: HomeAssistant) -> None:
             )
 
     async def handle_list_assets(call: ServiceCall) -> dict[str, Any]:
-        # The service twin of ``ws_get_assets``: the full record, to every user.
-        return {"assets": _coordinator().store.list_assets()}
+        # The service twin of ``ws_get_assets``: the full record, to every user. The
+        # panel calculates the usage itself, so only the service adds it.
+        store = _coordinator().store
+        return {
+            "assets": usage.assets_with_usage(
+                store.get_assets(),
+                store.get_tasks(),
+                tz=dt_util.get_default_time_zone(),
+            )
+        }
 
     async def handle_adjust_part_stock(call: ServiceCall) -> dict[str, Any]:
         await _verify_admin(call)
@@ -1938,6 +1995,7 @@ def _register_services(hass: HomeAssistant) -> None:
         handle_add_task,
         ADD_TASK_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
+        description_placeholders=SERVICE_PLACEHOLDERS,
     )
     services.async_register(
         DOMAIN, "update_task", handle_update_task, UPDATE_TASK_SCHEMA
@@ -2023,9 +2081,18 @@ def _register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema({}),
         supports_response=SupportsResponse.ONLY,
     )
-    services.async_register(DOMAIN, "add_asset", handle_add_asset, ADD_ASSET_SCHEMA)
+    services.async_register(
+        DOMAIN,
+        "add_asset",
+        handle_add_asset,
+        ADD_ASSET_SCHEMA,
+        description_placeholders=SERVICE_PLACEHOLDERS,
+    )
     services.async_register(
         DOMAIN, "update_asset", handle_update_asset, UPDATE_ASSET_SCHEMA
+    )
+    services.async_register(
+        DOMAIN, "update_part", handle_update_part, UPDATE_PART_SCHEMA
     )
     services.async_register(
         DOMAIN,

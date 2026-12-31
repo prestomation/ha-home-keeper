@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: a9ad7f6ff8ec
+source_hash: fd0d85bf09b3
 ---
 
 # Appliances and parts
@@ -40,8 +40,8 @@ integration. Wear parts generate maintenance tasks, and the part counts the spar
 
 ### The record
 
-`assets.build_asset` and `assets.merge_update` validate through `assets.normalize_fields`
-and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
+`assets.build_asset`, `merge_update` and `merge_part_update` (1 part, only the sent fields)
+normalize the input and raise `AssetValidationError`. No Home Assistant imports.
 
 - `kind` is `virtual` (Home Keeper owns a device) or `existing` (metadata on another
   device). `kind` and the virtual identifier never change.

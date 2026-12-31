@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "添加任务",
-      "description": "创建新的维护任务或家务。",
+      "description": "创建新的维护任务或家务。示例请参见 {guide_url} 。",
       "fields": {
         "name": {
           "name": "名称",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "添加电器",
-      "description": "注册一个电器/资产。默认情况下 Home Keeper 会为它创建一个虚拟设备；将 kind 设置为 existing 可将元数据附加到来自其他集成的设备。",
+      "description": "注册一个电器/资产。默认情况下 Home Keeper 会为它创建一个虚拟设备；将 kind 设置为 existing 可将元数据附加到来自其他集成的设备。示例请参见 {guide_url} 。",
       "fields": {
         "name": {
           "name": "名称",
@@ -630,6 +630,108 @@
         "documents": {
           "name": "文档",
           "description": "设备的文档（链接/文件）（参见 add_asset）。"
+        }
+      }
+    },
+    "update_part": {
+      "name": "更新零件",
+      "description": "更改电器中 1 个零件的部分字段。调用中未包含的字段保持原值，空值会清除该字段。",
+      "fields": {
+        "asset_id": {
+          "name": "资产名称或 ID",
+          "description": "该零件所属设备的 ID。名称同样可用。面板中会显示 ID。"
+        },
+        "part_id": {
+          "name": "零件名称或 ID",
+          "description": "要更改的零件的 ID。名称同样可用。面板中会显示 ID。"
+        },
+        "name": {
+          "name": "名称",
+          "description": "零件的新名称。不能为空。"
+        },
+        "part_number": {
+          "name": "部件编号",
+          "description": "制造商或卖家提供的部件编号。"
+        },
+        "type": {
+          "name": "类型",
+          "description": "consumable 或 wear。不能为空。"
+        },
+        "vendor": {
+          "name": "供应商",
+          "description": "购买该零件的地方。"
+        },
+        "cost": {
+          "name": "费用",
+          "description": "零件的费用。"
+        },
+        "url": {
+          "name": "产品链接",
+          "description": "产品页面的网址，使用 http 或 https。"
+        },
+        "notes": {
+          "name": "备注",
+          "description": "关于该零件的自由文本备注。"
+        },
+        "replace_interval": {
+          "name": "更换间隔",
+          "description": "易损件的间隔。清除它时，replace_unit 和 replace_also_every 也会被清除。"
+        },
+        "replace_unit": {
+          "name": "单位",
+          "description": "days、weeks、months 或 uses。没有单位的新间隔按月计算，uses 按使用次数计算（最多 250）。"
+        },
+        "replace_also_every": {
+          "name": "另外每隔",
+          "description": "与按使用次数计算的间隔并行的时间上限，包含 interval 和 unit。仅适用于 uses。"
+        },
+        "last_replaced": {
+          "name": "上次更换",
+          "description": "上次更换的日期。不能是将来的日期。"
+        },
+        "action": {
+          "name": "操作",
+          "description": "用于命名维护任务的操作。"
+        },
+        "use_noun": {
+          "name": "使用次数的单位",
+          "description": "计次易损件使用次数的复数名称，例如徒步。"
+        },
+        "use_task_name": {
+          "name": "使用任务名称",
+          "description": "计次易损件的使用任务名称。"
+        },
+        "tag_id": {
+          "name": "NFC/RFID 标签",
+          "description": "用于完成易损件任务的标签 ID。要清除标签，请同时将 require_tag_scan 设为 false。"
+        },
+        "require_tag_scan": {
+          "name": "必须扫描标签才能完成",
+          "description": "易损件的任务只有在扫描标签后才能完成。"
+        },
+        "stock": {
+          "name": "库存",
+          "description": "您拥有的备件数量。"
+        },
+        "reorder_at": {
+          "name": "补货阈值",
+          "description": "当库存等于或低于此数量时，该零件库存不足。"
+        },
+        "stock_unit": {
+          "name": "库存单位",
+          "description": "库存的计量单位，例如 ml。"
+        },
+        "consume_quantity": {
+          "name": "每次完成消耗",
+          "description": "1 次完成消耗的库存。默认值为 1。"
+        },
+        "restock_quantity": {
+          "name": "补货数量",
+          "description": "完成购买任务时增加的库存。"
+        },
+        "create_buy_task": {
+          "name": "自动创建购买任务",
+          "description": "当零件库存不足时添加购买任务。需要 reorder_at。"
         }
       }
     },

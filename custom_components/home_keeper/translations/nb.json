@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Legg til oppgave",
-      "description": "Opprett en ny vedlikeholdsoppgave eller et gjøremål.",
+      "description": "Opprett en ny vedlikeholdsoppgave eller et gjøremål. Se eksempler på {guide_url}.",
       "fields": {
         "name": {
           "name": "Navn",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Legg til apparat",
-      "description": "Registrer et apparat/en eiendel. Som standard oppretter Home Keeper en virtuell enhet for det; sett kind til existing for å knytte metadata til en enhet fra en annen integrasjon.",
+      "description": "Registrer et apparat/en eiendel. Som standard oppretter Home Keeper en virtuell enhet for det; sett kind til existing for å knytte metadata til en enhet fra en annen integrasjon. Se eksempler på {guide_url}.",
       "fields": {
         "name": {
           "name": "Navn",
@@ -630,6 +630,108 @@
         "documents": {
           "name": "Dokumenter",
           "description": "Dokumenter (lenker/filer) på apparatet (se add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Oppdater reservedel",
+      "description": "Endre noen felter på 1 reservedel i et apparat. Felter som ikke er i kallet, beholder verdiene sine, og en tom verdi tømmer et felt.",
+      "fields": {
+        "asset_id": {
+          "name": "Eiendelsnavn eller -ID",
+          "description": "ID-en til apparatet som reservedelen tilhører. Navnet fungerer også. Panelet viser id-en."
+        },
+        "part_id": {
+          "name": "Reservedelsnavn eller -ID",
+          "description": "ID-en til reservedelen som skal endres. Navnet fungerer også. Panelet viser id-en."
+        },
+        "name": {
+          "name": "Navn",
+          "description": "Nytt navn på reservedelen. Det kan ikke være tomt."
+        },
+        "part_number": {
+          "name": "Delenr.",
+          "description": "Delenummeret fra produsenten eller selgeren."
+        },
+        "type": {
+          "name": "Type",
+          "description": "consumable eller wear. Den kan ikke være tom."
+        },
+        "vendor": {
+          "name": "Leverandør",
+          "description": "Hvor du kjøper reservedelen."
+        },
+        "cost": {
+          "name": "Kostnad",
+          "description": "Kostnaden for reservedelen."
+        },
+        "url": {
+          "name": "Produkt-URL",
+          "description": "Nettadressen til produktsiden med http eller https."
+        },
+        "notes": {
+          "name": "Notater",
+          "description": "Fritekstnotater om reservedelen."
+        },
+        "replace_interval": {
+          "name": "Bytt hver",
+          "description": "Intervallet for en slitedel. Hvis du tømmer det, tømmes også replace_unit og replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Enhet",
+          "description": "days, weeks, months eller uses. Et nytt intervall uten enhet telles i måneder, og uses teller bruk (maks. 250)."
+        },
+        "replace_also_every": {
+          "name": "Også hver",
+          "description": "En tidsgrense ved siden av et intervall i bruk, med interval og unit. Virker bare med uses."
+        },
+        "last_replaced": {
+          "name": "Sist byttet",
+          "description": "Datoen for siste bytte. Den kan ikke være frem i tid."
+        },
+        "action": {
+          "name": "Handling",
+          "description": "Handlingen som gir vedlikeholdsoppgaven navn."
+        },
+        "use_noun": {
+          "name": "Tell bruk som",
+          "description": "Flertallsordet for bruken av en telt slitedel, for eksempel turer."
+        },
+        "use_task_name": {
+          "name": "Navn på bruksoppgave",
+          "description": "Navnet på bruksoppgaven for en telt slitedel."
+        },
+        "tag_id": {
+          "name": "NFC-/RFID-brikke",
+          "description": "ID-en til brikken som fullfører oppgaven for en slitedel. Sett også require_tag_scan til false for å fjerne brikken."
+        },
+        "require_tag_scan": {
+          "name": "Krev skanning av brikke for å fullføre",
+          "description": "Oppgaven for slitedelen fullføres bare etter en skanning av brikken."
+        },
+        "stock": {
+          "name": "Lager",
+          "description": "Antallet reservedeler du har."
+        },
+        "reorder_at": {
+          "name": "Bestill ved",
+          "description": "Lageret av reservedelen er lavt når det er på eller under denne mengden."
+        },
+        "stock_unit": {
+          "name": "Lagerenhet",
+          "description": "Hva lageret telles i, for eksempel ml."
+        },
+        "consume_quantity": {
+          "name": "Forbruk per fullføring",
+          "description": "Lageret som 1 fullføring bruker. Standard er 1."
+        },
+        "restock_quantity": {
+          "name": "Påfyllingsmengde",
+          "description": "Lageret som kjøpsoppgaven legger til når du fullfører den."
+        },
+        "create_buy_task": {
+          "name": "Opprett kjøpsoppgave automatisk",
+          "description": "Legg til en kjøpsoppgave mens lageret er lavt. Krever reorder_at."
         }
       }
     },

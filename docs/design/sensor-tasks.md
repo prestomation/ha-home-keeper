@@ -4,19 +4,19 @@ summary: Tasks that arm from a live entity reading, and tasks that mirror proble
 implements:
   - custom_components/home_keeper/sensor_tasks.py
   - custom_components/home_keeper/sensor_watcher.py
+  - custom_components/home_keeper/usage.py
   - custom_components/home_keeper/template_context.py
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a1cd187591c
+source_hash: 9bdc18b7818d
 ---
 
 # Sensor tasks and problem sensors
 
-Two features let Home Assistant entities decide when a task is due. A **sensor task**
-(`const.REC_SENSOR`) is bound to 1 entity by a user. A **problem-sensor mirror** is a
-`triggered` task for each `binary_sensor` with `device_class: problem`. Each feature
-is a pure decision module plus a Home Assistant driver that holds the listeners.
+2 features let Home Assistant entities decide when a task is due. A **sensor task**
+(`const.REC_SENSOR`) is bound to 1 entity by a user. A **problem-sensor mirror** is a `triggered`
+task for each `binary_sensor` with `device_class: problem`. Each has a pure module and a driver.
 
 ## Goals
 
@@ -67,8 +67,8 @@ old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it 
 - **Time backstop.** `also_every` (`interval`, `unit`) counts from `sensor_tasks.latest_decision_ts`
   or `created`, in local time (`sensor_tasks.backstop_due`). A meter reset does not move it.
   `combinator` `any` arms on the first limit met; `all` needs both.
-- **No reading.** A task with `also_every` is evaluated with no reading, so an offline
-  machine still comes due on time. A task without it is skipped.
+- **No reading.** A task with `also_every` is still evaluated. A task without it is skipped.
+- **Used amount.** `usage.py` builds it for the sensor, `list_tasks` and `list_assets`.
 
 ### Edge modes
 
