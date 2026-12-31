@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b8] - 2026-12-31
+
+### Added
+
+- **[Part update service](https://prestomation.github.io/ha-home-keeper/docs/guide/services#appliances).**
+  The `home_keeper.update_part` service changes only the fields that you send for 1 part of an
+  appliance.
+
 ## [0.40.0b14] - 2026-12-31
 
 ### Fixed

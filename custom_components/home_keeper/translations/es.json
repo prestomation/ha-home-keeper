@@ -633,6 +633,108 @@
         }
       }
     },
+    "update_part": {
+      "name": "Actualizar pieza",
+      "description": "Cambia algunos campos de 1 pieza de un electrodoméstico. Los campos que no están en la llamada conservan sus valores, y un valor vacío borra un campo.",
+      "fields": {
+        "asset_id": {
+          "name": "Nombre o ID del activo",
+          "description": "El id del electrodoméstico al que pertenece la pieza. Su nombre también funciona. El panel muestra el id."
+        },
+        "part_id": {
+          "name": "Nombre o ID de la pieza",
+          "description": "El id de la pieza que se va a cambiar. Su nombre también funciona. El panel muestra el id."
+        },
+        "name": {
+          "name": "Nombre",
+          "description": "Nuevo nombre de la pieza. No puede estar vacío."
+        },
+        "part_number": {
+          "name": "N.º de pieza",
+          "description": "El número de pieza del fabricante o del vendedor."
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "consumable o wear. No puede estar vacío."
+        },
+        "vendor": {
+          "name": "Proveedor",
+          "description": "Dónde compras la pieza."
+        },
+        "cost": {
+          "name": "Coste",
+          "description": "El coste de la pieza."
+        },
+        "url": {
+          "name": "URL del producto",
+          "description": "La dirección web de la página del producto, con http o https."
+        },
+        "notes": {
+          "name": "Notas",
+          "description": "Notas de texto libre sobre la pieza."
+        },
+        "replace_interval": {
+          "name": "Reemplazar cada",
+          "description": "El intervalo de una pieza de desgaste. Si lo borras, también se borran replace_unit y replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Unidad",
+          "description": "days, weeks, months o uses. Un intervalo nuevo sin unidad cuenta en meses, y uses cuenta usos (máx. 250)."
+        },
+        "replace_also_every": {
+          "name": "También cada",
+          "description": "Un límite de tiempo junto a un intervalo en usos, con interval y unit. Solo funciona con uses."
+        },
+        "last_replaced": {
+          "name": "Reemplazada por última vez",
+          "description": "La fecha del último reemplazo. No puede ser futura."
+        },
+        "action": {
+          "name": "Acción",
+          "description": "La acción que da nombre a la tarea de mantenimiento."
+        },
+        "use_noun": {
+          "name": "Contar los usos como",
+          "description": "La palabra en plural para los usos de una pieza de desgaste contada, como caminatas."
+        },
+        "use_task_name": {
+          "name": "Nombre de la tarea de uso",
+          "description": "El nombre de la tarea de uso de una pieza de desgaste contada."
+        },
+        "tag_id": {
+          "name": "Etiqueta NFC/RFID",
+          "description": "El id de la etiqueta que completa la tarea de una pieza de desgaste. Para borrar la etiqueta, pon también require_tag_scan en false."
+        },
+        "require_tag_scan": {
+          "name": "Exigir escanear la etiqueta para completar",
+          "description": "La tarea de la pieza de desgaste solo se completa después de escanear la etiqueta."
+        },
+        "stock": {
+          "name": "Existencias",
+          "description": "La cantidad de repuestos que tienes."
+        },
+        "reorder_at": {
+          "name": "Reordenar en",
+          "description": "La pieza está baja cuando las existencias son iguales o inferiores a esta cantidad."
+        },
+        "stock_unit": {
+          "name": "Unidad de existencias",
+          "description": "En qué se cuentan las existencias, como ml."
+        },
+        "consume_quantity": {
+          "name": "Consumo por finalización",
+          "description": "Las existencias que consume 1 finalización. El valor predeterminado es 1."
+        },
+        "restock_quantity": {
+          "name": "Cantidad de reposición",
+          "description": "Las existencias que añade la tarea de compra cuando la completas."
+        },
+        "create_buy_task": {
+          "name": "Crear tarea de compra automáticamente",
+          "description": "Añade una tarea de compra mientras la pieza está baja. Necesita reorder_at."
+        }
+      }
+    },
     "update_managed_asset": {
       "name": "Actualizar electrodoméstico gestionado",
       "description": "Actualizar el nombre y la lista de piezas de un electrodoméstico que gestiona otra integración. Los campos de stock de cada pieza no cambian.",

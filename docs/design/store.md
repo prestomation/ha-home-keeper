@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: b785b17eb036
+source_hash: 12d275f6560c
 ---
 
 # Store
@@ -93,7 +93,7 @@ and part reconcile edits.
   calls `_archive_task_history`. The due time (`async_apply_due_time`) goes to each recurrence call.
 - **History:** `complete_task` and the edit, move and delete methods for completions
   and skips. They re-anchor the schedule and meter, and draw or return part stock.
-- **Appliances:** CRUD, archive, ownership, stock (`_emit_stock_event`), files (`_mutate_asset`).
+- **Appliances:** CRUD, `update_part`, archive, ownership, stock (`_emit_stock_event`), files (`_mutate_asset`).
 - **Task photos:** add, remove and set the cover through `_mutate_task_photos`. `_save`
   removes the photo folder of each task that it dropped ([task-photos](task-photos.md)).
 - **Reconcilers:** `reconcile_part_tasks`, `reconcile_buy_tasks`, `settle_use_tasks`,

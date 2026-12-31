@@ -633,6 +633,108 @@
         }
       }
     },
+    "update_part": {
+      "name": "Opdater reservedel",
+      "description": "Skift nogle felter på 1 reservedel i et apparat. Felter, der ikke er i kaldet, beholder deres værdier, og en tom værdi rydder et felt.",
+      "fields": {
+        "asset_id": {
+          "name": "Aktivnavn eller -ID",
+          "description": "ID'et på det apparat, som reservedelen tilhører. Navnet virker også. Panelet viser id'et."
+        },
+        "part_id": {
+          "name": "Reservedelsnavn eller -ID",
+          "description": "ID'et på den reservedel, der skal ændres. Navnet virker også. Panelet viser id'et."
+        },
+        "name": {
+          "name": "Navn",
+          "description": "Nyt navn på reservedelen. Det kan ikke være tomt."
+        },
+        "part_number": {
+          "name": "Delnr.",
+          "description": "Delnummeret fra producenten eller sælgeren."
+        },
+        "type": {
+          "name": "Type",
+          "description": "consumable eller wear. Den kan ikke være tom."
+        },
+        "vendor": {
+          "name": "Forhandler",
+          "description": "Hvor du køber reservedelen."
+        },
+        "cost": {
+          "name": "Pris",
+          "description": "Prisen på reservedelen."
+        },
+        "url": {
+          "name": "Produkt-URL",
+          "description": "Webadressen på produktsiden med http eller https."
+        },
+        "notes": {
+          "name": "Noter",
+          "description": "Fritekstnoter om reservedelen."
+        },
+        "replace_interval": {
+          "name": "Udskift hver",
+          "description": "Intervallet for en sliddel. Hvis du rydder det, ryddes replace_unit og replace_also_every også."
+        },
+        "replace_unit": {
+          "name": "Enhed",
+          "description": "days, weeks, months eller uses. Et nyt interval uden enhed tælles i måneder, og uses tæller brug (maks. 250)."
+        },
+        "replace_also_every": {
+          "name": "Også hver",
+          "description": "En tidsgrænse ved siden af et interval i brug, med interval og unit. Virker kun med uses."
+        },
+        "last_replaced": {
+          "name": "Senest udskiftet",
+          "description": "Datoen for den seneste udskiftning. Den kan ikke ligge i fremtiden."
+        },
+        "action": {
+          "name": "Handling",
+          "description": "Den handling, der navngiver vedligeholdelsesopgaven."
+        },
+        "use_noun": {
+          "name": "Tæl brug som",
+          "description": "Flertalsordet for brugen af en talt sliddel, fx vandreture."
+        },
+        "use_task_name": {
+          "name": "Navn på brugsopgave",
+          "description": "Navnet på brugsopgaven for en talt sliddel."
+        },
+        "tag_id": {
+          "name": "NFC-/RFID-tag",
+          "description": "ID'et på det tag, der fuldfører opgaven for en sliddel. Sæt også require_tag_scan til false for at fjerne tagget."
+        },
+        "require_tag_scan": {
+          "name": "Kræv skanning af tag for at fuldføre",
+          "description": "Opgaven for sliddelen fuldføres kun efter en skanning af tagget."
+        },
+        "stock": {
+          "name": "Lager",
+          "description": "Antallet af reservedele, du har."
+        },
+        "reorder_at": {
+          "name": "Bestil ved",
+          "description": "Reservedelen er ved at løbe tør, når lageret er på eller under denne mængde."
+        },
+        "stock_unit": {
+          "name": "Lagerenhed",
+          "description": "Hvad lageret tælles i, fx ml."
+        },
+        "consume_quantity": {
+          "name": "Forbrug pr. gennemførelse",
+          "description": "Det lager, 1 gennemførelse bruger. Standard er 1."
+        },
+        "restock_quantity": {
+          "name": "Genopfyldningsmængde",
+          "description": "Det lager, købsopgaven lægger til, når du fuldfører den."
+        },
+        "create_buy_task": {
+          "name": "Opret købsopgave automatisk",
+          "description": "Tilføj en købsopgave, mens lageret er lavt. Kræver reorder_at."
+        }
+      }
+    },
     "update_managed_asset": {
       "name": "Opdater administreret apparat",
       "description": "Opdater navnet og listen over dele for et apparat, som en anden integration administrerer. Lagerfelterne på hver del ændres ikke.",
