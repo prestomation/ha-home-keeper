@@ -14,6 +14,14 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   its open menu and the choice that you make. Before, the end of the load could close the menu, and
   the task was then saved without your choice.
 
+## [0.40.0b24] - 2026-12-31
+
+### Fixed
+
+- **Due time changes.** Your snooze now stays when you change the due time or when Home Assistant
+  restarts with a set time. If you go back to **At the time of completion**, other tasks that are
+  not yet due get their completion time back at once.
+
 ## [0.40.0b23] - 2026-12-31
 
 ### Changed

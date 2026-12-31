@@ -279,33 +279,6 @@ def snap_to_due_time(
     return snapped
 
 
-def snap_future_floating(
-    tasks: dict[str, dict], due_time: time | None, *, now: datetime
-) -> list[dict]:
-    """Move each future floating due date to *due_time* on its date (#438).
-
-    Mutates the tasks in place and returns the ones that changed. A due date at or
-    before *now* stays: the task is already due, and a task that is due now (never
-    done, or due today) must not become due later. In the ``set_time`` mode every
-    other path writes a date at the set time already, so a second run changes
-    nothing.
-    """
-    changed: list[dict] = []
-    if due_time is None:
-        return changed
-    for task in tasks.values():
-        if task.get("recurrence_type") != REC_FLOATING:
-            continue
-        due = _local(_parse(task.get("next_due")), now)
-        if due is None or due <= now:
-            continue
-        snapped = snap_to_due_time(due, due_time)
-        if snapped != due:
-            task["next_due"] = snapped.isoformat()
-            changed.append(task)
-    return changed
-
-
 def floating_due(base: datetime, task: dict, *, due_time: time | None) -> datetime:
     """*base* plus the task's interval, clamped to its season, then snapped.
 
