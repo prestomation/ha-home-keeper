@@ -146,13 +146,13 @@ python3 ci/release-issues.py --version 0.15.0 --comments --prerelease false \
 
 Betas use the same flow. Only the version string is different. Use a PEP 440
 pre-release suffix: `bN` (beta), `aN` (alpha), or `rcN`, for example `0.2.0b1`.
-`release.yml` finds the suffix and publishes a **pre-release**. HACS offers it only to
-users who turn on "Show beta versions". Cut the final `0.2.0`, with its own
+`release.yml` finds the suffix and publishes a **pre-release**. Marketplace offers it
+only to users who turn on **Include pre-releases**. Cut the final `0.2.0`, with its own
 `## [0.2.0]` section, when it is ready.
 
 ## Preview releases
 
-A preview release lets a tester install a PR's build through HACS before the merge. It
+A preview release lets a tester install a PR's build through Marketplace before the merge. It
 does not bump the version or cut a real release. `preview-release.yml` does the work.
 
 - **Trigger.** Add the **`preview-release`** label to the PR. Only users with write
