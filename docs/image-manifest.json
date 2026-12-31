@@ -547,12 +547,6 @@
     "built-in-profile-filter.png": {"kind": "evidence"},
     "built-in-profile-filter-mobile.png": {"kind": "evidence"},
     "built-in-profile-card.png": {"kind": "evidence"},
-    "built-in-profile-card-mobile.png": {"kind": "evidence"},
-    "plan-profile-all-tasks.png": {"kind": "evidence"},
-    "plan-profile-all-tasks-mobile.png": {"kind": "evidence"},
-    "plan-profile-buy-tasks.png": {"kind": "evidence"},
-    "plan-profile-buy-tasks-mobile.png": {"kind": "evidence"},
-    "plan-profile-shopping.png": {"kind": "evidence"},
-    "plan-profile-shopping-mobile.png": {"kind": "evidence"}
+    "built-in-profile-card-mobile.png": {"kind": "evidence"}
   }
 }

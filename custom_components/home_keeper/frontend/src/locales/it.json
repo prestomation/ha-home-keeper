@@ -853,7 +853,7 @@
   "notify.exclude_companions": "Escludi integrazioni partner",
   "notify.exclude_shopping": "Escludi acquisti",
   "notify.include_use_tasks": "Includi attività di utilizzo",
-  "notify.include_use_tasks_help": "Un'attività di utilizzo non ha una data di scadenza. Compare nell'elenco delle attività, nelle schede e nelle liste attività.",
+  "notify.include_use_tasks_help": "Un'attività di utilizzo conta quante volte usi qualcosa, per esempio quante volte indossi una giacca. Non ha una data di scadenza.",
   "notify.filters_help": "Un'attività deve corrispondere ad almeno un valore in ogni filtro che imposti.",
   "notify.icon": "Icona di notifica",
   "notify.icon_help": "Android mostra questa icona nella barra di stato. La notifica stessa mantiene l'icona dell'app.",

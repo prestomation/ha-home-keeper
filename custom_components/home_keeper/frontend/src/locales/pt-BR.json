@@ -853,7 +853,7 @@
   "notify.exclude_companions": "Excluir complementos",
   "notify.exclude_shopping": "Excluir compras",
   "notify.include_use_tasks": "Incluir tarefas de uso",
-  "notify.include_use_tasks_help": "Uma tarefa de uso não tem data de vencimento. Ela aparece na lista de tarefas, nos cartões e nas listas de tarefas.",
+  "notify.include_use_tasks_help": "Uma tarefa de uso conta quantas vezes você usa algo, como as vezes que veste uma jaqueta. Ela não tem data de vencimento.",
   "notify.filters_help": "Uma tarefa deve corresponder a pelo menos um valor em cada filtro que você definir.",
   "notify.icon": "Ícone de notificação",
   "notify.icon_help": "O Android mostra esse ícone na barra de status. A própria notificação mantém o ícone do app.",

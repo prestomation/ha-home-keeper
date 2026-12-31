@@ -853,7 +853,7 @@
   "notify.exclude_companions": "Exclou complements",
   "notify.exclude_shopping": "Exclou compra",
   "notify.include_use_tasks": "Inclou les tasques d'ús",
-  "notify.include_use_tasks_help": "Una tasca d'ús no té data de venciment. Es mostra a la llista de tasques, a les targetes i a les llistes de tasques.",
+  "notify.include_use_tasks_help": "Una tasca d'ús compta quantes vegades fas servir una cosa, com ara quantes vegades et poses una jaqueta. No té data de venciment.",
   "notify.filters_help": "Una tasca ha de coincidir amb almenys un valor de cada filtre que defineixis.",
   "notify.icon": "Icona de notificació",
   "notify.icon_help": "Android mostra aquesta icona a la barra d'estat. La notificació manté la icona de l'aplicació.",

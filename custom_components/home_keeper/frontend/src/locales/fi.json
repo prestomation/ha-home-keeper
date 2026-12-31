@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Jätä pois kumppanit",
   "notify.exclude_shopping": "Jätä pois ostokset",
   "notify.include_use_tasks": "Sisällytä käyttötehtävät",
-  "notify.include_use_tasks_help": "Käyttötehtävällä ei ole eräpäivää. Se näkyy tehtäväluettelossa, korteilla ja tehtävälistoissa.",
+  "notify.include_use_tasks_help": "Käyttötehtävä laskee, kuinka usein käytät jotakin, esimerkiksi takin käyttökerrat. Sillä ei ole eräpäivää.",
   "notify.filters_help": "Tehtävän on vastattava vähintään yhtä arvoa jokaisessa asettamassasi suodattimessa.",
   "notify.icon": "Ilmoituskuvake",
   "notify.icon_help": "Android näyttää tämän kuvakkeen tilarivillä. Itse ilmoitus säilyttää sovelluksen kuvakkeen.",

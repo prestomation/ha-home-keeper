@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Uteslut följeslagare",
   "notify.exclude_shopping": "Uteslut inköp",
   "notify.include_use_tasks": "Inkludera användningsuppgifter",
-  "notify.include_use_tasks_help": "En användningsuppgift har inget förfallodatum. Den visas i uppgiftslistan, på kort och på att-göra-listor.",
+  "notify.include_use_tasks_help": "En användningsuppgift räknar hur ofta du använder något, till exempel hur många gånger du har haft på dig en jacka. Den har inget förfallodatum.",
   "notify.filters_help": "En uppgift måste matcha minst ett värde i varje filter du anger.",
   "notify.icon": "Aviseringsikon",
   "notify.icon_help": "Android visar den här ikonen i statusfältet. Själva aviseringen behåller appens ikon.",

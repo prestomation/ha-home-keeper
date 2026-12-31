@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Udelad ledsagere",
   "notify.exclude_shopping": "Udelad indkøb",
   "notify.include_use_tasks": "Medtag brugsopgaver",
-  "notify.include_use_tasks_help": "En brugsopgave har ingen forfaldsdato. Den vises i opgavelisten, på kort og på opgavelister.",
+  "notify.include_use_tasks_help": "En brugsopgave tæller, hvor ofte du bruger noget, f.eks. hvor mange gange du har haft en jakke på. Den har ingen forfaldsdato.",
   "notify.filters_help": "En opgave skal matche mindst én værdi i hvert filter, du angiver.",
   "notify.icon": "Notifikationsikon",
   "notify.icon_help": "Android viser dette ikon i statusbjælken. Selve notifikationen beholder appens ikon.",

@@ -827,7 +827,7 @@
   "notify.exclude_companions": "Begleiter ausschließen",
   "notify.exclude_shopping": "Einkauf ausschließen",
   "notify.include_use_tasks": "Nutzungsaufgaben einschließen",
-  "notify.include_use_tasks_help": "Eine Nutzungsaufgabe hat kein Fälligkeitsdatum. Sie erscheint in der Aufgabenliste, auf Karten und auf To-do-Listen.",
+  "notify.include_use_tasks_help": "Eine Nutzungsaufgabe zählt, wie oft du etwas benutzt, zum Beispiel wie oft du eine Jacke trägst. Sie hat kein Fälligkeitsdatum.",
   "notify.filters_help": "Eine Aufgabe muss mindestens einen Wert in jedem Filter erfüllen, den du setzt.",
   "notify.icon": "Benachrichtigungssymbol",
   "notify.icon_help": "Android zeigt dieses Symbol in der Statusleiste an. Die Benachrichtigung selbst behält das Symbol der App.",
