@@ -184,8 +184,8 @@ def test_a_change_of_an_owner_field_is_refused_by_name():
     asset = _asset(FULL_PART, locked=True)
     with pytest.raises(
         assets.AssetValidationError,
-        match="^the integration that manages this appliance sets name, "
-        "replace_interval$",
+        match=r"^the integration that manages this appliance sets name, "
+        r"replace_interval$",
     ):
         _update(asset, replace_interval=90, name="Other", stock=1)
 

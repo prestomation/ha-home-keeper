@@ -86,9 +86,9 @@ class FakeHomeKeeper:
     fires the genuine ``home_keeper_task_completed`` /
     ``home_keeper_task_uncompleted`` events as completions are recorded and undone.
 
-    The appliance half is here too (``add_asset``/``update_asset``/
-    ``update_part``/``update_managed_asset``/``list_assets``/
-    ``set_task_consumable``/``adjust_part_stock``), for an integration that keeps an appliance of its own and
+    The appliance half is here too (``add_asset``/``update_asset``/``update_part``/
+    ``update_managed_asset``/``list_assets``/``set_task_consumable``/
+    ``adjust_part_stock``), for an integration that keeps an appliance of its own and
     draws stock off its parts. Completing a linked task consumes the spares, so a
     glue asserts on the count the same way it would against the real Home Keeper.
     """
