@@ -179,7 +179,7 @@ def _next_season_start(dt_val: datetime, season: dict | list) -> datetime:
     return min(candidates)
 
 
-def _clamp_season(next_due: datetime, task: dict) -> datetime:
+def clamp_season(next_due: datetime, task: dict) -> datetime:
     """Push *next_due* to the next season start if it falls outside the season.
 
     For fixed tasks the result stays grid-aligned: the first fixed occurrence
@@ -215,7 +215,7 @@ def next_in_season_occurrence(
     ``MAX_SEASON_STEPS`` steps, or at a date more than 1 :func:`_horizon` after
     *after*. ``None`` means that the schedule does not meet the season inside that
     bound, for example every 12 months from January with a March season.
-    ``_clamp_season``, the calendar and ``models.normalize_fields`` use this walk, so
+    ``clamp_season``, the calendar and ``models.normalize_fields`` use this walk, so
     ``next_due``, the calendar and the validation agree.
     """
     try:
@@ -306,7 +306,7 @@ def snap_future_floating(
     return changed
 
 
-def _floating_due(base: datetime, task: dict, *, due_time: time | None) -> datetime:
+def floating_due(base: datetime, task: dict, *, due_time: time | None) -> datetime:
     """*base* plus the task's interval, clamped to its season, then snapped.
 
     The 1 rule for a floating due date that a completion or a skip sets. The snap
@@ -314,7 +314,7 @@ def _floating_due(base: datetime, task: dict, *, due_time: time | None) -> datet
     keeps the date inside the season.
     """
     return snap_to_due_time(
-        _clamp_season(add_interval(base, int(task["interval"]), task["unit"]), task),
+        clamp_season(add_interval(base, int(task["interval"]), task["unit"]), task),
         due_time,
     )
 
@@ -1037,6 +1037,11 @@ def _local(value: datetime | None, now: datetime) -> datetime | None:
     return value.astimezone(now.tzinfo)
 
 
+def local_date_of(value: str | None, now: datetime) -> datetime | None:
+    """A stored ISO string as a date in the zone of *now*. ``None`` stays ``None``."""
+    return _local(_parse(value), now)
+
+
 def _latest_ts(entries: Iterable[dict]) -> datetime | None:
     """The latest ``ts`` in a completion or skip log, compared as instants."""
     stamps = [_parse(entry["ts"]) for entry in entries if entry.get("ts")]
@@ -1077,10 +1082,10 @@ def compute_next_due(
     if rec_type == REC_FLOATING:
         last = _local(_parse(task.get("last_completed")), now)
         if last is None:
-            return _clamp_season(now, task)
-        return _floating_due(last, task, due_time=due_time)
+            return clamp_season(now, task)
+        return floating_due(last, task, due_time=due_time)
     if rec_type == REC_FIXED:
-        return _clamp_season(next_task_occurrence(task, after=now), task)
+        return clamp_season(next_task_occurrence(task, after=now), task)
     if rec_type in (REC_TRIGGERED, REC_SENSOR):
         # A condition/sensor-driven task has no schedule: computing a due date means
         # *arming* it (the condition is true), so it reads as due-now. Going
@@ -1138,7 +1143,7 @@ def _is_occurrence(task: dict, anchor: datetime, moment: datetime) -> bool:
     answer. An off-grid date belongs to a snooze or a due-today rather than to the
     schedule, and :func:`_advance_fixed_schedule` must not move the schedule past it.
 
-    A season is not consulted. ``_clamp_season`` only ever returns a grid occurrence,
+    A season is not consulted. ``clamp_season`` only ever returns a grid occurrence,
     so a clamped ``next_due`` passes here, and a raw grid date that the season would
     reject is still a date the schedule owns.
     """
@@ -1205,7 +1210,7 @@ def _advance_fixed_schedule(task: dict, *, now: datetime) -> str:
     after = max(now, current) if current is not None else now
     # Moves fully before the date being dealt with change nothing any more.
     prune_moves(task, before=min(after, now) - timedelta(days=1))
-    return _clamp_season(next_task_occurrence(task, after=after), task).isoformat()
+    return clamp_season(next_task_occurrence(task, after=after), task).isoformat()
 
 
 def apply_completion(
@@ -1266,7 +1271,7 @@ def apply_completion(
 
     if rec_type == REC_FLOATING:
         # The interval counts on Home Assistant's wall clock (see ``_local``).
-        task["next_due"] = _floating_due(
+        task["next_due"] = floating_due(
             completed_at.astimezone(now.tzinfo), task, due_time=due_time
         ).isoformat()
     elif rec_type == REC_FIXED:
@@ -1342,7 +1347,7 @@ def skip_occurrence(
 
     rec_type = task.get("recurrence_type", REC_FLOATING)
     if rec_type == REC_FLOATING:
-        task["next_due"] = _floating_due(now, task, due_time=due_time).isoformat()
+        task["next_due"] = floating_due(now, task, due_time=due_time).isoformat()
     elif rec_type == REC_FIXED:
         task["next_due"] = _advance_fixed_schedule(task, now=now)
     elif rec_type in (REC_TRIGGERED, REC_ONE_OFF, REC_SENSOR, REC_USE):
@@ -1386,7 +1391,10 @@ def defer(task: dict, until: datetime, *, now: datetime) -> dict:
             task[DEFERRED_FROM] = task["next_due"]
     old_due = task.get("next_due")
     task["next_due"] = until.isoformat()
-    due_cause.follow(task, old_due)
+    if task.get("recurrence_type") in (REC_FIXED, REC_FLOATING):
+        due_cause.set_cause(task, due_cause.CAUSE_CHOSEN)
+    else:
+        due_cause.follow(task, old_due)
     return task
 
 
@@ -1445,6 +1453,10 @@ def _keeps_prior_due(
         return False
     if rec_type != REC_FLOATING:
         return True
+    if not task.get("last_completed"):
+        # A task with no completion is due since it was made, or since its season
+        # started. The log holds neither.
+        return due != now
     return compute_next_due(task, now=now, due_time=due_time) != due
 
 

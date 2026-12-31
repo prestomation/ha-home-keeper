@@ -118,7 +118,7 @@ arms them: the owner calls `trigger_task`, and the watcher arms a sensor task. O
 `recurrence.add_months` clamps the day (Jan 31 + 1 month is Feb 28) for a floating task.
 
 In the `set_time` due time mode the store passes `due_time` to each call.
-`recurrence._floating_due` adds the interval, clamps to the season, and `snap_to_due_time` sets
+`recurrence.floating_due` adds the interval, clamps to the season, and `snap_to_due_time` sets
 that time on the date. A due `now` does not snap, and a floating snooze rounds up. Each entry
 load runs `snap_future_floating`, which moves each future floating date to the set time.
 
@@ -174,7 +174,7 @@ season, `recurrence.overdue_repeat_passed` finds a date in a period: an interval
 ### Seasons
 
 `active_season` is 1 to `MAX_SEASON_WINDOWS` (12) `{"start": "MM-DD", "end": "MM-DD"}` windows. A
-window can wrap the year end. `recurrence._clamp_season` moves a date outside it to the next season
+window can wrap the year end. `recurrence.clamp_season` moves a date outside it to the next season
 start. `recurrence.next_in_season_occurrence` serves the fixed clamp, the calendar and
 `upcoming_occurrences`. Each walk step goes to just before a season start. The walk stops after
 `MAX_SEASON_STEPS` (100) steps, about 8 years of 12 windows, or past 1 `_horizon`, in which

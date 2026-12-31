@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
-from . import due_cause, models, recurrence
+from . import due_cause, models, recurrence, schedule_edit
 from .assets import (
     part_action,
     part_carried_uses,
@@ -1047,7 +1047,7 @@ def reanchor_edited_parts(
         if task.get("last_completed") == anchored:
             continue
         updated = {**task, "last_completed": anchored}
-        updated["next_due"] = recurrence.compute_next_due(updated, now=now).isoformat()
+        schedule_edit.after_edit(task, updated, now=now)
         moved[tid] = updated
     return moved
 

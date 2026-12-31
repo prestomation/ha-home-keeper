@@ -41,6 +41,7 @@ _PURE_MODULES = (
     # The values that a completion replaced. Imports nothing.
     "undo_chain",
     "recurrence",
+    "schedule_edit",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",
     "models",
