@@ -111,8 +111,8 @@ export function upgradeMarkdown(root: ParentNode | null | undefined): void {
     const el = document.createElement('ha-markdown') as HaMarkdownElement;
     el.className = plain.className;
     el.classList.remove('hk-md-plain');
-    el.setAttribute('breaks', '');
-    el.content = plain.textContent ?? '';
+    el.toggleAttribute('breaks', true);
+    el.content = plain.textContent as string;
     plain.replaceWith(el);
   });
 }
