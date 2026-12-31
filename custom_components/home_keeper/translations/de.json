@@ -449,18 +449,6 @@
           "name": "Aufgabenname oder -ID",
           "description": "Die ID der scharf zu schaltenden ausgelösten Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
-        "asset_id": {
-          "name": "Gerätename oder ID (veraltet)",
-          "description": "Veraltet. Verwende parts. Dieses Feld wird in einer späteren Version entfernt. Das Gerät des einen zu verknüpfenden Teils, per ID oder Name."
-        },
-        "part_id": {
-          "name": "Teilname oder ID (veraltet)",
-          "description": "Veraltet. Verwende parts. Dieses Feld wird in einer späteren Version entfernt. Das eine zu verknüpfende Teil, per ID oder Name."
-        },
-        "quantity": {
-          "name": "Menge (veraltet)",
-          "description": "Veraltet. Verwende die Menge in parts. Dieses Feld wird in einer späteren Version entfernt. Wie viel des Teils 1 Erledigung verbraucht."
-        },
         "parts": {
           "name": "Teile",
           "description": "Die vollständige Liste der Teile, die die Aufgabe verbraucht. Jeder Eintrag hat asset_id und part_id, per ID oder Name. Die Menge ist optional. Die Liste ersetzt die Verknüpfungen der Aufgabe. Eine leere Liste entfernt sie."

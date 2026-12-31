@@ -449,18 +449,6 @@
           "name": "Nome ou ID da tarefa",
           "description": "O id da tarefa acionada a armar. O nome também funciona. O painel mostra o id."
         },
-        "asset_id": {
-          "name": "Nome ou ID do aparelho (obsoleto)",
-          "description": "Obsoleto. Use parts. Este campo será removido em uma versão futura. O aparelho da única peça a vincular, por ID ou nome."
-        },
-        "part_id": {
-          "name": "Nome ou ID da peça (obsoleto)",
-          "description": "Obsoleto. Use parts. Este campo será removido em uma versão futura. A única peça a vincular, por ID ou nome."
-        },
-        "quantity": {
-          "name": "Quantidade (obsoleto)",
-          "description": "Obsoleto. Use a quantidade em parts. Este campo será removido em uma versão futura. Quantidade da peça usada por 1 conclusão."
-        },
         "parts": {
           "name": "Peças",
           "description": "A lista completa de peças que a tarefa usa. Cada item tem asset_id e part_id, por ID ou nome. A quantidade é opcional. A lista substitui os vínculos da tarefa. Uma lista vazia os remove."

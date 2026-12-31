@@ -449,18 +449,6 @@
           "name": "Opgavenavn eller -ID",
           "description": "ID'et på den udløste opgave, der skal aktiveres. Navnet virker også. Panelet viser id'et."
         },
-        "asset_id": {
-          "name": "Apparatets navn eller ID (forældet)",
-          "description": "Forældet. Brug parts. Feltet fjernes i en senere version. Apparatet for den ene del, der skal knyttes, efter ID eller navn."
-        },
-        "part_id": {
-          "name": "Delens navn eller ID (forældet)",
-          "description": "Forældet. Brug parts. Feltet fjernes i en senere version. Den ene del, der skal knyttes, efter ID eller navn."
-        },
-        "quantity": {
-          "name": "Mængde (forældet)",
-          "description": "Forældet. Brug mængden i parts. Feltet fjernes i en senere version. Hvor meget af delen 1 fuldførelse bruger."
-        },
         "parts": {
           "name": "Dele",
           "description": "Den fulde liste over dele, som opgaven bruger. Hvert element har asset_id og part_id, efter ID eller navn. Mængde er valgfri. Listen erstatter opgavens tilknytninger. En tom liste fjerner dem."

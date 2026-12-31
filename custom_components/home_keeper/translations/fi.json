@@ -449,18 +449,6 @@
           "name": "Tehtävän nimi tai tunnus",
           "description": "Viritettävän laukaistavan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
-        "asset_id": {
-          "name": "Laitteen nimi tai ID (vanhentunut)",
-          "description": "Vanhentunut. Käytä parts-kenttää. Tämä kenttä poistetaan myöhemmässä versiossa. Linkitettävän yhden osan laite, ID:n tai nimen mukaan."
-        },
-        "part_id": {
-          "name": "Osan nimi tai ID (vanhentunut)",
-          "description": "Vanhentunut. Käytä parts-kenttää. Tämä kenttä poistetaan myöhemmässä versiossa. Linkitettävä yksi osa, ID:n tai nimen mukaan."
-        },
-        "quantity": {
-          "name": "Määrä (vanhentunut)",
-          "description": "Vanhentunut. Käytä parts-kentän määrää. Tämä kenttä poistetaan myöhemmässä versiossa. Kuinka paljon osaa 1 suoritus käyttää."
-        },
         "parts": {
           "name": "Osat",
           "description": "Täydellinen luettelo osista, joita tehtävä käyttää. Jokaisella kohteella on asset_id ja part_id, ID:n tai nimen mukaan. Määrä on valinnainen. Luettelo korvaa tehtävän linkit. Tyhjä luettelo poistaa ne."

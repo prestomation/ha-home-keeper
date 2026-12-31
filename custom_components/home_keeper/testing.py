@@ -70,6 +70,13 @@ from .store import _check_deletable, _reject_completion_blocked
 # production.
 _ANY = vol.Schema({}, extra=vol.ALLOW_EXTRA)
 
+# ``set_task_consumable`` is the exception. It has the fields of the real schema, so a
+# companion test fails with a field that the real service refuses. A companion also
+# reads this schema to see if Home Keeper takes the ``parts`` list.
+_SET_TASK_CONSUMABLE = vol.Schema(
+    {vol.Required("task_id"): str, vol.Required("parts"): vol.Any([dict], None)}
+)
+
 # Stock transition -> the bus event it fires, as ``store.py`` maps them.
 _STOCK_EVENT = {
     assets_model.STOCK_LOW: EVENT_PART_LOW_STOCK,
@@ -214,13 +221,8 @@ class FakeHomeKeeper:
     async def _set_task_consumable(self, call: ServiceCall) -> None:
         data = dict(call.data)
         task = self.tasks[data["task_id"]]
-        # ``parts`` sets the whole list; the asset_id/part_id pair sets a list of 1.
-        if "parts" in data:
-            raw_links = list(data["parts"] or [])
-        elif data.get("asset_id") and data.get("part_id"):
-            raw_links = [data]
-        else:
-            raw_links = []
+        # ``parts`` sets the whole list, and an empty list clears it.
+        raw_links = list(data["parts"] or [])
         links: list[dict[str, Any]] = []
         for raw in raw_links:
             asset_id, part_id = str(raw["asset_id"]), str(raw["part_id"])
@@ -459,7 +461,12 @@ class FakeHomeKeeper:
         reg(DOMAIN, "add_asset", self._add_asset, _ANY)
         reg(DOMAIN, "update_asset", self._update_asset, _ANY)
         reg(DOMAIN, "update_managed_asset", self._update_managed_asset, _ANY)
-        reg(DOMAIN, "set_task_consumable", self._set_task_consumable, _ANY)
+        reg(
+            DOMAIN,
+            "set_task_consumable",
+            self._set_task_consumable,
+            _SET_TASK_CONSUMABLE,
+        )
         reg(
             DOMAIN,
             "adjust_part_stock",

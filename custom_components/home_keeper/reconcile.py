@@ -13,7 +13,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
@@ -226,34 +226,6 @@ def prune_consumable_links(
     if kept:
         pruned[TASK_SOURCE_PARTS] = kept
     return pruned or None
-
-
-def refuse_mixed_link_forms(data: Mapping[str, Any]) -> None:
-    """Refuse a link request that sends the ``parts`` list and a 1-link field.
-
-    ``parts`` sets the whole list, and ``asset_id``/``part_id``/``quantity`` set a
-    list of 1. A caller that sends both forms gets an error, so the service never
-    guesses which form the caller meant.
-    """
-    # Presence, not truth: a quantity of 0 or an empty id is still a second form.
-    single = [
-        key for key in ("asset_id", "part_id", "quantity") if data.get(key) is not None
-    ]
-    if "parts" in data and single:
-        raise models.TaskValidationError(
-            f"send parts, or {', '.join(single)}, not both"
-        )
-
-
-def has_link_form(data: Mapping[str, Any]) -> bool:
-    """Whether a link request names its form: ``parts``, or both 1-link keys.
-
-    The websocket command refuses a message without a form. Before #493 its schema
-    required ``asset_id`` and ``part_id``, and a message without them was an error. A
-    message that only names the task must not clear the links in silence. A null value
-    still counts as present: ``asset_id: null, part_id: null`` is the old way to clear.
-    """
-    return "parts" in data or ("asset_id" in data and "part_id" in data)
 
 
 # parity: buy_task

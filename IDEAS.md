@@ -178,11 +178,6 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
 - **Voice completion.** "I just changed the furnace filter" through Assist marks the
   task done, and "what is due this week?" reads the list. No intent platform exists.
 
-- **Remove the 1-link consumable fields.** About 2 months after 0.35.0, remove `asset_id`,
-  `part_id` and `quantity` from `home_keeper.set_task_consumable` and its websocket
-  command, and make `parts` required (#493). Remove the
-  `deprecations.SERVICE_SINGLE_CONSUMABLE_LINK` and `WS_SINGLE_CONSUMABLE_LINK` entries.
-
 ## Transfer
 
 - **Import planning on the event loop.** Parsing runs in the executor, but
@@ -211,6 +206,10 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
 - **Live dicts to the HA store.** `_save` gives live dicts to the Home Assistant `Store`.
   An executor write can race a change on the loop. Check how HA serializes, and copy the
   data if needed (see `docs/design/store.md`).
+- **Migrate old completion entries.** An entry from before 0.35.0 keeps `stock_drawn` as 1
+  dict and `last_replaced_before` as 1 bare date. An undo reads both shapes
+  (`store._replaced_before`). A bare date with no draw does not name its part, so a one-time
+  migration needs a rule for a task with no link or with 2 or more. Then drop the old reader.
 - **`StoreClosedError` is not caught.** A stale pass after a reload logs an unhandled
   exception.
 - **`_mutate_asset` is not atomic.** It awaits the operation before the save. The full

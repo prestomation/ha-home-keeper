@@ -203,10 +203,9 @@ stock, write a "Used by" line in the part `notes`.
 ### Stock and `source`
 
 `home_keeper.set_task_consumable` sets the parts of a task in a `parts` list of
-`{asset_id, part_id, quantity}`. It replaces the links. `parts: []` unlinks. The old
-`asset_id`, `part_id` and `quantity` fields log 1 warning per run. They will be removed in a
-later release. A completion takes `quantity` (default: the part `consume_quantity`) off each
-part. The links are in `source["parts"]` and in the task events. The load moves an old
+`{asset_id, part_id, quantity}`. It replaces the links. The `parts` field is required, and
+`parts: []` unlinks. A completion takes `quantity` (default: the part `consume_quantity`) off
+each part. The links are in `source["parts"]` and in the task events. The load moves an old
 `source["part"]` link with `manual: true` into that list. A completion keeps 1 `stock_drawn`
 record for each part. `delete_completion` gives each back. Each part fires its stock event.
 

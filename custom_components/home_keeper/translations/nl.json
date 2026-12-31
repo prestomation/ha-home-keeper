@@ -449,18 +449,6 @@
           "name": "Taaknaam of -ID",
           "description": "De id van de te activeren geactiveerde taak. De naam werkt ook. Het paneel toont het id."
         },
-        "asset_id": {
-          "name": "Naam of ID van apparaat (verouderd)",
-          "description": "Verouderd. Gebruik parts. Dit veld wordt in een latere versie verwijderd. Het apparaat van het ene onderdeel om te koppelen, op ID of naam."
-        },
-        "part_id": {
-          "name": "Naam of ID van onderdeel (verouderd)",
-          "description": "Verouderd. Gebruik parts. Dit veld wordt in een latere versie verwijderd. Het ene onderdeel om te koppelen, op ID of naam."
-        },
-        "quantity": {
-          "name": "Hoeveelheid (verouderd)",
-          "description": "Verouderd. Gebruik de hoeveelheid in parts. Dit veld wordt in een latere versie verwijderd. Hoeveel van het onderdeel 1 voltooiing gebruikt."
-        },
         "parts": {
           "name": "Onderdelen",
           "description": "De volledige lijst met onderdelen die de taak gebruikt. Elk item heeft asset_id en part_id, op ID of naam. De hoeveelheid is optioneel. De lijst vervangt de koppelingen van de taak. Een lege lijst wist ze."

@@ -180,7 +180,13 @@ def _task(store, **overrides):
     return task
 
 
-# ── set_task_consumable merges ───────────────────────────────────────────────
+# ── set_task_consumables merges ──────────────────────────────────────────────
+
+
+def _link(store, task_id, asset_id, part_id, *, quantity=None):
+    """Link a task to 1 part."""
+    link = {"asset_id": asset_id, "part_id": part_id, "quantity": quantity}
+    return store.set_task_consumables(task_id, [link])
 
 
 def test_linking_a_consumable_keeps_a_foreign_namespace(store):
@@ -188,9 +194,7 @@ def test_linking_a_consumable_keeps_a_foreign_namespace(store):
     part = asset["parts"][0]
     task = _task(store, source={GLUE: {"device_id": "dev1"}})
 
-    linked = _run(
-        store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2)
-    )
+    linked = _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
 
     assert linked["source"][GLUE] == {"device_id": "dev1"}
     assert linked["source"]["parts"] == [
@@ -202,7 +206,7 @@ def test_a_link_without_a_quantity_states_none(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    linked = _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    linked = _run(_link(store, task["id"], asset["id"], part["id"]))
     assert "quantity" not in linked["source"]["parts"][0]
 
 
@@ -210,16 +214,14 @@ def test_relinking_the_same_part_and_quantity_is_a_no_op(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     fired = len(store._hass.bus.fired)
 
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     assert len(store._hass.bus.fired) == fired, "an unchanged link announces nothing"
 
     # A changed quantity is a real change, and is applied in place.
-    changed = _run(
-        store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=3)
-    )
+    changed = _run(_link(store, task["id"], asset["id"], part["id"], quantity=3))
     assert changed["source"]["parts"][0]["quantity"] == 3
     assert len(store._hass.bus.fired) == fired + 1
 
@@ -228,21 +230,21 @@ def test_unlinking_pops_only_the_part_key(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store, source={GLUE: {"device_id": "dev1"}})
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
 
-    cleared = _run(store.set_task_consumable(task["id"], None, None))
+    cleared = _run(store.set_task_consumables(task["id"], []))
     assert cleared["source"] == {GLUE: {"device_id": "dev1"}}
 
     # And a task whose only namespace was the link ends with no source at all.
     plain = _task(store, name="Plain")
-    _run(store.set_task_consumable(plain["id"], asset["id"], part["id"]))
-    assert _run(store.set_task_consumable(plain["id"], None, None))["source"] is None
+    _run(_link(store, plain["id"], asset["id"], part["id"]))
+    assert _run(store.set_task_consumables(plain["id"], []))["source"] is None
 
 
 def test_unlinking_a_task_that_only_carries_a_foreign_namespace_is_a_no_op(store):
     task = _task(store, source={GLUE: {"device_id": "dev1"}})
     fired = len(store._hass.bus.fired)
-    cleared = _run(store.set_task_consumable(task["id"], None, None))
+    cleared = _run(store.set_task_consumables(task["id"], []))
     assert cleared["source"] == {GLUE: {"device_id": "dev1"}}
     assert len(store._hass.bus.fired) == fired
 
@@ -252,7 +254,7 @@ def test_a_link_quantity_must_be_usable(store):
     part = asset["parts"][0]
     task = _task(store)
     with raises_exactly(TaskValidationError, "quantity must be greater than zero"):
-        _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=0))
+        _run(_link(store, task["id"], asset["id"], part["id"], quantity=0))
 
 
 def test_a_buy_reminder_takes_no_consumable_link(store):
@@ -268,19 +270,19 @@ def test_a_buy_reminder_takes_no_consumable_link(store):
         TaskValidationError,
         "A buy reminder restocks its part, so it cannot be linked to a consumable.",
     ):
-        _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+        _run(_link(store, task["id"], asset["id"], part["id"]))
 
     assert task["source"] == {"buy": {"asset_id": asset["id"], "part_id": part["id"]}}
     assert len(store._hass.bus.fired) == fired
     # Clearing stays a no-op on a buy reminder, not an error.
-    assert _run(store.set_task_consumable(task["id"], None, None)) is task
+    assert _run(store.set_task_consumables(task["id"], [])) is task
 
 
 def test_completing_a_linked_task_takes_the_links_quantity(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
 
     _run(store.complete_task(task["id"]))
     assert part["stock"] == 2, "the link's quantity, not the part's single spare"
@@ -297,7 +299,7 @@ def test_completing_a_link_without_a_quantity_takes_the_parts_own_amount(store):
     )
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
     _run(store.complete_task(task["id"]))
     assert part["stock"] == 0.5
 
@@ -313,7 +315,7 @@ def test_a_completion_records_what_it_took(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     _run(store.complete_task(task["id"]))
     entry = store._tasks[task["id"]]["completions"][-1]
     assert entry["stock_drawn"] == [
@@ -325,7 +327,7 @@ def test_deleting_a_completion_gives_its_stock_back(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     _run(store.complete_task(task["id"]))
     assert part["stock"] == 2
     _run(store.delete_completion(task["id"], _completed_ts(store, task["id"])))
@@ -338,7 +340,7 @@ def test_undo_gives_back_only_what_the_empty_part_really_gave(store):
     asset = _asset(store, parts=[{"name": "AAA", "stock": 1, "reorder_at": 1}])
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     _run(store.complete_task(task["id"]))
     assert part["stock"] == 0
     [drawn] = store._tasks[task["id"]]["completions"][-1]["stock_drawn"]
@@ -351,7 +353,7 @@ def test_a_completion_of_an_empty_part_records_nothing(store):
     asset = _asset(store, parts=[{"name": "AAA", "stock": 0}])
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
     _run(store.complete_task(task["id"]))
     assert "stock_drawn" not in store._tasks[task["id"]]["completions"][-1]
     _run(store.delete_completion(task["id"], _completed_ts(store, task["id"])))
@@ -362,7 +364,7 @@ def test_the_undo_fires_the_restocked_event(store):
     asset = _asset(store, parts=[{"name": "AAA", "stock": 2, "reorder_at": 1}])
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
     _run(store.complete_task(task["id"]))
     assert store._hass.bus.of("home_keeper_part_low_stock")
     _run(store.delete_completion(task["id"], _completed_ts(store, task["id"])))
@@ -376,7 +378,7 @@ def test_the_undo_leaves_a_part_that_stopped_counting(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
     _run(store.complete_task(task["id"]))
     part["stock"] = None
     _run(store.delete_completion(task["id"], _completed_ts(store, task["id"])))
@@ -387,7 +389,7 @@ def test_the_undo_survives_a_deleted_appliance(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
     _run(store.complete_task(task["id"]))
     ts = _completed_ts(store, task["id"])
     del store._assets[asset["id"]]
@@ -429,7 +431,7 @@ def test_deleting_an_appliance_keeps_a_linked_tasks_other_namespaces(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store, source={GLUE: {"device_id": "dev1"}})
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
 
     _run(store.delete_asset(asset["id"]))
 
@@ -443,7 +445,7 @@ def test_deleting_an_appliance_clears_a_link_that_was_the_only_source(store):
     asset = _asset(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
+    _run(_link(store, task["id"], asset["id"], part["id"]))
     _run(store.delete_asset(asset["id"]))
     assert task["source"] is None
 
@@ -582,7 +584,7 @@ def _battery_tasks(store, devices, *, canonical_payload=False):
             device_id=device,
             source={GLUE: {"device_id": device}},
         )
-        _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+        _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
         tasks.append(task)
     return tasks
 
@@ -615,7 +617,7 @@ def test_b17_1_two_manual_links_to_one_part_are_not_merged_by_a_split_elsewhere(
     first = _dated_task(store, "2026-01-01T00:00:00+00:00", device_id="dev_kitchen")
     second = _dated_task(store, "2026-02-01T00:00:00+00:00", device_id="dev_garage")
     for task in (first, second):
-        _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+        _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     assert first["source"]["parts"] == second["source"]["parts"]
 
     split = {"zw_half": "composite", "sb_half": "composite"}
@@ -1452,27 +1454,6 @@ def test_493_a_task_takes_a_list_of_consumables(store):
     assert event["source"]["parts"] == _links(asset, None, 2)
 
 
-def test_493_the_single_link_call_writes_a_list_of_1(store):
-    asset = _water(store)
-    part = asset["parts"][1]
-    task = _task(store)
-    linked = _run(
-        store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2)
-    )
-    assert linked["source"] == {
-        "parts": [{"asset_id": asset["id"], "part_id": part["id"], "quantity": 2}]
-    }
-
-
-def test_493_the_single_link_call_replaces_the_whole_list(store):
-    asset = _water(store)
-    task = _task(store)
-    _run(store.set_task_consumables(task["id"], _links(asset, None, None)))
-    part = asset["parts"][0]
-    linked = _run(store.set_task_consumable(task["id"], asset["id"], part["id"]))
-    assert linked["source"] == {"parts": _links(asset, None)}
-
-
 def test_493_an_empty_list_clears_every_link(store):
     asset = _water(store)
     task = _task(store, source={GLUE: {"device_id": "dev1"}})
@@ -1702,7 +1683,7 @@ def test_493_an_old_completion_entry_still_undoes(store):
     asset = _water(store)
     part = asset["parts"][0]
     task = _task(store)
-    _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
+    _run(_link(store, task["id"], asset["id"], part["id"], quantity=2))
     _run(store.complete_task(task["id"]))
     entry = store._tasks[task["id"]]["completions"][-1]
     entry["stock_drawn"] = {
@@ -1912,11 +1893,7 @@ def test_a_link_quantity_has_a_finite_range(store, quantity, message):
     part = asset["parts"][0]
     task = _task(store)
     with raises_exactly(TaskValidationError, message):
-        _run(
-            store.set_task_consumable(
-                task["id"], asset["id"], part["id"], quantity=quantity
-            )
-        )
+        _run(_link(store, task["id"], asset["id"], part["id"], quantity=quantity))
 
 
 def test_a_task_takes_at_most_20_consumable_links(store):

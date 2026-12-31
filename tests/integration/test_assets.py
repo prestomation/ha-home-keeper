@@ -1047,7 +1047,7 @@ def _add_water_system(ha, name):
 
 
 def test_493_a_task_takes_a_list_of_consumables_by_name(ha):
-    # The service resolves each appliance and part name, like the 1-link fields.
+    # The service resolves each appliance and part name.
     import uuid
 
     name = f"Water system {uuid.uuid4().hex[:8]}"
@@ -1083,37 +1083,6 @@ def test_493_a_task_takes_a_list_of_consumables_by_name(ha):
         )
         cleared = next(t for t in _all_tasks(ha) if t["id"] == task_id)
         assert not (cleared.get("source") or {}).get("parts")
-    finally:
-        call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
-        call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
-
-
-def test_493_the_list_and_a_single_link_together_are_refused(ha):
-    import uuid
-
-    from conftest import HA_URL
-
-    name = f"Water system {uuid.uuid4().hex[:8]}"
-    asset = _add_water_system(ha, name)
-    part = asset["parts"][0]
-    task_id = _add_floating_task(ha, f"Replace filters {name}")
-    try:
-        r = ha.post(
-            f"{HA_URL}/api/services/home_keeper/set_task_consumable",
-            json={
-                "task_id": task_id,
-                "asset_id": asset["id"],
-                "part_id": part["id"],
-                "parts": [{"asset_id": asset["id"], "part_id": part["id"]}],
-            },
-        )
-        # The service raises ServiceValidationError. Home Assistant 2026.1 answers it
-        # with 500 and no message over REST; later releases answer 400 with the text.
-        assert r.status_code in (400, 500), r.text
-        if r.status_code == 400:
-            assert "send parts, or asset_id, part_id, not both" in r.text
-        unchanged = next(t for t in _all_tasks(ha) if t["id"] == task_id)
-        assert not (unchanged.get("source") or {}).get("parts")
     finally:
         call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
         call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
@@ -1155,9 +1124,9 @@ def test_493_the_websocket_command_sets_a_list(ha):
             },
         )
         assert not refused.get("success"), refused
-        # A message that names no form is a schema error, and the links stay: a
-        # client that forgot the fields must not lose them.
-        for partial in ({}, {"asset_id": asset["id"]}, {"part_id": sediment["id"]}):
+        # A message without `parts` is a schema error, and the links stay: a client
+        # that forgot the list must not lose them.
+        for partial in ({}, {"asset_id": asset["id"], "part_id": sediment["id"]}):
             bare = ws_send(
                 token,
                 {
@@ -1170,14 +1139,13 @@ def test_493_the_websocket_command_sets_a_list(ha):
             assert bare["error"]["code"] == "invalid_format", bare
         kept = next(t for t in _all_tasks(ha) if t["id"] == task_id)
         assert len(kept["source"]["parts"]) == 2, "a refused message must not clear"
-        # The 1-link form with no ids still clears the list.
+        # An empty list clears the links.
         cleared = ws_send(
             token,
             {
                 "type": "home_keeper/set_task_consumable",
                 "task_id": task_id,
-                "asset_id": None,
-                "part_id": None,
+                "parts": [],
             },
         )
         assert cleared.get("success"), cleared
@@ -1302,9 +1270,7 @@ def test_a_consumable_link_carries_its_own_quantity(ha):
         "set_task_consumable",
         {
             "task_id": task_id,
-            "asset_id": asset["id"],
-            "part_id": part["id"],
-            "quantity": 2,
+            "parts": [{"asset_id": asset["id"], "part_id": part["id"], "quantity": 2}],
         },
     )
     linked = next(t for t in _all_tasks(ha) if t["id"] == task_id)
@@ -1365,80 +1331,46 @@ def test_b15_5_a_stock_change_that_starts_the_count_adds_the_stock_entities(ha):
         call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 
-def test_493_the_old_link_form_warns_once_per_run(ha):
-    # The asset_id/part_id form still works, and logs 1 deprecation warning per run for
-    # each surface: not 1 per call, and none for the parts form.
+def test_the_removed_link_fields_are_refused_and_change_nothing(ha):
+    # Only `parts` sets the links. A call with a removed field is refused whole, so an
+    # old automation fails and the links of the task stay.
     import uuid
 
     from conftest import HA_URL
     from ha_registry import ws_send
 
-    def warnings(surface: str) -> int:
-        log = ha.get(f"{HA_URL}/api/error_log", timeout=30).text
-        return log.count(f"fields of {surface} are deprecated")
-
     token = ha.headers["Authorization"].split(" ", 1)[1]
     name = f"Water system {uuid.uuid4().hex[:8]}"
     asset = _add_water_system(ha, name)
-    part = asset["parts"][0]
+    sediment, carbon = asset["parts"]
     task_id = _add_floating_task(ha, f"Replace filters {name}")
-    old = {"task_id": task_id, "asset_id": asset["id"], "part_id": part["id"]}
+    parts = [{"asset_id": asset["id"], "part_id": sediment["id"]}]
+    old = {"asset_id": asset["id"], "part_id": carbon["id"]}
     try:
-        for _ in range(2):
-            call_service(ha, "home_keeper", "set_task_consumable", old)
-            msg = ws_send(token, {"type": "home_keeper/set_task_consumable", **old})
-            assert msg.get("success"), msg
-        linked = next(t for t in _all_tasks(ha) if t["id"] == task_id)
-        assert linked["source"]["parts"] == [
-            {"asset_id": asset["id"], "part_id": part["id"]}
-        ], "the old form still sets a list of 1"
-        assert warnings("home_keeper.set_task_consumable") == 1
-        assert warnings("the home_keeper/set_task_consumable websocket command") == 1
-
-        # The parts form adds no warning.
         call_service(
-            ha, "home_keeper", "set_task_consumable", {"task_id": task_id, "parts": []}
+            ha,
+            "home_keeper",
+            "set_task_consumable",
+            {"task_id": task_id, "parts": parts},
         )
-        assert warnings("home_keeper.set_task_consumable") == 1
-    finally:
-        call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
-        call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
-
-
-def test_493_a_falsy_single_field_beside_parts_is_refused_on_both_surfaces(ha):
-    # quantity 0 or an empty asset_id beside a parts list is a second form. It is
-    # refused, not dropped in silence.
-    import uuid
-
-    from conftest import HA_URL
-    from ha_registry import ws_send
-
-    token = ha.headers["Authorization"].split(" ", 1)[1]
-    name = f"Water system {uuid.uuid4().hex[:8]}"
-    asset = _add_water_system(ha, name)
-    part = asset["parts"][0]
-    task_id = _add_floating_task(ha, f"Replace filters {name}")
-    parts = [{"asset_id": asset["id"], "part_id": part["id"]}]
-    try:
-        for extra in ({"quantity": 0}, {"asset_id": ""}):
+        for data in ({}, old, {"parts": [], **old}, {"parts": [], "quantity": 2}):
             r = ha.post(
                 f"{HA_URL}/api/services/home_keeper/set_task_consumable",
-                json={"task_id": task_id, "parts": parts, **extra},
+                json={"task_id": task_id, **data},
             )
-            assert r.status_code in (400, 500), (extra, r.text)
+            assert r.status_code == 400, (data, r.text)
             msg = ws_send(
                 token,
                 {
                     "type": "home_keeper/set_task_consumable",
                     "task_id": task_id,
-                    "parts": parts,
-                    **extra,
+                    **data,
                 },
             )
-            assert not msg.get("success"), (extra, msg)
-            assert "not both" in msg["error"]["message"], msg
+            assert not msg.get("success"), (data, msg)
+            assert msg["error"]["code"] == "invalid_format", (data, msg)
         unchanged = next(t for t in _all_tasks(ha) if t["id"] == task_id)
-        assert not (unchanged.get("source") or {}).get("parts")
+        assert unchanged["source"]["parts"] == parts
     finally:
         call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
         call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
