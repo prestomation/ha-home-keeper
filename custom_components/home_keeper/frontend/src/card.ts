@@ -87,6 +87,7 @@ import {
   isOverdue,
   labelName,
   navigateTo,
+  opensTaskPage,
   recurrenceSummary,
   safeFileHref,
   scanRequired,
@@ -265,6 +266,14 @@ const STYLES = `
   .hk-row.overdue { box-shadow: inset 3px 0 0 0 var(--error-color); }
   .hk-name {
     font-weight: 500; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  /* The left part of a row opens the task page (#702). The name is the link for the
+     keyboard and a screen reader. */
+  .hk-row .grow { cursor: pointer; }
+  .hk-name-link { color: inherit; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
+  .hk-name-link:hover { text-decoration: underline; }
+  .hk-name-link:focus-visible {
+    outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px;
   }
   .hk-meta {
     color: var(--secondary-text-color); font-size: 0.85rem; margin-top: 2px;
@@ -498,6 +507,11 @@ function cardKeyFor(el: HTMLElement | null): string | null {
   const cls = Array.from(el.classList).find((c) => c.startsWith('hk-'));
   const id = el.getAttribute('data-id');
   return cls && id !== null ? `.${CSS.escape(cls)}[data-id="${CSS.escape(id)}"]` : null;
+}
+
+/** The page of a task in the panel. The Open button of a notification uses the same URL. */
+function taskPageHref(id: string): string {
+  return `/home-keeper${buildPath({ view: 'tasks', detail: { kind: 'task', id } })}`;
 }
 
 export class HomeKeeperCard extends HTMLElement {
@@ -1068,7 +1082,7 @@ export class HomeKeeperCard extends HTMLElement {
     }
     if (task.completion_detail === 'required') {
       toast(this, t('done.needsDetails'));
-      navigateTo(`/home-keeper${buildPath({ view: 'tasks', detail: { kind: 'task', id: task.id } })}`);
+      navigateTo(taskPageHref(task.id));
       return;
     }
     const prompt = task.managed_by?.completion_prompt;
@@ -1656,7 +1670,7 @@ export class HomeKeeperCard extends HTMLElement {
       <div class="hk-row${overdue ? ' overdue' : ''}" data-task-id="${escapeHTML(task.id)}">
         <div class="grow">
           ${this._coverHtml(task)}
-          <div class="hk-name">${escapeHTML(task.name)}</div>
+          <div class="hk-name"><a class="hk-name-link" data-id="${escapeHTML(task.id)}" href="${escapeHTML(taskPageHref(task.id))}">${escapeHTML(task.name)}</a></div>
           ${meta}
           ${notes}
           <div class="hk-chips">${statusChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
@@ -1739,6 +1753,22 @@ export class HomeKeeperCard extends HTMLElement {
       this._showMore();
     });
 
+    root.querySelectorAll<HTMLElement>('.hk-row > .grow').forEach((left) => {
+      const link = left.querySelector<HTMLAnchorElement>('.hk-name-link');
+      if (!link) return;
+      let down: { x: number; y: number } | null = null;
+      left.addEventListener('pointerdown', (e) => {
+        down = { x: e.clientX, y: e.clientY };
+      });
+      left.addEventListener('click', (e) => {
+        if (!opensTaskPage(e, down)) return;
+        // The browser must not load the page of the link, and Home Assistant must not
+        // follow it a second time.
+        e.preventDefault();
+        navigateTo(link.getAttribute('href')!);
+      });
+    });
+
     root.querySelectorAll<HTMLElement>('.hk-done').forEach((b) => {
       (b as HTMLElement & { path?: string }).path = MDI_CHECK;
       b.addEventListener('click', (e) => {
@@ -1796,8 +1826,6 @@ export class HomeKeeperCard extends HTMLElement {
           b.addEventListener(evt, cancel);
         }
         b.addEventListener('click', (e) => {
-          // The card gives the row no click handler, but stop anyway: these buttons sit
-          // inside it, and a future row-level listener must not see their taps.
           e.stopPropagation();
           if (explained) {
             explained = false;
@@ -1846,8 +1874,7 @@ export class HomeKeeperCard extends HTMLElement {
 
     root.querySelectorAll<HTMLElement>('.hk-note-chip').forEach((chip) => {
       chip.addEventListener('click', (e) => {
-        // The row has no click handler of its own, but stop anyway, so a future
-        // row-level listener can't turn a note tap into a navigation.
+        // The chip opens the note, so the row must not open the task page.
         e.stopPropagation();
         const task = this._tasks.find((x) => x.id === chip.dataset.id);
         if (task) this._openNote(task);
