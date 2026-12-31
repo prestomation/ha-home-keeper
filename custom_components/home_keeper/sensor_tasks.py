@@ -50,7 +50,7 @@ import math
 from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
-from . import recurrence
+from . import due_cause, recurrence
 from .const import (
     REC_SENSOR,
     SENSOR_CMP_EQ,
@@ -73,6 +73,10 @@ ACTION_REBASELINE = "rebaseline"  # persist a new usage baseline (silent bookkee
 # Clear an armed threshold/state task because its condition recovered and the binding
 # opted into ``clear_on_recover``. The watcher applies it as a real completion.
 ACTION_CLEAR = "clear"
+# The 2 results of the check that an edit of the limit asks for (``due_cause``): the
+# task is no longer due, with no completion, or it stays due under the new limit.
+ACTION_RELEASE = "release"
+ACTION_KEEP = "keep"
 
 
 # The modes whose decision needs carried edge state (was the condition true last
@@ -407,6 +411,15 @@ def evaluate_usage(
         # At/above baseline: any pending reset candidate was a blip — clear it.
         reset_candidate = None
 
+    if due_cause.pending_check(task) is not None:
+        reached = usage_condition(task, reading=reading, now=now)
+        if reached is None:
+            return {"action": None, "reset_candidate": reset_candidate}
+        return {
+            "action": ACTION_KEEP if reached else ACTION_RELEASE,
+            "reset_candidate": None,
+        }
+
     armed = task.get("next_due") is not None
     if not armed and usage_condition(task, reading=reading, now=now):
         return {"action": ACTION_ARM, "reset_candidate": None}
@@ -437,40 +450,6 @@ def usage_condition(
     if time_met == (cfg.get("combinator") == SENSOR_COMBINATOR_ALL):
         return usage_met
     return time_met
-
-
-def target_edit_clears(
-    before: dict[str, Any],
-    after: dict[str, Any],
-    *,
-    reading: float | None,
-    now: datetime,
-) -> bool:
-    """Whether an edit of a usage task's limits ends the reason that it is due.
-
-    *before* and *after* are the task before and after one edit, and *reading* is the
-    meter now. If the old target or time limit is reached and the new one is not, the
-    limits made the task due, so the caller makes it dormant again. If the old limits
-    are not reached, a person or an automation made it due, and it stays due. With no
-    reading, only a time limit can give that answer. A meter that the edit replaced
-    gives no answer about the old limits, so the task stays due.
-    """
-    if after.get("next_due") is None:
-        return False
-    old, new = sensor_config(before), sensor_config(after)
-    if old is None or new is None:
-        return False
-    if old.get("mode") != SENSOR_MODE_USAGE or new.get("mode") != SENSOR_MODE_USAGE:
-        return False
-    if any(old.get(key) != new.get(key) for key in ("entity_id", "attribute")):
-        return False
-
-    def reached(task: dict[str, Any]) -> bool:
-        dormant = {**task, "next_due": None}
-        decision = evaluate_usage(dormant, reading=reading, now=now)
-        return decision["action"] == ACTION_ARM
-
-    return reached(before) and not reached(after)
 
 
 def condition_fingerprint(task: dict[str, Any]) -> tuple[Any, ...]:
@@ -535,32 +514,23 @@ def edit_ends_due(
     """Whether a changed definition sends the due task *after* back to waiting.
 
     *was_met* and *is_met* answer the old and the new condition for the reading at the
-    time of the edit. ``None`` means that the reading decides nothing.
+    time of the edit. ``None`` means that the reading decides nothing. Then the task
+    stays due, and the first definite reading decides (:mod:`due_cause`).
 
-    With Auto-clear, a due task stands for a condition that is true, so a condition
-    that is false now ends it. With no Auto-clear, the user completes the task, also
-    after the reading went back to normal. So the task waits only if the edit itself,
-    and not the reading, made the condition false. A condition with no answer ends
-    nothing (see :func:`edit_is_undecided`).
+    With Auto-clear, a due task stands for a condition that is true. With no
+    Auto-clear, the user completes the task, also after the reading went back to
+    normal. So the task waits only if the edit itself, and not the reading, made the
+    condition false. A meter does not go back, so there the edit always decides for a
+    task that its limit made due.
     """
-    if is_met is not False:
-        return False
-    return auto_clears(after) or was_met is True or auto_clears(before)
-
-
-def edit_is_undecided(
-    before: dict[str, Any], after: dict[str, Any], *, is_met: bool | None
-) -> bool:
-    """Whether the due task *after* has a new condition that was never seen true.
-
-    The entity has no reading, or the template does not render, so the edit decides
-    nothing and the task stays due. If the first answer is then "false", nobody did
-    the work: Auto-clear must not record a completion for it.
-    """
-    return (
-        is_met is None
-        and auto_clears(after)
-        and condition_fingerprint(before) != condition_fingerprint(after)
+    return is_met is False and (
+        was_met is True
+        or auto_clears(before)
+        or auto_clears(after)
+        or (
+            (sensor_config(after) or {}).get("mode") == SENSOR_MODE_USAGE
+            and due_cause.cause_of(before) == due_cause.CAUSE_LIMIT
+        )
     )
 
 
@@ -684,6 +654,24 @@ def _evaluate_edge(
     for_seconds = int(cfg.get("for_seconds") or 0)
     armed = task.get("next_due") is not None
 
+    if due_cause.pending_check(task) is not None:
+        # An edit changed the limit of a due task. The old limit made it due, so this
+        # reading decides under the new one, and a condition that is false now is not
+        # a recovery: the task goes dormant with no completion.
+        keep = due_cause.settle_check(
+            task, reached=met, for_seconds=for_seconds, now=now
+        )
+        # A hold that is longer now goes on from the date the task came due.
+        waiting = datetime.fromisoformat(task["next_due"]) if met and not keep else None
+        return {
+            "action": ACTION_KEEP if keep else ACTION_RELEASE,
+            "condition_met": met,
+            "crossed_at": waiting,
+            "hold_due_at": hold_due_at(
+                {**task, "next_due": None}, crossed_at=waiting, now=now
+            ),
+        }
+
     if met and condition_met_prev is None:
         # The first definite reading after an unknown baseline is a baseline too, not
         # a crossing (B14-1). An entity that was not loaded yet when the watcher took
@@ -699,7 +687,16 @@ def _evaluate_edge(
     if not met:
         # Condition false: clear the hold so the next crossing starts fresh. An armed
         # task also clears itself if it opted in — the work stopped being needed.
-        action = ACTION_CLEAR if armed and cfg.get("clear_on_recover") else None
+        # A task that a person triggered is due without the condition, so only a
+        # condition that was true can recover.
+        recovered = (
+            condition_met_prev or due_cause.cause_of(task) != due_cause.CAUSE_REQUEST
+        )
+        action = (
+            ACTION_CLEAR
+            if armed and cfg.get("clear_on_recover") and recovered
+            else None
+        )
         return {
             "action": action,
             "condition_met": False,

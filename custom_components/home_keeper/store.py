@@ -24,6 +24,7 @@ from . import (
     assets,
     caller,
     declarative_companions,
+    due_cause,
     events,
     lifecycle,
     models,
@@ -100,6 +101,7 @@ from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import reanchor_edited_parts as _reanchor_edited_parts
 from .reconcile import reconcile_buy_tasks as _reconcile_buy_tasks
 from .reconcile import reconcile_part_tasks as _reconcile_part_tasks
+from .reconcile import replacements_to_release as _replacements_to_release
 from .reconcile import resume_part_tasks as _resume_part_tasks
 from .reconcile import settle_use_tasks as _settle_use_tasks
 from .reconcile import stock_links as _stock_links
@@ -378,15 +380,19 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     event says that the task is not due now, so ``next_due`` is in the list.
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
-    keys = (set(before) | set(after)) - ignore
-    changed = {k for k in keys if before.get(k) != after.get(k)}
+    ignore.add(due_cause.DUE_CAUSE)
     if (
-        sensor_tasks.definition(before) != sensor_tasks.definition(after)
+        before.get("recurrence_type")
+        == after.get("recurrence_type")
+        == recurrence.REC_SENSOR
         and before.get("next_due")
-        and after.get("next_due") is None
+        and not after.get("next_due")
     ):
-        changed.add("next_due")
-    return sorted(changed)
+        # An edit ended the condition, so the task is not due any more. That is no
+        # reschedule, and an automation that waits for a completion gets none.
+        ignore.discard("next_due")
+    keys = (set(before) | set(after)) - ignore
+    return sorted(k for k in keys if before.get(k) != after.get(k))
 
 
 class HomeKeeperStore:
@@ -894,55 +900,40 @@ class HomeKeeperStore:
 
         If the reading went back to normal just before the edit, and the watcher did
         not see it yet, the task also waits with no completion. A usage task whose
-        ``also_every`` time has passed stays due after any change of its limit. With
-        no reading the edit decides nothing: the task stays due, and the watcher sends
-        it back to waiting if the first answer of the new condition is "false". The
-        exception is a time limit, which answers without a meter
-        (:func:`sensor_tasks.target_edit_clears`).
+        ``also_every`` time has passed stays due after any change of its limit.
+
+        A task that a person or an automation triggered stays due. With no reading, the
+        check that :func:`due_cause.mark_edited` set waits for the first one.
         """
-        if after.get("next_due") is None or sensor_tasks.definition(
-            before
-        ) == sensor_tasks.definition(after):
+        if (
+            after.get("next_due") is None
+            or due_cause.cause_of(after) == due_cause.CAUSE_REQUEST
+            or sensor_tasks.definition(before) == sensor_tasks.definition(after)
+        ):
             return False
         now = dt_util.now()
-        if not self._limit_edit_clears(before, after, now=now):
-            is_met = sensor_watcher.read_condition(self._hass, after, now=now)
-            if sensor_tasks.edit_is_undecided(before, after, is_met=is_met):
-                sensor_watcher.async_mark_undecided(self._hass, after["id"])
-            if not sensor_tasks.edit_ends_due(
-                before,
-                after,
-                was_met=sensor_watcher.read_condition(self._hass, before, now=now),
-                is_met=is_met,
-            ):
-                return False
-        lifecycle.disarm(after)
+        is_met = sensor_watcher.read_condition(self._hass, after, now=now)
+        if is_met is None:
+            # An import does not go through ``merge_update``, so ask here too.
+            due_cause.mark_edited(after, before.get("sensor"), after.get("sensor"))
+            return False
+        if not sensor_tasks.edit_ends_due(
+            before,
+            after,
+            was_met=sensor_watcher.read_condition(self._hass, before, now=now),
+            is_met=is_met,
+        ):
+            if not is_met and due_cause.cause_of(before) is None:
+                # An older version stored no reason, and the old limit was not reached
+                # either. So this is probably a request, and no later reading ends it.
+                after.pop(due_cause.DUE_CAUSE, None)
+            if due_cause.pending_check(after) == due_cause.CHECK_CONDITION:
+                due_cause.clear_check(after)
+            return False
+        due_cause.release(after)
         sensor_watcher.async_forget_edge(self._hass, after["id"])
         _LOGGER.debug("Task %s waits: an edit ended its condition", after["id"])
         return True
-
-    def _limit_edit_clears(
-        self, before: dict[str, Any], after: dict[str, Any], *, now: datetime
-    ) -> bool:
-        """Whether only the old limits of a usage task are reached."""
-        reading = sensor_watcher.read_sensor_value(
-            self._hass, sensor_tasks.sensor_config(after)
-        )
-        return sensor_tasks.target_edit_clears(before, after, reading=reading, now=now)
-
-    async def disarm_sensor_task(self, task_id: str) -> None:
-        """Send a due sensor task back to waiting, with no completion.
-
-        Only the sensor watcher calls this, for a condition that an edit changed and
-        that was never true (``sensor_tasks.edit_is_undecided``).
-        """
-        task = self._tasks[task_id]
-        lifecycle.disarm(task)
-        await self._save()
-        self._fire(
-            EVENT_TASK_UPDATED,
-            self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
-        )
 
     async def set_task_consumable(
         self,
@@ -1075,7 +1066,11 @@ class HomeKeeperStore:
         return clean
 
     async def trigger_task(
-        self, task_id: str, *, origin: str | None = None
+        self,
+        task_id: str,
+        *,
+        origin: str | None = None,
+        cause: str = due_cause.CAUSE_REQUEST,
     ) -> dict[str, Any]:
         """Arm a condition-driven (``triggered``) or sensor-based task so it's due-now.
 
@@ -1088,6 +1083,10 @@ class HomeKeeperStore:
         does not announce the task as overdue again. The triggered event fires for each
         call. Only valid for ``triggered`` / ``sensor`` tasks; rejects others so callers
         don't accidentally strand a scheduled task on a fixed due date.
+
+        *cause* is why the task is due (:mod:`due_cause`). The watcher and the use
+        count pass ``limit``. Every other caller asks for the task, so an edit of its
+        limit does not take the due date away, also when the limit made it due first.
         """
         existing = self._tasks.get(task_id)
         if existing is None:
@@ -1097,11 +1096,40 @@ class HomeKeeperStore:
                 "trigger_task is only valid for triggered or sensor-based tasks"
             )
         _reject_synced_problem(existing, origin)
-        if lifecycle.arm(existing, now=dt_util.now()):
+        armed = lifecycle.arm(existing, now=dt_util.now())
+        if armed or (
+            cause == due_cause.CAUSE_REQUEST and due_cause.cause_of(existing) != cause
+        ):
+            due_cause.set_cause(existing, cause)
             await self._save()
         _LOGGER.debug("Triggered task %s (due %s)", task_id, existing["next_due"])
         self._fire(EVENT_TASK_TRIGGERED, self._task_event_data(existing))
         return existing
+
+    async def release_task(self, task_id: str) -> None:
+        """Make a due task dormant with no completion: its limit is not reached.
+
+        An edit or a correction took the reason of the due date away, so there is
+        nothing to do and nothing was done. Fires ``home_keeper_task_updated`` with
+        ``changed_fields: ["next_due"]``. The coordinator then sees the task leave the
+        overdue state, and it fires ``home_keeper_task_overdue_resolved``.
+        """
+        task = self._tasks.get(task_id)
+        if task is None or not task.get("next_due"):
+            return
+        due_cause.release(task)
+        await self._save()
+        _LOGGER.debug("Task %s is no longer due under its limit", task_id)
+        self._fire(
+            EVENT_TASK_UPDATED,
+            self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
+        )
+
+    async def confirm_due(self, task_id: str) -> None:
+        """Take the pending check off a task that stays due under its edited limit."""
+        task = self._tasks.get(task_id)
+        if task is not None and due_cause.clear_check(task):
+            await self._save()
 
     async def snooze_task(
         self, task_id: str, until: Any, *, origin: str | None = None
@@ -1371,6 +1399,8 @@ class HomeKeeperStore:
         if not isinstance(cfg, dict):
             return task
         if cfg.get("baseline") != baseline:
+            if not silent:
+                due_cause.mark_edited(task, cfg, {**cfg, "baseline": baseline})
             cfg["baseline"] = baseline
             await self._save()
             _LOGGER.debug("Set usage baseline for task %s -> %s", task_id, baseline)
@@ -2563,9 +2593,15 @@ class HomeKeeperStore:
                 continue
             # Through trigger_task rather than by assignment: it is the chokepoint that
             # fires the triggered event, and it saves.
-            await self.trigger_task(task_id)
+            await self.trigger_task(task_id, cause=due_cause.CAUSE_LIMIT)
             armed = True
-        return trimmed or armed
+        # After the arming, because both answer the same question for the same tasks.
+        to_release = _replacements_to_release(
+            self._assets, self._tasks, now=dt_util.now()
+        )
+        for task_id in to_release:
+            await self.release_task(task_id)
+        return trimmed or armed or bool(to_release)
 
     async def async_rename_problem_sensor(
         self, old_entity_id: str, new_entity_id: str
@@ -3181,7 +3217,7 @@ class HomeKeeperStore:
             and sensor_tasks.auto_clears(updated)
             and sensor_watcher.read_condition(self._hass, updated, now=now) is False
         ):
-            lifecycle.disarm(updated)
+            due_cause.release(updated)
         self._tasks[task_id] = updated
         # A completion of a linked task took stock. Its undo gives that stock back, so
         # a mistaken tick does not leave the count one short.

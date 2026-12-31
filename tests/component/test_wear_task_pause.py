@@ -177,6 +177,21 @@ async def test_a_new_limit_decides_if_the_task_is_due(
     assert fields[task["id"]] == (["enabled"] if due else ["enabled", "next_due"])
 
 
+async def test_a_task_that_a_person_made_due_is_still_due_after_the_pause(
+    home: _Home,
+) -> None:
+    """A new limit that is not reached does not end a request (``due_cause``)."""
+    await home.edit_part(replace_interval=3, replace_unit="uses")
+    await home.call("trigger_task", task_id=home.tasks["replace"]["id"])
+    due = home.tasks["replace"]["next_due"]
+    assert due is not None
+
+    await home.edit_part(**CLEARED)
+    await home.edit_part(replace_interval=5, replace_unit="uses")
+    assert home.tasks["replace"]["enabled"] is True
+    assert home.tasks["replace"]["next_due"] == due
+
+
 async def test_an_owner_edit_turns_the_task_off_and_on(home: _Home) -> None:
     home.asset["managed_by"] = {"integration": "glue", "display_name": "Glue"}
     await home.edit_owned_part(**MONTHS)

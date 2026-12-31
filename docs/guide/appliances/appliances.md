@@ -143,6 +143,9 @@ Home Keeper then creates **2 tasks**:
 
 When you complete the replacement task, the count starts again at zero.
 
+You can raise the target, or delete a use that you added by mistake. If the count is then below
+the target, the replacement task is not due any more. Nothing goes in its history.
+
 If you change the unit to months, Home Keeper turns the use task off and keeps its count.
 When you change the unit back to uses, the count continues.
 

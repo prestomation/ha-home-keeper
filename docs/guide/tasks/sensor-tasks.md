@@ -54,9 +54,12 @@ A due task stays due until you complete it, even if the reading goes back to nor
 while, unless the task clears itself. After you complete it, the task is due again when
 the condition has gone away and then returns.
 
-If you change the condition of a task, Home Keeper checks the entity against the new
-condition right away. If a due task is not due by the new condition, it goes back to waiting,
-with no entry in its history. If you rename the entity ID of the sensor, the task follows it.
+If you change the condition of a task, Home Keeper checks the entity against the new condition right
+away. A due task that does not meet the new condition is no longer due, and nothing goes in its
+history. If the entity has no reading, the task stays due and waits for the next reading. A task
+that does not clear itself can have a reading that went back to normal before your change. That task
+stays due until you complete it. A usage meter does not have this exception. A task that you
+triggered yourself stays due. If you rename the entity ID of the sensor, the task follows it.
 
 > **Remove a wrong entry.** In versions before 0.40.0b18, a new limit could complete a due task.
 > To correct this, open the task and delete that completion in its history. If the task uses a

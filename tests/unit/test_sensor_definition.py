@@ -19,7 +19,14 @@ def _task(**sensor):
     return {"recurrence_type": "sensor", "sensor": {**base, "value": 30, **sensor}}
 
 
+def _due_by_limit(**sensor):
+    due = NOW.isoformat()
+    cause = {"kind": "limit", "next_due": due}
+    return {**_task(**sensor), "next_due": due, "due_cause": cause}
+
+
 AUTO = {"clear_on_recover": True}
+METER = {"mode": "usage", "target": 5}
 
 
 # ── the definition ───────────────────────────────────────────────────────────
@@ -84,25 +91,17 @@ def test_auto_clears_reads_the_binding_of_a_sensor_task_only():
         # Auto-clear was on, so the task was due for a true condition.
         (_task(**AUTO), _task(value=50), None, False, True),
         (_task(**AUTO), _task(value=50), None, None, False),
+        # A meter does not go back to normal, so the edit always decides, if the
+        # limit made the task due. An older version stored no reason.
+        (_due_by_limit(**METER), _task(**{**METER, "target": 9}), False, False, True),
+        (_due_by_limit(**METER), _task(**{**METER, "target": 9}), None, False, True),
+        (_due_by_limit(**METER), _task(**{**METER, "target": 9}), True, True, False),
+        (_task(**METER), _task(**{**METER, "target": 9}), False, False, False),
+        (_task(**METER), _task(**{**METER, "target": 9}), True, False, True),
     ],
 )
 def test_edit_ends_due(before, after, was_met, is_met, ends):
     assert s.edit_ends_due(before, after, was_met=was_met, is_met=is_met) is ends
-
-
-@pytest.mark.parametrize(
-    ("before", "after", "is_met", "undecided"),
-    [
-        (_task(**AUTO), _task(value=50, **AUTO), None, True),
-        (_task(), _task(value=50, **AUTO), None, True),
-        (_task(**AUTO), _task(value=50, **AUTO), False, False),
-        (_task(**AUTO), _task(value=50, **AUTO), True, False),
-        (_task(**AUTO), _task(value=50), None, False),
-        (_task(), _task(**AUTO), None, False),
-    ],
-)
-def test_edit_is_undecided(before, after, is_met, undecided):
-    assert s.edit_is_undecided(before, after, is_met=is_met) is undecided
 
 
 # ── the condition of a usage meter ───────────────────────────────────────────

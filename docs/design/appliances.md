@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 11f1dcd53bd2
+source_hash: da8e57630acd
 ---
 
 # Appliances and parts
@@ -55,10 +55,9 @@ and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
 ### Virtual and existing devices
 
 `devices.async_reconcile_assets` runs at setup and after each change, parents first.
-- **Virtual.** `devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, apart
-  from task devices keyed on the bare task id. It syncs name, make, model, parent and a
-  `configuration_url` to the appliance page, and writes the device id back. The serial
-  number stays off the device, because any signed-in user can list devices.
+- **Virtual.** `devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, not the bare
+  task id of a task device. It syncs name, make, model, parent and a `configuration_url` to the
+  appliance page, and writes the device id back. Any user can list devices, so no serial number.
 - **Existing.** `devices._reconcile_existing` refreshes an `identifiers`/`connections`
   snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the new device of the owner.
 - **Move.** If an appliance has a new device and its old id is gone from the registry,
@@ -111,19 +110,19 @@ disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item i
   records only a completion (`reconcile.is_use_task` gates the stamp).
 
 `reconcile.uses_since_replacement` counts use completions after `reconcile.cycle_start`, the last
-completion or skip of the replacement task, as instants (a stamp with no offset is UTC).
+completion or skip of the replacement task, as instants (no offset means UTC).
 `reconcile.counted_uses` adds an imported `carried_uses` until the first cycle starts.
 `store.settle_use_tasks` arms a replacement task at the target or past the `replace_also_every`
-backstop. If an edit leaves a task due by the old limits only, `reconcile.clear_unreached_limits`
-makes it dormant with no completion. If they are not reached, a person made it due, and it stays.
-`reconcile.trim_use_completions` keeps the live count and `assets.use_retention_cap` entries.
+backstop. With no completion, it releases an enabled task that is below the limit that made it due
+(`reconcile.replacements_to_release`). An edit does this in its own save
+(`reconcile.clear_unreached_limits`). There, a task with no `due_cause` goes only if the old limits
+were reached. `reconcile.trim_use_completions` keeps `assets.use_retention_cap` or all live uses.
 
 ### Appliance report and panel
 
 `appliance_report.build_report` gives 1 row per appliance plus totals: cost, spares value
 (unit cost times stock) and a grand total. `appliance_report.report_to_csv` localizes the
 headers and escapes formula-like cells. The `export_appliance_report` service is admin-only.
-
 `panel-asset-form.ts` renders the drawer and hides locked fields. The editors in
 `panel-asset-editors.ts` change `_assetEdit.asset` in place. `stock-stepper.ts` merges stock taps.
 

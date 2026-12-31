@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b20] - 2026-12-31
+
+### Fixed
+
+- **Due dates after corrections.** A counted wear item or a usage meter is no longer due when a
+  correction, such as a deleted use, a new meter start or an undo, puts it below its limit, and
+  nothing goes in its history. A task that you, an automation or an integration triggered stays due.
+
 ## [0.40.0b19] - 2026-12-31
 
 ### Fixed

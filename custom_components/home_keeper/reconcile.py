@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
-from . import models, recurrence
+from . import due_cause, models, recurrence
 from .assets import (
     part_action,
     part_carried_uses,
@@ -554,6 +554,28 @@ def settle_use_tasks(
     return to_arm, trimmed
 
 
+def replacements_to_release(
+    assets: dict[str, dict[str, Any]],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+) -> list[str]:
+    """The ids of the due replacement tasks whose limit is not reached any more.
+
+    The count comes from the log and never jumps, so each pass can ask the question
+    again: a higher limit, a deleted use and a corrected date all answer it the same
+    way. Only a task that its limit made due is in the list. One that a person
+    triggered stays due (:mod:`due_cause`), and so does a disabled one.
+    """
+    return [
+        replace_task["id"]
+        for _asset, part, use_task, replace_task in counted_part_pairs(assets, tasks)
+        if due_cause.cause_of(replace_task) == due_cause.CAUSE_LIMIT
+        and replace_task.get("enabled", True)
+        and not replacement_is_due(part, use_task, replace_task, now=now)
+    ]
+
+
 def qualify_iso(value: str | None, tz: tzinfo | None) -> str | None:
     """Parse an ISO date/datetime and return an aware ISO string (or None).
 
@@ -763,7 +785,8 @@ def resume_part_tasks(
     adds is enabled, so a task that the user disabled stays off on any other edit.
 
     A replacement task of a counted item keeps an old due date only if a new limit is
-    reached. Its old limits are gone, so :func:`clear_unreached_limits` cannot decide.
+    reached, or if a person or an automation asked for it (:mod:`due_cause`). Its old
+    limits are gone, so :func:`clear_unreached_limits` cannot decide.
     """
     old_roles = {
         part.get("id"): part_task_roles(part) for part in before.get("parts") or []
@@ -783,10 +806,12 @@ def resume_part_tasks(
             resumed[tid] = {**task, "enabled": True}
     pairs = counted_part_pairs({after["id"]: after}, {**tasks, **resumed})
     for _asset, part, use_task, replace_task in pairs:
-        if replace_task["id"] in resumed and not replacement_is_due(
-            part, use_task, replace_task, now=now
+        if (
+            replace_task["id"] in resumed
+            and due_cause.cause_of(replace_task) != due_cause.CAUSE_REQUEST
+            and not replacement_is_due(part, use_task, replace_task, now=now)
         ):
-            resumed[replace_task["id"]] = {**replace_task, "next_due": None}
+            due_cause.release(replace_task)
     return resumed
 
 
@@ -1134,16 +1159,19 @@ def clear_unreached_limits(
 ) -> dict[str, dict[str, Any]]:
     """Make a replacement task dormant when an edit leaves no limit that is reached.
 
+    Only a counted wear item has such a task. A months-only item has a floating task,
+    which :func:`reanchor_edited_parts` and :func:`reconcile_part_tasks` move.
+
     :func:`settle_use_tasks` only arms a task. Without this step, a task that the old
     limits made due stays due after the user raises them. *before* and *after* are the
     appliance before and after one update. Returns ``{task_id: updated task}`` for each
     task that it cleared. The input is not mutated.
 
-    The 2 answers of :func:`replacement_is_due` at the same *now* give the cause. If
-    the part is due by its old values and not by its new ones, the limits made the task
-    due, and it goes back to dormant. If it is not due by its old values, a person or
-    an automation made it due with ``trigger_task``, and it stays due. A snoozed or a
-    disabled task follows the same rule. No completion or skip is recorded.
+    The stored reason decides (:mod:`due_cause`): a task that a person or an automation
+    made due stays due. A task from an older version has no reason. There, the task
+    was made due by the limits if the part is due by its old values at the same *now*.
+    A snoozed or a disabled task follows the same rule. No completion or skip is
+    recorded.
     """
     old_parts = {part.get("id"): part for part in before.get("parts") or []}
     cleared: dict[str, dict[str, Any]] = {}
@@ -1152,12 +1180,16 @@ def clear_unreached_limits(
         old = old_parts.get(part["id"])
         if old is None or not part_counts_uses(old):
             continue
-        if replace_task.get("next_due") is None:
+        if replace_task.get("next_due") is None or replacement_is_due(
+            part, use_task, replace_task, now=now
+        ):
             continue
-        if replacement_is_due(
-            old, use_task, replace_task, now=now
-        ) and not replacement_is_due(part, use_task, replace_task, now=now):
-            cleared[replace_task["id"]] = {**replace_task, "next_due": None}
+        cause = due_cause.cause_of(replace_task)
+        if cause == due_cause.CAUSE_LIMIT or (
+            cause is None and replacement_is_due(old, use_task, replace_task, now=now)
+        ):
+            cleared[replace_task["id"]] = {**replace_task}
+            due_cause.release(cleared[replace_task["id"]])
     return cleared
 
 

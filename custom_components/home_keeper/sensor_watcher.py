@@ -50,7 +50,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import TemplateError
 from homeassistant.util import dt as dt_util
 
-from . import declarative_presets, sensor_tasks, template_context
+from . import declarative_presets, due_cause, sensor_tasks, template_context
 from .const import (
     DOMAIN,
     ORIGIN_SENSOR_RECOVER,
@@ -133,23 +133,6 @@ def async_forget_edge(hass: HomeAssistant, task_id: str) -> None:
     """
     for edges in _edge_store(hass).values():
         edges.pop(task_id, None)
-    _undecided_edits(hass).discard(task_id)
-
-
-# hass.data namespace with the ids of due tasks whose condition changed while it had no
-# answer (see ``sensor_tasks.edit_is_undecided``). A restart forgets them.
-_UNDECIDED_STORE = f"{DOMAIN}_sensor_undecided_edits"
-
-
-def _undecided_edits(hass: HomeAssistant) -> set[str]:
-    """Return the ids of the due tasks with an undecided edit, creating the set."""
-    return hass.data.setdefault(_UNDECIDED_STORE, set())
-
-
-@callback
-def async_mark_undecided(hass: HomeAssistant, task_id: str) -> None:
-    """Note that the next normal reading of 1 due task is not a completion."""
-    _undecided_edits(hass).add(task_id)
 
 
 def _entity_loaded(hass: HomeAssistant, entity_id: str | None) -> bool:
@@ -913,6 +896,15 @@ class SensorTaskWatcher:
             return False
         if action == sensor_tasks.ACTION_ARM:
             return await self._async_arm(tid, task)
+        return await self._apply_check(tid, action)
+
+    async def _apply_check(self, tid: str, action: str | None) -> bool:
+        """Apply the result of the check that an edit of the limit asked for."""
+        if action == sensor_tasks.ACTION_RELEASE:
+            await self._coordinator.store.release_task(tid)
+            return True
+        if action == sensor_tasks.ACTION_KEEP:
+            await self._coordinator.store.confirm_due(tid)
         return False
 
     def _carried_edge(
@@ -1081,7 +1073,7 @@ class SensorTaskWatcher:
             self._edge.pop(tid, None)
             self._pending_all = True
             return False
-        await self._coordinator.store.trigger_task(tid)
+        await self._coordinator.store.trigger_task(tid, cause=due_cause.CAUSE_LIMIT)
         return True
 
     async def _apply_edge(
@@ -1105,9 +1097,6 @@ class SensorTaskWatcher:
         }
         self._schedule_hold(tid, decision["hold_due_at"])
         action = decision["action"]
-        undecided = _undecided_edits(self._hass)
-        if decision["condition_met"] or task.get("next_due") is None:
-            undecided.discard(tid)
         if action == sensor_tasks.ACTION_ARM:
             return await self._async_arm(tid, task)
         if action == sensor_tasks.ACTION_CLEAR:
@@ -1119,13 +1108,8 @@ class SensorTaskWatcher:
             live = self._coordinator.store.get_tasks().get(tid)
             if live is None or live.get("next_due") is None:
                 return False
-            if tid in undecided:
-                # The condition is new and was never true, so nobody did the work.
-                undecided.discard(tid)
-                await self._coordinator.store.disarm_sensor_task(tid)
-                return True
             await self._coordinator.store.complete_task(
                 tid, origin=ORIGIN_SENSOR_RECOVER
             )
             return True
-        return False
+        return await self._apply_check(tid, action)

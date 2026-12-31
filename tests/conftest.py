@@ -36,6 +36,8 @@ _PKG = "custom_components.home_keeper"
 _PURE_MODULES = (
     "const",
     "backend_i18n",
+    # Why a task is due. Imports only ``const``, and ``recurrence`` imports it.
+    "due_cause",
     "recurrence",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",
