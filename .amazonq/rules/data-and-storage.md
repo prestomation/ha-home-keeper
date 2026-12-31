@@ -92,6 +92,8 @@ Details are in [completions](../../docs/design/completions.md).
   `person` entity id). `ts` is its identity. Clean input with
   `models.normalize_completion_metadata`.
 - **Editing the log never rewinds or re-arms a task**, except the usage baseline rule above.
+- **An edit of a limit clears a task that only the old limit made due**, with no completion. A
+  task that a person made due stays due (`clear_unreached_limits`, `target_edit_clears`).
 - `COMPLETION_METADATA_FIELDS` is what a user types and what a task can require.
   `COMPLETION_CAPTURED_FIELDS` is what Home Keeper fills in. Never make a captured field
   requirable. Iterate `COMPLETION_ENTRY_FIELDS` when you copy an entry.

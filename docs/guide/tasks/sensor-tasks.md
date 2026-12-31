@@ -58,7 +58,7 @@ If you change the condition of a task, Home Keeper checks the entity against the
 condition right away. If a due task is not due by the new condition, it goes back to waiting,
 with no entry in its history. If you rename the entity ID of the sensor, the task follows it.
 
-> **Remove a wrong entry.** In versions before 0.40.0b23, a new limit could complete a due task.
+> **Remove a wrong entry.** In versions before 0.40.0b18, a new limit could complete a due task.
 > To correct this, open the task and delete that completion in its history. If the task uses a
 > part, the part gets its stock back.
 
