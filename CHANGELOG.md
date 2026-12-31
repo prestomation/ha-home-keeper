@@ -34,15 +34,24 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **History corrections.** When you delete or move an entry in the history of a task, the task and
   its part go back to what they are without that entry. The undo of the first Done of a wear item no
-  longer makes the item due now. A usage meter gets its old start back.
+  longer makes the item due now, and a usage meter gets its old start back.
 
 ## [0.40.0b20] - 2026-12-31
 
 ### Fixed
 
 - **Due dates after corrections.** A counted wear item or a usage meter is no longer due when a
-  correction puts it below its limit, such as a deleted use, a new meter start or an undo. Nothing
-  goes in its history. A task that you, an automation or an integration triggered stays due.
+  correction, such as a deleted use, a new meter start or an undo, puts it below its limit, and
+  nothing goes in its history. A task that you, an automation or an integration triggered stays due.
+
+## [0.40.0b19] - 2026-12-31
+
+### Fixed
+
+- **Wear tasks after interval changes.** If you clear or change the interval of a wear item, Home
+  Keeper keeps its tasks with their notes, photos, snooze, history and use count, and turns off a
+  task that the item does not need now. A new interval turns the same task on again, and automations
+  that wait for `home_keeper_task_deleted` here must use `home_keeper_task_updated`.
 
 ## [0.40.0b18] - 2026-12-31
 

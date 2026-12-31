@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from datetime import datetime, timedelta, timezone
 
 import hk_due_cause as dc
@@ -410,3 +411,36 @@ def test_an_edit_keeps_a_dormant_or_requested_item():
     for kept in ({"due": None}, {"cause": "request"}):
         assets, tasks, _replace = _counted(**kept)
         assert _edited_part(assets, tasks, replace_interval=9) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "stays"), [("request", True), ("limit", False), (None, False)]
+)
+def test_a_paused_task_keeps_only_a_request_after_a_new_limit(kind, stays):
+    """The new limit is not reached, and the old limits are gone."""
+    due = NOW.isoformat()
+
+    def task(role):
+        part = {"asset_id": "a1", "part_id": "p1", "role": role}
+        return {
+            "id": role,
+            "enabled": False,
+            "completions": [],
+            "skips": [],
+            "source": {"part": part},
+        }
+
+    replace = {**task("replace"), "next_due": due}
+    if kind:
+        replace["due_cause"] = {"kind": kind, "next_due": due}
+    tasks = {"replace": replace, "use": {**task("use"), "next_due": None}}
+    stored = copy.deepcopy(tasks)
+    old = {"id": "p1", "type": "wear", "replace_interval": None}
+    new = {**old, "replace_interval": 5, "replace_unit": "uses"}
+    resumed = rc.resume_part_tasks(
+        {"id": "a1", "parts": [old]}, {"id": "a1", "parts": [new]}, tasks, now=NOW
+    )
+    assert tasks == stored
+    assert resumed["replace"]["enabled"] is True
+    assert (resumed["replace"]["next_due"] == due) is stays
+    assert ("due_cause" in resumed["replace"]) is stays

@@ -694,6 +694,7 @@
   "tasks.intro.title": "Welcome to Home Keeper",
   "tasks.noMatch": "No tasks match this filter.",
   "tasks.disabledBanner": "This task is disabled. Home Keeper keeps it out of your reminders and your lists until you enable it.",
+  "tasks.pausedPartBanner": "This task is off because its part does not need it now. Home Keeper keeps its notes, photos and history. To turn it on again, set “{field}” on the part.",
   "btn.duplicate": "Duplicate",
   "declarative.companions.add": "Add companion",
   "declarative.companions.add_from_preset": "Add from preset ▾",

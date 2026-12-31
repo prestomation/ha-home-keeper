@@ -20,6 +20,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `bombadil.yml` | nightly and on demand; Bombadil explores the panel and the card; gates nothing ([Bombadil exploration](#bombadil-exploration)) |
 | `pytest_coverage.yml` | the coverage comment on a PR (`post_coverage_to_pr.yml` for a fork) |
 | `release.yml` | tags and publishes on merge ([changelog-and-release.md](changelog-and-release.md)) |
+| `companion-issues.yml` | daily; comments on and closes each issue that a companion release fixed ([changelog-and-release.md](changelog-and-release.md#issues-that-a-companion-fixes)). A PR gets a dry run |
 | `docs-deploy.yml` | publishes the live docs site after a stable, and the `next/` build after each release |
 
 - `lint.yml` also fails when the top CHANGELOG section names an unreleased version that
@@ -38,6 +39,8 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
   50 GB of `gh-pages` files. If a check hides a failed file read, get the files in an earlier
   step (`lint.yml`). A preview job uses `fetch-depth: 2`: `git diff HEAD^1 HEAD` is the PR.
 - **Each job has `timeout-minutes`.**
+- **A PR check has a `concurrency` group that cancels only PR runs.** Copy the block of
+  `e2e.yml` with a new group name. `tests/unit/test_ci_workflow_limits.py` checks it.
 - **A sticky comment counts only if `github-actions[bot]` wrote it.** Match the marker
   and the author, so another user cannot hide or take over a bot comment.
 - **Text from a fork artifact is untrusted.** A `workflow_run` job never checks out or

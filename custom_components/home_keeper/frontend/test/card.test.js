@@ -957,6 +957,7 @@ describe('HomeKeeperCard counted wear progress for a non-admin (#444)', () => {
         reorder_at: 0,
         stock_unit: '',
         replace_interval: 25,
+        replace_unit: 'uses',
         use_noun: 'wears',
         carried_uses: 17,
         cost: 120,

@@ -694,6 +694,7 @@
   "tasks.intro.title": "Velkommen til Home Keeper",
   "tasks.noMatch": "Ingen opgaver matcher dette filter.",
   "tasks.disabledBanner": "Denne opgave er deaktiveret. Home Keeper holder den ude af dine påmindelser og lister, indtil du aktiverer den.",
+  "tasks.pausedPartBanner": "Denne opgave er slået fra, fordi dens del ikke har brug for den nu. Home Keeper beholder dens noter, billeder og historik. Angiv “{field}” på delen for at slå den til igen.",
   "btn.duplicate": "Dupliker",
   "declarative.companions.add": "Tilføj companion",
   "declarative.companions.add_from_preset": "Tilføj fra forudindstilling ▾",

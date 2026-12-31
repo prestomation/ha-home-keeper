@@ -715,6 +715,7 @@
   "tasks.intro.title": "Benvenuto in Home Keeper",
   "tasks.noMatch": "Nessuna attività corrisponde a questo filtro.",
   "tasks.disabledBanner": "Questa attività è disattivata. Home Keeper la tiene fuori dai tuoi promemoria e dai tuoi elenchi finché non la riattivi.",
+  "tasks.pausedPartBanner": "Questa attività è disattivata perché al momento il suo componente non ne ha bisogno. Home Keeper ne conserva note, foto e cronologia. Per riattivarla, imposta «{field}» sul componente.",
   "btn.duplicate": "Duplica",
   "declarative.companions.add": "Aggiungi companion",
   "declarative.companions.add_from_preset": "Aggiungi da preset ▾",
