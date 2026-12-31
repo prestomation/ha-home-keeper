@@ -6,14 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.40.0b24] - 2026-12-31
+## [0.40.0b19] - 2026-12-31
 
 ### Fixed
 
-- **Wear tasks after interval changes.** If you clear the interval of a wear item, Home Keeper now
-  turns its task off and keeps your notes, photos, snooze and history. Set the interval again to
-  get the task back. A change between months and uses also keeps the use count and the name of the
-  use task.
+- **Wear tasks after interval changes.** If you clear the interval of a wear item or change its
+  unit, Home Keeper keeps the notes, photos, snooze, history and use count of its tasks. It turns
+  off a task that the item does not need now, and a new interval turns the task on again.
+  Automations that wait for `home_keeper_task_deleted` after such a change must use
+  `home_keeper_task_updated`.
 
 ## [0.40.0b16] - 2026-12-31
 
