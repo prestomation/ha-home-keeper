@@ -84,10 +84,10 @@ automation can pass `origin: home_keeper_tag_scan` to `complete_task`.
 
 **Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered` when a
 bound entity meets the condition of the task, such as a usage meter that passes its target. It then
-becomes `home_keeper_task_overdue`. A completion clears it and resets the baseline of a meter. An
-edit that ends the condition fires `home_keeper_task_updated` with `next_due` in `changed_fields`,
-and no completion. A usage meter with a **time backstop** (`also_every` in its `sensor` block) arms
-on the first half that is due, also while the entity is unavailable.
+becomes `home_keeper_task_overdue`. A completion clears it and resets the baseline of a meter. If
+an edit ends the condition, Home Keeper fires `home_keeper_task_updated` with `next_due` in
+`changed_fields`, and no completion. A usage meter with a **time backstop** (`also_every` in its
+`sensor` block) arms on the first half that is due, also while the entity is unavailable.
 
 With `clear_on_recover`, the task completes itself. A task that a declarative companion with
 `clear_on_recover` made cannot be completed by hand: `home_keeper.complete_task` refuses it,
