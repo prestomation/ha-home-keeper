@@ -25,10 +25,8 @@ There is no manual `git tag` step.
    2. Checks that a matching `## [X.Y.Z]` entry is in `CHANGELOG.md` and that
       `PANEL_VERSION` matches. If a check fails, the workflow fails.
    3. Stops without output if tag `vX.Y.Z` exists. Thus a PR must bump the version for
-      *every* release, including a beta iteration. An entry folded into a tagged
-      section without a bump merges clean and ships nothing. `lint.yml`'s
-      `changelog-release-gap` job (`ci/check-changelog-release-gap.py`) catches this at
-      PR time.
+      *every* release, also a beta. The `changelog-release-gap` job of `lint.yml` fails a PR
+      that adds an entry to a tagged section.
    4. Builds `dist/home-keeper-panel.js` from TypeScript with Rollup.
    5. Builds `home_keeper.zip` (the HACS asset).
    6. Pushes tag `vX.Y.Z` and creates the GitHub Release. The body is the changelog
@@ -51,10 +49,8 @@ the feature:
   one YAML file, and reads one back.
 ```
 
-- **Why the lead.** `summarize()` in `ci/release-issues.py` quotes the whole bullet into
-  the comment the issue reporter gets, so the link goes there too.
-- **Use the absolute site URL.** People read the bullet on GitHub and in the release
-  body, where a relative path does not resolve.
+- **Use the absolute site URL.** People read the bullet on GitHub, in the release body and
+  in the issue comment, where a relative path does not resolve.
 - **User Guide URL.** Use `https://prestomation.github.io/ha-home-keeper/docs/guide/<slug>`,
   where `<slug>` is the page's `USER_SECTIONS` entry in `website/scripts/doc-map.mjs`.
   For a deeper anchor, add the heading slug.
@@ -62,14 +58,11 @@ the feature:
   `website/scripts/doc-map.mjs` (`docs/INTEGRATING.md` → `/developer/integrating`) to
   `https://prestomation.github.io/ha-home-keeper`. The generated API reference is in
   `GENERATED_DEV_PAGES`, which gives its `route` directly.
-- **A lead link to a page that the release adds works only after a _stable_.** The
-  live site shows only the latest stable. Write the link in the feature PR anyway, and
-  prefer an existing page when one covers the feature. The issue comment of a beta
-  links the [prerelease build](#prerelease-docs) instead.
-- **Nothing validates these URLs.** A typo gives a 404 with no gate to catch it. Compare
-  the shape with a live page before you commit the bullet.
-- `### Fixed` and `### Changed` bullets can link the same way when a page covers the
-  change. This is optional.
+- **A lead link to a page that the release adds works only after a _stable_.** Write it in the
+  feature PR anyway, and prefer an existing page when one covers the feature. The issue
+  comment of a beta links the [prerelease build](#prerelease-docs) instead.
+- **Nothing validates these URLs.** Compare the shape with a live page before you commit.
+- `### Fixed` and `### Changed` bullets can link the same way.
 
 ## Prerelease docs
 
@@ -131,9 +124,7 @@ and shows each comment. Clear it to post. If a run is red, its summary names wha
 Run the workflow manually (Actions → Release → Run workflow). Select **notify_dry_run**
 and set **notify_version** to a past release, for example `0.15.0`. The job finds the
 same issue list and writes the plan and the full text of each comment to the run
-summary and the log. It posts and closes nothing. A
-dry run never tags, publishes, or deploys. Only a push to `main`, or a dispatch on
-`main` with **notify_dry_run** cleared, does that.
+summary and the log. A dry run never posts, closes, tags, publishes or deploys.
 
 `ci/release-issues.py` does the parsing and also makes the release notes. Run it locally:
 
@@ -153,19 +144,30 @@ pre-release suffix: `bN` (beta), `aN` (alpha), or `rcN`, for example `0.2.0b1`.
 only to users who turn on **Include pre-releases**. Cut the final `0.2.0`, with its own
 `## [0.2.0]` section, when it is ready.
 
+## Patch release
+
+A patch sends a fix to users of the last stable while `main` has a beta. Patch only the last
+stable: a patch becomes the "latest" release and replaces the live docs.
+
+1. Merge the fix to `main` first, in a beta.
+2. Push a branch `release/X.Y` that starts at the tag of the last stable. This push releases
+   nothing, because the tag of its version exists.
+3. Open a PR into `release/X.Y` with the fix, the version `X.Y.(Z+1)` and its CHANGELOG
+   section. The checks of `main` run, except the mutation gate. Squash merge the PR.
+   `release.yml` publishes only a stable `X.Y.Z` with `Z` above 0, and leaves `next/` as it is.
+4. Release a new beta from `main`. Marketplace offers no beta that is older than the last stable.
+5. Add the section of the patch to `CHANGELOG.md` on `main`, in version order.
+
 ## Preview releases
 
 A preview release lets a tester install a PR's build through Marketplace before the merge. It
 does not bump the version or cut a real release. `preview-release.yml` does the work.
 
-- **Trigger.** Add the **`preview-release`** label to the PR. Only users with write
-  access can add labels, so the label is a maintainer gate. Each push to the PR
-  publishes again.
-- **Same-repository PRs only.** A fork PR gets no write token, and the workflow does not
-  use `pull_request_target`, so it never builds untrusted code with write scope.
-- **Owner approval.** The publish job runs in the `preview-release` GitHub Environment.
-  To make each build wait for approval, add **Required reviewers** to it (Settings →
-  Environments). This is a repository setting, not workflow YAML.
+- **Trigger.** Add the **`preview-release`** label to the PR. Only users with write access can
+  add labels. Each push to the PR publishes again.
+- **Same-repository PRs only.** A fork PR gets no write token.
+- **Owner approval.** To make each build wait for approval, add **Required reviewers** to the
+  `preview-release` environment (Settings → Environments).
 - **Version.** The workflow takes the `X.Y.Z` core of `manifest.json` and stamps
   `X.Y.Z.dev<pr>` into the zip's manifest only. It never commits the change, so the
   release gates do not apply. The `.dev<pr>` version sorts *below* `X.Y.Z`, so HACS
@@ -174,14 +176,12 @@ does not bump the version or cut a real release. `preview-release.yml` does the 
   It then publishes a GitHub pre-release with tag `vX.Y.Z.dev<pr>` and `home_keeper.zip`
   attached, and posts a sticky PR comment with the install steps.
 - **Install.** In Home Assistant Marketplace, open *Home Keeper* → ⋮ → **Include
-  pre-releases**, then ⋮ → **Install another version**, and install `X.Y.Z.dev<pr>`. As an
-  alternative, unzip `home_keeper.zip` from the release into
-  `config/custom_components/home_keeper/`.
-- **Cleanup.** Each push deletes the previous preview release and tag first. When the PR
-  closes, the `cleanup` job deletes every release named `Preview · PR #<n> (…)` and its
-  tag.
+  pre-releases**, then ⋮ → **Install another version**, and install `X.Y.Z.dev<pr>`. Or unzip
+  `home_keeper.zip` from the release into `config/custom_components/home_keeper/`.
+- **Cleanup.** Each push deletes the previous preview release and tag first. When the PR closes,
+  the `cleanup` job deletes every release named `Preview · PR #<n> (…)` and its tag.
 - **Separate from `release.yml`.** A `v*.dev*` tag does not start `release.yml`, which
-  runs only on pushes to the `main` branch. Thus a preview cannot publish a real release.
+  runs only on pushes to `main` and `release/X.Y`. Thus a preview cannot publish a real release.
 
 ## Constraints
 

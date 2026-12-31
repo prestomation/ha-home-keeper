@@ -2,9 +2,9 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**']
   workflow_dispatch:
     inputs:
       notify_dry_run:
@@ -16,8 +16,8 @@ on:
         type: string
 
 # The default token is read-only. Only the `publish` job gets `contents: write`. It
-# runs only on a push to main or a dispatch that is not a dry run, and it runs no
-# code from the checkout.
+# runs only on a push to main or to release/X.Y, or a dispatch there that is not a dry
+# run, and it runs no code from the checkout.
 permissions:
   contents: read
 
@@ -78,18 +78,23 @@ jobs:
           echo "release=true" >> "$GITHUB_OUTPUT"
           echo "Will release v$VERSION"
 
-      # Only a push to main, or a dispatch on main that is not a dry run, may tag,
-      # publish a release and deploy the docs (X06-2). A notify dry run on another
-      # branch tagged and published that branch head as a real release before.
+      # Only a push to main or to release/X.Y, or a dispatch there that is not a dry run,
+      # may tag, publish a release and deploy the docs (X06-2). A notify dry run on
+      # another branch tagged and published that branch head as a real release before.
+      # The branch release/X.Y publishes only a patch, X.Y.Z with Z above 0 (RELEASE.md).
       - name: Decide whether this run publishes
         id: publish
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           DRY_RUN: ${{ inputs.notify_dry_run }}
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
           PUBLISH=false
-          if [ "$REF" = "refs/heads/main" ]; then
+          SERIES="${REF#refs/heads/release/}"
+          if [ "$REF" = "refs/heads/main" ] ||
+             { [[ "$REF" =~ ^refs/heads/release/[0-9]+\.[0-9]+$ ]] &&
+               [[ "$VERSION" =~ ^"$SERIES"\.[1-9][0-9]*$ ]]; }; then
             if [ "$EVENT" = "push" ]; then
               PUBLISH=true
             elif [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN" != "true" ]; then
@@ -238,11 +243,13 @@ jobs:
   # site shows only the last stable, so a beta issue comment links this build. A
   # stable deploys here too, so next/ is never older than the live site. It waits for
   # deploy-docs, which a beta skips, so the 2 deploys never push at the same time. A
-  # failed live deploy does not stop it.
+  # failed live deploy does not stop it. A patch from release/X.Y does not deploy here,
+  # because next/ has the docs of a newer beta.
   deploy-docs-next:
     needs: [release, publish, deploy-docs]
     if: >-
       !cancelled() &&
+      github.ref == 'refs/heads/main' &&
       needs.publish.result == 'success' &&
       needs.publish.outputs.published == 'true'
     permissions:
