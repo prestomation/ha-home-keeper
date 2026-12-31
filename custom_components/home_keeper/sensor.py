@@ -33,13 +33,20 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from . import cost_summary, notifier, profiles, recurrence, sensor_tasks, task_counts
+from . import (
+    cost_summary,
+    notifier,
+    profiles,
+    recurrence,
+    sensor_tasks,
+    task_counts,
+    usage,
+)
 from .const import (
     COMPLETION_ENTRY_FIELDS,
     DOMAIN,
     OPTION_COST_WINDOWS,
     OPTION_PROFILES,
-    SENSOR_MODE_USAGE,
 )
 from .coordinator import HomeKeeperCoordinator
 from .entity import (
@@ -242,6 +249,17 @@ _USAGE_INTERVAL_ATTRS = {
 }
 
 
+#: The next-due sensor attribute each :func:`usage.meter_usage` key is published as.
+_USAGE_ATTRS = {
+    "target": "usage_target",
+    "unit": "usage_unit",
+    "consumed": "usage_consumed",
+    "remaining": "usage_remaining",
+    "percent": "usage_percent",
+    "backstop_due": "backstop_due",
+}
+
+
 class HomeKeeperNextDueSensor(HomeKeeperTaskEntity, SensorEntity):
     """Timestamp sensor reporting when a task is next due."""
 
@@ -293,31 +311,27 @@ class HomeKeeperNextDueSensor(HomeKeeperTaskEntity, SensorEntity):
         task (Home Keeper's model) while still making the numbers automatable and
         templatable. Absent entirely for non-usage tasks.
         """
-        cfg = sensor_tasks.sensor_config(task)
-        if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE:
+        used = usage.meter_usage(
+            task,
+            lambda cfg: read_sensor_value(self.hass, cfg),
+            tz=dt_util.get_default_time_zone(),
+        )
+        if used is None:
             return {}
-        target = float(cfg["target"])
-        attrs: dict[str, Any] = {"usage_target": target}
-        if unit := cfg.get("unit"):
-            attrs["usage_unit"] = unit
-        reading = read_sensor_value(self.hass, cfg)
-        baseline = cfg.get("baseline")
+        # ``list_tasks`` gives the same figures under the same names, so an unknown
+        # one is left out here and is null there.
+        attrs: dict[str, Any] = {
+            attr: used[key]
+            for key, attr in _USAGE_ATTRS.items()
+            if used[key] is not None
+        }
+        baseline = task["sensor"].get("baseline")
         if baseline is not None:
             # The anchor the consumed figure is measured from. Worth exposing in its
             # own right now that it is user-settable at creation and correctable from
             # the history: a dashboard showing "3,000 of 10,000 used" can say what the
             # odometer read when the oil was last changed.
             attrs["usage_baseline"] = float(baseline)
-        if reading is not None and baseline is not None:
-            consumed = max(0.0, reading - float(baseline))
-            attrs["usage_consumed"] = round(consumed, 3)
-            attrs["usage_remaining"] = round(target - consumed, 3)
-            attrs["usage_percent"] = round(min(100.0, consumed / target * 100), 1)
-        due_at = sensor_tasks.backstop_due(
-            task, cfg, tz=dt_util.get_default_time_zone()
-        )
-        if due_at is not None:
-            attrs["backstop_due"] = due_at.isoformat()
         # How much use each past service interval actually ran, summarized. The
         # readings are already in the history; a template that wants "is this one
         # running short?" should not have to fetch the whole log and subtract.
