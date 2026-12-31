@@ -10,31 +10,31 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Due time changes.** When you change the due time, or Home Assistant restarts with a set time,
-  your snooze now stays and does not end early. If you go back to **At the time of completion**,
-  other tasks that are not yet due get their completion time back at once.
+- **Due time changes.** Your snooze now stays when you change the due time or when Home Assistant
+  restarts with a set time. If you go back to **At the time of completion**, other tasks that are
+  not yet due get their completion time back at once.
 
 ## [0.40.0b22] - 2026-12-31
 
 ### Changed
 
-- **Overdue fixed tasks.** When you edit the schedule of an overdue task with fixed dates, it now
-  stays overdue until you complete or skip it, unless a new season does not have that date. Before,
-  the missed date went away.
+- **Overdue fixed tasks.** An overdue task with fixed dates now stays overdue after an edit of its
+  schedule until you complete or skip it. The missed date goes away only if a new season does not
+  have it.
 
 ### Fixed
 
-- **Schedule edits.** When you change a schedule or a replacement date, your snooze or due today
-  stays and a skip still counts. A date that you did early does not come back, and a moved date
-  stays if the new schedule has its original day.
+- **Schedule edits.** An edit of a schedule or of a replacement date keeps your snooze or due today
+  and still counts a skip. It does not bring back a date that you did early and it keeps a moved
+  date if the new schedule has the original day.
 
 ## [0.40.0b21] - 2026-12-31
 
 ### Fixed
 
-- **History corrections.** When you delete or move an entry in the history of a task, the task and
-  its part go back to what they are without that entry. The undo of the first Done of a wear item no
-  longer makes the item due now, and a usage meter gets its old start back.
+- **History corrections.** The task and its part go back to what they are without an entry when you
+  delete or move that entry in the history. After an undo, a wear item with 1 completion is not due
+  right away and a usage meter has its old start again.
 
 ## [0.40.0b20] - 2026-12-31
 

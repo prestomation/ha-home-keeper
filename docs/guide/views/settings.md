@@ -60,7 +60,7 @@ are. This includes new tasks that have never been done and tasks that you moved 
 
 If you go back to **At the time of completion**, the tasks that are not yet due get the
 time of their last completion or skip back at once, on the same day. A snoozed task keeps
-its date and time. A task that is due later today can become overdue right away. Tasks
+its date and time. If a task is due later today, it can become overdue right away. Tasks
 that are already due stay as they are.
 
 You can also change this setting with a service:
