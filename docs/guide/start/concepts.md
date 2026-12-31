@@ -28,6 +28,9 @@ appliances, but only an admin can change appliances, settings, profiles, and
 notifications. Everyone can use the to-do list, calendar, device page buttons, and
 dashboard card. See [Household users](household-users.md).
 
+The Home Keeper to-do list shows the task that is due first at the top, and tasks with no due
+date at the end.
+
 #### Active season
 
 Some tasks only matter for part of the year. For these, set an **active season** on a task

@@ -9,7 +9,10 @@ pinned here is each rule on its own, because a helper that quietly picks the
 wrong line makes both syncs write to somebody else's chore.
 """
 
+import random
+
 import hk_todo_items as ti
+import pytest
 
 LIST = "todo.family"
 OTHER = "todo.chores"
@@ -370,3 +373,67 @@ def test_find_open_takes_an_index_as_well_as_a_list():
     assert ti.find_open(index, claimed=set(), **args) is items[2]
     assert ti.find_open(index, claimed={(LIST, "c")}, **args) is items[1]
     assert ti.find_open(index, claimed={(LIST, "b"), (LIST, "c")}, **args) is None
+
+
+# ── order_key: the 1 order of tasks on a to-do list (#699) ────────────────────
+
+
+def _in_order(*rows):
+    """The ids of *rows* (due, name, id) in list order, from any start order."""
+    orders = set()
+    for seed in range(5):
+        mixed = list(rows)
+        random.Random(seed).shuffle(mixed)
+        mixed.sort(key=lambda row: ti.order_key(*row))
+        orders.add(tuple(task_id for _due, _name, task_id in mixed))
+    assert len(orders) == 1, "the start order must not change the result"
+    return list(orders.pop())
+
+
+def test_the_soonest_date_is_first_and_no_date_is_last():
+    assert _in_order(
+        ("2026-10-02", "a", "later"),
+        (None, "a", "undated"),
+        ("2026-09-30", "z", "overdue"),
+        ("2027-01-01", "a", "next year"),
+    ) == ["overdue", "later", "next year", "undated"]
+
+
+def test_1_date_sorts_by_name_and_so_do_tasks_with_no_date():
+    assert _in_order(
+        ("2026-10-02", "Beta", "b"),
+        ("2026-10-02", "Alpha", "a"),
+        (None, "Beta", "undated b"),
+        (None, "Alpha", "undated a"),
+    ) == ["a", "b", "undated a", "undated b"]
+
+
+def test_1_date_and_1_name_sort_by_id():
+    assert _in_order(
+        ("2026-10-02", "Filter", "3"),
+        ("2026-10-02", "filter", "1"),
+        ("2026-10-02", "FILTER", "2"),
+    ) == ["1", "2", "3"]
+
+
+@pytest.mark.parametrize(
+    ("before", "name", "after"),
+    [
+        # A capital letter has a lower code point than each small letter.
+        ("apple", "Banana", "cherry"),
+        # An accented letter has a higher code point than "z".
+        ("Dishwasher", "Évier", "Fan"),
+        ("Dishwasher", "évier", "Fan"),
+        ("Nettoyer", "Öl wechseln", "Pumpe"),
+        # The same letter, stored as "e" and a combining accent.
+        ("Dishwasher", "e\u0301vier", "Fan"),
+        # An accent inside the name sorts as its base letter too.
+        ("Fea", "Fée", "Fez"),
+        ("Stra", "Straße", "Strat"),
+    ],
+)
+def test_case_and_accents_do_not_change_the_order_of_names(before, name, after):
+    day = "2026-10-02"
+    # Each id is in the reverse order, so only the name can give this result.
+    rows = [(day, after, "1"), (day, name, "2"), (day, before, "3")]
+    assert _in_order(*rows) == ["3", "2", "1"]
