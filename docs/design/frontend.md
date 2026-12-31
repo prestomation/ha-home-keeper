@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 7825fed0a9a3
+source_hash: 395d893f4530
 ---
 
 # Frontend
@@ -103,8 +103,8 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
 when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
 change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. The panel waits while `_busy()`, and loads when the last overlay closes. A change in
-2 s of its own clean load is its echo. `panel-list-patch.ts` redraws changed rows.
+the next one. The panel waits while `_busy()`; a load that ends under a new overlay renders when it
+closes. A change in 2 s of its own clean load is its echo. `panel-list-patch.ts` redraws rows.
 
 ### Task layouts, the list bar, preferences and styles
 
