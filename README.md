@@ -69,8 +69,8 @@
 | custom\_components/home\_keeper/task\_entities.py                |       68 |        0 |       26 |        0 |    100% |           |
 | custom\_components/home\_keeper/task\_photos.py                  |       92 |        0 |       32 |        0 |    100% |           |
 | custom\_components/home\_keeper/template\_context.py             |       55 |        8 |       18 |        3 |     79% |104, 118, 183-185, 188-190 |
-| custom\_components/home\_keeper/todo.py                          |       80 |        6 |       22 |        0 |     94% |44-45, 72-73, 180-181 |
-| custom\_components/home\_keeper/todo\_items.py                   |       67 |        0 |       20 |        0 |    100% |           |
+| custom\_components/home\_keeper/todo.py                          |       86 |        6 |       22 |        0 |     94% |47-48, 75-76, 189-190 |
+| custom\_components/home\_keeper/todo\_items.py                   |       75 |        0 |       22 |        0 |    100% |           |
 | custom\_components/home\_keeper/todo\_list.py                    |      279 |        0 |      114 |        0 |    100% |           |
 | custom\_components/home\_keeper/todo\_list\_sync.py              |      147 |        2 |       54 |        2 |     98% |  199, 214 |
 | custom\_components/home\_keeper/todo\_sync\_driver.py            |      154 |        3 |       40 |        2 |     97% |327-328, 389 |
@@ -82,7 +82,7 @@
 | custom\_components/home\_keeper/trigger.py                       |       58 |        0 |        8 |        0 |    100% |           |
 | custom\_components/home\_keeper/trigger\_targets.py              |       47 |        0 |       12 |        0 |    100% |           |
 | custom\_components/home\_keeper/websocket\_api.py                |      732 |      456 |      108 |        5 |     34% |64, 91, 101-105, 119-125, 171-207, 225-306, 318, 338-355, 375-390, 408-415, 431-432, 465-483, 492, 515-533, 556-560, 579-583, 601-605, 628-649, 665-688, 719-720, 723-731, 750-751, 769, 771, 786-801, 814-829, 844-859, 874-889, 903-918, 938-942, 960, 978-983, 1004-1011, 1035-1038, 1056-1067, 1085-1096, 1120-1139, 1160-1169, 1188-1204, 1224-1239, 1258-1271, 1290-1304, 1323-1329, 1339-1361, 1379, 1397, 1428-1439, 1459-1465, 1491, 1529-1538, 1562, 1587-1595, 1629-1630, 1649, 1675-1676, 1696, 1715-1719, 1746-1763, 1784-1813, 1831-1841, 1866-1929, 1936-1939, 1980-2007, 2031-2039, 2057-2065 |
-| **TOTAL**                                                        | **14873** | **2586** | **5276** |  **310** | **83%** |           |
+| **TOTAL**                                                        | **14887** | **2586** | **5278** |  **310** | **83%** |           |
 
 
 ## Setup coverage badge
