@@ -483,6 +483,42 @@ def test_no_respawn_when_completed_task_present_and_still_low():
     assert len(tasks2) == 1
 
 
+def test_each_part_gets_its_own_answer_after_the_done():
+    """A part with no new reminder does not stop the pass for the parts after it."""
+
+    def pass_with(stocks, tasks):
+        parts = [
+            _consumable(pid=pid, name=pid, stock=stock, reorder_at=9)
+            for pid, stock in stocks.items()
+        ]
+        return _buy_reconcile({"a1": _asset(parts=parts)}, tasks)[0]
+
+    def by_part(tasks):
+        return {rc.buy_source(task)["part_id"]: task for task in tasks.values()}
+
+    stocks = {"none": 5, "same": 5, "less": 5, "less2": 5}
+    tasks = pass_with(stocks, {})
+    for part_id, task in by_part(tasks).items():
+        task["next_due"] = None
+        task["last_completed"] = "2026-06-01T10:00:00+00:00"
+        # The order of the stored log is not the order in time: the newest one counts.
+        level = {"stock": 5, "reorder_at": 9}
+        old = {"stock": 1, "reorder_at": 9}
+        task["completions"] = [
+            {"ts": "2026-06-01T10:00:00+00:00", "buy_level": level},
+            {"ts": "2026-05-01T10:00:00+00:00", "buy_level": old},
+        ]
+        if part_id == "none":
+            task["completions"] = []
+    before = {part_id: task["id"] for part_id, task in by_part(tasks).items()}
+    after = by_part(pass_with({**stocks, "less": 4, "less2": 4}, tasks))
+    replaced = {
+        part_id for part_id in stocks if after[part_id]["id"] != before[part_id]
+    }
+    assert replaced == {"less", "less2"}
+    assert after["less"]["recurrence_type"] == "one-off"
+
+
 def test_removes_buy_task_when_part_gone():
     asset = _asset(parts=[_consumable(stock=0, reorder_at=1)])
     tasks, _ = _buy_reconcile({"a1": asset})
