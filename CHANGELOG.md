@@ -6,7 +6,7 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.40.0b25] - 2026-12-31
+## [0.40.0b20] - 2026-12-31
 
 ### Fixed
 
@@ -15,7 +15,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   an undo. Nothing goes in its history, and a task that you, an automation or an integration
   triggered stays due.
 
-## [0.40.0b23] - 2026-12-31
+## [0.40.0b18] - 2026-12-31
 
 ### Fixed
 
