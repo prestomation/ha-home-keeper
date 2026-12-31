@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Adicionar tarefa",
-      "description": "Criar uma nova tarefa de manutenção ou afazer doméstico.",
+      "description": "Criar uma nova tarefa de manutenção ou afazer doméstico. Para ver exemplos, consulte {guide_url}.",
       "fields": {
         "name": {
           "name": "Nome",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Adicionar eletrodoméstico",
-      "description": "Registrar um eletrodoméstico/ativo. Por padrão, o Home Keeper cria um dispositivo virtual para ele; defina kind como existing para anexar metadados a um dispositivo de outra integração.",
+      "description": "Registrar um eletrodoméstico/ativo. Por padrão, o Home Keeper cria um dispositivo virtual para ele; defina kind como existing para anexar metadados a um dispositivo de outra integração. Para ver exemplos, consulte {guide_url}.",
       "fields": {
         "name": {
           "name": "Nome",

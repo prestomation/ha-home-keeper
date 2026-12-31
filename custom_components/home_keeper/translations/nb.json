@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Legg til oppgave",
-      "description": "Opprett en ny vedlikeholdsoppgave eller et gjøremål.",
+      "description": "Opprett en ny vedlikeholdsoppgave eller et gjøremål. Se eksempler på {guide_url}.",
       "fields": {
         "name": {
           "name": "Navn",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Legg til apparat",
-      "description": "Registrer et apparat/en eiendel. Som standard oppretter Home Keeper en virtuell enhet for det; sett kind til existing for å knytte metadata til en enhet fra en annen integrasjon.",
+      "description": "Registrer et apparat/en eiendel. Som standard oppretter Home Keeper en virtuell enhet for det; sett kind til existing for å knytte metadata til en enhet fra en annen integrasjon. Se eksempler på {guide_url}.",
       "fields": {
         "name": {
           "name": "Navn",

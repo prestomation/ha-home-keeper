@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Taak toevoegen",
-      "description": "Maak een nieuwe onderhoudstaak of klus aan.",
+      "description": "Maak een nieuwe onderhoudstaak of klus aan. Zie {guide_url} voor voorbeelden.",
       "fields": {
         "name": {
           "name": "Naam",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Apparaat toevoegen",
-      "description": "Registreer een apparaat/asset. Standaard maakt Home Keeper hiervoor een virtueel apparaat aan; stel kind in op existing om metadata aan een apparaat van een andere integratie te koppelen.",
+      "description": "Registreer een apparaat/asset. Standaard maakt Home Keeper hiervoor een virtueel apparaat aan; stel kind in op existing om metadata aan een apparaat van een andere integratie te koppelen. Zie {guide_url} voor voorbeelden.",
       "fields": {
         "name": {
           "name": "Naam",

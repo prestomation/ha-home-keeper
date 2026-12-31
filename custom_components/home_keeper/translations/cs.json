@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Přidat úkol",
-      "description": "Vytvořit nový úkol údržby nebo domácí práci.",
+      "description": "Vytvořit nový úkol údržby nebo domácí práci. Příklady najdete na {guide_url}.",
       "fields": {
         "name": {
           "name": "Název",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Přidat spotřebič",
-      "description": "Zaregistrovat spotřebič/majetek. Ve výchozím nastavení Home Keeper vytvoří virtuální zařízení; nastavte kind na existing pro připojení metadat k zařízení z jiné integrace.",
+      "description": "Zaregistrovat spotřebič/majetek. Ve výchozím nastavení Home Keeper vytvoří virtuální zařízení; nastavte kind na existing pro připojení metadat k zařízení z jiné integrace. Příklady najdete na {guide_url}.",
       "fields": {
         "name": {
           "name": "Název",

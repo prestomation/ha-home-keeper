@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Afegir tasca",
-      "description": "Crear una nova tasca de manteniment o tasca domèstica.",
+      "description": "Crear una nova tasca de manteniment o tasca domèstica. Per veure exemples, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Afegir electrodomèstic",
-      "description": "Registrar un electrodomèstic/actiu. Per defecte Home Keeper crea un dispositiu virtual per a ell; estableix kind a existing per adjuntar metadades a un dispositiu d'una altra integració.",
+      "description": "Registrar un electrodomèstic/actiu. Per defecte Home Keeper crea un dispositiu virtual per a ell; estableix kind a existing per adjuntar metadades a un dispositiu d'una altra integració. Per veure exemples, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",

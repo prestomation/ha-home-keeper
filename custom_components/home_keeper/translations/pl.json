@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Dodaj zadanie",
-      "description": "Utwórz nowe zadanie konserwacji lub obowiązek domowy.",
+      "description": "Utwórz nowe zadanie konserwacji lub obowiązek domowy. Przykłady znajdziesz na {guide_url}.",
       "fields": {
         "name": {
           "name": "Nazwa",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Dodaj urządzenie",
-      "description": "Zarejestruj urządzenie/zasób. Domyślnie Home Keeper tworzy dla niego urządzenie wirtualne; ustaw kind na existing, aby dołączyć metadane do urządzenia z innej integracji.",
+      "description": "Zarejestruj urządzenie/zasób. Domyślnie Home Keeper tworzy dla niego urządzenie wirtualne; ustaw kind na existing, aby dołączyć metadane do urządzenia z innej integracji. Przykłady znajdziesz na {guide_url}.",
       "fields": {
         "name": {
           "name": "Nazwa",

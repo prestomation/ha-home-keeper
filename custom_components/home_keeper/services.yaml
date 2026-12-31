@@ -3,6 +3,7 @@ add_task:
   description: >-
     Create a new maintenance task or chore. Returns the created task's id as
     {"task_id": ...} when called with return_response.
+    For examples, see {guide_url}.
   fields:
     name:
       name: Name
@@ -1069,6 +1070,7 @@ add_asset:
     Register an appliance/asset. By default Home Keeper creates a virtual device
     for it so tasks can share one device page; set kind to "existing" to attach
     metadata to a device from another integration instead.
+    For examples, see {guide_url}.
   fields:
     name:
       name: Name

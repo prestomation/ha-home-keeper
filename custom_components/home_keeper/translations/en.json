@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Add task",
-      "description": "Create a new maintenance task or chore.",
+      "description": "Create a new maintenance task or chore. For examples, see {guide_url}.",
       "fields": {
         "name": {
           "name": "Name",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Add appliance",
-      "description": "Register an appliance/asset. By default Home Keeper creates a virtual device for it. Set kind to existing to attach metadata to a device from another integration.",
+      "description": "Register an appliance/asset. By default Home Keeper creates a virtual device for it. Set kind to existing to attach metadata to a device from another integration. For examples, see {guide_url}.",
       "fields": {
         "name": {
           "name": "Name",

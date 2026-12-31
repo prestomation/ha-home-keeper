@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "添加任务",
-      "description": "创建新的维护任务或家务。",
+      "description": "创建新的维护任务或家务。示例请参见 {guide_url} 。",
       "fields": {
         "name": {
           "name": "名称",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "添加电器",
-      "description": "注册一个电器/资产。默认情况下 Home Keeper 会为它创建一个虚拟设备；将 kind 设置为 existing 可将元数据附加到来自其他集成的设备。",
+      "description": "注册一个电器/资产。默认情况下 Home Keeper 会为它创建一个虚拟设备；将 kind 设置为 existing 可将元数据附加到来自其他集成的设备。示例请参见 {guide_url} 。",
       "fields": {
         "name": {
           "name": "名称",

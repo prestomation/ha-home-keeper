@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Ajouter une tâche",
-      "description": "Créer une nouvelle tâche d'entretien ou tâche ménagère.",
+      "description": "Créer une nouvelle tâche d'entretien ou tâche ménagère. Pour des exemples, consultez {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Ajouter un appareil",
-      "description": "Enregistrer un appareil/actif. Par défaut, Home Keeper crée un appareil virtuel pour celui-ci ; définissez kind sur existing pour rattacher des métadonnées à un appareil d'une autre intégration.",
+      "description": "Enregistrer un appareil/actif. Par défaut, Home Keeper crée un appareil virtuel pour celui-ci ; définissez kind sur existing pour rattacher des métadonnées à un appareil d'une autre intégration. Pour des exemples, consultez {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",

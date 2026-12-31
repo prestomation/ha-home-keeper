@@ -90,6 +90,7 @@ from .const import (
     PLATFORMS,
     SENSOR_MODE_TEMPLATE,
     SENSOR_MODE_USAGE,
+    SERVICE_PLACEHOLDERS,
     SKIP_ENTRY_FIELDS,
     TRANSFER_FORMAT,
 )
@@ -1992,6 +1993,7 @@ def _register_services(hass: HomeAssistant) -> None:
         handle_add_task,
         ADD_TASK_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
+        description_placeholders=SERVICE_PLACEHOLDERS,
     )
     services.async_register(
         DOMAIN, "update_task", handle_update_task, UPDATE_TASK_SCHEMA
@@ -2077,7 +2079,13 @@ def _register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema({}),
         supports_response=SupportsResponse.ONLY,
     )
-    services.async_register(DOMAIN, "add_asset", handle_add_asset, ADD_ASSET_SCHEMA)
+    services.async_register(
+        DOMAIN,
+        "add_asset",
+        handle_add_asset,
+        ADD_ASSET_SCHEMA,
+        description_placeholders=SERVICE_PLACEHOLDERS,
+    )
     services.async_register(
         DOMAIN, "update_asset", handle_update_asset, UPDATE_ASSET_SCHEMA
     )

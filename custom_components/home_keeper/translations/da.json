@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Tilføj opgave",
-      "description": "Opret en ny vedligeholdelsesopgave eller pligt.",
+      "description": "Opret en ny vedligeholdelsesopgave eller pligt. Se eksempler på {guide_url}.",
       "fields": {
         "name": {
           "name": "Navn",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Tilføj apparat",
-      "description": "Registrer et apparat/aktiv. Som standard opretter Home Keeper en virtuel enhed til det; sæt kind til existing for at tilknytte metadata til en enhed fra en anden integration.",
+      "description": "Registrer et apparat/aktiv. Som standard opretter Home Keeper en virtuel enhed til det; sæt kind til existing for at tilknytte metadata til en enhed fra en anden integration. Se eksempler på {guide_url}.",
       "fields": {
         "name": {
           "name": "Navn",

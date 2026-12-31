@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Lisää tehtävä",
-      "description": "Luo uusi huoltotehtävä tai askare.",
+      "description": "Luo uusi huoltotehtävä tai askare. Katso esimerkkejä osoitteesta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nimi",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Lisää laite",
-      "description": "Rekisteröi laite/kohde. Oletuksena Home Keeper luo sille virtuaalilaitteen; aseta kind arvoksi existing liittääksesi metatiedot toisen integraation laitteeseen.",
+      "description": "Rekisteröi laite/kohde. Oletuksena Home Keeper luo sille virtuaalilaitteen; aseta kind arvoksi existing liittääksesi metatiedot toisen integraation laitteeseen. Katso esimerkkejä osoitteesta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nimi",

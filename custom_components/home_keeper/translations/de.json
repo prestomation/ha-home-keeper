@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Aufgabe hinzufügen",
-      "description": "Erstelle eine neue Wartungsaufgabe oder Hausarbeit.",
+      "description": "Erstelle eine neue Wartungsaufgabe oder Hausarbeit. Beispiele findest du unter {guide_url}.",
       "fields": {
         "name": {
           "name": "Name",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Gerät hinzufügen",
-      "description": "Ein Gerät/Asset registrieren. Standardmäßig erstellt Home Keeper ein virtuelles Gerät dafür; setze kind auf existing, um Metadaten an ein Gerät einer anderen Integration anzuhängen.",
+      "description": "Ein Gerät/Asset registrieren. Standardmäßig erstellt Home Keeper ein virtuelles Gerät dafür; setze kind auf existing, um Metadaten an ein Gerät einer anderen Integration anzuhängen. Beispiele findest du unter {guide_url}.",
       "fields": {
         "name": {
           "name": "Name",

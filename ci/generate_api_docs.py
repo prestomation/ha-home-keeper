@@ -113,12 +113,19 @@ def load_sources(component: Path = COMPONENT) -> Sources:
     """Read the model and the two string files it resolves its prose from."""
     import yaml  # imported lazily: only the generator needs PyYAML
 
+    surface = load_surface(component)
+    # Home Assistant fills these in when it shows a service description. The page has no
+    # Home Assistant, and MDX reads a brace as code, so put the values in here.
+    strings = (component / "strings.json").read_text(encoding="utf-8")
+    const = sys.modules["custom_components.home_keeper.const"]
+    for key, value in const.SERVICE_PLACEHOLDERS.items():
+        strings = strings.replace(f"{{{key}}}", value)
     return Sources(
-        surface=load_surface(component),
+        surface=surface,
         services_yaml=yaml.safe_load(
             (component / "services.yaml").read_text(encoding="utf-8")
         ),
-        strings=json.loads((component / "strings.json").read_text(encoding="utf-8")),
+        strings=json.loads(strings),
     )
 
 

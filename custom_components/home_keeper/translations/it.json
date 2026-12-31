@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Aggiungi attività",
-      "description": "Crea una nuova attività di manutenzione o faccenda domestica.",
+      "description": "Crea una nuova attività di manutenzione o faccenda domestica. Per gli esempi, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nome",
@@ -503,7 +503,7 @@
     },
     "add_asset": {
       "name": "Aggiungi elettrodomestico",
-      "description": "Registra un elettrodomestico/asset. Per impostazione predefinita Home Keeper crea un dispositivo virtuale per esso; imposta kind su existing per collegare i metadati a un dispositivo di un'altra integrazione.",
+      "description": "Registra un elettrodomestico/asset. Per impostazione predefinita Home Keeper crea un dispositivo virtuale per esso; imposta kind su existing per collegare i metadati a un dispositivo di un'altra integrazione. Per gli esempi, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nome",

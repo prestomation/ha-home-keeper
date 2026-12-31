@@ -5,6 +5,9 @@ use it in automations, scripts, and voice control. The
 [API reference](https://prestomation.github.io/ha-home-keeper/developer/api#actions) lists
 all services and their fields.
 
+To set up Home Keeper with services only, start with
+[Use Home Keeper through services](./use-services.md).
+
 ## Tasks
 
 - `home_keeper.add_task`, `update_task`, `delete_task`, and `list_tasks` create, change,
