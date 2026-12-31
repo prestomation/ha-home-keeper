@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**']
 
 permissions:
   contents: read
@@ -127,7 +127,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Guard against editing an already-released CHANGELOG section
-        run: python3 ci/check-changelog-release-gap.py
+        run: python3 ci/check-changelog-release-gap.py --base origin/${{ github.base_ref || 'main' }}
       # Each bullet of the top section that fixes an issue names its guide pages in
       # a `Docs:` line, or says `Docs: none`. A missing line is an error, never
       # `none`. docs-preview.yml checks the same pages against the built site.

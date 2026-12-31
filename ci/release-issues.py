@@ -340,13 +340,13 @@ def render_comment(
         return (
             f"{marker}\n**Fixed in Home Keeper v{version}**, out now as a beta.\n"
             f"{quote}{section_lines}\n"
-            "To try it before it ships to everyone, turn on **Show beta versions** "
-            "for Home Keeper in HACS and update. This issue stays open until the fix "
-            f"reaches a stable release.{notes}"
+            "To try it before it ships to everyone, open Home Keeper in Home Assistant "
+            "Marketplace, turn on **Include pre-releases** in the ⋮ menu and update. "
+            f"This issue stays open until the fix reaches a stable release.{notes}"
         )
     return (
         f"{marker}\n**Shipped in Home Keeper v{version}.** "
-        "Update through HACS to get it.\n"
+        "Update in Home Assistant Marketplace to get it.\n"
         f"{quote}{section_lines}\n"
         "Closing this out. If you still run into it after updating, reopen the issue "
         f"or leave a comment and it'll be picked back up.{notes}"
