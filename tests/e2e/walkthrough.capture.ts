@@ -1331,16 +1331,20 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await openSyncedProfile();
   await syncedProfile.locator('.hk-sync-group').scrollIntoViewIfNeeded();
   await page.waitForTimeout(BEAT * 3);
-  // Buy tasks can go on this list too. The switch opens the choice of their text.
-  await openSyncedProfile();
-  const buyTasksSwitch = syncedProfile
-    .locator('.hk-sync-group')
-    .locator('ha-selector-boolean', { hasText: 'Add buy tasks to this list' })
-      .locator('ha-switch');
-  await buyTasksSwitch.click();
-  const buyText = syncedProfile.getByText('Text for buy tasks');
-  await expect(buyText).toBeVisible();
-  await buyText.scrollIntoViewIfNeeded();
+  // Buy tasks can go on this list too. The switch opens the choice of their text. The
+  // row is opened again on each try, for the same panel swap as above.
+  const syncGroup = syncedProfile.locator('.hk-sync-group');
+  const buyText = syncGroup.getByText('Text for buy tasks');
+  await expect(async () => {
+    await openSyncedProfile();
+    if (!(await buyText.isVisible())) {
+      await syncGroup
+        .locator('ha-selector-boolean', { hasText: 'Add buy tasks to this list' })
+        .locator('ha-switch')
+        .click({ timeout: 3_000 });
+    }
+    await buyText.scrollIntoViewIfNeeded({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await page.waitForTimeout(BEAT * 3);
 
   // 7. Settings sections are addresses now. Walking the rail moves the URL and
