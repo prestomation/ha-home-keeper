@@ -10,7 +10,7 @@ implements:
   - .github/workflows/pages-publish.yml
   - ci/publish-gh-pages.sh
 related: [architecture]
-source_hash: bf661dafc373
+source_hash: be416b87a00d
 ---
 
 # Release and issue notices
@@ -48,11 +48,11 @@ section of that version fixes. The steps for a maintainer are in
 | `release` | read | Reads the version, checks the CHANGELOG and `PANEL_VERSION`, builds the zip, uploads the zip and the notes |
 | `publish` | `contents: write` | Pushes the tag and creates the GitHub Release from the uploaded files. It runs no build step |
 | `deploy-docs` | `contents: write` | Calls `docs-deploy.yml` with `target: live` for a stable |
-| `deploy-docs-next` | `contents: write` | Calls `docs-deploy.yml` with `target: next` for each release, after `deploy-docs` |
+| `deploy-docs-next` | `contents: write` | Calls `docs-deploy.yml` with `target: next` for each release from `main`, after `deploy-docs` |
 | `notify-issues` | `issues: write` | Comments, and closes on a stable |
 
-The `publish` step of `release` decides if the run publishes: only a push to `main`, or
-a dispatch on `main` that is not a dry run. Every later job reads that decision.
+The `publish` step of `release` decides if the run publishes: only a push to `main` or a
+patch branch `release/X.Y`, or a dispatch there that is not a dry run. Every later job reads it.
 
 2 merges at almost the same time can start 2 runs for 1 version. The first push of the tag
 wins, because git refuses a second one. The other run sees the tag on another commit of the
