@@ -6,8 +6,7 @@ makes a task with B and plays the same history. Both must agree on the due date.
 
 * ``FIELDS`` names every field that ``models.merge_update`` accepts. A new field with no
   row fails, so nobody adds one without an answer to "does it move the due date?".
-* ``KNOWN_GAPS`` names the cases that do not hold yet. Such a case fails when it starts
-  to hold, so the list cannot get old.
+* ``_is_right`` names each decision that makes the 2 tasks differ on purpose.
 
 Run just these: `pytest tests/unit -m property`.
 """
@@ -27,9 +26,8 @@ import hk_reconcile as rc
 import hk_recurrence as r
 import hk_sensor_tasks as sensor_tasks
 import pytest
-from hypothesis import find, given, settings
+from hypothesis import given, settings
 from hypothesis import strategies as st
-from hypothesis.errors import NoSuchExample
 
 pytestmark = pytest.mark.property
 
@@ -139,17 +137,50 @@ def _play_schedule(task: dict, actions: tuple[str, ...], hours: list[int]) -> da
     return now + timedelta(hours=1)
 
 
-def _same_schedule(field: str, actions: tuple[str, ...], drawn: tuple) -> bool:
+def _is_right(field: str, actions: tuple[str, ...], drawn: tuple) -> bool:
+    """Whether an edit of *field* gives the due date of a new task, or a decision.
+
+    These decisions are the cases where a new task is not the measure:
+
+    1. A date that the user chose, and a missed date of a fixed task, stay. In a new
+       season that does not have the date, the season decides.
+    2. An edit of a fixed schedule makes no date in the past. The new task has been due
+       since a date that the user of the edited task never saw.
+    3. After a Done or a Skip, a new time of day keeps the day that is on the board, if
+       that time has not passed.
+    4. After a Done or a Skip, a new rule or season gives its first date that is not on
+       a day that is done. The new task would take its own date as done.
+    """
     a, b, hours = drawn
     b = {**a, field: b[field], **({"unit": b["unit"]} if field == "interval" else {})}
-    edited = models.build_task(copy.deepcopy(a), now=START)
+    task = models.build_task(copy.deepcopy(a), now=START)
     new = models.build_task(copy.deepcopy(b), now=START)
-    now = _play_schedule(edited, actions, hours)
+    now = _play_schedule(task, actions, hours)
     _play_schedule(new, actions, hours)
-    edited = models.merge_update(edited, copy.deepcopy(b), now=now)
-    return datetime.fromisoformat(edited["next_due"]) == datetime.fromisoformat(
-        new["next_due"]
+    edited = models.merge_update(task, copy.deepcopy(b), now=now)
+    shown, got, expected = (
+        datetime.fromisoformat(each["next_due"]).astimezone(TZ)
+        for each in (task, edited, new)
     )
+    season, fixed = b["active_season"], a["recurrence_type"] == "fixed"
+    if a[field] == b[field]:
+        return got == shown
+    if actions[-1] == "snooze" or (fixed and shown <= now):
+        if not season or r.in_season(shown, season):
+            return got == shown
+        return r.in_season(got, season)
+    if fixed and actions[-1] in ("done", "skip"):
+        if field == "anchor":
+            at_new_time = datetime.combine(shown.date(), got.timetz())
+            return got == (at_new_time if at_new_time > now else expected)
+        first = r.compute_next_due(new, now=now)
+        day_done = (now - timedelta(hours=1)).date()
+        if first.date() == day_done != shown.date():
+            first = r.compute_next_due(new, now=first)
+        return first <= got <= max(first, shown) and r.is_task_occurrence(new, got)
+    if fixed and expected <= now:
+        return got == r.compute_next_due(new, now=now)
+    return got == expected
 
 
 _HISTORIES: tuple[tuple[str, ...], ...] = (
@@ -171,15 +202,6 @@ _SCHEDULE_CASES = [
     for actions in _HISTORIES
 ]
 
-_STEP_4 = "a schedule edit drops a snooze, a skip, or a date that is done or missed"
-#: The only schedule case that holds today is a floating task after a plain Done.
-KNOWN_GAPS = {
-    case: _STEP_4
-    for case in _SCHEDULE_CASES
-    if case
-    not in {("floating", field, ("done",)) for field in ("interval", "active_season")}
-}
-
 
 @pytest.mark.parametrize(
     "case", _SCHEDULE_CASES, ids=lambda c: "-".join((c[0], c[1], *c[2]))
@@ -187,23 +209,14 @@ KNOWN_GAPS = {
 def test_a_schedule_edit_equals_a_new_task(case):
     kind, field, actions = case
     definitions = _DEFINITIONS[kind]
-    drawn = st.tuples(
-        definitions,
-        definitions,
-        st.lists(st.sampled_from([1, 24, 24 * 8, 24 * 40]), min_size=2, max_size=2),
-    )
-    try:
-        example = find(
-            drawn,
-            lambda value: not _same_schedule(field, actions, value),
-            settings=settings(
-                max_examples=150, deadline=None, database=None, derandomize=True
-            ),
-        )
-    except NoSuchExample:
-        assert case not in KNOWN_GAPS, "this case holds now: remove it from KNOWN_GAPS"
-        return
-    assert case in KNOWN_GAPS, f"an edit differs from a new task: {example}"
+    waits = st.lists(st.sampled_from([1, 24, 24 * 8, 24 * 40]), min_size=2, max_size=2)
+
+    @settings(max_examples=150, deadline=None, database=None, derandomize=True)
+    @given(st.tuples(definitions, definitions, waits))
+    def check(drawn):
+        assert _is_right(field, actions, drawn)
+
+    check()
 
 
 # ── sensor limits ────────────────────────────────────────────────────────────

@@ -4,10 +4,12 @@
 could not tell a due date that the old limit made from one that a person asked for.
 This module keeps the reason next to the date, in :data:`DUE_CAUSE`:
 
-``{"kind": "limit" | "request", "next_due": <iso>, "check": "condition" | "hold"}``
+``{"kind": <kind>, "next_due": <iso>, "check": "condition" | "hold"}``
 
 * ``kind`` — ``limit``: a count, a meter or a sensor condition was reached.
   ``request``: a person, an automation or an integration triggered the task.
+  ``chosen``: a snooze or a due-today moved the date of a scheduled task. A date with
+  no cause on such a task comes from its schedule, or from an older version.
 * ``next_due`` — the due date that the cause explains. The cause counts only while the
   task still has that date (:func:`cause_of`). A completion leaves the cause in place,
   so an undo that puts the date back puts the reason back too. A date that an older
@@ -31,6 +33,7 @@ DUE_CAUSE = "due_cause"
 
 CAUSE_LIMIT = "limit"
 CAUSE_REQUEST = "request"
+CAUSE_CHOSEN = "chosen"
 
 CHECK_CONDITION = "condition"
 CHECK_HOLD = "hold"
@@ -61,7 +64,7 @@ def set_cause(task: dict[str, Any], kind: str) -> None:
 
 
 def follow(task: dict[str, Any], old_due: str | None) -> None:
-    """Keep the reason of *task* after a snooze or a due-today moved *old_due*."""
+    """Keep the reason of a condition task after its date moved from *old_due*."""
     cause = _stored(task)
     if cause is not None and old_due and cause.get("next_due") == old_due:
         task[DUE_CAUSE] = {**cause, "next_due": task["next_due"]}

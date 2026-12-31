@@ -565,6 +565,7 @@ def test_b07_5_defer_records_nothing_for_an_off_grid_or_floating_task():
     assert floating == {
         "recurrence_type": "floating",
         "next_due": la(2026, 10, 5).isoformat(),
+        "due_cause": {"kind": "chosen", "next_due": la(2026, 10, 5).isoformat()},
     }
 
 

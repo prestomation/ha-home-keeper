@@ -1602,13 +1602,7 @@ class HomeKeeperStore:
         await self._delete_dropped_part_files(
             asset_id, existing.get("parts"), merged.get("parts")
         )
-        for task in reanchored.values():
-            self._fire(
-                EVENT_TASK_UPDATED,
-                self._task_event_data(
-                    task, extra={"changed_fields": ["last_completed", "next_due"]}
-                ),
-            )
+        self._fire_reanchored(reanchored)
         for event_type, data in resumed:
             self._fire(event_type, data)
         self._fire_cleared(cleared)
@@ -1619,6 +1613,16 @@ class HomeKeeperStore:
                 events.asset_event_data(merged, extra={"changed_fields": changed}),
             )
         return merged
+
+    def _fire_reanchored(self, reanchored: dict[str, dict[str, Any]]) -> None:
+        """Announce each task that an edit of its part's replacement date moved."""
+        for task in reanchored.values():
+            self._fire(
+                EVENT_TASK_UPDATED,
+                self._task_event_data(
+                    task, extra={"changed_fields": ["last_completed", "next_due"]}
+                ),
+            )
 
     def _resume_part_tasks(
         self, before: dict[str, Any], after: dict[str, Any]
@@ -2343,13 +2347,18 @@ class HomeKeeperStore:
         changed = _changed_fields(before, asset)
         if not changed:
             return asset
+        # The owner's edit moves and clears tasks as an edit of the user does.
+        now = dt_util.now()
+        reanchored = _reanchor_edited_parts(before, asset, self._tasks, now=now)
+        self._tasks.update(reanchored)
         resumed = self._resume_part_tasks(before, asset)
-        cleared = _clear_unreached_limits(before, asset, self._tasks, now=dt_util.now())
+        cleared = _clear_unreached_limits(before, asset, self._tasks, now=now)
         self._tasks.update(cleared)
         await self._save()
         await self._delete_dropped_part_files(
             asset_id, before.get("parts"), asset.get("parts")
         )
+        self._fire_reanchored(reanchored)
         for event_type, data in resumed:
             self._fire(event_type, data)
         self._fire_cleared(cleared)

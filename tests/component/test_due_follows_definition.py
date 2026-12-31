@@ -9,7 +9,7 @@ clocks.
 from __future__ import annotations
 
 import copy
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -491,3 +491,159 @@ async def test_a_moved_done_moves_the_meter_start(home: Home) -> None:
         new_completed_at=home.time - timedelta(days=60),
     )
     assert home.task(task_id)["sensor"]["baseline"] == 100
+
+
+# ── edits of a schedule ──────────────────────────────────────────────────────
+
+
+async def _schedules(home: Home) -> dict[str, str]:
+    """A task for each state that an edit must keep, with its id."""
+    home.time = home.time.replace(hour=12, minute=0, second=0, microsecond=0)
+    start = home.time.replace(hour=11) - timedelta(days=7)
+    weekly = {
+        "recurrence_type": "fixed",
+        "rrule": "FREQ=WEEKLY",
+        "anchor": start.isoformat(),
+    }
+    monthly = {"recurrence_type": "floating", "interval": 30, "unit": "days"}
+    ids = {}
+    for name, fields in {
+        "never done": monthly,
+        "snoozed": monthly,
+        "skipped": monthly,
+        "missed": weekly,
+        "done early": weekly,
+        "snoozed date": weekly,
+    }.items():
+        result = await home.call("add_task", response=True, name=name, **fields)
+        ids[name] = result["task_id"]
+    await home.call("complete_task", task_id=ids["snoozed"])
+    await home.call("snooze_task", task_id=ids["snoozed"], hours=24 * 50)
+    await home.call("skip_task", task_id=ids["skipped"])
+    await home.call("complete_task", task_id=ids["done early"])
+    await home.call("snooze_task", task_id=ids["snoozed date"], hours=24 * 10)
+    await home.tick(days=7)
+    return ids
+
+
+async def test_a_schedule_edit_keeps_what_the_user_did(home: Home) -> None:
+    ids = await _schedules(home)
+    before = {name: home.task(tid)["next_due"] for name, tid in ids.items()}
+    assert "task_overdue" in home.names()
+    home.events.clear()
+
+    new_time = (home.time.replace(hour=10, second=0) - timedelta(days=14)).isoformat()
+    for tid in ids.values():
+        fixed = home.task(tid)["recurrence_type"] == "fixed"
+        change = {"anchor": new_time} if fixed else {"interval": 31}
+        await home.call("update_task", task_id=tid, **change)
+        await home.tick()
+    after = {name: home.task(tid)["next_due"] for name, tid in ids.items()}
+
+    for name in ("never done", "snoozed", "missed", "snoozed date"):
+        assert after[name] == before[name]
+    moved = {
+        name: datetime.fromisoformat(after[name]) - datetime.fromisoformat(before[name])
+        for name in ("skipped", "done early")
+    }
+    assert moved == {"skipped": timedelta(days=1), "done early": -timedelta(hours=1)}
+    # A task that was overdue is still overdue, and it is not announced again.
+    assert set(home.names()) == {"task_updated"}
+    assert all(home.task(tid)["enabled"] for tid in ids.values())
+
+
+async def test_the_upgrade_with_no_edit_changes_no_date(home: Home) -> None:
+    """A task that an older version snoozed or skipped has no stored reason."""
+    ids = await _schedules(home)
+    for tid in ids.values():
+        home.store._tasks[tid].pop(due_cause.DUE_CAUSE, None)
+    await home.store._save()
+    before = {tid: home.task(tid)["next_due"] for tid in ids.values()}
+    assert await home.hass.config_entries.async_reload(home.entry.entry_id)
+    await home.hass.async_block_till_done()
+    await home.tick(hours=1)
+    assert {tid: home.task(tid)["next_due"] for tid in ids.values()} == before
+
+
+async def test_a_new_wear_interval_keeps_a_snooze(home: Home) -> None:
+    replaced = (home.time - timedelta(days=30)).date().isoformat()
+    part = {
+        "name": "Filter",
+        "type": "wear",
+        "replace_interval": 6,
+        "replace_unit": "months",
+        "last_replaced": replaced,
+    }
+    await home.call("add_asset", name="Purifier", parts=[part])
+    await home.tick()
+    [task] = home.store.list_tasks()
+    [asset] = home.store.list_assets()
+    due = task["next_due"]
+    await home.edit_part(asset["id"], replace_interval=7)
+    assert home.task(task["id"])["next_due"] > due
+    await home.call("snooze_task", task_id=task["id"], hours=24 * 300)
+    snoozed = home.task(task["id"])["next_due"]
+    await home.edit_part(asset["id"], replace_interval=8)
+    assert home.task(task["id"])["next_due"] == snoozed
+
+
+async def test_a_new_replacement_date_of_the_owner_moves_the_task(home: Home) -> None:
+    """An owner integration corrects the date of a months-only part."""
+
+    def part(days: int) -> dict[str, Any]:
+        replaced = (home.time - timedelta(days=days)).date().isoformat()
+        return {**FILTER, "id": "p1", "last_replaced": replaced}
+
+    owner = {"integration": "glue", "display_name": "Glue"}
+    await home.call("add_asset", name="Purifier", parts=[part(30)], managed_by=owner)
+    await home.tick()
+    [task] = home.store.list_tasks()
+    [asset] = home.store.list_assets()
+    due = datetime.fromisoformat(task["next_due"])
+    home.events.clear()
+
+    await home.call("update_managed_asset", asset_id=asset["id"], parts=[part(10)])
+    moved = datetime.fromisoformat(home.task(task["id"])["next_due"])
+    assert timedelta(days=17) < moved - due < timedelta(days=23)
+    assert home.names().count("task_updated") == 1
+
+
+@pytest.mark.parametrize("off", [False, True])
+async def test_a_companion_that_was_off_uses_its_new_target(
+    home: Home, off: bool
+) -> None:
+    registry = er.async_get(home.hass)
+    entity_id = registry.async_get_or_create(
+        "sensor", "x", "hrs", suggested_object_id="hrs"
+    ).entity_id
+    await home.read(entity_id, "0")
+    result = await home.call(
+        "add_declarative_companion",
+        response=True,
+        name="Hours",
+        selection={"domain": "sensor", "entity_regex": "sensor.hrs.*"},
+        trigger={"mode": "usage", "target": 100},
+        task_template={"name_template": "Service {{ friendly_name }}"},
+    )
+    companion = result["companion"]["id"]
+    await home.tick()
+    [task] = home.store.list_tasks()
+    await home.read(entity_id, "150")
+    assert home.due(task["id"])
+
+    async def change(**fields: Any) -> None:
+        await home.call(
+            "update_declarative_companion", response=True, id=companion, **fields
+        )
+        await home.tick()
+
+    if off:
+        await change(enabled=False)
+        assert home.task(task["id"])["enabled"] is False
+    await change(trigger={"mode": "usage", "target": 500})
+    if off:
+        await change(enabled=True)
+    after = home.task(task["id"])
+    assert after["enabled"] is True
+    assert after["next_due"] is None
+    assert after["completions"] == []
