@@ -460,6 +460,41 @@ export function navigateTo(path: string): void {
   );
 }
 
+/** The parts of a card row that have their own action. The note chip is a bare chip. */
+const ROW_CONTROLS = 'a, button, input, summary, [role="link"], [role="button"], .hk-note-chip';
+
+/** A pointer that moves more than this between press and release selects text. */
+const TAP_SLOP_PX = 8;
+
+/**
+ * Whether *click* on the left part of a card row opens the task page (#702).
+ *
+ * *down* is the last press of the pointer on that part. The task name is a link that opens
+ * the page too, but a click with a modifier key stays with the browser, for a new tab.
+ *
+ * `target` is an element of the card, so a chip with no action counts as the row, although
+ * the chip has a button in its own shadow root. A rendered note keeps its links in the
+ * shadow root of `ha-markdown`, so there the full path counts.
+ */
+export function opensTaskPage(click: MouseEvent, down: { x: number; y: number } | null): boolean {
+  if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) {
+    return false;
+  }
+  // A click from the keyboard has `detail` 0 and no position.
+  if (
+    click.detail > 0 &&
+    down &&
+    Math.hypot(click.clientX - down.x, click.clientY - down.y) > TAP_SLOP_PX
+  ) {
+    return false;
+  }
+  const target = click.target as Element;
+  if (target.closest('.hk-name-link')) return true;
+  if (target.closest(ROW_CONTROLS)) return false;
+  if (!target.closest('.hk-notes')) return true;
+  return !click.composedPath().some((el) => el instanceof Element && el.matches(ROW_CONTROLS));
+}
+
 /** True when a triggered task is currently armed (due-now) vs dormant. */
 export function isArmedTriggered(task: Task): boolean {
   return task.recurrence_type === 'triggered' && !!task.next_due;

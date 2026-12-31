@@ -629,6 +629,7 @@ _KNOWN_ISSUES = frozenset(
         653,
         699,
         701,
+        702,
     }
 )
 
