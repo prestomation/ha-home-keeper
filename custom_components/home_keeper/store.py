@@ -877,24 +877,43 @@ class HomeKeeperStore:
 
         If the reading went back to normal just before the edit, and the watcher did
         not see it yet, the task also waits with no completion. A usage task whose
-        ``also_every`` time has passed stays due after any change of its limit.
+        ``also_every`` time has passed stays due after any change of its limit. With
+        no reading the edit decides nothing: the task stays due, and the watcher sends
+        it back to waiting if the first answer of the new condition is "false".
         """
         if after.get("next_due") is None or sensor_tasks.definition(
             before
         ) == sensor_tasks.definition(after):
             return False
         now = dt_util.now()
+        is_met = sensor_watcher.read_condition(self._hass, after, now=now)
+        if sensor_tasks.edit_is_undecided(before, after, is_met=is_met):
+            sensor_watcher.async_mark_undecided(self._hass, after["id"])
         if not sensor_tasks.edit_ends_due(
             before,
             after,
             was_met=sensor_watcher.read_condition(self._hass, before, now=now),
-            is_met=sensor_watcher.read_condition(self._hass, after, now=now),
+            is_met=is_met,
         ):
             return False
         lifecycle.disarm(after)
         sensor_watcher.async_forget_edge(self._hass, after["id"])
         _LOGGER.debug("Task %s waits: an edit ended its condition", after["id"])
         return True
+
+    async def disarm_sensor_task(self, task_id: str) -> None:
+        """Send a due sensor task back to waiting, with no completion.
+
+        Only the sensor watcher calls this, for a condition that an edit changed and
+        that was never true (``sensor_tasks.edit_is_undecided``).
+        """
+        task = self._tasks[task_id]
+        lifecycle.disarm(task)
+        await self._save()
+        self._fire(
+            EVENT_TASK_UPDATED,
+            self._task_event_data(task, extra={"changed_fields": ["next_due"]}),
+        )
 
     async def set_task_consumable(
         self,

@@ -69,7 +69,8 @@ def test_auto_clears_reads_the_binding_of_a_sensor_task_only():
         (_task(**AUTO), _task(value=50, **AUTO), True, False, True),
         (_task(**AUTO), _task(value=50, **AUTO), False, False, True),
         (_task(**AUTO), _task(value=50, **AUTO), True, True, False),
-        (_task(**AUTO), _task(value=50, **AUTO), None, None, True),
+        (_task(**AUTO), _task(value=50, **AUTO), None, None, False),
+        (_task(**AUTO), _task(value=50, **AUTO), True, None, False),
         # Only Auto-clear changed: the condition is the one that made the task due.
         (_task(), _task(**AUTO), None, None, False),
         (_task(), _task(**AUTO), False, False, True),
@@ -87,6 +88,21 @@ def test_auto_clears_reads_the_binding_of_a_sensor_task_only():
 )
 def test_edit_ends_due(before, after, was_met, is_met, ends):
     assert s.edit_ends_due(before, after, was_met=was_met, is_met=is_met) is ends
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "is_met", "undecided"),
+    [
+        (_task(**AUTO), _task(value=50, **AUTO), None, True),
+        (_task(), _task(value=50, **AUTO), None, True),
+        (_task(**AUTO), _task(value=50, **AUTO), False, False),
+        (_task(**AUTO), _task(value=50, **AUTO), True, False),
+        (_task(**AUTO), _task(value=50), None, False),
+        (_task(), _task(**AUTO), None, False),
+    ],
+)
+def test_edit_is_undecided(before, after, is_met, undecided):
+    assert s.edit_is_undecided(before, after, is_met=is_met) is undecided
 
 
 # ── the condition of a usage meter ───────────────────────────────────────────

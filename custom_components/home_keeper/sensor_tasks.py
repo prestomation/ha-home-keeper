@@ -503,16 +503,31 @@ def edit_ends_due(
     *was_met* and *is_met* answer the old and the new condition for the reading at the
     time of the edit. ``None`` means that the reading decides nothing.
 
-    With Auto-clear, a due task stands for a condition that is true. So a new
-    condition must be true now, or the next normal reading would complete the task for
-    a condition that was never true. With no Auto-clear, the user completes the task,
-    also after the reading went back to normal. So the task waits only if the edit
-    itself, and not the reading, made the condition false.
+    With Auto-clear, a due task stands for a condition that is true, so a condition
+    that is false now ends it. With no Auto-clear, the user completes the task, also
+    after the reading went back to normal. So the task waits only if the edit itself,
+    and not the reading, made the condition false. A condition with no answer ends
+    nothing (see :func:`edit_is_undecided`).
     """
-    new_condition = condition_fingerprint(before) != condition_fingerprint(after)
-    if auto_clears(after):
-        return is_met is False or (new_condition and is_met is None)
-    return is_met is False and (was_met is True or auto_clears(before))
+    if is_met is not False:
+        return False
+    return auto_clears(after) or was_met is True or auto_clears(before)
+
+
+def edit_is_undecided(
+    before: dict[str, Any], after: dict[str, Any], *, is_met: bool | None
+) -> bool:
+    """Whether the due task *after* has a new condition that was never seen true.
+
+    The entity has no reading, or the template does not render, so the edit decides
+    nothing and the task stays due. If the first answer is then "false", nobody did
+    the work: Auto-clear must not record a completion for it.
+    """
+    return (
+        is_met is None
+        and auto_clears(after)
+        and condition_fingerprint(before) != condition_fingerprint(after)
+    )
 
 
 def hold_due_at(

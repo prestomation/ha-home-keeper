@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 9f7105441621
+source_hash: b2a7ad10f9da
 ---
 
 # Sensor tasks and problem sensors
@@ -61,7 +61,7 @@ is the meter reading at the latest completion or skip: `store._reset_usage_basel
 writes the reading that the history entry records. `store._stamp_meter_start` keeps the
 old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it on undo.
 
-- **First reading.** The first valid reading fills an empty `baseline`; a set one stays.
+- **First reading.** The first valid reading fills an empty `baseline`.
 - **Debounced reset.** A second new report (`last_reported`) below the baseline re-anchors it.
 - **Time backstop.** `also_every` (`interval`, `unit`) counts from `sensor_tasks.latest_decision_ts`
   or `created`, in local time (`sensor_tasks.backstop_due`). A meter reset does not move it.
@@ -85,8 +85,8 @@ Only the test for "condition met" differs. The watcher carries `condition_met`,
   discards the carried state, so an edited task arms on a condition that is true.
 
 **An edit settles the task.** Each writer of a changed `sensor_tasks.definition` calls
-`store._settle_definition` in the same step, so the watcher never reads an old due date with a
-new condition. `sensor_tasks.edit_ends_due` then sends it to dormant with no completion.
+`store._settle_definition` in the same step. `sensor_tasks.edit_ends_due` sends the task to dormant
+with no completion. With no answer (`sensor_tasks.edit_is_undecided`) it stays due until one comes.
 
 ### The watcher
 

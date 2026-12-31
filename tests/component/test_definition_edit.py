@@ -150,7 +150,6 @@ def home(hass: HomeAssistant, hk: Any) -> _Home:
         (_limit(30), _limit(30, "<")),
         (_limit(30), _template(50)),
         (_limit(30), {**_limit(30), "entity_id": OTHER}),
-        (_limit(30), {**_limit(30), "entity_id": "sensor.not_there"}),
         (_limit(30), {"entity_id": PROBE, "mode": "usage", "target": 100}),
         (
             _limit(30),
@@ -240,14 +239,63 @@ async def test_an_edit_keeps_a_due_task_that_the_user_must_complete(
 
 
 async def test_an_edit_with_no_reading_waits_for_one(home: _Home) -> None:
+    """The task stays due until a reading answers, and that answer is no completion."""
     await home.due_task(_limit(30))
     await home.set("unavailable")
     await home.edit(_limit(50))
-    home.check_waiting()
+    assert home.task["next_due"] is not None
+    assert home.events == ["task_updated"]
     await home.set("35")
     home.check_waiting()
     await home.set("60")
     assert home.task["next_due"] is not None
+    await home.set("35")
+    assert len(home.task["completions"]) == 1
+
+
+async def test_a_true_reading_after_an_undecided_edit_keeps_auto_clear(
+    home: _Home,
+) -> None:
+    await home.due_task(_limit(30))
+    await home.set("unavailable")
+    await home.edit(_limit(50))
+    await home.set("60")
+    assert home.task["completions"] == []
+    await home.set("35")
+    assert len(home.task["completions"]) == 1
+
+
+async def test_a_completion_ends_an_undecided_edit(home: _Home) -> None:
+    await home.due_task(_limit(30))
+    await home.set("unavailable")
+    await home.edit(_limit(50))
+    await home.call("complete_task", task_id=home.task_id)
+    await home.tick()
+    await home.set("60")
+    await home.set("35")
+    assert len(home.task["completions"]) == 2
+
+
+@pytest.mark.allowed_log(
+    "did not render", reason="the template of the edit gives no answer, on purpose"
+)
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {**_limit(30), "entity_id": "sensor.not_there"},
+        {**_template(30), "template": "{{ state }}"},
+    ],
+)
+async def test_a_condition_with_no_answer_keeps_the_task_due(
+    home: _Home, broken: dict[str, Any]
+) -> None:
+    await home.due_task(_template(30))
+    await home.edit(broken)
+    await home.set("20")
+    assert home.task["next_due"] is not None
+    assert home.task["completions"] == []
+    await home.edit(_template(30))
+    home.check_waiting()
 
 
 @pytest.mark.parametrize("reading_first", [True, False])
