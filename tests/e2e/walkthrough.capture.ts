@@ -1334,16 +1334,19 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // Buy tasks can go on this list too. The switch opens the choice of their text. The
   // row is opened again on each try, for the same panel swap as above.
   const syncGroup = syncedProfile.locator('.hk-sync-group');
-  const buyText = syncGroup.getByText('Text for buy tasks');
+  const buyText = syncGroup.locator('ha-selector-select', { hasText: 'Text for buy tasks' });
   await expect(async () => {
     await openSyncedProfile();
-    if (!(await buyText.isVisible())) {
+    if ((await buyText.count()) === 0) {
       await syncGroup
         .locator('ha-selector-boolean', { hasText: 'Add buy tasks to this list' })
         .locator('ha-switch')
         .click({ timeout: 3_000 });
     }
-    await buyText.scrollIntoViewIfNeeded({ timeout: 3_000 });
+    // The label has no box of its own, so the scroll goes to the last choice.
+    await buyText
+      .getByText('Fabric softener', { exact: true })
+      .scrollIntoViewIfNeeded({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   await page.waitForTimeout(BEAT * 3);
 
