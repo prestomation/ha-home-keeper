@@ -31,6 +31,7 @@ import {
   zonedTimeToMs,
   consumableLinks,
   isBuyTask,
+  partOwnedFields,
 } from './utils';
 import type {
   Asset,
@@ -48,6 +49,8 @@ import type {
   PartLink,
   Profile,
   ProfileSync,
+  Rotation,
+  RotationMode,
   SensorBinding,
   SensorCombinator,
   SensorComparison,
@@ -139,6 +142,10 @@ export const selEntity = (
   exclude: string[] = [],
 ): Selector => ({
   entity: { filter, multiple, ...(exclude.length ? { exclude_entities: exclude } : {}) },
+});
+/** A list of persons. With *reorder* the user can change the order. */
+export const selPersons = (reorder: boolean): Selector => ({
+  entity: { filter: { domain: 'person' }, multiple: true, reorder },
 });
 export const selIcon = (): Selector => ({ icon: {} });
 export const selColorRgb = (): Selector => ({ color_rgb: {} });
@@ -638,6 +645,72 @@ function consumableFields(
   ];
 }
 
+/**
+ * The person and the rotation (#561). The form edits flat fields, so the task in the
+ * edit state keeps the values that it was opened with. `buildTaskPayload` compares the
+ * 2 and sends only a change: a completion can move the task to the next person while
+ * the form is open, and a save of another field must not move it back.
+ */
+function assignmentFields(task: Partial<Task>, locked: Set<string>): FormField[] {
+  const fields: FormField[] = [];
+  if (!locked.has('assignee')) {
+    fields.push({ name: 'assigned_to', selector: selEntity({ domain: 'person' }) });
+  }
+  // A one-off is done 1 time, so it has no next person.
+  if (!locked.has('rotation') && task.recurrence_type !== 'one-off') {
+    fields.push({
+      name: 'rotation_mode',
+      selector: selSelect(
+        ['none', 'round_robin', 'fewest'].map((value) => ({
+          value,
+          label: t(`opt.rotation_mode.${value}`),
+        })),
+      ),
+    });
+    if (formAssignment(task).rotation_mode !== 'none') {
+      fields.push({ name: 'rotation_members', selector: selPersons(true) });
+    }
+  }
+  return fields;
+}
+
+/** The flat values of `assignmentFields`: what the user picked, else what is stored. */
+function formAssignment(task: Partial<Task>): {
+  assigned_to: string | undefined;
+  rotation_mode: string;
+  rotation_members: string[];
+} {
+  // A field that the user cleared is there with no value, and it must not read as "not
+  // changed".
+  const value = (name: string, stored: unknown): unknown =>
+    name in task ? (task as Record<string, unknown>)[name] : stored;
+  return {
+    assigned_to: (value('assigned_to', task.assignee) as string) || undefined,
+    rotation_mode: (value('rotation_mode', task.rotation?.mode) as string) || 'none',
+    rotation_members: (
+      (value('rotation_members', task.rotation?.members) as string[] | undefined) ?? []
+    ).filter(Boolean),
+  };
+}
+
+/** The `assignee` and the `rotation` that a save sends: only the ones that changed. */
+function assignmentPayload(task: Partial<Task>): Pick<Partial<Task>, 'assignee' | 'rotation'> {
+  const form = formAssignment(task);
+  const assignee = form.assigned_to ?? null;
+  const members = form.rotation_mode === 'none' ? [] : form.rotation_members;
+  const rotation: Rotation | null = members.length
+    ? { mode: form.rotation_mode as RotationMode, members }
+    : null;
+  const key = (r?: Rotation | null): string => (r ? [r.mode, ...r.members].join() : '');
+  return {
+    ...(assignee !== (task.assignee ?? null) ? { assignee } : {}),
+    ...(key(rotation) !== key(task.rotation) ? { rotation } : {}),
+  };
+}
+
+/** What the form of a part task offers, and so all that its save sends. */
+const PART_TASK_FIELDS = ['assignee', 'rotation', 'labels', 'notes'];
+
 export function taskSchemaSections(
   task: Partial<Task>,
   consumables: { value: string; label: string }[] = [],
@@ -645,7 +718,25 @@ export function taskSchemaSections(
   tags: { value: string; label: string }[] = [],
   opts: { readOnly?: boolean } = {},
 ): TaskSchemaSection[] {
-  const locked = new Set<string>((task as Task).managed_by?.locked_fields ?? []);
+  const partOwned = partOwnedFields(task);
+  const locked = new Set<string>([
+    ...((task as Task).managed_by?.locked_fields ?? []),
+    ...partOwned,
+  ]);
+
+  // A task that an appliance part makes. The part sets the rest, in the part editor.
+  if (partOwned.length) {
+    return [
+      { key: 'assignment', fields: assignmentFields(task, locked) },
+      {
+        key: 'basics',
+        fields: [
+          { name: 'labels', selector: selLabel(true) },
+          { name: 'notes', selector: selText(true) },
+        ].filter((f) => !locked.has(f.name)),
+      },
+    ];
+  }
 
   // The NFC/RFID binding — offered for every task kind (a triggered task can carry a
   // tag too), and offered even when the registry is empty: `custom_value` lets the
@@ -698,6 +789,7 @@ export function taskSchemaSections(
           ...cardLinksField,
         ],
       },
+      { key: 'assignment', fields: assignmentFields(task, locked) },
     ];
   }
 
@@ -1066,6 +1158,7 @@ export function taskSchemaSections(
       : []),
     ...seasons,
     { key: 'placement', fields: placement },
+    { key: 'assignment', fields: assignmentFields(task, locked) },
     { key: 'completion', fields: completion },
   ];
 }
@@ -1300,6 +1393,7 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     require_tag_scan: task.require_tag_scan ?? false,
     // The select holds strings; '' is "no length of its own".
     snooze_hours: String(snoozeHoursFromForm(task.snooze_hours) ?? ''),
+    ...formAssignment(task),
     season_on: seasonEnabled(task),
     // How many windows the form shows. Every window's four values are flattened
     // alongside it (`season_1_start_month`, …) and assembled back in buildTaskPayload.
@@ -1362,6 +1456,8 @@ export function taskFormSchemaKey(task: Partial<Task> | Record<string, unknown>)
     // No device, a cleared picker and a blank string all mean "unattached", so they all
     // have to land on the same value here.
     d.device_id || null,
+    // A rotation shows the list of persons.
+    d.rotation_mode === 'none',
     // Each chosen consumable shows its own amount field.
     d.consumable_links,
     // A fixed task shows "Monthly on" only for a monthly rule, and names its choices
@@ -1435,6 +1531,8 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     completion_required_fields: [...(task.completion_required_fields ?? [])],
     ...consumableFormSeed(task),
     snooze_hours: taskSnoozeHours(task),
+    // The copy starts with the same person and the same turns (#561).
+    ...formAssignment(task),
     // The season is part of the rule. Without it, a copy of a seasonal task is due
     // all year (F02-4). Copy each window, so the copy shares no object with the
     // source task.
@@ -1650,6 +1748,7 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   // empty choice sends null and clears it. A task kind whose form has no such field
   // (a triggered task) sends back the stored value, so a save does not clear it.
   payload.snooze_hours = snoozeHoursFromForm(task.snooze_hours);
+  Object.assign(payload, assignmentPayload(task));
   // Labels apply to every task kind (including triggered) and always round-trip,
   // so an empty array correctly clears a task's labels on update.
   payload.labels = Array.isArray(task.labels) ? task.labels : [];
@@ -1687,6 +1786,11 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   for (const field of task.managed_by?.locked_fields ?? []) {
     delete (payload as Record<string, unknown>)[field];
   }
+  if (partOwnedFields(task).length) {
+    for (const field of Object.keys(payload)) {
+      if (!PART_TASK_FIELDS.includes(field)) delete (payload as Record<string, unknown>)[field];
+    }
+  }
   return payload;
 }
 
@@ -1707,7 +1811,8 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
  * Returns `''` when the type isn't chosen yet, so the caller can hide the strip.
  */
 export function formRecurrenceSummary(task: Partial<Task>): string {
-  if (!task.recurrence_type) return '';
+  // The form of a part task sets no part of the rule.
+  if (!task.recurrence_type || partOwnedFields(task).length) return '';
   try {
     // `recurrence_type` is re-attached because the triggered branch of
     // buildTaskPayload deliberately omits it (the managing integration owns the
@@ -2984,10 +3089,12 @@ export function profileSchema(companions: CompanionOption[] = []): FormField[] {
     { name: 'areas', selector: selArea(true) },
     { name: 'devices', selector: selDevice(true) },
     ...(companionFields.length ? [companionFields[0]] : []),
+    { name: 'assignees', selector: selPersons(false) },
     { name: 'exclude_labels', selector: selLabel(true) },
     { name: 'exclude_areas', selector: selArea(true) },
     { name: 'exclude_devices', selector: selDevice(true) },
     ...(companionFields.length ? [companionFields[1]] : []),
+    { name: 'exclude_assignees', selector: selPersons(false) },
     // Excludes by kind rather than by id, so it is a switch and not a picker: an
     // auto-created buy reminder has no label or area of its own to name.
     { name: 'exclude_shopping', selector: selBool() },
@@ -3003,10 +3110,12 @@ export function profileFormData(p: Profile): Record<string, unknown> {
     areas: p.filter.areas,
     devices: p.filter.devices,
     companions: p.filter.companions,
+    assignees: p.filter.assignees,
     exclude_labels: p.filter.exclude_labels,
     exclude_areas: p.filter.exclude_areas,
     exclude_devices: p.filter.exclude_devices,
     exclude_companions: p.filter.exclude_companions,
+    exclude_assignees: p.filter.exclude_assignees,
     exclude_shopping: p.filter.exclude_shopping ?? false,
   };
 }
@@ -3033,10 +3142,12 @@ export function profileFormToProfile(
       areas: strList(data.areas),
       devices: strList(data.devices),
       companions: strList(data.companions),
+      assignees: strList(data.assignees),
       exclude_labels: strList(data.exclude_labels),
       exclude_areas: strList(data.exclude_areas),
       exclude_devices: strList(data.exclude_devices),
       exclude_companions: strList(data.exclude_companions),
+      exclude_assignees: strList(data.exclude_assignees),
       exclude_shopping: Boolean(data.exclude_shopping),
     },
   };

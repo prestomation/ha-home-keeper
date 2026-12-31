@@ -47,8 +47,6 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   completion or task, stays in the image upload store (see `docs/design/completions.md`).
 - **Required completion fields on the service.** `complete_task` does not enforce
   `completion_required_fields`. Only the panel does.
-- **Fill `who` automatically.** Set `who` from the user who presses Done, when that user
-  has a person entity.
 - **Repair-vs-replace analytics.** Show the lifetime cost of an appliance from its
   completion costs, to help decide between repair and replacement.
   `cost_summary.spend_records` already gives each cost with its task and appliance.
@@ -143,8 +141,8 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
 ## Notifications and profiles
 
 - **Notification ideas.** A schedule per notification, quiet hours, a `separate` style,
-  repeat and escalation, several snooze buttons, per-task overrides, routing by assignee,
-  non-mobile targets for the digest, and a shipped blueprint
+  repeat and escalation, several snooze buttons, per-task overrides, non-mobile targets
+  for the digest, and a shipped blueprint
   (see `docs/design/profiles-notifications.md`).
 - **Profiles as entities.** Expose profiles as entities, or add a `set_profile` service.
 - **Profile filter on `list_tasks`.** An optional `profile` field that returns only the
@@ -245,8 +243,6 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
 
 ## Product ideas
 
-- **Assignees.** A person responsible for a task, and rotation between household
-  members. Notification routing and gamification depend on it.
 - **Gamification.** Streaks, points and per-person statistics for household chores.
 - **Task dependencies.** A task that becomes due only after another task is done.
 - **Turnover checklists.** A reusable checklist that resets between guests.

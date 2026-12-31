@@ -22,12 +22,14 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     assets,
+    assignment,
     caller,
     declarative_companions,
     events,
     lifecycle,
     models,
     notifications,
+    persons,
     recurrence,
     sensor_tasks,
     sensor_watcher,
@@ -37,6 +39,7 @@ from . import (
 from .assets import STOCK_LOW, STOCK_OUT, STOCK_RESTOCKED
 from .const import (
     ASSET_KIND_VIRTUAL,
+    COMPLETION_ASSIGNEE,
     COMPLETION_ENTRY_FIELDS,
     DOMAIN,
     EVENT_ASSET_ARCHIVED,
@@ -72,6 +75,7 @@ from .const import (
     SKIP_ENTRY_FIELDS,
     STORAGE_KEY,
     STORAGE_VERSION,
+    SYSTEM_COMPLETION_ORIGINS,
     TASK_SOURCE_BUY,
     TASK_SOURCE_DECLARATIVE_COMPANION,
     TASK_SOURCE_PART,
@@ -89,10 +93,10 @@ from .problem_tasks import rename_problem_entity as _rename_problem_entity
 from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_source as _buy_source
 from .reconcile import is_manual_part_link as _is_manual_part_link
-from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
-from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
+from .reconcile import part_owned_changes as _part_owned_changes
+from .reconcile import part_role as _part_role
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import reanchor_edited_parts as _reanchor_edited_parts
@@ -605,6 +609,7 @@ class HomeKeeperStore:
         origin: str | None,
         *,
         metadata: dict[str, Any] | None = None,
+        previous_assignee: str | None = None,
     ) -> dict[str, Any]:
         """``events.completion_event_data`` with the entity id of the to-do list."""
         return events.completion_event_data(
@@ -612,6 +617,7 @@ class HomeKeeperStore:
             when,
             origin,
             metadata=metadata,
+            previous_assignee=previous_assignee,
             entity_id=self.todo_entity_id,
         )
 
@@ -754,11 +760,24 @@ class HomeKeeperStore:
         await self._warm_rule(data)
         task = models.build_task(data, now=dt_util.now(), due_time=self._due_time)
         self._check_template_syntax(task)
+        self._check_persons(task, set())
         self._tasks[task["id"]] = task
         await self._save()
         _LOGGER.debug("Added task %s (%s)", task["id"], task["name"])
         self._fire(EVENT_TASK_CREATED, self._task_event_data(task))
         return task
+
+    def _check_persons(self, task: dict[str, Any], stored: set[str]) -> None:
+        """Refuse a person that Home Assistant does not have (#561).
+
+        Without this, a wrong id leaves the task at the next completion with no
+        message. An id in *stored* passes: the panel sends the whole rotation back,
+        and a person deleted since then must not stop an edit of the name.
+        """
+        if unknown := persons.gone(self._hass, assignment.persons_of(task) - stored):
+            raise models.TaskValidationError(
+                f"no person has the entity id {', '.join(sorted(unknown))}"
+            )
 
     def _check_template_syntax(self, task: dict[str, Any]) -> None:
         """Refuse a ``template``-mode binding whose Jinja does not compile.
@@ -803,18 +822,24 @@ class HomeKeeperStore:
         if existing is None:
             raise KeyError(task_id)
         _refuse_moves(updates)
-        # The reconciler writes a wear part task's tag from its part, so a change
-        # made here would be undone on the next pass without a message.
-        if _is_part_owned_tag_update(existing, updates):
+        # The reconciler writes these fields from the part, so a change made here would
+        # be undone on the next pass without a message.
+        owned = _part_owned_changes(existing, updates)
+        if "tag_id" in owned or "require_tag_scan" in owned:
             raise models.TaskValidationError(
                 "This task is auto-generated from an appliance wear part, and the "
                 "part sets its NFC/RFID tag. Set the tag on the part in the "
                 "appliance editor."
             )
-        if _is_part_owned_name_update(existing, updates):
+        if "name" in owned:
             raise models.TaskValidationError(
                 "This task is auto-generated from an appliance part, and the part "
                 "sets its name. Change the part in the appliance editor."
+            )
+        if owned:
+            raise models.TaskValidationError(
+                "This task is auto-generated from an appliance part, and the "
+                f"appliance sets {', '.join(owned)}. Change it in the appliance editor."
             )
         # ``merge_update`` does not read ``source``, so it is merged here (B02-4). A
         # locked ``source`` stays as it is, like any other locked field.
@@ -832,6 +857,7 @@ class HomeKeeperStore:
         )
         if source_update:
             merged["source"] = source
+        self._check_persons(merged, assignment.persons_of(existing))
         if "sensor" in updates:
             self._check_template_syntax(merged)
         # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
@@ -1931,6 +1957,31 @@ class HomeKeeperStore:
             )
         return [task["id"] for task in changed]
 
+    async def async_rename_person(self, old: str, new: str) -> bool:
+        """Follow a person from entity id *old* to *new* in each task (#561).
+
+        Home Assistant does not rewrite integration storage on a rename. The history
+        moves too, because the fewest-completions mode counts it. A task fires
+        ``home_keeper_task_updated`` if its person or its rotation changed. Returns
+        whether a task changed.
+        """
+        changed = {
+            task["id"]: fields
+            for task in self._tasks.values()
+            if (fields := assignment.rename_person(task, old, new))
+        }
+        if not changed:
+            return False
+        await self._save()
+        for task_id, fields in changed.items():
+            named = [f for f in fields if f in ("assignee", "rotation")]
+            if named and (task := self._tasks.get(task_id)):
+                self._fire(
+                    EVENT_TASK_UPDATED,
+                    self._task_event_data(task, extra={"changed_fields": named}),
+                )
+        return True
+
     async def async_set_declarative_notes(self, task_id: str, notes: str) -> bool:
         """Write the notes a declarative companion rendered; return whether they moved.
 
@@ -2344,6 +2395,40 @@ class HomeKeeperStore:
                         ),
                     )
         return changed
+
+    async def async_import_part_tasks(
+        self, updates: list[tuple[str, str, str, dict[str, Any]]]
+    ) -> None:
+        """Set the user's own fields on the part tasks that an import names (#561).
+
+        Each entry is ``(asset_id, part_id, role, fields)``. The reconciler makes the
+        tasks first, so this finds them by their part. The import checked the fields.
+        A part that makes no such task is skipped.
+        """
+        by_part = {
+            (src["asset_id"], src["part_id"], _part_role(task)): task_id
+            for task_id, task in self._tasks.items()
+            if (src := _part_source(task)) and not src.get("manual")
+        }
+        changed: dict[str, list[str]] = {}
+        for asset_id, part_id, role, fields in updates:
+            task_id = by_part.get((asset_id, part_id, role))
+            if task_id is None:
+                continue
+            before = self._tasks[task_id]
+            merged = models.merge_update(before, fields, now=dt_util.now())
+            if names := _changed_fields(before, merged):
+                self._tasks[task_id] = merged
+                changed[task_id] = names
+        if not changed:
+            return
+        await self._save()
+        for task_id, names in changed.items():
+            if task := self._tasks.get(task_id):
+                self._fire(
+                    EVENT_TASK_UPDATED,
+                    self._task_event_data(task, extra={"changed_fields": names}),
+                )
 
     async def reconcile_buy_tasks(self) -> bool:
         """Create/remove the auto-generated "buy" tasks synced to low spare parts.
@@ -2825,6 +2910,12 @@ class HomeKeeperStore:
         clean_metadata = models.normalize_completion_metadata(
             metadata, allow_reading=records_reading
         )
+        # The user who pressed Done is the person who did the task (#561). A ``who`` in
+        # the call wins, also an empty one: the user cleared the box in the dialog.
+        if "who" not in (metadata or {}) and origin not in SYSTEM_COMPLETION_ORIGINS:
+            user_id = getattr(caller.current(), "user_id", None)
+            if who := persons.person_of_user(self._hass, user_id):
+                clean_metadata["who"] = who
         # Capture where the meter stood. The caller's own number wins — a back-dated
         # completion logged through the panel carries the reading the user typed for
         # *that* moment, and the live sensor is no longer any guide to it — otherwise
@@ -2854,6 +2945,11 @@ class HomeKeeperStore:
         if latest_decision is None or when >= latest_decision:
             self._stamp_meter_start(updated, when)
             self._reset_usage_baseline(updated, reading)
+        assignment.advance(
+            updated,
+            when.isoformat(),
+            gone=persons.gone(self._hass, assignment.persons_of(existing)),
+        )
         self._tasks[task_id] = updated
         # A task carries at most one reserved source, so exactly one stock side-effect
         # applies: a part-linked completion *consumes* spares, a buy reminder
@@ -2870,7 +2966,13 @@ class HomeKeeperStore:
         )
         self._fire(
             EVENT_TASK_COMPLETED,
-            self._completion_event_data(updated, when, origin, metadata=clean_metadata),
+            self._completion_event_data(
+                updated,
+                when,
+                origin,
+                metadata=clean_metadata,
+                previous_assignee=existing.get("assignee"),
+            ),
         )
         return updated
 
@@ -3005,6 +3107,7 @@ class HomeKeeperStore:
         updated = recurrence.remove_completion(
             dict(existing), ts, now=dt_util.now(), due_time=self._due_time
         )
+        assignment.undo(existing, updated, ts)
         # Undoing the anchoring completion of a usage meter restores the baseline it
         # moved — putting the partial progress the user had back, instead of leaving
         # the meter stuck at zero. Only the anchoring entry counts, so undoing an
@@ -3093,7 +3196,13 @@ class HomeKeeperStore:
         )
         self._fire(
             EVENT_TASK_COMPLETED,
-            self._completion_event_data(updated, when_ts, None, metadata=metadata),
+            self._completion_event_data(
+                updated,
+                when_ts,
+                None,
+                metadata=metadata,
+                previous_assignee=(moved or {}).get(COMPLETION_ASSIGNEE),
+            ),
         )
         return updated
 

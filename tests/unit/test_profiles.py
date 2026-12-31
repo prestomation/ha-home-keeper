@@ -43,6 +43,8 @@ def test_normalize_profile_defaults_and_id():
         "exclude_areas": [],
         "exclude_devices": [],
         "exclude_companions": [],
+        "assignees": [],
+        "exclude_assignees": [],
         "exclude_shopping": False,
         "status": "overdue",
     }
@@ -223,6 +225,8 @@ def test_normalize_filter_reads_every_input_key():
         "exclude_areas": ["xa"],
         "exclude_devices": ["xd"],
         "exclude_companions": ["xc"],
+        "assignees": ["person.ana"],
+        "exclude_assignees": ["person.ben"],
         "exclude_shopping": True,
         "status": "all",
     }
@@ -237,6 +241,26 @@ def test_normalize_filter_defaults_and_coerces_exclusions():
     assert filt["exclude_labels"] == ["pro"]
     assert filt["exclude_devices"] == ["dev1"]
     assert filt["exclude_areas"] == []
+
+
+def test_matches_filter_reads_the_person_who_has_the_task():
+    now = dt(2026, 6, 13, 12)
+    ana, ben, nobody = (
+        {**task(name, name, dt(2026, 6, 10)), "assignee": person}
+        for name, person in (("a", "person.ana"), ("b", "person.ben"), ("n", None))
+    )
+    tasks = [ana, ben, nobody]
+
+    def picked(**filt):
+        queue = p.due_queue(tasks, {"status": "all", **filt}, now=now)
+        return {t["id"] for t in queue}
+
+    assert picked() == picked(assignees=[]) == {"a", "b", "n"}
+    assert picked(assignees=["person.ana"]) == {"a"}
+    assert picked(exclude_assignees=["person.ana"]) == {"b", "n"}
+    # The profile for the tasks that nobody has.
+    assert picked(exclude_assignees=["person.ana", "person.ben"]) == {"n"}
+    assert picked(assignees=["person.ana"], exclude_assignees=["person.ana"]) == set()
 
 
 def test_matches_filter_exclusions_drop_a_task():

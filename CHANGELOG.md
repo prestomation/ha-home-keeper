@@ -6,6 +6,21 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.40.0b13] - 2026-12-28
+
+### Added
+
+- **[Assigned tasks](https://prestomation.github.io/ha-home-keeper/docs/guide/assign-tasks).** Assign
+  a task to a person, or let people take turns in order or by who has done it the fewest times. Each
+  person can get their own notifications. (Fixes #561)
+  Docs: docs/guide/tasks/assign-tasks.md, docs/guide/views/profiles.md, docs/guide/views/notifications.md, docs/guide/appliances/appliances.md, docs/guide/automation/import-export.md
+
+### Changed
+
+- **Wear item task edits.** If an automation uses `home_keeper.update_task` to change the
+  schedule, device, or area of a wear item's task, the call now fails and saves none of its
+  changes. Change the part or the appliance instead.
+
 ## [0.40.0b12] - 2026-12-28
 
 ### Added

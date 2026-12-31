@@ -267,6 +267,7 @@ class HomeKeeperNextDueSensor(HomeKeeperTaskEntity, SensorEntity):
             "recurrence_type": task.get("recurrence_type"),
             "last_completed": task.get("last_completed"),
             "completions_count": len(completions),
+            "assignee": task.get("assignee"),
         }
         # Surface the most recent completion's fields so automations/dashboards can
         # read "who did it / what did it cost / the note / the photo / where the meter

@@ -14,10 +14,11 @@ import { taskAreaId } from './card-filter';
 import { t, tn } from './i18n';
 import type { PanelHost } from './panel-host';
 import { MDI_DEVICES } from './panel-icons';
-import type { Asset, ManagedByBase, Part, Task } from './types';
+import type { Asset, Hass, ManagedByBase, Part, Task } from './types';
 import {
   HK_DOMAIN,
   areaName,
+  assigneeName,
   brandLogoUrl,
   deviceDomain,
   deviceName,
@@ -30,6 +31,7 @@ import {
   scanRequired,
   stockLinks,
   tagName,
+  partOwnedFields,
 } from './utils';
 
 /**
@@ -75,8 +77,9 @@ function ownerIsGone(p: PanelHost, mb?: ManagedByBase | null): boolean {
 
 /**
  * A task owned by its *source* rather than by the user: a reconciler-derived wear
- * part, or a synced problem sensor. The panel offers it no edit, no delete and no
- * duplicate — its source keeps it in step, and an unowned lookalike would drift.
+ * part, or a synced problem sensor. The panel offers it no delete and no duplicate —
+ * its source keeps it in step, and an unowned lookalike would drift. A part task has an
+ * Edit for the fields that the part does not set (`partOwnedFields`).
  *
  * A *manual* consumable link (`part.manual`) is user-owned, so it is not source-owned:
  * the user made that link by hand and may edit, delete and copy the task freely.
@@ -86,7 +89,7 @@ function ownerIsGone(p: PanelHost, mb?: ManagedByBase | null): boolean {
  */
 export function sourceOwnedTask(task: Task): boolean {
   return (
-    (Boolean(task.source?.part) && !task.source?.part?.manual) ||
+    partOwnedFields(task).length > 0 ||
     // A declarative-companion task is not on this list. Its reconciler owns the
     // fields in `managed_by.locked_fields`, and the task form already leaves those
     // out, so Edit offers only what a person may change on one task: labels, the
@@ -144,6 +147,16 @@ export function tagChip(p: PanelHost, task: Task): string {
   const label = tagName(p._tags, task.tag_id) || t('chip.nfc');
   const icon = `<ha-icon slot="icon" icon="${iconName}" class="hk-chip-ic"></ha-icon>`;
   return `<ha-assist-chip class="hk-tag" label="${escapeHTML(label)}" title="${escapeHTML(tip)}">${icon}</ha-assist-chip>`;
+}
+
+/** A chip that names the person who has the task (#561). Empty when nobody has it. */
+export function assigneeChip(hass: Hass | undefined, task: Task): string {
+  const name = assigneeName(hass, task);
+  if (!name) return '';
+  const icon = `<ha-icon slot="icon" icon="mdi:account" class="hk-chip-ic"></ha-icon>`;
+  return `<ha-assist-chip class="hk-assignee" label="${escapeHTML(name)}" title="${escapeHTML(
+    t('chip.assignee.tip', { name }),
+  )}">${icon}</ha-assist-chip>`;
 }
 
 /** Renders a "Managed by X" chip (or "Integration offline" if orphaned). */

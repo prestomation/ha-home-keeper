@@ -199,6 +199,7 @@ def store():
     try:
         hass = _FakeHass()
         hass.bus = _ContextBus()
+        hass.states = types.SimpleNamespace(async_all=lambda domain: [])
         yield store_mod.HomeKeeperStore(hass)
     finally:
         store_mod.Store = prior

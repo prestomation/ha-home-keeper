@@ -9,6 +9,7 @@ refresh; here we cover the deterministic, mutation-driven events.
 
 import asyncio
 import json
+import re
 import time
 
 import websockets
@@ -168,8 +169,12 @@ def test_logbook_shows_task_events_on_the_to_do_list(ha):
         messages = {row["message"] for row in rows}
         assert {"was completed by Ann", "was skipped"} <= messages, r.json()
         # The day in the row is in the time zone of Home Assistant, so it can be the
-        # day before or after the UTC day of the timestamp.
-        assert any(m.startswith("was completed on ") for m in messages), r.json()
+        # day before or after the UTC day of the timestamp. The call names no person, so
+        # the row names the person of the user (#561).
+        assert any(
+            re.fullmatch(r"was completed by Test on \d{4}-\d\d-\d\d", m)
+            for m in messages
+        ), r.json()
     finally:
         call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
 

@@ -5,7 +5,8 @@ and assets Home Keeper manages, to make support/debugging easier. Diagnostics ar
 routinely attached to public GitHub issues, so potentially personal fields are
 redacted: appliance serial numbers, costs, vendors, part numbers, links, custom
 fields, the task ``notes``, every completion or skip ``note``, and the
-per-completion ``who`` (a person entity id) / ``photo`` (an image reference).
+per-completion ``who`` (a person entity id) / ``photo`` (an image reference), and the
+``assignee`` and the ``rotation`` of a task.
 Schedules and structural data are kept so the dump is still useful for debugging.
 """
 
@@ -34,6 +35,9 @@ TO_REDACT = {
     # Who did it, and a picture of it.
     "who",
     "photo",
+    # Who has the task, and who takes turns (#561).
+    "assignee",
+    "rotation",
     # A task's own photos (#399): their names are what a person typed or the
     # file was called on their phone.
     "photos",

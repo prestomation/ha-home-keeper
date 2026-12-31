@@ -105,10 +105,11 @@ A record also takes these fields:
 | `external_id` | both | Your own name for the record. See below. |
 | `area` | both | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
-| `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
+| `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`, and `assignee`. The `assignee` is the person who had the task. A usage or threshold task can also add `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
 | `parent_asset_id` | appliances | The appliance this one sits under, by `external_id`, name, or id. List a parent before its children. An appliance cannot sit under itself, through one link or a chain of them. |
 | `archived` | appliances | `true` for an archived appliance. On an update, `false` restores an archived appliance. |
+| `part_tasks` | appliances | What you set on the tasks of wear items. Each entry names a `part` by id or name, and can add `role`, `assignee`, `rotation`, `labels`, and `notes`. `role` is `replace` or `use`, and an entry with no `role` is for the replacement task. |
 
 A `reading` on any other task is an error. Preview names any entry field it does not
 read, then ignores it.
@@ -271,7 +272,8 @@ on the way back in.
 - **Tasks that another part of Home Keeper owns**, such as a wear part's replacement
   reminder, a buy reminder, a problem-sensor mirror, or a declarative companion task.
   Home Keeper builds these again from the appliance and its parts, which the file does
-  include.
+  include. The file also keeps the person, rotation, labels, and notes of the task of a wear
+  item, in `part_tasks`.
   A counted wear item keeps its count. The count is on the part, because the 2
   tasks that use it are not in the file.
 - **Tasks created by companions.**

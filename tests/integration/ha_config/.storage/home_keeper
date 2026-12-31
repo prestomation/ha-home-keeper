@@ -406,7 +406,9 @@
             "tag_id",
             "require_tag_scan",
             "labels",
-            "card_links"
+            "card_links",
+            "assignee",
+            "rotation"
           ],
           "completion_prompt": "Mark battery as replaced?",
           "deletion_protected": true,

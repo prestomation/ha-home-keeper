@@ -57,6 +57,7 @@ import {
   isBuyTask,
   taskDeleteBody,
   taskHomeName,
+  partOwnedFields,
 } from './utils';
 
 /**
@@ -176,17 +177,20 @@ export function consumableOptions(p: PanelHost, task: Partial<Task>): { value: s
 }
 
 
-/** The form's schema key with the consumable picks left out. */
-function schemaKeyBesideLinks(task: Partial<Task>): string {
-  return taskFormSchemaKey({ ...task, consumable_links: [] });
+/** The form's schema key without the 2 answers that change only their own section: the
+ *  consumable picks and the rotation. */
+function schemaKeyBesideSections(task: Partial<Task>): string {
+  return taskFormSchemaKey({ ...task, consumable_links: [], rotation_mode: 'none' });
 }
 
 /**
- * Set the new amount fields on the form that holds the consumable picker, in place.
- * `ha-form` keeps the element of each row that stays, so the picker keeps the focus.
- * False when there is no such form, and the caller renders the whole drawer.
+ * Set the new fields on the form section that holds the field *name*, in place: the
+ * amount fields of the consumable picker, or the persons of the rotation. `ha-form`
+ * keeps the element of each row that stays, so the picker keeps the focus and the
+ * drawer keeps its scroll position. False when there is no such section, and the caller
+ * renders the whole drawer.
  */
-function refreshConsumableFields(p: PanelHost): boolean {
+function refreshSection(p: PanelHost, name: string): boolean {
   const task = p._edit.task ?? {};
   const section = taskSchemaSections(
     task,
@@ -194,7 +198,7 @@ function refreshConsumableFields(p: PanelHost): boolean {
     documentOptions(p, task),
     p._tags,
     { readOnly: p._readOnly() },
-  ).find((s) => s.fields.some((f) => f.name === 'consumable_links'));
+  ).find((s) => s.fields.some((f) => f.name === name));
   const form = section
     ? (p.shadowRoot?.getElementById(`hk-task-form-${section.key}`) as HaFormElement | null)
     : null;
@@ -417,7 +421,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       // `taskFormSchemaKey`). Anything else, a typed character included, leaves it
       // untouched and must never reach `_render()`.
       const prevSchemaKey = taskFormSchemaKey(p._edit.task ?? {});
-      const prevOtherKey = schemaKeyBesideLinks(p._edit.task ?? {});
+      const prevOtherKey = schemaKeyBesideSections(p._edit.task ?? {});
       const prevDevice = p._edit.task?.device_id ?? '';
       // The form is rendered as one `ha-form` per section, so an event carries only
       // the section that changed. Every rule below therefore has to ask whether the
@@ -498,11 +502,13 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       // toggle the visible schema -> re-render. Read off the merged state, so it and
       // the "before" key above are the same shape through the same normalizer.
       //
-      // A consumable pick changes only the amount fields under the picker. Those are
-      // set in place on the picker's own form, so the keyboard stays in the picker.
+      // A consumable pick changes only the amount fields under the picker, and the
+      // rotation only the list of persons under it. Those are set in place on the
+      // section's own form, so the keyboard stays in the control.
       if (taskFormSchemaKey(p._edit.task ?? {}) !== prevSchemaKey) {
-        const onlyLinks = schemaKeyBesideLinks(p._edit.task ?? {}) === prevOtherKey;
-        if (!onlyLinks || !refreshConsumableFields(p)) p._render();
+        const sameElsewhere = schemaKeyBesideSections(p._edit.task ?? {}) === prevOtherKey;
+        const changed = has('rotation_mode') ? 'rotation_mode' : 'consumable_links';
+        if (!sameElsewhere || !refreshSection(p, changed)) p._render();
         else updateFormHints(p);
       } else {
         // The edit didn't change the visible schema, so refresh the live copy in
@@ -544,6 +550,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
   );
   p._edit.task = { ...offered, ...(p._edit.task ?? {}) } as Partial<Task>;
 
+  const partTask = partOwnedFields(task).length > 0;
   const formWrap = document.createElement('div');
   formWrap.id = 'hk-task-form';
   let dependentBody: HTMLElement | null = null;
@@ -610,7 +617,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       heading.textContent = t(`form.section.${section.key}`);
       formWrap.append(heading, form);
       // The photos are part of what a task is, so they sit with the name and notes.
-      if (section.key === 'basics') {
+      if (section.key === 'basics' && !partTask) {
         const photos = formPhotosSection(p, task);
         if (photos) formWrap.appendChild(photos);
       }
@@ -694,8 +701,9 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
     spacer.className = 'hk-drawer-foot-spacer';
     // A deletion-protected task keeps its owner's rule here too: the page offers no
     // Delete for it while the owner is present, and a declarative-companion task now
-    // reaches this drawer through Edit.
+    // reaches this drawer through Edit. A part task goes away with its part.
     const deleteBlocked =
+      partTask ||
       !!task.managed_by?.deletion_protected && !isManagedOrphan(p, task as Task);
     if (deleteBlocked) foot.append(spacer);
     else foot.append(del, spacer);
@@ -712,7 +720,8 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       });
       foot.append(history);
     }
-    card.appendChild(foot);
+    // With the spacer alone the bar holds nothing.
+    if (foot.childElementCount > 1) card.appendChild(foot);
   }
   host.appendChild(card);
 }

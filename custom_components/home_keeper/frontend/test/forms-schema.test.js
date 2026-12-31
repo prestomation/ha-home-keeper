@@ -154,9 +154,9 @@ describe('taskSchemaSections is exactly taskSchema, grouped', () => {
     expect(byKey.completion).toEqual(['completion_detail', 'snooze_hours']);
   });
 
-  it('keeps a triggered task to the two sections it can actually edit', () => {
+  it('keeps a triggered task to the sections it can actually edit', () => {
     const sections = taskSchemaSections({ recurrence_type: 'triggered' });
-    expect(sections.map((s) => s.key)).toEqual(['basics', 'placement']);
+    expect(sections.map((s) => s.key)).toEqual(['basics', 'placement', 'assignment']);
     // No schedule section at all: an integration owns when a triggered task is due.
     expect(sections.some((s) => s.key === 'cadence')).toBe(false);
   });
@@ -260,6 +260,8 @@ describe('taskSchema by recurrence type', () => {
       'tag_id',
       'require_tag_scan',
       'labels',
+      'assigned_to',
+      'rotation_mode',
       'completion_detail',
       'snooze_hours',
     ]);
@@ -282,6 +284,8 @@ describe('taskSchema by recurrence type', () => {
       'tag_id',
       'require_tag_scan',
       'labels',
+      'assigned_to',
+      'rotation_mode',
       'completion_detail',
       'snooze_hours',
     ]);
@@ -300,6 +304,7 @@ describe('taskSchema by recurrence type', () => {
       'tag_id',
       'require_tag_scan',
       'labels',
+      'assigned_to',
       'completion_detail',
       'snooze_hours',
     ]);
@@ -326,6 +331,8 @@ describe('taskSchema by recurrence type', () => {
       'tag_id',
       'require_tag_scan',
       'labels',
+      'assigned_to',
+      'rotation_mode',
     ]);
     for (const scheduling of ['interval', 'unit', 'freq', 'anchor', 'due', 'recurrence_type']) {
       expect(got).not.toContain(scheduling);
@@ -390,6 +397,8 @@ describe('taskSchema area field (issue #204)', () => {
       'tag_id',
       'require_tag_scan',
       'labels',
+      'assigned_to',
+      'rotation_mode',
     ]);
     expect(fields.length).toBe(unlocked.length - 1);
   });
@@ -476,7 +485,15 @@ describe('taskSchema respects locked fields', () => {
         managed_by: { integration: 'x', locked_fields: ['name', 'notes'] },
       }),
     );
-    expect(got).toEqual(['device_id', 'area_id', 'tag_id', 'require_tag_scan', 'labels']);
+    expect(got).toEqual([
+      'device_id',
+      'area_id',
+      'tag_id',
+      'require_tag_scan',
+      'labels',
+      'assigned_to',
+      'rotation_mode',
+    ]);
   });
 
   it('honours a lock on every field a triggered task offers', () => {
@@ -2101,6 +2118,8 @@ describe('profileSchema companions fields', () => {
     const names = profileSchema(options).map((f) => f.name);
     expect(names.indexOf('companions')).toBe(names.indexOf('devices') + 1);
     expect(names.indexOf('exclude_companions')).toBe(names.indexOf('exclude_devices') + 1);
+    expect(names.indexOf('assignees')).toBe(names.indexOf('companions') + 1);
+    expect(names.indexOf('exclude_assignees')).toBe(names.indexOf('exclude_companions') + 1);
   });
 
   it('offers the given companions as a multi-select on both fields', () => {
@@ -2617,6 +2636,8 @@ describe('taskFormIsEmpty', () => {
     'require_tag_scan',
     'labels',
     'card_links',
+    'assignee',
+    'rotation',
   ];
 
   const managed = (lockedFields) => ({
@@ -2707,6 +2728,8 @@ describe('a locked sensor binding', () => {
       'tag_id',
       'require_tag_scan',
       'labels',
+      'assigned_to',
+      'rotation_mode',
       'completion_detail',
       'snooze_hours',
     ]);

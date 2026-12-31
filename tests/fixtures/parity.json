@@ -6,7 +6,7 @@
       "python": "custom_components/home_keeper/profiles.py::matches_filter",
       "typescript": "custom_components/home_keeper/frontend/src/card-filter.ts::profileMatches",
       "cases": "tests/fixtures/profile_filter_cases.json",
-      "min_cases": 64,
+      "min_cases": 75,
       "corpus": true
     },
     {
@@ -15,6 +15,13 @@
       "typescript": "custom_components/home_keeper/frontend/src/card-filter.ts::companionKeys",
       "cases": "tests/fixtures/companion_keys_cases.json",
       "min_cases": 20
+    },
+    {
+      "id": "part_owned_fields",
+      "python": "custom_components/home_keeper/reconcile.py::part_owned_fields",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::partOwnedFields",
+      "cases": "tests/fixtures/part_owned_fields_cases.json",
+      "min_cases": 14
     },
     {
       "id": "quantity_format",

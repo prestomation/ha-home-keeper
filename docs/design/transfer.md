@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 381864286312
+source_hash: d24b97d7b231
 ---
 
 # Import and export
@@ -66,10 +66,10 @@ Other top-level keys (`transfer.RESERVED_SECTIONS`):
 `transfer._strip` drops empty values. It adds the document-only keys: `id`, `area` as the area
 name, `archived: true`, a task's `appliance` (the `external_id`, else an unshared name, else
 the id, never a device id), `history` and `skips`, an appliance's `device_id`, its link
-documents and each part. `carried_uses` states a counted wear item's use count
-(`reconcile.counted_uses`). `transfer.is_portable_task` and `transfer.is_portable_asset`
-keep out records with `managed_by`, appliances with a `source`, and tasks in a reserved
-reconciler namespace, except a user's consumable links. `skipped` counts what does not travel.
+documents and each part. `carried_uses` states a counted wear item's use count, and `part_tasks`
+what a user set on the tasks of each part (`PART_TASK_FIELDS`). `transfer.is_portable_task` and
+`transfer.is_portable_asset` keep out records with `managed_by`, appliances with a `source`, and
+tasks in a reconciler namespace, except a user's consumable links. `skipped` counts the rest.
 
 `transfer.resolve_include` splits `include` into sections, companion domains and `settings`,
 and an unknown name raises `unknown_export_section`. The runner calls each ready companion's
@@ -126,7 +126,7 @@ the prefix `<domain>.`. A dry run or an error returns the report. Else the runne
 1. writes the appliances, runs `devices.async_reconcile_assets`, plans the tasks again
    (`transfer.replan_tasks`), swaps each placeholder for the device id, and writes the tasks;
 2. plans the files again with the written ids, copies each into place and saves it through
-   the store, then runs the part and buy reconcilers and waits for the entities once;
+   the store, runs the part reconciler, `store.async_import_part_tasks` and the buy reconciler;
 3. applies the settings with `options.async_set_options`;
 4. calls each companion's `import_data` for real, in registration order.
 

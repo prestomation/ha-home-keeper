@@ -70,6 +70,10 @@ page gets a **Mark done** button and a next-due sensor for it. When you complete
 the **last replaced** date of the part is updated. If you last replaced the part before
 you added it, set that date yourself so that the schedule starts from it.
 
+You can [assign the task](../tasks/assign-tasks.md) to a person, and **Edit** on the task changes
+the assigned person, rotation, labels, and notes. Admins also see **Edit part**, which opens the
+part so that they can change the name, schedule, and tag.
+
 To see the parts of all your appliances in 1 list, use the
 [Parts overview](parts-overview.md).
 
@@ -138,6 +142,9 @@ Home Keeper then creates **2 tasks**:
 
 When you complete the replacement task, the count starts again at zero.
 
+Each of the 2 tasks has its own assigned person, so people can
+[take turns](../tasks/assign-tasks.md#take-turns) with the use task.
+
 Anything that can complete a task can record a use:
 
 - the **Done** button in the panel
@@ -191,8 +198,8 @@ You can complete the task of a wear item by scanning an
 If you want the task to be completed only by a scan, turn on **Require a tag scan to
 complete**, which stops the **Done** button from completing it.
 
-The task of a wear item has no **Edit** button, and `home_keeper.update_task` cannot
-change its tag. Set the tag on the part.
+The part sets the tag of the task, so change the tag on the part. A `home_keeper.update_task`
+call that changes the tag returns an error.
 
 ![The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the What this creates box](../../images/70-panel-part-tag-field.png)
 

@@ -611,11 +611,15 @@ def _upsert(
 
 @dataclass(frozen=True, slots=True)
 class RegistryIds:
-    """The area, label and device ids of this install. ``in`` answers for each."""
+    """The area, label, device and person ids of this install.
+
+    ``in`` answers for each.
+    """
 
     areas: Container[str]
     labels: Container[str]
     devices: Container[str]
+    persons: Container[str]
 
 
 # The registry id lists of a profile filter (``profiles.normalize_filter``), each with
@@ -627,6 +631,8 @@ _PROFILE_ID_KEYS = (
     ("exclude_labels", "labels", "label"),
     ("devices", "devices", "device"),
     ("exclude_devices", "devices", "device"),
+    ("assignees", "persons", "person"),
+    ("exclude_assignees", "persons", "person"),
 )
 
 
@@ -695,7 +701,8 @@ def plan_settings(
     *current* is the normalized options of this install, and *option_keys* is every
     option key. *notify_services* holds the ``notify`` service names, and
     *entity_ids* holds the entity ids, of this install. *registry_ids* holds its
-    area, label and device ids. With ``None``, the profile filter ids are not checked.
+    area, label, device and person ids. With ``None``, the profile filter ids are not
+    checked.
     A notify target, a to-do list or a profile filter id that this install does not
     have is a warning: the setting is imported, and the user can fix it in the panel.
     A section with the wrong shape is an error.

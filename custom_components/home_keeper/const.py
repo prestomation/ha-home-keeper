@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.40.0b12"
+PANEL_VERSION = "0.40.0b13"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -476,6 +476,17 @@ ORIGIN_SENSOR_RECOVER = f"{DOMAIN}_sensor_recover"
 # a system marker, of which this is the one a real scan produces. See ``tags.py``.
 ORIGIN_TAG_SCAN = f"{DOMAIN}_tag_scan"
 
+# The origins of a completion that Home Keeper makes itself. No user pressed Done, so
+# the completion gets no person, whoever caused the pass that made it (#561).
+SYSTEM_COMPLETION_ORIGINS = frozenset(
+    {
+        ORIGIN_PROBLEM_SENSOR_SYNC,
+        ORIGIN_SENSOR_RECOVER,
+        ORIGIN_SHOPPING_LIST,
+        ORIGIN_TODO_SYNC,
+    }
+)
+
 # The bus event Home Assistant core's ``tag`` integration fires when a tag is
 # scanned; its ``tag_id`` field is the scanned tag's id. Named here rather than
 # imported from ``homeassistant.components.tag`` because that integration may not be
@@ -641,6 +652,19 @@ COMPLETION_ENTRY_FIELDS = [*COMPLETION_METADATA_FIELDS, *COMPLETION_CAPTURED_FIE
 # ``reading`` it was taken at. It has no ``cost`` or ``photo``: nothing was bought and
 # there is nothing to show — a narrower list, not an oversight.
 SKIP_ENTRY_FIELDS = ["note", "who", "reading"]
+
+# The person who had the task when it was completed (#561). Home Keeper writes it on a
+# completion entry. It is not in ``COMPLETION_ENTRY_FIELDS``, because no user edits it.
+# An undo gives the task back to this person, and the fewest-completions mode counts an
+# entry with no ``who`` for this person. It travels in an export.
+COMPLETION_ASSIGNEE = "assignee"
+
+# How a task with a rotation picks its next person (#561): the next one in the list, or
+# the one with the fewest completions of the task.
+ROTATION_ROUND_ROBIN = "round_robin"
+ROTATION_FEWEST = "fewest"
+ROTATION_MODES = [ROTATION_ROUND_ROBIN, ROTATION_FEWEST]
+MAX_ROTATION_MEMBERS = 50
 
 # Floating interval units.
 UNIT_DAYS = "days"

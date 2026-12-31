@@ -18,12 +18,12 @@ import logging
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
-from . import notifications, profiles, recurrence, repeats
+from . import caller, notifications, profiles, recurrence, repeats
 from .const import (
     MAX_SNOOZE_HOURS,
     OPTION_ALLOW_SKIP,
@@ -683,7 +683,11 @@ def async_setup_notifications(hass: HomeAssistant) -> CALLBACK_TYPE:
         if recent_taps.is_repeat(str(action), dt_util.now()):
             _LOGGER.debug("Home Keeper ignored a repeat tap of %s", action)
             return
-        hass.async_create_task(_route(*decoded))
+        # The app sends the event with the user of the phone. So the events of the
+        # change name that user, and a completion records that person (#561).
+        context = Context(user_id=event.context.user_id, parent_id=event.context.id)
+        with caller.caller(context):
+            hass.async_create_task(_route(*decoded))
 
     async def _route(
         verb: str, task_id: str, notification_id: str, due_token: str | None

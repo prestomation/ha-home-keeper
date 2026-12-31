@@ -1214,6 +1214,33 @@ describe('HomeKeeperCard profile that is gone (F05-4)', () => {
     }
   });
 
+  it('#561: a profile for a person follows the task to the next person', async () => {
+    const mine = { id: 'p1', name: 'Ana', filter: { status: 'all', assignees: ['person.ana'] } };
+    let bins = { ...sampleTasks[0], id: 'a', name: 'Take out the bins', assignee: 'person.ana' };
+    const others = [
+      { ...sampleTasks[0], id: 'b', name: 'Mow the lawn', assignee: 'person.ben' },
+      { ...sampleTasks[0], id: 'c', name: 'Clean the gutters' },
+    ];
+    const hass = () => ({
+      language: 'en',
+      callWS: async (msg) => {
+        if (msg.type === 'home_keeper/get_tasks') return { tasks: [bins, ...others] };
+        if (msg.type === 'home_keeper/get_profiles') return { profiles: [mine] };
+        return {};
+      },
+    });
+    const card = makeCard({ type: 'custom:home-keeper-card', profile: 'p1' });
+    card.hass = hass();
+    await waitFor(() => sr(card)?.querySelector('.hk-row'));
+    expect(sr(card).textContent).toContain('Take out the bins');
+    expect(sr(card).textContent).not.toContain('Mow the lawn');
+    expect(sr(card).textContent).not.toContain('Clean the gutters');
+
+    bins = { ...bins, assignee: 'person.ben' };
+    await card._load();
+    await waitFor(() => !sr(card).querySelector('.hk-row'));
+  });
+
   it('#492: the card\'s Limit to labels narrows a profile result', async () => {
     const both = [
       { ...sampleTasks[0], id: 'a', name: 'Feed the cat', labels: ['kid', 'p1'] },

@@ -130,6 +130,34 @@ class _Hass:
         asyncio.run(_run())
 
 
+def _tap_event(action):
+    context = types.SimpleNamespace(id="tap-ctx", user_id="ann")
+    return types.SimpleNamespace(data={"action": action}, context=context)
+
+
+def test_a_tap_runs_with_a_child_of_the_tap_context():
+    """A Done on a phone names the user of the phone as the caller (#561)."""
+    hass = _Hass()
+    seen: list = []
+
+    async def _none(_hass):
+        seen.append(caller.current())
+        return None
+
+    original = notifier._async_live_coordinator
+    notifier._async_live_coordinator = _none
+    try:
+        notifier.async_setup_notifications(hass)
+        action = notifier.notifications.encode_action("complete", "t1", "n1", "tok")
+        hass.bus.listeners[notifier.EVENT_MOBILE_APP_ACTION](_tap_event(action))
+        assert caller.current() is None
+        hass.run_pending()
+    finally:
+        notifier._async_live_coordinator = original
+    [context] = seen
+    assert (context.user_id, context.parent_id) == ("ann", "tap-ctx")
+
+
 def test_x02_5_a_tap_with_no_coordinator_is_dropped_after_the_wait():
     hass = _Hass()
     asked: list = []
@@ -143,9 +171,7 @@ def test_x02_5_a_tap_with_no_coordinator_is_dropped_after_the_wait():
     try:
         notifier.async_setup_notifications(hass)
         action = notifier.notifications.encode_action("complete", "t1", "n1", "tok")
-        hass.bus.listeners[notifier.EVENT_MOBILE_APP_ACTION](
-            types.SimpleNamespace(data={"action": action})
-        )
+        hass.bus.listeners[notifier.EVENT_MOBILE_APP_ACTION](_tap_event(action))
         hass.run_pending()
     finally:
         notifier._async_live_coordinator = original

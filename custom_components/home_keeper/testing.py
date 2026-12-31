@@ -42,7 +42,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 
 from . import assets as assets_model
-from . import events, models, recurrence
+from . import assignment, events, models, recurrence
 from .const import (
     DOMAIN,
     EVENT_ASSET_CREATED,
@@ -367,13 +367,17 @@ class FakeHomeKeeper:
         if isinstance(when, str):
             when = dt_util.parse_datetime(when) or now
         updated = recurrence.apply_completion(dict(task), when, now=now)
+        assignment.advance(updated, when.isoformat())
         self.tasks[task_id] = updated
         # Completing a task linked to a consumable draws the spares off the part, at
         # Home Keeper's own chokepoint — so it happens whatever the ``origin`` is, and
         # a glue can assert on the count rather than on its own bookkeeping.
         self._stamp_part_replacement(updated, when)
         self.hass.bus.async_fire(
-            EVENT_TASK_COMPLETED, events.completion_event_data(updated, when, origin)
+            EVENT_TASK_COMPLETED,
+            events.completion_event_data(
+                updated, when, origin, previous_assignee=task.get("assignee")
+            ),
         )
         return updated
 
@@ -389,6 +393,7 @@ class FakeHomeKeeper:
         if removed is None:
             return task
         updated = recurrence.remove_completion(dict(task), ts, now=dt_util.now())
+        assignment.undo(task, updated, ts)
         self.tasks[task_id] = updated
         self._return_stock_drawn(removed)
         self.hass.bus.async_fire(

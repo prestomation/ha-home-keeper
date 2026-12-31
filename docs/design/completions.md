@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/tag_listener.py
   - custom_components/home_keeper/repeats.py
 related: [recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: 3df48633472b
+source_hash: 0baadda04bc3
 ---
 
 # Completions
@@ -47,9 +47,9 @@ and archive:
 | `note` | Markdown string | user |
 | `cost` | float, 0 or more | user |
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
-| `who` | `person.*` entity id | user |
+| `who` | `person.*` entity id | user, else the caller ([assignment](assignment.md)) |
 | `reading` | float | sensor, editable |
-| `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
+| `prior_due`, `pruned_moves`, `meter_start`, `assignee` | internal | store bookkeeping |
 
 `models.normalize_completion_metadata` cleans the user fields. It strips strings, drops
 blanks, refuses a negative or non-finite cost, and refuses a photo that is not http(s) or

@@ -119,6 +119,14 @@
           "name": "延后时长",
           "description": "延后此任务的小时数。延后对话框从此时长开始，通知上的延后按钮也使用它。留空则使用常用时长。"
         },
+        "assignee": {
+          "name": "分配给",
+          "description": "分配到该任务的人员，使用人员实体 ID。"
+        },
+        "rotation": {
+          "name": "轮换",
+          "description": "轮流执行该任务的人员。将 members 设为人员实体 ID 列表，将 mode 设为 round_robin 或 fewest。"
+        },
         "source": {
           "name": "来源",
           "description": "由创建该任务的集成拥有的不透明来源信息。Home Keeper 会原样存储并回显，且从不检查它。参见 docs/INTEGRATING.md。"
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "延后时长",
           "description": "延后此任务的小时数。发送空值可恢复常用时长。"
+        },
+        "assignee": {
+          "name": "分配给",
+          "description": "分配到该任务的人员，使用人员实体 ID。发送空值可移除分配的人员。"
+        },
+        "rotation": {
+          "name": "轮换",
+          "description": "新的轮换，members 为人员实体 ID 列表，mode 为 round_robin 或 fewest。它会替换整个轮换，空值会结束轮换。"
         },
         "source": {
           "name": "来源",

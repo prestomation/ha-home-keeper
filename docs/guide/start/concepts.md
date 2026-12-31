@@ -59,7 +59,8 @@ device. Clear the field to go back to the area of the device.
 
 You can group the Tasks tab by area, and filter a
 [dashboard card](../views/dashboard-card.md) or a [Profile](../views/profiles.md) by area.
-The `home_keeper.add_task` and `home_keeper.update_task` services can also set the area.
+The `home_keeper.add_task` and `home_keeper.update_task` services can also set the area. The task
+of a wear item takes its area from the appliance.
 
 ![The task form's Area field, holding the room a device-less task was placed in](../../images/42b-panel-task-area-form.png)
 

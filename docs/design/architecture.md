@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: 828a4eccfa49
+source_hash: 50daf22c7c49
 ---
 
 # Architecture
@@ -42,13 +42,12 @@ the tasks through native entities, such as the to-do list and the calendar, and 
 
 | Layer | Modules | Rule |
 |---|---|---|
-| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `trigger_targets.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
+| Pure core | `recurrence.py`, `models.py`, `assignment.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `trigger_targets.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
 | Boundary | `options.py`, `coordinator.py`, `device_compat.py`, `notifier.py`, `card.py`, `sensor_watcher.py`, `tag_listener.py`, `photo_thumbs.py`, `panel_tabs.py` | Home Assistant imports only under `TYPE_CHECKING`. |
-| Glue | `__init__.py`, `store.py`, `devices.py`, `websocket_api.py`, `panel.py`, `config_flow.py`, `diagnostics.py`, `manuals.py`, `transfer_runner.py`, `transfer_http.py`, `companions.py`, the sync modules | Talks to Home Assistant and calls into the core. |
+| Glue | `__init__.py`, `store.py`, `devices.py`, `persons.py`, `websocket_api.py`, `panel.py`, `config_flow.py`, `diagnostics.py`, `manuals.py`, `transfer_runner.py`, `transfer_http.py`, `companions.py`, the sync modules | Talks to Home Assistant and calls into the core. |
 | Platforms | `todo.py`, `calendar.py`, `button.py`, `sensor.py`, `binary_sensor.py`, `number.py`, `event.py`, `trigger.py`, `device_trigger.py` | `const.PLATFORMS` lists the entity platforms. |
 
-The mutation allowlist (`only_mutate` in `pyproject.toml`) is drawn from the first 2 rows.
-`api_surface.py` declares each surface that an integrator sees ([events-api](events-api.md)).
+The mutation allowlist (`only_mutate` in `pyproject.toml`) is from the first 2 rows.
 
 ### Administration, usage and privilege
 
@@ -123,6 +122,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 | [appliances](appliances.md) | Assets, virtual devices, parts and stock |
 | [completions](completions.md) | Completion, skip and snooze records |
 | [documents-photos](documents-photos.md) | Appliance documents, completion photos and signed URLs |
+| [assignment](assignment.md) | The person of a task, the turns and who did it |
 | [task-photos](task-photos.md) | Photos on a task, thumbnails and the cover |
 | [sensor-tasks](sensor-tasks.md) | Tasks driven by sensors, meters and problem sensors |
 | [companions-presets](companions-presets.md) | Companion discovery and declarative presets |

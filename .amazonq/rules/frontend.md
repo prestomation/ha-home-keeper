@@ -112,8 +112,10 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - A dormant usage meter and a counted wear item's replacement task keep Done, because an
   early completion is real work.
 - `card-filter.statusBucket` is a section rule and does not read that predicate.
-- `sourceOwnedTask` lists the tasks that a reconciler owns wholly. They offer no Edit or
-  Duplicate. A source-owned caption names its source.
+- `sourceOwnedTask` lists the tasks that a reconciler makes. They offer no Delete or
+  Duplicate. A synced problem sensor has no Edit, and its caption names its source.
+- A part task has an Edit for what its part does not set (`partOwnedFields`). Its twin
+  `reconcile.part_owned_fields` makes `update_task` refuse the rest. An admin gets Edit part.
 - A declarative-companion task is managed. Edit shows only the unlocked fields, and the
   page adds **Edit companion**.
 - Home Keeper is never the target of an "Edit in X" link. Check the domain against

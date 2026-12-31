@@ -360,3 +360,22 @@ describe('Settings tab — the profile sync group', () => {
     });
   });
 });
+
+describe('Settings tab — the persons of a profile (#561)', () => {
+  it('labels both pickers, gives them no help text, and saves a pick', async () => {
+    const { hass, calls } = makeHass({ profiles: [UNSYNCED] });
+    const panel = await mountSettings(hass);
+    const form = filterForm(rows(panel)[0]);
+    const field = (name) => form.schema.find((s) => s.name === name);
+    expect(form.computeLabel(field('assignees'))).toBe('Assigned person');
+    expect(form.computeLabel(field('exclude_assignees'))).toBe('Exclude assigned person');
+    expect(form.computeHelper(field('assignees'))).toBe('');
+    expect(form.computeHelper(field('exclude_assignees'))).toBe('');
+
+    emit(form, { ...form.data, assignees: ['person.ana'], exclude_assignees: ['person.ben'] });
+    await waitFor(() => calls.lastSetOptions);
+    const { filter } = calls.lastSetOptions.profiles[0];
+    expect(filter.assignees).toEqual(['person.ana']);
+    expect(filter.exclude_assignees).toEqual(['person.ben']);
+  });
+});

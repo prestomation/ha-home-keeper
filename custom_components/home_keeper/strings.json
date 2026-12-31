@@ -119,6 +119,14 @@
           "name": "Snooze length",
           "description": "Hours that Snooze moves this task. The snooze dialog starts on this length, and the Snooze button on a notification uses it. Leave empty to use the usual lengths."
         },
+        "assignee": {
+          "name": "Assigned to",
+          "description": "The person who is assigned to the task, as a person entity id."
+        },
+        "rotation": {
+          "name": "Rotation",
+          "description": "The people who take turns with the task. Set members to a list of person entity ids, and set mode to round_robin or fewest."
+        },
         "source": {
           "name": "Source",
           "description": "Opaque provenance owned by the integration that created the task. Home Keeper stores and echoes it verbatim and never inspects it. See docs/INTEGRATING.md."
@@ -220,6 +228,14 @@
         "snooze_hours": {
           "name": "Snooze length",
           "description": "Hours that Snooze moves this task. Send an empty value to use the usual lengths again."
+        },
+        "assignee": {
+          "name": "Assigned to",
+          "description": "The person who is assigned to the task, as a person entity id. Send an empty value to remove the assigned person."
+        },
+        "rotation": {
+          "name": "Rotation",
+          "description": "The new rotation, with members as a list of person entity ids and mode as round_robin or fewest. It replaces the whole rotation, and an empty value ends it."
         },
         "source": {
           "name": "Source",

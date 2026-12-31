@@ -67,6 +67,7 @@ def task_event_data(
         "task_chips": task.get("task_chips", []),
         "tag_id": task.get("tag_id"),
         "active_season": task.get("active_season"),
+        "assignee": task.get("assignee"),
         "entity_id": entity_id,
     }
     if extra:
@@ -96,6 +97,7 @@ def completion_event_data(
     origin: str | None,
     *,
     metadata: dict[str, Any] | None = None,
+    previous_assignee: str | None = None,
     entity_id: str | None = None,
 ) -> dict[str, Any]:
     """Return the ``home_keeper_task_completed`` event data for a completed task.
@@ -103,7 +105,9 @@ def completion_event_data(
     The common task spine plus the completion-specific ``completed_at`` and ``origin``.
     ``when`` is the completion datetime (or an ISO string); ``origin`` is the opaque
     caller marker. The task passed in is the *post-completion* task, so ``next_due`` is
-    already the next occurrence (``None`` for a now-dormant triggered task).
+    already the next occurrence (``None`` for a now-dormant triggered task), and
+    ``assignee`` is already the next person. *previous_assignee* is the person who had
+    the task before the completion.
 
     *metadata* is the cleaned per-completion context that was recorded
     (``note``/``cost``/``photo``/``who``); only the keys that carried a value are
@@ -112,6 +116,7 @@ def completion_event_data(
     extra: dict[str, Any] = {
         "completed_at": when.isoformat() if hasattr(when, "isoformat") else when,
         "origin": origin,
+        "previous_assignee": previous_assignee,
     }
     if metadata:
         extra.update(metadata)

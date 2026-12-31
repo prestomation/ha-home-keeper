@@ -108,12 +108,17 @@ def _options(*, status="overdue", allow_snooze=True, **notification):
     }
 
 
+def _tap_event(action: str) -> object:
+    context = types.SimpleNamespace(id="tap-ctx", user_id="ann")
+    return types.SimpleNamespace(data={"action": action}, context=context)
+
+
 def _tap(hass: _Hass, *actions: str) -> None:
     """Fire each action string in turn, and run its handler to the end."""
 
     async def _run() -> None:
         for action in actions:
-            hass.bus.listener(types.SimpleNamespace(data={"action": action}))
+            hass.bus.listener(_tap_event(action))
             while hass.pending:
                 await hass.pending.pop(0)
 
@@ -218,8 +223,8 @@ def _double_tap(hass: _Hass, action: str) -> None:
     """Deliver the same action 2 times before either handler runs."""
 
     async def _run() -> None:
-        hass.bus.listener(types.SimpleNamespace(data={"action": action}))
-        hass.bus.listener(types.SimpleNamespace(data={"action": action}))
+        hass.bus.listener(_tap_event(action))
+        hass.bus.listener(_tap_event(action))
         await asyncio.gather(*hass.pending)
         hass.pending.clear()
 
@@ -513,6 +518,33 @@ def test_b16_1_each_notification_sends_once_for_its_own_crossing(monkeypatch):
     """B16-1: crossings in both profiles send both notifications, once each."""
     sent = _send_auto(monkeypatch, [("overdue", "oil"), ("overdue", "fridge")])
     assert sorted(sent) == ["mobile_app_dad", "mobile_app_mom"]
+
+
+def test_a_task_that_goes_overdue_notifies_the_person_who_has_it():
+    """The automatic send reads the person through the profile (#561)."""
+    notifs, saved = [], []
+    for person in ("ana", "ben"):
+        filt = {"assignees": [f"person.{person}"]}
+        saved.append(profiles.normalize_profile({"id": person, "filter": filt}))
+        notifs.append(
+            notifications.normalize_notification(
+                {
+                    "id": person,
+                    "profile_id": person,
+                    "targets": [f"mobile_app_{person}"],
+                    "auto": {"overdue": True},
+                }
+            )
+        )
+    tasks = {
+        "bins": {**overdue_task("bins", days=0), "assignee": "person.ben"},
+        "lawn": overdue_task("lawn", days=0),
+    }
+    hass = FakeHass()
+    coord = _Coord(tasks, {"profiles": saved, "notifications": notifs})
+    crossed = [("overdue", "bins"), ("overdue", "lawn")]
+    asyncio.run(notifier.async_send_auto(hass, coord, crossed))
+    assert [service for _, service, _ in hass.services.calls] == ["mobile_app_ben"]
 
 
 def test_b16_1_a_kind_the_notification_does_not_listen_for_does_not_send(monkeypatch):

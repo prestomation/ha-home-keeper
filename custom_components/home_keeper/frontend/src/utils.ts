@@ -1809,6 +1809,28 @@ export function personName(hass: Hass | undefined, entityId: string): string {
   return typeof friendly === 'string' && friendly ? friendly : entityId;
 }
 
+/** The `person` entity id of the signed-in user, or undefined (#561). The backend
+ *  fills in the same person when a completion names nobody. */
+export function personOfUser(hass: Hass | undefined): string | undefined {
+  const user = hass?.user?.id;
+  if (!user) return undefined;
+  return Object.values(hass?.states ?? {}).find(
+    (s) => s.entity_id.startsWith('person.') && s.attributes.user_id === user,
+  )?.entity_id;
+}
+
+/** The name of the person who has *task*, or '' when nobody has it. */
+export function assigneeName(hass: Hass | undefined, task: Task): string {
+  return task.assignee ? personName(hass, task.assignee) : '';
+}
+
+/** "Take turns: Ana, Ben", or '' for a task with no rotation. */
+export function rotationText(hass: Hass | undefined, task: Task): string {
+  if (!task.rotation) return '';
+  const names = task.rotation.members.map((id) => personName(hass, id)).join(', ');
+  return `${t(`opt.rotation_mode.${task.rotation.mode}`)}: ${names}`;
+}
+
 /**
  * Whether *task* can only be completed by scanning its tag. Both halves are
  * required: the flag without a bound tag would describe a task nothing could ever
@@ -2532,4 +2554,28 @@ export function buildAssetTree<
   }
 
   return result;
+}
+
+const PART_OWNED_FIELDS = [
+  'name',
+  'recurrence_type',
+  'interval',
+  'unit',
+  'device_id',
+  'area_id',
+  'tag_id',
+  'require_tag_scan',
+] as const;
+
+// parity: part_owned_fields
+/**
+ * The fields of *task* that its appliance part sets, or none. The twin of
+ * `reconcile.part_owned_fields`: `update_task` refuses a change to these fields, and the
+ * task form leaves them out. A manual consumable link is the user's own task.
+ */
+export function partOwnedFields(task: Partial<Task>): readonly string[] {
+  const part = task.source?.part;
+  if (!part || typeof part !== 'object' || Array.isArray(part)) return [];
+  if (!('asset_id' in part && 'part_id' in part) || part.manual) return [];
+  return PART_OWNED_FIELDS;
 }

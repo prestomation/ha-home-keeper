@@ -426,24 +426,25 @@ def _tagged_task(tag_id="anode-tag", require=True):
 
 def test_changing_the_tag_on_a_derived_task_is_refused():
     task = _tagged_task()
-    assert rc.is_part_owned_tag_update(task, {"tag_id": "other"}) is True
-    assert rc.is_part_owned_tag_update(task, {"tag_id": None}) is True
+    assert rc.part_owned_changes(task, {"tag_id": "other"}) == ["tag_id"]
+    assert rc.part_owned_changes(task, {"tag_id": None}) == ["tag_id"]
 
 
 def test_changing_the_flag_on_a_derived_task_is_refused():
     task = _tagged_task()
-    assert rc.is_part_owned_tag_update(task, {"require_tag_scan": False}) is True
+    changes = rc.part_owned_changes(task, {"require_tag_scan": False})
+    assert changes == ["require_tag_scan"]
 
 
 def test_sending_the_current_binding_back_is_not_a_change():
     """A caller that sends the whole task back, tag included, is not refused."""
     task = _tagged_task()
     updates = {"tag_id": " anode-tag ", "require_tag_scan": True, "notes": "x"}
-    assert rc.is_part_owned_tag_update(task, updates) is False
+    assert rc.part_owned_changes(task, updates) == []
 
 
 def test_an_update_without_tag_keys_is_not_refused():
-    assert rc.is_part_owned_tag_update(_tagged_task(), {"notes": "x"}) is False
+    assert rc.part_owned_changes(_tagged_task(), {"notes": "x"}) == []
 
 
 @HAND_LINKS
@@ -453,27 +454,27 @@ def test_a_manual_link_and_a_plain_task_keep_their_own_tag(hand_link):
         "tag_id": None,
         "source": hand_link,
     }
-    assert rc.is_part_owned_tag_update(manual, {"tag_id": "x"}) is False
-    assert rc.is_part_owned_tag_update({"id": "t"}, {"tag_id": "x"}) is False
+    assert rc.part_owned_changes(manual, {"tag_id": "x"}) == []
+    assert rc.part_owned_changes({"id": "t"}, {"tag_id": "x"}) == []
 
 
 # ── B09-5: update_task may not rename a task the part names ─────────────────
 def test_b09_5_renaming_a_derived_task_is_refused():
     task = _tagged_task()
-    assert rc.is_part_owned_name_update(task, {"name": "Swap the anode"}) is True
+    assert rc.part_owned_changes(task, {"name": "Swap the anode"}) == ["name"]
 
 
 def test_b09_5_renaming_a_use_task_is_refused():
     task = _by_role(_reconcile({"a1": _asset(parts=[_counted_part()])})[0])["use"]
-    assert rc.is_part_owned_name_update(task, {"name": "Wear it"}) is True
+    assert rc.part_owned_changes(task, {"name": "Wear it"}) == ["name"]
 
 
 def test_b09_5_sending_the_current_name_back_is_not_a_change():
     task = _tagged_task()
     name = task["name"]
-    assert rc.is_part_owned_name_update(task, {"name": name}) is False
-    assert rc.is_part_owned_name_update(task, {"name": f"  {name} "}) is False
-    assert rc.is_part_owned_name_update(task, {"notes": "x"}) is False
+    assert rc.part_owned_changes(task, {"name": name}) == []
+    assert rc.part_owned_changes(task, {"name": f"  {name} "}) == []
+    assert rc.part_owned_changes(task, {"notes": "x"}) == []
 
 
 @HAND_LINKS
@@ -483,9 +484,9 @@ def test_b09_5_a_manual_link_and_a_plain_task_keep_their_own_name(hand_link):
         "name": "Mine",
         "source": hand_link,
     }
-    assert rc.is_part_owned_name_update(manual, {"name": "New"}) is False
+    assert rc.part_owned_changes(manual, {"name": "New"}) == []
     plain = {"id": "t", "name": "a"}
-    assert rc.is_part_owned_name_update(plain, {"name": "b"}) is False
+    assert rc.part_owned_changes(plain, {"name": "b"}) == []
 
 
 def test_a_skipped_task_does_not_stop_the_stray_sweep():
@@ -507,3 +508,44 @@ def test_a_skipped_task_does_not_stop_the_stray_sweep():
     bare = {"id": "a2", "name": "Bare"}
     stray = rc.stray_part_tags({"a2": bare, "a1": asset}, tasks)
     assert [s["task_id"] for s in stray] == [derived["id"]]
+
+
+# ── the other fields that the part owns, and the ones that stay on the task ───
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("recurrence_type", "fixed"),
+        ("interval", 99),
+        ("unit", "days"),
+        ("device_id", "other-device"),
+        ("area_id", "attic"),
+    ],
+)
+def test_changing_a_field_that_the_reconciler_writes_is_refused(field, value):
+    task = _tagged_task()
+    assert rc.part_owned_changes(task, {field: value, "notes": "x"}) == [field]
+    assert rc.part_owned_changes(task, {field: task[field]}) == []
+
+
+def test_an_empty_value_of_an_empty_field_is_not_a_change():
+    task = {**_tagged_task(tag_id=None, require=False), "area_id": None}
+    empty = {"area_id": "", "tag_id": "", "require_tag_scan": False}
+    assert rc.part_owned_changes(task, empty) == []
+
+
+def test_every_field_that_the_reconciler_changes_is_an_owned_field():
+    """The refusal and the form read the list, so it has to match the reconciler."""
+    before = _asset(parts=[_wear_part()])
+    tasks = _reconcile({"a1": before})[0]
+    part = _wear_part(
+        name="New rod", interval=7, unit="weeks", tag_id="t", require_tag_scan=True
+    )
+    after = {**_asset(parts=[part]), "device_id": "d9", "area_id": "attic"}
+    moved = _only(_reconcile({"a1": after}, tasks)[0])
+    counted = _by_role(_reconcile({"a1": _asset(parts=[_counted_part()])}, tasks)[0])
+    old = _only(tasks)
+    changed = {
+        k for new in (moved, counted["replace"]) for k in new if new[k] != old.get(k)
+    }
+    # The schedule's own result is not a field that a user sets.
+    assert changed - {"next_due"} == set(rc.part_owned_fields(old))

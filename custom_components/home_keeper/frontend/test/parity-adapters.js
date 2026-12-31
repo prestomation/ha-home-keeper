@@ -12,6 +12,7 @@ import {
   isBuyTask,
   isMonitoredDormant,
   normalizeIcon,
+  partOwnedFields,
   taskSnoozeHours,
   usageIntervalStats,
   usesSinceReplacement,
@@ -35,6 +36,7 @@ export const ADAPTERS = {
   // a task before it calls the pure matcher.
   profile_filter: (c, data) =>
     profileMatches(c.task, c.filter, {}, {}, new Date(c.now ?? data.now).getTime()),
+  part_owned_fields: (c) => [...partOwnedFields(c.input)].sort(),
   companion_keys: (c) => [...companionKeys(c.input)].sort(),
   quantity_format: (c) => formatQuantity(c.value, c.unit, c.lang ?? 'en'),
   decimal_mark: (c) => decimalMark(c.input ?? undefined),

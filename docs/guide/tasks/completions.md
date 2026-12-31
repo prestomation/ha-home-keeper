@@ -19,6 +19,9 @@ A task sets its capture mode in the **On completion** field:
 - **Require details** opens the dialog and blocks **Done** until a user fills
   the required fields.
 
+When you complete a task, Home Keeper records the person that is linked to your Home Assistant
+user. See [Who did it](assign-tasks.md#who-did-it).
+
 The dialog uploads a photo through Home Assistant's image store. The **who**
 field lists the `person` entities.
 

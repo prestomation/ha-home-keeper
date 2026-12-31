@@ -192,6 +192,11 @@ export interface Task {
   // How long Snooze moves this task, in whole hours. The snooze dialog opens on it
   // and a notification's Snooze button uses it. Null/absent = the usual lengths.
   snooze_hours?: number | null;
+  // The person who has the task (a `person` entity id), and the persons that take
+  // turns (#561). Null/absent = nobody. `since` is the backend's: the
+  // fewest-completions mode counts from it.
+  assignee?: string | null;
+  rotation?: Rotation | null;
   active_season?: Array<{ start: string; end: string }> | { start: string; end: string } | null;
   // Which metadata fields a `required` task makes mandatory. The panel gates a
   // required completion by reading this list (not a hard-coded field), so a future
@@ -292,6 +297,15 @@ export interface HassLabel {
   icon?: string | null;
 }
 
+/** How a task picks its next person: the next one, or the one with the fewest completions. */
+export type RotationMode = 'round_robin' | 'fewest';
+
+export interface Rotation {
+  mode: RotationMode;
+  members: string[];
+  since?: string;
+}
+
 /** Minimal shape of a Home Assistant entity state (only what the card reads). */
 export interface HassEntity {
   entity_id: string;
@@ -343,7 +357,8 @@ export interface Hass {
   // The signed-in user. The panel reads `is_admin` for its view-only mode. The card
   // reads it because Home Assistant refuses a non-admin subscription to a custom
   // event and logs an error for each refusal.
-  user?: { is_admin?: boolean };
+  // `id` finds the person of the user, for "Who did it" in the completion dialog.
+  user?: { id?: string; is_admin?: boolean };
   // The live websocket connection; used by the card to subscribe to the
   // `home_keeper_task_completed` event so it refreshes when a task is completed
   // from another surface (the panel, a device button, or an automation).
@@ -605,11 +620,15 @@ export interface NotifyFilter {
    *  owns it. A task no integration claims has none, so it is never selected here and
    *  never dropped by `exclude_companions`. */
   companions: string[];
+  /** The persons that have the task now, as `person` entity ids. A task with no person is
+   *  never selected here and never dropped by `exclude_assignees`. */
+  assignees: string[];
   /** Ids that disqualify a task even when it cleared the include lists above. */
   exclude_labels: string[];
   exclude_areas: string[];
   exclude_devices: string[];
   exclude_companions: string[];
+  exclude_assignees: string[];
   /** Drop the auto-created "Buy {part}" reminders — by kind, since they carry no
    *  id of their own to exclude. */
   exclude_shopping: boolean;

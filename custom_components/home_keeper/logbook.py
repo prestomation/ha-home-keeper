@@ -48,11 +48,15 @@ def async_describe_events(
     @callback
     def async_describe_task_event(event: Event) -> dict[str, str]:
         event_type = str(event.event_type)
+        data = event.data
+        # The event holds the entity id of the person. The row shows the name (#561).
+        if (who := data.get("who")) and (person := hass.states.get(who)):
+            data = {**data, "who": person.name}
         return {
-            LOGBOOK_ENTRY_NAME: event.data.get("name") or "Task",
+            LOGBOOK_ENTRY_NAME: data.get("name") or "Task",
             LOGBOOK_ENTRY_MESSAGE: logbook_message(
                 event_type,
-                event.data,
+                data,
                 fired_ts=_fired_ts(event),
                 tz=dt_util.get_default_time_zone(),
             ),

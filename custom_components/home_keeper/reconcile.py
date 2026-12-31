@@ -624,7 +624,7 @@ def adopt_part_tags(
     for the reconciler to clear (:func:`stray_part_tags` names those). It runs on every
     load, but only the first one after the upgrade finds anything: from then on the
     reconciler writes the task's tag from the part, and ``update_task`` refuses to
-    change it (:func:`is_part_owned_tag_update`). Never on every reconcile pass —
+    change it (:func:`part_owned_changes`). Never on every reconcile pass —
     there it would put back a tag a user had just cleared on the part, because the
     task still wore it. Mutates *assets* in place and returns ``True`` when a part
     changed.
@@ -685,40 +685,63 @@ def stray_part_tags(
     return stray
 
 
-def is_part_owned_tag_update(task: dict[str, Any], updates: dict[str, Any]) -> bool:
-    """Whether *updates* would change a tag that the task's wear part owns.
+# Every field of a part task that :func:`reconcile_part_tasks` writes from the part or
+# the appliance. All other fields stay on the task: the person, the rotation, the
+# labels and the notes among them.
+_PART_OWNED_FIELDS = (
+    "name",
+    "recurrence_type",
+    "interval",
+    "unit",
+    "device_id",
+    "area_id",
+    "tag_id",
+    "require_tag_scan",
+)
 
-    A wear part's derived task takes its ``tag_id`` / ``require_tag_scan`` from the
-    part on every reconcile pass. A change made on the task itself would stay until
-    the next pass and then go away without a message, so ``update_task`` refuses it
-    and points to the part. A value equal to the current one is not a change, so a
-    caller that sends the whole task back is not refused. A manual consumable link is
-    the user's own task and keeps its tag.
+
+# parity: part_owned_fields
+def part_owned_fields(task: dict[str, Any]) -> tuple[str, ...]:
+    """The fields of *task* that its appliance part sets, or none.
+
+    The 1 answer to "what may a user edit on a part task": ``update_task`` refuses a
+    change to these fields, and the task form leaves them out. A task with a manual
+    consumable link is the user's own, so its part sets nothing.
     """
     src = part_source(task)
-    if src is None or src.get("manual"):
-        return False
-    if "tag_id" in updates and models.normalize_tag_id(updates["tag_id"]) != task.get(
-        "tag_id"
-    ):
-        return True
-    return "require_tag_scan" in updates and bool(updates["require_tag_scan"]) != bool(
-        task.get("require_tag_scan")
-    )
+    return () if src is None or src.get("manual") else _PART_OWNED_FIELDS
 
 
-def is_part_owned_name_update(task: dict[str, Any], updates: dict[str, Any]) -> bool:
-    """Whether *updates* would change a name that the task's part owns (B09-5).
+def part_owned_changes(task: dict[str, Any], updates: dict[str, Any]) -> list[str]:
+    """The fields in *updates* that would change what the part of *task* sets.
 
-    The reconciler writes the name of a wear item task and a use task on every pass.
-    A rename made on the task stays until the next pass and then goes away with no
-    event, so ``update_task`` refuses it and points to the part. The same name, with
-    or without outer spaces, is not a change. A manual consumable link keeps its name.
+    A change made on the task would stay until the next reconcile pass and then go
+    away without a message, so ``update_task`` refuses it and points to the part
+    (B09-5). A value equal to the stored one is not a change, so a caller that sends
+    the whole task back is not refused.
     """
-    src = part_source(task)
-    if src is None or src.get("manual") or "name" not in updates:
-        return False
-    return str(updates["name"]).strip() != task.get("name")
+
+    def _value(key: str, raw: Any) -> Any:
+        if key == "tag_id":
+            return models.normalize_tag_id(raw)
+        if key == "name":
+            return str(raw).strip()
+        return raw or None
+
+    return [
+        key
+        for key in part_owned_fields(task)
+        if key in updates and _value(key, updates[key]) != _value(key, task.get(key))
+    ]
+
+
+def part_task_roles(part: dict[str, Any]) -> tuple[str, ...]:
+    """The roles of the tasks that *part* makes: none, 1, or 2 for a counted part."""
+    if part.get("type") != PART_WEAR or not part.get("replace_interval"):
+        return ()
+    if part_counts_uses(part):
+        return (PART_ROLE_REPLACE, PART_ROLE_USE)
+    return (PART_ROLE_REPLACE,)
 
 
 def reconcile_part_tasks(
@@ -761,10 +784,8 @@ def reconcile_part_tasks(
     desired: dict[tuple[str, str, str], tuple[dict, dict]] = {}
     for asset in assets.values():
         for part in asset.get("parts", []):
-            if part.get("type") == PART_WEAR and part.get("replace_interval"):
-                desired[(asset["id"], part["id"], PART_ROLE_REPLACE)] = (asset, part)
-                if part_counts_uses(part):
-                    desired[(asset["id"], part["id"], PART_ROLE_USE)] = (asset, part)
+            for role in part_task_roles(part):
+                desired[(asset["id"], part["id"], role)] = (asset, part)
 
     existing_by_key: dict[tuple[str, str, str], str] = {}
     for tid, task in result.items():

@@ -82,10 +82,12 @@ def normalize_filter(raw: Any) -> dict[str, Any]:
         "areas": _str_list(raw.get("areas")),
         "devices": _str_list(raw.get("devices")),
         "companions": _str_list(raw.get("companions")),
+        "assignees": _str_list(raw.get("assignees")),
         "exclude_labels": _str_list(raw.get("exclude_labels")),
         "exclude_areas": _str_list(raw.get("exclude_areas")),
         "exclude_devices": _str_list(raw.get("exclude_devices")),
         "exclude_companions": _str_list(raw.get("exclude_companions")),
+        "exclude_assignees": _str_list(raw.get("exclude_assignees")),
         "exclude_shopping": bool(raw.get("exclude_shopping")),
         "status": status if status in STATUSES else STATUS_OVERDUE,
     }
@@ -239,9 +241,8 @@ def matches_filter(
     status (#248). Walk notifications keep them too, and
     ``notifications.actions_for`` gives them a Snooze button.
 
-    The ``exclude_labels``/``exclude_areas``/``exclude_devices``/``exclude_companions``
-    lists then subtract: any hit drops the task even when it satisfied every include
-    list, so exclusions win.
+    The ``exclude_*`` lists then subtract: any hit drops the task even when it
+    satisfied every include list, so exclusions win.
     An empty exclude list excludes nothing. Exclusions read the same **effective** ids
     as the include lists, so excluding a label also drops a task that merely inherits
     it from its device or area.
@@ -251,6 +252,11 @@ def matches_filter(
     label every companion has to learn to apply. A task matches a list when any of its
     keys is in it. A task no source claims has no keys: a ``companions`` list never
     selects it, and an ``exclude_companions`` list never drops it.
+
+    ``assignees`` and ``exclude_assignees`` read the person who has the task now, so a
+    completion that passes the task on moves it to the profile of the next person
+    (#561). A task with no person is never dropped, so a profile that excludes each
+    person of the home selects the tasks that nobody has.
 
     ``exclude_shopping`` subtracts alongside them, but by *kind*: it drops the
     auto-created "Buy {part}" reminders, which have no id of their own to name. Off by
@@ -300,12 +306,16 @@ def matches_filter(
     companions = filt.get("companions") or []
     if companions and not companions_of_task & set(companions):
         return False
+    assignee = task.get("assignee")
+    assignees = filt.get("assignees") or []
+    if assignees and assignee not in assignees:
+        return False
 
     # Exclusions are applied last and win: a task that cleared every include list is
     # still dropped if it carries an excluded label, sits in an excluded area, or hangs
     # off an excluded device. That's what makes "everything I can do myself" expressible
     # as one profile instead of labelling every task that *isn't* a call-out.
-    # An unset area/device/companion can never be listed: ``_str_list`` drops
+    # An unset area/device/person/companion can never be listed: ``_str_list`` drops
     # ``None``/``""``, so a task with no area — or one no integration claims — is not
     # swept up by a non-empty ``exclude_areas`` / ``exclude_companions``.
     if task_labels & set(filt.get("exclude_labels") or []):
@@ -313,6 +323,8 @@ def matches_filter(
     if area_id in (filt.get("exclude_areas") or []):
         return False
     if device_id in (filt.get("exclude_devices") or []):
+        return False
+    if assignee in (filt.get("exclude_assignees") or []):
         return False
     # Shopping is excluded by *kind* rather than by id, because an auto-created buy
     # reminder carries no label or area of its own to name — it inherits the

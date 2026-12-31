@@ -48,6 +48,7 @@ from . import (
     options,
     panel,
     panel_tabs,
+    persons,
     preset_registry,
     profiles,
     recurrence,
@@ -60,6 +61,7 @@ from . import (
 )
 from .assets import has_archived_completion
 from .const import (
+    COMPLETION_ASSIGNEE,
     COMPLETION_ENTRY_FIELDS,
     DOMAIN,
     DUE_TIME_MODES,
@@ -86,7 +88,10 @@ from .const import (
     OPTION_SHOPPING_LIST_ENTITY,
     OPTION_SYNC_PROBLEM_SENSORS,
     OPTION_TASK_DEVICE_ENTITIES,
+    PART_ROLE_REPLACE,
+    PART_ROLE_USE,
     PLATFORMS,
+    ROTATION_MODES,
     SENSOR_MODE_TEMPLATE,
     SENSOR_MODE_USAGE,
     SKIP_ENTRY_FIELDS,
@@ -209,6 +214,11 @@ ADD_TASK_SCHEMA = vol.Schema(
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
+        # The person who has the task (a person entity id), and the persons that take
+        # turns: ``{"mode": "round_robin" | "fewest", "members": [person ids]}``.
+        # ``None`` clears each one. Validated by ``assignment`` (#561).
+        vol.Optional("assignee"): vol.Any(None, cv.string),
+        vol.Optional("rotation"): vol.Any(None, dict),
         # Restrict a floating/fixed task to one or more date ranges each year. A list
         # of ``{"start": "MM-DD", "end": "MM-DD"}`` windows; a single window may be
         # passed as one object, and ``None`` clears the season. Validated by
@@ -258,6 +268,9 @@ UPDATE_TASK_SCHEMA = vol.Schema(
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
+        # See ADD_TASK_SCHEMA: ``None`` clears the person or the rotation.
+        vol.Optional("assignee"): vol.Any(None, cv.string),
+        vol.Optional("rotation"): vol.Any(None, dict),
         # See ADD_TASK_SCHEMA: ``None`` clears the season, one object is one window.
         vol.Optional("active_season"): vol.Any(
             None, dict, vol.All([dict], vol.Length(max=MAX_SEASON_WINDOWS))
@@ -748,6 +761,17 @@ _SEASON_WINDOW_SCHEMA = vol.Schema(
 )
 
 
+# The persons that take turns on a task. ``since`` is the time from which the
+# fewest-completions mode counts, and Home Keeper writes it (#561).
+_ROTATION_SCHEMA = vol.Schema(
+    {
+        vol.Optional("mode"): vol.In(ROTATION_MODES),
+        vol.Required("members"): [cv.string],
+        vol.Optional("since"): cv.string,
+    }
+)
+
+
 def _entry_schema(fields: list[str], when_key: str) -> vol.Schema:
     """One history or skip entry, typed by the service that records one.
 
@@ -793,8 +817,13 @@ TRANSFER_TASK_RECORD_SCHEMA = vol.Schema(
             vol.All([_SEASON_WINDOW_SCHEMA], vol.Length(max=MAX_SEASON_WINDOWS)),
         ),
         vol.Optional("history"): [
-            _entry_schema(COMPLETION_ENTRY_FIELDS, "completed_at")
+            _entry_schema(COMPLETION_ENTRY_FIELDS, "completed_at").extend(
+                # Who had the task then. No service takes it (#561).
+                {vol.Optional(COMPLETION_ASSIGNEE): cv.string}
+            )
         ],
+        # Spelled out for the same reason as ``active_season``.
+        vol.Optional("rotation"): vol.Any(None, _ROTATION_SCHEMA),
         vol.Optional("skips"): [_entry_schema(SKIP_ENTRY_FIELDS, "skipped_at")],
         # A fixed task's moved dates. No service takes them: ``move_occurrence`` is the
         # 1 way to move a date, but a document carries the list so a backup keeps it.
@@ -817,6 +846,21 @@ TRANSFER_ASSET_RECORD_SCHEMA = vol.Schema(
         vol.Optional("external_id"): cv.string,
         vol.Optional("area"): cv.string,
         vol.Optional("archived"): cv.boolean,
+        # What a user set on the tasks that the parts make (#561). The tasks do not
+        # travel, because each part makes its own again.
+        vol.Optional("part_tasks"): [
+            vol.Schema(
+                {
+                    vol.Required("part"): cv.string,
+                    vol.Optional("role"): vol.In((PART_ROLE_REPLACE, PART_ROLE_USE)),
+                    vol.Optional("assignee"): vol.Any(None, cv.string),
+                    vol.Optional("rotation"): vol.Any(None, _ROTATION_SCHEMA),
+                    vol.Optional("labels"): [cv.string],
+                    vol.Optional("notes"): cv.string,
+                },
+                extra=vol.ALLOW_EXTRA,
+            )
+        ],
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -1117,6 +1161,8 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await sensor_watcher.async_baseline()
     coordinator.sensor_watcher = sensor_watcher
     sensor_watcher.async_start_listeners()
+    # A person with a new entity id keeps the tasks (#561).
+    persons.async_follow_renames(hass, entry, coordinator)
     # The shopping-list mirror. Its listeners can start now, but the first pass
     # waits for HA to finish starting: the list it mirrors onto belongs to another
     # integration, which may not have set up yet, and a target that reads as

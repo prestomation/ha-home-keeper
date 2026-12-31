@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { auditOutlines } from '../outline-audit';
 import { ASSET, PART, TASK } from '../fixture-ids';
+import { openProfile, PERSON_PROFILES, pickRotation, seedProfiles } from '../household';
 import { openListFilters, setTaskLayout } from './helpers';
 
 /**
@@ -74,6 +75,8 @@ const SETTINGS = [
   'transfer',
 ];
 
+let restoreProfiles: (() => Promise<void>) | undefined;
+
 const VIEWS: View[] = [
   // Tasks
   {
@@ -99,6 +102,25 @@ const VIEWS: View[] = [
     before: async (page) => {
       await panel(page).locator('.hk-detail-actions .hk-split-caret').click();
       await expect(panel(page).locator('.hk-defer-menu')).toBeVisible();
+    },
+  },
+  {
+    // The person picker and the list of persons that take turns (#561).
+    name: 'Task form, Person section',
+    url: WATER_FILTER,
+    before: async (page) => {
+      await panel(page).locator('.d-edit').click();
+      await pickRotation(page, panel(page), 'Take turns');
+    },
+  },
+  {
+    // The short form of a task that a part makes (#561).
+    name: 'Part task form',
+    url: `/home-keeper/tasks/${TASK.anode}`,
+    before: async (page) => {
+      await expect(panel(page).locator('.d-edit-part')).toBeVisible();
+      await panel(page).locator('.d-edit').click();
+      await pickRotation(page, panel(page), 'Take turns');
     },
   },
   {
@@ -246,6 +268,19 @@ const VIEWS: View[] = [
       ready: settingsReady,
     }),
   ),
+  {
+    // The include and the exclude person pickers of a profile (#561).
+    name: 'Settings, open profile',
+    url: '/home-keeper/settings/profiles',
+    ready: settingsReady,
+    before: async (page) => {
+      restoreProfiles = await seedProfiles(PERSON_PROFILES);
+      await openProfile(page, 'For Ana');
+    },
+    after: async () => {
+      await restoreProfiles?.();
+    },
+  },
   // The dashboard card
   { name: 'Card', url: '/home-keeper-e2e/card', ready: cardReady },
   {

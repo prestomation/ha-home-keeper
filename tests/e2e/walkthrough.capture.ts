@@ -52,6 +52,7 @@ import {
 } from './tests/helpers';
 import { openAddTrigger, searchTriggers, showDeviceTriggers } from './automation-triggers';
 import { ASSET, PART, TASK } from './fixture-ids';
+import { BINS, openProfile, seedRotationTask } from './household';
 import { FIRMWARE_PRESET, markAllPresetsSeen, suggestOnly } from './user-data';
 import { DESKTOP, PHONE, Viewport } from './viewports';
 
@@ -1253,6 +1254,11 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
             vanish_as_completed: true,
           },
         },
+        {
+          id: 'walkthrough_for_ana',
+          name: 'For Ana',
+          filter: { status: 'all', assignees: ['person.ana'] },
+        },
       ],
       // Seeded alongside the profile so step 7 has a notification to open. It
       // carries a channel and a raised urgency, because an empty box beside a
@@ -1320,6 +1326,10 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // cut of this tour managed to visit the feature without ever showing it.
   await openSyncedProfile();
   await syncedProfile.locator('.hk-sync-group').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(BEAT * 3);
+  // A profile for 1 person of the home (#561): the Assigned person picker.
+  const personProfile = await openProfile(page, 'For Ana');
+  await personProfile.locator('ha-selector-entity').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(BEAT * 3);
 
   // 7. Settings sections are addresses now. Walking the rail moves the URL and
@@ -1616,6 +1626,42 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#hk-list')).toBeVisible();
   await deleteTask(phoneFutureId);
+  await page.waitForTimeout(BEAT);
+
+  // 4a. A task that 3 persons take in turn (#561): Done passes it from Ana to Ben, and
+  //     the edit form shows the person and the list.
+  const binsId = await seedRotationTask({ completion_detail: 'none' });
+  await panel.locator('.detail-open', { hasText: BINS }).click();
+  const person = panel.locator('ha-assist-chip.hk-assignee');
+  await expect(person).toHaveAttribute('label', 'Ana');
+  await page.waitForTimeout(BEAT * 2);
+  await panel.locator('.d-done').click();
+  await expect(person).toHaveAttribute('label', 'Ben');
+  await page.waitForTimeout(BEAT * 2);
+  await panel.locator('.d-edit').click();
+  const personSection = panel.locator('#hk-task-form-assignment');
+  await expect(personSection.locator('ha-selector-entity')).toHaveCount(2);
+  await personSection.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  await page.waitForTimeout(BEAT * 3);
+  await panel.locator('#f-cancel').click();
+  await expect(panel.locator('#hk-form')).toHaveCount(0);
+  await panel.locator('#back-btn').click();
+  await expect(panel.locator('#hk-list')).toBeVisible();
+  await deleteTask(binsId);
+  await page.waitForTimeout(BEAT);
+
+  // 4a-2. The task that a wear item makes has an Edit too (#561): the person, the labels
+  //       and the notes. The part sets the rest, one press away on Edit part.
+  await page.goto(`/home-keeper/tasks/${TASK.anode}`, { waitUntil: 'domcontentloaded' });
+  await expect(panel.locator('.d-edit-part')).toBeVisible();
+  await page.waitForTimeout(BEAT * 2);
+  await panel.locator('.d-edit').click();
+  await expect(panel.locator('#hk-task-form-assignment ha-selector-entity')).toBeVisible();
+  await page.waitForTimeout(BEAT * 3);
+  await panel.locator('#f-cancel').click();
+  await expect(panel.locator('#hk-form')).toHaveCount(0);
+  await panel.locator('#back-btn').click();
+  await expect(panel.locator('#hk-list')).toBeVisible();
   await page.waitForTimeout(BEAT);
 
   // 5. Appliances. There is no room for the 268px list beside a detail, so the list
