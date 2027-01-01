@@ -705,8 +705,9 @@ async def test_a_full_disk_gets_an_error(
     assert url.split("token=")[1] not in caplog.text
 
 
+@pytest.mark.parametrize("disk_full", [False, True])
 async def test_a_cancel_while_the_temp_file_is_made_leaves_nothing(
-    hass: HomeAssistant,
+    hass: HomeAssistant, disk_full: bool
 ) -> None:
     """The disk work goes on after a cancel, and nothing else knows the file."""
     started = asyncio.Event()
@@ -715,6 +716,8 @@ async def test_a_cancel_while_the_temp_file_is_made_leaves_nothing(
     def _slow(root: Path) -> Path:
         hass.loop.call_soon_threadsafe(started.set)
         time.sleep(0.1)
+        if disk_full:
+            raise OSError(28, "No space left on device")
         return real(root)
 
     with patch.object(manuals, "_make_temp", _slow):

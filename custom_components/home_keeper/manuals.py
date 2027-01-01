@@ -22,6 +22,7 @@ checks live in ``documents.py`` so they stay unit-testable without an HA runtime
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import logging
 import os
@@ -749,11 +750,15 @@ async def _stream_to_temp(
         hass.async_add_executor_job(_make_temp, _tmp_root(hass))
     )
     try:
-        tmp = await asyncio.shield(making)
+        # A cancel of ``wait`` does not stop *making*. ``shield`` would log its error.
+        await asyncio.wait({making})
     except asyncio.CancelledError:
         # The executor makes the file also after a cancel, so wait and delete it.
-        await _async_unlink(hass, await making)
+        # With a full disk there is no file, and the cancel must still go on.
+        with contextlib.suppress(OSError):
+            await _async_unlink(hass, await making)
         raise
+    tmp = making.result()
     size = 0
     header = b""
     buffer = bytearray()
