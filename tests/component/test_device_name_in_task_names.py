@@ -13,6 +13,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.home_keeper import reconcile
+
 from .conftest import coordinator
 
 SHOPPING = "todo.shopping_list"
@@ -153,10 +155,8 @@ async def test_present_tasks_get_the_new_name_at_setup(
     assert _ids(hass) == ids
 
 
-async def test_a_synced_list_renames_the_item(
-    hass: HomeAssistant, hk, device: dr.DeviceEntry
-) -> None:
-    await _add_appliance(hass, device.id, unit="days")
+async def _sync_the_list(hass: HomeAssistant) -> None:
+    """Put all tasks on the shopping list."""
     await _call(
         hass,
         "set_options",
@@ -169,21 +169,44 @@ async def test_a_synced_list_renames_the_item(
         ],
     )
 
-    async def items() -> list[tuple[str, str]]:
-        reply = await hass.services.async_call(
-            "todo",
-            "get_items",
-            {"entity_id": SHOPPING},
-            blocking=True,
-            return_response=True,
-        )
-        return [(i["uid"], i["summary"]) for i in reply[SHOPPING]["items"]]
 
-    before = await items()
+async def _items(hass: HomeAssistant) -> list[tuple[str, str]]:
+    """The ``(uid, text)`` of each item on the shopping list."""
+    reply = await hass.services.async_call(
+        "todo",
+        "get_items",
+        {"entity_id": SHOPPING},
+        blocking=True,
+        return_response=True,
+    )
+    return [(i["uid"], i["summary"]) for i in reply[SHOPPING]["items"]]
+
+
+async def test_a_synced_list_renames_the_item(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    await _sync_the_list(hass)
+    before = await _items(hass)
     assert before
     assert all("Linea Mini" in name for _uid, name in before)
     dr.async_get(hass).async_update_device(device.id, name_by_user="Espresso")
     await hass.async_block_till_done()
-    assert await items() == [
+    assert await _items(hass) == [
         (uid, name.replace("Linea Mini", "Espresso")) for uid, name in before
     ]
+
+
+async def test_the_upgrade_renames_the_item(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry, monkeypatch
+) -> None:
+    """An older version wrote the item. The upgrade adds no second one."""
+    with monkeypatch.context() as older:
+        older.setattr(reconcile, "appliance_name", lambda asset, _names: "")
+        await _add_appliance(hass, device.id, unit="days")
+        await _sync_the_list(hass)
+        before = await _items(hass)
+    assert [name for _uid, name in before] == ["Replace Descaler (Appliance)"]
+    assert await hass.config_entries.async_reload(coordinator(hass).entry.entry_id)
+    await hass.async_block_till_done()
+    assert await _items(hass) == [(before[0][0], "Replace Descaler (Linea Mini)")]
