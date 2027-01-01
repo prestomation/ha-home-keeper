@@ -3010,7 +3010,7 @@ class HomeKeeperStore:
         """Mark a task completed and advance its recurrence.
 
         *metadata* is the optional per-completion context (``note``/``cost``/
-        ``photo``/``who``); it is cleaned here via
+        ``photo``/``who``/``reading``); it is cleaned here via
         ``models.normalize_completion_metadata`` and recorded on the new history
         entry. The cleaned mapping is also echoed in the completion event so
         listeners see the same data that was stored.

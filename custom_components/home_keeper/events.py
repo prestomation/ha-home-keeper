@@ -106,7 +106,7 @@ def completion_event_data(
     already the next occurrence (``None`` for a now-dormant triggered task).
 
     *metadata* is the cleaned per-completion context that was recorded
-    (``note``/``cost``/``photo``/``who``); only the keys that carried a value are
+    (``note``/``cost``/``photo``/``who``/``reading``); only the keys with a value are
     merged in, so a plain one-click completion adds nothing beyond the spine.
     """
     extra: dict[str, Any] = {
