@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Filnamn",
-          "description": "Filens namn, till exempel Manual diskmaskin.pdf. Panelen visar detta namn."
+          "description": "Filens namn, till exempel Manual diskmaskin.pdf."
         },
         "sha256": {
           "name": "SHA-256-kontrollsumma",

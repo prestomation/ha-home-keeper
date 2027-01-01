@@ -18,7 +18,7 @@ stores it. It is the counterpart of `sign_document_url`, which gives a link to d
 - **G1. An admin decides each upload.** Only an admin opens a link, and the link holds the
   appliance, the part and the file name. The sender of the document chooses only its bytes.
 - **G2. A link is worth little to a thief.** It works 1 time, for a short time, for 1
-  document, and it shows nothing about the home.
+  document. A reply holds no data of the home except ids.
 - **G3. 1 set of upload rules.** An upload through a link and an upload in the panel run the
   same code for the type, the size, the path and the count.
 - **G4. A link stays secret.** Home Keeper writes no link to a log, an event, diagnostics or
@@ -59,25 +59,36 @@ document as the raw body. The steps:
 
 1. Take the link. A used, an expired and a wrong link get the same 404. So does the link of a
    user who is no longer an active admin.
-2. Refuse a target that is gone, or a part that has a file, before the body is read.
+2. Refuse a target that is gone, a part that has a file and a compressed body, before the body is
+   read.
 3. Stream the body to a temp file with `manuals._stream_to_temp`. An upload of more than 1 hour
    stops.
-4. Compare the SHA-256 checksum, if the service call gave one.
+4. Check again that the user is an admin. Compare the SHA-256 checksum, if the service call
+   gave one.
 5. Store it with `manuals._attach_document` or `manuals._attach_part_file`, which the panel views
    also use. This step is a task of its own, so a client that hangs up cannot leave a file with
    no record.
 
-`manuals._attach_part_file` holds a lock for the check, the move and the record, so 2 uploads to
-1 part cannot both find it empty. The event `home_keeper_asset_updated` names the admin who
-opened the link, and its parent is the context of the service call. The reply has the id, the
-type and the size of the new document, and no other data of the appliance.
+`manuals._attach_part_file` holds `manuals.part_file_lock` for the check, the move and the
+record, so 2 uploads to 1 part cannot both find it empty. An import holds it too, and
+skips a part that got a file after its plan.
+
+The event `home_keeper_asset_updated` names the admin who opened the link, and its parent is the
+context of the service call. The reply has the id, the type and the size of the new document, and
+no other data of the appliance.
 
 ### Where a token can show
 
 The token is in the query, because Home Assistant writes the path of each request to its debug
 log. The view returns its errors and never raises `HTTPUnauthorized`, because Home Assistant logs
-the full URL of a failed login. The log of a reverse proxy can hold the URL. The link is then
-already used.
+the full URL of a failed login. The state holds only the hash of the token.
+
+3 logs are outside the control of Home Keeper, and the link in them can still be open:
+
+- Home Assistant logs the full URL of a request that its security filter stops, such as a URL
+  with a line end after the token. The HTTP server logs a request line that it cannot parse.
+- With debug logging on, Home Assistant logs each websocket reply, also the one with the link.
+- A reverse proxy can log the URL of each request. After a `PUT`, the link is used.
 
 ## Trade-offs
 

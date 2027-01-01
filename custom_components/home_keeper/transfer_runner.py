@@ -41,12 +41,13 @@ from . import (
     devices,
     documents,
     events,
+    manuals,
     options,
     task_photos,
     transfer,
     transfer_bundle,
 )
-from .assets import AssetValidationError
+from .assets import AssetValidationError, find_part
 from .const import (
     BUNDLE_FILES_DIR,
     COMPANION_CAPABILITY_IMPORT_EXPORT,
@@ -618,16 +619,22 @@ async def _async_apply_file(
             f"part_{action.item_id}",
             safe,
         )
-        await hass.async_add_executor_job(_place_file, source, target)
-        try:
-            await coord.store.set_part_file(
-                action.owner_id,
-                action.item_id,
-                {"filename": safe, "content_type": content_type, "size": size},
-            )
-        except (KeyError, AssetValidationError):
-            await hass.async_add_executor_job(_unlink_all, target)
-            raise
+        async with manuals.part_file_lock(hass):
+            # Again, because an upload can come after the plan.
+            asset = coord.store.get_asset(action.owner_id) or {}
+            part = find_part(asset, action.item_id) or {}
+            if part.get("file_name"):
+                raise ValueError("the part has a file")
+            await hass.async_add_executor_job(_place_file, source, target)
+            try:
+                await coord.store.set_part_file(
+                    action.owner_id,
+                    action.item_id,
+                    {"filename": safe, "content_type": content_type, "size": size},
+                )
+            except (KeyError, AssetValidationError, StoreClosedError):
+                await hass.async_add_executor_job(_unlink_all, target)
+                raise
         return
     asset = coord.store.get_asset(action.owner_id) or {}
     document_id = documents.upload_document_id(
@@ -649,7 +656,7 @@ async def _async_apply_file(
                 "size": size,
             },
         )
-    except (KeyError, AssetValidationError):
+    except (KeyError, AssetValidationError, StoreClosedError):
         await hass.async_add_executor_job(_unlink_all, target)
         raise
 

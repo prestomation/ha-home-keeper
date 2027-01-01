@@ -60,10 +60,10 @@ appliances in the panel ([SECURITY.md](../SECURITY.md)).
 
 A websocket command and its service twin are the same operation. An admin-only operation has
 `@websocket_api.require_admin` on the command, and its service handler calls `_verify_admin`, which
-raises the bare `Unauthorized`. A call with no `context.user_id` comes from an automation or from
-the core and is trusted. The gate covers appliance, document and part file edits, upload links, stock,
-declarative companion edits, `register_companion`, both preset services, orphan and archive
-deletes, `set_options`, the appliance report, export and import with their HTTP views,
+raises the bare `Unauthorized`. A call with no `context.user_id` is internal and trusted.
+The gate covers edits of appliances, documents, parts and stock, upload links, declarative
+companion edits, `register_companion`, both preset services, orphan and archive deletes,
+`set_options`, the appliance report, export and import with their HTTP views,
 `list_entity_keys` and the preview. [2 stock writes](../SECURITY.md#open-stock-writes) are open.
 
 ### Setup

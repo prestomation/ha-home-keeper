@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Nom del fitxer",
-          "description": "El nom del fitxer, per exemple Manual del rentaplats.pdf. El tauler mostra aquest nom."
+          "description": "El nom del fitxer, per exemple Manual del rentaplats.pdf."
         },
         "sha256": {
           "name": "Suma de verificació SHA-256",

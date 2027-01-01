@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Nom du fichier",
-          "description": "Le nom du fichier, par exemple Notice du lave-vaisselle.pdf. Le panneau affiche ce nom."
+          "description": "Le nom du fichier, par exemple Notice du lave-vaisselle.pdf."
         },
         "sha256": {
           "name": "Somme de contrôle SHA-256",

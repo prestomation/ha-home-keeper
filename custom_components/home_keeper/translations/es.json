@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Nombre del archivo",
-          "description": "El nombre del archivo, por ejemplo Manual del lavavajillas.pdf. El panel muestra este nombre."
+          "description": "El nombre del archivo, por ejemplo Manual del lavavajillas.pdf."
         },
         "sha256": {
           "name": "Suma de verificación SHA-256",

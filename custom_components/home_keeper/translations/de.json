@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Dateiname",
-          "description": "Der Name der Datei, zum Beispiel Anleitung Geschirrspüler.pdf. Das Panel zeigt diesen Namen."
+          "description": "Der Name der Datei, zum Beispiel Anleitung Geschirrspüler.pdf."
         },
         "sha256": {
           "name": "SHA-256-Prüfsumme",

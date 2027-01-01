@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Název souboru",
-          "description": "Název souboru, například Návod k myčce.pdf. Panel zobrazuje tento název."
+          "description": "Název souboru, například Návod k myčce.pdf."
         },
         "sha256": {
           "name": "Kontrolní součet SHA-256",

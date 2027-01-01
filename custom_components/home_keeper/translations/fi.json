@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Tiedoston nimi",
-          "description": "Tiedoston nimi, esimerkiksi Astianpesukoneen ohje.pdf. Paneeli näyttää tämän nimen."
+          "description": "Tiedoston nimi, esimerkiksi Astianpesukoneen ohje.pdf."
         },
         "sha256": {
           "name": "SHA-256-tarkistussumma",

@@ -155,12 +155,13 @@ succeeds. The same applies to a task id and a photo id.
 
 ### Upload links
 
-An admin can call `home_keeper.sign_document_upload_url` to open an upload link, for
-example for an AI agent. A `PUT` to the link stores 1 document with no login, so keep the
-link as secret as a password until it is used. These rules limit what a stolen link can do:
+The `home_keeper.sign_document_upload_url` service opens an upload link for an admin, such as
+a link for an AI agent. A `PUT` to the link stores 1 document with no login. Keep the link as
+secret as a password until it is used. These rules limit what a stolen link can do:
 
-- It works 1 time, for 10 minutes. A failed upload also uses it, and a restart of Home
-  Assistant closes it. At most 10 links are open.
+- It works 1 time, also for a failed upload. At most 10 links are open.
+- It works for 10 minutes. An upload that starts in this time has 1 hour to end. A restart of
+  Home Assistant closes the link.
 - The service call sets the appliance, the part and the file name. An optional SHA-256
   checksum also sets the content.
 - It adds 1 document. A part that has a file keeps that file.
@@ -168,10 +169,15 @@ link as secret as a password until it is used. These rules limit what a stolen l
   and 50 documents for each appliance.
 - A used, an expired and a wrong link get the same answer. The reply to an upload has only
   the id, the type and the size of the new document.
-- The link stops if the admin who opened it loses the admin rights.
+- The link stops if the admin who opened it loses the admin rights. It works from any
+  network until then.
 - Home Keeper stores only a hash of the link, in memory. It writes the link to no log, event
-  or diagnostics file. A trace of a script that makes a link holds the reply, as for each
-  service.
+  or diagnostics file.
+
+Home Assistant itself can show a link in the trace of a script that makes it. Its debug log of
+the websocket has the link too, as does a log entry about a damaged URL. A script that returns
+the link gives it to each caller of the script, so do not expose that script to a voice
+assistant.
 
 ### Photos and static files
 

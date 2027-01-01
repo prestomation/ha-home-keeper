@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Nazwa pliku",
-          "description": "Nazwa pliku, na przykład Instrukcja zmywarki.pdf. Panel pokazuje tę nazwę."
+          "description": "Nazwa pliku, na przykład Instrukcja zmywarki.pdf."
         },
         "sha256": {
           "name": "Suma kontrolna SHA-256",

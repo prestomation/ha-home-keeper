@@ -46,11 +46,11 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 
 A script or an AI agent can add a PDF or an image to an appliance or to a part. It needs HTTP
 access to Home Assistant and a
-[long-lived access token](https://developers.home-assistant.io/docs/auth_api/#long-lived-access-token)
+[long-lived access token](https://developers.home-assistant.io/docs/auth_api/)
 of an admin. An automation can also call the service.
 
 1. Call `home_keeper.sign_document_upload_url`. Set `asset_id` to the name or id of the
-   appliance. Set `filename` to the name that the panel must show.
+   appliance. Set `filename` to the name of the file.
 
    ```bash
    curl -X POST \
@@ -97,10 +97,11 @@ link before you try again.
 
 | Status | Cause | What to do |
 | --- | --- | --- |
-| 400 | Wrong type, wrong checksum, or full appliance | Correct the cause in `message`. |
-| 404 | Link used, expired, or wrong | Make a new link. |
+| 400 | Wrong type, wrong checksum, damaged or compressed upload, or full appliance | Correct the cause in `message`. |
+| 404 | Link used, expired, or wrong, or appliance or part deleted | Make a new link. |
 | 409 | The part has a file | Remove it with `home_keeper.remove_part_file`. |
 | 413 | Document too large | Send a smaller document. |
+| 500 | Home Assistant cannot write the file | Make sure that the disk has free space. |
 
 If the part has a file when you call the service, you get an error. Remove that file first.
 

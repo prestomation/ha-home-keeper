@@ -1514,7 +1514,7 @@ sign_document_upload_url:
         text:
     filename:
       name: File name
-      description: The name of the file, for example Dishwasher manual.pdf. The panel shows this name.
+      description: The name of the file, such as Dishwasher manual.pdf.
       required: true
       example: "Dishwasher manual.pdf"
       selector:

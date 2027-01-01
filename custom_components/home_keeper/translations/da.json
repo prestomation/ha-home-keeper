@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Filnavn",
-          "description": "Navnet på filen, for eksempel Manual til opvaskemaskine.pdf. Panelet viser dette navn."
+          "description": "Navnet på filen, for eksempel Manual til opvaskemaskine.pdf."
         },
         "sha256": {
           "name": "SHA-256-kontrolsum",

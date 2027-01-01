@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "文件名",
-          "description": "文件的名称，例如“洗碗机说明书.pdf”。面板中会显示此名称。"
+          "description": "文件的名称，例如“洗碗机说明书.pdf”。"
         },
         "sha256": {
           "name": "SHA-256 校验和",

@@ -11,9 +11,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[Document upload link](https://prestomation.github.io/ha-home-keeper/docs/guide/services#upload-a-document-from-a-script-or-an-ai-agent).**
-  Your AI agent or a script can now add a manual, a receipt or a photo to an appliance or a part.
-  An admin makes the link with the service `home_keeper.sign_document_upload_url`, and it works
-  1 time, for 10 minutes. (Fixes #585) (Thanks @mdarocha!)
+  Your AI agent or a script can now add a PDF or an image to an appliance or a part. Call
+  `home_keeper.sign_document_upload_url` as an admin to get a link. The link works 1 time, for
+  10 minutes. (Fixes #585) (Thanks @mdarocha!)
   Docs: docs/guide/automation/services.md, docs/guide/appliances/appliances.md
 
 ## [0.40.0] - 2026-12-31

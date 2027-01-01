@@ -2,7 +2,8 @@
 
 The link writes to an appliance with no login, so most tests here are attacks. The
 table in the PR body names 1 test for each. The route runs in a real aiohttp server,
-with the real store, the real disk and the auth middleware of Home Assistant.
+with the real store, the real disk and the middleware of Home Assistant: the security
+filter, the login ban, the auth and the headers.
 """
 
 from __future__ import annotations
@@ -11,22 +12,26 @@ import asyncio
 import gzip
 import hashlib
 import logging
-from collections.abc import AsyncIterator, Callable
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.parse import urlsplit
 
 import pytest
-from aiohttp import FormData, web
+from aiohttp import ClientResponse, FormData, web
 from aiohttp.test_utils import TestClient, TestServer
 from homeassistant.components.http.auth import async_setup_auth
+from homeassistant.components.http.ban import setup_bans
+from homeassistant.components.http.headers import setup_headers
+from homeassistant.components.http.security_filter import setup_security_filter
 from homeassistant.core import Context, Event, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers.http import KEY_HASS
 from pytest_homeassistant.common import MockUser, async_capture_events
 
-from custom_components.home_keeper import manuals, upload_links
+from custom_components.home_keeper import manuals, transfer_runner, upload_links
 from custom_components.home_keeper.const import (
     DOMAIN,
     MAX_DOCUMENT_BYTES,
@@ -35,6 +40,7 @@ from custom_components.home_keeper.const import (
 from custom_components.home_keeper.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.home_keeper.transfer_bundle import FileAction, FilesPlan
 
 from .conftest import coordinator
 
@@ -56,7 +62,10 @@ async def client(
     """An HTTP client with no login, against the 3 document routes."""
     app = web.Application()
     app[KEY_HASS] = hass
+    setup_security_filter(app)
+    setup_bans(hass, app, 5)
     await async_setup_auth(hass, app)
+    setup_headers(app, True)
     for view in (
         manuals.HomeKeeperUploadLinkView(),
         manuals.HomeKeeperDocumentView(),
@@ -104,9 +113,35 @@ async def _until(condition: Callable[[], bool]) -> None:
             await asyncio.sleep(0.01)
 
 
-async def _dead_answer(client: TestClient) -> tuple[int, str]:
-    response = await client.put(f"{UPLOAD_LINK_URL}?token=wrong", data=PDF)
-    return response.status, await response.text()
+async def _answer(client: TestClient, url: str) -> tuple[int, str, dict[str, str]]:
+    """All that a caller can see of 1 upload, except the clock."""
+    response = await client.put(url, data=PDF)
+    headers = {k: v for k, v in response.headers.items() if k != "Date"}
+    return response.status, await response.text(), headers
+
+
+async def _dead_answer(client: TestClient) -> tuple[int, str, dict[str, str]]:
+    return await _answer(client, f"{UPLOAD_LINK_URL}?token=wrong")
+
+
+async def _put_and_pause(
+    client: TestClient, url: str, in_the_body: Callable[[], Awaitable[Any]]
+) -> ClientResponse:
+    """Upload, and run *in_the_body* after the first bytes are on the server."""
+    ready, go = asyncio.Event(), asyncio.Event()
+
+    async def _body() -> AsyncIterator[bytes]:
+        yield PDF
+        ready.set()
+        await go.wait()
+        yield b"tail"
+
+    upload = asyncio.ensure_future(client.put(url, data=_body()))
+    await ready.wait()
+    await asyncio.sleep(0.05)
+    await in_the_body()
+    go.set()
+    return await upload
 
 
 # ── what the feature does ───────────────────────────────────────────────────
@@ -187,7 +222,7 @@ async def test_a_user_who_is_not_an_admin_gets_no_link(
 async def test_a_link_dies_with_the_rights_of_its_admin(
     hass: HomeAssistant, client, hass_admin_user: MockUser, change: str
 ) -> None:
-    reply = await _sign(hass, context=Context(user_id=hass_admin_user.id))
+    url = _path(await _sign(hass, context=Context(user_id=hass_admin_user.id)))
     if change == "demoted":
         hass_admin_user.groups = []
         hass_admin_user.invalidate_cache()
@@ -196,9 +231,35 @@ async def test_a_link_dies_with_the_rights_of_its_admin(
         hass_admin_user.invalidate_cache()
     else:
         await hass.auth.async_remove_user(hass_admin_user)
-    response = await client.put(_path(reply), data=PDF)
-    assert (response.status, await response.text()) == await _dead_answer(client)
+    assert await _answer(client, url) == await _dead_answer(client)
     assert _files(hass) == []
+
+
+async def test_an_upload_stops_when_its_admin_loses_the_rights(
+    hass: HomeAssistant, client, hass_admin_user: MockUser
+) -> None:
+    """A long body does not keep the rights that its start had."""
+    url = _path(await _sign(hass, context=Context(user_id=hass_admin_user.id)))
+
+    async def _demote() -> None:
+        hass_admin_user.groups = []
+        hass_admin_user.invalidate_cache()
+
+    response = await _put_and_pause(client, url, _demote)
+    status, text, _headers = await _dead_answer(client)
+    assert (response.status, await response.text()) == (status, text)
+    assert not _asset(hass).get("documents")
+    assert _files(hass) == []
+
+
+async def test_a_wrong_login_does_not_log_the_link(
+    hass: HomeAssistant, client, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The login ban logs the URL of a 401. This route gives no 401."""
+    url = _path(await _sign(hass))
+    response = await client.put(url, data=PDF, headers={"Authorization": "Bearer no"})
+    assert response.status == 200
+    assert url.split("token=")[1] not in caplog.text
 
 
 # ── a used, expired or wrong link ───────────────────────────────────────────
@@ -208,15 +269,13 @@ async def test_a_used_an_expired_and_a_wrong_link_get_the_same_answer(
     used = _path(await _sign(hass))
     assert (await client.put(used, data=PDF)).status == 200
     expired = _path(await _sign(hass))
-    answers = []
-    for url in (used, f"{UPLOAD_LINK_URL}?token=wrong", UPLOAD_LINK_URL):
-        response = await client.put(url, data=PDF)
-        answers.append((response.status, await response.text()))
+    wrong = f"{UPLOAD_LINK_URL}?token="
+    dead = (used, f"{wrong}wrong", f"{wrong}%ff%00", wrong + "a" * 6000, wrong)
+    answers = [await _answer(client, url) for url in (*dead, UPLOAD_LINK_URL)]
     later = manuals.time.monotonic() + upload_links.LINK_LIFETIME_S
     with patch.object(manuals.time, "monotonic", return_value=later):
-        response = await client.put(expired, data=PDF)
-    answers.append((response.status, await response.text()))
-    assert len(set(answers)) == 1
+        answers.append(await _answer(client, expired))
+    assert all(answer == answers[0] for answer in answers)
     assert answers[0][0] == 404
     assert len(_asset(hass)["documents"]) == 1
 
@@ -237,7 +296,22 @@ async def test_a_refused_file_uses_the_link(hass: HomeAssistant, client) -> None
     assert (await client.put(url, data=PDF)).status == 404
 
 
-@pytest.mark.parametrize("method", ["GET", "HEAD", "POST", "DELETE"])
+async def test_a_request_inside_the_body_of_a_dead_link_does_not_run(
+    hass: HomeAssistant, client
+) -> None:
+    inner = (
+        f"PUT {_path(await _sign(hass))} HTTP/1.1\r\nHost: x\r\n"
+        f"Content-Length: {len(PDF)}\r\n\r\n"
+    ).encode() + PDF
+    response = await client.put(f"{UPLOAD_LINK_URL}?token=wrong", data=inner)
+    assert response.status == 404
+    await client.get("/")
+    assert not _asset(hass).get("documents")
+
+
+@pytest.mark.parametrize(
+    "method", ["GET", "HEAD", "POST", "DELETE", "PATCH", "OPTIONS", "TRACE"]
+)
 async def test_only_put_uses_a_link(hass: HomeAssistant, client, method: str) -> None:
     """A link preview in a chat app reads the URL. It must not use the link."""
     url = _path(await _sign(hass))
@@ -277,23 +351,25 @@ async def test_a_form_upload_is_refused(hass: HomeAssistant, client) -> None:
     assert _files(hass) == []
 
 
-@pytest.mark.parametrize("packed", [False, True])
-async def test_a_file_over_the_limit_is_refused(
-    hass: HomeAssistant, client, packed: bool
-) -> None:
-    """Also a small compressed body that unpacks to more than the limit."""
+async def test_a_compressed_body_is_refused(hass: HomeAssistant, client) -> None:
+    """A small body can unpack to a very large file."""
+    response = await client.put(
+        _path(await _sign(hass)),
+        data=gzip.compress(PDF),
+        headers={"Content-Encoding": "gzip"},
+    )
+    assert response.status == 400
+    assert _files(hass) == []
+
+
+async def test_a_file_over_the_limit_is_refused(hass: HomeAssistant, client) -> None:
     url = _path(await _sign(hass))
     body = PDF + b"0" * 5000
-    headers = {}
-    if packed:
-        body = gzip.compress(body)
-        assert len(body) < 1000
-        headers = {"Content-Encoding": "gzip"}
     real = manuals._stream_to_temp
     with patch.object(
         manuals, "_stream_to_temp", lambda hass, body: real(hass, body, 1000)
     ):
-        response = await client.put(url, data=body, headers=headers)
+        response = await client.put(url, data=body)
     assert response.status == 413
     assert "100 MB" in (await response.json())["message"]
     assert _files(hass) == []
@@ -446,6 +522,98 @@ async def test_a_target_that_is_deleted_before_the_upload(
     assert _files(hass) == []
 
 
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_a_target_that_is_deleted_during_the_upload(
+    hass: HomeAssistant, client, to_part: bool
+) -> None:
+    asset = _asset(hass)
+    data = {"part_id": asset["parts"][0]["id"]} if to_part else {}
+    url = _path(await _sign(hass, **data))
+    store = coordinator(hass).store
+    response = await _put_and_pause(
+        client, url, lambda: store.delete_asset(asset["id"])
+    )
+    assert response.status == 400
+    assert _files(hass) == []
+
+
+async def test_an_import_waits_for_an_upload_to_the_same_part(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    """An import between the check and the record would mix 2 files."""
+    asset = _asset(hass)
+    part_id = asset["parts"][0]["id"]
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    (bundle / "a.pdf").write_bytes(PDF)
+    action = FileAction(0, "part_file", asset["id"], part_id, "a.pdf", "a.pdf")
+    async with manuals.part_file_lock(hass):
+        run = asyncio.ensure_future(
+            transfer_runner._async_apply_file(hass, coordinator(hass), bundle, action)
+        )
+        await asyncio.sleep(0.1)
+        assert not _asset(hass)["parts"][0].get("file_name")
+        assert _files(hass) == []
+    await run
+    assert _asset(hass)["parts"][0]["file_name"] == "a.pdf"
+    assert len(_files(hass)) == 1
+
+
+async def test_an_import_keeps_a_file_that_came_after_its_plan(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    asset = _asset(hass)
+    part_id = asset["parts"][0]["id"]
+    (tmp_path / "bundle").mkdir()
+    (tmp_path / "bundle" / "a.pdf").write_bytes(PDF)
+    action = FileAction(0, "part_file", asset["id"], part_id, "a.pdf", "a.pdf")
+    url = _path(await _sign(hass, part_id=part_id, filename="link.pdf"))
+    assert (await client.put(url, data=PDF)).status == 200
+    created, problems = await transfer_runner._async_apply_files(
+        hass, coordinator(hass), tmp_path / "bundle", FilesPlan((action,))
+    )
+    assert created == 0
+    assert "the part has a file" in problems[0].message
+    assert _asset(hass)["parts"][0]["file_name"] == "link.pdf"
+    assert len(_files(hass)) == 1
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_an_upload_stops_when_the_entry_reloads(
+    hass: HomeAssistant, client, hk, to_part: bool
+) -> None:
+    """The store of the start is gone, so a write to it would be lost."""
+    data = {"part_id": _asset(hass)["parts"][0]["id"]} if to_part else {}
+    url = _path(await _sign(hass, **data))
+    response = await _put_and_pause(
+        client, url, lambda: hass.config_entries.async_reload(hk.entry_id)
+    )
+    assert response.status == 404
+    assert "loaded" in (await response.json())["message"]
+    assert _files(hass) == []
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_an_unload_before_the_record_leaves_no_file(
+    hass: HomeAssistant, client, hk, to_part: bool
+) -> None:
+    """The file is in place, and then the store refuses the record."""
+    data = {"part_id": _asset(hass)["parts"][0]["id"]} if to_part else {}
+    url = _path(await _sign(hass, **data))
+    name = "async_store_part_file" if to_part else "async_store_document"
+    real = getattr(manuals, name)
+
+    async def _move_and_unload(*args: Any) -> None:
+        await real(*args)
+        assert await hass.config_entries.async_unload(hk.entry_id)
+
+    with patch.object(manuals, name, _move_and_unload):
+        response = await client.put(url, data=PDF)
+    assert response.status == 404
+    assert "loaded" in (await response.json())["message"]
+    assert _files(hass) == []
+
+
 async def test_an_upload_with_no_loaded_entry(hass: HomeAssistant, client, hk) -> None:
     url = _path(await _sign(hass))
     assert await hass.config_entries.async_unload(hk.entry_id)
@@ -454,6 +622,58 @@ async def test_an_upload_with_no_loaded_entry(hass: HomeAssistant, client, hk) -
 
 
 # ── an upload that stops ────────────────────────────────────────────────────
+async def test_a_damaged_body_leaves_nothing(hass: HomeAssistant, client) -> None:
+    url = _path(await _sign(hass))
+    reader, writer = await asyncio.open_connection(client.host, client.port)
+    head = f"PUT {url} HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"
+    writer.write(head.encode() + b"5\r\n%PDF-\r\nZZ\r\n")
+    await writer.drain()
+    async with asyncio.timeout(5):
+        assert b" 400 " in await reader.readline()
+    writer.close()
+    await _until(lambda: not _files(hass))
+    assert not _asset(hass).get("documents")
+
+
+@pytest.mark.allowed_log(
+    "Failed to write an upload of a link", reason="the disk is full"
+)
+async def test_a_full_disk_gets_an_error(
+    hass: HomeAssistant, client, caplog: pytest.LogCaptureFixture
+) -> None:
+    url = _path(await _sign(hass))
+    full = OSError(28, "No space left on device", "/config/secret-path")
+    with patch.object(manuals, "_append", side_effect=full):
+        response = await client.put(url, data=PDF)
+    assert response.status == 500
+    assert "secret-path" not in await response.text()
+    assert _files(hass) == []
+    assert url.split("token=")[1] not in caplog.text
+
+
+async def test_a_cancel_while_the_temp_file_is_made_leaves_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """The disk work goes on after a cancel, and nothing else knows the file."""
+    started = asyncio.Event()
+    real = manuals._make_temp
+
+    def _slow(root: Path) -> Path:
+        hass.loop.call_soon_threadsafe(started.set)
+        time.sleep(0.1)
+        return real(root)
+
+    with patch.object(manuals, "_make_temp", _slow):
+        upload = asyncio.ensure_future(
+            manuals._stream_to_temp(hass, manuals._RawBody(MagicMock()))
+        )
+        await started.wait()
+        upload.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await upload
+    assert _files(hass) == []
+
+
 async def test_an_upload_that_stops_leaves_nothing(hass: HomeAssistant, client) -> None:
     url = _path(await _sign(hass))
     _reader, writer = await asyncio.open_connection(client.host, client.port)
@@ -553,12 +773,17 @@ async def test_the_reply_of_an_upload_holds_no_appliance_data(
         assert asset["name"] not in text
 
 
-async def test_a_restart_closes_each_link(hass: HomeAssistant, client, hk) -> None:
+async def test_a_restart_closes_each_link(
+    hass: HomeAssistant, client, hass_storage: dict[str, Any]
+) -> None:
     """The links are in the memory of 1 run. Nothing writes them to the disk."""
     url = _path(await _sign(hass))
     token = url.split("token=")[1]
+    await coordinator(hass).store.update_asset(_asset(hass)["id"], {"notes": "saved"})
+    await hass.async_block_till_done()
+    saved = repr(hass_storage)
+    assert "'notes': 'saved'" in saved
+    assert token not in saved
+    assert hashlib.sha256(token.encode()).hexdigest() not in saved
     hass.data.pop(manuals._UPLOAD_LINKS_KEY)  # A new process starts with no data.
-    response = await client.put(url, data=PDF)
-    assert (response.status, await response.text()) == await _dead_answer(client)
-    for path in _files_under(Path(hass.config.config_dir)):
-        assert token.encode() not in path.read_bytes()
+    assert await _answer(client, url) == await _dead_answer(client)

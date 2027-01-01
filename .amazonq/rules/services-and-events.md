@@ -75,8 +75,8 @@ How the surfaces work is in [events-api](../../docs/design/events-api.md). Integ
   and `transfer_http.py`. The import upload calls the same runner as `import_data`.
   The metadata still goes through the store, so the event fires. Removal is a service.
   A caller with no panel opens an upload link with the service `sign_document_upload_url`.
-- **Each document upload path ends in `manuals._attach_document` or `_attach_part_file`**, so
-  the type, size, path and count checks are in 1 place.
+- **Each document upload from the panel or a link ends in `manuals._attach_document` or
+  `_attach_part_file`**, so the type, size, path and count checks are in 1 place.
 - **A route with `requires_auth=False` has a row in `test_api_surface.py` with the reason.**
 - **Stream an upload to disk.** Never read a whole file into memory, and never add a
   `bytes`-returning read or write on this path. Validation works from the header and the

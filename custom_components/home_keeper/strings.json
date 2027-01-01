@@ -809,7 +809,7 @@
         },
         "filename": {
           "name": "File name",
-          "description": "The name of the file, for example Dishwasher manual.pdf. The panel shows this name."
+          "description": "The name of the file, such as Dishwasher manual.pdf."
         },
         "sha256": {
           "name": "SHA-256 checksum",

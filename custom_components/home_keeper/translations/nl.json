@@ -1034,7 +1034,7 @@
         },
         "filename": {
           "name": "Bestandsnaam",
-          "description": "De naam van het bestand, bijvoorbeeld Handleiding vaatwasser.pdf. Het paneel toont deze naam."
+          "description": "De naam van het bestand, bijvoorbeeld Handleiding vaatwasser.pdf."
         },
         "sha256": {
           "name": "SHA-256-controlesom",
