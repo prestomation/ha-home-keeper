@@ -479,6 +479,15 @@ export interface Part {
   // the panel shows the area of the appliance (`partPlace` in `parts-overview.ts`).
   area_id?: string | null;
   where?: string | null;
+  // The part whose stock this part uses. It then has no stock and no place of its own;
+  // `consume_quantity` stays its own (`stockHolder` in `parts-overview.ts`).
+  stock_source?: StockSource | null;
+}
+
+/** Names the part that holds a stock. */
+export interface StockSource {
+  asset_id: string;
+  part_id: string;
 }
 
 /** One appliance row in the appliance report. */

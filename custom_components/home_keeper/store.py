@@ -568,6 +568,13 @@ class HomeKeeperStore:
             if assets.migrate_documents_from_manual_url(asset):
                 changed = True
             assets.backfill_part_fields(asset)
+        for label in assets.drop_broken_stock_sources(self._assets):
+            changed = True
+            _LOGGER.warning(
+                "%s has a stock_source that is not a part with its own stock. The "
+                "value is removed",
+                label,
+            )
         if self._clean_relationship_links():
             changed = True
         # A fixed task stored before schedules were RRULEs carries ``freq`` and
@@ -1571,6 +1578,7 @@ class HomeKeeperStore:
         """Create and persist a new asset; returns the created asset dict."""
         self._validate_parent(None, data.get("parent_asset_id"))
         asset = assets.build_asset(data, now=dt_util.now())
+        assets.check_stock_sources({**self._assets, asset["id"]: asset}, asset)
         self._assets[asset["id"]] = asset
         await self._save()
         _LOGGER.debug("Added asset %s (%s)", asset["id"], asset.get("name"))
@@ -1597,6 +1605,11 @@ class HomeKeeperStore:
             # An edit that changes no field writes nothing and announces nothing
             # (#467 audit, R2). Nothing moved, so no part task moves.
             return existing
+        after = {**self._assets, asset_id: merged}
+        kept = {part["id"] for part in merged["parts"]}
+        gone = [p for p in existing.get("parts") or [] if p["id"] not in kept]
+        assets.refuse_used_stock(after, merged, gone)
+        assets.check_stock_sources(after, merged)
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
@@ -2350,7 +2363,10 @@ class HomeKeeperStore:
             asset["name"] = renamed
         if parts is not None:
             asset["parts"] = assets.apply_managed_parts(
-                before.get("parts") or [], parts, today=dt_util.now().date()
+                before.get("parts") or [],
+                parts,
+                used=frozenset(assets.stock_users(self._assets, asset_id)),
+                today=dt_util.now().date(),
             )
         changed = _changed_fields(before, asset)
         if not changed:
@@ -2388,7 +2404,9 @@ class HomeKeeperStore:
         child becomes standalone).
 
         A ``deletion_protected`` appliance whose owner is still loaded is refused, the
-        same way a protected task is; ``force`` bypasses that.
+        same way a protected task is. So is one with a part whose stock a part of
+        another appliance uses. ``force`` bypasses both, and those parts then have no
+        stock.
         """
         doomed = self._assets.get(asset_id)
         if doomed is not None:
@@ -2402,9 +2420,18 @@ class HomeKeeperStore:
                     f"This appliance is managed by {display_name}. "
                     f"Delete it from {display_name} instead."
                 )
+            others = {k: v for k, v in self._assets.items() if k != asset_id}
+            if not force:
+                assets.refuse_used_stock(others, doomed, doomed.get("parts") or [])
         asset = self._assets.pop(asset_id, None)
         if asset is None:
             return None
+        cut_off = []
+        for users in assets.stock_users(self._assets, asset_id).values():
+            for user, part in users:
+                part["stock_source"] = None
+                if user not in cut_off:
+                    cut_off.append(user)
         dropped_ids = set()
         unlinked = []
         for tid, t in self._tasks.items():
@@ -2443,6 +2470,11 @@ class HomeKeeperStore:
         from . import manuals  # lazy import: avoids a load-time import cycle
 
         await manuals.async_delete_asset_documents(self._hass, asset_id)
+        for user in cut_off:
+            self._fire(
+                EVENT_ASSET_UPDATED,
+                events.asset_event_data(user, extra={"changed_fields": ["parts"]}),
+            )
         # The appliance and the wear-part tasks it owned are both gone — announce each.
         for task in dropped:
             self._fire(EVENT_TASK_DELETED, self._task_event_data(task))
@@ -3608,14 +3640,14 @@ class HomeKeeperStore:
             # Completing a replacement consumes the link's amount when it states one,
             # and the part's per-use amount otherwise (one whole spare unless the
             # part says otherwise); signal a low/out-of-stock crossing so users can
-            # automate a reorder.
-            before = part.get("stock")
+            # automate a reorder. The stock can be on another part (#589).
+            amount = assets.part_draw(part, link.get("quantity"))
+            holder, held = assets.stock_owner(self._assets, asset, part)
+            before = held.get("stock")
             self._emit_stock_event(
-                assets.consume_part_stock(part, quantity=link.get("quantity")),
-                asset,
-                part,
+                assets.consume_part_stock(held, quantity=amount), holder, held
             )
-            self._stamp_stock_drawn(entry, asset, part, before)
+            self._stamp_stock_drawn(entry, holder, held, before)
 
     @staticmethod
     def _stamp_stock_drawn(
@@ -3822,6 +3854,8 @@ class HomeKeeperStore:
     ) -> dict[str, Any]:
         """Change a part's on-hand spare quantity by ``delta`` (clamped at zero).
 
+        A part that uses the stock of another part changes that stock.
+
         Persists and fires the matching edge-triggered stock event once when the
         adjustment crosses a threshold — low-stock, out-of-stock, or restocked (a
         decrease while already low never nags). Returns the part's
@@ -3834,6 +3868,7 @@ class HomeKeeperStore:
         part = assets.find_part(asset, part_id)
         if part is None:
             raise KeyError(part_id)
+        asset, part = assets.stock_owner(self._assets, asset, part)
         before = part.get("stock")
         transition = assets.adjust_part_stock(part, delta)
         await self._save()

@@ -1168,6 +1168,13 @@ export const STYLES = `
   }
   .hk-part-place ha-icon { --mdc-icon-size: 16px; flex: none; color: var(--hk-ink-2); }
   .hk-part-place.inherited { color: var(--hk-ink-2); }
+  /* The form of the dependent fields is below the hint of "Stock from". */
+  .hk-part-body > ha-form ~ ha-form { display: block; margin-top: 16px; }
+  .hk-part-share {
+    display: flex; align-items: flex-start; gap: 4px; margin-top: 2px;
+    font-size: 0.8rem; color: var(--hk-ink-2); overflow-wrap: anywhere;
+  }
+  .hk-part-share ha-icon { --mdc-icon-size: 16px; flex: none; }
   .hk-part-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .hk-part-chips ha-assist-chip { --ha-assist-chip-container-height: 28px; --md-assist-chip-container-height: 28px; }
   /* Each part answers the same three questions — how often, when last, how many

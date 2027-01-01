@@ -43,7 +43,7 @@ import { formPhotosSection } from './panel-task-photos';
 import { MDI_CLOSE, SENSOR_DOCS_URL } from './panel-icons';
 import { isDisplayableDocument, documentLabel } from './documents';
 import type { HaFormElement } from './forms';
-import { partPlace } from './parts-overview';
+import { isLowPart, partPlace, stockHolder } from './parts-overview';
 import type { Asset, PartLink, Task } from './types';
 import {
   assetTitle,
@@ -272,18 +272,20 @@ function partLinkLine(p: PanelHost, part: PartLink, linkPart = true): string {
   const asset = p._assets.find((a) => a.id === part.asset_id);
   const linked = asset?.parts?.find((x) => x.id === part.part_id);
   if (!asset || !linked) return '';
+  const holder = stockHolder(p._assets, asset, linked);
+  const held = holder.part;
   const stock =
-    linked.stock != null
+    held.stock != null
       ? ` · ${escapeHTML(
           t(
-            linked.reorder_at != null && linked.stock <= linked.reorder_at
+            isLowPart(held)
               ? 'part.lowStock'
               : 'part.inStock',
-            { n: formatQuantity(linked.stock, linked.stock_unit) },
+            { n: formatQuantity(held.stock, held.stock_unit) },
           ),
         )}`
       : '';
-  const place = partPlace(linked, asset, p._hass?.devices, p._hass?.areas);
+  const place = partPlace(held, holder.asset, p._hass?.devices, p._hass?.areas);
   const where = place && !place.inherited ? ` · ${escapeHTML(place.text)}` : '';
   const name = linked.url && linkPart
     ? `<a href="${safeHref(linked.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(linked.name)}</a>`

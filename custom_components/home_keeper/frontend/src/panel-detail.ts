@@ -18,7 +18,14 @@ import * as api from './api';
 import { openDocument, openPartFile, documentIcon, documentLabel, signedFileKey } from './documents';
 import { t, tn } from './i18n';
 import { markdownBlock } from './markdown';
-import { partPlace, type PartPlace } from './parts-overview';
+import {
+  isLowPart,
+  partPlace,
+  stockHolder,
+  stockUsers,
+  type PartOn,
+  type PartPlace,
+} from './parts-overview';
 import {
   areaChip,
   assetManagedChip,
@@ -36,7 +43,7 @@ import {
   wirePartChips,
 } from './panel-chips';
 import { declarativeCompanionFor, openDeclarativeForm } from './panel-declarative';
-import { confirmDestructive } from './panel-dialogs';
+import { confirmDestructive, openBlockedDialog } from './panel-dialogs';
 import { completionGroupsFor, historyBody, setIcon, wireHistory } from './panel-history';
 import { deferMenu, wireSkipHistoryRows } from './panel-defer';
 import type { PanelHost } from './panel-host';
@@ -793,6 +800,59 @@ export function placeLine(place: PartPlace | null, show: 'text' | 'spot' = 'text
   )}</span></div>`;
 }
 
+/** A part and its appliance as text: "Filter (Fridge)". */
+export function partOnLabel(p: PanelHost, { asset, part }: PartOn): string {
+  return t('part.onAppliance', {
+    part: part.name,
+    appliance: assetTitle(asset, p._hass?.devices),
+  });
+}
+
+/** The line that says which part holds the stock of *part*, or which parts use its stock.
+ *  Each name opens that part. Empty for a part that shares nothing. */
+export function stockShareLine(p: PanelHost, asset: Asset, part: Part): string {
+  const held = stockHolder(p._assets, asset, part);
+  const shares = held.part !== part;
+  const others = shares ? [held] : stockUsers(p._assets, asset.id, part.id);
+  if (!others.length) return '';
+  const links = others.map((on) => {
+    const href = p._hrefFor({
+      view: 'appliances',
+      detail: { kind: 'asset', id: on.asset.id, tab: 'parts', part: on.part.id },
+    });
+    return `<a class="hk-part-link" href="${safeHref(href)}" data-asset-id="${escapeHTML(
+      on.asset.id,
+    )}" data-part-id="${escapeHTML(on.part.id ?? '')}">${escapeHTML(partOnLabel(p, on))}</a>`;
+  });
+  return `<div class="hk-part-share"><ha-icon icon="mdi:link-variant" aria-hidden="true"></ha-icon><span>${escapeHTML(
+    t(shares ? 'part.stockOf' : 'part.stockFor'),
+  )} ${links.join(', ')}</span></div>`;
+}
+
+/** Say which parts use the stock of *parts*, and that they stop the delete. True when
+ *  there is one. Home Keeper refuses such a delete, so the panel does not offer it. */
+export function blockedByStockUsers(
+  p: PanelHost,
+  label: string,
+  assets: readonly Asset[],
+  held: readonly PartOn[],
+): boolean {
+  for (const on of held) {
+    const users = stockUsers(assets, on.asset.id, on.part.id);
+    if (!users.length) continue;
+    openBlockedDialog(
+      p,
+      label,
+      t('confirm.stockUsed', {
+        part: on.part.name,
+        users: users.map((user) => partOnLabel(p, user)).join(', '),
+      }),
+    );
+    return true;
+  }
+  return false;
+}
+
 function partsSection(p: PanelHost, asset: Asset): string {
   const parts = asset.parts || [];
   // The owner writes the part list itself: which parts exist and what each one is.
@@ -873,44 +933,46 @@ function partsSection(p: PanelHost, asset: Asset): string {
             `<span style="width:${pct.toFixed(1)}%"></span></div>`;
         }
       }
-      const low = part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at;
+      const holder = stockHolder(p._assets, asset, part);
+      const held = holder.part;
+      const low = isLowPart(held);
       let spares = '';
       // A part the owner has just added tracks nothing yet: it starts untracked so
       // an invented count never opens a Buy task the user did not ask for. The
       // button is how they take it over — it opens this part in the editor, where
       // the first number they type starts the count.
-      if (part.stock == null && partsLocked && !readOnly) {
+      if (held === part && held.stock == null && partsLocked && !readOnly) {
         spares = `<ha-button ${btnAttrs('tertiary')} class="hk-start-counting" data-part-idx="${i}">${escapeHTML(
           t('btn.startCounting'),
         )}</ha-button>`;
       }
-      if (part.stock != null) {
+      if (held.stock != null) {
         // "In stock: 250 ml" — the unit rides with the number wherever stock is
         // shown, so a measured part never reads as a bare count of somethings.
-        const onHand = formatQuantity(part.stock, part.stock_unit);
+        const onHand = formatQuantity(held.stock, held.stock_unit);
         // A saved part's stock is edited right here, as a stepper: changing a
         // quantity is a stock event, not an edit of the appliance, and the backend
         // already treats it as one (`adjust_part_stock`, the same path the device
         // page's number entity takes). A part without an id (never saved) keeps the
         // read-only chip — there is nothing to adjust yet.
-        spares = part.id && !readOnly
-          ? stockStepper(part, low, onHand)
+        spares = held.id && !readOnly
+          ? stockStepper(held, low, onHand, { assetId: holder.asset.id, rowId: part.id ?? '' })
           : low
             ? chip(t('part.lowStock', { n: onHand }), 'hk-overdue')
             : chip(t('part.inStock', { n: onHand }));
         // What one completion takes off, when it isn't the plain single spare.
         if (part.consume_quantity != null) {
-          spares += chip(t('part.perUse', { n: formatQuantity(part.consume_quantity, part.stock_unit) }));
+          spares += chip(t('part.perUse', { n: formatQuantity(part.consume_quantity, held.stock_unit) }));
         }
         // A bar for how much of the reorder point is left: "1 of 2" is a number to
         // work out, a half-empty amber bar is a glance. Only where a reorder point
         // says what "enough" means.
-        if (part.reorder_at != null && part.reorder_at > 0) {
-          const pct = Math.max(0, Math.min(100, (part.stock / (part.reorder_at * 2)) * 100));
+        if (held.reorder_at != null && held.reorder_at > 0) {
+          const pct = Math.max(0, Math.min(100, (held.stock / (held.reorder_at * 2)) * 100));
           spares +=
             `<div class="hk-meter hk-part-meter${low ? ' low' : ''}" role="progressbar"` +
             ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"` +
-            ` aria-label="${escapeHTML(t('part.inStock', { n: formatQuantity(part.stock, part.stock_unit) }))}">` +
+            ` aria-label="${escapeHTML(t('part.inStock', { n: onHand }))}">` +
             `<span style="width:${pct.toFixed(1)}%"></span></div>`;
         }
       }
@@ -970,7 +1032,8 @@ function partsSection(p: PanelHost, asset: Asset): string {
             <div class="grow">
               <div class="hk-part-name">${name}${badge}${fileLink}</div>
               ${subLine}
-              ${placeLine(partPlace(part, asset, p._hass?.devices, p._hass?.areas))}
+              ${placeLine(partPlace(held, holder.asset, p._hass?.devices, p._hass?.areas))}
+              ${stockShareLine(p, asset, part)}
               ${chipRow}
               ${partNotes}
               ${idRow(part.id, true)}
@@ -1011,19 +1074,20 @@ export function stockStepper(
   part: Part,
   low: boolean,
   onHand: string,
-  opts: { assetId?: string; lowWord?: boolean } = {},
+  /** `rowId` is the part of the row, which is not the part with a shared stock. */
+  opts: { assetId: string; rowId: string; lowWord?: boolean },
 ): string {
   const id = part.id || '';
   const stock = part.stock ?? 0;
   const unit = (part.stock_unit || '').trim();
   return (
     `<div class="hk-stock${low ? ' low' : ''}" role="group" data-part="${escapeHTML(id)}"` +
-    (opts.assetId ? ` data-asset="${escapeHTML(opts.assetId)}"` : '') +
+    ` data-asset="${escapeHTML(opts.assetId)}"` +
     ` aria-label="${escapeHTML(t('field.stock'))}">` +
     `<ha-icon-button class="hk-stock-dec" label="${escapeHTML(t('btn.stockDec'))}"${
       stock <= 0 ? ' disabled' : ''
     }></ha-icon-button>` +
-    `<input id="hk-stock-${escapeHTML(id)}" class="hk-stock-input" type="number" inputmode="decimal"` +
+    `<input id="hk-stock-${escapeHTML(opts.rowId)}" class="hk-stock-input" type="number" inputmode="decimal"` +
     ` min="0" step="${partStockStep(part)}" value="${escapeHTML(String(stock))}"` +
     ` aria-label="${escapeHTML(t('part.inStock', { n: onHand }))}">` +
     (unit ? `<span class="hk-stock-unit">${escapeHTML(unit)}</span>` : '') +
@@ -1073,12 +1137,11 @@ function stockEntry(
 export function wireStockSteppers(
   p: PanelHost,
   root: ParentNode,
-  assetOrLookup: Asset | ((assetId: string) => Asset | undefined),
   selector = '.hk-stock[data-part]',
 ): void {
   root.querySelectorAll<HTMLElement>(selector).forEach((box) => {
-    const asset =
-      typeof assetOrLookup === 'function' ? assetOrLookup(box.dataset.asset ?? '') : assetOrLookup;
+    // The appliance of the part that holds the stock, which can be another one (#589).
+    const asset = p._assets.find((a) => a.id === box.dataset.asset);
     if (!asset) return;
     const partId = box.dataset.part;
     const part = asset.parts?.find((x) => x.id === partId);
@@ -1098,7 +1161,7 @@ export function wireStockSteppers(
         `.hk-stock[data-part="${CSS.escape(partId)}"]`,
       );
       for (const b of boxes ?? []) {
-        if (b.dataset.asset && b.dataset.asset !== asset.id) continue;
+        if (b.dataset.asset !== asset.id) continue;
         const field = b.querySelector<HTMLInputElement>('.hk-stock-input');
         if (field) field.value = String(entry.state.target);
         b.toggleAttribute('data-busy', stockPending(entry.state));
@@ -1435,15 +1498,19 @@ function wireDetailActions(p: PanelHost, root: ShadowRoot): void {
   root
     .querySelector('.d-add-part')
     ?.addEventListener('click', () => p._openEditAsset(asset, { part: 'new' }));
-  wireStockSteppers(p, root, asset);
+  wireStockSteppers(p, root);
   p._wireNoteEditor(root, { kind: 'asset', id: asset.id });
   root.querySelector('.d-archive')?.addEventListener('click', () => void p._archiveAsset(asset));
   root.querySelector('.d-label')?.addEventListener('click', () => openLabelDialog(p, 'asset', asset.id));
   root.querySelector('.d-restore')?.addEventListener('click', () => void p._restoreAsset(asset));
   root.querySelector('.d-del')?.addEventListener('click', () => {
     const name = assetTitle(asset, p._hass?.devices);
+    const others = p._assets.filter((a) => a.id !== asset.id);
+    const own = (asset.parts ?? []).map((part) => ({ asset, part }));
+    const title = t('confirm.deleteAsset', { name });
+    if (blockedByStockUsers(p, title, others, own)) return;
     confirmDestructive(p, {
-      title: t('confirm.deleteAsset', { name }),
+      title,
       confirmLabel: t('confirm.btn.deleteAsset'),
       body: assetDeleteBody(asset, p._tasks),
       onConfirm: () => {

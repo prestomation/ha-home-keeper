@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Apparaat verwijderen",
-      "description": "Een apparaat/asset verwijderen. Het virtuele apparaat (indien aanwezig) wordt verwijderd en taken die eraan gekoppeld zijn worden zelfstandig.",
+      "description": "Een apparaat/asset verwijderen. Het virtuele apparaat (indien aanwezig) wordt verwijderd en taken die eraan gekoppeld zijn worden zelfstandig. Geef eerst een andere voorraad aan elk ander apparaat dat onderdelen hiervan gebruikt.",
       "fields": {
         "asset_id": {
           "name": "Assetnaam of -ID",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Forceren",
-          "description": "Verwijder een apparaat dat een integratie beschermt. Gebruik dit alleen als die integratie weg is."
+          "description": "Verwijder een apparaat dat een integratie beschermt. Gebruik dit alleen als die integratie weg is. Verwijdert ook voorraad die andere onderdelen gebruiken."
         }
       }
     },

@@ -29,6 +29,9 @@ browser. The address of the view is `/home-keeper/appliances/parts`.
 A part is low when its stock is at or below its reorder-at number. Parts marked **Not
 counted** are never low.
 
+Parts that [share 1 stock](appliances.md#share-1-stock) show the same count. **Low stock**
+counts that stock 1 time, on the part that holds it.
+
 If a low part has a Buy task, select **Buy** in the **Status** column to open it.
 
 Select **−** or **+** to change the stock, the same as on the appliance page. A change can

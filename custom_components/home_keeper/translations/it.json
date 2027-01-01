@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Elimina elettrodomestico",
-      "description": "Elimina un elettrodomestico/asset. Il suo dispositivo virtuale (se presente) viene rimosso e le attività ad esso collegate diventano autonome.",
+      "description": "Elimina un elettrodomestico/asset. Il suo dispositivo virtuale (se presente) viene rimosso e le attività ad esso collegate diventano autonome. Assegna prima un'altra scorta a ogni altro elettrodomestico che usa i suoi componenti.",
       "fields": {
         "asset_id": {
           "name": "Nome o ID asset",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Forza",
-          "description": "Elimina un elettrodomestico protetto da un'integrazione. Usalo solo se quell'integrazione non c'è più."
+          "description": "Elimina un elettrodomestico protetto da un'integrazione. Usalo solo se quell'integrazione non c'è più. Elimina anche la scorta usata da altri componenti."
         }
       }
     },

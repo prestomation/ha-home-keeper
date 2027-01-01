@@ -11,14 +11,14 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: e85fe02b74fb
+source_hash: 14434ad2c2b0
 ---
 
 # Appliances and parts
 
 An appliance ("asset" in code) is a JSON record about a physical thing: make, model, cost,
-documents, metadata and parts. It owns a virtual device or points at a device of another
-integration. Wear parts generate maintenance tasks, and the part counts the spare stock.
+documents, metadata and parts. It owns a virtual device or points at a foreign one. Wear parts
+generate maintenance tasks, and the part counts the spare stock.
 
 ## Goals
 
@@ -49,8 +49,8 @@ and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
   feeds the report. `metadata` is a list of `{id, type, label, value}` (`text`, `link`,
   `date`). A `date` entry with `track: true` becomes a `date` sensor.
 - `parent_asset_id` (virtual only) nests a device. `assets.would_create_cycle` stops loops.
-- `managed_by` and `source` are create-only. An update with `managed_by: null` hands the
-  appliance back to the user. `task_history` keeps completions of deleted tasks.
+- `managed_by` and `source` are create-only. An update with `managed_by: null` gives the appliance
+  to the user. `task_history` keeps completions of deleted tasks.
 
 ### Virtual and existing devices
 
@@ -61,18 +61,16 @@ and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
 - **Existing.** `devices._reconcile_existing` refreshes an `identifiers`/`connections`
   snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the new device of the owner.
 - **Move.** If an appliance has a new device and its old id is gone from the registry,
-  `devices._async_repoint_device_ids` moves the tasks, the related devices and the options
-  to the new id. The store fires an updated event for each task and appliance that moves.
-- **Prune.** An `asset_` device with no appliance is removed. A delete removes the virtual
-  device, detaches its tasks, drops derived and buy tasks, and drops links to its parts.
+  `devices._async_repoint_device_ids` moves tasks, related devices and options to the new id.
+- **Prune.** An `asset_` device with no appliance is removed. A delete removes the virtual device,
+  detaches its tasks, and drops derived and buy tasks and links to its parts.
 
 ### The per-entry device split
 
 Home Assistant 2026.8 made device identifiers unique per config entry. Entities link to a
 foreign device through `device_entry`. 2 setup steps repair data from the merge model:
 
-- `devices.async_detach_legacy_merged_devices` removes our entry from a foreign device that
-  has another entry, so the split has nothing of ours to divide.
+- `devices.async_detach_legacy_merged_devices` removes our entry from a shared foreign device.
 - `devices.async_heal_split_device_ids` (setup, and `async_heal_after_contribution` after a
   contributed add) maps each stale id to a live device. A stale id still resolves to a
   composite, so `devices._split_successor` takes its split that is not ours, or an appliance
@@ -95,8 +93,12 @@ save drops links to a removed part, so the Remove part confirm names those tasks
 
 `assets.PART_USER_KEYS` (stock, place) and `assets.PART_OWNER_KEYS` split every part key. On a
 managed appliance the owner writes the rest (`assets.apply_managed_parts`), and a part it drops
-stays if it tracks stock. The place is `area_id`, `where` or both; an edit that omits 1 keeps it
-(`PART_KEEP_KEYS`), and `partPlace` falls back to the area of the appliance, then of its device.
+stays if it tracks stock or another part uses it. The place is `area_id`, `where` or both, else the
+area of the appliance (`partPlace`). An edit that omits a `PART_KEEP_KEYS` field keeps it; an import
+clears it. A part with a `stock_source` uses the stock of that part (`assets.stock_owner`) and has
+no stock or place of its own: 1 part has the count, entities, events and buy task.
+`assets.stock_source_fault` allows 1 level. `assets.refuse_used_stock` stops a delete of a used
+part; a forced one unlinks.
 
 ### Wear tasks and counted wear
 
@@ -104,8 +106,8 @@ stays if it tracks stock. The place is `area_id`, `where` or both; an edit that 
 disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
-  completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and
-  move correct it (`store._restamp_last_replaced`, `store._wear_start`).
+  completion stamps `last_replaced` and draws stock (`store._stamp_part_replacement`).
+  `store._restamp_last_replaced` corrects it on a delete or a move.
 - **Counted wear** (`replace_unit: "uses"`, `assets.part_counts_uses`): a `use` task whose
   `next_due` is always `None`, and a dormant `triggered` replacement task. A use completion
   records only a completion (`reconcile.is_use_task` gates the stamp).
@@ -121,29 +123,28 @@ were reached. `reconcile.trim_use_completions` keeps `assets.use_retention_cap` 
 
 ### Appliance report and panel
 
-`appliance_report.build_report` gives 1 row per appliance plus totals: cost, spares value
-(unit cost times stock) and a grand total. `appliance_report.report_to_csv` localizes the
-headers and escapes formula-like cells. The `export_appliance_report` service is admin-only.
+`appliance_report.build_report` gives 1 row per appliance plus totals (spares value is unit cost
+times stock). `appliance_report.report_to_csv` localizes headers and escapes formula-like cells.
 `panel-asset-form.ts` renders the drawer and hides locked fields. The editors in
 `panel-asset-editors.ts` change `_assetEdit.asset` in place. `stock-stepper.ts` merges stock taps.
 
 ## Trade-offs
 
-- **Entity linking on a foreign device** over **always owning a device**: our entities stay
-  on the real device page with no duplicate. Device triggers and per-device diagnostics come
-  from config entries, so a linked foreign device offers neither. Virtual devices keep both.
+- **Entity linking on a foreign device** over **always owning a device**: our entities stay on
+  the real device page. Only virtual devices have device triggers and diagnostics.
 - **Count from the completion log** over **a stored counter**: no reset path can drift, and
   each use keeps its note and photo. The cost is a retention rule and a target cap
   (`MAX_USE_TARGET`, 250), so the 500-entry completion cap never cuts the live count.
 - **2 tasks per counted part** over **1**: a use and a renewal are different events.
-- **A list of links on a task** over **parts that a wear item names**: any task takes parts.
+- **Links on a task** over **parts that a wear item names**: any task takes parts.
+- **A link to 1 count** over **a count on each part**: 2 copies can differ.
 
 ## One-way doors
 
 - Appliance: `kind`, `(home_keeper, asset_<id>)`, `metadata`, `parts`, `managed_by`,
   `source`, `task_history`.
 - Part: `type`, `replace_interval`, `replace_unit` (with `uses`), `replace_also_every`,
-  `action`, `use_noun`, `use_task_name`, `carried_uses`, `area_id`, `where`, the stock fields.
+  `action`, `use_noun`, `use_task_name`, `carried_uses`, `area_id`, `where`, `stock_source`, stock.
 - Task: `recurrence_type: "use"`, `source.part` with `role` (absent is `replace`),
   `source.parts`, and `source.buy`. The `export_appliance_report` response keys.
 - Completion entry: the `stock_drawn` and `last_replaced_before` lists, and `buy_level`.

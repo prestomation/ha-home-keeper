@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Gerät löschen",
-      "description": "Ein Gerät/Asset löschen. Sein virtuelles Gerät (falls vorhanden) wird entfernt und daran angehängte Aufgaben werden eigenständig.",
+      "description": "Ein Gerät/Asset löschen. Sein virtuelles Gerät (falls vorhanden) wird entfernt und daran angehängte Aufgaben werden eigenständig. Gib zuerst jedem anderen Gerät, das seine Teile nutzt, einen anderen Bestand.",
       "fields": {
         "asset_id": {
           "name": "Asset-Name oder -ID",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Erzwingen",
-          "description": "Ein Gerät löschen, das eine Integration schützt. Nur verwenden, wenn diese Integration nicht mehr vorhanden ist."
+          "description": "Ein Gerät löschen, das eine Integration schützt. Nur verwenden, wenn diese Integration nicht mehr vorhanden ist. Löscht auch Bestand, den andere Teile nutzen."
         }
       }
     },

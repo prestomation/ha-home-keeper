@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Eliminar electrodomèstic",
-      "description": "Eliminar un electrodomèstic/actiu. El seu dispositiu virtual (si n'hi ha) s'elimina i les tasques que hi estan vinculades passen a ser independents.",
+      "description": "Eliminar un electrodomèstic/actiu. El seu dispositiu virtual (si n'hi ha) s'elimina i les tasques que hi estan vinculades passen a ser independents. Abans, assigna un altre estoc a cada electrodomèstic que fa servir les seves peces.",
       "fields": {
         "asset_id": {
           "name": "Nom o ID d'actiu",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Força",
-          "description": "Elimina un electrodomèstic protegit per una integració. Useu-ho només si aquella integració ja no hi és."
+          "description": "Elimina un electrodomèstic protegit per una integració. Useu-ho només si aquella integració ja no hi és. També elimina l'estoc que fan servir altres peces."
         }
       }
     },

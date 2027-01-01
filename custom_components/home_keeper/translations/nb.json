@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Slett apparat",
-      "description": "Slett et apparat/en eiendel. Den virtuelle enheten (hvis noen) fjernes, og oppgaver knyttet til den blir frittstående.",
+      "description": "Slett et apparat/en eiendel. Den virtuelle enheten (hvis noen) fjernes, og oppgaver knyttet til den blir frittstående. Gi først et annet lager til hvert annet apparat som bruker delene til dette apparatet.",
       "fields": {
         "asset_id": {
           "name": "Eiendelsnavn eller -ID",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Tving",
-          "description": "Slett et apparat som en integrasjon beskytter. Bruk dette bare hvis den integrasjonen er borte."
+          "description": "Slett et apparat som en integrasjon beskytter. Bruk dette bare hvis den integrasjonen er borte. Det sletter også lager som andre deler bruker."
         }
       }
     },

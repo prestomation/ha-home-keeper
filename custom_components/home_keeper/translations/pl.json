@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Usuń urządzenie",
-      "description": "Usuń urządzenie/zasób. Jego urządzenie wirtualne (jeśli istnieje) zostaje usunięte, a przypisane do niego zadania stają się samodzielne.",
+      "description": "Usuń urządzenie/zasób. Jego urządzenie wirtualne (jeśli istnieje) zostaje usunięte, a przypisane do niego zadania stają się samodzielne. Najpierw przypisz inny zapas każdemu innemu urządzeniu, które używa jego części.",
       "fields": {
         "asset_id": {
           "name": "Nazwa lub identyfikator zasobu",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Wymuś",
-          "description": "Usuń urządzenie chronione przez integrację. Użyj tego tylko wtedy, gdy tej integracji już nie ma."
+          "description": "Usuń urządzenie chronione przez integrację. Użyj tego tylko wtedy, gdy tej integracji już nie ma. Usuwa też zapas używany przez inne części."
         }
       }
     },

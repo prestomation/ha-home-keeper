@@ -1,0 +1,420 @@
+"""1 stock for several parts (#589): the links, their rules, and import and export."""
+
+import copy
+from datetime import UTC, datetime
+
+import hk_assets as a
+import hk_transfer as tr
+import pytest
+from test_store_consumable import NOW, _FakeHass, _FakeStore, _run, _task, store_mod
+
+LATER = datetime(2026, 7, 1, 12, tzinfo=UTC)
+
+
+def _asset(name, *parts, **fields):
+    return a.build_asset({"name": name, "parts": list(parts), **fields}, now=NOW)
+
+
+def _link(asset, index=0):
+    return {"asset_id": asset["id"], "part_id": asset["parts"][index]["id"]}
+
+
+@pytest.fixture
+def hass():
+    return _FakeHass()
+
+
+@pytest.fixture
+def store(hass, monkeypatch):
+    monkeypatch.setattr(store_mod, "Store", _FakeStore)
+    return store_mod.HomeKeeperStore(hass)
+
+
+@pytest.fixture
+def home(store):
+    """A fridge that holds 4 filters, and a tap that uses them 2 at a time."""
+    fridge = _run(
+        store.add_asset(
+            {"name": "Fridge", "parts": [{"name": "Filter", "stock": 4, "cost": 5}]}
+        )
+    )
+    part = {"name": "Cartridge", "consume_quantity": 2, "stock_source": _link(fridge)}
+    tap = _run(store.add_asset({"name": "Tap", "parts": [part]}))
+    return fridge, tap
+
+
+def _parts(store, asset):
+    return store.get_asset(asset["id"])["parts"]
+
+
+def _edit(store, asset, *parts, **fields):
+    updates = {"parts": list(parts), **fields}
+    return _run(store.update_asset(asset["id"], updates))
+
+
+# ── the shape of the link ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("empty", [None, "", {}])
+def test_an_empty_link_is_no_link(empty):
+    (part,) = _asset("Tap", {"name": "P", "stock": 1, "stock_source": empty})["parts"]
+    assert (part["stock_source"], part["stock"]) == (None, 1)
+
+
+@pytest.mark.parametrize(
+    ("link", "error"),
+    [
+        ("fridge", r"^stock_source must be an object$"),
+        ({"part_id": "p"}, r"^stock_source needs asset_id$"),
+        ({"asset_id": "a", "part_id": " "}, r"^stock_source needs part_id$"),
+        ({"asset_id": True, "part_id": "p"}, r"stock_source asset_id"),
+    ],
+)
+def test_a_link_needs_both_ids(link, error):
+    with pytest.raises(a.AssetValidationError, match=error):
+        _asset("Tap", {"name": "P", "stock_source": link})
+
+
+def test_a_part_with_a_link_has_no_stock_fields_and_no_place_of_its_own():
+    (part,) = _asset(
+        "Tap",
+        {
+            "name": "Cartridge",
+            "stock_source": {"asset_id": " a ", "part_id": "p", "more": 1},
+            "reorder_at": 1,
+            "stock_unit": "ml",
+            "create_buy_task": True,
+            "restock_quantity": 3,
+            "area_id": "garage",
+            "where": "Shelf",
+            "consume_quantity": 2,
+            "vendor": "Shop",
+        },
+    )["parts"]
+    assert part["stock_source"] == {"asset_id": "a", "part_id": "p"}
+    assert {key: part[key] for key in a._NO_OWN_STOCK} == a._NO_OWN_STOCK
+    assert (part["consume_quantity"], part["vendor"]) == (2, "Shop")
+
+
+def test_a_count_and_a_link_together_are_refused():
+    link = {"asset_id": "a", "part_id": "p"}
+    with pytest.raises(a.AssetValidationError, match=r"^Cartridge uses the stock of"):
+        _asset("Tap", {"name": "Cartridge", "stock": 0, "stock_source": link})
+
+
+def test_a_link_to_a_part_that_is_gone_reads_as_no_link():
+    tap = _asset(
+        "Tap", {"name": "P", "stock_source": {"asset_id": "x", "part_id": "y"}}
+    )
+    (part,) = tap["parts"]
+    assert a.stock_owner({}, tap, part) == (tap, part)
+    fridge = {**_asset("Fridge"), "id": "x"}
+    assert a.stock_owner({"x": fridge}, tap, part) == (tap, part)
+
+
+# ── which part can hold the stock ────────────────────────────────────────────
+
+
+def test_a_link_to_a_part_that_is_not_there_is_refused(store, home):
+    fridge, _tap = home
+    for link in (
+        {"asset_id": "gone", "part_id": "gone"},
+        {"asset_id": fridge["id"], "part_id": "gone"},
+    ):
+        part = {"name": "P", "stock_source": link}
+        with pytest.raises(a.AssetValidationError, match=r"is not a part that Home"):
+            _run(store.add_asset({"name": "Pump", "parts": [part]}))
+    assert len(store.list_assets()) == 2
+
+
+def test_a_part_cannot_use_itself(store, home):
+    (part,) = _parts(store, home[0])
+    sent = {**part, "stock": None, "stock_source": _link(home[0])}
+    with pytest.raises(a.AssetValidationError, match=r"^Filter cannot be its own"):
+        _edit(store, home[0], sent)
+    assert _parts(store, home[0]) == [part]
+
+
+def test_a_link_has_1_level_from_both_ends(store, home):
+    fridge, tap = home
+    part = {"name": "P", "stock_source": _link(tap)}
+    with pytest.raises(
+        a.AssetValidationError, match=r"^Cartridge uses the stock of another part, so P"
+    ):
+        _run(store.add_asset({"name": "Pump", "parts": [part]}))
+    pump = _run(store.add_asset({"name": "Pump", "parts": [{"name": "P", "stock": 1}]}))
+    sent = {**_parts(store, fridge)[0], "stock": None, "stock_source": _link(pump)}
+    with pytest.raises(
+        a.AssetValidationError, match=r"^Filter holds the stock of: Cartridge \(Tap\)"
+    ):
+        _edit(store, fridge, sent)
+
+
+def test_2_parts_of_1_appliance_can_share(store):
+    asset = _run(
+        store.add_asset({"name": "Pump", "parts": [{"name": "A", "stock": 3}]})
+    )
+    first = _parts(store, asset)[0]
+    _edit(store, asset, first, {"name": "B", "stock_source": _link(asset)})
+    second = _parts(store, asset)[1]
+    report = _run(store.adjust_part_stock(asset["id"], second["id"], -1))
+    assert (report["stock"], _parts(store, asset)[0]["stock"]) == (2, 2)
+    # Both go in 1 edit, so nothing is left that needs the stock.
+    assert _edit(store, asset)["parts"] == []
+
+
+# ── a completion ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(("quantity", "left"), [(None, 2), (3, 1)])
+def test_a_completion_takes_the_amount_of_the_part_or_of_the_link(
+    store, home, quantity, left
+):
+    fridge, tap = home
+    task = _task(store)
+    link = {**_link(tap), "quantity": quantity}
+    _run(store.set_task_consumables(task["id"], [link]))
+    done = _run(store.complete_task(task["id"], NOW))
+    (held,), (part,) = _parts(store, fridge), _parts(store, tap)
+    assert held["stock"] == left
+    # The schedule stays with the part, and the stock with its owner.
+    assert part["last_replaced"] == NOW.date().isoformat()
+    assert held["last_replaced"] is None
+    (entry,) = done["completions"]
+    assert entry["stock_drawn"] == [{**_link(fridge), "quantity": 4 - left}]
+    _run(store.delete_completion(task["id"], entry["ts"]))
+    assert _parts(store, fridge)[0]["stock"] == 4
+    assert _parts(store, tap)[0]["last_replaced"] is None
+
+
+# ── an edit and a delete ─────────────────────────────────────────────────────
+
+
+def test_an_edit_that_does_not_send_the_link_keeps_it_and_null_clears_it(store, home):
+    fridge, tap = home
+    part = _parts(store, tap)[0]
+    old_caller = {"id": part["id"], "name": "Cartridge", "vendor": "Shop"}
+    assert _edit(store, tap, old_caller)["parts"][0]["stock_source"] == _link(fridge)
+    own = {**old_caller, "stock_source": None, "stock": 1}
+    (after,) = _edit(store, tap, own)["parts"]
+    assert (after["stock_source"], after["stock"]) == (None, 1)
+
+
+def test_a_used_part_cannot_be_removed(store, home):
+    with pytest.raises(
+        a.AssetValidationError,
+        match=r"^Filter holds the stock of: Cartridge \(Tap\)\. Give each of them",
+    ):
+        _edit(store, home[0])
+    assert len(_parts(store, home[0])) == 1
+
+
+def test_a_used_appliance_cannot_be_deleted_but_a_user_can(store, home):
+    fridge, tap = home
+    with pytest.raises(a.AssetValidationError, match=r"Cartridge \(Tap\)"):
+        _run(store.delete_asset(fridge["id"]))
+    assert store.get_asset(fridge["id"]) is not None
+    _run(store.delete_asset(tap["id"]))
+    assert _run(store.delete_asset(fridge["id"]))["id"] == fridge["id"]
+
+
+def test_a_forced_delete_leaves_the_users_with_no_stock(hass, store, home):
+    fridge, tap = home
+    spare = {"name": "Spare", "stock_source": _link(fridge)}
+    _edit(store, tap, *_parts(store, tap), spare)
+    hass.bus.fired.clear()
+    _run(store.delete_asset(fridge["id"], force=True))
+    assert [p["stock_source"] for p in _parts(store, tap)] == [None, None]
+    (data,) = hass.bus.of("home_keeper_asset_updated")
+    assert (data["asset_id"], data["changed_fields"]) == (tap["id"], ["parts"])
+
+
+def test_the_message_names_an_appliance_with_no_name_by_its_part_only():
+    held = _asset("Fridge", {"name": "Filter"})
+    user = _asset("Tap", {"name": "P", "stock_source": _link(held)})
+    user["name"] = ""
+    store = {held["id"]: held, user["id"]: user}
+    with pytest.raises(a.AssetValidationError, match=r"stock of: P\. Give"):
+        a.refuse_used_stock(store, held, held["parts"])
+
+
+def test_the_message_names_each_user():
+    held = _asset("Fridge", {"name": "Filter", "stock": 1})
+    link = _link(held)
+    parts = [{"name": n, "stock_source": link} for n in ("Ink", "Cap")]
+    user = _asset("Tap", *parts)
+    store = {held["id"]: held, user["id"]: user}
+    with pytest.raises(a.AssetValidationError) as refused:
+        a.refuse_used_stock(store, held, held["parts"])
+    assert str(refused.value) == (
+        "Filter holds the stock of: Ink (Tap), Cap (Tap). Give each of them another "
+        "stock first."
+    )
+
+
+# ── an appliance of another integration ──────────────────────────────────────
+
+GLUE = {"integration": "glue", "display_name": "Glue", "locked_fields": ["parts"]}
+
+
+def test_an_owner_keeps_the_link_of_the_user_and_cannot_set_1(store, home):
+    fridge, _tap = home
+    aa = {"id": "aa", "name": "AA", "stock_source": _link(fridge)}
+    pool = _run(
+        store.add_asset({"name": "Batteries", "managed_by": GLUE, "parts": [aa]})
+    )
+    assert _parts(store, pool)[0]["stock_source"] is None
+    _edit(store, pool, aa)
+    assert _parts(store, pool)[0]["stock_source"] == _link(fridge)
+    renamed = {"id": "aa", "name": "AA cell"}
+    fresh = {"id": "aaa", "name": "AAA", "stock_source": _link(fridge)}
+    _run(store.update_managed_asset(pool["id"], parts=[renamed, fresh]))
+    first, second = _parts(store, pool)
+    assert (first["name"], first["stock_source"]) == ("AA cell", _link(fridge))
+    assert second["stock_source"] is None
+
+
+def test_an_owner_that_drops_a_used_part_keeps_it(store, home):
+    parts = [{"id": "aa", "name": "AA"}, {"id": "aaa", "name": "AAA"}]
+    pool = _run(
+        store.add_asset({"name": "Batteries", "managed_by": GLUE, "parts": parts})
+    )
+    part = {**_parts(store, home[1])[0], "stock_source": _link(pool)}
+    _edit(store, home[1], part)
+    _run(store.update_managed_asset(pool["id"], parts=[]))
+    assert [p["id"] for p in _parts(store, pool)] == ["aa"]
+
+
+# ── a stored file ────────────────────────────────────────────────────────────
+
+
+def test_a_load_removes_only_the_links_that_cannot_work():
+    fridge = _asset("Fridge", {"name": "Filter", "stock": 4})
+    tap = _asset("Tap", {"name": "Good", "stock_source": _link(fridge)})
+    gone = {"asset_id": "x", "part_id": "y"}
+    plain = {"name": "Plain", "stock": 1}
+    bad = _asset(
+        "Pump", plain, {"name": "Gone", "stock_source": gone}, {"name": "Text"}
+    )
+    bad["parts"][2]["stock_source"] = "junk"
+    chain = _asset("Hose", {"name": "Chain", "stock_source": _link(tap)})
+    itself = _asset("Lamp", {"name": "Self"})
+    itself["parts"][0]["stock_source"] = _link(itself)
+    every = {x["id"]: x for x in (fridge, tap, bad, chain, itself)}
+    assert a.drop_broken_stock_sources(every) == [
+        "Gone (Pump)",
+        "Text (Pump)",
+        "Chain (Hose)",
+        "Self (Lamp)",
+    ]
+    assert tap["parts"][0]["stock_source"] == _link(fridge)
+    assert [part["stock_source"] for part in bad["parts"]] == [None] * 3
+    assert a.drop_broken_stock_sources(every) == []
+
+
+def test_a_part_from_before_the_link_gets_an_empty_1():
+    asset = _asset("Fridge", {"name": "Filter", "stock": 4})
+    del asset["parts"][0]["stock_source"]
+    a.backfill_part_fields(asset)
+    assert asset["parts"][0]["stock_source"] is None
+
+
+# ── import and export ────────────────────────────────────────────────────────
+
+
+def _pair():
+    fridge = _asset("Fridge", {"name": "Filter", "stock": 4})
+    tap = _asset("Tap", {"name": "Cartridge", "stock_source": _link(fridge)})
+    return fridge, tap
+
+
+def _plan(document, stored=()):
+    return tr.plan_import(
+        document, tasks={}, assets={x["id"]: x for x in stored}, now=LATER
+    )
+
+
+def _document(*appliances):
+    return {"home_keeper": {"format": 1}, "appliances": list(appliances)}
+
+
+def _planned(plan, name):
+    return next(r.payload for r in plan.records if r.name == name)
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_a_link_goes_to_an_empty_install_in_each_order(turned):
+    pair = _pair()
+    document = tr.build_document([], list(pair[::-1] if turned else pair), now=NOW)
+    # An id that is not free, or not an id, is made again. The link must follow it.
+    for record in document["appliances"]:
+        if record["name"] == "Fridge":
+            old, record["id"] = record["id"], "not-a-uuid"
+    for record in document["appliances"]:
+        for part in record["parts"]:
+            if part.get("stock_source"):
+                assert part["stock_source"]["asset_id"] == old
+                part["stock_source"]["asset_id"] = "not-a-uuid"
+    plan = _plan(document)
+    assert plan.problems == ()
+    fridge, tap = _planned(plan, "Fridge"), _planned(plan, "Tap")
+    assert fridge["id"] != "not-a-uuid"
+    assert tap["parts"][0]["stock_source"] == _link(fridge)
+
+
+def test_a_link_can_name_the_appliance_and_the_part():
+    fridge, _tap = _pair()
+    link = {"asset_id": "fridge", "part_id": "filter"}
+    tap = {"name": "Tap", "parts": [{"name": "P", "stock_source": link}]}
+    plan = _plan(_document(tap), [fridge])
+    assert plan.problems == ()
+    assert _planned(plan, "Tap")["parts"][0]["stock_source"] == _link(fridge)
+
+
+def test_a_link_to_nothing_is_dropped_with_a_warning():
+    link = {"asset_id": "gone", "part_id": "p"}
+    parts = [{"name": "A", "stock": 1}, {"name": "B", "stock_source": link}]
+    plan = _plan(_document({"name": "Tap", "parts": parts}))
+    assert plan.ok
+    (problem,) = plan.problems
+    assert (problem.severity, problem.path) == (
+        "warning",
+        "appliances[0].parts[1].stock_source",
+    )
+    assert problem.message.startswith("the stock_source of B is not a part")
+    assert _planned(plan, "Tap")["parts"][1]["stock_source"] is None
+
+
+def test_an_unclear_name_is_dropped_too():
+    twins = [_asset("Fridge", {"name": "Filter"}) for _ in range(2)]
+    link = {"asset_id": "Fridge", "part_id": "Filter"}
+    tap = {"name": "Tap", "parts": [{"name": "P", "stock_source": link}]}
+    (problem,) = _plan(_document(tap), twins).problems
+    assert problem.severity == "warning"
+
+
+def test_an_import_cannot_remove_a_part_that_a_stored_part_uses():
+    fridge, tap = _pair()
+    plan = _plan(_document({"id": fridge["id"], "name": "Fridge"}), [fridge, tap])
+    assert plan.ok  # the record does not send its parts, so they stay
+    gone = {"id": fridge["id"], "name": "Fridge", "parts": []}
+    plan = _plan(_document(gone), [fridge, tap])
+    assert not plan.ok
+    (problem,) = plan.problems
+    assert (problem.section, problem.index, problem.path) == (
+        "appliances",
+        0,
+        "appliances[0].parts",
+    )
+    assert "Cartridge (Tap)" in problem.message
+    assert problem.message.endswith("To keep a part, state its id in the file.")
+
+
+def test_an_import_restores_a_part_with_its_own_stock():
+    fridge, tap = _pair()
+    own = copy.deepcopy(tap)
+    own["parts"][0].update(stock_source=None, stock=7)
+    document = tr.build_document([], [own], now=NOW)
+    plan = _plan(document, [fridge, tap])
+    (part,) = _planned(plan, "Tap")["parts"]
+    assert (part["stock_source"], part["stock"]) == (None, 7)

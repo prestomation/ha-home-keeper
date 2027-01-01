@@ -105,6 +105,7 @@ A record also takes these fields:
 | `external_id` | both | Your own name for the record. See below. |
 | `area` | tasks, appliances, parts | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
+| `stock_source` | parts | The part whose [stock](../appliances/appliances.md#share-1-stock) this part uses. It has an `asset_id` and a `part_id`. Export and import keep this link. In a file that you write, give an `id` to each part that holds the stock of other parts. |
 | `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
 | `parent_asset_id` | appliances | The appliance this one sits under, by `external_id`, name, or id. List a parent before its children. An appliance cannot sit under itself, through one link or a chain of them. |
@@ -279,7 +280,9 @@ on the way back in.
   are not. The `home_keeper` block counts each link. Link the tasks again after an
   import.
 - **Appliances that a companion manages**, with their stock counts. The companion
-  builds the appliance again after an import. Enter the counts again.
+  builds the appliance again after an import. Enter the counts again. If a part uses the
+  stock of one of these parts, and that appliance is missing at import time, the preview
+  shows a warning. Select the stock again after the integration adds the appliance.
 - **Declarative companions.** These stay in Home Keeper.
 - **Records that are not in the file.** An import never deletes a record.
 

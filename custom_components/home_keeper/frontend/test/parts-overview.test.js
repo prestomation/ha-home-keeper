@@ -25,7 +25,7 @@ import {
 const part = (over = {}) => ({ id: 'p', name: 'Part', type: 'consumable', ...over });
 const asset = (id, name, parts, over = {}) => ({ id, name, parts, ...over });
 const titleOf = (a) => a.name;
-const rowOf = (a, p) => ({ asset: a, part: p, title: a.name });
+const rowOf = (a, p) => ({ asset: a, part: p, held: { asset: a, part: p }, title: a.name });
 
 describe('isLowPart', () => {
   it('is low at or below the reorder point', () => {

@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Smazat spotřebič",
-      "description": "Smazat spotřebič/majetek. Jeho virtuální zařízení (pokud existuje) je odstraněno a úkoly k němu připojené se osamostatní.",
+      "description": "Smazat spotřebič/majetek. Jeho virtuální zařízení (pokud existuje) je odstraněno a úkoly k němu připojené se osamostatní. Nejprve nastavte jinou zásobu každému dalšímu spotřebiči, který používá jeho díly.",
       "fields": {
         "asset_id": {
           "name": "Název nebo ID majetku",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Vynutit",
-          "description": "Smaže spotřebič chráněný integrací. Použijte to, jen když daná integrace už není nainstalovaná."
+          "description": "Smaže spotřebič chráněný integrací. Použijte to, jen když daná integrace už není nainstalovaná. Odstraní také zásobu, kterou používají jiné díly."
         }
       }
     },

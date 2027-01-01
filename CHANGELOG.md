@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b18] - 2027-01-01
+
+### Added
+
+- **[Shared part stock](https://prestomation.github.io/ha-home-keeper/docs/guide/appliances#share-1-stock).**
+  Let 2 or more appliances use the spares of 1 part, such as a filter that fits the fridge and the
+  tap. Select the part in **Stock from**, and each completion takes its own amount from the 1 count,
+  with 1 low-stock alert for all of them. (Fixes #589) (Thanks @sbelongie!)
+  Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md
+
 ## [0.41.0b17] - 2027-01-01
 
 ### Added

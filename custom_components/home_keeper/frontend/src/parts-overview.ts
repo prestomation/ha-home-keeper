@@ -8,10 +8,16 @@ import { areaName, isBuyTask, isCompletedOneOff, isUseTask } from './utils';
  * no clock, so each rule has a direct test.
  */
 
-/** One line of the view: a part and the appliance that holds it. */
-export interface PartRow {
+/** A part and its appliance. */
+export interface PartOn {
   asset: Asset;
   part: Part;
+}
+
+/** One line of the view: a part and the appliance that holds it. */
+export interface PartRow extends PartOn {
+  /** The part that holds the stock: the same part, or the one that it shares. */
+  held: PartOn;
   /** The title that the appliance shows (`assetTitle`). */
   title: string;
   /** The position of the part on its appliance, from 0. */
@@ -70,6 +76,54 @@ export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1): T[
   if (to < 0 || to >= list.length) return moved;
   [moved[index], moved[to]] = [moved[to], moved[index]];
   return moved;
+}
+
+/** The part that holds the stock of *part*: itself, or the part that it names. A link to
+ *  a part that is gone reads as no link, as in the backend (`assets.stock_owner`). */
+export function stockHolder(assets: readonly Asset[], asset: Asset, part: Part): PartOn {
+  const source = part.stock_source;
+  const owner = source ? assets.find((a) => a.id === source.asset_id) : undefined;
+  const held = owner?.parts?.find((x) => x.id === source?.part_id);
+  return owner && held ? { asset: owner, part: held } : { asset, part };
+}
+
+/** The parts that use the stock of the part *partId* of *assetId*. */
+export function stockUsers(
+  assets: readonly Asset[],
+  assetId: string | undefined,
+  partId: string | undefined,
+): PartOn[] {
+  if (!assetId || !partId) return [];
+  return assets.flatMap((asset) =>
+    (asset.parts ?? [])
+      .filter(
+        ({ stock_source: s }) => s?.asset_id === assetId && s.part_id === partId,
+      )
+      .map((part) => ({ asset, part })),
+  );
+}
+
+/** The parts whose stock the part *own* can use: each one that has a count and that holds
+ *  it itself. None when *own* holds the stock of other parts, because a link has 1 level. */
+export function stockChoices(
+  assets: readonly Asset[],
+  assetId: string | undefined,
+  own: Part,
+): PartOn[] {
+  if (stockUsers(assets, assetId, own.id).length) return [];
+  return assets
+    .filter((asset) => !asset.archived_at || asset.id === own.stock_source?.asset_id)
+    .flatMap((asset) =>
+      (asset.parts ?? [])
+        .filter(
+          (part) =>
+            part.id &&
+            !(asset.id === assetId && part.id === own.id) &&
+            (part.stock != null ||
+              (own.stock_source?.asset_id === asset.id && own.stock_source.part_id === part.id)),
+        )
+        .map((part) => ({ asset, part })),
+    );
 }
 
 export const PARTS_FILTERS = ['all', 'low', 'wear', 'uncounted'] as const;
@@ -133,7 +187,11 @@ export function collectParts(
     // Stryker disable next-line ArrayDeclaration: equivalent — a fallback element has no
     // `id`, and the check below skips it, so no test can tell it from the empty array.
     (asset.parts ?? []).forEach((part, order) => {
-      if (part.id) rows.push({ asset, part, title, order, place: placeOf(part, asset) });
+      if (!part.id) return;
+      // A shared stock is in 1 place, so the row shows where that is.
+      const held = stockHolder(assets, asset, part);
+      const place = placeOf(held.part, held.asset);
+      rows.push({ asset, part, held, title, order, place });
     });
   }
   return rows;
@@ -147,6 +205,19 @@ export function partMatchesQuery(row: PartRow, query: string): boolean {
   );
 }
 
+/** The rows with low stock, 1 for each stock. A shared stock shows on the row of its
+ *  holder, or on the first row that uses it when these rows do not have the holder. */
+export function lowRows(rows: PartRow[]): PartRow[] {
+  const listed = new Set(rows.map((r) => r.part));
+  const seen = new Set<Part>();
+  return rows.filter(({ part, held }) => {
+    if (!isLowPart(held.part) || seen.has(held.part)) return false;
+    if (held.part !== part && listed.has(held.part)) return false;
+    seen.add(held.part);
+    return true;
+  });
+}
+
 export interface PartsCounts {
   all: number;
   low: number;
@@ -157,20 +228,20 @@ export interface PartsCounts {
 export function countParts(rows: PartRow[]): PartsCounts {
   return {
     all: rows.length,
-    low: rows.filter((r) => isLowPart(r.part)).length,
+    low: lowRows(rows).length,
     wear: rows.filter((r) => r.part.type === 'wear').length,
-    uncounted: rows.filter((r) => isUncountedPart(r.part)).length,
+    uncounted: rows.filter((r) => isUncountedPart(r.held.part)).length,
   };
 }
 
 export function filterParts(rows: PartRow[], filter: PartsFilter): PartRow[] {
   switch (filter) {
     case 'low':
-      return rows.filter((r) => isLowPart(r.part));
+      return lowRows(rows);
     case 'wear':
       return rows.filter((r) => r.part.type === 'wear');
     case 'uncounted':
-      return rows.filter((r) => isUncountedPart(r.part));
+      return rows.filter((r) => isUncountedPart(r.held.part));
     default:
       return rows;
   }
@@ -200,7 +271,7 @@ export function sortParts(rows: PartRow[], sort: PartsSort): PartRow[] {
       return byText(a.title, b.title) || byText(a.asset.id, b.asset.id) || a.order - b.order;
     }
     if (sort === 'stock') {
-      return lastWhenMissing(a.part.stock, b.part.stock, (x, y) => x - y);
+      return lastWhenMissing(a.held.part.stock, b.held.part.stock, (x, y) => x - y);
     }
     if (sort === 'replaced') {
       return lastWhenMissing(a.part.last_replaced || null, b.part.last_replaced || null, byText);

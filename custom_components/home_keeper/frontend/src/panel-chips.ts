@@ -14,6 +14,7 @@ import { taskAreaId } from './card-filter';
 import { t, tn } from './i18n';
 import type { PanelHost } from './panel-host';
 import { MDI_DEVICES } from './panel-icons';
+import { isLowPart, stockHolder } from './parts-overview';
 import type { Asset, ManagedByBase, Part, Task } from './types';
 import {
   HK_DOMAIN,
@@ -199,10 +200,10 @@ function ownerChip(p: PanelHost, mb?: ManagedByBase | null): string {
  */
 export function consumableChip(p: PanelHost, task: Task): string {
   return resolvedStockLinks(p, task)
-    .map(({ asset, part, takes }) => {
-      const bits = [t('chip.takes', { n: formatQuantity(takes, part.stock_unit), part: part.name })];
-      if (part.stock != null) {
-        bits.push(t('chip.left', { n: formatQuantity(part.stock, part.stock_unit) }));
+    .map(({ asset, part, held, takes }) => {
+      const bits = [t('chip.takes', { n: formatQuantity(takes, held.stock_unit), part: part.name })];
+      if (held.stock != null) {
+        bits.push(t('chip.left', { n: formatQuantity(held.stock, held.stock_unit) }));
       }
       return partChip(asset.id, part.id as string, bits.join(' · '), t('chip.part.tip'));
     })
@@ -223,20 +224,18 @@ export function consumableChip(p: PanelHost, task: Task): string {
 export function consumableRowChip(p: PanelHost, task: Task): string {
   const links = resolvedStockLinks(p, task);
   if (!links.length) return '';
-  const lines = links.map(({ part, takes }) =>
-    t('chip.takes', { n: formatQuantity(takes, part.stock_unit), part: part.name }),
+  const lines = links.map(({ part, held, takes }) =>
+    t('chip.takes', { n: formatQuantity(takes, held.stock_unit), part: part.name }),
   );
   if (links.length === 1) {
-    const [{ asset, part }] = links;
+    const [{ asset, part, held }] = links;
     const left =
-      part.stock != null ? t('chip.left', { n: formatQuantity(part.stock, part.stock_unit) }) : '';
+      held.stock != null ? t('chip.left', { n: formatQuantity(held.stock, held.stock_unit) }) : '';
     const name = rowChipName(part.name, left);
     const label = left ? `${name} · ${left}` : name;
     return partChip(asset.id, part.id as string, label, left ? `${lines[0]} · ${left}` : lines[0]);
   }
-  const low = links.some(
-    ({ part }) => part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at,
-  );
+  const low = links.some(({ held }) => isLowPart(held));
   const label = [tn('chip.parts', links.length), ...(low ? [t('chip.lowStock')] : [])].join(' · ');
   const icon = `<ha-icon slot="icon" icon="mdi:package-variant" class="hk-chip-ic"></ha-icon>`;
   return `<ha-assist-chip class="hk-counted hk-part-chip" role="link" tabindex="0" data-open-task="${escapeHTML(
@@ -265,19 +264,21 @@ function rowChipName(name: string, left: string): string {
   return `${chars.slice(0, max - 1).join('').trimEnd()}…`;
 }
 
-/** Each part a completion of *task* draws, with what it takes, that still exists. */
+/** Each part a completion of *task* draws that still exists, with what it takes and the
+ *  part that holds its stock (`stockHolder`). */
 function resolvedStockLinks(
   p: PanelHost,
   task: Task,
-): { asset: Asset; part: Part; takes: number }[] {
+): { asset: Asset; part: Part; held: Part; takes: number }[] {
   // A counted wear item's use task draws nothing off the shelf.
   if (isUseTask(task)) return [];
-  const out: { asset: Asset; part: Part; takes: number }[] = [];
+  const out: { asset: Asset; part: Part; held: Part; takes: number }[] = [];
   for (const link of stockLinks(task)) {
     const asset = p._assets.find((a) => a.id === link.asset_id);
     const part = asset?.parts?.find((x) => x.id === link.part_id);
     if (!asset || !part?.id) continue;
-    out.push({ asset, part, takes: link.quantity ?? part.consume_quantity ?? 1 });
+    const held = stockHolder(p._assets, asset, part).part;
+    out.push({ asset, part, held, takes: link.quantity ?? part.consume_quantity ?? 1 });
   }
   return out;
 }

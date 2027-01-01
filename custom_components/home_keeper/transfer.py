@@ -1260,6 +1260,14 @@ def plan_import(
         planned = [r for r in planned if r.record_id not in looped]
         asset_refs = {k: v for k, v in asset_refs.items() if v not in looped}
 
+    _settle_stock_sources(
+        planned,
+        assets,
+        asset_refs=asset_refs,
+        shared_refs=shared_refs,
+        problems=problems,
+    )
+
     planned_tasks, completions, skips = _plan_task_section(
         document,
         tasks=tasks,
@@ -2079,6 +2087,62 @@ def _parent_id(
         if key in (asset_id, asset.get("external_id")):
             return asset_id
     return resolve.match_by_name(stored_assets, key)
+
+
+def _settle_stock_sources(
+    planned_assets: list[PlannedRecord],
+    stored: dict[str, dict[str, Any]],
+    *,
+    asset_refs: dict[str, str],
+    shared_refs: dict[str, set[str]],
+    problems: list[Problem],
+) -> None:
+    """Point each planned ``stock_source`` at a part that is there after the import.
+
+    It runs when each appliance has its id, because a part can use the stock of an
+    appliance further down in the document. A link that finds no such part is dropped
+    with a warning, so the import still works and that part has no stock. To remove a
+    part whose stock another part still uses is an error, as in each other edit.
+    """
+    after = {**stored, **{r.record_id: r.payload for r in planned_assets}}
+    links = [
+        (record, position, part)
+        for record in planned_assets
+        for position, part in enumerate(record.payload["parts"])
+        if part["stock_source"]
+    ]
+    for _record, _position, part in links:
+        source = part["stock_source"]
+        try:
+            asset_id = _parent_id(source["asset_id"], asset_refs, shared_refs, stored)
+            part_id = resolve.resolve_part_id(
+                after.get(asset_id or ""), source["part_id"]
+            )
+        except resolve.ResolveError:
+            continue  # the check below reports the link as it was written
+        part["stock_source"] = {"asset_id": asset_id, "part_id": part_id}
+    for record, position, part in links:
+        if fault := assets_model.stock_source_fault(after, record.payload, part):
+            part["stock_source"] = None
+            problems.append(
+                Problem(
+                    "appliances",
+                    record.index,
+                    f"appliances[{record.index}].parts[{position}].stock_source",
+                    f"{fault}, so this part has no stock. Select the stock again.",
+                    severity="warning",
+                )
+            )
+    for record in planned_assets:
+        kept = {part["id"] for part in record.payload["parts"]}
+        before = stored.get(record.record_id) or {}
+        gone = [p for p in before.get("parts") or [] if p["id"] not in kept]
+        try:
+            assets_model.refuse_used_stock(after, record.payload, gone)
+        except assets_model.AssetValidationError as err:
+            path = f"appliances[{record.index}].parts"
+            message = f"{err} To keep a part, state its id in the file."
+            problems.append(Problem("appliances", record.index, path, message))
 
 
 def _looping_parents(

@@ -159,6 +159,9 @@ class _StockStore:
     def get_asset(self, asset_id):
         return self.asset if asset_id == "a1" else None
 
+    def get_assets(self):
+        return {"a1": self.asset}
+
     async def adjust_part_stock(self, asset_id, part_id, delta):
         part = self.asset["parts"][0]
         part["stock"] = (part.get("stock") or 0) + delta

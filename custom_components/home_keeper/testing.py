@@ -177,6 +177,7 @@ class FakeHomeKeeper:
         # No response, because the real ``add_asset`` has none: a caller finds the
         # appliance it just made with ``list_assets`` (or ``get_asset_by_source``).
         asset = assets_model.build_asset(dict(call.data), now=dt_util.now())
+        assets_model.check_stock_sources({**self.assets, asset["id"]: asset}, asset)
         self.assets[asset["id"]] = asset
         self.hass.bus.async_fire(EVENT_ASSET_CREATED, events.asset_event_data(asset))
 
@@ -185,6 +186,11 @@ class FakeHomeKeeper:
         asset_id = data.pop("asset_id")
         before = self.assets[asset_id]
         merged = assets_model.merge_update(before, data, now=dt_util.now())
+        after = {**self.assets, asset_id: merged}
+        kept = {part["id"] for part in merged["parts"]}
+        gone = [p for p in before.get("parts") or [] if p["id"] not in kept]
+        assets_model.refuse_used_stock(after, merged, gone)
+        assets_model.check_stock_sources(after, merged)
         self.assets[asset_id] = merged
         self._announce_asset(before, merged)
 
@@ -204,7 +210,10 @@ class FakeHomeKeeper:
             asset["name"] = renamed
         if data.get("parts") is not None:
             asset["parts"] = assets_model.apply_managed_parts(
-                before.get("parts") or [], data["parts"], today=dt_util.now().date()
+                before.get("parts") or [],
+                data["parts"],
+                used=frozenset(assets_model.stock_users(self.assets, asset["id"])),
+                today=dt_util.now().date(),
             )
         self._announce_asset(before, asset)
 
@@ -253,6 +262,7 @@ class FakeHomeKeeper:
             raise assets_model.AssetValidationError(
                 f"asset {call.data['asset_id']!r} has no part {call.data['part_id']!r}"
             )
+        asset, part = assets_model.stock_owner(self.assets, asset, part)
         before = part.get("stock")
         self._emit_stock_event(
             assets_model.adjust_part_stock(part, float(call.data["delta"])),
@@ -313,11 +323,11 @@ class FakeHomeKeeper:
                 if hasattr(when, "date")
                 else str(when)[:10]
             )
+            amount = assets_model.part_draw(part, link.get("quantity"))
+            asset, part = assets_model.stock_owner(self.assets, asset, part)
             before = part.get("stock")
             self._emit_stock_event(
-                assets_model.consume_part_stock(part, quantity=link.get("quantity")),
-                asset,
-                part,
+                assets_model.consume_part_stock(part, quantity=amount), asset, part
             )
             # Record what was really taken on the completion, like the real store,
             # so an undo gives exactly that back.

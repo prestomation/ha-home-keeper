@@ -653,7 +653,7 @@
     },
     "delete_asset": {
       "name": "Ta bort apparat",
-      "description": "Ta bort en apparat/tillgång. Dess virtuella enhet (om någon) tas bort och uppgifter kopplade till den blir fristående.",
+      "description": "Ta bort en apparat/tillgång. Dess virtuella enhet (om någon) tas bort och uppgifter kopplade till den blir fristående. Ge först ett annat lager till varje annan apparat som använder dess delar.",
       "fields": {
         "asset_id": {
           "name": "Tillgångsnamn eller -ID",
@@ -661,7 +661,7 @@
         },
         "force": {
           "name": "Tvinga",
-          "description": "Radera en apparat som en integration skyddar. Använd detta bara om den integrationen är borta."
+          "description": "Radera en apparat som en integration skyddar. Använd detta bara om den integrationen är borta. Tar även bort lager som andra delar använder."
         }
       }
     },

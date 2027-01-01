@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 0a0ea4655a1d
+source_hash: 996266e1e9ab
 ---
 
 # Import and export
@@ -107,17 +107,17 @@ a severity: an `error` blocks, a `warning` is applied. Appliances come first:
 3. An update merges (`models.merge_update`, `assets.merge_update`); a create builds.
 4. `transfer.apply_history` folds `history` and `skips` onto it. Each date must be in the window.
 5. `transfer._colliding_external_ids` and `transfer._looping_parents` refuse clashes and loops.
+   `transfer._settle_stock_sources` finds each `stock_source` by id or name, and drops a bad one.
 
 A stated `area_id` (parts too) or `device_id` that exists wins, else the name. A task's `appliance`
 resolves in the document, then the store; a planned one gets a `hk-planned-asset:` placeholder.
 `transfer._claim_id` keeps a free uuid. History replays through `recurrence.apply_completion`.
 
 The settings plan (`transfer_bundle.plan_settings`) runs only with `include_settings`. It upserts
-profiles and notifications by id, then name, and a notification follows its profile's kept id. It
-warns on a target, a to-do list or a profile filter id (`transfer_bundle.RegistryIds`) that this
-install lacks, and leaves out a target off the allowlist and a refused value.
-`transfer_bundle.plan_files` maps each file to its record and skips a file that the record has.
-`transfer_runner` checks each file's type and size, then dry-runs each `<domain>.import_data`.
+profiles and notifications by id, then name; a notification follows its profile's kept id. It warns
+on a target, a to-do list or a profile filter id (`transfer_bundle.RegistryIds`) that this install
+lacks, and leaves out a refused target or value. `transfer_bundle.plan_files` maps each new file to
+its record. `transfer_runner` checks each type and size, then dry-runs each `<domain>.import_data`.
 
 ### Applying
 

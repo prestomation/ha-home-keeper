@@ -20,6 +20,8 @@ const INTENTIONALLY_IDENTICAL = new Set([
   'app.title',
   'due.none',
   'managed.completionHint',
+  // A part and its appliance: "Filter (Fridge)".
+  'part.onAppliance',
   // Two placeholders and a comma: "every 2 months after completion, April 1–September 30".
   'recurrence.season',
   // A signed number: "+15,400 km". The value carries the digits and the unit, and the

@@ -52,6 +52,7 @@ import type {
   SensorCombinator,
   SensorComparison,
   SensorMode,
+  StockSource,
   Task,
   Unit,
 } from './types';
@@ -73,6 +74,8 @@ export interface HaFormElement extends HTMLElement {
   data?: Record<string, unknown>;
   computeLabel?: (schema: { name: string }) => string;
   computeHelper?: (schema: { name: string }) => string;
+  /** Settles when Home Assistant has drawn the form. */
+  updateComplete?: Promise<boolean>;
 }
 
 export type Selector = Record<string, unknown>;
@@ -2274,7 +2277,11 @@ export function metadataSchema(m: MetadataEntry): FormField[] {
  * depend on these values live in a second form (`partDependentSchema`), so revealing
  * one of them never rebuilds this one (issue #296).
  */
-export function partBaseSchema(locked = false): FormField[] {
+export function partBaseSchema(
+  locked = false,
+  sources: { value: string; label: string }[] = [],
+  shared = false,
+): FormField[] {
   // Spare quantities are decimal (`'any'`): a part measured in millilitres or
   // topped up a third of a bottle at a time is as valid as one counted in whole
   // filters. `stock_unit` is the label those numbers are shown with.
@@ -2299,7 +2306,19 @@ export function partBaseSchema(locked = false): FormField[] {
   // where it is bought, the note saying what uses it — is the owner's and is
   // rewritten on every reconcile. The counts and the place never were, so these 2 grids
   // are the whole form: a battery pool the glue keeps is still counted by hand.
-  if (locked) return [stock, place];
+  //
+  // The choice of another part for the stock shows only when there is one to choose. A
+  // part that uses it has no count and no place of its own, so the 2 grids go.
+  const from: FormField[] = sources.length
+    ? [
+        {
+          name: 'stock_from',
+          selector: selSelect([{ value: STOCK_OWN, label: t('opt.stockOwn') }, ...sources]),
+        },
+      ]
+    : [];
+  const counts = shared ? from : [...from, stock, place];
+  if (locked) return counts;
   return [
     {
       name: '',
@@ -2328,9 +2347,21 @@ export function partBaseSchema(locked = false): FormField[] {
     // Free-form notes about this part (rendered as Markdown on the appliance's
     // detail page).
     { name: 'notes', selector: selText(true) },
-    stock,
-    place,
+    ...counts,
   ];
+}
+
+/** The select value of a part that holds its own stock. */
+const STOCK_OWN = 'own';
+
+/** A stock source as 1 select value, and back. An appliance id has no slash. */
+export function stockSourceKey(source: StockSource | null | undefined): string {
+  return source ? `${source.asset_id}/${source.part_id}` : STOCK_OWN;
+}
+export function stockSourceFrom(value: unknown): StockSource | null {
+  const text = String(value ?? '');
+  const cut = text.indexOf('/');
+  return cut > 0 ? { asset_id: text.slice(0, cut), part_id: text.slice(cut + 1) } : null;
 }
 
 /**
@@ -2347,7 +2378,7 @@ export function partDependentSchema(
   const fields: FormField[] = [];
   // How much one completion draws down. Only meaningful once the part is tracking
   // stock at all — with nothing to draw from, the field would promise nothing.
-  if (part.stock != null) {
+  if (part.stock != null || part.stock_source) {
     fields.push({ name: 'consume_quantity', selector: selNumber(MIN_POSITIVE_QUANTITY, 'any') });
   }
   // Auto-buy: only meaningful once a reorder threshold is set (that's what defines
@@ -2428,6 +2459,7 @@ export function partDependentKey(part: Part): string {
   return [
     part.type === 'wear',
     part.stock != null,
+    Boolean(part.stock_source),
     part.reorder_at != null,
     Boolean(part.create_buy_task),
     // Switching the unit to `uses` reveals the counting fields, and turning the time
@@ -2459,6 +2491,7 @@ export function partFormData(part: Part): Record<string, unknown> {
     cost: part.cost ?? undefined,
     part_url: part.url ?? '',
     notes: part.notes ?? '',
+    stock_from: stockSourceKey(part.stock_source),
     stock: part.stock ?? undefined,
     reorder_at: part.reorder_at ?? undefined,
     stock_unit: part.stock_unit ?? '',
@@ -2504,6 +2537,7 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   if (has('cost')) next.cost = num(value.cost);
   if (has('part_url')) next.url = str(value.part_url).trim();
   if (has('notes')) next.notes = str(value.notes);
+  if (has('stock_from')) next.stock_source = stockSourceFrom(value.stock_from);
   if (has('stock')) next.stock = num(value.stock);
   if (has('reorder_at')) next.reorder_at = num(value.reorder_at);
   if (has('stock_unit')) next.stock_unit = str(value.stock_unit).trim();
@@ -2558,7 +2592,17 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   // A scan requirement with no tag to scan is a task nothing can complete, and the
   // backend refuses the pair — so clearing the tag clears the flag, as the task form does.
   if (!next.tag_id) next.require_tag_scan = false;
-  if (next.stock == null) next.consume_quantity = null;
+  if (next.stock_source) {
+    // The part that holds the stock has the count, its limit and its place. Home Keeper
+    // refuses a count here, and it clears the rest (`assets._NO_OWN_STOCK`).
+    next.stock = null;
+    next.reorder_at = null;
+    next.stock_unit = '';
+    next.area_id = null;
+    next.where = '';
+  } else if (next.stock == null) {
+    next.consume_quantity = null;
+  }
   if (next.reorder_at == null) next.create_buy_task = false;
   if (!next.create_buy_task) next.restock_quantity = null;
   if (next.type !== 'wear') {
@@ -2600,6 +2644,7 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
  */
 export function partSummaryLine(part: Part): string {
   const bits: string[] = [];
+  if (part.stock_source) bits.push(t('part.sharedStock'));
   if (part.stock != null) {
     const onHand = formatQuantity(part.stock, part.stock_unit);
     const low = part.reorder_at != null && part.stock <= part.reorder_at;
@@ -2724,7 +2769,11 @@ function pushTagLines(lines: PartPreviewLine[], part: Part, scanKey: string): vo
  * A consumable gets nothing. The box belongs to the wear half of the editor, and a
  * consumable creates no task at all.
  */
-export function partPreview(part: Part, assetName: string): PartPreview {
+export function partPreview(
+  part: Part,
+  assetName: string,
+  stockUnit: string | null | undefined = part.stock_unit,
+): PartPreview {
   const lines: PartPreviewLine[] = [];
   const detail: string[] = [];
   if (part.type !== 'wear') return { lines, detail };
@@ -2797,10 +2846,10 @@ export function partPreview(part: Part, assetName: string): PartPreview {
   // Stock is a second, quieter block: true of the part, but not about either task's
   // name or schedule. Only a completion of the maintenance task draws stock down — a
   // use never does (see `store._stamp_part_replacement`).
-  if (part.stock != null) {
+  if (part.stock != null || part.stock_source) {
     detail.push(
       t('part.preview.stockDraw', {
-        n: formatQuantity(part.consume_quantity ?? 1, part.stock_unit),
+        n: formatQuantity(part.consume_quantity ?? 1, stockUnit),
       }),
     );
     if (part.create_buy_task && part.reorder_at != null) {

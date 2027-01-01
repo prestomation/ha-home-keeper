@@ -1169,8 +1169,11 @@ add_asset:
         the task the wear item creates (the use task of a counted wear item), so a
         scan completes it. require_tag_scan blocks Done on that task until the tag
         is scanned. area_id (a Home Assistant area) and where (free text, up to 80
-        characters) say where the part is kept. An update keeps both when the part
-        does not send them.
+        characters) say where the part is kept. stock_source ({asset_id, part_id},
+        each an id or a name) makes the part use the stock of another part. The part
+        then has no stock, reorder_at or location of its own, and consume_quantity is
+        the amount that it takes. An update keeps area_id, where and stock_source when
+        the part does not send them. Null clears them.
       selector:
         object:
     parent_asset_id:
@@ -1295,7 +1298,8 @@ delete_asset:
   name: Delete appliance
   description: >-
     Delete an appliance/asset. Its virtual device (if any) is removed and tasks
-    attached to it become standalone.
+    attached to it become standalone. First give another stock to each other
+    appliance that uses its parts.
   fields:
     asset_id:
       name: Appliance name or ID
@@ -1306,7 +1310,7 @@ delete_asset:
       name: Force
       description: >-
         Delete an appliance that an integration protects. Use this only if that
-        integration is gone.
+        integration is gone. It also deletes stock that other parts use.
       selector:
         boolean:
 

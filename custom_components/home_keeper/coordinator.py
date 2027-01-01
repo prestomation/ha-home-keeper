@@ -287,7 +287,13 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         settle waits until the platforms have made them (B15-5). Raises
         ``KeyError`` for an unknown appliance or part.
         """
-        before = part_entity_kinds(self.store.get_asset(asset_id), part_id)
+        asset = self.store.get_asset(asset_id)
+        part = assets.find_part(asset, part_id) if asset else None
+        if asset is not None and part is not None:
+            # The entities belong to the part that holds the stock (#589).
+            asset, part = assets.stock_owner(self.store.get_assets(), asset, part)
+            asset_id, part_id = asset["id"], part["id"]
+        before = part_entity_kinds(asset, part_id)
         report = await self.store.adjust_part_stock(asset_id, part_id, delta)
         after = part_entity_kinds(self.store.get_asset(asset_id), part_id)
         await self.async_settle_buy_tasks(entities_changed=before != after)

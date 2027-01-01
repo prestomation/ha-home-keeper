@@ -2213,6 +2213,7 @@ describe('partFormData', () => {
       cost: undefined,
       part_url: '',
       notes: '',
+      stock_from: 'own',
       stock: 2,
       reorder_at: undefined,
       stock_unit: '',
@@ -2468,7 +2469,7 @@ describe('metadataBaseSchema / metadataDependentSchema', () => {
 describe('partDependentKey — the exact shape', () => {
   it('spells out each gate in order', () => {
     expect(partDependentKey({ name: 'x', type: 'consumable' })).toBe(
-      'false,false,false,false,false,false',
+      'false,false,false,false,false,false,false',
     );
     expect(
       partDependentKey({
@@ -2480,18 +2481,18 @@ describe('partDependentKey — the exact shape', () => {
         replace_unit: 'uses',
         replace_also_every: { interval: 12, unit: 'months' },
       }),
-    ).toBe('true,true,true,true,true,true');
+    ).toBe('true,true,false,true,true,true,true');
     expect(partDependentKey({ name: 'x', type: 'consumable', stock: 2 })).toBe(
-      'false,true,false,false,false,false',
+      'false,true,false,false,false,false,false',
     );
     // Switching a wear item's unit to uses is what reveals the counting fields, so
-    // the key has to move with it. Without the 5th gate the form kept the shape it
+    // the key has to move with it. Without the 6th gate the form kept the shape it
     // was built with and the new controls never appeared.
     expect(partDependentKey({ name: 'x', type: 'wear', replace_unit: 'months' })).toBe(
-      'true,false,false,false,false,false',
+      'true,false,false,false,false,false,false',
     );
     expect(partDependentKey({ name: 'x', type: 'wear', replace_unit: 'uses' })).toBe(
-      'true,false,false,false,true,false',
+      'true,false,false,false,false,true,false',
     );
   });
   it('offers nothing dependent for a part that tracks nothing', () => {
@@ -2530,6 +2531,7 @@ describe('partFormData — zeros and blanks survive the seeding', () => {
       cost: undefined,
       part_url: '',
       notes: '',
+      stock_from: 'own',
       stock: undefined,
       reorder_at: undefined,
       stock_unit: '',
