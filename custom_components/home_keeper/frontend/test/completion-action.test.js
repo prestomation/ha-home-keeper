@@ -151,7 +151,7 @@ describe('the line in the history', () => {
 
   it('does not call a stop of Home Assistant a failure', () => {
     expect(resultLine(result({ state: 'failed', error: 'interrupted' }))).toEqual({
-      text: 'Result not known: Home Assistant stopped',
+      text: 'Result not known, because Home Assistant stopped',
       cls: '',
       icon: 'mdi:help-circle-outline',
     });
@@ -208,7 +208,7 @@ describe('the failure on the task page', () => {
     expect(failureText(task([r]), r, hass, 'en')).toEqual({
       chip: 'Script failed',
       title: 'Run script.x',
-      body: 'Result not known: Home Assistant stopped. Do this step yourself.',
+      body: 'Result not known, because Home Assistant stopped. Do this step yourself.',
     });
   });
 });

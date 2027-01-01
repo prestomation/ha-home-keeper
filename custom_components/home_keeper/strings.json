@@ -121,7 +121,7 @@
         },
         "completion_action": {
           "name": "Reset or run when done",
-          "description": "What Home Keeper does 10 seconds after Done: it presses a button, turns off a toggle helper, resets a counter or runs a script. Give a map with 1 entity_id. Only an admin can set or change it."
+          "description": "What Home Keeper does 10 seconds after Done. It can press a button or run a script. It can also turn off a toggle helper or reset a counter. Give a map with 1 entity_id. Only an admin can set or change it."
         },
         "source": {
           "name": "Source",
@@ -227,7 +227,7 @@
         },
         "completion_action": {
           "name": "Reset or run when done",
-          "description": "What Home Keeper does 10 seconds after Done: it presses a button, turns off a toggle helper, resets a counter or runs a script. Give a map with 1 entity_id. Only an admin can set or change it. Send an empty value to remove it."
+          "description": "What Home Keeper does 10 seconds after Done. It can press a button or run a script. It can also turn off a toggle helper or reset a counter. Give a map with 1 entity_id. Only an admin can set or change it. Send an empty value to remove it."
         },
         "source": {
           "name": "Source",
@@ -1533,24 +1533,24 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name}: The entity to use after Done is gone",
-      "description": "The task [{task}]({task_url}) uses `{entity}` after Done, but Home Assistant does not have this entity. You can still complete the task, but Home Keeper cannot do this step.\n\nTo repair this, open the task and choose another entity, or add the entity again.\n\nThis notice goes away when the problem is repaired."
+      "title": "{task_name}: the entity to use after Done is gone",
+      "description": "The task [{task}]({task_url}) uses `{entity}` after Done, but Home Assistant does not have this entity. You can still complete the task. Home Keeper cannot do this step.\n\nOpen the task to choose another entity, or add the entity again.\n\nThis notice goes away when the problem is repaired."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name}: The script to run after Done cannot load",
+      "title": "{task_name}: the script to run after Done cannot load",
       "description": "The task [{task}]({task_url}) runs `{entity}` after Done, but Home Assistant cannot load this script. You can still complete the task, but the script does not run.\n\nTo repair this, [open the script]({script_url}) and correct it, or open the task and choose another entity.\n\nThis notice goes away when the problem is repaired."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name}: The script to run after Done has an unknown action",
+      "title": "{task_name}: the script to run after Done has an unknown action",
       "description": "The task [{task}]({task_url}) runs `{entity}` after Done. A step of this script, or of a script that it runs, uses the action `{action}`. Home Assistant does not have this action, so the script stops at that step.\n\nTo repair this, [open the script]({script_url}) and change that step, or install the integration that has the action.\n\nThis notice goes away when the problem is repaired."
     },
     "completion_action_entity_action": {
-      "title": "{task_name}: The entity to use after Done has an unknown action",
-      "description": "The task [{task}]({task_url}) uses `{entity}` after Done. This entity uses the action `{action}`, but Home Assistant does not have this action, so this step fails. You can still complete the task.\n\nTo repair this, correct the entity, install the integration that has the action, or open the task and choose another entity.\n\nThis notice goes away when Home Assistant has the action, or after the next run that works."
+      "title": "{task_name}: the entity to use after Done has an unknown action",
+      "description": "The task [{task}]({task_url}) uses `{entity}` after Done. This entity uses the action `{action}`, but Home Assistant does not have this action, so this step fails. You can still complete the task.\n\nCorrect the entity or install the integration that has the action. You can also open the task to choose another entity.\n\nThis notice goes away when Home Assistant has the action, or after the next run that works."
     },
     "completion_action_no_service": {
-      "title": "{task_name}: Home Assistant does not have an action that a task needs",
-      "description": "The task [{task}]({task_url}) uses `{entity}` after Done with the action `{action}`, but Home Assistant does not have this action. You can still complete the task, but Home Keeper cannot do this step.\n\nTo repair this, open the task and choose another entity.\n\nThis notice goes away when the problem is repaired."
+      "title": "{task_name}: the action to use after Done is gone",
+      "description": "The task [{task}]({task_url}) uses `{entity}` after Done with the action `{action}`, but Home Assistant does not have this action. You can still complete the task. Home Keeper cannot do this step.\n\nOpen the task to choose another entity.\n\nThis notice goes away when the problem is repaired."
     }
   }
 }
