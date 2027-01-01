@@ -211,6 +211,9 @@ def test_a_list_that_a_profile_syncs_to(ha, make):
         done = {"item": found["uid"], "status": "completed"}
         call_service(ha, "todo", "update_item", {"entity_id": SYNC_LIST, **done})
         _assert_cleared(ha, task)
+        # Let the pass that completed the task end. The save below reloads the entry,
+        # and a pass that still saves then logs an error.
+        time.sleep(5)
     finally:
         call_service(ha, "home_keeper", "set_options", {"profiles": before})
         _poll(lambda: item() is None, timeout=30)
