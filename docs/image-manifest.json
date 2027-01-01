@@ -99,6 +99,8 @@
     "2-i18n-panel-de.png": {"kind": "evidence"},
     "2-panel-create-floating.png": {"kind": "evidence"},
     "20-panel-create-one-off.png": {"kind": "guide", "capture": "screenshots"},
+    "21h-panel-outside-companions.png": {"kind": "evidence"},
+    "21h-panel-mobile-outside-companions.png": {"kind": "evidence"},
     "21-panel-companions.png": {"kind": "guide", "capture": "screenshots"},
     "21c-panel-declarative-preset-picker.png": {"kind": "guide", "capture": "screenshots-declarative"},
     "21c-panel-mobile-preset-picker.png": {"kind": "evidence"},

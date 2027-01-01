@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Sincronizado desde {entity_id}. Este problema no se puede resolver desde Home Keeper: se resuelve automáticamente cuando la integración de origen lo soluciona (el sensor vuelve a OK).",
   "companion.battery_notes.description": "Tienes Battery Notes instalado. Añade el puente Home Keeper – Battery Notes para convertir las alertas de batería baja en tareas programadas de «sustituir la batería», sincronizadas en ambos sentidos.",
+  "companion.ipp.description": "Recibe una tarea de «sustituir el cartucho» cuando quede poca tinta o tóner. Home Keeper completa la tarea cuando la impresora detecta un cartucho nuevo. Este complemento lo desarrolla y mantiene {maker}, fuera del proyecto Home Keeper.",
+  "companion.valetudo.description": "Recibe una tarea cuando un cepillo, un filtro o una mopa de tu robot aspirador esté desgastado. Al completar la tarea, se restablece el contador del robot. Este complemento lo desarrolla y mantiene {maker}, fuera del proyecto Home Keeper.",
   "report.csv.name": "Nombre",
   "report.csv.area": "Área",
   "report.csv.manufacturer": "Fabricante",

@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Synkronisert fra {entity_id}. Dette problemet kan ikke fjernes i Home Keeper – det ryddes automatisk når den opprinnelige integrasjonen løser det (sensoren går tilbake til OK).",
   "companion.battery_notes.description": "Du har Battery Notes installert. Legg til Home Keeper – Battery Notes-broen for å gjøre varsler om lavt batteri om til planlagte «bytt batteri»-oppgaver, synkronisert begge veier.",
+  "companion.ipp.description": "Få en «bytt patron»-oppgave når det er lite blekk eller toner igjen. Home Keeper fullfører oppgaven når skriveren melder om en ny patron. Denne følgesvennen er laget og vedlikeholdes av {maker}, utenfor Home Keeper-prosjektet.",
+  "companion.valetudo.description": "Få en oppgave når en børste, et filter eller en moppeklut på robotstøvsugeren din er slitt. Når du fullfører oppgaven, nullstilles telleren på roboten. Denne følgesvennen er laget og vedlikeholdes av {maker}, utenfor Home Keeper-prosjektet.",
   "report.csv.name": "Navn",
   "report.csv.area": "Område",
   "report.csv.manufacturer": "Produsent",

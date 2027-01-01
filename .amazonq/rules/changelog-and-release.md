@@ -59,7 +59,7 @@ Home Keeper rules.
 
 The release job of a companion cannot write here. Thus `companion-issues.yml` runs
 `ci/companion_issues.py` each day. It reads the published releases and the `CHANGELOG.md` of
-each repository in `COMPANIONS`. A new companion gets a row there.
+each repository in `COMPANIONS`. A new companion of our own gets a row there.
 
 - **The companion writes `(Fixes prestomation/ha-home-keeper#N)`** in the section of its
   version. Issue N gets the comment of `notify-issues`, with the name and the release of the
@@ -71,6 +71,17 @@ each repository in `COMPANIONS`. A new companion gets a row there.
 - **1 run posts on 10 issues or fewer.** The next run does the others.
 - **The quoted text is cleaned.** It has no mention and no HTML. Only links to `github.com`
   and `prestomation.github.io` stay.
+
+### Outside companions
+
+`companions_catalog.py` also suggests companions that other people own.
+
+- **Read the source at the release before you list one**, and name its maker in the text.
+- **Before a breaking change ships in a stable**, the maker has a release with the new form, or
+  the catalog entry is removed.
+- **`companion-catalog.yml` is red if a repository is gone, moved, archived or not installable**,
+  or if an upstream drops the `device_manufacturer` that an entry matches. It is
+  not a required check. Correct or remove the entry within a week.
 
 ### The Docs trailer
 
@@ -116,6 +127,8 @@ each repository in `COMPANIONS`. A new companion gets a row there.
 
   Each of these repositories gets a PR that reads both forms before the change ships in a
   stable.
+- **Search the outside repositories in `companions_catalog.py` too**
+  ([rule](#outside-companions)), and name each one that uses the old form.
 - **C-08 bullet.** The lead of a breaking bullet under `### Changed` is a normal noun
   phrase, with no "Breaking" marker. A stable section repeats these bullets, so an
   upgrader sees them. Example:

@@ -23,7 +23,7 @@ one curated place.
 
 from __future__ import annotations
 
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from .backend_i18n import resolve_string
 
@@ -39,7 +39,11 @@ class CatalogEntry(TypedDict):
     # not a literal string, since this file is pure (no HA import) and the panel
     # needs the description in hass.config.language. See backend_i18n.py.
     description_key: str
-    install_url: str  # where to get the glue (HACS / GitHub)
+    install_url: str  # where to get the glue (a GitHub repository)
+    # For an upstream with no integration domain of its own, such as a robot that comes
+    # through ``mqtt``: suggest the glue only if a device of the upstream integration
+    # has this manufacturer.
+    device_manufacturer: NotRequired[str]
 
 
 # The curated set. Keep this short and high-signal — every entry is a popular
@@ -53,6 +57,25 @@ CATALOG: list[CatalogEntry] = [
         "description_key": "companion.battery_notes.description",
         "install_url": "https://github.com/prestomation/ha-home-keeper-battery-notes",
     },
+    # The glue below is made outside this project, so each description names its maker.
+    # ``ci/check_companion_catalog.py`` checks these repositories each week.
+    {
+        "upstream_domain": "ipp",
+        "glue_domain": "home_keeper_ipp",
+        "name": "IPP",
+        "icon": "mdi:printer",
+        "description_key": "companion.ipp.description",
+        "install_url": "https://github.com/financelurker/ha-home-keeper-ipp",
+    },
+    {
+        "upstream_domain": "mqtt",
+        "device_manufacturer": "Valetudo",
+        "glue_domain": "home_keeper_valetudo",
+        "name": "Valetudo",
+        "icon": "mdi:robot-vacuum",
+        "description_key": "companion.valetudo.description",
+        "install_url": "https://github.com/financelurker/ha-home-keeper-valetudo",
+    },
 ]
 
 
@@ -61,13 +84,41 @@ def catalog_by_glue() -> dict[str, CatalogEntry]:
     return {entry["glue_domain"]: entry for entry in CATALOG}
 
 
+def device_matched_domains() -> set[str]:
+    """The upstream domains for which a device manufacturer decides the suggestion."""
+    return {e["upstream_domain"] for e in CATALOG if "device_manufacturer" in e}
+
+
+def maker(entry: CatalogEntry) -> str:
+    """The GitHub owner of the glue: who makes and maintains it."""
+    return entry["install_url"].split("/")[3]
+
+
+def upstream_present(
+    entry: CatalogEntry,
+    installed_domains: set[str],
+    device_makers: set[tuple[str, str]],
+) -> bool:
+    """Whether the user has what *entry* connects.
+
+    *device_makers* holds (integration domain, device manufacturer) pairs.
+    """
+    domain = entry["upstream_domain"]
+    manufacturer = entry.get("device_manufacturer")
+    if manufacturer is None:
+        return domain in installed_domains
+    return (domain, manufacturer) in device_makers
+
+
 def as_public(entry: CatalogEntry, *, lang: str = "en") -> dict[str, Any]:
     """Project a catalog entry into the public companion shape (a *suggested* row)."""
     return {
         "domain": entry["glue_domain"],
         "name": entry["name"],
         "icon": entry["icon"],
-        "description": resolve_string(lang, entry["description_key"]),
+        "description": resolve_string(
+            lang, entry["description_key"], maker=maker(entry)
+        ),
         "install_url": entry["install_url"],
         "upstream_domain": entry["upstream_domain"],
     }
@@ -128,6 +179,7 @@ def build_companion_list(
     registered: dict[str, dict[str, Any]],
     installed_domains: set[str],
     *,
+    device_makers: set[tuple[str, str]] | None = None,
     dismissed: set[str] | None = None,
     lang: str = "en",
 ) -> list[dict[str, Any]]:
@@ -137,11 +189,14 @@ def build_companion_list(
 
     - ``registered`` maps a companion domain to its descriptor (self-registration).
     - ``installed_domains`` is the set of domains that currently have a config entry.
+    - ``device_makers`` are the (domain, manufacturer) pairs of the devices, for the
+      catalog entries with a ``device_manufacturer``.
     - ``dismissed`` are catalog glue domains the user dismissed; their *suggested*
       rows are hidden (a connected row is always shown — dismissal only silences a
       suggestion, never hides a working pairing).
     """
     dismissed = dismissed or set()
+    device_makers = device_makers or set()
     rows: list[dict[str, Any]] = []
 
     # Self-registered companions show as connected — but only while their
@@ -162,7 +217,9 @@ def build_companion_list(
             continue
         if glue in installed_domains:
             rows.append(_connected_from_catalog(entry))
-        elif entry["upstream_domain"] in installed_domains and glue not in dismissed:
+        elif glue not in dismissed and upstream_present(
+            entry, installed_domains, device_makers
+        ):
             rows.append(_suggested_from_catalog(entry, lang=lang))
 
     return rows

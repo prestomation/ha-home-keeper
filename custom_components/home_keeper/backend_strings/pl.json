@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Zsynchronizowano z {entity_id}. Tego problemu nie można ręcznie usunąć w Home Keeper – zniknie automatycznie, gdy integracja źródłowa go rozwiąże (czujnik wróci do stanu OK).",
   "companion.battery_notes.description": "Masz zainstalowane Battery Notes. Dodaj most Home Keeper – Battery Notes, aby zamienić alerty o niskim poziomie baterii w zaplanowane zadania „wymień baterię”, zsynchronizowane w obie strony.",
+  "companion.ipp.description": "Otrzymaj zadanie „wymień wkład”, gdy kończy się tusz lub toner. Home Keeper ukończy zadanie, gdy drukarka zgłosi nowy wkład. Tę powiązaną integrację tworzy i utrzymuje {maker}, poza projektem Home Keeper.",
+  "companion.valetudo.description": "Otrzymaj zadanie, gdy szczotka, filtr lub nakładka mopująca robota sprzątającego jest zużyta. Po ukończeniu zadania licznik robota zostanie wyzerowany. Tę powiązaną integrację tworzy i utrzymuje {maker}, poza projektem Home Keeper.",
   "report.csv.name": "Nazwa",
   "report.csv.area": "Obszar",
   "report.csv.manufacturer": "Producent",

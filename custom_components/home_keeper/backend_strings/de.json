@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Synchronisiert von {entity_id}. Dieses Problem kann in Home Keeper nicht manuell behoben werden – es wird automatisch gelöst, sobald die ursprüngliche Integration es behebt (der Sensor kehrt zu OK zurück).",
   "companion.battery_notes.description": "Battery Notes ist installiert. Füge die Home Keeper – Battery Notes-Brücke hinzu, um Warnungen bei niedrigem Akkustand in geplante „Batterie wechseln“-Aufgaben umzuwandeln, die in beide Richtungen synchronisiert werden.",
+  "companion.ipp.description": "Du bekommst eine Aufgabe „Patrone wechseln“, wenn Tinte oder Toner zur Neige geht. Home Keeper erledigt die Aufgabe, sobald der Drucker eine neue Patrone meldet. Dieser Begleiter wird von {maker} außerhalb des Home-Keeper-Projekts entwickelt und gepflegt.",
+  "companion.valetudo.description": "Du bekommst eine Aufgabe, wenn eine Bürste, ein Filter oder ein Wischpad deines Saugroboters verschlissen ist. Wenn du die Aufgabe erledigst, wird der Zähler am Roboter zurückgesetzt. Dieser Begleiter wird von {maker} außerhalb des Home-Keeper-Projekts entwickelt und gepflegt.",
   "report.csv.name": "Name",
   "report.csv.area": "Bereich",
   "report.csv.manufacturer": "Hersteller",

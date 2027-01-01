@@ -14,6 +14,7 @@ summary: What each CI workflow gates, the mutation and typing gates, vale, and h
 | `mutation.yml` | mutmut and Stryker on the changed code, 80% gate |
 | `integration.yml` | Docker integration tests, the noise budget ([testing.md](testing.md#noise-budget)), and the upgrade suite against `stable`. The integration and noise jobs end with the log gate ([testing.md](testing.md#blocking-calls-and-the-log-gate)) |
 | `companions.yml` | the Home Keeper tests of our companions against the PR ([Companion contract tests](#companion-contract-tests)) |
+| `companion-catalog.yml` | weekly; checks the repositories that the companion catalog suggests ([rule](changelog-and-release.md#outside-companions)) |
 | `e2e.yml` | Docker and Playwright; uploads the report on a failure. 4 parts, each with its own Home Assistant; the required check `e2e` is green only if each part passes. Add a part when 1 takes more than 10 min, and never raise the 15 min limit |
 | `walkthrough-preview.yml` | records the walkthrough, and publishes it for a panel change ([pr-workflow.md](pr-workflow.md#walkthrough-video)) |
 | `ha-beta.yml` | nightly against HA `beta`; gates nothing; opens and closes `ha-beta-regression`. `E2E components` names each frontend component that is gone |
@@ -67,7 +68,7 @@ table, at the `main` of the companion. The docstring says what it runs and gives
   marks each failure as new or as also on `main`. Never add `continue-on-error`.
 - **For a new failure, keep the old form** ([rule](changelog-and-release.md#breaking-changes)).
   If that is not possible, first merge a companion change that reads both forms.
-- **For a failure also on `main`, correct the companion in its own PR**, then run the job again.
+- **For a failure also on `main`, correct the companion in its own PR**, then run it again.
 - **The Library has no row, and Car Keeper has only its preset check.** Their component tiers
   use a Home Keeper fake of their own, so a change here cannot make them fail. Add a tier
   when it uses `home_keeper.testing`.
@@ -194,7 +195,6 @@ bash ci/test-mutation-frontend.sh          # Stryker, changed line ranges only
   `ci/preset_candidates.json`.
 - The scripts only find. The weekly `preset-upkeep` skill decides, edits the catalog and
   opens 1 draft PR. Neither script is a PR gate.
-- The `open-work` skill only reports open work, sorted by who must act next.
-- The `preview-comment` skill drafts a note to a reporter ([rule](pr-workflow.md)).
+- The `open-work` skill reports open work. The `preview-comment` skill drafts a note to a reporter.
 - The `coordinator` skill holds the standing rules of the coordinator session: the backlog,
   the 8-hour tick, workers and merges. Change a coordinator rule there, in the same PR.

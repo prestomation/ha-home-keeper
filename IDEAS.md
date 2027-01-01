@@ -126,15 +126,23 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   volume. MOS `pool_usage` and UNAS `storage_usage` need the upstream keys checked first.
 - **Declarative companion passes.** Each pass saves once per change, and the pass does
   not filter registry events.
-- **Bambu Lab glue in the catalog.** `companions_catalog.py` lists only Battery Notes,
-  so Settings → Companions never suggests the Bambu Lab glue. Add an entry and a case in
+- **Bambu Lab glue in the catalog.** `companions_catalog.py` has no entry for it, so
+  Settings → Companions never suggests the Bambu Lab glue. Add an entry and a case in
   `tests/unit/test_companions.py`.
+- **Presets for IPP and Valetudo.** The goal is presets that make the 2 companions by
+  financelurker unnecessary. IPP needs the low level of each cartridge from an attribute.
+  Valetudo needs a reset button on completion, a limit for minutes, and a match by
+  manufacturer or unique id, because MQTT entities have no `translation_key`. Then remove
+  the 2 catalog entries, and give users a way to move their tasks.
+- **Run tests of outside companions.** `ci/check_companion_catalog.py` sees a repository that
+  is gone, but not a companion that fails at run time. A weekly job with no secrets can run
+  the tests of the 2 outside companions against `main`.
 - **Disabled glue reads as Connected.** A disabled glue config entry still counts as
   installed.
 - **Glue candidates.** The best targets with no glue yet: waste collection (one glue for
   `waste_collection_schedule` and its peers, date-driven); robot vacuums (`roborock`,
   `ecovacs`, consumable reset buttons); one odometer glue for any distance sensor;
-  printers (`brother`, `ipp`, toner and drum life); `nut` UPS batteries; `oralb`; air
+  printers (`brother`, toner and drum life); `nut` UPS batteries; `oralb`; air
   purifier filter life (`vesync`, Dyson); `vicare` burner hours. Each glue then needs a
   `companions_catalog.py` entry (see `docs/GLUE_INTEGRATIONS.md`).
 - **Starter templates.** A catalog of common appliances with default intervals (water

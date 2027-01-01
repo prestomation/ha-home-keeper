@@ -101,6 +101,32 @@ def test_b19_6_an_ignored_entry_is_not_an_installed_domain():
     assert reg._installed_domains() == {"light", "home_keeper_battery_notes"}
 
 
+def test_only_the_devices_of_a_matched_upstream_are_read(monkeypatch):
+    from types import SimpleNamespace
+
+    c = _companions()
+    entries = [
+        SimpleNamespace(domain="mqtt", entry_id="m", source="user"),
+        SimpleNamespace(domain="zha", entry_id="z", source="user"),
+    ]
+    devices = {"m": ["Valetudo", None, "Tasmota"], "z": ["Valetudo"]}
+    monkeypatch.setattr(c.dr, "async_get", lambda hass: None)
+    monkeypatch.setattr(
+        c.dr,
+        "async_entries_for_config_entry",
+        lambda registry, entry_id: [
+            SimpleNamespace(manufacturer=m) for m in devices[entry_id]
+        ],
+    )
+
+    def async_entries(domain=None, include_ignore=True, include_disabled=True):
+        return [e for e in entries if domain in (None, e.domain)]
+
+    hass = SimpleNamespace(config_entries=SimpleNamespace(async_entries=async_entries))
+    reg = c.CompanionRegistry(hass)
+    assert reg._device_makers() == {("mqtt", "Valetudo"), ("mqtt", "Tasmota")}
+
+
 def test_registry_caps_new_domains_but_allows_updates():
     c = _companions()
     reg = c.CompanionRegistry(object())  # register() never touches hass

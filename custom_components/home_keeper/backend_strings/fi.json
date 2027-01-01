@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Synkronoitu lähteestä {entity_id}. Tätä ongelmaa ei voi poistaa Home Keeperissä – se poistuu automaattisesti, kun alkuperäinen integraatio ratkaisee sen (anturi palaa OK-tilaan).",
   "companion.battery_notes.description": "Sinulla on Battery Notes asennettuna. Lisää Home Keeper – Battery Notes -silta, joka muuttaa alhaisen akun varoitukset ajastetuiksi ”vaihda paristo”-tehtäviksi, jotka pysyvät synkronoituina molempiin suuntiin.",
+  "companion.ipp.description": "Saat ”vaihda värikasetti” -tehtävän, kun muste tai väriaine on vähissä. Home Keeper merkitsee tehtävän valmiiksi, kun tulostin ilmoittaa uudesta kasetista. Tämän kumppanin tekijä ja ylläpitäjä on {maker}, eikä se kuulu Home Keeper -projektiin.",
+  "companion.valetudo.description": "Saat tehtävän, kun robotti-imurisi harja, suodatin tai moppi on kulunut. Kun merkitset tehtävän valmiiksi, robotin laskuri nollataan. Tämän kumppanin tekijä ja ylläpitäjä on {maker}, eikä se kuulu Home Keeper -projektiin.",
   "report.csv.name": "Nimi",
   "report.csv.area": "Alue",
   "report.csv.manufacturer": "Valmistaja",

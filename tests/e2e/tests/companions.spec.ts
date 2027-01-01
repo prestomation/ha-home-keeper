@@ -44,6 +44,26 @@ test.describe('Home Keeper panel — companions', { tag: '@responsive' }, () => 
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
 
+  test('an IPP printer suggests the companion of an outside maker', async ({ page }) => {
+    // The seed has a disabled `ipp` entry and no `home_keeper_ipp`.
+    await openPanel(page);
+    const panel = page.locator('home-keeper-panel').first();
+    await openSettingsSection(panel, 'companions');
+
+    const row = panel
+      .locator('#hk-companions .hk-companion')
+      .filter({ has: page.locator('.hk-comp-install') });
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.hk-companion-name')).toContainText('IPP');
+    await expect(row.locator('.hk-companion-desc')).toContainText(
+      'made and maintained by financelurker',
+    );
+    await expect(row.locator('.hk-comp-install')).toHaveAttribute(
+      'data-url',
+      'https://github.com/financelurker/ha-home-keeper-ipp',
+    );
+  });
+
   test('a connected companion exposes a Configure deep-link', async ({ page }) => {
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
