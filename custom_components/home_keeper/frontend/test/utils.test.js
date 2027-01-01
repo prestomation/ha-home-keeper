@@ -45,6 +45,7 @@ import {
   personName,
   randomId,
   readingUnit,
+  showsReadingBox,
   recurrenceSummary,
   relativeDay,
   resolveSnoozePreset,
@@ -1595,6 +1596,26 @@ describe('taskRecordsReading', () => {
   });
 });
 
+describe('showsReadingBox (#598)', () => {
+  it('shows the box for a meter, a unit or an earlier reading', () => {
+    const meter = { recurrence_type: 'sensor', sensor: { entity_id: 'x', mode: 'usage' } };
+    expect(showsReadingBox(meter)).toBe(true);
+    expect(showsReadingBox({ reading_unit: 'km' })).toBe(true);
+    expect(showsReadingBox({ completions: [{ ts: 'a' }, { ts: 'b', reading: 0 }] })).toBe(true);
+    expect(showsReadingBox({ skips: [{ ts: 'a', reading: 5 }] })).toBe(true);
+  });
+
+  it('keeps the dialog short for each other task', () => {
+    expect(showsReadingBox({})).toBe(false);
+    expect(showsReadingBox({ recurrence_type: 'floating', reading_unit: null })).toBe(false);
+    expect(
+      showsReadingBox({ reading_unit: '', completions: [{ ts: 'a' }], skips: [{ ts: 'b' }] }),
+    ).toBe(false);
+    const state = { recurrence_type: 'sensor', sensor: { entity_id: 'x', mode: 'state' } };
+    expect(showsReadingBox(state)).toBe(false);
+  });
+});
+
 describe('readingUnit', () => {
   const hass = {
     states: {
@@ -1610,6 +1631,23 @@ describe('readingUnit', () => {
     // The label the user typed wins over the entity's — that is the whole point of
     // the field, and the meter arithmetic is unit-agnostic anyway.
     expect(readingUnit(task, hass)).toBe('h');
+  });
+
+  it("uses the task's own unit for the readings that the user types (#598)", () => {
+    expect(readingUnit({ recurrence_type: 'floating', reading_unit: 'km' })).toBe('km');
+    const sensor = { entity_id: 'sensor.coolant', mode: 'state' };
+    expect(readingUnit({ recurrence_type: 'sensor', sensor, reading_unit: 'km' }, hass)).toBe('km');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor }, hass)).toBe('°C');
+  });
+
+  it("uses the sensor's unit first on a task that reads its meter (#598)", () => {
+    const meter = (entity_id) => ({
+      recurrence_type: 'sensor',
+      sensor: { entity_id, mode: 'threshold' },
+      reading_unit: 'km',
+    });
+    expect(readingUnit(meter('sensor.coolant'), hass)).toBe('°C');
+    expect(readingUnit(meter('sensor.bare'), hass)).toBe('km');
   });
 
   it("falls back to the entity's unit when the binding has none", () => {

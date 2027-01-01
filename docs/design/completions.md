@@ -4,12 +4,13 @@ summary: Records each time a task is done, with optional detail, and lets a user
 implements:
   - custom_components/home_keeper/frontend/src/panel-history.ts
   - custom_components/home_keeper/frontend/src/panel-dialogs.ts
+  - custom_components/home_keeper/frontend/src/reading-field.ts
   - custom_components/home_keeper/tags.py
   - custom_components/home_keeper/tag_listener.py
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: fdc5967013e7
+source_hash: f7adbf7bddd0
 ---
 
 # Completions
@@ -47,7 +48,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `cost` | float, 0 or more | user |
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
-| `reading` | float | sensor, editable |
+| `reading` | float | user, or the live sensor of a usage or threshold task |
 | `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
 
 `models.normalize_completion_metadata` cleans the user fields. It trims strings, drops blanks,
@@ -65,7 +66,7 @@ A task has `completion_detail` (`none`, `optional`, `required`) and `completion_
 `models.normalize_completion_required_fields` keeps only members of
 `const.COMPLETION_METADATA_FIELDS`, empties the list unless the mode is `required`, and falls back
 to `["note"]`. The form offers only the mode; the panel reads the list, so a per-field editor needs
-no migration. `reading` is never required, because a task with no sensor has none.
+no migration. `reading` is never required. The task's `reading_unit` is the text beside each one.
 
 ### Completion dialog and one-tap Done
 
@@ -75,24 +76,24 @@ the entry that Done added (`utils.addedCompletion`), or says that the task is go
 task, the Done with photo or note item of the Done menu opens the dialog (`defer.deferVerbs`). The
 card has no dialog, so a `required` task goes to the panel.
 
-`renderCompletionDialog` in `panel-dialogs.ts` builds one `ha-form` for both uses. To log
-a completion it shows the task cover ([task-photos](task-photos.md)), Completed at, note,
-cost, who (person picker) and, for a numeric sensor task, the live reading. In edit mode it
-hides Completed at, because an edit never moves `ts`. The photo field is `ha-picture-upload`.
-`loadPictureUpload` mounts a hidden media selector on the panel element, below the context that HA
-gives the element, and the dialog has no photo field if the load fails in 8 seconds. In
-`optional` mode a Skip details button completes with no detail. The panel blocks Mark done
-while a required field is empty. `guardWrite` stops a double click from logging 2 entries.
+`renderCompletionDialog` in `panel-dialogs.ts` builds one `ha-form` for both uses. To log a
+completion it shows the task cover ([task-photos](task-photos.md)), Completed at, note, cost, who
+(person picker) and the reading. In edit mode it hides Completed at, because an edit never moves
+`ts`. `reading-field.ts` draws the reading here and in the skip dialog: a box if
+`utils.showsReadingBox` (a sensor reading, a unit or an earlier reading), else a link that opens it.
+For the photo field, `loadPictureUpload` mounts a hidden media selector on the panel element, below
+the context that HA gives `ha-picture-upload`, and there is no field if the load fails in 8 seconds.
+In `optional` mode a Skip details button completes with no detail. The panel blocks Mark done while
+a required field is empty. `guardWrite` stops a double click from logging 2 entries.
 
 Completed at back-dates the entry. `recurrence.apply_completion` logs an entry older than
 the latest as backfill: it moves neither `last_completed` nor a floating or fixed `next_due`.
 
 ### Editing, moving and deleting an entry
 
-- **Edit.** `store.update_completion` calls `recurrence.update_completion`, which sets or
-  clears each field and never touches `ts` or the schedule. A changed `reading` on the
-  latest decision of a usage task moves the meter baseline. Event:
-  `home_keeper_task_completion_updated`.
+- **Edit.** `store.update_completion` calls `recurrence.update_completion`, which sets or clears
+  each field (an omitted `reading` too), not `ts` or the schedule. A changed `reading` on the latest
+  decision of a usage task moves the meter baseline. Event: `home_keeper_task_completion_updated`.
 - **Move.** `store.move_completion` calls `recurrence.move_completion`, which re-inserts the whole
   entry at the new `ts` and derives `last_completed` once from the final list. Only a floating task
   recomputes `next_due`, and only if the latest entry changed. It fires
@@ -112,8 +113,8 @@ A delete asks first (`confirmDestructive`), naming the entry by date, reading, n
 
 When a task is deleted, `store._archive_task_history` asks `assets.find_archiving_asset` for its
 appliance: the part-source appliance first, then one that owns or relates to the task's device.
-`assets.build_archived_history` snapshots the task name, part id and the whole completion list, with
-all detail, into `task_history`. A standalone task's history is dropped. `completionGroupsFor`
+`assets.build_archived_history` snapshots the task name, part id, unit of the readings and the whole
+completion list into `task_history`. A standalone task's history is dropped. `completionGroupsFor`
 merges live and archived groups, newest first. An archived row has delete only
 (`store.delete_archived_completion`), because edit and move work on live tasks.
 
@@ -140,11 +141,10 @@ tag-scan origin. A refusal on one task is logged at debug level and the rest con
 
 ## One-way doors
 
-- Entry keys `ts`, `note`, `cost`, `photo`, `who`, `reading` in storage, in the export,
-  in event payloads and in `last_completion_*` attributes.
-- Task fields `completion_detail`, `completion_required_fields`, `tag_id`,
+- Entry keys `ts`, `note`, `cost`, `photo`, `who`, `reading` in storage, export, events and sensors.
+- Task fields `completion_detail`, `completion_required_fields`, `reading_unit`, `tag_id`,
   `require_tag_scan`.
 - Services `complete_task`, `update_completion`, `move_completion`, `delete_completion`,
   `delete_archived_completion`, and the `ts` that identifies an entry in each.
 - The appliance `task_history` entry shape: `task_id`, `task_name`, `part_id`,
-  `completions`, `archived_at`.
+  `completions`, `reading_unit`, `archived_at`.

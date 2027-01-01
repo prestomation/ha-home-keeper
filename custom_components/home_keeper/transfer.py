@@ -965,19 +965,16 @@ def apply_history(
     # the oldest *position* and not the oldest *date*. So the stored entries are
     # merged back in by date afterwards, and the cap applies to that merged log.
     events: list[tuple[datetime, bool, dict[str, Any]]] = []
-    records_reading = models.task_records_reading(task)
     for entry in history:
         when = _iso(entry["completed_at"], tz=now.tzinfo)
         metadata = models.normalize_completion_metadata(
             {k: v for k, v in entry.items() if k != "completed_at"},
-            allow_reading=records_reading,
         )
         events.append((when, True, metadata))
     for entry in skips:
         when = _iso(entry["skipped_at"], tz=now.tzinfo)
         metadata = models.normalize_completion_metadata(
             {k: v for k, v in entry.items() if k != "skipped_at"},
-            allow_reading=records_reading,
         )
         events.append((when, False, metadata))
     # Sort on the timestamp alone (never on the metadata dict, which is unorderable);

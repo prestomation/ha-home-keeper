@@ -119,6 +119,10 @@
           "name": "Utsettelseslengde",
           "description": "Timer som Utsett flytter denne oppgaven. Utsett-dialogen starter på denne lengden, og Utsett-knappen i et varsel bruker den. La feltet stå tomt for å bruke de vanlige lengdene."
         },
+        "reading_unit": {
+          "name": "Enhet for avlesning",
+          "description": "Enheten som historikken viser ved siden av en måleravlesning for denne oppgaven, for eksempel km, høyst 16 tegn. La feltet stå tomt for ingen enhet. En forbruks- eller terskeloppgave viser enheten til sensoren sin."
+        },
         "source": {
           "name": "Kilde",
           "description": "Ugjennomsiktig opphav eid av integrasjonen som opprettet oppgaven. Home Keeper lagrer og gjengir det ordrett og inspiserer det aldri. Se docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Utsettelseslengde",
           "description": "Timer som Utsett flytter denne oppgaven. Send en tom verdi for å bruke de vanlige lengdene igjen."
         },
+        "reading_unit": {
+          "name": "Enhet for avlesning",
+          "description": "Enheten som historikken viser ved siden av en måleravlesning for denne oppgaven, for eksempel km, høyst 16 tegn. La feltet stå tomt for ingen enhet. En forbruks- eller terskeloppgave viser enheten til sensoren sin."
+        },
         "source": {
           "name": "Kilde",
           "description": "Ugjennomsiktig opphav eid av integrasjonen som opprettet oppgaven. Hvert navnerom erstatter det lagrede navnerommet med samme navn. Et navnerom med verdien null fjernes. Se docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Måleravlesning",
-          "description": "For en sensoroppgave i bruks- eller terskelmodus: verdien til den tilknyttede sensoren da arbeidet ble gjort. Utelates den, leser Home Keeper sensoren direkte. Oppgi den uttrykkelig ved tilbakedatering, siden måleren har beveget seg etterpå. På en bruksoppgave blir den samtidig den nye startavlesningen."
+          "description": "Tallet på en måler da arbeidet ble gjort, for eksempel på en kilometerteller. Alle oppgaver kan få et, og historikken viser det. For en sensoroppgave i bruks- eller terskelmodus kan du utelate det, så leser Home Keeper sensoren. Send det når completed_at er i fortiden, siden måleren har beveget seg etterpå. På en bruksoppgave starter tellingen også på nytt fra dette tallet."
         }
       }
     },
     "update_completion": {
       "name": "Oppdater fullføring",
-      "description": "Endrer metadataene (notat, kostnad, bilde, hvem) for en allerede registrert fullføring, identifisert med tidsstempelet. Endrer verken tidsplanen eller forfallsdatoen.",
+      "description": "Endrer metadataene (notat, kostnad, bilde, hvem, måleravlesning) for en allerede registrert fullføring, identifisert med tidsstempelet. Endrer verken tidsplanen eller forfallsdatoen.",
       "fields": {
         "task_id": {
           "name": "Oppgavenavn eller -ID",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Måleravlesning",
-          "description": "Ny sensoravlesning for denne utførelsen (utelat den eller la den stå tom for å fjerne den). Gjelder bare en sensoroppgave i bruks- eller terskelmodus."
+          "description": "Ny måleravlesning for denne utførelsen (utelat den eller la den stå tom for å fjerne den)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Måleravlesning",
-          "description": "Verdien til den tilknyttede sensoren i det overhoppingen skjedde, for en forbruksoppgave."
+          "description": "Tallet på en måler i det overhoppingen skjedde. Hvis feltet er tomt på en forbruks- eller terskeloppgave, leser Home Keeper sensoren."
         },
         "origin": {
           "name": "Opprinnelse",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Måleravlesning",
-          "description": "Verdien til den tilknyttede sensoren i det overhoppingen skjedde, for en forbruksoppgave."
+          "description": "Tallet på en måler i det overhoppingen skjedde (utelat det eller la det stå tomt for å fjerne det)."
         }
       }
     },

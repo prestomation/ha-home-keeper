@@ -119,6 +119,10 @@
           "name": "Snooze length",
           "description": "Hours that Snooze moves this task. The snooze dialog starts on this length, and the Snooze button on a notification uses it. Leave empty to use the usual lengths."
         },
+        "reading_unit": {
+          "name": "Reading unit",
+          "description": "The unit that the history shows beside a meter reading of this task, such as km, at most 16 characters. Leave empty for no unit. A usage or threshold task shows the unit of its sensor."
+        },
         "source": {
           "name": "Source",
           "description": "Opaque provenance owned by the integration that created the task. Home Keeper stores and echoes it verbatim and never inspects it. See docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Snooze length",
           "description": "Hours that Snooze moves this task. Send an empty value to use the usual lengths again."
         },
+        "reading_unit": {
+          "name": "Reading unit",
+          "description": "The unit that the history shows beside a meter reading of this task, such as km, at most 16 characters. Leave empty for no unit. A usage or threshold task shows the unit of its sensor."
+        },
         "source": {
           "name": "Source",
           "description": "Opaque provenance owned by the integration that created the task. Each namespace replaces the stored namespace of the same name. A namespace with the value null is removed. See docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Meter reading",
-          "description": "For a sensor task in usage or threshold mode, the bound sensor's value when the work was done. Omit it and Home Keeper reads the sensor live. Pass it explicitly when back-dating, because the meter has moved since. On a usage task it also becomes the new baseline."
+          "description": "The number on a meter when the work was done, such as an odometer. Each task takes one, and the history shows it. For a sensor task in usage or threshold mode, omit it and Home Keeper reads the sensor. Send it when completed_at is in the past, because the meter has moved since. On a usage task, the count also starts again from this number."
         }
       }
     },
     "update_completion": {
       "name": "Update completion",
-      "description": "Amend the metadata (note, cost, photo, who) of an already-recorded completion, identified by its timestamp. Does not change the schedule or due date.",
+      "description": "Amend the metadata (note, cost, photo, who, reading) of an already-recorded completion, identified by its timestamp. Does not change the schedule or due date.",
       "fields": {
         "task_id": {
           "name": "Task name or ID",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Meter reading",
-          "description": "New sensor reading for this completion (omit or leave blank to clear it). Only valid for a sensor task in usage or threshold mode."
+          "description": "New meter reading for this completion (omit or leave blank to clear it)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Meter reading",
-          "description": "The bound sensor's value at the moment of the skip, for a usage task."
+          "description": "The number on a meter at the moment of the skip. If this field is empty on a usage or threshold task, Home Keeper reads the sensor."
         },
         "origin": {
           "name": "Origin",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Meter reading",
-          "description": "The bound sensor's value at the moment of the skip, for a usage task."
+          "description": "The number on a meter at the moment of the skip (omit or leave blank to clear it)."
         }
       }
     },

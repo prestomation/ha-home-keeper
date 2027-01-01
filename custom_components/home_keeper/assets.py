@@ -67,7 +67,7 @@ from .const import (
     UNIT_USES,
     UNITS,
 )
-from .models import TaskValidationError, normalize_tag_id
+from .models import TaskValidationError, normalize_tag_id, stored_reading_unit
 
 
 class AssetValidationError(ValueError):
@@ -1923,6 +1923,7 @@ def build_archived_history(task: dict, *, archived_at: str) -> dict:
         "task_name": task.get("name"),
         "part_id": part_id,
         "completions": list(task.get("completions", [])),
+        "reading_unit": stored_reading_unit(task),
         "archived_at": archived_at,
     }
 

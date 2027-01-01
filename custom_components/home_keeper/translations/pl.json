@@ -119,6 +119,10 @@
           "name": "Czas odłożenia",
           "description": "Liczba godzin, o które Odłóż przesuwa to zadanie. Okno Odłóż zaczyna od tego czasu, a przycisk Odłóż w powiadomieniu go używa. Zostaw puste, aby używać zwykłych czasów."
         },
+        "reading_unit": {
+          "name": "Jednostka stanu licznika",
+          "description": "Jednostka, którą historia pokazuje obok stanu licznika w tym zadaniu, na przykład km, maksymalnie 16 znaków. Zostaw puste, aby nie pokazywać jednostki. Zadanie w trybie użycia lub progu pokazuje jednostkę swojego czujnika."
+        },
         "source": {
           "name": "Źródło",
           "description": "Nieprzejrzyste dane o pochodzeniu należące do integracji, która utworzyła zadanie. Home Keeper przechowuje je i zwraca dosłownie oraz nigdy ich nie sprawdza. Zobacz docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Czas odłożenia",
           "description": "Liczba godzin, o które Odłóż przesuwa to zadanie. Wyślij pustą wartość, aby wrócić do zwykłych czasów."
         },
+        "reading_unit": {
+          "name": "Jednostka stanu licznika",
+          "description": "Jednostka, którą historia pokazuje obok stanu licznika w tym zadaniu, na przykład km, maksymalnie 16 znaków. Zostaw puste, aby nie pokazywać jednostki. Zadanie w trybie użycia lub progu pokazuje jednostkę swojego czujnika."
+        },
         "source": {
           "name": "Źródło",
           "description": "Nieprzejrzyste dane o pochodzeniu należące do integracji, która utworzyła zadanie. Każda przestrzeń nazw zastępuje zapisaną przestrzeń nazw o tej samej nazwie. Przestrzeń nazw z wartością null zostaje usunięta. Zobacz docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Stan licznika",
-          "description": "W zadaniu czujnikowym w trybie użycia lub progu — wartość powiązanego czujnika w chwili wykonania pracy. Pominięta, zostanie odczytana z czujnika na żywo. Podaj ją wprost przy datowaniu wstecz, bo licznik od tego czasu się przesunął. W zadaniu użycia staje się też nowym stanem początkowym."
+          "description": "Liczba na liczniku w chwili wykonania pracy, na przykład na liczniku kilometrów. Można ją podać w każdym zadaniu, a historia ją pokazuje. W zadaniu czujnikowym w trybie użycia lub progu pomiń ją, a Home Keeper odczyta czujnik. Podaj ją, gdy completed_at jest w przeszłości, bo licznik od tego czasu się przesunął. W zadaniu użycia liczenie zaczyna się też od nowa od tej liczby."
         }
       }
     },
     "update_completion": {
       "name": "Aktualizuj ukończenie",
-      "description": "Zmienia metadane (notatkę, koszt, zdjęcie, kto) już zapisanego ukończenia, identyfikowanego po znaczniku czasu. Nie zmienia harmonogramu ani terminu.",
+      "description": "Zmienia metadane (notatkę, koszt, zdjęcie, kto, stan licznika) już zapisanego ukończenia, identyfikowanego po znaczniku czasu. Nie zmienia harmonogramu ani terminu.",
       "fields": {
         "task_id": {
           "name": "Nazwa lub identyfikator zadania",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Stan licznika",
-          "description": "Nowe wskazanie czujnika dla tego wykonania (pomiń lub zostaw puste, aby je usunąć). Dotyczy tylko zadania czujnikowego w trybie użycia lub progu."
+          "description": "Nowy stan licznika dla tego wykonania (pomiń lub zostaw puste, aby go usunąć)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Odczyt licznika",
-          "description": "Wartość powiązanego czujnika w chwili pominięcia, dla zadania opartego na zużyciu."
+          "description": "Liczba na liczniku w chwili pominięcia. Jeśli to pole jest puste w zadaniu w trybie użycia lub progu, Home Keeper odczytuje czujnik."
         },
         "origin": {
           "name": "Inicjator",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Odczyt licznika",
-          "description": "Wartość powiązanego czujnika w chwili pominięcia, dla zadania opartego na zużyciu."
+          "description": "Liczba na liczniku w chwili pominięcia (pomiń lub zostaw puste, aby ją usunąć)."
         }
       }
     },

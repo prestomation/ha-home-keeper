@@ -139,6 +139,17 @@ def test_build_archived_history_standalone_has_no_part():
     assert entry["part_id"] is None
 
 
+def test_build_archived_history_keeps_the_unit_of_the_readings():
+    def unit(**task):
+        entry = a.build_archived_history({"id": "t", **task}, archived_at="x")
+        return entry["reading_unit"]
+
+    assert unit() == ""
+    assert unit(reading_unit="km") == "km"
+    meter = {"mode": "usage", "unit": "h"}
+    assert unit(recurrence_type="sensor", sensor=meter, reading_unit="km") == "h"
+
+
 def test_append_task_history_appends_and_returns_true():
     asset = _asset()
     entry = a.build_archived_history(

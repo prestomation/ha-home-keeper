@@ -614,7 +614,7 @@ describe('taskFormSchemaKey', () => {
       { unit: 'weeks' },
       { labels: ['kitchen'] },
       { area_id: 'kitchen' },
-      { completion_detail: 'required' },
+      { completion_required_fields: ['cost'] },
     ]) {
       expect(
         taskFormSchemaKey({ recurrence_type: 'floating', interval: 3, ...edit }),
@@ -630,6 +630,13 @@ describe('taskFormSchemaKey', () => {
     expect(taskFormSchemaKey({})).toBe(
       taskFormSchemaKey({ recurrence_type: 'floating', sensor_mode: 'usage', name: 'D' }),
     );
+  });
+
+  it('moves when On completion shows the reading unit (#598)', () => {
+    const task = { recurrence_type: 'floating' };
+    const key = taskFormSchemaKey({ ...task, completion_detail: 'none' });
+    expect(taskFormSchemaKey({ ...task, completion_detail: 'optional' })).not.toBe(key);
+    expect(taskFormSchemaKey({ ...task, completion_detail: 'none', reading_unit: 'km' })).not.toBe(key);
   });
 
   it('moves when the recurrence type changes', () => {

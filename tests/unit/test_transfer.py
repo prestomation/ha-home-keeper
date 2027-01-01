@@ -1103,6 +1103,26 @@ def test_history_entries_are_re_keyed_for_the_document():
     assert "ts" not in record["history"][0]
 
 
+@pytest.mark.parametrize("unit", ["km", None])
+def test_a_reading_and_its_unit_survive_the_round_trip(unit):
+    # #598: the reading belongs to the entry, so a file with no unit keeps it too.
+    task = tr.models.build_task({"name": "Oil change", "reading_unit": unit}, now=NOW)
+    when = datetime(2026, 3, 4, 9, tzinfo=TZ)
+    tr.recurrence.apply_completion(task, when, now=NOW, metadata={"reading": 84210.5})
+    tr.recurrence.record_skip(task, when + timedelta(days=9), metadata={"reading": 0.0})
+
+    document = tr.build_document([task], [], now=NOW)
+    assert document["tasks"][0].get("reading_unit") == unit
+    plan = _plan(document)
+
+    assert plan.problems == ()
+    imported = plan.records[0].payload
+    assert imported["reading_unit"] == unit
+    assert [e["reading"] for e in imported["completions"]] == [84210.5]
+    assert [e["reading"] for e in imported["skips"]] == [0.0]
+    assert imported["next_due"] == task["next_due"]
+
+
 def test_the_export_counts_only_uploaded_files_as_skipped():
     asset = tr.assets_model.build_asset({"name": "Furnace"}, now=NOW)
     asset["documents"] = [

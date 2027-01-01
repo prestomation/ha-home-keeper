@@ -74,6 +74,7 @@ export function completionGroupsFor(
       archived: true,
       assetId: asset.id,
       archivedTaskId: entry.task_id,
+      unit: entry.reading_unit,
     });
   }
   const lastTs = (g: HistoryGroup): number =>
@@ -208,9 +209,9 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
   // update_completion works on tasks, not an appliance's archived history).
   const editTask = !group.archived ? group.taskId : undefined;
   // The unit for any meter readings in this group, resolved once rather than per
-  // row. An archived group has no live task, so its rows show a bare number.
+  // row. An archived group has no live task, so it uses the unit stored with it.
   const task = group.taskId ? p._tasks.find((x) => x.id === group.taskId) : undefined;
-  const unit = readingUnit(task, p._hass);
+  const unit = group.unit ?? readingUnit(task, p._hass);
   // An archived group has no live task to ask, so it keeps the bare readings it has
   // always shown.
   const usage = showsUsageIntervals(task) ? usageIntervalStats(group.completions) : undefined;
@@ -295,8 +296,7 @@ function usageStrip(
  *
  * `unit` is resolved once per history group by the caller rather than looked up
  * here: a `Completion` is a bare history entry and knows nothing about the sensor
- * it came from, and an archived group has no live task to ask at all (its rows then
- * show a bare number, which is still the figure that matters). `interval` is the same
+ * it came from, and an archived group has no live task to ask at all. `interval` is the same
  * arrangement for the usage since the previous completion, which a single entry cannot
  * know either.
  */

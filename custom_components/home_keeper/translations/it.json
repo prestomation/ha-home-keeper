@@ -119,6 +119,10 @@
           "name": "Durata del rinvio",
           "description": "Ore di cui Rinvia sposta questa attività. La finestra Rinvia parte da questa durata e il pulsante Rinvia di una notifica la usa. Lascia vuoto per usare le durate abituali."
         },
+        "reading_unit": {
+          "name": "Unità della lettura",
+          "description": "L'unità che la cronologia mostra accanto a una lettura del contatore di questa attività, per esempio km, di 16 caratteri al massimo. Lascia vuoto per non avere alcuna unità. Un'attività a consumo o a soglia mostra l'unità del suo sensore."
+        },
         "source": {
           "name": "Origine",
           "description": "Provenienza opaca di proprietà dell'integrazione che ha creato l'attività. Home Keeper la memorizza e la restituisce testualmente e non la ispeziona mai. Vedi docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Durata del rinvio",
           "description": "Ore di cui Rinvia sposta questa attività. Invia un valore vuoto per tornare alle durate abituali."
         },
+        "reading_unit": {
+          "name": "Unità della lettura",
+          "description": "L'unità che la cronologia mostra accanto a una lettura del contatore di questa attività, per esempio km, di 16 caratteri al massimo. Lascia vuoto per non avere alcuna unità. Un'attività a consumo o a soglia mostra l'unità del suo sensore."
+        },
         "source": {
           "name": "Origine",
           "description": "Provenienza opaca di proprietà dell'integrazione che ha creato l'attività. Ogni spazio dei nomi sostituisce quello salvato con lo stesso nome. Uno spazio dei nomi con il valore null viene rimosso. Vedi docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Lettura del contatore",
-          "description": "Per un'attività a sensore in modalità utilizzo o soglia, il valore del sensore collegato quando è stato svolto il lavoro. Se lo ometti, Home Keeper legge il sensore in tempo reale. Indicalo esplicitamente quando retrodati, perché nel frattempo il contatore è avanzato. In un'attività di utilizzo diventa anche la nuova lettura iniziale."
+          "description": "Il numero su un contatore quando il lavoro è stato svolto, per esempio su un contachilometri. Ogni attività ne accetta uno e la cronologia lo mostra. Per un'attività a sensore in modalità utilizzo o soglia, omettilo e Home Keeper legge il sensore. Invialo quando completed_at è nel passato, perché nel frattempo il contatore è avanzato. In un'attività di utilizzo, il conteggio riparte anche da questo numero."
         }
       }
     },
     "update_completion": {
       "name": "Aggiorna completamento",
-      "description": "Modifica i metadati (nota, costo, foto, chi) di un completamento già registrato, identificato dalla sua marca temporale. Non modifica la pianificazione né la data di scadenza.",
+      "description": "Modifica i metadati (nota, costo, foto, chi, lettura del contatore) di un completamento già registrato, identificato dalla sua marca temporale. Non modifica la pianificazione né la data di scadenza.",
       "fields": {
         "task_id": {
           "name": "Nome o ID attività",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Lettura del contatore",
-          "description": "Nuova lettura del sensore per questo completamento (omettila o lasciala vuota per cancellarla). Valida solo per un'attività a sensore in modalità utilizzo o soglia."
+          "description": "Nuova lettura del contatore per questo completamento (omettila o lasciala vuota per cancellarla)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Lettura del contatore",
-          "description": "Il valore del sensore collegato al momento del salto, per un'attività a consumo."
+          "description": "Il numero su un contatore al momento del salto. Se questo campo è vuoto in un'attività a consumo o a soglia, Home Keeper legge il sensore."
         },
         "origin": {
           "name": "Origine",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Lettura del contatore",
-          "description": "Il valore del sensore collegato al momento del salto, per un'attività a consumo."
+          "description": "Il numero su un contatore al momento del salto (omettilo o lascialo vuoto per cancellarlo)."
         }
       }
     },

@@ -829,10 +829,9 @@ export function typedStock(input: {
  * Whether completing `task` records the bound sensor's reading.
  *
  * True for a sensor task in a *numeric* mode — `usage` or `threshold`. A `state`
- * binding compares a string (`on`, `docked`), so there is no number to log. Mirrors
- * `models.task_records_reading` on the backend; both exist so the panel can decide
- * whether to offer the field without a round trip, and both are the single place the
- * scope is written down, so widening it later is one line on each side.
+ * binding compares a string (`on`, `docked`), so there is no number to read. Mirrors
+ * `models.task_records_reading` on the backend. This is about the live value only: the
+ * user can type a reading on each task ({@link showsReadingBox}).
  */
 export function taskRecordsReading(task: Partial<Task> | null | undefined): boolean {
   if (!task || task.recurrence_type !== 'sensor') return false;
@@ -841,6 +840,19 @@ export function taskRecordsReading(task: Partial<Task> | null | undefined): bool
   if (!task.sensor) return false;
   const mode = task.sensor.mode ?? 'usage';
   return mode === 'usage' || mode === 'threshold';
+}
+
+/**
+ * Whether a dialog shows the reading box of `task` at once. It does for a task that
+ * reads a meter, has a unit for its readings, or has a reading in its history. On each
+ * other task a link opens the box, so the dialog stays short.
+ */
+export function showsReadingBox(task: Partial<Task>): boolean {
+  return (
+    taskRecordsReading(task) ||
+    !!task.reading_unit ||
+    [...(task.completions ?? []), ...(task.skips ?? [])].some((e) => e.reading != null)
+  );
 }
 
 /**
@@ -864,11 +876,19 @@ export function showsUsageIntervals(task: Partial<Task> | null | undefined): boo
  * backend model — so fall back to the bound entity's `unit_of_measurement`. An
  * `attribute` binding reads an arbitrary attribute whose unit the entity does not
  * describe, so that falls through to no label rather than borrowing a wrong one.
+ *
+ * The task's own `reading_unit` is for readings that the user types. So it wins on each
+ * task, except one that reads its meter from the sensor: there the sensor's unit wins.
  */
 export function readingUnit(
   task: Partial<Task> | null | undefined,
   hass?: Hass,
 ): string {
+  const own = task?.reading_unit || '';
+  return taskRecordsReading(task) ? sensorUnit(task, hass) || own : own || sensorUnit(task, hass);
+}
+
+function sensorUnit(task: Partial<Task> | null | undefined, hass?: Hass): string {
   const s = task?.sensor;
   if (!s) return '';
   if (s.unit) return s.unit;

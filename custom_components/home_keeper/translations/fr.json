@@ -119,6 +119,10 @@
           "name": "Durée du report",
           "description": "Heures dont Reporter décale cette tâche. La boîte Reporter s'ouvre sur cette durée, et le bouton Reporter d'une notification l'utilise. Laissez vide pour les durées habituelles."
         },
+        "reading_unit": {
+          "name": "Unité du relevé",
+          "description": "L'unité que l'historique affiche à côté d'un relevé du compteur de cette tâche, par exemple km, de 16 caractères au maximum. Laissez vide pour n'afficher aucune unité. Une tâche à l'usage ou à seuil affiche l'unité de son capteur."
+        },
         "source": {
           "name": "Source",
           "description": "Provenance opaque appartenant à l'intégration qui a créé la tâche. Home Keeper la stocke et la renvoie telle quelle et ne l'inspecte jamais. Voir docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Durée du report",
           "description": "Heures dont Reporter décale cette tâche. Envoyez une valeur vide pour revenir aux durées habituelles."
         },
+        "reading_unit": {
+          "name": "Unité du relevé",
+          "description": "L'unité que l'historique affiche à côté d'un relevé du compteur de cette tâche, par exemple km, de 16 caractères au maximum. Laissez vide pour n'afficher aucune unité. Une tâche à l'usage ou à seuil affiche l'unité de son capteur."
+        },
         "source": {
           "name": "Source",
           "description": "Provenance opaque appartenant à l'intégration qui a créé la tâche. Chaque espace de noms remplace l'espace de noms enregistré du même nom. Un espace de noms avec la valeur null est supprimé. Voir docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Relevé du compteur",
-          "description": "Pour une tâche capteur en mode utilisation ou seuil, la valeur du capteur lié au moment des travaux. Sans valeur, Home Keeper interroge le capteur en direct. Indiquez-la explicitement en cas d'antidatage, car le compteur a avancé depuis. Sur une tâche d'utilisation, elle devient aussi le nouveau relevé de départ."
+          "description": "Le nombre affiché par un compteur au moment des travaux, comme un compteur kilométrique. Chaque tâche en accepte un, et l'historique l'affiche. Pour une tâche capteur en mode utilisation ou seuil, omettez-le et Home Keeper interroge le capteur. Envoyez-le quand completed_at est dans le passé, car le compteur a avancé depuis. Sur une tâche d'utilisation, le comptage repart aussi de ce nombre."
         }
       }
     },
     "update_completion": {
       "name": "Mettre à jour l'achèvement",
-      "description": "Modifie les métadonnées (note, coût, photo, qui) d'un achèvement déjà enregistré, identifié par son horodatage. Ne change ni la planification ni la date d'échéance.",
+      "description": "Modifie les métadonnées (note, coût, photo, qui, relevé du compteur) d'un achèvement déjà enregistré, identifié par son horodatage. Ne change ni la planification ni la date d'échéance.",
       "fields": {
         "task_id": {
           "name": "Nom ou ID de la tâche",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Relevé du compteur",
-          "description": "Nouveau relevé du capteur pour cette réalisation (omettez-le ou laissez-le vide pour l'effacer). Valable uniquement pour une tâche capteur en mode utilisation ou seuil."
+          "description": "Nouveau relevé du compteur pour cette réalisation (omettez-le ou laissez-le vide pour l'effacer)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Relevé du compteur",
-          "description": "La valeur du capteur lié au moment de l'omission, pour une tâche à l'usage."
+          "description": "Le nombre affiché par un compteur au moment de l'omission. Si ce champ est vide sur une tâche à l'usage ou à seuil, Home Keeper interroge le capteur."
         },
         "origin": {
           "name": "Origine",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Relevé du compteur",
-          "description": "La valeur du capteur lié au moment de l'omission, pour une tâche à l'usage."
+          "description": "Le nombre affiché par un compteur au moment de l'omission (omettez-le ou laissez-le vide pour l'effacer)."
         }
       }
     },

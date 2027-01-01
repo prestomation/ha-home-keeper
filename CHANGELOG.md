@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b16] - 2027-01-01
+
+### Added
+
+- **[Meter readings on completions](https://prestomation.github.io/ha-home-keeper/docs/guide/completions#record-a-meter-reading).**
+  Record the number on a meter, such as the odometer of a car, when you complete or skip any task.
+  Set a reading unit on the task, such as km, and the history shows each reading with it.
+  (Fixes #598) (Thanks @Tomblarom!)
+  Docs: docs/guide/tasks/completions.md, docs/guide/tasks/snooze-and-skip.md, docs/guide/automation/import-export.md
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

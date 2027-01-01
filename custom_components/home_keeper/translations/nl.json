@@ -119,6 +119,10 @@
           "name": "Uitstelduur",
           "description": "Uren waarmee Uitstellen deze taak verschuift. Het venster Uitstellen begint op deze duur, en de knop Uitstellen in een melding gebruikt hem. Laat leeg voor de gewone duren."
         },
+        "reading_unit": {
+          "name": "Eenheid van de meterstand",
+          "description": "De eenheid die de geschiedenis naast een meterstand van deze taak toont, bijvoorbeeld km, van maximaal 16 tekens. Laat leeg voor geen eenheid. Een verbruiks- of drempeltaak toont de eenheid van haar sensor."
+        },
         "source": {
           "name": "Bron",
           "description": "Ondoorzichtige herkomst die eigendom is van de integratie die de taak heeft aangemaakt. Home Keeper slaat deze letterlijk op en geeft deze letterlijk terug en inspecteert deze nooit. Zie docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Uitstelduur",
           "description": "Uren waarmee Uitstellen deze taak verschuift. Stuur een lege waarde om weer de gewone duren te gebruiken."
         },
+        "reading_unit": {
+          "name": "Eenheid van de meterstand",
+          "description": "De eenheid die de geschiedenis naast een meterstand van deze taak toont, bijvoorbeeld km, van maximaal 16 tekens. Laat leeg voor geen eenheid. Een verbruiks- of drempeltaak toont de eenheid van haar sensor."
+        },
         "source": {
           "name": "Bron",
           "description": "Ondoorzichtige herkomst die eigendom is van de integratie die de taak heeft aangemaakt. Elke naamruimte vervangt de opgeslagen naamruimte met dezelfde naam. Een naamruimte met de waarde null wordt verwijderd. Zie docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Meterstand",
-          "description": "Voor een sensortaak in verbruiks- of drempelmodus: de waarde van de gekoppelde sensor toen het werk gedaan werd. Laat je hem weg, dan leest Home Keeper de sensor live uit. Geef hem expliciet op bij terugdateren, want de meter is intussen verder gelopen. Bij een verbruikstaak wordt hij tevens de nieuwe beginstand."
+          "description": "Het getal op een meter toen het werk gedaan werd, bijvoorbeeld op een kilometerteller. Elke taak accepteert er een, en de geschiedenis toont het. Bij een sensortaak in verbruiks- of drempelmodus kun je het weglaten, dan leest Home Keeper de sensor uit. Geef het op als completed_at in het verleden ligt, want de meter is intussen verder gelopen. Bij een verbruikstaak begint de telling ook opnieuw vanaf dit getal."
         }
       }
     },
     "update_completion": {
       "name": "Voltooiing bijwerken",
-      "description": "Wijzigt de metadata (notitie, kosten, foto, wie) van een al vastgelegde voltooiing, geïdentificeerd door het tijdstempel. Verandert niet de planning of vervaldatum.",
+      "description": "Wijzigt de metadata (notitie, kosten, foto, wie, meterstand) van een al vastgelegde voltooiing, geïdentificeerd door het tijdstempel. Verandert niet de planning of vervaldatum.",
       "fields": {
         "task_id": {
           "name": "Taaknaam of -ID",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Meterstand",
-          "description": "Nieuwe sensorstand voor deze uitvoering (weglaten of leeg laten om hem te wissen). Alleen geldig bij een sensortaak in verbruiks- of drempelmodus."
+          "description": "Nieuwe meterstand voor deze uitvoering (weglaten of leeg laten om hem te wissen)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Meterstand",
-          "description": "De waarde van de gekoppelde sensor op het moment van overslaan, bij een verbruikstaak."
+          "description": "Het getal op een meter op het moment van overslaan. Is dit veld leeg bij een verbruiks- of drempeltaak, dan leest Home Keeper de sensor uit."
         },
         "origin": {
           "name": "Oorsprong",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Meterstand",
-          "description": "De waarde van de gekoppelde sensor op het moment van overslaan, bij een verbruikstaak."
+          "description": "Het getal op een meter op het moment van overslaan (weglaten of leeg laten om het te wissen)."
         }
       }
     },

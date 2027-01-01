@@ -380,21 +380,10 @@ def _reject_scan_required(task: dict[str, Any], origin: str | None) -> None:
     )
 
 
-def _edit_metadata(
-    task: dict[str, Any], log: str, ts: str, metadata: dict[str, Any]
-) -> dict[str, Any]:
-    """Clean the metadata for an edit of the entry at *ts* in *log*.
-
-    *log* is ``completions`` or ``skips``. The entry's stored reading goes with it, so
-    an edit of a task that no longer records readings keeps that reading (F10-1).
-    """
-    stored = next(
+def _stored_reading(task: dict[str, Any], log: str, ts: str) -> Any:
+    """The reading on the entry at *ts* in *log* (``completions`` or ``skips``)."""
+    return next(
         (e.get("reading") for e in task.get(log) or [] if e.get("ts") == ts), None
-    )
-    return models.normalize_entry_edit_metadata(
-        metadata,
-        allow_reading=models.task_records_reading(task),
-        stored_reading=stored,
     )
 
 
@@ -1370,9 +1359,7 @@ class HomeKeeperStore:
         # completion fields, and ``update_skip`` cannot clear them from a skip.
         clean_metadata = {
             key: value
-            for key, value in models.normalize_completion_metadata(
-                metadata, allow_reading=records_reading
-            ).items()
+            for key, value in models.normalize_completion_metadata(metadata).items()
             if key in SKIP_ENTRY_FIELDS
         }
         # Same resolution order as ``complete_task``: the caller's number wins (a skip
@@ -3056,9 +3043,7 @@ class HomeKeeperStore:
             # so the event payload / part stamp / recurrence math all stay aware.
             when = when.replace(tzinfo=now.tzinfo)
         records_reading = models.task_records_reading(existing)
-        clean_metadata = models.normalize_completion_metadata(
-            metadata, allow_reading=records_reading
-        )
+        clean_metadata = models.normalize_completion_metadata(metadata)
         # Capture where the meter stood. The caller's own number wins — a back-dated
         # completion logged through the panel carries the reading the user typed for
         # *that* moment, and the live sensor is no longer any guide to it — otherwise
@@ -3142,7 +3127,8 @@ class HomeKeeperStore:
             raise KeyError(task_id)
         # A synced problem task's history is owned by the sync, not the user.
         _reject_synced_problem(existing, None)
-        clean_metadata = _edit_metadata(existing, "completions", ts, metadata)
+        clean_metadata = models.normalize_completion_metadata(metadata)
+        old_reading = _stored_reading(existing, "completions", ts)
         try:
             updated, _replaced_photo = recurrence.update_completion(
                 dict(existing),
@@ -3152,7 +3138,7 @@ class HomeKeeperStore:
             )
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
-        moved_baseline = self._reanchor_from_completion(updated, ts)
+        moved_baseline = self._reanchor_from_completion(updated, ts, old_reading)
         self._tasks[task_id] = updated
         await self._save()
         # NOTE: a replaced/cleared photo's image-upload blob is cleaned up at the
@@ -3166,7 +3152,9 @@ class HomeKeeperStore:
         )
         return updated
 
-    def _reanchor_from_completion(self, task: dict[str, Any], ts: str) -> float | None:
+    def _reanchor_from_completion(
+        self, task: dict[str, Any], ts: str, old_reading: Any
+    ) -> float | None:
         """Move a usage meter's baseline to the reading just edited onto *ts*.
 
         Only the entry that currently **anchors** the meter — the most recent
@@ -3174,7 +3162,9 @@ class HomeKeeperStore:
         leaves it alone. Returns the new baseline when it moved,
         else ``None`` — the caller puts that in the event so a listener can see the
         anchor followed. Clearing a reading is not a re-anchor: the user removed a
-        number, they didn't assert a new one.
+        number, they didn't assert a new one. A reading equal to *old_reading* is not
+        one either: an edit form sends each field back, so an edit of a note must not
+        move a meter that ``set_task_meter`` or a change of the task type set.
         """
         cfg = sensor_tasks.sensor_config(task)
         if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE:
@@ -3188,7 +3178,7 @@ class HomeKeeperStore:
             (c for c in task.get("completions", []) if c.get("ts") == ts), None
         )
         reading = (entry or {}).get("reading")
-        if reading is None or reading == cfg.get("baseline"):
+        if reading in (None, old_reading, cfg.get("baseline")):
             return None
         cfg["baseline"] = reading
         _LOGGER.debug(
@@ -3370,7 +3360,8 @@ class HomeKeeperStore:
             raise KeyError(task_id)
         # A synced problem task's history is owned by the sync, not the user.
         _reject_synced_problem(existing, None)
-        clean_metadata = _edit_metadata(existing, "skips", ts, metadata)
+        clean_metadata = models.normalize_completion_metadata(metadata)
+        old_reading = _stored_reading(existing, "skips", ts)
         try:
             updated = recurrence.update_skip(
                 dict(existing),
@@ -3380,7 +3371,7 @@ class HomeKeeperStore:
             )
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
-        moved_baseline = self._reanchor_from_skip(updated, ts)
+        moved_baseline = self._reanchor_from_skip(updated, ts, old_reading)
         self._tasks[task_id] = updated
         await self._save()
         extra: dict[str, Any] = {"ts": ts}
@@ -3392,7 +3383,9 @@ class HomeKeeperStore:
         )
         return updated
 
-    def _reanchor_from_skip(self, task: dict[str, Any], ts: str) -> float | None:
+    def _reanchor_from_skip(
+        self, task: dict[str, Any], ts: str, old_reading: Any
+    ) -> float | None:
         """Move a usage meter's baseline to the reading just edited onto skip *ts*.
 
         The skip twin of :meth:`_reanchor_from_completion`; see it for the reasoning.
@@ -3404,7 +3397,7 @@ class HomeKeeperStore:
             return None
         entry = next((s for s in task.get("skips", []) if s.get("ts") == ts), None)
         reading = (entry or {}).get("reading")
-        if reading is None or reading == cfg.get("baseline"):
+        if reading in (None, old_reading, cfg.get("baseline")):
             return None
         cfg["baseline"] = reading
         _LOGGER.debug(

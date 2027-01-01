@@ -3,23 +3,22 @@
 X08-1 / F07-5: "Remove orphaned tasks" deletes every orphaned managed task in one
 store save, instead of one ``delete_task`` (and one entry reload) per task.
 
-F10-1: after a task stops recording readings (its type or sensor mode changed), its
-old completions and skips can still be edited. The edit form sends the stored
-reading back, and that is not a change.
+F10-1 and #598: each completion and skip takes a meter reading, on each type of task.
+An edit form sends the stored reading back, and that is not a change of the meter.
 
 The harness is ``test_store_consumable.py``'s: a fake ``Store`` and a fake ``hass``.
 """
 
 from __future__ import annotations
 
+import copy
 import sys
 
 import pytest
 from asserts import raises_exactly
-from test_store_consumable import NOW, _run, _task, store  # noqa: F401
+from test_store_consumable import NOW, _run, _task, store, store_mod  # noqa: F401
 
 EVENT_TASK_DELETED = "home_keeper_task_deleted"
-READING_ERROR = "reading is only valid for a sensor task with a numeric binding"
 
 
 def _managed(store, entry_id: str, **extra):  # noqa: F811
@@ -88,38 +87,107 @@ def test_x08_1_single_delete_still_refuses_a_protected_live_task(store):  # noqa
     assert live["id"] not in store._tasks
 
 
-# ── F10-1: edit a logged entry after the task stopped recording readings ────
+# ── F10-1 and #598: a reading on each completion and skip ────────────────────
 
 TS = "2026-06-01T10:00:00-04:00"
+ON_OFF = {"entity_id": "binary_sensor.leak", "mode": "state", "state": "on"}
+METER = {"entity_id": "sensor.odometer", "mode": "usage", "target": 100}
+KINDS = {
+    "floating": {},
+    "fixed": {"recurrence_type": "fixed", "freq": "MONTHLY", "anchor": "2026-06-01"},
+    "one_off": {"recurrence_type": "one-off", "due": "2026-07-01"},
+    "triggered": {"recurrence_type": "triggered"},
+    "on_off_sensor": {"recurrence_type": "sensor", "sensor": ON_OFF},
+}
+# The entry fields that differ between 2 completions of equal tasks.
+SCHEDULE = ("next_due", "anchor", "enabled", "sensor")
 
 
-def _floating_with_history(store):  # noqa: F811
-    """A floating task whose history came from its sensor days."""
-    task = _task(store)
+def _with_history(store, **overrides):  # noqa: F811
+    task = _task(store, **overrides)
     task["completions"] = [{"ts": TS, "reading": 55.0, "note": "old"}]
     task["skips"] = [{"ts": TS, "reading": 55.0, "note": "old skip"}]
     return task
 
 
-def test_f10_1_a_note_edit_on_a_completion_keeps_its_reading(store):  # noqa: F811
-    task = _floating_with_history(store)
-    updated = _run(
-        store.update_completion(task["id"], TS, {"reading": 55.0, "note": "new"})
+@pytest.fixture
+def no_live_read(monkeypatch):
+    """Fail on a read of a sensor: each of these tasks keeps only what is typed."""
+
+    def read(*_args, **_kwargs):
+        raise AssertionError("this task must not read its sensor")
+
+    monkeypatch.setattr(store_mod.sensor_watcher, "read_sensor_value", read)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("method", ["complete_task", "skip_task"])
+def test_598_a_typed_reading_is_logged_and_the_schedule_is_the_same(
+    store,  # noqa: F811
+    no_live_read,
+    kind,
+    method,
+):
+    if (kind, method) in {("one_off", "skip_task"), ("triggered", "skip_task")}:
+        pytest.skip("this type of task has no skip")
+    log = "completions" if method == "complete_task" else "skips"
+    plain = _task(store, **copy.deepcopy(KINDS[kind]))
+    typed = _task(store, **copy.deepcopy(KINDS[kind]))
+
+    without = _run(getattr(store, method)(plain["id"]))
+    with_reading = _run(
+        getattr(store, method)(typed["id"], metadata={"reading": "84210"})
     )
-    assert updated["completions"][0] == {"ts": TS, "reading": 55.0, "note": "new"}
+
+    assert "reading" not in without[log][-1]
+    assert with_reading[log][-1]["reading"] == 84210.0
+    assert [with_reading.get(k) for k in SCHEDULE] == [without.get(k) for k in SCHEDULE]
 
 
-def test_f10_1_a_note_edit_on_a_skip_keeps_its_reading(store):  # noqa: F811
-    task = _floating_with_history(store)
-    updated = _run(store.update_skip(task["id"], TS, {"note": "new skip"}))
-    assert updated["skips"][0] == {"ts": TS, "reading": 55.0, "note": "new skip"}
+@pytest.mark.parametrize(
+    ("method", "log"), [("update_completion", "completions"), ("update_skip", "skips")]
+)
+def test_598_an_edit_corrects_adds_and_clears_a_reading(
+    store,  # noqa: F811
+    method,
+    log,
+):
+    task = _with_history(store)
+    edit = getattr(store, method)
+    for sent, stored in (
+        ({"reading": 55.0, "note": "n"}, {"reading": 55.0, "note": "n"}),
+        ({"reading": 60}, {"reading": 60.0}),
+        ({"note": "n"}, {"note": "n"}),
+        ({"reading": 0}, {"reading": 0.0}),
+    ):
+        updated = _run(edit(task["id"], TS, sent))
+        assert updated[log][0] == {"ts": TS, **stored}
 
 
 @pytest.mark.parametrize("method", ["update_completion", "update_skip"])
-def test_f10_1_a_changed_reading_is_still_refused(store, method):  # noqa: F811
-    task = _floating_with_history(store)
-    with raises_exactly(sys.modules["hk.models"].TaskValidationError, READING_ERROR):
-        _run(getattr(store, method)(task["id"], TS, {"reading": 60.0}))
+@pytest.mark.parametrize(
+    ("reading", "baseline"), [(55.0, 70.0), (60.0, 60.0), (None, 70.0)]
+)
+def test_598_only_a_changed_reading_moves_the_meter_start(
+    store,  # noqa: F811
+    method,
+    reading,
+    baseline,
+):
+    # The meter start (70) was set after the entry, for example by set_task_meter. The
+    # form sends the old reading back with a new note, and that must not undo it.
+    task = _with_history(
+        store, recurrence_type="sensor", sensor={**METER, "baseline": 70}
+    )
+    if method == "update_skip":
+        task["completions"] = []
+    else:
+        task["skips"] = []
+    task["last_completed"] = TS if method == "update_completion" else None
+    updated = _run(
+        getattr(store, method)(task["id"], TS, {"note": "new", "reading": reading})
+    )
+    assert updated["sensor"]["baseline"] == baseline
 
 
 # ── B09-5: a rename of a part-owned task is refused, not reverted later ──────

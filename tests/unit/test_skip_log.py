@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 import hk_recurrence as r
 import pytest
-from hk_models import TaskValidationError, build_task, normalize_completion_metadata
+from hk_models import build_task, normalize_completion_metadata
 
 TZ = timezone(timedelta(hours=-4))
 SKIP_FIELDS = ("note", "who", "reading")
@@ -325,18 +325,14 @@ def test_a_task_with_no_recurrence_type_skips_as_a_floating_one():
     assert out["next_due"] == (now + timedelta(days=7)).isoformat()
 
 
-def test_a_reading_is_refused_for_a_task_with_no_meter():
-    """The store cleans a skip's metadata through the completion normalizer, so a
-    reading on a task that has no sensor to read is rejected rather than dropped —
-    silently discarding it would let a caller believe the skip recorded a meter."""
-    with pytest.raises(TaskValidationError, match="reading is only valid"):
-        normalize_completion_metadata({"reading": 30000}, allow_reading=False)
-
-
-def test_a_reading_survives_for_a_metered_task():
-    assert normalize_completion_metadata({"reading": 30000}, allow_reading=True) == {
-        "reading": 30000.0
-    }
+def test_a_skip_takes_a_reading_on_a_task_with_no_meter():
+    """The store cleans a skip's metadata through the completion normalizer."""
+    now = dt(2026, 6, 13, 10)
+    metadata = normalize_completion_metadata({"reading": 30000})
+    plain = r.skip_occurrence(floating(), now=now)
+    out = r.skip_occurrence(floating(), now=now, metadata=metadata)
+    assert out["skips"][0]["reading"] == 30000.0
+    assert out["next_due"] == plain["next_due"]
 
 
 # ── record_skip: the back-dated half of skip_occurrence ──────────────────────

@@ -119,6 +119,10 @@
           "name": "Udsættelseslængde",
           "description": "Timer, som Udsæt flytter denne opgave. Udsæt-dialogen starter på denne længde, og Udsæt-knappen i en notifikation bruger den. Lad feltet være tomt for at bruge de sædvanlige længder."
         },
+        "reading_unit": {
+          "name": "Enhed for målerstand",
+          "description": "Den enhed, som historikken viser ved siden af en målerstand for denne opgave, for eksempel km, højst 16 tegn. Lad feltet stå tomt for ingen enhed. En forbrugs- eller tærskelopgave viser sin sensors enhed."
+        },
         "source": {
           "name": "Kilde",
           "description": "Uigennemsigtig oprindelse ejet af den integration, der oprettede opgaven. Home Keeper gemmer og gengiver den ordret og inspicerer den aldrig. Se docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Udsættelseslængde",
           "description": "Timer, som Udsæt flytter denne opgave. Send en tom værdi for at bruge de sædvanlige længder igen."
         },
+        "reading_unit": {
+          "name": "Enhed for målerstand",
+          "description": "Den enhed, som historikken viser ved siden af en målerstand for denne opgave, for eksempel km, højst 16 tegn. Lad feltet stå tomt for ingen enhed. En forbrugs- eller tærskelopgave viser sin sensors enhed."
+        },
         "source": {
           "name": "Kilde",
           "description": "Uigennemsigtig oprindelse ejet af den integration, der oprettede opgaven. Hvert navnerum erstatter det gemte navnerum med samme navn. Et navnerum med værdien null fjernes. Se docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Målerstand",
-          "description": "For en sensoropgave i forbrugs- eller tærskeltilstand: den tilknyttede sensors værdi, da arbejdet blev udført. Udelades den, aflæser Home Keeper sensoren live. Angiv den udtrykkeligt ved tilbagedatering, for måleren har flyttet sig siden. På en forbrugsopgave bliver den samtidig den nye startaflæsning."
+          "description": "Tallet på en måler, da arbejdet blev udført, for eksempel på en kilometertæller. Alle opgaver kan få et, og historikken viser det. For en sensoropgave i forbrugs- eller tærskeltilstand kan du udelade det, så aflæser Home Keeper sensoren. Send det, når completed_at ligger i fortiden, for måleren har flyttet sig siden. På en forbrugsopgave starter optællingen også forfra fra dette tal."
         }
       }
     },
     "update_completion": {
       "name": "Opdater fuldførelse",
-      "description": "Ændrer metadata (note, pris, foto, hvem) for en allerede registreret fuldførelse, identificeret ved dens tidsstempel. Ændrer hverken tidsplanen eller forfaldsdatoen.",
+      "description": "Ændrer metadata (note, pris, foto, hvem, målerstand) for en allerede registreret fuldførelse, identificeret ved dens tidsstempel. Ændrer hverken tidsplanen eller forfaldsdatoen.",
       "fields": {
         "task_id": {
           "name": "Opgavenavn eller -ID",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Målerstand",
-          "description": "Ny sensoraflæsning for denne udførelse (udelad den eller lad den stå tom for at fjerne den). Gælder kun en sensoropgave i forbrugs- eller tærskeltilstand."
+          "description": "Ny målerstand for denne udførelse (udelad den eller lad den stå tom for at fjerne den)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Måleraflæsning",
-          "description": "Den tilknyttede sensors værdi på tidspunktet for overspringningen, for en forbrugsopgave."
+          "description": "Tallet på en måler på tidspunktet for overspringningen. Hvis feltet er tomt på en forbrugs- eller tærskelopgave, aflæser Home Keeper sensoren."
         },
         "origin": {
           "name": "Oprindelse",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Måleraflæsning",
-          "description": "Den tilknyttede sensors værdi på tidspunktet for overspringningen, for en forbrugsopgave."
+          "description": "Tallet på en måler på tidspunktet for overspringningen (udelad det eller lad det stå tomt for at fjerne det)."
         }
       }
     },

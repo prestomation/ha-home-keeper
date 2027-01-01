@@ -199,6 +199,15 @@ add_task:
           max: 8760
           unit_of_measurement: h
           mode: box
+    reading_unit:
+      name: Reading unit
+      description: >-
+        The unit that the history shows beside a meter reading of this task, such as
+        km, at most 16 characters. Leave empty for no unit. A usage or threshold task
+        shows the unit of its sensor.
+      example: km
+      selector:
+        text:
     active_season:
       name: Active season
       description: >-
@@ -404,6 +413,15 @@ update_task:
           max: 8760
           unit_of_measurement: h
           mode: box
+    reading_unit:
+      name: Reading unit
+      description: >-
+        The unit that the history shows beside a meter reading of this task, such as
+        km, at most 16 characters. Leave empty for no unit. A usage or threshold task
+        shows the unit of its sensor.
+      example: km
+      selector:
+        text:
     active_season:
       name: Active season
       description: >-
@@ -534,12 +552,11 @@ complete_task:
     reading:
       name: Meter reading
       description: >-
-        For a sensor task in usage or threshold mode - the bound sensor's value when
-        the work was done. Omit it and Home Keeper reads the sensor live, which is
-        what you want for a completion happening now. Pass it explicitly when
-        back-dating (completed_at in the past), because the meter has moved since. On
-        a usage task this number also becomes the new baseline, so the history and
-        the progress bar can never disagree.
+        The number on a meter when the work was done, such as an odometer. Each task
+        takes one, and the history shows it. For a sensor task in usage or threshold
+        mode, omit it and Home Keeper reads the sensor. Send it when completed_at is in
+        the past, because the meter has moved since. On a usage task, the count also
+        starts again from this number.
       selector:
         number:
           mode: box
@@ -594,8 +611,7 @@ update_completion:
     reading:
       name: Meter reading
       description: >-
-        New sensor reading for this completion (omit or leave blank to clear it).
-        Only valid for a sensor task in usage or threshold mode.
+        New meter reading for this completion (omit or leave blank to clear it).
       selector:
         number:
           mode: box
@@ -790,8 +806,8 @@ skip_task:
     reading:
       name: Meter reading
       description: >-
-        The bound sensor's value at the moment of the skip, for a usage task. If
-        this field is empty, Home Keeper reads the sensor.
+        The number on a meter at the moment of the skip. If this field is empty on a
+        usage or threshold task, Home Keeper reads the sensor.
       selector:
         number:
           mode: box
@@ -896,8 +912,8 @@ update_skip:
     reading:
       name: Meter reading
       description: >-
-        The bound sensor's value at the moment of the skip, for a usage task. A
-        correction to the most recent skip re-anchors the meter.
+        The number on a meter at the moment of the skip (omit or leave blank to clear
+        it). On a usage task, a correction to the most recent skip re-anchors the meter.
       selector:
         number:
           mode: box

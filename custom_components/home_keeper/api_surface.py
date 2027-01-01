@@ -454,7 +454,8 @@ EVENTS: tuple[EventSpec, ...] = (
             Field(
                 "reading",
                 "float",
-                "the bound sensor's value, captured for a usage/threshold sensor task",
+                "the meter reading: typed, or the live sensor value on a "
+                "usage/threshold sensor task; present only when there is one",
             ),
         ),
     ),

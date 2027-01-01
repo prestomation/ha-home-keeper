@@ -205,6 +205,8 @@ export interface SkipState {
   task: Task | null;
   ts?: string;
   data: { note?: string; who?: string; reading?: number };
+  /** The user opened the reading box of a task that does not show it at once. */
+  readingOpen?: boolean;
   error?: string;
 }
 

@@ -119,6 +119,10 @@
           "name": "Durada de Posposa",
           "description": "Hores que Posposa mou aquesta tasca. El diàleg de Posposa comença amb aquesta durada, i el botó Posposa d'una notificació la fa servir. Deixa-ho buit per fer servir les durades habituals."
         },
+        "reading_unit": {
+          "name": "Unitat de la lectura",
+          "description": "La unitat que l'historial mostra al costat d'una lectura del comptador d'aquesta tasca, com ara km, de 16 caràcters com a màxim. Deixa-ho buit per no mostrar cap unitat. Una tasca d'ús o de llindar mostra la unitat del seu sensor."
+        },
         "source": {
           "name": "Origen",
           "description": "Procedència opaca propietat de la integració que ha creat la tasca. Home Keeper l'emmagatzema i la retorna literalment i mai la inspecciona. Vegeu docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Durada de Posposa",
           "description": "Hores que Posposa mou aquesta tasca. Envia un valor buit per tornar a les durades habituals."
         },
+        "reading_unit": {
+          "name": "Unitat de la lectura",
+          "description": "La unitat que l'historial mostra al costat d'una lectura del comptador d'aquesta tasca, com ara km, de 16 caràcters com a màxim. Deixa-ho buit per no mostrar cap unitat. Una tasca d'ús o de llindar mostra la unitat del seu sensor."
+        },
         "source": {
           "name": "Origen",
           "description": "Procedència opaca propietat de la integració que ha creat la tasca. Cada espai de noms substitueix l'espai de noms desat amb el mateix nom. Un espai de noms amb el valor null s'elimina. Vegeu docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Lectura del comptador",
-          "description": "Per a una tasca de sensor en mode ús o llindar, el valor del sensor vinculat quan es va fer la feina. Si l'omets, Home Keeper llegeix el sensor en directe. Indica'l explícitament si registres una data passada, perquè el comptador ja ha avançat. En una tasca d'ús també passa a ser la nova lectura inicial."
+          "description": "El número que marcava un comptador quan es va fer la feina, com ara un comptaquilòmetres. Totes les tasques n'accepten un, i l'historial el mostra. En una tasca de sensor en mode ús o llindar, omet-lo i Home Keeper llegeix el sensor. Envia'l quan completed_at sigui en el passat, perquè el comptador ja ha avançat. En una tasca d'ús, el recompte també torna a començar des d'aquest número."
         }
       }
     },
     "update_completion": {
       "name": "Actualitza la realització",
-      "description": "Modifica les metadades (nota, cost, foto, qui) d'una realització ja registrada, identificada per la seva marca de temps. No canvia la planificació ni la data de venciment.",
+      "description": "Modifica les metadades (nota, cost, foto, qui, lectura del comptador) d'una realització ja registrada, identificada per la seva marca de temps. No canvia la planificació ni la data de venciment.",
       "fields": {
         "task_id": {
           "name": "Nom o ID de tasca",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Lectura del comptador",
-          "description": "Nova lectura del sensor per a aquesta realització (omet-la o deixa-la en blanc per esborrar-la). Només és vàlida per a una tasca de sensor en mode ús o llindar."
+          "description": "Nova lectura del comptador per a aquesta realització (omet-la o deixa-la en blanc per esborrar-la)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Lectura del comptador",
-          "description": "El valor del sensor vinculat en el moment de l'omissió, per a una tasca d'ús."
+          "description": "El número que marcava un comptador en el moment de l'omissió. Si aquest camp és buit en una tasca d'ús o de llindar, Home Keeper llegeix el sensor."
         },
         "origin": {
           "name": "Origen",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Lectura del comptador",
-          "description": "El valor del sensor vinculat en el moment de l'omissió, per a una tasca d'ús."
+          "description": "El número que marcava un comptador en el moment de l'omissió (omet-lo o deixa'l en blanc per esborrar-lo)."
         }
       }
     },

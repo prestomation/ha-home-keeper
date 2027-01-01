@@ -119,6 +119,10 @@
           "name": "Délka odložení",
           "description": "Počet hodin, o které Odložit posune tento úkol. Dialog Odložit začne na této délce a tlačítko Odložit v oznámení ji použije. Nechte prázdné pro obvyklé délky."
         },
+        "reading_unit": {
+          "name": "Jednotka stavu měřiče",
+          "description": "Jednotka, kterou historie zobrazuje vedle stavu měřiče u tohoto úkolu, například km, nejvýše 16 znaků. Nechte prázdné, pokud nechcete žádnou jednotku. Úkol v režimu využití nebo prahu zobrazuje jednotku svého senzoru."
+        },
         "source": {
           "name": "Zdroj",
           "description": "Neprůhledný údaj o původu vlastněný integrací, která úkol vytvořila. Home Keeper jej ukládá a vrací doslovně a nikdy jej nezkoumá. Viz docs/INTEGRATING.md."
@@ -221,6 +225,10 @@
           "name": "Délka odložení",
           "description": "Počet hodin, o které Odložit posune tento úkol. Pošlete prázdnou hodnotu pro návrat k obvyklým délkám."
         },
+        "reading_unit": {
+          "name": "Jednotka stavu měřiče",
+          "description": "Jednotka, kterou historie zobrazuje vedle stavu měřiče u tohoto úkolu, například km, nejvýše 16 znaků. Nechte prázdné, pokud nechcete žádnou jednotku. Úkol v režimu využití nebo prahu zobrazuje jednotku svého senzoru."
+        },
         "source": {
           "name": "Zdroj",
           "description": "Neprůhledný údaj o původu vlastněný integrací, která úkol vytvořila. Každý jmenný prostor nahradí uložený jmenný prostor se stejným názvem. Jmenný prostor s hodnotou null se odstraní. Viz docs/INTEGRATING.md."
@@ -295,13 +303,13 @@
         },
         "reading": {
           "name": "Stav měřiče",
-          "description": "U senzorové úlohy v režimu využití nebo prahu hodnota připojeného senzoru v době provedení práce. Když ji vynecháte, Home Keeper načte senzor živě. Zadejte ji výslovně při zpětném datování, protože měřič se mezitím posunul. U úlohy využití se z ní zároveň stane nová výchozí hodnota."
+          "description": "Číslo na měřiči v době, kdy byla práce hotová, například na počítadle kilometrů. Lze ho zadat u každého úkolu a historie ho zobrazí. U senzorového úkolu v režimu využití nebo prahu ho vynechte a Home Keeper načte senzor. Pošlete ho, když je completed_at v minulosti, protože měřič se mezitím posunul. U úkolu využití začne počítání znovu od tohoto čísla."
         }
       }
     },
     "update_completion": {
       "name": "Upravit dokončení",
-      "description": "Upraví metadata (poznámku, cenu, fotku, kdo) již zaznamenaného dokončení určeného podle časového razítka. Nemění plán ani datum splatnosti.",
+      "description": "Upraví metadata (poznámku, cenu, fotku, kdo, stav měřiče) již zaznamenaného dokončení určeného podle časového razítka. Nemění plán ani datum splatnosti.",
       "fields": {
         "task_id": {
           "name": "Název nebo ID úkolu",
@@ -329,7 +337,7 @@
         },
         "reading": {
           "name": "Stav měřiče",
-          "description": "Nová hodnota senzoru pro toto dokončení (vynechte nebo nechte prázdné pro smazání). Platí jen pro senzorovou úlohu v režimu využití nebo prahu."
+          "description": "Nový stav měřiče pro toto dokončení (vynechte nebo nechte prázdné pro smazání)."
         }
       }
     },
@@ -397,7 +405,7 @@
         },
         "reading": {
           "name": "Stav měřidla",
-          "description": "Hodnota připojeného senzoru v okamžiku přeskočení, u úkolu podle spotřeby."
+          "description": "Číslo na měřiči v okamžiku přeskočení. Pokud je toto pole u úkolu v režimu využití nebo prahu prázdné, Home Keeper načte senzor."
         },
         "origin": {
           "name": "Původ",
@@ -1088,7 +1096,7 @@
         },
         "reading": {
           "name": "Stav měřidla",
-          "description": "Hodnota připojeného senzoru v okamžiku přeskočení, u úkolu podle spotřeby."
+          "description": "Číslo na měřiči v okamžiku přeskočení (vynechte nebo nechte prázdné pro smazání)."
         }
       }
     },
