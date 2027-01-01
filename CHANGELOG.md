@@ -6,238 +6,89 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.40.0b26] - 2026-12-31
+## [0.40.0] - 2026-12-31
 
-### Fixed
+### Added
 
-- **Open forms during loads.** A form or dialog that you open during a load of the panel now keeps
-  your choices. Before, a task could be saved without the last choice that you made.
-
-## [0.40.0b25] - 2026-12-31
-
-### Fixed
-
-- **Stock events after appliance edits.** A change to the stock or to the reorder number of a part
-  in the appliance form now fires the low stock, out of stock and restocked events, 1 time for each
-  crossing. Automations that use these events can start more often than before.
-- **Next buy reminder.** A part can still be low after you complete its buy task. Home Keeper now
-  adds a new buy task when the stock goes down again or when you raise the reorder number. Older
-  versions waited until the stock was above the reorder number.
-
-## [0.40.0b24] - 2026-12-31
-
-### Fixed
-
-- **Due time changes.** Your snooze now stays when you change the due time or when Home Assistant
-  restarts with a set time. If you go back to **At the time of completion**, other tasks that are
-  not yet due get their completion time back at once.
-
-## [0.40.0b23] - 2026-12-31
-
-### Changed
-
-- **Overdue fixed tasks.** An overdue task with fixed dates now stays overdue after an edit of its
-  schedule until you complete or skip it. The missed date goes away only if a new season does not
-  have it.
-
-### Fixed
-
-- **Schedule edits.** An edit of a schedule or of a replacement date keeps your snooze or due today
-  and still counts a skip. It does not bring back a date that you did early and it keeps a moved
-  date if the new schedule has the original day.
-
-## [0.40.0b22] - 2026-12-31
-
-### Fixed
-
-- **Empty forms on Home Assistant 2027.1.** The forms and dialogs of Home Keeper show their fields
-  and buttons again on Home Assistant 2027.1. Install this update before you update Home Assistant.
-  (Fixes #746)
-  Docs: none
-
-## [0.40.0b21] - 2026-12-31
-
-### Fixed
-
-- **History corrections.** The task and its part go back to what they are without an entry when you
-  delete or move that entry in the history. After an undo, a wear item with 1 completion is not due
-  right away and a usage meter has its old start again.
-
-## [0.40.0b20] - 2026-12-31
-
-### Fixed
-
-- **Due dates after corrections.** A counted wear item or a usage meter is no longer due when a
-  correction, such as a deleted use, a new meter start or an undo, puts it below its limit, and
-  nothing goes in its history. A task that you, an automation or an integration triggered stays due.
-
-## [0.40.0b19] - 2026-12-31
-
-### Fixed
-
-- **Wear tasks after interval changes.** If you clear or change the interval of a wear item, Home
-  Keeper keeps its tasks with their notes, photos, snooze, history and use count, and turns off a
-  task that the item does not need now. A new interval turns the same task on again, and automations
-  that wait for `home_keeper_task_deleted` here must use `home_keeper_task_updated`.
-
-## [0.40.0b18] - 2026-12-31
-
-### Fixed
-
-- **False completions after limit changes.** A change to the limit of a due sensor task or of a
-  companion no longer marks the task as done or takes stock. If the task is not due by the new
-  limit, it waits. To correct a false entry from an older version, delete the completion in the
-  history of the task.
-
-## [0.40.0b17] - 2026-12-31
-
-### Fixed
-
-- **Due tasks after limit changes.** If you raise the limit of a wear item that counts uses, its
-  task is no longer due when the new limit is not reached. The same applies to the target of a
-  usage or meter task.
-  Docs: none
-
-## [0.40.0b16] - 2026-12-31
+- **[New device care presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
+  Get a task when an Electrolux, ConnectLife, Samsung, Xiaomi, VeSync, Blanco or Zehnder device
+  needs a new filter, a cleaning or a refill. If you use the VeSync preset already, open it and
+  select **Reset to preset** to add the new filters.
+- **[Task links on dashboard card](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card).**
+  Select a task on the card to open its page in the panel, where you can see its history or edit
+  it. (Fixes #702) (Thanks @StephanSch!)
+  Docs: docs/guide/views/dashboard-card.md
 
 ### Changed
 
 - **Repeated overdue notifications.** With **Send when overdue** on, a recurring task that stays
   overdue now sends its notification again each time its interval passes. A weekly task sends each
-  week until you complete, skip or snooze it, so you get more notifications than before if you
-  leave tasks overdue. (Fixes #637) (Thanks @mauritsivs!)
+  week until you complete, skip or snooze it, so you get more notifications than before if you leave
+  tasks overdue. (Fixes #637) (Thanks @mauritsivs!)
   Docs: docs/guide/views/notifications.md
-
-## [0.40.0b15] - 2026-12-31
-
-### Added
-
-- **[Task links on dashboard card](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card).**
-  Select a task on the card to open its page in the panel, where you can see its history or edit it.
-  **Back** returns you to the dashboard. (Fixes #702) (Thanks @StephanSch!)
-  Docs: docs/guide/views/dashboard-card.md
-
-## [0.40.0b14] - 2026-12-31
-
-### Fixed
-
-- **To-do list order.** The Home Keeper to-do list shows the task that is due first at the
-  top, also in the phone widget. Tasks with the same due date are in name order, and tasks with
-  no due date are at the end. (Fixes #699) (Thanks @Dlico23!)
-  Docs: docs/guide/start/concepts.md
-
-## [0.40.0b12] - 2026-12-28
-
-### Added
-
-- **[Blanco and Zehnder presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  Get a task when the water filter or the CO2 cylinder of a Blanco Unit is below 10%. For a
-  Zehnder ComfoConnect PRO, get a task when the ventilation filter has less than 7 days left.
-- **[More device care presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  Get a task when a Samsung dishwasher (Local Things) has no rinse aid or when the sensors of a
-  Xiaomi vacuum need cleaning. The VeSync preset now includes the carbon filter and the pre-filter:
-  if you use it already, open it and select **Reset to preset** to add them.
-
-## [0.40.0b11] - 2026-12-27
+- **Overdue fixed tasks.** An overdue task with fixed dates now stays overdue after an edit of its
+  schedule until you complete or skip it. The missed date goes away only if a new season does not
+  have it.
+- **Kept wear item tasks.** When you clear or change the interval of a wear item, its tasks now keep
+  their notes, photos, snooze, history and use count, and a task that the item does not need is
+  turned off. A new interval turns the same task on again. Change each automation that waits for
+  `home_keeper_task_deleted` here to use `home_keeper_task_updated`.
+- **Notification Open button.** The **Open** button of a notification now opens the task on an
+  Android phone. It no longer sends an event with a `home_keeper::open` action, so remove each
+  automation trigger that waits for that event. (Thanks @Dlico23!)
+- **Appliance stock events.** A change to the stock or to the reorder number of a part in the
+  appliance form now fires the low stock, out of stock and restocked events, 1 time for each
+  crossing. Automations that use these events can start more often than before.
+- **Faster, steadier changes.** When you add, change or delete a task, a part or an appliance, the
+  other Home Keeper entities now stay available, and the logbook gets no unavailable rows for them.
+  Home Assistant also stops for less time, most of all in a home with many tasks.
 
 ### Fixed
 
+- **Due tasks after corrections.** The task of a counted wear item, a usage task or a meter task is
+  no longer due when a higher limit or a correction, such as a deleted use, a new meter start or an
+  undo, puts it below its limit. A task that you, an automation or an integration triggered stays
+  due.
+- **False completions.** A change to the limit of a due sensor task or of a companion no longer
+  completes the task or takes stock, and the task waits if it is not due by the new limit. To
+  correct a false entry that an earlier version made, delete the completion in the history of the
+  task.
+- **History corrections.** The task and its part now go back to what they are without an entry when
+  you delete or move it in the history. After an undo, a usage meter has its old start again
+  and a wear item with 1 completion is not due right away.
+- **Snooze after edits.** Your snooze now stays after a change of the due time, a schedule or a
+  replacement date, and after a restart of Home Assistant with a set time. A schedule or
+  replacement date edit also keeps due today and a counted skip, leaves a date that you did early as
+  done and keeps a moved date if the new schedule has the original day.
+- **Completion time return.** If you go back to **At the time of completion**, other tasks that are
+  not yet due now get their completion time back at once.
+- **Next buy reminder.** A part can still be low after you complete its buy task. Home Keeper now
+  adds a new buy task when the stock goes down again or when you raise the reorder number.
 - **Panel Back button.** After a link on a dashboard card, **Back** in the panel returns to that
   dashboard. It also returns to a device page after the **Visit** link, on Home Assistant 2026.9 or
   later. (Fixes #701) (Thanks @StephanSch!)
   Docs: docs/guide/views/dashboard-card.md
-
-## [0.40.0b10] - 2026-12-27
-
-### Changed
-
-- **Open button tap events.** A tap on **Open** no longer sends an event with a
-  `home_keeper::open` action. If an automation waits for that event, remove that trigger,
-  because Android now sends no event for this button.
-
-### Fixed
-
-- **Open button on Android.** The **Open** button of a notification now opens the task on
-  an Android phone. Before, a tap on it did not open the task. (Thanks @Dlico23!)
-
-## [0.40.0b9] - 2026-12-24
-
-### Fixed
-
-- **Quieter sensor presets.** A preset on a sensor that reports no unit, or that has no state yet,
-  no longer writes a "Template trigger did not render" warning to the log. The task stays as it is
-  until the sensor gives a reading that the preset can compare.
-- **Notes of new sensor tasks.** A task that a companion makes while its sensor has no reading no
-  longer shows "None", "unknown" or "unavailable" in its name or notes. It gets its normal text a few
-  seconds after the first reading, and a task that already shows one of these words gets it too.
-
-## [0.40.0b8] - 2026-12-24
-
-### Fixed
-
-- **Quick to-do list ticks.** A quick tick on a line that Home Keeper just added to a synced
-  to-do list now counts. A line that you delete at that moment also comes back at once, not
-  after 20 minutes.
-  Docs: none
-
-## [0.40.0b7] - 2026-12-21
-
-### Fixed
-
-- **Test fake protection.** In tests with the `home_keeper.testing` fake, a delete of a protected
-  task without `force: true` now fails, as it does in a real installation. A completion fails
-  too if only the owner of the task can complete it.
-
-## [0.40.0b6] - 2026-12-21
-
-### Fixed
-
-- **Delete question after Back.** If you go back or open another page while the panel
-  asks to confirm a delete, the question now closes and deletes nothing. The keyboard goes
-  to the Back button or the tab of the new page.
-
-## [0.40.0b5] - 2026-12-21
-
-### Fixed
-
-- **Photos during reloads.** A task photo or an appliance file that you open while Home
-  Keeper reloads now opens, and no longer shows as missing.
-  Docs: none
-
-## [0.40.0b4] - 2026-12-21
-
-### Changed
-
-- **Steady entities on each change.** When you add, change or delete a task, a part or an
-  appliance, the other Home Keeper entities no longer go unavailable for a moment, and the
-  logbook gets no unavailable rows for them. These changes also hold Home Assistant up for
-  less time.
-  Docs: docs/guide/automation/events.md
-
-## [0.40.0b3] - 2026-12-21
-
-### Fixed
-
-- **Faster task and appliance changes.** When you add, change or delete a task or an
-  appliance, Home Assistant now stops for less time, most of all in a home with many
-  tasks. An integration that syncs into Home Keeper logs fewer slow callbacks.
-  Docs: none
-
-## [0.40.0b2] - 2026-12-21
-
-### Added
-
-- **[ConnectLife dryer filter presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  The presets now open a task when a ConnectLife dryer or washer-dryer tells you to clean
-  its filter.
-
-## [0.40.0b1] - 2026-12-14
-
-### Added
-
-- **[Electrolux filter presets](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#integration-presets).**
-  The presets now open a task when an air filter or a water filter of the Home Assistant
-  Electrolux integration needs changing.
+- **To-do list order.** The Home Keeper to-do list shows the task that is due first at the top, also
+  in the phone widget. Tasks with the same due date are in name order, and tasks with no due date
+  are at the end. (Fixes #699) (Thanks @Dlico23!)
+  Docs: docs/guide/start/concepts.md
+- **Quick to-do list ticks.** A quick tick on a line that Home Keeper just added to a synced to-do
+  list now counts. A line that you delete at that moment also comes back at once, not after 20
+  minutes.
+- **Sensors without readings.** A preset on a sensor with no unit or no state yet no longer writes a
+  "Template trigger did not render" warning to the log. A companion task with no sensor reading no
+  longer shows "None", "unknown" or "unavailable" in its name or notes. It gets its normal text a
+  few seconds after the first reading, also if it already shows one of these words.
+- **Delete question closure.** If you go back or open another page while the panel asks you to
+  confirm a delete, the question now closes and deletes nothing. The keyboard goes to the Back
+  button or the tab of the new page.
+- **Photo access during reloads.** A task photo or an appliance document that you open while Home
+  Keeper reloads now opens.
+- **Test fake protection.** In tests of an integration with the Home Keeper test fake, a delete of a
+  protected task without `force: true` now fails, as in a real installation. A completion fails too
+  if only the owner of the task can complete it.
+- **Open forms during loads.** A form or dialog that you open during a load of the panel now keeps
+  your choices. Before, a task could be saved without the last choice that you made.
 
 ## [0.39.1] - 2026-12-31
 
