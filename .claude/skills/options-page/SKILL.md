@@ -22,7 +22,8 @@ Do not change the styles of 1 page. If the look must change, change the template
      with `[...]`.
    - Quote each later comment that changes the request.
    - After the quote, write at most 2 sentences, and only if the reader needs them.
-3. **Recommendation.** The option and the reason, in 2 or 3 sentences.
+3. **Recommendation.** The option and the reason, in 2 or 3 sentences. Name the tenets of
+   [INTENT.md](../../../INTENT.md) that decide it.
 4. **Proposed CHANGELOG entry.** The exact bullet of the recommended option, with its heading
    (Added, Changed or Fixed), formatted as a user sees it. It follows the
    [CHANGELOG rules](../../../.amazonq/rules/changelog-and-release.md).
@@ -36,8 +37,8 @@ Do not change the styles of 1 page. If the look must change, change the template
 9. **How we prevent bugs.** An open section with a table ([rules](#how-we-prevent-bugs)).
 10. **Questions for you.** Numbered, with choices A, B and C. Mark the recommended choice, and
     say what each choice means for a user.
-11. **Technical details.** A closed section with what is left: permissions, effort, risks and
-    tests. Do not put a one-way door or a break only here.
+11. **Technical details.** A closed section with what is left: permissions, hidden upkeep and
+    tests. The size of the code is not an argument. Do not put a one-way door or a break only here.
 
 ## Compatibility
 
@@ -122,4 +123,5 @@ Bring the container down and restore `tests/integration/ha_config/` after the ca
 4. Publish `index.html` and `img/` with the Artifact tool. To make a page again, read its
    current version and publish to the same address.
 
-Do not open a PR for the options, and do not comment on the issue.
+Then build the recommended option at once. Do not wait for an answer. The PR body links the page.
+If the maintainer picks another option later, change the PR.

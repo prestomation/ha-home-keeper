@@ -45,9 +45,9 @@ The coordinator edits it with the `ArtifactData` tool.
 - Pin every write with `if_version`. Read the document again after a conflict.
 - Unbuilt ideas stay in each repository's `IDEAS.md`. The backlog points to them.
 
-## Never post on a GitHub issue
+## Never post on GitHub
 
-- The coordinator and every worker never write on a GitHub issue. Comment on PRs only.
+- The coordinator and every worker never write on an issue or a PR. Use the PR body.
 - Status, findings and decisions go in the backlog notes.
 - Do not close an external issue unless the maintainer says so.
 - GitHub issues are input from outside contributors. They are not the backlog.
@@ -71,8 +71,8 @@ Order: P0, then bugs, then dependency batches, then features that the maintainer
 
 - **Bug.** Always fix it. A worker writes the failing test first. This holds for bugs that
   a human opened and for bugs that a bot opened.
-- **Feature request.** Do not build it. A worker makes an options Artifact (see below). The
-  maintainer picks. Then a worker builds the choice.
+- **Feature request.** A worker makes an options Artifact (see below), and then builds the
+  recommended option at once. Do not wait for an answer. The maintainer tests and merges it.
 - **Design item.** Make an Artifact with options and a recommendation. Do not ask first.
 - **Dependency update.** Test all updates together. Ship them when green. Skip an update that
   breaks something. File a `needs-operator` item only if a deep problem blocks later updates.
@@ -91,8 +91,8 @@ A worker builds the Artifact with the `options-page` skill
 ([SKILL.md](../options-page/SKILL.md)). The skill has the template, the order of the page and
 the marker for new parts. The mockups use the real UI, at desktop and phone width.
 
-The page gives 1 recommendation and numbered questions with choices. Put its link in the
-backlog item and set the status to `waiting-operator`. Do not open a PR for the options.
+The page gives 1 recommendation, decided by the tenets in [INTENT.md](../../../INTENT.md).
+Put its link in the backlog item. An answer that differs corrects `INTENT.md` and the PR.
 
 ## Workers
 
@@ -152,7 +152,7 @@ the rubric with the maintainer after 5 merges of kind 7.
 3. The diff changes no admin gate. "Security" in the PR body says no surface changed.
 4. Every check is success or skipped. Read soft gates yourself. Run vale on a docs page as CI
    does: CI reads table cells and lists as one text.
-5. No unresolved blocking finding. Amazon Q alone is never the gate.
+5. No unresolved blocking finding.
 6. At most 10 files and 300 changed lines.
 
 ### Ask first (any item)

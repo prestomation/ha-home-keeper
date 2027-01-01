@@ -234,6 +234,7 @@ kinds = [
     { glob = "CLAUDE.md", kind = "process" },
     { glob = "RELEASE.md", kind = "process" },
     { glob = "website/README.md", kind = "process" },
+    { glob = "INTENT.md", kind = "process" },
     { glob = "IDEAS.md", kind = "backlog" },
 ]
 
