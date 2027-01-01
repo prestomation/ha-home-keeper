@@ -1,0 +1,38 @@
+name: Companion catalog
+
+# Each week, check that the repositories which Settings -> Companions suggests are still
+# there and that HACS can install them. Other people own some of them. It runs no code of
+# a companion. Rules: .amazonq/rules/ci-and-ha-versions.md, "Companion catalog check".
+
+on:
+  schedule:
+    # 10:17 UTC each Monday.
+    - cron: "17 10 * * 1"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/companion-catalog.yml'
+      - 'ci/check_companion_catalog.py'
+      - 'custom_components/home_keeper/companions_catalog.py'
+
+concurrency:
+  group: companion-catalog-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Check the suggested repositories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ci/check_companion_catalog.py

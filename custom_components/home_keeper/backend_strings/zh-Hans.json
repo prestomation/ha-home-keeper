@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "从 {entity_id} 同步而来。此问题无法在 Home Keeper 中手动清除——一旦源集成解决该问题（传感器恢复为正常状态），它会自动清除。",
   "companion.battery_notes.description": "您已安装 Battery Notes。添加 Home Keeper — Battery Notes 桥接后，可将低电量提醒转换为计划中的“更换电池”任务，并双向保持同步。",
+  "companion.ipp.description": "墨水或碳粉不足时，您会收到“更换墨盒”任务。打印机报告已装入新墨盒后，Home Keeper 会自动完成该任务。此配套集成由 {maker} 制作和维护，不属于 Home Keeper 项目。",
+  "companion.valetudo.description": "扫地机器人的刷子、滤网或拖布磨损时，您会收到任务。完成任务后，机器人上的计数器会重置。此配套集成由 {maker} 制作和维护，不属于 Home Keeper 项目。",
   "report.csv.name": "名称",
   "report.csv.area": "区域",
   "report.csv.manufacturer": "制造商",

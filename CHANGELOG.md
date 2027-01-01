@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b14] - 2027-01-01
+
+### Added
+
+- **[Printer and Valetudo companions](https://prestomation.github.io/ha-home-keeper/docs/guide/integrations#known-integrations).**
+  If you have an IPP printer or a robot vacuum with Valetudo, **Settings → Companions** now suggests
+  a companion that gives you tasks for low ink and worn parts. Another person makes and maintains
+  these 2 companions. (Fixes #472) (Fixes #483) (Thanks @financelurker!)
+  Docs: docs/guide/automation/integrations.md, docs/guide/views/settings.md
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

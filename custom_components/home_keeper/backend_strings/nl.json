@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Gesynchroniseerd vanuit {entity_id}. Dit probleem kan niet handmatig worden opgelost in Home Keeper – het wordt automatisch opgelost zodra de bronintegratie het oplost (de sensor keert terug naar OK).",
   "companion.battery_notes.description": "Je hebt Battery Notes geïnstalleerd. Voeg de Home Keeper – Battery Notes-brug toe om meldingen over lage batterijen om te zetten in geplande “batterij vervangen”-taken, die in beide richtingen gesynchroniseerd blijven.",
+  "companion.ipp.description": "Krijg een taak “cartridge vervangen” wanneer de inkt of toner bijna op is. Home Keeper voltooit de taak wanneer de printer een nieuwe cartridge meldt. Deze metgezel wordt gemaakt en onderhouden door {maker}, buiten het Home Keeper-project.",
+  "companion.valetudo.description": "Krijg een taak wanneer een borstel, filter of dweil van je robotstofzuiger versleten is. Wanneer je de taak voltooit, wordt de teller op de robot gereset. Deze metgezel wordt gemaakt en onderhouden door {maker}, buiten het Home Keeper-project.",
   "report.csv.name": "Naam",
   "report.csv.area": "Gebied",
   "report.csv.manufacturer": "Fabrikant",

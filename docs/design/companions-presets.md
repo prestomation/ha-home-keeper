@@ -17,7 +17,7 @@ implements:
   - custom_components/home_keeper/frontend/src/preset-summary.ts
   - custom_components/home_keeper/frontend/src/panel-preset-nudge.ts
 related: [sensor-tasks, store, events-api, transfer, frontend]
-source_hash: 9b7a2b48593d
+source_hash: f6180e3187a0
 ---
 
 # Companions and presets
@@ -54,11 +54,11 @@ A preset is a declarative companion spec that ships as data, or that a companion
   `docs_url`. `companions.CompanionRegistry` keeps the descriptors in order on `hass.data`.
   At setup Home Keeper fires `home_keeper_register_companions`, so companions register again.
 - **Pull.** `companions_catalog.CATALOG` maps a popular upstream to its glue.
-  `companions_catalog.build_companion_list` marks a registered companion or an installed glue
-  `connected`, and an upstream with no glue `suggested`, unless `dismissed_companions` names it.
-- `CompanionRegistry.reconcile` runs on each coordinator refresh and registration. It fires
-  `home_keeper_companion_connected` or `_suggested` only for a domain that enters the state,
-  and only after `async_at_started`, so a restart announces nothing again.
+  `build_companion_list` marks a registered companion or an installed glue `connected`, and an
+  upstream with no glue `suggested`, unless `dismissed_companions` names it. An MQTT robot
+  needs `device_manufacturer`.
+- `CompanionRegistry.reconcile` runs on each refresh and registration. After `async_at_started`
+  it fires `home_keeper_companion_connected` or `_suggested` for a domain that enters the state.
 
 ### The spec
 

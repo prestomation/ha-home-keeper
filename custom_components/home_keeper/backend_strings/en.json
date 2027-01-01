@@ -1,6 +1,8 @@
 {
   "problem_task.completion_prompt": "Synced from {entity_id}. This problem can't be cleared in Home Keeper — it clears automatically once the originating integration resolves it (the sensor returns to OK).",
   "companion.battery_notes.description": "You have Battery Notes installed. Add the Home Keeper — Battery Notes bridge to turn low-battery alerts into scheduled “replace battery” tasks, kept in sync both ways.",
+  "companion.ipp.description": "Get a “replace cartridge” task when ink or toner is low. Home Keeper completes the task when the printer reports a new cartridge. This companion is made and maintained by {maker}, outside the Home Keeper project.",
+  "companion.valetudo.description": "Get a task when a brush, a filter or a mop pad of your robot vacuum is worn. When you complete the task, the counter on the robot is reset. This companion is made and maintained by {maker}, outside the Home Keeper project.",
   "report.csv.name": "Name",
   "report.csv.area": "Area",
   "report.csv.manufacturer": "Manufacturer",

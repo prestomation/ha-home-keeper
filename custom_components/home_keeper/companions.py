@@ -38,6 +38,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import companions_catalog as catalog
@@ -182,6 +183,23 @@ class CompanionRegistry:
             for entry in self._hass.config_entries.async_entries(include_ignore=False)
         }
 
+    def _device_makers(self) -> set[tuple[str, str]]:
+        """The (domain, manufacturer) pairs of the devices that the catalog asks for.
+
+        Reads only the devices of an upstream with a ``device_manufacturer``, so a home
+        without that upstream does no work here.
+        """
+        registry = dr.async_get(self._hass)
+        return {
+            (domain, device.manufacturer)
+            for domain in catalog.device_matched_domains()
+            for entry in self._hass.config_entries.async_entries(
+                domain, include_ignore=False
+            )
+            for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
+            if device.manufacturer
+        }
+
     def _dismissed(self) -> set[str]:
         """Catalog glue domains the user dismissed (read from Home Keeper options)."""
         dismissed: set[str] = set()
@@ -195,6 +213,7 @@ class CompanionRegistry:
         return catalog.build_companion_list(
             self._registered,
             self._installed_domains(),
+            device_makers=self._device_makers(),
             dismissed=self._dismissed(),
             lang=self._hass.config.language,
         )

@@ -89,13 +89,13 @@ The **Companions** section has 2 lists:
   [Battery Notes glue integration](https://github.com/prestomation/ha-home-keeper-battery-notes).
   Select **Configure** to open the page of a companion.
 - **Suggested** shows integrations that you have, such as **Battery Notes**, for which you
-  can add a glue integration. Select **Install** to add it, or **Dismiss** to hide the
-  suggestion.
+  can add a glue integration. Select **Install** to open its repository, or **Dismiss** to
+  hide the suggestion. If another person makes it, the text names that person.
 
 To suggest a companion or a [glue integration](../../GLUE_INTEGRATIONS.md) for this list,
 [open a GitHub issue](https://github.com/prestomation/ha-home-keeper/issues/new?title=Companion%20suggestion:%20).
 
-![The Companions section on the Settings tab: connected integrations with Configure buttons](../../images/21-panel-companions.png)
+![The Companions section on the Settings tab: connected integrations with Configure buttons, and a suggested companion](../../images/21-panel-companions.png)
 
 ##### Panel tabs
 
