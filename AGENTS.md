@@ -9,6 +9,9 @@ Home Keeper is a Home Assistant integration (domain `home_keeper`) for home main
 This page lists the hard gates. The detail is in the rules files below. Read the file for
 your topic before you change code or push.
 
+**Read [INTENT.md](docs/INTENT.md) first.** It holds the tenets that decide what we build and in
+which shape. For a feature request, make the options page, then build the recommended option.
+
 ## Where the rules are
 
 | Topic | File |
@@ -25,6 +28,7 @@ your topic before you change code or push.
 | Dev docs, design docs, `ci/docs.py` | [dev-docs.md](.amazonq/rules/dev-docs.md) |
 | How each subsystem works | [docs/design/](docs/design/architecture.md#design-doc-index) |
 | Release steps | [RELEASE.md](RELEASE.md) |
+| Project intent and tenets | [INTENT.md](docs/INTENT.md) |
 | Ideas that are not built | [IDEAS.md](IDEAS.md) |
 
 ## Project in brief
@@ -59,10 +63,10 @@ your topic before you change code or push.
   Pure unit tests: `pip install pytest PyYAML Babel hypothesis jsonschema python-dateutil Jinja2`,
   then `pytest tests/unit`. Run `mypy` and `bash ci/test-python-component.sh` too
   ([ci-and-ha-versions.md](.amazonq/rules/ci-and-ha-versions.md)).
-- **Ask Amazon Q for a review after each push.** Post `/q review {request}` and ask for
-  critical feedback on named topics. Triage what comes back.
-- **Never comment on a GitHub issue.** The maintainer posts each issue comment, and you can
-  draft one. Findings go in the PR. Link the issue with `Fixes #N`; the release closes it.
+- **Never post on a PR or an issue**: no comment, no review and no thread reply. Findings go in
+  the PR body. Before each push, a separate subagent reviews the diff. Fix what is valid.
+- Link the issue with `Fixes #N`. The release closes it. The `preview-comment` skill drafts a
+  comment for the maintainer, who posts it.
 
 ### Plans and PR bodies
 

@@ -24,25 +24,29 @@ comment on a GitHub issue.
 
 ## 2. Write the text
 
-Use this template:
+Write as the maintainer talks, not as a release note. It must not read as perfect text.
+
+- 1 to 3 short sentences. At most about 40 words.
+- Start with a quick thanks, or "Sorry about that" if something broke.
+- Use plain words and contractions. Talk as "I" to "you".
+- No list, heading or bold text. Add install steps only if the reporter needs them, and at
+  most 1 docs link.
+- End with a simple question, or just stop.
+- Do not add errors on purpose, and do not praise the request.
+
+Examples:
 
 ```text
-Thanks for the suggestion. {Feature} is available in preview build **{version}** if you'd like to try it out. {Usage sentence}
+Thanks for the idea! It's ready to try in preview build {version}. Let me know what you think.
 
-In Home Assistant Marketplace, open Home Keeper → "Include pre-releases", then **Install another version**. Then install `{version}`. The docs for it are here: {guide links}. I'd appreciate feedback before merging this feature.
+Sorry about that one! It's fixed in {version}. Thanks for the report.
+
+You can do this today with a Home Assistant automation, there's an example here: {docs link}. Does that work for you?
 ```
 
-- For a bug, start with "Thanks for the report." and end with "before merging this fix."
-- `{Usage sentence}` says where to find the feature and what to do there, such as "To use it,
-  edit a task and pick a person in the new **Person** section." Leave it out if the user has
-  no step to take.
-- `{guide links}` are Markdown links with the page titles, separated by commas. If there is no
-  guide link, leave out the docs sentence.
-- Keep each paragraph on 1 line, because GitHub shows each line break in a comment.
-
-The text is in the maintainer's voice (rule Y-03 of the shared style guides). It has no
-greeting, sign-off, footer or pictures, and no praise of the request. It says only what the
-build does.
+The text is in the maintainer's voice (rule Y-03 of the shared style guides), so ASD-STE100 does
+not apply to it. These rules are for each comment that the maintainer posts, not only for a
+preview build.
 
 ## 3. Show the draft
 
