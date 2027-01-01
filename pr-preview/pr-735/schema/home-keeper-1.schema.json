@@ -540,6 +540,12 @@
                   "type": "integer",
                   "minimum": 1
                 },
+                "steps_groups_checked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "note": {
                   "type": "string"
                 },
@@ -578,6 +584,12 @@
                 "steps_total": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "steps_groups_checked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "note": {
                   "type": "string"
