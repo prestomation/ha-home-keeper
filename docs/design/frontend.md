@@ -12,10 +12,9 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-detail.ts
   - custom_components/home_keeper/frontend/src/panel-icons.ts
   - custom_components/home_keeper/frontend/src/panel-indent.ts
-  - custom_components/home_keeper/frontend/src/panel-lists.ts
+  - custom_components/home_keeper/frontend/src/panel-list*.ts
   - custom_components/home_keeper/frontend/src/panel-parts.ts
   - custom_components/home_keeper/frontend/src/parts-overview.ts
-  - custom_components/home_keeper/frontend/src/panel-list-patch.ts
   - custom_components/home_keeper/frontend/src/panel-styles.ts
   - custom_components/home_keeper/frontend/src/panel-task-form.ts
   - custom_components/home_keeper/frontend/src/panel-types.ts
@@ -26,19 +25,19 @@ implements:
   - custom_components/home_keeper/frontend/src/api.ts
   - custom_components/home_keeper/frontend/src/forms.ts
   - custom_components/home_keeper/frontend/src/dialogs.ts
+  - custom_components/home_keeper/frontend/src/ha-components.ts
   - custom_components/home_keeper/frontend/src/confirm-dialog.ts
   - custom_components/home_keeper/frontend/src/limits.ts
-  - custom_components/home_keeper/frontend/src/index.ts
   - custom_components/home_keeper/frontend/src/global.d.ts
   - custom_components/home_keeper/frontend/src/i18n.ts
   - custom_components/home_keeper/frontend/src/locales/*
   - custom_components/home_keeper/frontend/src/card.ts
-  - custom_components/home_keeper/frontend/src/card-index.ts
+  - custom_components/home_keeper/frontend/src/*index.ts
   - custom_components/home_keeper/card*.py
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: a919051f91b2
+source_hash: dcc69ede3d2f
 ---
 
 # Frontend
@@ -79,12 +78,13 @@ listeners exports `wireXxx(p, root)`; `_hydrate` calls these in a fixed order. `
 the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. Panel and
 card record the focused control and restore it after the rebuild. The task form has sections
 (`forms.taskSchemaSections`), and each gets only its own fields (`forms.pickFormData`). A changed
-`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog. Each
-form numbers its draft (`draft-step.ts`); a late save answer for a replaced draft is ignored.
-`overlay-state.ts` stacks the open dialogs, forms, sheets and menus with their openers, also in the
-card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a close gives the
-keyboard back to its opener. Every action that loses data asks in `confirm-dialog.ts`
-(`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route change closes it.
+`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog, and
+`ha-components.ts` loads the Home Assistant parts. Each form numbers its draft (`draft-step.ts`); a
+late save answer for a replaced draft is ignored. `overlay-state.ts` stacks the open overlays with
+their openers, also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape,
+and a close gives the keyboard back to its opener. Every action that loses data asks in
+`confirm-dialog.ts` (`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route
+change closes it.
 
 ### Routes
 
@@ -103,8 +103,8 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
 when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
 change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. The panel waits while `_busy()`, and loads when the last overlay closes. A change in
-2 s of its own clean load is its echo. `panel-list-patch.ts` redraws changed rows.
+the next one. The panel waits while `_busy()`; a load that ends under a new overlay renders when it
+closes. A change in 2 s of its own clean load is its echo. `panel-list-patch.ts` redraws rows.
 
 ### Task layouts, the list bar, preferences and styles
 
@@ -120,15 +120,15 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 
 ### Dashboard card
 
-`card.ts` defines `HomeKeeperCard` and its editor, and uses `card-filter.ts`. It refreshes from
-`todo/item/subscribe`; an admin listens for `home_keeper_task_completed`. Rows show [task
-photos](task-photos.md). `profile` picks tasks; `labels` narrow them. A toggle beats
-`startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. A short card scrolls its form.
-`card.async_register_card` uses one delivery path per install: a Lovelace resource in storage mode,
-else `frontend.add_extra_js_url`. Both at once race the scoped element registry.
-`card_resource.plan_card_resource` matches rows on the URL path without the `?v=` token and plans
-the changes that leave exactly one row. Write `res_type`, read `type`. Panel and card registrations
-live for the whole run; only `async_remove_entry` removes them.
+`card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
+`todo/item/subscribe`; an admin listens for `home_keeper_task_completed`. A tap on the left part of
+a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
+toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
+[photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one
+delivery path per install: a Lovelace resource in storage mode, else `frontend.add_extra_js_url`.
+Both at once race the element registry. `card_resource.plan_card_resource` matches rows on the URL
+path without the `?v=` token and plans the changes that leave exactly one row. Write `res_type`,
+read `type`. Only `async_remove_entry` removes the panel and card registrations.
 
 ### Translations
 

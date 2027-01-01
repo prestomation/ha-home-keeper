@@ -12,6 +12,7 @@
  */
 
 import type { FormField, HaFormElement } from './forms';
+import { ensureHaComponents, hasLegacyDialog } from './ha-components';
 import { t } from './i18n';
 import type { Hass } from './types';
 
@@ -24,23 +25,61 @@ export interface DialogParts {
 }
 
 /**
- * Build an open `ha-dialog` titled *title*, calling *onClosed* when it closes.
+ * The layout while a Home Assistant component is not registered: the buttons of a dialog,
+ * and the message of `createHaForm`. The panel and the card add it to their styles. A
+ * registered element has its own layout.
+ */
+export const DIALOG_CSS = `
+  ha-dialog-footer:not(:defined) {
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px; width: 100%;
+  }
+  ha-dialog-footer:not(:defined) > [slot='primaryAction'] { order: 1; }
+  .hk-form-missing { margin: 8px 0; visibility: hidden; animation: hk-form-missing 0s forwards; }
+  @keyframes hk-form-missing { to { visibility: visible; } }
+`;
+
+const FORM_NOTE_DELAY_MS = 3000;
+/** The time of the first form that Home Assistant could not draw. */
+let firstMissingForm: number | undefined;
+
+/**
+ * Make an `ha-form`. Until Home Assistant registers `ha-form`, the element holds a message
+ * in place of the fields, so a form is never empty without a reason (#746). The message is
+ * a plain child: the registered element has its own shadow root and does not draw it.
+ * `DIALOG_CSS` shows it 3 s after the first form that had no fields, because most loads end
+ * before that. A render makes the form again, and must not start the 3 s again.
+ */
+export function createHaForm(): HaFormElement {
+  const form = document.createElement('ha-form') as HaFormElement;
+  if (customElements.get('ha-form')) return form;
+  void ensureHaComponents();
+  const note = document.createElement('p');
+  note.className = 'hk-form-missing';
+  note.setAttribute('role', 'alert');
+  note.textContent = t('error.formNotLoaded');
+  firstMissingForm ??= performance.now();
+  const left = FORM_NOTE_DELAY_MS - (performance.now() - firstMissingForm);
+  note.style.animationDelay = `${Math.max(0, Math.round(left))}ms`;
+  form.appendChild(note);
+  return form;
+}
+
+/**
+ * Build an open `ha-dialog` titled *title*, calling *onClosed* when it closes. The panel
+ * and the card build each dialog here, so a change in Home Assistant needs 1 fix.
  *
- * Action buttons must be wrapped in `<ha-dialog-footer slot="footer">` — current
- * `ha-dialog` only exposes a "footer" slot; primaryAction/secondaryAction slotted
- * directly on `<ha-dialog>` silently don't render. Falls back to slotting straight
- * on `<ha-dialog>` (the pre-wa-dialog convention) if `ha-dialog-footer` isn't
- * registered, so older HA frontends keep working too.
+ * The title is set **both** ways. The current `ha-dialog` shows the `headerTitle` slot and
+ * ignores `heading` (#262). The one of Home Assistant 2026.1 shows `heading` and does not
+ * draw a child whose slot it does not have. Neither shows the title twice.
  *
- * `onClosed` only fires for a dialog still attached to the DOM. `ha-dialog` fires
- * `closed` when it is removed from the DOM, not only when the user dismisses it —
- * and the card's `_render()` removes it, because the dialog host is rebuilt with
- * the rest of the card on every re-render (a live entity push while a dialog is
- * open, say). So a re-render *while a dialog is open* reported itself as a
- * dismissal: the handler cleared the dialog state that the very same render was
- * about to rebuild, and the dialog vanished right after opening. A disconnected
- * dialog is never the one the user closed. See `panel-dialogs.ts`'s own copy of
- * this shell, which carries the same guard for the same reason (#144/#262).
+ * The buttons go in `<ha-dialog-footer slot="footer">`, because the current `ha-dialog`
+ * does not draw a button that is slotted directly on it (#144). The footer does not have
+ * to be registered: until then the browser draws its children as they are, and `DIALOG_CSS`
+ * lays them out (#746). Only the 2026.1 `ha-dialog` takes the buttons directly.
+ *
+ * `onClosed` runs only for a dialog that is still on the page. `ha-dialog` also fires
+ * `closed` when a render removes it, and each render of the panel or the card rebuilds the
+ * dialog host. Without this check, a live update closed the dialog that the user had open.
  */
 export function makeDialog(
   title: string,
@@ -62,7 +101,9 @@ export function makeDialog(
   const body = document.createElement('div');
   body.className = 'hk-completion-body';
 
-  const hasFooter = Boolean(customElements.get('ha-dialog-footer'));
+  // Tries again if the load at the start failed. It does nothing if all is there.
+  void ensureHaComponents();
+  const hasFooter = !hasLegacyDialog();
   const footer: HTMLElement = hasFooter ? document.createElement('ha-dialog-footer') : dialog;
   if (hasFooter) footer.setAttribute('slot', 'footer');
 
@@ -89,7 +130,7 @@ export function makeForm(
   onChange: (value: Record<string, unknown>) => void,
   register?: (form: HaFormElement) => void,
 ): HaFormElement {
-  const form = document.createElement('ha-form') as HaFormElement;
+  const form = createHaForm();
   form.hass = hass;
   form.schema = schema;
   form.data = data;

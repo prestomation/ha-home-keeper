@@ -7,6 +7,7 @@
  */
 
 import { LATER_DATES_STYLES } from './defer-dialogs';
+import { DIALOG_CSS } from './dialogs';
 
 /** How many descriptive chips a list row shows beside the task name before the rest
  *  collapse into a "+n". Two keeps the title line readable at any width; the hidden
@@ -1973,6 +1974,7 @@ export const STYLES = `
     padding: 4px 2px 0; line-height: 1.4;
   }
   ${LATER_DATES_STYLES}
+  ${DIALOG_CSS}
   .hk-detail-row {
     display: flex; gap: 12px; padding: 6px 0; align-items: baseline;
     border-bottom: 1px solid var(--divider-color);

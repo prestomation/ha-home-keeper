@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: fd0d85bf09b3
+source_hash: fae2ca6658a7
 ---
 
 # Appliances and parts
@@ -55,10 +55,9 @@ normalize the input and raise `AssetValidationError`. No Home Assistant imports.
 ### Virtual and existing devices
 
 `devices.async_reconcile_assets` runs at setup and after each change, parents first.
-- **Virtual.** `devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, apart
-  from task devices keyed on the bare task id. It syncs name, make, model, parent and a
-  `configuration_url` to the appliance page, and writes the device id back. The serial
-  number stays off the device, because any signed-in user can list devices.
+- **Virtual.** `devices._reconcile_virtual` registers `(home_keeper, asset_<id>)`, not the bare
+  task id of a task device. It syncs name, make, model, parent and a `configuration_url` to the
+  appliance page, and writes the device id back. Any user can list devices, so no serial number.
 - **Existing.** `devices._reconcile_existing` refreshes an `identifiers`/`connections`
   snapshot. If the id is gone, `devices._resolve_by_snapshot` finds the new device of the owner.
 - **Move.** If an appliance has a new device and its old id is gone from the registry,
@@ -84,16 +83,15 @@ foreign device through `device_entry`. 2 setup steps repair data from the merge 
 
 ### Parts and spares
 
-A part is `consumable` or `wear` (`assets._normalize_part`). Stock is decimal;
-`assets._round_stock` keeps a whole value an `int`. `assets.consume_part_stock` and
-`assets.adjust_part_stock` return a transition (`low`, `out`, `restocked`) for the store to
-fire. `reconcile.reconcile_buy_tasks` keeps a "Buy" task while an opted-in part is low.
+A part is `consumable` or `wear` (`assets._normalize_part`). Stock is decimal (`assets._round_stock`
+keeps a whole value an `int`). `assets.stock_crossing` gives `low`, `out` or `restocked` to fire.
+`reconcile.reconcile_buy_tasks` keeps a "Buy" task for a low part, and a new one below `buy_level`.
 
 A task takes parts through `source.parts`, a list of `{asset_id, part_id, quantity}` from
 `store.set_task_consumables`. A completion draws each part in `reconcile.stock_links` and
 keeps lists in `stock_drawn` and `last_replaced_before`, so an undo gives each part back. The
 load moves an old manual `source.part` into the list (`reconcile.migrate_consumable_link`). A
-save drops links to a removed part, so the Remove part confirm names the tasks that take it.
+save drops links to a removed part, so the Remove part confirm names those tasks.
 
 `assets.PART_USER_KEYS` (stock) and `assets.PART_OWNER_KEYS` split every part key. On a managed
 appliance the user edits only stock. The owner writes the rest (`assets.apply_managed_parts`),
@@ -101,29 +99,31 @@ and a part it drops stays if the part tracks stock.
 
 ### Wear tasks and counted wear
 
-`reconcile.reconcile_part_tasks` is pure. It keys tasks by `(asset_id, part_id, role)` from
-`source.part` (never a consumable link), deletes orphans, and localizes names. An unnamed
-appliance takes its device name, and `devices.async_track_device_names` follows a rename.
+`reconcile.reconcile_part_tasks` keys tasks by `source.part`. A part that needs no task now keeps it
+disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
+An unnamed appliance takes its device name, and `devices.async_track_device_names` follows a rename.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
-  completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`).
+  completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and
+  move correct it (`store._restamp_last_replaced`, `store._wear_start`).
 - **Counted wear** (`replace_unit: "uses"`, `assets.part_counts_uses`): a `use` task whose
   `next_due` is always `None`, and a dormant `triggered` replacement task. A use completion
   records only a completion (`reconcile.is_use_task` gates the stamp).
 
 `reconcile.uses_since_replacement` counts use completions after `reconcile.cycle_start`, the last
-completion or skip of the replacement task, as instants (a stamp with no offset is UTC).
+completion or skip of the replacement task, as instants (no offset means UTC).
 `reconcile.counted_uses` adds an imported `carried_uses` until the first cycle starts.
-`reconcile.settle_use_tasks` picks replacement tasks at the target or past the `replace_also_every`
-backstop, and `store.settle_use_tasks` arms them. `reconcile.trim_use_completions` keeps
-`assets.use_retention_cap` entries and never trims the live count.
+`store.settle_use_tasks` arms a replacement task at the target or past the `replace_also_every`
+backstop. With no completion, it releases an enabled task that is below the limit that made it due
+(`reconcile.replacements_to_release`). An edit does this in its own save
+(`reconcile.clear_unreached_limits`). There, a task with no `due_cause` goes only if the old limits
+were reached. `reconcile.trim_use_completions` keeps `assets.use_retention_cap` or all live uses.
 
 ### Appliance report and panel
 
 `appliance_report.build_report` gives 1 row per appliance plus totals: cost, spares value
 (unit cost times stock) and a grand total. `appliance_report.report_to_csv` localizes the
 headers and escapes formula-like cells. The `export_appliance_report` service is admin-only.
-
 `panel-asset-form.ts` renders the drawer and hides locked fields. The editors in
 `panel-asset-editors.ts` change `_assetEdit.asset` in place. `stock-stepper.ts` merges stock taps.
 
@@ -135,8 +135,7 @@ headers and escapes formula-like cells. The `export_appliance_report` service is
 - **Count from the completion log** over **a stored counter**: no reset path can drift, and
   each use keeps its note and photo. The cost is a retention rule and a target cap
   (`MAX_USE_TARGET`, 250), so the 500-entry completion cap never cuts the live count.
-- **2 tasks per counted part** over **1**: a use and a renewal are different events, and the
-  replacement task keeps the renewal history. **Task names in the instance language**: 1 name.
+- **2 tasks per counted part** over **1**: a use and a renewal are different events.
 - **A list of links on a task** over **parts that a wear item names**: any task takes parts.
 
 ## One-way doors
@@ -147,4 +146,4 @@ headers and escapes formula-like cells. The `export_appliance_report` service is
   `action`, `use_noun`, `use_task_name`, `carried_uses`, the stock fields.
 - Task: `recurrence_type: "use"`, `source.part` with `role` (absent is `replace`),
   `source.parts`, and `source.buy`. The `export_appliance_report` response keys.
-- Completion entry: the `stock_drawn` and `last_replaced_before` lists.
+- Completion entry: the `stock_drawn` and `last_replaced_before` lists, and `buy_level`.

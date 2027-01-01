@@ -3,11 +3,14 @@ title: Release and issue notices
 summary: How a merge to main tags and publishes a release, and how the release tells each fixed issue, with links to the rendered docs.
 implements:
   - ci/release-issues.py
+  - ci/companion_issues.py
   - .github/workflows/release.yml
+  - .github/workflows/companion-issues.yml
   - .github/workflows/docs-deploy.yml
+  - .github/workflows/pages-publish.yml
   - ci/publish-gh-pages.sh
 related: [architecture]
-source_hash: 1f807ad4bc44
+source_hash: be416b87a00d
 ---
 
 # Release and issue notices
@@ -45,11 +48,11 @@ section of that version fixes. The steps for a maintainer are in
 | `release` | read | Reads the version, checks the CHANGELOG and `PANEL_VERSION`, builds the zip, uploads the zip and the notes |
 | `publish` | `contents: write` | Pushes the tag and creates the GitHub Release from the uploaded files. It runs no build step |
 | `deploy-docs` | `contents: write` | Calls `docs-deploy.yml` with `target: live` for a stable |
-| `deploy-docs-next` | `contents: write` | Calls `docs-deploy.yml` with `target: next` for each release, after `deploy-docs` |
+| `deploy-docs-next` | `contents: write` | Calls `docs-deploy.yml` with `target: next` for each release from `main`, after `deploy-docs` |
 | `notify-issues` | `issues: write` | Comments, and closes on a stable |
 
-The `publish` step of `release` decides if the run publishes: only a push to `main`, or
-a dispatch on `main` that is not a dry run. Every later job reads that decision.
+The `publish` step of `release` decides if the run publishes: only a push to `main` or a
+patch branch `release/X.Y`, or a dispatch there that is not a dry run. Every later job reads it.
 
 2 merges at almost the same time can start 2 runs for 1 version. The first push of the tag
 wins, because git refuses a second one. The other run sees the tag on another commit of the
@@ -102,13 +105,21 @@ previews, and a next deploy cleans only `next/`. `ci/publish-gh-pages.sh` makes 
 because a deploy action can report an HTTP 500 as a success. It never forces a push, so a PR
 preview that lands at the same time stays. A shared concurrency group can lose that preview. After
 a push that lost or failed, it reads the branch and tries again for up to 15 minutes. It succeeds
-only when the branch contains its commit or needs no change. Each target has its own queue, and a
-deploy waits and is never cancelled. Each target first runs the tag's guide captures in 3 read-only
-`shots` jobs. The `build-deploy` job, the only one that can write, builds from their images
-([dev-docs](../../.amazonq/rules/dev-docs.md#guide-images)).
-The marker counts only in a
-comment from `github-actions[bot]`. A real run takes `prerelease` from the `release` job, so a beta
-never closes an issue. Only a dry run for another version derives it from that version.
+only when the branch contains its commit or needs no change. Then it starts `pages-publish.yml`,
+which puts the branch online without the folders of closed PRs and never cancels a running publish.
+Each target has its own queue, and a deploy is never cancelled. It builds from the tag's guide
+captures ([dev-docs](../../.amazonq/rules/dev-docs.md#guide-images)).
+The marker counts only in a comment from `github-actions[bot]`. A real run takes `prerelease` from
+the `release` job. Only a dry run for another version derives it from that version.
+
+### Issues that a companion fixes
+
+`companion-issues.yml` runs `ci/companion_issues.py` each day, with the parser and
+`render_comment` of `ci/release-issues.py`. The rules for each issue are in
+[changelog-and-release.md](../../.amazonq/rules/changelog-and-release.md).
+It stores no state: the marker, the issue events and the publish date decide. `safe_text`
+cleans the bullet, because the text comes from another repository. Only the `notify` job on
+`main` has `issues: write`.
 
 ### Dry run
 
@@ -132,6 +143,7 @@ log and to the run summary. It posts no comment. It never tags or publishes.
   separated by commas, or `none`. CHANGELOG authors and `ci/release-issues.py` depend
   on it.
 - **The `--json` shape** `[{number, summary, docs: [{path, url}]}]`.
-- **The marker** `<!-- home-keeper-release vX.Y.Z -->`. Old comments have it.
+- **The markers** `<!-- home-keeper-release vX.Y.Z -->` and
+  `<!-- home-keeper-companion-release <repository> vX.Y.Z -->`. Old comments have them.
 - **The site URLs** `https://prestomation.github.io/ha-home-keeper/docs/guide/<page>` and
   the same under `next/`. Old comments link them.

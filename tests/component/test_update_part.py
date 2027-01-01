@@ -21,6 +21,7 @@ from custom_components.home_keeper.const import DOMAIN
 from .conftest import coordinator
 
 NAME = "Coffee machine"
+STOCK_SUFFIXES = ("low_stock", "out_of_stock", "restocked")
 PARTS = [
     {
         "name": "Descaler",
@@ -130,6 +131,35 @@ async def test_a_low_stock_makes_the_buy_task(hass: HomeAssistant, hk):
     await _call(hass, "update_part", {**part, "stock": ""})
     assert _task(hass, "Buy Descaler") is None
     assert _parts(hass)["Descaler"]["stock"] is None
+
+
+@pytest.mark.parametrize(
+    ("first", "change", "events"),
+    [
+        ({}, {"stock": 1}, ["low_stock"]),
+        ({}, {"stock": 0}, ["out_of_stock"]),
+        ({"stock": 0}, {"stock": 5}, ["restocked"]),
+        ({}, {"reorder_at": 2}, ["low_stock"]),
+        ({}, {"reorder_at": 0}, []),
+        ({}, {"stock": 3}, []),
+        ({}, {"stock": ""}, []),
+        ({}, {"notes": "New"}, []),
+    ],
+)
+async def test_a_stock_change_fires_the_stock_event(
+    hass: HomeAssistant, hk, first, change, events
+):
+    """Each writer of ``stock`` or ``reorder_at`` fires the crossing 1 time."""
+    await _machine(hass)
+    part = {"asset_id": NAME, "part_id": "Descaler"}
+    if first:
+        await _call(hass, "update_part", {**part, **first})
+    seen = _events(hass)
+    await _call(hass, "update_part", {**part, **change})
+    stock = [(name, data) for name, data in seen if name.endswith(STOCK_SUFFIXES)]
+    assert [name for name, _ in stock] == [f"home_keeper_part_{e}" for e in events]
+    for _, data in stock:
+        assert data["part_id"] == _parts(hass)["Descaler"]["id"]
 
 
 @pytest.mark.parametrize(

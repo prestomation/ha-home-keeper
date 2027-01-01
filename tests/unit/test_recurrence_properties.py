@@ -174,7 +174,7 @@ def _floating_with(season: list[dict]) -> dict:
     season=ps.seasons(always_exists=True),
 )
 def test_r4_clamping_a_floating_task_lands_inside_its_season(moment, season):
-    """R4. `_clamp_season` moves a due date forward into the season, never backward.
+    """R4. `clamp_season` moves a due date forward into the season, never backward.
 
     Floating only, and that is not a convenience. A *fixed* task's grid can legitimately
     never intersect its season — `test_calendar.py::test_event_is_none_when_the_grid_
@@ -185,7 +185,7 @@ def test_r4_clamping_a_floating_task_lands_inside_its_season(moment, season):
     exception and it is a real defect, pinned by `test_r4b` below rather than hidden
     by widening this assertion.
     """
-    clamped = r._clamp_season(moment, _floating_with(season))
+    clamped = r.clamp_season(moment, _floating_with(season))
     assert clamped >= moment
     assert r.in_season(clamped, season)
 
@@ -215,7 +215,7 @@ def test_r4b_a_season_boundary_on_february_29_clamps_out_of_its_own_season(
     moment, season
 ):
     """R4b. The same claim as R4, over the boundary R4 excludes. Known broken."""
-    clamped = r._clamp_season(moment, _floating_with(season))
+    clamped = r.clamp_season(moment, _floating_with(season))
     assert r.in_season(clamped, season)
 
 

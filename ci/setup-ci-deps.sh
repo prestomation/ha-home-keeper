@@ -31,12 +31,6 @@ BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
 # The lock lives in the repository, so two checkouts of it do not share one.
 LOCK_DIR="${LOCK_DIR:-$ROOT/.setup-ci-deps.lock}"
 
-# CI pins the vale binary in its own action, and AGENTS.md says a local vale can
-# miss what CI reports. So this version is the local one, and there is no CI pin
-# to read it from. The ai-tells and STE style packages need no pin here: .vale.ini holds
-# the release URLs, and "vale sync" reads them.
-VALE_VERSION="${VALE_VERSION:-3.9.1}"
-
 # Read the pins that CI already holds, so this script cannot go stale on its own.
 # sed and awk only: grep -oP is GNU, and this script also runs on macOS.
 # These run in a command substitution, which is a subshell, so a note goes to
@@ -52,6 +46,17 @@ read_mutmut_pin() {
     v="$1"
   fi
   echo "$v"
+}
+# lint.yml holds the vale pin, as "version:" below the vale action. An old vale misses
+# errors that CI reports, so there is no fallback: with no pin, the vale step fails.
+# The style packages need no pin here. .vale.ini holds their URLs for "vale sync".
+read_vale_pin() {
+  local f=".github/workflows/lint.yml"
+  [ -f "$f" ] && awk '
+    /uses:[[:space:]]*vale-cli\/vale-action@/ { in_vale = 1; next }
+    in_vale && /^[[:space:]]*-[[:space:]]/ { exit }
+    in_vale && /^[[:space:]]*version:/ { gsub(/[^0-9.]/, ""); print; exit }
+  ' "$f"
 }
 # pyproject.toml holds the Python floor, as python_version under [tool.mypy].
 # Read it from that table only: another table can carry the same key.
@@ -69,6 +74,7 @@ read_py_floor() {
   echo "$v"
 }
 MUTMUT_VERSION="${MUTMUT_VERSION:-$(read_mutmut_pin 3.7.0)}"
+VALE_VERSION="${VALE_VERSION:-$(read_vale_pin)}"
 PY_FLOOR="${PY_FLOOR:-$(read_py_floor 3.14)}"
 
 # rm -rf runs on this path, so resolve it first and then refuse anything that is
@@ -289,6 +295,8 @@ vale_is_pinned() {
 }
 if [ "$SKIP_VALE" = 1 ]; then
   log "SKIP    vale (SKIP_VALE=1)"
+elif [ -z "$VALE_VERSION" ]; then
+  fail "vale (no version pin in .github/workflows/lint.yml)"
 elif [ "$FORCE" = 0 ] && vale_is_pinned; then
   skip "vale $VALE_VERSION"
 else
@@ -299,13 +307,19 @@ else
     fail "vale (this script does not know the $arch package)"
   else
     mkdir -p "$BIN_DIR"
-    url="https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/vale_${VALE_VERSION}_Linux_${varch}.tar.gz"
+    base="https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}"
+    asset="vale_${VALE_VERSION}_Linux_${varch}.tar.gz"
     tmp="$(mktemp -d)"
-    if curl -fsSL "$url" -o "$tmp/vale.tar.gz" && tar -xzf "$tmp/vale.tar.gz" -C "$tmp" vale; then
+    # The release has a checksum list. The vale action checks the same list in CI.
+    if curl -fsSL "$base/$asset" -o "$tmp/$asset" \
+      && curl -fsSL "$base/vale_${VALE_VERSION}_checksums.txt" -o "$tmp/all.txt" \
+      && grep -F "  $asset" "$tmp/all.txt" >"$tmp/vale.sha256" \
+      && (cd "$tmp" && sha256sum -c vale.sha256 >/dev/null 2>&1) \
+      && tar -xzf "$tmp/$asset" -C "$tmp" vale; then
       install -m 0755 "$tmp/vale" "$BIN_DIR/vale" && ok "vale $VALE_VERSION" || fail "vale"
       rm -rf "$tmp"
     else
-      fail "vale (the download failed: $url)"
+      fail "vale (the download or its checksum failed: $base/$asset)"
       log "        The partial download stays in $tmp for you to look at."
     fi
   fi

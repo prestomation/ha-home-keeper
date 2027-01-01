@@ -1,9 +1,9 @@
 name: Preview release (PR build)
 
-# Opt-in, HACS-installable "preview release" of the integration from a PR — an
+# Opt-in, installable "preview release" of the integration from a PR — an
 # ephemeral GitHub **pre-release** (zip attached) a maintainer/tester can install via
-# HACS (Show beta versions) to try the PR *without* merging to main or bumping the
-# real version. See RELEASE.md ("Preview releases").
+# Home Assistant Marketplace (Include pre-releases) to try the PR *without*
+# merging to main or bumping the real version. See RELEASE.md ("Preview releases").
 #
 # Trigger: add the `preview-release` label to the PR (only users with write access
 # can label, so the label is a maintainer gate). The `build` job runs the PR code with
@@ -139,7 +139,7 @@ jobs:
             } catch (e) { if (e.status !== 404 && e.status !== 422) throw e; }
 
       - name: Publish ephemeral pre-release
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ needs.build.outputs.tag }}
           target_commitish: ${{ github.event.pull_request.head.sha }}
@@ -149,7 +149,7 @@ jobs:
 
             Built from commit `${{ github.event.pull_request.head.sha }}`.
 
-            **Install via HACS:** open *Home Keeper* → ⋮ → **Redownload**, enable **Show beta versions**, and pick `${{ needs.build.outputs.version }}`. Or download `home_keeper.zip` below and unzip into `config/custom_components/home_keeper/`.
+            **Install:** in Home Assistant Marketplace, open *Home Keeper* → ⋮ → **Include pre-releases**, then ⋮ → **Install another version**, and install `${{ needs.build.outputs.version }}`. Or download `home_keeper.zip` below and unzip into `config/custom_components/home_keeper/`.
           prerelease: true
           files: home_keeper.zip
 
@@ -170,7 +170,7 @@ jobs:
               '',
               '`' + version + '` — an installable **pre-release** of this PR, not a real release.',
               '',
-              '**Install via HACS:** open *Home Keeper* → ⋮ → **Redownload**, enable **Show beta versions**, and pick `' + version + '`. (HACS may need a refresh to see it.)',
+              '**Install:** in Home Assistant Marketplace, open *Home Keeper* → ⋮ → **Include pre-releases**, then ⋮ → **Install another version**, and install `' + version + '`.',
               '',
               'Or grab `home_keeper.zip` from the [release](' + url + ') and unzip into `config/custom_components/home_keeper/`.',
               '',

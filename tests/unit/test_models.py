@@ -2207,7 +2207,7 @@ def test_b08_1_a_season_in_another_form_is_not_a_change():
     assert merged["next_due"] == snoozed
     assert merged["active_season"] == [{"start": "4-1", "end": "10-31"}]
     changed = m.merge_update(
-        task, {"active_season": [{"start": "04-02", "end": "10-31"}]}, now=NOW
+        task, {"active_season": [{"start": "07-01", "end": "10-31"}]}, now=NOW
     )
     assert changed["next_due"] != snoozed
 

@@ -2,6 +2,7 @@
 title: Sensor tasks and problem sensors
 summary: Tasks that arm from a live entity reading, and tasks that mirror problem binary sensors.
 implements:
+  - custom_components/home_keeper/due_cause.py
   - custom_components/home_keeper/sensor_tasks.py
   - custom_components/home_keeper/sensor_watcher.py
   - custom_components/home_keeper/usage.py
@@ -9,14 +10,14 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 9bdc18b7818d
+source_hash: 099412a91866
 ---
 
 # Sensor tasks and problem sensors
 
-2 features let Home Assistant entities decide when a task is due. A **sensor task**
-(`const.REC_SENSOR`) is bound to 1 entity by a user. A **problem-sensor mirror** is a `triggered`
-task for each `binary_sensor` with `device_class: problem`. Each has a pure module and a driver.
+2 features let entities decide when a task is due. A **sensor task** (`const.REC_SENSOR`) is bound
+to 1 entity by a user. A **problem-sensor mirror** is a `triggered` task for each problem
+`binary_sensor`. Each is a pure decision module plus a driver with listeners.
 
 ## Goals
 
@@ -38,10 +39,9 @@ task for each `binary_sensor` with `device_class: problem`. Each has a pure modu
 
 ## Design
 
-### The binding
-
-`models.normalize_sensor` validates the `sensor` block: `entity_id`, `mode`, an optional
-`attribute` to read, and the mode fields. A mode rejects the fields of other modes.
+`models.normalize_sensor` validates the `sensor` block: `entity_id`, `mode`, an optional `attribute`
+and the mode fields, and rejects the fields of other modes. The 4 edge modes also take `for_seconds`
+(a hold of 1 year at most) and `clear_on_recover`, true by default for `availability` only.
 
 | Mode | Fields | Due when |
 | --- | --- | --- |
@@ -51,69 +51,73 @@ task for each `binary_sensor` with `device_class: problem`. Each has a pure modu
 | `availability` | (none) | the entity becomes `unavailable` or `unknown` |
 | `template` | `template` (no `attribute`) | the template renders true |
 
-The 4 edge modes also take `for_seconds` (a hold of 1 year at most) and
-`clear_on_recover`, which is true by default for `availability` only.
+`sensor_watcher.render_template_result` is strict: a typo or a number is an error. It accepts `bool`
+or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at DEBUG if
+`sensor_watcher._expected_failure` (no reading, or no unit for a life preset), else WARNING.
+`template_context.template_variables` gives the [Settings](../guide/views/settings.md) variables,
+`state`, `attributes`, `device_id` and `area_id`. `cached_template` keeps 64.
 
 ### Usage meters
 
-`sensor_tasks.evaluate_usage` returns `arm`, `rebaseline` or no action. The `baseline`
-is the meter reading at the latest completion or skip: `store._reset_usage_baseline`
-writes the reading that the history entry records. `store._stamp_meter_start` keeps the
-old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it on undo.
+`sensor_tasks.evaluate_usage` returns `arm`, `rebaseline`, no action or the result of a check. The
+`baseline` is the meter reading at the latest completion or skip, as its history entry records it
+(`store._reset_usage_baseline`). A first reading fills an empty one. `store._stamp_meter_start`
+keeps the old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it, and
+`unlink_meter_start` and `move_meter_start` fix the other entries.
 
-- **First reading.** The first valid reading fills an empty `baseline`; a set one stays.
-- **Debounced reset.** 1 reading below the baseline is only a candidate. A second one,
-  from a new entity report (`last_reported`), re-anchors the meter.
+- **Debounced reset.** 1 reading below the baseline is only a candidate. A second one, from a new
+  entity report (`last_reported`), re-anchors the meter.
 - **Time backstop.** `also_every` (`interval`, `unit`) counts from `sensor_tasks.latest_decision_ts`
   or `created`, in local time (`sensor_tasks.backstop_due`). A meter reset does not move it.
-  `combinator` `any` arms on the first limit met; `all` needs both.
-- **No reading.** A task with `also_every` is still evaluated. A task without it is skipped.
-- **Used amount.** `usage.py` builds it for the sensor, `list_tasks` and `list_assets`.
+  `combinator` `any` arms on the first limit met; `all` needs both. With no reading, only a task
+  with `also_every` is evaluated, so it comes due on time.
 
 ### Edge modes
 
-`threshold`, `state`, `availability` and `template` share `sensor_tasks._evaluate_edge`.
-Only the test for "condition met" differs. The watcher carries `condition_met`,
-`crossed_at` and `sensor_tasks.condition_fingerprint` for each task.
+`threshold`, `state`, `availability` and `template` share `sensor_tasks._evaluate_edge`, with their
+own "condition met" test, `condition_met`, `crossed_at` and `sensor_tasks.condition_fingerprint`.
 
-- A false-to-true change sets `crossed_at`. The task arms when the condition stays true
-  for `for_seconds`, and the arm consumes the crossing. An armed task consumes a new
-  crossing at once, so a steady true, or a completion while true, does not re-arm. A
-  completion or skip during the hold consumes it too (`sensor_tasks._decided_since`).
-- A false condition drops the crossing. With `clear_on_recover` it clears an armed task.
-- An indeterminate reading (no state, `unavailable`, `unknown`, or no boolean from a
-  template) decides no action and ends a pending hold (`sensor_tasks._evaluate_indeterminate`).
-- A changed fingerprint (entity, attribute, mode, comparison, value, state, template)
-  discards the carried state, so an edited task arms on a condition that is true.
+- A false-to-true change sets `crossed_at`. The task arms when the condition stays true for
+  `for_seconds`, and the arm consumes the crossing. An armed task consumes a new crossing at once,
+  so a steady true, or a completion while true, does not re-arm. A completion or skip during the
+  hold consumes it too (`sensor_tasks._decided_since`).
+- A false condition drops the crossing. With `clear_on_recover` it clears an armed task, but a
+  task with a `request` reason only after the condition was true.
+- An indeterminate reading (no state, `unavailable`, `unknown`, or no boolean from a template)
+  decides no action and ends a pending hold (`sensor_tasks._evaluate_indeterminate`).
+- A changed fingerprint (entity, attribute, mode, comparison, value, state, template) discards the
+  carried state, so an edited dormant task arms on a condition that is true.
 
 ### The watcher
 
-`SensorTaskWatcher` applies the decisions. Setup runs `sensor_watcher.async_baseline` first.
-
-- **Baseline.** Each edge task records its current condition as met with no crossing,
-  or `None` if the entity has no state or only a `restored` placeholder. The first
-  definite reading after `None` is a baseline too. A task with kept edge state skips it.
-- **New tasks.** At setup the first companion pass marks its new ids (`async_mark_tasks_new`),
-  and the baseline leaves their edge unset. A later task has no edge either, so it arms on a
-  condition that is true.
+- **Baseline.** `SensorTaskWatcher` applies the decisions, and setup first runs
+  `sensor_watcher.async_baseline`. Each edge task records its condition with no crossing, or `None`
+  for no reading. The first definite reading after `None` is a baseline too. Kept edge state stays.
+- **New tasks.** At setup the first companion pass marks its new and settled ids
+  (`async_mark_tasks_new`). With no edge, a task arms on a true condition.
 - **Triggers.** A state listener evaluates the tasks bound to the changed entity, or a template
   that names it. The 5-minute tick evaluates all tasks. A hold books a timer. 1 pass runs at a
-  time. A request during a pass adds 1 more. A task that raises is logged and skipped.
-- **Apply.** `arm` renders the companion notes again, then calls `store.trigger_task`.
-  `rebaseline` calls `store.set_sensor_baseline` with no event. `clear` calls
-  `store.complete_task` with `ORIGIN_SENSOR_RECOVER` if the task is still armed.
+  time; a request during a pass adds 1 more. A task that raises is logged and skipped.
+- **Apply.** `arm` renders the companion notes, then calls `store.trigger_task` for the `limit`
+  reason, unless the definition changed in that time. `rebaseline` calls `store.set_sensor_baseline`
+  with no event. `clear` calls `store.complete_task` with `ORIGIN_SENSOR_RECOVER` if the task is
+  still armed. `release` and `keep` call `store.release_task` or `confirm_due`.
 - **Kept for a reload.** Edge state is in `hass.data` per entry; a disable or a removal drops it
   (`sensor_watcher.async_discard_edge_state`). Unload cancels the timers. Reset candidates are in
   memory. `store.async_repoint_sensor_entity` follows an entity id rename.
 
-### Templates
+### Why a task is due
 
-`sensor_watcher.render_template_result` renders strict, so a typo is an error. It accepts a
-`bool` or the words true/yes/on/enable and false/no/off/disable; a number is an error. Each error
-is logged once per task: at DEBUG if `sensor_watcher._expected_failure` (no reading, or no unit
-for a life preset), else as a WARNING. `template_context.template_variables` gives `entity_id`,
-`friendly_name`, `device_id`, `device_name`, `area_id`, `area_name`, `integration`,
-`translation_key`, `state` and `attributes`. `template_context.cached_template` keeps 64 templates.
+Task key `due_cause` holds `{kind, next_due, check}`, and counts only for that `next_due`, so an
+undo restores it. `kind` is `limit`, `request` or `chosen`
+([recurrence](recurrence.md#edit-of-a-schedule)). A request replaces a limit, no edit removes it.
+**An edit settles the task.** Each `sensor` block writer calls `store._settle_definition` before its
+save, with no await, so no pass mixes old and new. It reads both conditions of a changed
+`sensor_tasks.definition` live, and `sensor_tasks.edit_ends_due` can make the task dormant in that
+save: no completion, no stock change. With no Auto-clear, a task stays due if its reading went to
+normal before the edit, except on a usage meter. With no reading, a longer hold or `set_task_meter`,
+the stored `check` (`mark_edited`) waits for a reading. A longer hold counts from the due date, and
+a snoozed, true task stays due. With no stored reason, only an edit of a reached limit ends it.
 
 ### Problem-sensor sync
 
@@ -121,30 +125,27 @@ for a life preset), else as a WARNING. `template_context.template_variables` giv
 `binary_sensor` except Home Keeper's own and the exclusions (entity, device, area, label).
 `problem_sync._is_problem` gives `True`, `False` or `None`. The name is the trimmed sensor
 `friendly_name`, but with no live state a mirror keeps its name. Passes run 1 at a time
-(`_pass_lock`); the requests during a pass give 1 more pass.
-
-`problem_tasks.reconcile_problem_tasks` is the pure diff. It returns the new task map,
-ordered ops (`created`, `deleted`, `updated`, `armed`, `cleared`) and a changed flag.
-`None` never arms or clears. `cleared` records a completion with the sync origin.
-`problem_tasks.build_managed_by` locks the name, type, device and area and sets
-`completion_blocked`. `store._reject_synced_problem` refuses complete, skip and trigger from
-users; snooze is allowed. `notes` is editable and kept by entity id in `problem_notes`.
-`problem_tasks.rename_problem_entity` moves a mirror to a renamed id. A created or deleted
-mirror, or a new name or device, waits for the entities (also after an options change).
+(`_pass_lock`); the requests during a pass give 1 more pass. `problem_tasks.reconcile_problem_tasks`
+is the pure diff. It returns the new task map, a changed flag and ordered ops (`created`, `deleted`,
+`updated`, `armed`, `cleared`). `None` never arms or clears. `cleared` records a completion with the
+sync origin. `problem_tasks.build_managed_by` locks the name, type, device and area and sets
+`completion_blocked`. `store._reject_synced_problem` refuses complete, skip and trigger from users;
+snooze is allowed. `notes` is editable and kept by entity id in `problem_notes`.
+`problem_tasks.rename_problem_entity` moves a mirror to a renamed id. A created or deleted mirror,
+or a new name or device, waits for the entities (also after an options change).
 
 ## Trade-offs
 
+- **The edit settles the task** over **a mark for the watcher**: 1 save holds the result or `check`.
 - **Edge state in `hass.data`** over **stored edge state**: a restart re-baselines from live
-  readings, so an old crossing cannot replay as a false arm. A reload keeps a hold.
-- **Indeterminate ends the hold** over **keeping the crossing**: time with no reading is
-  not time the condition was true.
-- **Strict boolean templates** over **truthy results**: a number or a typo cannot arm
-  or clear a task.
+  readings, so an old crossing cannot replay as a false arm.
+- **A check after an edit** over **a check on each reading**: a dropout or reset takes no date away.
+- **Indeterminate ends the hold** over **keeping the crossing**: no reading is no true condition.
+- **Strict boolean templates** over **truthy results**: a number or typo cannot arm or clear.
 
 ## One-way doors
 
-- The `sensor` block keys and mode names, in storage and in the task services.
-- `source.problem_sensor.entity_id` and the `problem_notes` storage section.
-- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`.
-- The template variable names, which saved templates use.
-- `reading` and `meter_start` on completion and skip entries.
+- The `sensor` block keys and mode names, `source.problem_sensor.entity_id` and `problem_notes`.
+- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
+  template variable names, which saved templates use.
+- `reading` and `meter_start` on completion and skip entries, and the task key `due_cause`.

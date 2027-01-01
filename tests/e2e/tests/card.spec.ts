@@ -176,7 +176,7 @@ test.describe('Home Keeper card — dashboard', () => {
     );
   });
 
-  test('add and complete a task from the card; rows no longer open an edit form', async ({
+  test('add and complete a task from the card; a tap on its row opens its page', async ({
     page,
   }) => {
     const errors = trackPanelErrors(page);
@@ -206,10 +206,12 @@ test.describe('Home Keeper card — dashboard', () => {
     created.push(task!.id);
     await expect(card.locator('.hk-row.overdue', { hasText: NAME })).toHaveCount(1);
 
-    // ── Tapping the row no longer opens an inline edit form ────────────────
-    // Editing/deleting moved to the sidebar panel so a stray tap can't open a
-    // form (and can't reach Delete). The row's body is inert.
+    // ── A tap on the row opens the task page, not an edit form in the card ──
     await row.locator('.grow').click();
+    await expect(page).toHaveURL(new RegExp(`/home-keeper/tasks/${task!.id}$`));
+    await expect(page.locator('home-keeper-panel .hk-detail-title')).toContainText(NAME);
+    await page.locator('home-keeper-panel #back-btn').click();
+    await expect(row).toBeVisible();
     await expect(card.locator('.hk-form')).toHaveCount(0);
 
     // ── Complete (trailing Done still works) ───────────────────────────────

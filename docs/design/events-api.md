@@ -20,16 +20,15 @@ implements:
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: 794ef6dfa592
+source_hash: 7c3222417987
 ---
 
 # Events and API surface
 
-Services (`home_keeper.*` actions) change or export data. Bus events
-(`home_keeper_<noun>_<verb>`) report each change after it occurs. The panel uses websocket
-commands, which call the same store methods. `api_surface.py` declares all of these
-surfaces, and tests compare that model with the source.
-Payloads: [EVENTS.md](../EVENTS.md). Contract: [INTEGRATING.md](../INTEGRATING.md).
+Services (`home_keeper.*` actions) change or export data. Bus events (`home_keeper_<noun>_<verb>`)
+report each change after it occurs. The panel uses websocket commands, which call the same store
+methods. `api_surface.py` declares all of these surfaces, and tests compare that model with the
+source. Payloads: [EVENTS.md](../EVENTS.md). Contract: [INTEGRATING.md](../INTEGRATING.md).
 
 ## Goals
 
@@ -72,8 +71,9 @@ command, upload or entity action), so the logbook names the user, and keeps it p
 
 `transitions.detect_transitions` is pure. It maps the previous edge state, the task map and an
 injected `now` to the events and the next state. The state per task is `next_due`, `due_soon_fired`,
-`overdue_fired` and `announced`, the last `ANNOUNCED_MEMORY` announced `(kind, next_due)` pairs. A
-changed `next_due` clears both flags. `due_soon_fired` stays true if the old date announced and the
+`overdue_fired`, `checked` (the time of the pass, for `transitions.overdue_repeats`) and `announced`
+(the last `ANNOUNCED_MEMORY` `(kind, next_due)` pairs). A changed `next_due` clears both flags.
+`due_soon_fired` stays true if the old date announced and the
 new one is in the window, or if the new date is in `announced`. No `next_due`, or disabled: no
 crossing fires. `DUE_SOON_WINDOW` is 3 days. A task with `overdue_fired` that is not overdue now
 fires `overdue_resolved` once and clears the flag. Its context is `store.caller_of`, the change that
@@ -81,7 +81,7 @@ ended the period. `coordinator._async_update_data` runs the detector on each ref
 calls `coordinator.enable_transition_events`, it keeps the detected state as a silent baseline. The
 edge state lives in `hass.data` per config entry, so a reload keeps it. `transitions.auto_crossings`
 drops a due-soon crossing that a snooze or a completion caused, and an overdue crossing of a date in
-`announced`. `assets.stock_transition` gives the stock crossings. `out` wins over `low`, so a drop
+`announced`. `assets.stock_crossing` gives the stock crossings. `out` wins over `low`, so a drop
 to 0 fires only `home_keeper_part_out_of_stock`. A part with no `reorder_at` fires only that event.
 
 ### Triggers
@@ -132,7 +132,7 @@ It uses `models.build_task`, the `events.py` builders and 2 store guards, but no
 
 - **Fire from the store** over **from the handlers**: every surface reaches 1 method.
 - **Silent baseline at startup** over **saved edge state**: no overdue storm after a
-  restart, no storage write per tick. A crossing during downtime is not announced.
+  restart, no storage write per tick. A crossing or a repeat in downtime is not sent later.
 - **Home Keeper triggers** over **an event entity on each device**: the Add trigger dialog
   of Home Assistant 2026.7 lists only these by target, and 2026.8 offers device triggers
   only on Home Keeper's own devices. A trigger works on each device from 2026.1 and reads
