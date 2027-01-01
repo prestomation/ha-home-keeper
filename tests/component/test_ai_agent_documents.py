@@ -347,6 +347,8 @@ async def test_a_failed_install_stops_only_the_search(
 async def test_a_missing_file_and_a_missing_library(hass: HomeAssistant) -> None:
     asset_id = _asset_id(hass, "Waschmaschine")
     assert await _read(hass, asset_id, "gone") == {"error": "unreadable"}
+    # A key that leaves the folder is refused, and is not an error of the tool.
+    assert await _read(hass, asset_id, "..") == {"error": "unreadable"}
     entry = await _add(hass, "Waschmaschine", "Manual")
     with patch.object(document_text.importlib.util, "find_spec", return_value=None):
         assert await _read(hass, asset_id, entry["id"]) == {"error": "unreadable"}
@@ -477,6 +479,14 @@ async def test_a_link_document_gives_its_own_address(hass: HomeAssistant) -> Non
         "documents": [{"document": "Web", "website": "https://example.com/m"}],
         "other_documents": ["Manual", "Receipt"],
     }
+
+
+async def test_a_document_that_goes_away_has_no_link(hass: HomeAssistant) -> None:
+    await _add(hass, "Waschmaschine", "Manual")
+    request = _request(platform=llm.MCP)
+    with patch.object(manuals, "async_sign_document_url", return_value=None):
+        data = await _call(hass, request, LINK, appliance="Waschmaschine")
+    assert data == {"appliance": "Waschmaschine", "documents": []}
 
 
 @pytest.mark.usefixtures("signed")

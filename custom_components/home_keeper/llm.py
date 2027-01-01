@@ -323,6 +323,8 @@ class _LinkTool(_Tool):
                 else manuals.async_sign_document_url
             )
             path = await sign(hass, asset["id"], item.id, ttl=ttl)
+            if path is None:  # The document was deleted a moment ago.
+                continue
             rows.append(
                 {
                     "document": item.name,

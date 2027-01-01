@@ -96,11 +96,11 @@ def _save(
         if _stamp(path) != stamp:
             return
         target.write_text(json.dumps({"stamp": stamp, "text": text}), "utf-8")
+        # A delete removes the file first and then the text, so check again.
+        if not path.exists():
+            target.unlink(missing_ok=True)
     except OSError as err:
         _LOGGER.debug("The text of a document was not saved: %s", err)
-    # A delete removes the file first and then the text, so check again.
-    if not path.exists():
-        target.unlink(missing_ok=True)
 
 
 def _library() -> str:
@@ -157,7 +157,8 @@ async def _read(hass: HomeAssistant, file: StoredFile) -> dict[str, Any]:
             stamp = await hass.async_add_executor_job(_stamp, path)
             library = await hass.async_add_executor_job(_library)
             text = await _run_reader(path, library)
-        except OSError as err:
+        except (OSError, ValueError) as err:
+            # 1 bad file must not hide the text of the others.
             _LOGGER.debug("A document was not read: %s", err)
             return {"error": UNREADABLE}
         # A slow reading can be a busy computer, so the next question tries again.
