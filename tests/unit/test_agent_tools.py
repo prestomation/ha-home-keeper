@@ -733,7 +733,9 @@ def test_only_declared_keys_go_out_and_no_private_value() -> None:
         ],
     }
     declared = {spec.name: set(spec.reply) for spec in api_surface.AGENT_TOOLS}
-    assert {f"home_keeper__{name}" for name in replies} == set(declared)
+    # tests/component/test_ai_agent_documents.py checks the 2 document tools.
+    documents = {"home_keeper__search_documents", "home_keeper__get_document_link"}
+    assert {f"home_keeper__{name}" for name in replies} == set(declared) - documents
     for name, given in replies.items():
         seen = set().union(*(_keys(reply.data) for reply in given))
         assert seen <= declared[f"home_keeper__{name}"], name
@@ -741,3 +743,113 @@ def test_only_declared_keys_go_out_and_no_private_value() -> None:
         for secret in ("SECRET", "999.5", "777", "555.5"):
             assert secret not in text, (name, secret)
     assert "already_done" in replies["complete_task"][1].data
+
+
+# ── Documents ────────────────────────────────────────────────────────────────
+
+
+def _with_documents(count: int = 1) -> dict[str, Any]:
+    files = [
+        {
+            "id": f"d{n}",
+            "kind": "file",
+            "name": f"Manual {n}",
+            "filename": f"m{n}.pdf",
+            "content_type": "application/pdf",
+            "size": 10 + n,
+        }
+        for n in range(count)
+    ]
+    web = {"id": "w", "kind": "link", "name": "Web", "url": "https://example.com/m"}
+    part = {
+        "id": "p1",
+        "name": "Filter",
+        "file_name": "filter.png",
+        "file_content_type": "image/png",
+        "file_size": 7,
+    }
+    parts = [part, {"id": "p2", "name": "Hose", "file_name": None}]
+    return {**_asset("Oven"), "documents": [*files, web], "parts": parts}
+
+
+def test_the_documents_of_an_appliance_and_its_parts() -> None:
+    asset = _with_documents()
+    expected = [
+        tools.Document(
+            id="d0",
+            name="Manual 0",
+            filename="m0.pdf",
+            content_type="application/pdf",
+            size=10,
+        ),
+        tools.Document(id="w", name="Web", url="https://example.com/m"),
+        tools.Document(
+            id="p1",
+            name="Filter (filter.png)",
+            part=True,
+            filename="filter.png",
+            content_type="image/png",
+            size=7,
+        ),
+    ]
+    home = _home(asset, _asset("Boiler"))
+    assert tools.find_documents(home, "oven", None) == (asset, expected)
+    assert tools.find_documents(home, None, asset["id"]) == (asset, expected)
+
+
+def test_a_file_from_an_old_store_has_no_size() -> None:
+    old = {"id": "d", "kind": "file", "name": "M", "url": "https://example.com/x"}
+    part = {"id": "p", "name": "Filter", "file_name": "f.pdf"}
+    oven = {**_asset("Oven"), "documents": [old], "parts": [part]}
+    found = tools.find_documents(_home(oven), "oven", None)
+    assert isinstance(found, tuple)
+    assert found[1] == [
+        tools.Document(id="d", name="M"),
+        tools.Document(id="p", name="Filter (f.pdf)", part=True, filename="f.pdf"),
+    ]
+
+
+def test_an_appliance_with_no_document() -> None:
+    home = _home(_asset("Oven"))
+    assert tools.find_documents(home, "oven", None) == tools.Reply(
+        {"appliance": "Oven", "documents": []}
+    )
+
+
+def test_the_document_tools_ask_for_the_appliance() -> None:
+    home = _home(_asset("Oven (kitchen)"), _asset("Oven (cabin)"))
+    missing = "No appliance fits. Use the words of the user for the appliance."
+    for words, appliance_id in ((None, None), ("boiler", None), (None, "gone")):
+        reply = tools.find_documents(home, words, appliance_id)
+        assert isinstance(reply, tools.Reply)
+        assert reply.error
+        assert reply.data["error"] == missing
+    reply = tools.find_documents(home, "oven", None)
+    assert isinstance(reply, tools.Reply)
+    assert reply.asked
+    assert reply.data["ask_user"] == "Which appliance do you mean?"
+    assert len(reply.data["choices"]) == 2
+
+
+def test_the_links_have_a_limit_and_name_the_others() -> None:
+    found = tools.find_documents(_home(_with_documents(30)), "oven", None)
+    assert isinstance(found, tuple)
+    chosen, others = tools.choose_links(found[1], None)
+    assert [item.id for item in chosen] == ["d0", "d1", "d2", "d3", "d4"]
+    assert others == [f"Manual {n}" for n in range(5, 25)]
+    chosen, others = tools.choose_links(found[1], "manual 7")
+    assert [item.id for item in chosen] == ["d7"]
+    assert others[:2] == ["Manual 0", "Manual 1"]
+    # The name of the file also fits.
+    assert [d.id for d in tools.choose_links(found[1], "m9")[0]] == ["d9"]
+    assert tools.choose_links(found[1], "receipt")[0] == []
+
+
+def test_the_documents_with_the_same_reason_share_a_row() -> None:
+    assert tools.not_read([("a", "scan"), ("b", "link"), ("c", "scan")]) == [
+        {"reason": "scan", "documents": ["a", "c"]},
+        {"reason": "link", "documents": ["b"]},
+    ]
+    (row,) = tools.not_read((str(n), "off") for n in range(30))
+    assert row["documents"] == [str(n) for n in range(20)]
+    assert tools.not_read([]) == []

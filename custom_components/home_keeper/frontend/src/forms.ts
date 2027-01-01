@@ -2007,11 +2007,14 @@ export function generalSchema(): FormField[] {
   ];
 }
 
-/** The switch for the per-task entities on device pages (#496), in the General card.
- *  Off disables them in the entity registry and keeps their ids. It saves on each
- *  change, so it is not in `generalSchema`, whose number box saves on leave. */
-export function deviceEntitiesSchema(): FormField[] {
-  return [{ name: 'task_device_entities', selector: selBool() }];
+/** The switches of the General card: the per-task entities on device pages (#496), and
+ *  the reading of documents by an AI agent (#161). Each saves on each change, so they
+ *  are not in `generalSchema`, whose number box saves on leave. */
+export function generalSwitchesSchema(): FormField[] {
+  return [
+    { name: 'task_device_entities', selector: selBool() },
+    { name: 'ai_read_documents', selector: selBool() },
+  ];
 }
 
 /** The spend windows a new install has, in days (the backend `DEFAULT_WINDOWS`). */

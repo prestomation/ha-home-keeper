@@ -175,6 +175,8 @@ class AgentToolSpec:
     reply: tuple[str, ...]
     """Each key that a reply can have, at each level. Nothing else may go out."""
     writes: bool = False
+    mcp_only: bool = False
+    """Only an app that is connected over MCP gets it, because it can open a link."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,6 +307,42 @@ AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
             *_AGENT_TASK,
         ),
         writes=True,
+    ),
+    AgentToolSpec(
+        "home_keeper__search_documents",
+        ("question", "appliance", "appliance_id"),
+        (
+            *_AGENT_QUESTION,
+            "appliance",
+            "passages",
+            "document",
+            "page",
+            "text",
+            "not_read",
+            "reason",
+            "documents",
+        ),
+    ),
+    AgentToolSpec(
+        "home_keeper__get_document_link",
+        ("appliance", "appliance_id", "document"),
+        (
+            *_AGENT_QUESTION,
+            "appliance",
+            "documents",
+            "document",
+            "file_name",
+            "type",
+            "size_bytes",
+            "links",
+            "this_connection",
+            "external",
+            "internal",
+            "website",
+            "valid_minutes",
+            "other_documents",
+        ),
+        mcp_only=True,
     ),
 )
 
@@ -1212,6 +1250,7 @@ OPTIONS: tuple[OptionSpec, ...] = (
     OptionSpec(const.OPTION_ALLOW_SKIP, in_flow=False),
     OptionSpec(const.OPTION_ALLOW_DUE_TODAY, in_flow=False),
     OptionSpec(const.OPTION_TASK_DEVICE_ENTITIES, in_flow=False),
+    OptionSpec(const.OPTION_AI_READ_DOCUMENTS, in_flow=False),
     OptionSpec(const.OPTION_DUE_TIME_MODE, in_flow=True),
     OptionSpec(const.OPTION_DUE_TIME, in_flow=True),
     OptionSpec(const.OPTION_ONE_OFF_RETENTION_DAYS, in_flow=True),

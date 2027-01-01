@@ -943,6 +943,10 @@
         "task_device_entities": {
           "name": "Enable task entities on device pages",
           "description": "Enable the Mark done button and the next-due and overdue sensors that each task adds to its device page. Off disables them and keeps their entity ids."
+        },
+        "ai_read_documents": {
+          "name": "AI agents can read documents",
+          "description": "The AI agents in Home Assistant can search the text of your uploaded PDF files, such as manuals and receipts. The passages that fit go to the AI service of the agent."
         }
       }
     },

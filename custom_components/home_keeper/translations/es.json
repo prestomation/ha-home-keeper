@@ -809,6 +809,10 @@
         "task_device_entities": {
           "name": "Activar entidades de tarea en las páginas de dispositivo",
           "description": "Activa el botón Marcar como hecha y los sensores de vencimiento y de retraso que cada tarea añade a la página de su dispositivo. Desactivado, los deshabilita y conserva sus ID de entidad."
+        },
+        "ai_read_documents": {
+          "name": "Los agentes de IA pueden leer documentos",
+          "description": "Los agentes de IA de Home Assistant pueden buscar en el texto de los archivos PDF que subiste, como manuales y recibos. Los fragmentos encontrados se envían al servicio de IA del agente."
         }
       }
     },

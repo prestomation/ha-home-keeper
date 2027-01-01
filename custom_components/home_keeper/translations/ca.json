@@ -809,6 +809,10 @@
         "task_device_entities": {
           "name": "Activa les entitats de tasca a les pàgines de dispositiu",
           "description": "Activa el botó Marca com a feta i els sensors de venciment i de retard que cada tasca afegeix a la pàgina del seu dispositiu. Desactivat, els inhabilita i en conserva els ID d'entitat."
+        },
+        "ai_read_documents": {
+          "name": "Els agents d'IA poden llegir documents",
+          "description": "Els agents d'IA de Home Assistant poden cercar en el text dels fitxers PDF que has pujat, com ara manuals i rebuts. Els fragments trobats s'envien al servei d'IA de l'agent."
         }
       }
     },

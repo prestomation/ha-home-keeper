@@ -108,10 +108,21 @@ WAIT = Reply(
 )
 
 
+#: The reply to a write that follows the text of a document in the same request.
+CONFIRM = Reply(
+    {
+        "done": False,
+        "error": "Nothing changed, because you read a document in this request. Tell "
+        "the user what you want to change, and wait for the answer.",
+    },
+    error=True,
+)
+
+
 # ── Names ────────────────────────────────────────────────────────────────────
 
 
-def _no_spaces(char: str) -> bool:
+def is_no_space_script(char: str) -> bool:
     """Whether *char* is of a script that writes no spaces between words."""
     return (
         "\u3040" <= char <= "\u30ff"  # Japanese kana
@@ -137,7 +148,7 @@ def has_all(search: str | None, text: str) -> bool:
     wanted = words(search)
     return bool(wanted) and all(
         any(word in item for item in have)
-        if any(map(_no_spaces, word))
+        if any(map(is_no_space_script, word))
         else word in have
         for word in wanted
     )
@@ -148,7 +159,7 @@ def _shared(search: str | None, text: str) -> int:
 
     def fits(word: str, item: str) -> bool:
         short, long = sorted((word, item), key=len)
-        inside = len(short) >= _MIN_INSIDE or any(map(_no_spaces, short))
+        inside = len(short) >= _MIN_INSIDE or any(map(is_no_space_script, short))
         return word == item or (inside and short in long)
 
     have = words(text)
@@ -169,7 +180,7 @@ def _tokens(name: str) -> set[str]:
     return {
         token
         for word in words(name)
-        for token in (word if any(map(_no_spaces, word)) else [word])
+        for token in (word if any(map(is_no_space_script, word)) else [word])
     }
 
 
@@ -501,9 +512,14 @@ def _finished(task: Record) -> bool:
 
 
 def _find_appliance(
-    home: Home, appliance: str | None, appliance_id: str | None
+    home: Home,
+    appliance: str | None,
+    appliance_id: str | None,
+    *,
+    question: str = "Which appliance is the task for?",
+    missing: str = "No appliance fits. Nothing changed. You can leave it out.",
 ) -> Record | Reply | None:
-    """The 1 appliance of a new task, a question, or None if the agent gave none."""
+    """The 1 appliance that fits, a question, or None if the agent gave none."""
     if not appliance and not appliance_id:
         return None
     active = _active(home.assets)
@@ -524,14 +540,14 @@ def _find_appliance(
     else:
         hits = [asset for asset in active if has_all(appliance, _asset_label(asset))]
         if len(hits) > 1:
-            return _ask("Which appliance is the task for?", choices(hits))
+            return _ask(question, choices(hits))
         if not hits and (close := near(active, appliance, _asset_label)):
             return _ask(
                 "No appliance has all of these words. Is it one of these?",
                 choices(close),
             )
     if not hits:
-        return _wrong("No appliance fits. Nothing changed. You can leave it out.")
+        return _wrong(missing)
     return hits[0]
 
 
@@ -614,3 +630,96 @@ def create_task(
     if owner and owner.get("device_id"):
         data["device_id"] = owner["device_id"]
     return Reply({"done": True}, write=data)
+
+
+# ── Documents ────────────────────────────────────────────────────────────────
+
+#: The most links in 1 reply.
+MAX_LINKS = 5
+
+OFF = (
+    "AI agents cannot read documents in this home. An admin can change this in the "
+    "Home Keeper panel: Settings, General, AI agents can read documents."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Document:
+    """A document of an appliance, or the file of one of its parts."""
+
+    id: str
+    name: str
+    part: bool = False
+    url: str | None = None
+    """The address of a link. None for a file."""
+    filename: str = ""
+    content_type: str = ""
+    size: int = 0
+
+
+def find_documents(
+    home: Home, appliance: str | None, appliance_id: str | None
+) -> tuple[Record, list[Document]] | Reply:
+    """The appliance and its documents, or a question."""
+    missing = "No appliance fits. Use the words of the user for the appliance."
+    asset = _find_appliance(
+        home,
+        appliance,
+        appliance_id,
+        question="Which appliance do you mean?",
+        missing=missing,
+    )
+    if asset is None:
+        return _wrong(missing)
+    if isinstance(asset, Reply):
+        return asset
+    found = [
+        Document(
+            id=item["id"],
+            name=item["name"],
+            url=item.get("url") if item["kind"] == "link" else None,
+            filename=item.get("filename") or "",
+            content_type=item.get("content_type") or "",
+            size=item.get("size") or 0,
+        )
+        for item in asset.get("documents") or []
+    ]
+    found += [
+        Document(
+            id=part["id"],
+            name=f"{part['name']} ({part['file_name']})",
+            part=True,
+            filename=part["file_name"],
+            content_type=part.get("file_content_type") or "",
+            size=part.get("file_size") or 0,
+        )
+        for part in asset.get("parts") or []
+        if part.get("file_name")
+    ]
+    if not found:
+        return Reply({"appliance": asset["name"], "documents": []})
+    return asset, found
+
+
+def choose_links(
+    documents: Sequence[Document], words_of_document: str | None
+) -> tuple[list[Document], list[str]]:
+    """The documents to give a link for, and the names of the others."""
+    chosen = [
+        item
+        for item in documents
+        if not words_of_document
+        or has_all(words_of_document, f"{item.name} {item.filename}")
+    ][:MAX_LINKS]
+    return chosen, [item.name for item in documents if item not in chosen][:MAX_ROWS]
+
+
+def not_read(reasons: Iterable[tuple[str, str]]) -> list[Record]:
+    """The names of the documents with no text, for each reason 1 row."""
+    rows: dict[str, list[str]] = {}
+    for name, reason in reasons:
+        rows.setdefault(reason, []).append(name)
+    return [
+        {"reason": reason, "documents": names[:MAX_ROWS]}
+        for reason, names in rows.items()
+    ]

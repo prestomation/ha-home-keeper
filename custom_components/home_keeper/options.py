@@ -38,6 +38,7 @@ from .const import (
     MAX_COMPANIONS,
     MAX_ONE_OFF_RETENTION_DAYS,
     MAX_PANEL_TABS,
+    OPTION_AI_READ_DOCUMENTS,
     OPTION_ALLOW_DUE_TODAY,
     OPTION_ALLOW_SKIP,
     OPTION_ALLOW_SNOOZE,
@@ -84,7 +85,8 @@ _LIST_LIMITS = {
 # The plain on/off options. ``_normalize`` coerces each with ``bool()`` when a
 # submission carries it, so they share one branch rather than accumulating an ``if``
 # apiece. Note their *defaults* differ (see ``_empty_options``): problem-sensor syncing
-# is opt-in, while snooze, skip and due today are on until someone turns them off.
+# and the reading of documents by an AI agent are opt-in, while snooze, skip and due
+# today are on until someone turns them off.
 _BOOL_OPTIONS = (
     OPTION_SYNC_PROBLEM_SENSORS,
     OPTION_ALLOW_SNOOZE,
@@ -92,6 +94,7 @@ _BOOL_OPTIONS = (
     OPTION_ALLOW_DUE_TODAY,
     OPTION_COST_SUMMARY_PANEL,
     OPTION_TASK_DEVICE_ENTITIES,
+    OPTION_AI_READ_DOCUMENTS,
 )
 
 
@@ -125,6 +128,7 @@ def _empty_options() -> dict[str, Any]:
         OPTION_COST_WINDOWS: list(cost_summary.DEFAULT_WINDOWS),
         OPTION_COST_SUMMARY_PANEL: True,
         OPTION_TASK_DEVICE_ENTITIES: True,
+        OPTION_AI_READ_DOCUMENTS: False,
         **{key: [] for key in _LIST_OPTIONS},
     }
 
@@ -187,6 +191,7 @@ _APPLY_STEPS: dict[str, tuple[str, ...]] = {
     OPTION_COST_WINDOWS: (),
     OPTION_COST_SUMMARY_PANEL: (),
     OPTION_TASK_DEVICE_ENTITIES: (APPLY_TASK_ENTITIES,),
+    OPTION_AI_READ_DOCUMENTS: (),
     OPTION_DISMISSED_COMPANIONS: (),
     OPTION_HIDDEN_PANEL_TABS: (),
 }

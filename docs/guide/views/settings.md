@@ -10,8 +10,9 @@ You can also change the options under
 The tab has these sections:
 
 - **General**: choose how long completed one-off tasks are kept, and turn the
-  [task entities on device pages](../tasks/device-entities.md) on or off. To save the
-  number of days, press **Enter** or select something else.
+  [task entities on device pages](../tasks/device-entities.md) on or off. You can also let
+  [AI agents](../automation/ai-agents.md#ask-about-a-manual) read your documents. To save
+  the number of days, press **Enter** or select something else.
 - **Due time**: choose what time of day repeating tasks are due. See
   [Due time](#due-time).
 - **Cost tracking**: choose the periods for [cost totals](./costs.md), and whether the

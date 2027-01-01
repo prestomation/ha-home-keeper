@@ -179,8 +179,8 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   settings. Home Assistant 2026.11 and later has an administrator tool set, "Home Assistant" (ID
   `homeassistant`), and its developer docs put such tools there. The maintainer decides then.
 - **More AI agent tools.** Snooze and skip, and a last completion date for a new task.
-- **Search in the text of manuals.** An AI agent finds the answer in an uploaded manual
-  ([request](https://github.com/prestomation/ha-home-keeper/issues/161#issuecomment-5143870809)).
+- **Text from scans.** The document search of an AI agent cannot read a PDF of pictures. Text
+  recognition needs a large program on the computer of the user.
 - **Completion by voice with no AI.** No intent platform exists.
 - **Remove the 1-link consumable fields.** About 2 months after 0.35.0, remove `asset_id`,
   `part_id` and `quantity` from `home_keeper.set_task_consumable` and its websocket

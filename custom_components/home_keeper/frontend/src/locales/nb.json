@@ -626,6 +626,8 @@
   "settings.one_off_retention_days": "Slett fullførte engangsoppgaver etter (dager, 0 = aldri)",
   "settings.task_device_entities": "Aktiver oppgaveentiteter på enhetssider",
   "settings.task_device_entities_help": "Hver oppgave på en enhet legger til en knapp Merk som utført og sensorer for forfall og forsinkelse på enhetssiden. Av deaktiverer dem. Hendelser, varsler og tellesensorene virker fortsatt, og du kan aktivere en enkelt entitet igjen på enhetssiden.",
+  "settings.ai_read_documents": "KI-agenter kan lese dokumenter",
+  "settings.ai_read_documents_help": "KI-agentene i Home Assistant kan søke i teksten i PDF-filene du har lastet opp, for eksempel bruksanvisninger og kvitteringer. Avsnittene som passer, sendes til KI-tjenesten til agenten. En app som du kobler til via MCP, kan alltid gjøre dette.",
   "settings.problem_sensor_exclude_areas": "Ekskluderte områder",
   "settings.problem_sensor_exclude_devices": "Ekskluderte enheter",
   "settings.problem_sensor_exclude_entities": "Ekskluderte sensorer",

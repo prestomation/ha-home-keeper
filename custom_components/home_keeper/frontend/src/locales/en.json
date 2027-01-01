@@ -626,6 +626,8 @@
   "settings.one_off_retention_days": "Delete completed one-offs after (days, 0 = never)",
   "settings.task_device_entities": "Enable task entities on device pages",
   "settings.task_device_entities_help": "Each task on a device adds a Mark done button and next-due and overdue sensors to the device page. If you turn this off, Home Keeper disables them. Events and notifications stay the same. You can enable 1 of them on its device page.",
+  "settings.ai_read_documents": "AI agents can read documents",
+  "settings.ai_read_documents_help": "The AI agents in Home Assistant can search the text of your uploaded PDF files, such as manuals and receipts. The passages that fit go to the AI service of the agent. An app that you connect over MCP can always do this.",
   "settings.problem_sensor_exclude_areas": "Excluded areas",
   "settings.problem_sensor_exclude_devices": "Excluded devices",
   "settings.problem_sensor_exclude_entities": "Excluded sensors",

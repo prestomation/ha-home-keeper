@@ -21,6 +21,32 @@ You can ask the agent about tasks, history, appliances and parts, for example:
 
 ![A chat with the agent about the last filter change and the tasks of this week](../../images/ai-agent-ask.png)
 
+## Ask about a manual
+
+The agent can search the PDF files that you [added to an appliance](../appliances/appliances.md)
+or to one of its parts. For example, you can ask what an error code means, or how to clean a
+filter. The answer names the document and the page.
+
+![The agent explains error E15 and how to clean the filter, each with the page of the manual](../../images/ai-agent-documents.png)
+
+This is off at first, because the text goes to the AI service of the agent. An admin can turn it
+on:
+
+1. Open the Home Keeper panel and go to **Settings → General**.
+2. Turn on **AI agents can read documents**.
+
+<img src="../../images/ai-agent-settings.png" alt="The General card of the Settings tab, with the switch AI agents can read documents" width="736">
+
+The setting is for all documents, so the agent can also find text in a receipt. It sends only the
+passages that fit your question, up to 4 each time.
+
+The first question about a document can take longer, because Home Keeper reads the file then. The
+first question of all also installs the PDF reader, which needs access to the internet. The agent
+cannot search a scan with no text, a picture, a PDF with a password or a link to a website. It
+then tells you which document it could not read.
+
+After the agent reads a document, it asks you before it completes or adds a task.
+
 ## Complete a task
 
 Tell the agent what you did, and it marks the task as done now. You can add a note, such as
@@ -58,8 +84,9 @@ service. If your AI model runs at home, the data stays at home.
 | Names, due dates and history dates of tasks | Costs |
 | Completion notes, and the note of 1 appliance | Serial numbers |
 | Brand, model and dates of appliances | Persons |
-| Part numbers and stock | Photos and links |
-| Names of documents | The content of documents |
+| Part numbers and stock | Photos |
+| Names of documents | |
+| Passages from PDF files, if an admin turned this on | |
 
 A note goes to the AI service as you wrote it, so keep a password or a door code out of your
 notes.
@@ -85,5 +112,12 @@ Assistant knows who spoke.
 
 The [Model Context Protocol Server](https://www.home-assistant.io/integrations/mcp_server/)
 integration of Home Assistant gives the same tools to other AI apps. The Expose page controls
-these too. In such an app, turn on the confirmation for tools that change data. Without it, the
+these too. Such an app can search the documents of an appliance, also if the setting above is off,
+because you connected it with your own account.
+
+An app that can download files can also get a link to a document. The link opens the file with no
+login for 15 minutes, so do not share the chat in that time. If the app runs outside your home, it
+needs your external address. You set that in **Settings → System → Network**.
+
+In such an app, turn on the confirmation for tools that change data. Without it, the
 app can complete or add a task before you answer a question.

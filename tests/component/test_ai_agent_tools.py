@@ -53,10 +53,14 @@ async def device_control(hass: HomeAssistant, hk: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
-def _request(user_id: str | None = None, assistant: str | None = ASSISTANT) -> Any:
+def _request(
+    user_id: str | None = None,
+    assistant: str | None = ASSISTANT,
+    platform: str = "test",
+) -> Any:
     """1 request of the user to the agent. All its tool calls share the context."""
     return llm_helper.LLMContext(
-        platform="test",
+        platform=platform,
         context=Context(user_id=user_id),
         language="en",
         assistant=assistant,
@@ -95,6 +99,8 @@ def _completions(hass: HomeAssistant) -> dict[str, int]:
 
 async def test_the_tools_match_the_declared_surface(hass: HomeAssistant) -> None:
     tools = await _tools(hass, _request())
+    assert list(tools) == [s.name for s in api_surface.AGENT_TOOLS if not s.mcp_only]
+    tools = await _tools(hass, _request(platform=llm.MCP))
     assert list(tools) == [spec.name for spec in api_surface.AGENT_TOOLS]
     for spec in api_surface.AGENT_TOOLS:
         tool = tools[spec.name]
@@ -150,7 +156,7 @@ async def test_a_reload_keeps_the_agent(
     )
     assert await hass.config_entries.async_setup(hk.entry_id)
     await hass.async_block_till_done()
-    assert len(await _tools(hass, _request())) == 6
+    assert set(await _tools(hass, _request())) == set(before)
 
 
 async def test_the_agent_reads_computed_days(hass: HomeAssistant) -> None:

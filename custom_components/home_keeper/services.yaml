@@ -1692,6 +1692,13 @@ set_options:
         task adds to its device page. Off disables them and keeps their entity ids.
       selector:
         boolean:
+    ai_read_documents:
+      name: AI agents can read documents
+      description: >-
+        Let the AI agents in Home Assistant search the text of uploaded PDF files. The
+        passages that fit go to the AI service of the agent. Off by default.
+      selector:
+        boolean:
 
 register_companion:
   name: Register companion

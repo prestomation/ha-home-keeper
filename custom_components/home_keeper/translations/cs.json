@@ -809,6 +809,10 @@
         "task_device_entities": {
           "name": "Povolit entity úkolů na stránkách zařízení",
           "description": "Povolí tlačítko Označit jako hotové a senzory termínu a zpoždění, které každý úkol přidá na stránku svého zařízení. Vypnuto je zakáže a ponechá jejich ID entit."
+        },
+        "ai_read_documents": {
+          "name": "Agenti AI mohou číst dokumenty",
+          "description": "Agenti AI v Home Assistantu mohou prohledávat text nahraných souborů PDF, například návodů a účtenek. Nalezené úryvky se odešlou do služby AI daného agenta."
         }
       }
     },

@@ -66,6 +66,7 @@ from .const import (
     MAX_ONE_OFF_RETENTION_DAYS,
     MAX_SEASON_WINDOWS,
     MAX_SNOOZE_HOURS,
+    OPTION_AI_READ_DOCUMENTS,
     OPTION_ALLOW_DUE_TODAY,
     OPTION_ALLOW_SKIP,
     OPTION_ALLOW_SNOOZE,
@@ -875,6 +876,7 @@ SET_OPTIONS_SCHEMA = vol.Schema(
         vol.Optional(OPTION_ALLOW_SKIP): cv.boolean,
         vol.Optional(OPTION_ALLOW_DUE_TODAY): cv.boolean,
         vol.Optional(OPTION_TASK_DEVICE_ENTITIES): cv.boolean,
+        vol.Optional(OPTION_AI_READ_DOCUMENTS): cv.boolean,
         # Cost tracking (#460): the spend windows in days, and the panel totals.
         # Duplicates are dropped before the length check, so [30, 30, 60] is 2
         # windows. ``cost_summary.normalize_windows`` then sorts them.

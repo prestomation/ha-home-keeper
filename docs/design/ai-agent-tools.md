@@ -1,18 +1,22 @@
 ---
 title: AI agent tools
-summary: The tools that let an AI agent read, complete and create tasks in Home Keeper.
+summary: The tools that let an AI agent read data and documents, and complete and create tasks.
 implements:
   - custom_components/home_keeper/agent_tools.py
   - custom_components/home_keeper/llm.py
-related: [events-api, store, recurrence, architecture]
-source_hash: 462290fad959
+  - custom_components/home_keeper/document_search.py
+  - custom_components/home_keeper/document_text.py
+  - custom_components/home_keeper/pdf_text.py
+related: [events-api, store, recurrence, architecture, documents-photos]
+source_hash: 49f20d619f58
 ---
 
 # AI agent tools
 
 Home Assistant 2026.8 and later lets an integration add tools to the built-in tool set of an
-AI agent. Home Keeper adds 6: `find_tasks`, `get_history`, `find_appliances`,
-`list_low_stock`, `complete_task` and `create_task`. Each name starts with `home_keeper__`.
+AI agent. Home Keeper adds 7: `find_tasks`, `get_history`, `find_appliances`,
+`list_low_stock`, `complete_task`, `create_task` and `search_documents`. An app over MCP also
+gets `get_document_link`. Each name starts with `home_keeper__`.
 
 ## Goals
 
@@ -21,7 +25,8 @@ AI agent. Home Keeper adds 6: `find_tasks`, `get_history`, `find_appliances`,
   page of Home Assistant turns them off.
 - **G3. Small replies.** A reply has the facts for an answer, in computed form, with a fixed
   limit on its size. A large home does not fill the context of the model.
-- **G4. Private data stays.** Costs, serial numbers, persons, photos and links never go out.
+- **G4. Private data stays.** Costs, serial numbers, persons and photos never go out. Text from
+  a document goes out only if an admin turns it on, or to an app that a user connected over MCP.
 - **G5. Usage only.** The tools do what each signed-in user can do in the panel.
 
 ## Non-goals
@@ -33,7 +38,7 @@ AI agent. Home Keeper adds 6: `find_tasks`, `get_history`, `find_appliances`,
 
 ## Design
 
-### The 2 modules
+### The rules and the glue
 
 `agent_tools.py` is pure. Each rule takes a `Home` (tasks, assets, the time, area names) and
 gives a `Reply`: the data, and for a write the service data. `llm.py` declares the tools,
@@ -82,12 +87,35 @@ a usage task, where each use counts.
 which is due now, as in the panel. A wrong date or a missing schedule is an error that the
 model can correct in the same request.
 
+### Documents
+
+`search_documents` gives up to 4 passages of 1 appliance, with the document and the page.
+`document_search.py` scores the words of each passage with BM25. A code such as `E 15` also
+gives `e15`. It uses no AI model. A file with no text gives its name and the reason.
+
+`document_text.py` reads a file at the first question, not at the upload: most files never get
+a question. It starts `pdf_text.py` in a process of its own, 1 file at a time. That process sets
+its limits on memory and CPU time, and a timeout kills it. A question waits 25 seconds, and the
+reading goes on after that. The text goes beside the file as `<key>.text.json`, with the size and
+the time of the file, so a new file is read again. It is not in the store and not in an export.
+
+`get_document_link` signs the URL of the panel for 15 minutes. It gives the address that the app
+uses now (`this_connection`) and the external address, because the app can download from a
+different computer.
+
+The option `ai_read_documents` is off at first. It does not apply over MCP. After a passage goes
+out, `Asked` refuses each write in the same request, so a manual cannot order a write.
+
 ## Trade-offs
 
 - **The built-in set** over **a set of its own**: no step for the user, but the tools are
   there for each agent that controls devices. The Expose page is the control.
 - **A question for 2 matches** over **the best match**: 1 more sentence in the chat, but no
   completion of a wrong task.
+- **pypdf** over **pypdfium2**: 2 times slower, but pure Python, so 1 small file works on each
+  computer. pdfminer.six is 9 times slower.
+- **Install pypdf at the first search** over **a requirement in the manifest**: a home with no
+  internet access still loads Home Keeper after an update.
 - **English errors** over **translated errors**: the model reads them, not the user.
 
 ## One-way doors
@@ -95,3 +123,4 @@ model can correct in the same request.
 - The names and the input fields of the tools (`api_surface.AGENT_TOOLS`). The instructions
   of a user can name them. A reply can get new keys.
 - The completion origin `home_keeper_ai_agent`.
+- The option key `ai_read_documents`.

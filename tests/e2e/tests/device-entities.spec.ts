@@ -122,7 +122,7 @@ test.describe('Home Keeper panel — task entities on device pages', () => {
       // switch. Click again only while the stored value is still on, and give each save
       // time to land, so a retry cannot turn the switch back on.
       await expect(async () => {
-        if ((await readOption()) === true) await card.locator('ha-switch').click();
+        if ((await readOption()) === true) await card.locator('ha-switch').first().click();
         expect(await readOption()).toBe(false);
       }).toPass({ intervals: [3_000], timeout: 30_000 });
       // The entities are disabled in the registry, so their states go.

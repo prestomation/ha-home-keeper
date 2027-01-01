@@ -29,7 +29,7 @@ import {
   profileSchema,
   skipSnoozeFlags,
   skipSnoozeSchema,
-  deviceEntitiesSchema,
+  generalSwitchesSchema,
   seasonCount,
   seasonEnabled,
   seasonFieldLabelKey,
@@ -758,10 +758,11 @@ describe('skipSnoozeSchema', () => {
   });
 });
 
-describe('deviceEntitiesSchema', () => {
-  it('renders the switch for the task entities on device pages (#496)', () => {
-    expect(deviceEntitiesSchema()).toEqual([
+describe('generalSwitchesSchema', () => {
+  it('renders the 2 switches of the General card (#496, #161)', () => {
+    expect(generalSwitchesSchema()).toEqual([
       { name: 'task_device_entities', selector: { boolean: {} } },
+      { name: 'ai_read_documents', selector: { boolean: {} } },
     ]);
   });
 });

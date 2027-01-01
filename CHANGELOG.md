@@ -6,6 +6,17 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b12] - 2027-01-01
+
+### Added
+
+- **[Answers from manuals](https://prestomation.github.io/ha-home-keeper/docs/guide/ai-agents#ask-about-a-manual).**
+  Your AI agent can find an answer in the PDF manual of an appliance and tell you the page. First
+  turn on **AI agents can read documents** in the settings of the panel, because the text goes to
+  your AI service. An app that you connect over MCP can also get a link to download a
+  document. (Fixes #161) (Thanks @mdarocha!)
+  Docs: docs/guide/automation/ai-agents.md
+
 ## [0.41.0b11] - 2027-01-01
 
 ### Added

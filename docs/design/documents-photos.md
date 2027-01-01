@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: a193903d9f02
+source_hash: e1ccabf45d9e
 ---
 
 # Documents and photos
@@ -52,7 +52,7 @@ The root is `<config>/home_keeper/documents/` (`MANUALS_SUBDIR` in `const.py`).
 the key `part_<part_id>` in the same appliance directory, so the 2 kinds share 1 tree and
 cannot collide. Uploads stream into `.incoming/`, which no id can map onto, because
 `documents.safe_segment` removes a leading dot. An atomic `os.replace` moves a finished upload
-into place, so a reader never sees half a file.
+into place, so a reader never sees half a file. `<key>.text.json` is the text for AI agents.
 
 ### The upload views
 

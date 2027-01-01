@@ -125,6 +125,19 @@ def _document_path(
     return documents.document_path(_root(hass), asset_id, document_id, filename)
 
 
+def stored_path(hass: HomeAssistant, asset_id: str, key: str, filename: str) -> Path:
+    """The path of a stored file, for ``document_text.py``. Blocking."""
+    return _document_path(hass, asset_id, key, filename)
+
+
+def text_path(hass: HomeAssistant, asset_id: str, key: str) -> Path:
+    """Where ``document_text.py`` keeps the text of a stored file. Blocking.
+
+    It is beside the file, so a delete of the appliance folder also deletes it.
+    """
+    return documents.resolve_under_root(_root(hass), asset_id, f"{key}.text.json")
+
+
 @dataclass(frozen=True)
 class UploadedFile:
     """A received upload, already on disk in the temp area.
@@ -209,6 +222,7 @@ async def async_store_document(
 
     def _job() -> None:
         _move(uploaded.path, _document_path(hass, asset_id, document_id, filename))
+        _unlink(text_path(hass, asset_id, document_id))
 
     await hass.async_add_executor_job(_job)
 
@@ -223,6 +237,7 @@ async def async_rename_document(
             _document_path(hass, asset_id, from_id, filename),
             _document_path(hass, asset_id, to_id, filename),
         )
+        _unlink(text_path(hass, asset_id, from_id))
 
     await hass.async_add_executor_job(_job)
 
@@ -252,10 +267,11 @@ async def async_cleanup_temp_uploads(hass: HomeAssistant) -> None:
 async def async_delete_document(
     hass: HomeAssistant, asset_id: str, document_id: str, filename: str
 ) -> None:
-    """Delete a single uploaded document's bytes (no-op if already gone)."""
+    """Delete an uploaded document and its text (no-op if already gone)."""
 
     def _job() -> None:
         _unlink(_document_path(hass, asset_id, document_id, filename))
+        _unlink(text_path(hass, asset_id, document_id))
 
     await hass.async_add_executor_job(_job)
 
@@ -424,7 +440,7 @@ def part_file_path(asset_id: str, part_id: str) -> str:
     return f"{PART_FILE_URL_PREFIX}/{asset_id}/{part_id}"
 
 
-def _part_document_id(part_id: str) -> str:
+def part_storage_key(part_id: str) -> str:
     """The on-disk storage key for a part's file.
 
     Deliberately distinct from a bare document id: asset documents and part files
@@ -442,9 +458,7 @@ async def async_save_part_file(
     hass: HomeAssistant, asset_id: str, part_id: str, filename: str, data: bytes
 ) -> None:
     """Persist a part's uploaded file bytes to disk (in-memory callers only)."""
-    await async_save_document(
-        hass, asset_id, _part_document_id(part_id), filename, data
-    )
+    await async_save_document(hass, asset_id, part_storage_key(part_id), filename, data)
 
 
 async def async_store_part_file(
@@ -456,7 +470,7 @@ async def async_store_part_file(
 ) -> None:
     """Move a streamed upload into place as this part's attached file."""
     await async_store_document(
-        hass, asset_id, _part_document_id(part_id), filename, uploaded
+        hass, asset_id, part_storage_key(part_id), filename, uploaded
     )
 
 
@@ -464,7 +478,7 @@ async def async_delete_part_file(
     hass: HomeAssistant, asset_id: str, part_id: str, filename: str
 ) -> None:
     """Delete a part's uploaded file bytes (no-op if already gone)."""
-    await async_delete_document(hass, asset_id, _part_document_id(part_id), filename)
+    await async_delete_document(hass, asset_id, part_storage_key(part_id), filename)
 
 
 def _coordinator(hass: HomeAssistant) -> Any:
@@ -752,7 +766,7 @@ async def _serve_signed_file(
     would need a storage migration.)
 
     *document_id* is the on-disk storage key — the document's own id for an asset
-    document, ``_part_document_id(part_id)`` for a part's single file.
+    document, ``part_storage_key(part_id)`` for a part's single file.
     """
     if filename is None:
         return web.Response(status=HTTPStatus.NOT_FOUND)
@@ -985,7 +999,7 @@ class HomeKeeperPartFileView(HomeAssistantView):
         return await _serve_signed_file(
             hass,
             asset_id,
-            _part_document_id(part_id),
+            part_storage_key(part_id),
             part["file_name"] if part else None,
         )
 

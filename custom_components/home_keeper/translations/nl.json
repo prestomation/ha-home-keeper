@@ -809,6 +809,10 @@
         "task_device_entities": {
           "name": "Taakentiteiten op apparaatpagina's inschakelen",
           "description": "Schakelt de knop Markeren als gedaan en de sensoren voor vervaldatum en achterstand in die elke taak aan de pagina van zijn apparaat toevoegt. Uit schakelt ze uit en behoudt hun entiteit-ID's."
+        },
+        "ai_read_documents": {
+          "name": "AI-agents mogen documenten lezen",
+          "description": "De AI-agents in Home Assistant kunnen zoeken in de tekst van je geüploade pdf-bestanden, zoals handleidingen en bonnen. De gevonden passages gaan naar de AI-dienst van de agent."
         }
       }
     },

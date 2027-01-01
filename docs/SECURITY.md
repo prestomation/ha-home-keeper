@@ -106,22 +106,33 @@ Any signed-in user can use these surfaces:
 
 ## AI agent tools
 
-On Home Assistant 2026.8 and later, an AI agent gets 6 Home Keeper tools. 4 tools read data, 1
-completes a task, and 1 creates a task. They are open. Each person who can talk to the agent can
-use them, and a voice device needs no user. The Home Assistant MCP server gives the same tools to
-each signed-in user. Each user can already do the same in the panel. No tool changes appliance
-data or settings.
+On Home Assistant 2026.8 and later, an AI agent gets 7 Home Keeper tools. 5 tools read data, 1
+completes a task, and 1 creates a task. An app over MCP also gets a tool for document links. They
+are open. Each person who can talk to the agent can use them, and a voice device needs no user.
+The Home Assistant MCP server gives the same tools to each signed-in user. Each user can already
+do the same in the panel. No tool changes appliance data or settings.
 
 An agent gets the tools only while the Home Keeper to-do list is exposed to its assistant.
 Only an admin can change that.
 
 - **The data leaves the home.** Home Assistant sends each answer of a tool to the AI service of
-  the agent. The tools never send costs, serial numbers, persons, photos or links.
+  the agent. The tools never send costs, serial numbers, persons or photos.
   `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
 - **Text can hold instructions.** A task name or a note can contain words that an agent follows.
   The worst result is 1 completed or 1 new task, because no tool deletes or replaces data.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
   write in the same request. This does not work over MCP, where each call is a new request.
+- **Documents are off at first** because of private data in receipts. Only an admin can set the
+  option `ai_read_documents` for the agents in Home Assistant. It does not apply over MCP, where
+  the app has the account of a signed-in user and can open each document.
+- **A document can hold instructions.** The tool descriptions say that the text is information only.
+  A write fails if the same request read a document. The agent must then wait for the next message
+  of the user. Over MCP there is no such check.
+- **A document link is a secret for 15 minutes.** It opens 1 file with no login. Only an app over
+  MCP gets it, because a voice agent cannot open a link.
+- **A hostile PDF cannot stop Home Assistant.** A separate process reads each file, with limits on
+  memory, CPU time, pages and text. The text stays beside the file, and a delete of the file also
+  deletes it.
 
 ## Open stock writes
 

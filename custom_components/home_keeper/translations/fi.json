@@ -809,6 +809,10 @@
         "task_device_entities": {
           "name": "Ota tehtäväentiteetit käyttöön laitesivuilla",
           "description": "Ottaa käyttöön Merkitse tehdyksi -painikkeen sekä erääntymis- ja myöhästymisanturit, jotka kukin tehtävä lisää laitteensa sivulle. Pois päältä poistaa ne käytöstä ja säilyttää niiden entiteettitunnukset."
+        },
+        "ai_read_documents": {
+          "name": "Tekoälyagentit voivat lukea asiakirjoja",
+          "description": "Home Assistantin tekoälyagentit voivat hakea tekstiä lataamistasi PDF-tiedostoista, kuten käyttöohjeista ja kuiteista. Löydetyt kohdat lähetetään agentin tekoälypalveluun."
         }
       }
     },

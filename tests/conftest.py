@@ -48,6 +48,8 @@ _PURE_MODULES = (
     "assets",
     # The rules of the AI agent tools. Imports ``assets``, ``const``, ``recurrence``.
     "agent_tools",
+    # The search in the text of documents. Imports only ``agent_tools``.
+    "document_search",
     "documents",
     # Imports ``documents`` and ``models``, so it comes after both.
     "task_photos",

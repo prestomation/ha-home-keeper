@@ -668,6 +668,8 @@
   "settings.one_off_retention_days": "Usuń ukończone zadania jednorazowe po (dniach, 0 = nigdy)",
   "settings.task_device_entities": "Włącz encje zadań na stronach urządzeń",
   "settings.task_device_entities_help": "Każde zadanie przypisane do urządzenia dodaje do strony urządzenia przycisk Oznacz jako wykonane oraz czujniki terminu i zaległości. Wyłączenie je wyłącza. Zdarzenia, powiadomienia i czujniki liczników działają dalej, a pojedynczą encję możesz ponownie włączyć na stronie jej urządzenia.",
+  "settings.ai_read_documents": "Agenci AI mogą czytać dokumenty",
+  "settings.ai_read_documents_help": "Agenci AI w Home Assistant mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta. Aplikacja połączona przez MCP zawsze może to robić.",
   "settings.problem_sensor_exclude_areas": "Wykluczone obszary",
   "settings.problem_sensor_exclude_devices": "Wykluczone urządzenia",
   "settings.problem_sensor_exclude_entities": "Wykluczone czujniki",

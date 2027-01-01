@@ -29,8 +29,8 @@ import {
   costSchema,
   costWindows,
   dueTimeSchema,
-  deviceEntitiesSchema,
   generalSchema,
+  generalSwitchesSchema,
   notificationDeliverySchema,
   notificationProfileSchema,
   notificationTriggerSchema,
@@ -321,6 +321,7 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
     problem_sensor_exclude_labels: [],
     one_off_retention_days: 0,
     task_device_entities: true,
+    ai_read_documents: false,
     shopping_list_entity: '',
     shopping_line_style: 'with_verb',
     profiles: [],
@@ -344,7 +345,7 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
       // A number box sends a value on each keystroke, and each save reloads the entry
       // and can delete completed one-offs. Typing "30" must not first save "3". The
       // switch below it saves on each change.
-      { commitOnLeave: true, instant: deviceEntitiesSchema() },
+      { commitOnLeave: true, instant: generalSwitchesSchema() },
     ),
   );
   // Due time — when a floating task is due (#438).

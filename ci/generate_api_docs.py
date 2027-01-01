@@ -278,7 +278,7 @@ def render_agent_tools(sources: Sources) -> list[str]:
             ["Tool", "Changes data", "Input", "Reply keys"],
             [
                 [
-                    f"`{spec.name}`",
+                    f"`{spec.name}`" + (" (only over MCP)" if spec.mcp_only else ""),
                     "yes" if spec.writes else "no",
                     ", ".join(f"`{name}`" for name in spec.fields) or "none",
                     ", ".join(f"`{name}`" for name in spec.reply),

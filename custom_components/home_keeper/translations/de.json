@@ -809,6 +809,10 @@
         "task_device_entities": {
           "name": "Aufgaben-Entitäten auf Geräteseiten aktivieren",
           "description": "Aktiviert die Schaltfläche Erledigt und die Sensoren für Fälligkeit und Überfälligkeit, die jede Aufgabe auf ihrer Geräteseite anlegt. Aus deaktiviert sie und behält ihre Entitäts-IDs."
+        },
+        "ai_read_documents": {
+          "name": "KI-Agenten dürfen Dokumente lesen",
+          "description": "Die KI-Agenten in Home Assistant können den Text deiner hochgeladenen PDF-Dateien durchsuchen, zum Beispiel Anleitungen und Belege. Die passenden Textstellen gehen an den KI-Dienst des Agenten."
         }
       }
     },
