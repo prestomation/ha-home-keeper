@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Stap afvinken",
-      "description": "Vinkt 1 stap van een taak af of haalt het vinkje weg. De taak blijft open totdat je hem voltooit.",
+      "description": "Vinkt 1 stap van een taak af of haalt het vinkje weg. Bij een stap met substappen geldt dit voor al zijn substappen. De taak blijft open totdat je hem voltooit.",
       "fields": {
         "task_id": {
           "name": "Taaknaam of -ID",

@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Odškrtnout krok",
-      "description": "Odškrtne 1 krok úkolu, nebo jeho zaškrtnutí zruší. Úkol zůstane otevřený, dokud ho nedokončíte.",
+      "description": "Odškrtne 1 krok úkolu, nebo jeho zaškrtnutí zruší. U kroku s podkroky to platí pro všechny jeho podkroky. Úkol zůstane otevřený, dokud ho nedokončíte.",
       "fields": {
         "task_id": {
           "name": "Název nebo ID úkolu",

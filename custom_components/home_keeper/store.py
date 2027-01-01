@@ -580,6 +580,9 @@ class HomeKeeperStore:
         # ``interval``. Convert it to the rule it means, once.
         zone = dt_util.get_default_time_zone()
         for task_id, task in self._tasks.items():
+            # An earlier build stored a check on a step that has sub-steps.
+            if steps.settle_stored(task):
+                changed = True
             # A device_id or area_id that is not text stops platform setup, so it
             # goes before any reader sees it.
             for key in models.drop_malformed_link_ids(task):
@@ -1423,9 +1426,10 @@ class HomeKeeperStore:
     ) -> dict[str, Any]:
         """Set 1 step of a task to *done* or not done (#658). Return the task.
 
-        The call changes 1 step and never sends the list, so 2 people can check off
-        steps of 1 task at the same time. There is no ``await`` between the read and the
-        write. A call that changes nothing saves nothing and fires nothing.
+        For a step with sub-steps, the call sets each sub-step, in 1 save with 1 event.
+        The call never sends the list, so 2 people can check off steps of 1 task at the
+        same time. There is no ``await`` between the read and the write. A call that
+        changes nothing saves nothing and fires nothing.
 
         Any user can check off a step, as any user can complete a task. The last step
         does not complete the task. Raises ``KeyError`` for an unknown task or step.

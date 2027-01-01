@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Kryss av trinn",
-      "description": "Krysser av 1 trinn i en oppgave eller fjerner avkryssingen. Oppgaven forblir åpen til du fullfører den.",
+      "description": "Krysser av 1 trinn i en oppgave eller fjerner avkryssingen. For et trinn med undertrinn gjelder dette alle undertrinnene. Oppgaven forblir åpen til du fullfører den.",
       "fields": {
         "task_id": {
           "name": "Oppgavenavn eller -ID",

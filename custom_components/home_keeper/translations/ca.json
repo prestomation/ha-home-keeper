@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Marca un pas",
-      "description": "Marca 1 pas d'una tasca o en treu la marca. La tasca continua oberta fins que la completes.",
+      "description": "Marca 1 pas d'una tasca o en treu la marca. En un pas amb subpassos, això canvia tots els seus subpassos. La tasca continua oberta fins que la completes.",
       "fields": {
         "task_id": {
           "name": "Nom o ID de tasca",

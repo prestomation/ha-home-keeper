@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Odhacz krok",
-      "description": "Odhacza 1 krok zadania lub usuwa jego zaznaczenie. Zadanie pozostaje otwarte, dopóki go nie ukończysz.",
+      "description": "Odhacza 1 krok zadania lub usuwa jego zaznaczenie. W przypadku kroku z podkrokami dotyczy to wszystkich jego podkroków. Zadanie pozostaje otwarte, dopóki go nie ukończysz.",
       "fields": {
         "task_id": {
           "name": "Nazwa lub identyfikator zadania",

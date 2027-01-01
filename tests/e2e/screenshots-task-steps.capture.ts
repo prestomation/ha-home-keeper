@@ -79,7 +79,8 @@ test('capture the steps of a task', async ({ page }) => {
     unit: 'months',
     steps: STEPS.map((text, i) => ({ text, indent: INDENTED.includes(i) ? 1 : 0 })),
   });
-  for (const step_id of STEPS.slice(0, 3)) {
+  // All of the first group, and 1 sub-step of the second group.
+  for (const step_id of [STEPS[0], STEPS[4]]) {
     await callService('home_keeper', 'check_step', { task_id: taskId, step_id, done: true });
   }
 

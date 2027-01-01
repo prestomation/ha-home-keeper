@@ -93,6 +93,13 @@
       "python": "custom_components/home_keeper/steps.py::step_counts",
       "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepCounts",
       "cases": "tests/fixtures/step_counts_cases.json",
+      "min_cases": 16
+    },
+    {
+      "id": "step_checks",
+      "python": "custom_components/home_keeper/steps.py::settled",
+      "typescript": "custom_components/home_keeper/frontend/src/steps.ts::settled",
+      "cases": "tests/fixtures/step_checks_cases.json",
       "min_cases": 11
     }
   ]

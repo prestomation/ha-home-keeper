@@ -54,6 +54,7 @@ from .const import (
     SENSOR_MODES,
     UNITS,
 )
+from .steps import settled as settled_steps
 
 # Binding fields that only mean anything for a ``usage`` meter. The edge-driven modes
 # (``threshold``, ``state``) reject them rather than storing a setting that never
@@ -848,8 +849,10 @@ def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
     never changes a check. Only an import sends ``done`` (see
     :func:`refuse_step_checks`).
 
-    ``indent`` is 0 or 1 and changes only the look. The first step has no step above it,
-    so its indent is always 0.
+    ``indent`` is 0 or 1. The first step has no step above it, so its indent is 0.
+    The ``done`` of a step that has sub-steps is calculated (``steps.settled``), also
+    when an import sends one. A step that loses its last sub-step keeps the check that
+    it showed, because that check is the stored value.
     """
     if value is None:
         return []
@@ -857,9 +860,9 @@ def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
         raise TaskValidationError("steps must be a list")
     if len(value) > MAX_TASK_STEPS:
         raise TaskValidationError(f"a task has at most {MAX_TASK_STEPS} steps")
-    known = [
-        s for s in (stored if isinstance(stored, list) else []) if isinstance(s, dict)
-    ]
+    known = settled_steps(
+        [s for s in (stored if isinstance(stored, list) else []) if isinstance(s, dict)]
+    )
     checked = {step.get("id") for step in known if step.get("done") is True}
     indented = {step.get("id") for step in known if step.get("indent") == 1}
     out: list[dict[str, Any]] = []
@@ -876,7 +879,7 @@ def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
         if index == 0:
             step["indent"] = 0
         out.append(step)
-    return out
+    return settled_steps(out)
 
 
 def refuse_step_checks(data: dict[str, Any]) -> None:

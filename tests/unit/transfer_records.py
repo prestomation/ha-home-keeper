@@ -115,8 +115,13 @@ def _maximal_task(**overrides) -> dict:
         "active_season": [{"start": "10-01", "end": "04-30"}],
         "steps": [
             {"id": "step_1", "text": "Turn off the furnace", "done": True},
-            {"id": "step_2", "text": "Slide out the old filter", "done": True},
-            {"id": "step_3", "text": "Write the date on the new one", "done": False},
+            {"id": "step_2", "text": "Slide out the old filter", "done": False},
+            {
+                "id": "step_3",
+                "text": "Write the date on the new one",
+                "done": False,
+                "indent": 1,
+            },
         ],
     }
     task.update(overrides)

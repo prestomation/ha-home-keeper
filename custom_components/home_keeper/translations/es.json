@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Marcar paso",
-      "description": "Marca 1 paso de una tarea o quita su marca. La tarea sigue abierta hasta que la completes.",
+      "description": "Marca 1 paso de una tarea o quita su marca. En un paso con subpasos, esto cambia todos sus subpasos. La tarea sigue abierta hasta que la completes.",
       "fields": {
         "task_id": {
           "name": "Nombre o ID de la tarea",

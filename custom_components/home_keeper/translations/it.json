@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Spunta passaggio",
-      "description": "Spunta 1 passaggio di un'attività o toglie la spunta. L'attività resta aperta finché non la completi.",
+      "description": "Spunta 1 passaggio di un'attività o toglie la spunta. Per un passaggio con sottopassaggi, questo vale per tutti i suoi sottopassaggi. L'attività resta aperta finché non la completi.",
       "fields": {
         "task_id": {
           "name": "Nome o ID attività",

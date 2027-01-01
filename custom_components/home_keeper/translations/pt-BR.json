@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Marcar passo",
-      "description": "Marca 1 passo de uma tarefa ou desmarca. A tarefa continua aberta até você concluí-la.",
+      "description": "Marca 1 passo de uma tarefa ou desmarca. Em um passo com subpassos, isso altera todos os subpassos dele. A tarefa continua aberta até você concluí-la.",
       "fields": {
         "task_id": {
           "name": "Nome ou ID da tarefa",

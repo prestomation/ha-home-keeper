@@ -138,7 +138,29 @@ async def test_the_indent_through_the_services(hass: HomeAssistant, hk) -> None:
     await _call(hass, "update_task", task_id=task_id, steps=sent)
     assert [step["indent"] for step in _task(hass, task_id)["steps"]] == [0, 1, 0]
     await _call(hass, "check_step", task_id=task_id, step_id="Drain", done=True)
-    assert _done(hass, task_id) == [True, False, False]
+    assert _done(hass, task_id) == [True, True, False]
+
+
+async def test_a_group_through_the_service(hass: HomeAssistant, hk) -> None:
+    steps = [
+        {"text": "Water"},
+        {"text": "Tap", "indent": 1},
+        {"text": "Hose", "indent": 1},
+        {"text": "Salt"},
+    ]
+    fields = {"name": "Prep", "interval": 12, "unit": "months", "steps": steps}
+    task_id = (await _call(hass, "add_task", **fields))["task_id"]
+    events = async_capture_events(hass, CHECKED)
+    await _call(hass, "check_step", task_id=task_id, step_id="Water", done=True)
+    assert _done(hass, task_id) == [True, True, True, False]
+    await _call(hass, "check_step", task_id=task_id, step_id="Tap", done=False)
+    assert _done(hass, task_id) == [False, False, True, False]
+    await _call(hass, "check_step", task_id=task_id, step_id="Water", done=False)
+    assert _done(hass, task_id) == [False] * 4
+    await hass.async_block_till_done()
+    seen = [(e.data["step_text"], e.data["done"], e.data["steps_done"]) for e in events]
+    assert seen == [("Water", True, 2), ("Tap", False, 1), ("Water", False, 0)]
+    assert {e.data["steps_total"] for e in events} == {3}
 
 
 @pytest.mark.parametrize("indent", [2, -1, "deep"])

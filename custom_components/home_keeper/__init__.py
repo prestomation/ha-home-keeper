@@ -793,6 +793,7 @@ def _entry_schema(fields: list[str], when_key: str) -> vol.Schema:
         # The step record that Home Keeper writes at a Done or a Skip (#658).
         vol.Optional(steps.STEPS_CHECKED): [cv.string],
         vol.Optional(steps.STEPS_TOTAL): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional(steps.STEPS_GROUPS_CHECKED): [cv.string],
     }
     for name in fields:
         entry[vol.Optional(name)] = known[name]

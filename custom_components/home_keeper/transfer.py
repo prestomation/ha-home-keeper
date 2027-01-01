@@ -2219,7 +2219,7 @@ def _entries(
                 )
             )
             continue
-        known = {when_key, steps.STEPS_CHECKED, steps.STEPS_TOTAL, *allowed}
+        known = {when_key, *steps.LOG_KEYS, *allowed}
         for unknown in sorted(set(entry) - known):
             problems.append(
                 Problem(

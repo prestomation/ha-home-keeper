@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Sæt hak ved trin",
-      "description": "Sætter hak ved 1 trin i en opgave eller fjerner hakket. Opgaven forbliver åben, indtil du fuldfører den.",
+      "description": "Sætter hak ved 1 trin i en opgave eller fjerner hakket. For et trin med undertrin gælder dette alle dets undertrin. Opgaven forbliver åben, indtil du fuldfører den.",
       "fields": {
         "task_id": {
           "name": "Opgavenavn eller -ID",

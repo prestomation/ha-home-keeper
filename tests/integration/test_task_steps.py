@@ -53,7 +53,7 @@ def make(ha):
     """Make tasks with 2 steps, the first one checked. They go when the test ends."""
     made = []
 
-    def _make(**over):
+    def _make(*, checked=(True, False), **over):
         data = {
             "name": f"Steps {uuid.uuid4().hex[:8]}",
             "recurrence_type": "floating",
@@ -61,7 +61,7 @@ def make(ha):
             "unit": "months",
             "steps": [
                 {"text": "Drain the hose"},
-                {"text": "Cover the pump", "indent": 1},
+                {"text": "Cover the pump"},
             ],
             **over,
         }
@@ -75,7 +75,7 @@ def make(ha):
             {"task_id": task_id, "step_id": "Drain the hose", "done": True},
         )
         task = _task(ha, task_id)
-        assert [s["done"] for s in task["steps"]] == [True, False]
+        assert [s["done"] for s in task["steps"]] == list(checked)
         return task
 
     yield _make
@@ -87,7 +87,6 @@ def _assert_cleared(ha, task, log="completions"):
     after = _poll(lambda: (t := _task(ha, task["id"])) and t[log] and t)
     assert after, f"nothing in {log}"
     assert [s["done"] for s in after["steps"]] == [False, False]
-    assert [s["indent"] for s in after["steps"]] == [0, 1]
     assert len(after[log]) == 1
     assert after[log][0]["steps_checked"] == [task["steps"][0]["id"]]
     assert after[log][0]["steps_total"] == 2
@@ -172,6 +171,36 @@ def test_a_button_in_a_notification(ha, make):
     )
     r.raise_for_status()
     _assert_cleared(ha, task)
+
+
+def test_a_group_through_done_and_undo(ha, make):
+    texts = [("Roof", 0), ("Gutters", 1), ("Tiles", 1), ("Drain the hose", 0)]
+    group = [{"text": text, "indent": indent} for text, indent in texts]
+    task = make(steps=group, checked=[False, False, False, True])
+
+    def check(step_id, done):
+        data = {"task_id": task["id"], "step_id": step_id, "done": done}
+        call_service(ha, "home_keeper", "check_step", data)
+        return [s["done"] for s in _task(ha, task["id"])["steps"]]
+
+    assert check("Roof", True) == [True, True, True, True]
+    assert check("Tiles", False) == [False, True, False, True]
+    assert check("Tiles", True) == [True, True, True, True]
+    call_service(ha, "home_keeper", "complete_task", {"task_id": task["id"]})
+    after = _task(ha, task["id"])
+    assert [s["done"] for s in after["steps"]] == [False] * 4
+    (entry,) = after["completions"]
+    ids = [s["id"] for s in after["steps"]]
+    assert entry["steps_checked"] == ids[1:]
+    assert entry["steps_total"] == 3
+    assert entry["steps_groups_checked"] == ids[:1]
+    # The group loses its sub-steps, and the undo gives it the check that it showed.
+    kept = [{"id": ids[0], "text": "Roof"}, {"id": ids[3], "text": "Drain the hose"}]
+    data = {"task_id": task["id"], "steps": kept}
+    call_service(ha, "home_keeper", "update_task", data)
+    data = {"task_id": task["id"], "ts": entry["ts"]}
+    call_service(ha, "home_keeper", "delete_completion", data)
+    assert [s["done"] for s in _task(ha, task["id"])["steps"]] == [True, True]
 
 
 def test_a_list_that_a_profile_syncs_to(ha, make):

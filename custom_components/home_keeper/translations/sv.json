@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Bocka av steg",
-      "description": "Bockar av 1 steg i en uppgift eller tar bort bocken. Uppgiften förblir öppen tills du slutför den.",
+      "description": "Bockar av 1 steg i en uppgift eller tar bort bocken. För ett steg med delsteg gäller detta alla dess delsteg. Uppgiften förblir öppen tills du slutför den.",
       "fields": {
         "task_id": {
           "name": "Uppgiftsnamn eller -ID",

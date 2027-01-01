@@ -10,24 +10,62 @@ import { t, tn } from './i18n';
 import { MAX_STEP_TEXT_LEN, MAX_TASK_STEPS } from './limits';
 import type { Task, TaskStep } from './types';
 
-/** How many steps a task has, and how many are done. */
+/** How many steps of a task count, and how many of them are done. */
 export interface StepCounts {
   done: number;
   total: number;
 }
 
-/** The steps of *task*. A task from an older backend has none. */
-export function taskSteps(task: Pick<Task, 'steps'>): TaskStep[] {
-  return Array.isArray(task.steps) ? task.steps : [];
+/** The indented steps directly below `steps[index]`. A sub-step has none. */
+function subSteps(steps: TaskStep[], index: number): TaskStep[] {
+  if (stepIndent(steps[index]) === 1) return [];
+  const end = steps.findIndex((s, i) => i > index && stepIndent(s) === 0);
+  return steps.slice(index + 1, end < 0 ? undefined : end);
 }
 
+/**
+ * *steps* with the check of each group step calculated: it is done when each of its
+ * sub-steps is done. The backend calculates the same value (`steps.settled`). This one
+ * shows a tap before the backend answers.
+ */
+// parity: step_checks
+export function settled(steps: TaskStep[]): TaskStep[] {
+  return steps.map((step, i) => {
+    const subs = subSteps(steps, i);
+    return subs.length ? { ...step, done: subs.every((s) => s.done === true) } : step;
+  });
+}
+
+/** The steps of *task*. A task from an older backend has none. */
+export function taskSteps(task: Pick<Task, 'steps'>): TaskStep[] {
+  return Array.isArray(task.steps) ? settled(task.steps) : [];
+}
+
+/** The steps that a tap on the step *stepId* sets: its sub-steps, or the step itself. */
+export function tappedSteps(task: Pick<Task, 'steps'>, stepId: string): string[] {
+  const steps = taskSteps(task);
+  const subs = steps.flatMap((s, i) => (s.id === stepId ? subSteps(steps, i) : []));
+  return subs.length ? subs.map((s) => s.id) : [stepId];
+}
+
+/** The ids of the group steps with some sub-steps done, but not all. */
+export function partlyDoneSteps(task: Pick<Task, 'steps'>): Set<string> {
+  const steps = taskSteps(task);
+  const partly = steps.filter(
+    (step, i) => !step.done && subSteps(steps, i).some((s) => s.done === true),
+  );
+  return new Set(partly.map((s) => s.id));
+}
+
+/** A group step does not count, because it sums up its sub-steps. */
 // parity: step_counts
 export function stepCounts(task: Pick<Task, 'steps'>): StepCounts {
-  const steps = taskSteps(task);
+  const all = taskSteps(task);
+  const steps = all.filter((_step, i) => !subSteps(all, i).length);
   return { done: steps.filter((s) => s.done === true).length, total: steps.length };
 }
 
-/** The indent of *step*, 0 or 1. It is for the look only, and no count reads it. */
+/** The indent of *step*, 0 or 1. An indented step is a sub-step of the step above it. */
 export function stepIndent(step: Pick<TaskStep, 'indent'>): 0 | 1 {
   return step.indent === 1 ? 1 : 0;
 }
@@ -62,7 +100,7 @@ export function openStepsQuestion(
 
 /** The checks that the user made and the backend did not confirm yet, by
  *  {@link pendingKey}. */
-export type PendingChecks = ReadonlyMap<string, boolean>;
+export type PendingChecks = ReadonlyMap<string, { done: boolean }>;
 
 export function pendingKey(taskId: string, stepId: string): string {
   return `${taskId}/${stepId}`;
@@ -73,17 +111,21 @@ export function pendingKey(taskId: string, stepId: string): string {
 export function withPendingChecks(task: Task, pending: PendingChecks): Task {
   if (!pending.size) return task;
   const steps = taskSteps(task).map((s) => {
-    const done = pending.get(pendingKey(task.id, s.id));
-    return done === undefined ? s : { ...s, done };
+    const check = pending.get(pendingKey(task.id, s.id));
+    return check ? { ...s, done: check.done } : s;
   });
-  return { ...task, steps };
+  return { ...task, steps: settled(steps) };
 }
 
-/** *tasks* with 1 step of 1 task set to *done*. */
-export function withStepDone(tasks: Task[], taskId: string, stepId: string, done: boolean): Task[] {
-  return tasks.map((task) =>
-    task.id === taskId ? withPendingChecks(task, new Map([[pendingKey(taskId, stepId), done]])) : task,
-  );
+/** *tasks* with the steps *stepIds* of 1 task set to *done*. */
+export function withStepsDone(
+  tasks: Task[],
+  taskId: string,
+  stepIds: string[],
+  done: boolean,
+): Task[] {
+  const checks = new Map(stepIds.map((id) => [pendingKey(taskId, id), { done }]));
+  return tasks.map((task) => (task.id === taskId ? withPendingChecks(task, checks) : task));
 }
 
 // ── the draft of the editor ──────────────────────────────────────────────────

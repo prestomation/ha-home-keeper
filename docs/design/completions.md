@@ -49,7 +49,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
 | `reading` | float | sensor, editable |
-| `steps_checked`, `steps_total` | step ids, count | the [steps](task-steps.md) that Done cleared |
+| `steps_checked`, `steps_total`, `steps_groups_checked` | ids, count, ids | the [steps](task-steps.md) that Done cleared |
 | `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
 
 `models.normalize_completion_metadata` cleans the user fields. It trims strings, drops blanks,

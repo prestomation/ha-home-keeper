@@ -212,6 +212,21 @@ def test_check_step_takes_an_id_or_a_text_and_fires_1_event(hk):
     assert data["origin"] == "x"
 
 
+def test_a_check_of_a_group_sets_its_sub_steps(hk):
+    sub = [{"id": i, "text": i, "indent": 1} for i in ("a", "b")]
+    steps = [{"id": "p", "text": "P"}, *sub, {"id": "r", "text": "R"}]
+    task_id = _add(hk, steps=steps)
+    _call(hk, "check_step", task_id=task_id, step_id="p", done=True)
+    assert _checked(hk, task_id) == ["p", "a", "b"]
+    (data,) = hk.hass.bus.of(EVENT_TASK_STEP_CHECKED)
+    assert (data["step_id"], data["steps_done"], data["steps_total"]) == ("p", 2, 3)
+    _call(hk, "check_step", task_id=task_id, step_id="a", done=False)
+    assert _checked(hk, task_id) == ["b"]
+    _call(hk, "complete_task", task_id=task_id)
+    (entry,) = hk.tasks[task_id]["completions"]
+    assert (entry["steps_checked"], entry["steps_total"]) == (["b"], 3)
+
+
 def test_a_check_in_an_add_or_an_edit_is_refused(hk):
     steps = [{"text": "Drain", "done": True}]
     refused = sys.modules["hk.models"].TaskValidationError

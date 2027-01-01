@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Kuittaa vaihe",
-      "description": "Kuittaa tehtävän 1 vaiheen tai poistaa sen kuittauksen. Tehtävä pysyy avoimena, kunnes merkitset sen valmiiksi.",
+      "description": "Kuittaa tehtävän 1 vaiheen tai poistaa sen kuittauksen. Jos vaiheella on alivaiheita, tämä asettaa ne kaikki. Tehtävä pysyy avoimena, kunnes merkitset sen valmiiksi.",
       "fields": {
         "task_id": {
           "name": "Tehtävän nimi tai tunnus",

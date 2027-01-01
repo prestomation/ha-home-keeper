@@ -287,12 +287,16 @@ def test_the_checks_of_the_steps_survive_with_the_history():
     task = _built({})
     done_at = datetime(2026, 3, 4, 9, tzinfo=TZ)
     tr.recurrence.apply_completion(task, done_at, now=NOW)
-    task["completions"][-1].update(steps_checked=["step_1", "gone"], steps_total=3)
+    task["completions"][-1].update(
+        steps_checked=["step_1", "gone"],
+        steps_total=3,
+        steps_groups_checked=["step_2"],
+    )
     skipped_at = datetime(2026, 5, 1, 9, tzinfo=TZ)
     tr.recurrence.record_skip(task, skipped_at)
     task["skips"][-1].update(steps_checked=[], steps_total=3)
     (record,) = _roundtrip([task], []).records
-    assert [s["done"] for s in record.payload["steps"]] == [True, True, False]
+    assert [s["done"] for s in record.payload["steps"]] == [True, False, False]
     assert record.payload["steps"] == task["steps"]
     assert record.payload["completions"] == task["completions"]
     assert record.payload["skips"] == task["skips"]

@@ -26,9 +26,8 @@ characters.
 
 ### Make groups of steps
 
-Indent a step to show it below the step above it. For example, put "Turn off the power"
-below "Drain the tank". There is 1 level. An indent changes only how the list looks: each
-step keeps its own box and counts as 1 step.
+Indent a step to make it a sub-step of the step above it. For example, put "Turn off the
+power" below "Drain the tank". A sub-step is an indented step, and there is 1 level.
 
 - **Button**: select the indent button of the step. Select it again to remove the indent.
 - **Keyboard**: put the cursor at the start of the text and press Tab. Shift+Tab removes
@@ -39,6 +38,16 @@ step keeps its own box and counts as 1 step.
 When you move a step that has indented steps below it, they move with it. When you remove
 it, they stay and lose their indent. An indented step moves 1 line at a time, so it can go
 into another group.
+
+A step with sub-steps sums them up:
+
+- Its box is checked when all its sub-steps are checked. It shows a dash when only some are.
+- Select the box to check all its sub-steps. If all are checked, this clears them.
+- Each count includes only the steps with no sub-steps. A step with 3 sub-steps, 2 of them
+  checked, shows 2 of 3.
+
+When a step loses its last sub-step, it is a normal step again and keeps the check that it
+showed. A checked step that gets its first sub-step takes its check from that sub-step.
 
 If you [duplicate a task](../start/panel.md#duplicate-a-task), the copy has the same steps,
 with all boxes clear.
@@ -74,8 +83,9 @@ checks stay. A **Done** with an earlier date than the latest entry only adds to 
 ## Automations
 
 The `home_keeper.check_step` service checks off a step, or clears its check with
-`done: false`. In `step_id`, give the text of the step or its id. This automation checks off
-a step when a valve closes:
+`done: false`. In `step_id`, give the text of the step or its id. For a step with sub-steps,
+the service sets all its sub-steps and fires 1 event. This automation checks off a step when
+a valve closes:
 
 ```yaml
 automation:

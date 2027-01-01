@@ -104,10 +104,12 @@ export interface Completion {
    *  history row; on a usage task, editing it on the latest completion re-anchors
    *  the meter. Absent on non-sensor tasks and on history predating the feature. */
   reading?: number;
-  /** The ids of the steps that were checked, and how many steps the task had. Absent on
-   *  an entry of a task that had no steps. */
+  /** The ids of the steps that were checked, and how many steps counted. A step with
+   *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];
   steps_total?: number;
+  /** The ids of the steps with sub-steps that were checked. */
+  steps_groups_checked?: string[];
 }
 
 /**
@@ -126,10 +128,12 @@ export interface Skip {
    *  meter just as completing does, so this is the reading the next interval counts
    *  from. */
   reading?: number;
-  /** The ids of the steps that were checked, and how many steps the task had. Absent on
-   *  an entry of a task that had no steps. */
+  /** The ids of the steps that were checked, and how many steps counted. A step with
+   *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];
   steps_total?: number;
+  /** The ids of the steps with sub-steps that were checked. */
+  steps_groups_checked?: string[];
 }
 
 /** The ownership fields a managed task and a managed appliance share. Split out
@@ -267,7 +271,7 @@ export interface TaskStep {
   id: string;
   text: string;
   done: boolean;
-  /** 1 puts the step below the one above it, for the look only. Absent is 0. */
+  /** 1 makes the step a sub-step of the step above it. Absent is 0. */
   indent?: 0 | 1;
 }
 

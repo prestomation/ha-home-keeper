@@ -39,6 +39,26 @@ def _steps(*done: bool) -> list[dict]:
     return [{"id": f"s{i}", "text": f"Step {i}", "done": d} for i, d in enumerate(done)]
 
 
+def _tree(text: str) -> list[dict]:
+    """Steps from ``"p >a* >b"``: ``>`` is a sub-step, and ``*`` is a check."""
+    return [
+        {
+            "id": word.strip(">*"),
+            "text": word.strip(">*").upper(),
+            "done": word.endswith("*"),
+            "indent": int(word.startswith(">")),
+        }
+        for word in text.split()
+    ]
+
+
+def _text(steps_: list[dict]) -> str:
+    """The reverse of :func:`_tree`."""
+    return " ".join(
+        ">" * s["indent"] + s["id"] + "*" * (s["done"] is True) for s in steps_
+    )
+
+
 def _done(task: dict) -> list[bool]:
     return [step["done"] for step in task["steps"]]
 
@@ -154,6 +174,11 @@ def test_restore_with_no_ids_changes_nothing(entry):
         ({"steps_total": "3"}, {}),
         ({"steps_total": 1}, {"steps_checked": [], "steps_total": 1}),
         (
+            {"steps_total": 1, "steps_groups_checked": ["p", 5]},
+            {"steps_checked": [], "steps_total": 1, "steps_groups_checked": ["p"]},
+        ),
+        ({"steps_groups_checked": ["p"]}, {}),
+        (
             {"steps_total": 2, "steps_checked": ["a", 5], "note": "x"},
             {"steps_checked": ["a"], "steps_total": 2},
         ),
@@ -209,7 +234,8 @@ def test_a_step_with_no_indent_keeps_the_stored_one_or_gets_0():
     ]
     out = models.normalize_steps(sent, stored)
     assert [s["indent"] for s in out] == [0, 1, 0, 0, 1]
-    assert [s["done"] for s in out] == [False, True, False, False, False]
+    # A sums up B, so it is done too.
+    assert [s["done"] for s in out] == [True, True, False, False, False]
 
 
 def test_the_first_step_has_no_indent():
@@ -223,20 +249,186 @@ def test_the_first_step_has_no_indent():
     assert kept == [{"id": "b", "text": "B", "done": False, "indent": 0}]
 
 
-def test_the_count_and_the_clear_read_no_indent():
-    task = {"steps": _steps(True, True, False), "completions": [{"ts": TS}]}
-    task["steps"][1]["indent"] = 1
-    assert steps.step_counts(task) == {"done": 2, "total": 3}
+# ── groups ───────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("before", "step_id", "done", "after"),
+    [
+        ("p >a >b r", "p", True, "p* >a* >b* r"),
+        ("p* >a* >b* r*", "p", False, "p >a >b r*"),
+        ("p >a* >b", "p", True, "p* >a* >b*"),
+        ("p >a* >b", "p", False, "p >a >b"),
+        ("p >a* >b", "b", True, "p* >a* >b*"),
+        ("p* >a* >b*", "a", False, "p >a >b*"),
+        ("p >a q >b", "q", True, "p >a q* >b*"),
+        ("p >a r", "r", True, "p >a r*"),
+        # Already so: nothing changes.
+        ("p* >a* >b*", "p", True, None),
+        ("p >a >b", "p", False, None),
+        # A stored check on a group that its sub-steps do not have.
+        ("p* >a >b", "p", True, "p* >a* >b*"),
+    ],
+)
+def test_a_check_of_a_group(before, step_id, done, after):
+    task = {"steps": _tree(before)}
+    assert steps.check(task, step_id, done) is (after is not None)
+    assert _text(task["steps"]) == (after or before)
+
+
+def test_settled_leaves_the_stored_list_alone():
+    stored = _tree("p* >a")
+    assert _text(steps.settled(stored)) == "p >a"
+    assert _text(stored) == "p* >a"
+
+
+@pytest.mark.parametrize(
+    ("stored", "changed", "after"),
+    [("p* >a", True, "p >a"), ("p >a*", True, "p* >a*"), ("p* >a*", False, "p* >a*")],
+)
+def test_settle_stored(stored, changed, after):
+    task = {"steps": _tree(stored)}
+    assert steps.settle_stored(task) is changed
+    assert _text(task["steps"]) == after
+
+
+@pytest.mark.parametrize("task", [{}, {"steps": None}, {"steps": []}, {"steps": "x"}])
+def test_settle_stored_with_no_steps_changes_nothing(task):
+    before = copy.deepcopy(task)
+    assert steps.settle_stored(task) is False
+    assert task == before
+
+
+def test_a_load_settles_the_steps_and_saves_1_time(store):  # noqa: F811
+    saves = []
+
+    async def load():
+        task = {**models.build_task(PREP, now=NOW), "steps": _tree("p* >a >b*")}
+        return {"tasks": {task["id"]: task}}
+
+    async def save(data):
+        saves.append(data)
+
+    store._store.async_load = load
+    store._store.async_save = save
+    _run(store.load())
+    (task,) = store.list_tasks()
+    assert _text(task["steps"]) == "p >a >b*"
+    assert len(saves) == 1
+
+
+@pytest.mark.parametrize(
+    ("stored", "sent", "after"),
+    [
+        # The last sub-step goes: the step keeps the check that it showed.
+        ("p* >a* >b*", "p", "p*"),
+        ("p >a* >b", "p", "p"),
+        ("p* >a* >b*", "p a b", "p* a* b*"),
+        # 1 of the sub-steps goes: the others decide.
+        ("p >a* >b", "p >a", "p* >a*"),
+        ("p >a* >b", "p >a b", "p* >a* b"),
+        # A checked step gets its first sub-step: the sub-step decides.
+        ("p* q", "p >q", "p >q"),
+        ("p* q*", "p >q", "p* >q*"),
+        ("p* q*", "p >new q", "p >new q*"),
+        ("p q*", "p >q", "p* >q*"),
+        # A sub-step goes to another group, and its check goes with it.
+        ("p* >a* q >b", "p q >a >b", "p* q >a* >b"),
+        # A group becomes a sub-step.
+        ("q p* >a*", "q >p >a", "q* >p* >a*"),
+    ],
+)
+def test_an_edit_of_the_groups_never_loses_a_check(stored, sent, after):
+    known = [{"id": s["id"], "text": "T", "indent": s["indent"]} for s in _tree(sent)]
+    out = models.normalize_steps(known, _tree(stored))
+    assert _text(out) == after
+
+
+def test_an_edit_reads_a_group_as_it_shows_and_not_as_it_is_stored():
+    # An earlier preview build kept a check of its own on the step above.
+    sent = [{"id": "p", "text": "P"}]
+    assert _text(models.normalize_steps(sent, _tree("p* >a"))) == "p"
+
+
+def test_an_import_calculates_the_check_of_a_group():
+    assert _text(models.normalize_steps(_tree("p* >a* >b q >c*"))) == "p >a* >b q* >c*"
+
+
+def test_the_log_keeps_the_steps_that_count_and_the_done_groups():
+    task = {"steps": _tree("p* >a* >b* q >c* >d r*"), "completions": [{"ts": TS}]}
     steps.clear_for_next_time(task, TS)
-    assert task["steps"][1] == {
-        "id": "s1",
-        "text": "Step 1",
-        "done": False,
-        "indent": 1,
+    assert _text(task["steps"]) == "p >a >b q >c >d r"
+    (entry,) = task["completions"]
+    assert entry == {
+        "ts": TS,
+        "steps_checked": ["a", "b", "c", "r"],
+        "steps_total": 5,
+        "steps_groups_checked": ["p"],
     }
+    steps.restore(task, entry)
+    assert _text(task["steps"]) == "p* >a* >b* q >c* >d r*"
+
+
+@pytest.mark.parametrize(
+    ("now", "after"),
+    [
+        # The group lost its sub-steps, so it gets the check that it showed.
+        ("p r", "p* r*"),
+        ("p a b r", "p* a* b* r*"),
+        # It has a new sub-step, so that one decides.
+        ("p >new r", "p >new r*"),
+        ("p >a >new r", "p >a* >new r*"),
+        # A step that was checked has a sub-step now.
+        ("r >new", "r >new"),
+        ("r >a", "r* >a*"),
+        ("new", "new"),
+    ],
+)
+def test_an_undo_after_a_change_of_the_groups(now, after):
+    task = {"steps": _tree("p* >a* >b* r*"), "completions": [{"ts": TS}]}
+    steps.clear_for_next_time(task, TS)
+    task["steps"] = _tree(now)
     steps.restore(task, task["completions"][0])
-    assert _done(task) == [True, True, False]
-    assert task["steps"][1]["indent"] == 1
+    assert _text(task["steps"]) == after
+
+
+def test_a_replaced_entry_gives_its_groups_to_the_new_one():
+    task = {"steps": _tree("p* >a*"), "completions": [{"ts": TS}]}
+    replaced = {"steps_checked": ["c"], "steps_groups_checked": ["q"]}
+    steps.clear_for_next_time(task, TS, replaced=replaced)
+    assert task["completions"][0]["steps_checked"] == ["c", "a"]
+    assert task["completions"][0]["steps_groups_checked"] == ["q", "p"]
+
+
+def test_a_replaced_entry_never_counts_more_than_its_total():
+    task = {"steps": _tree("p* >r*"), "completions": [{"ts": TS}]}
+    steps.clear_for_next_time(task, TS, replaced={"steps_checked": ["p", "r"]})
+    (entry,) = task["completions"]
+    assert (entry["steps_checked"], entry["steps_total"]) == (["p", "r"], 2)
+
+
+def test_a_check_of_a_group_is_1_save_and_1_event(store, prep):  # noqa: F811
+    store._tasks[prep["id"]]["steps"] = _tree("p >a* >b r")
+    saves = []
+    store._save = lambda: _append(saves)
+    _run(store.check_step(prep["id"], "p", True))
+    assert _text(store.get_task(prep["id"])["steps"]) == "p* >a* >b* r"
+    (data,) = store._hass.bus.of(EVENT_TASK_STEP_CHECKED)
+    assert {k: data[k] for k in ("step_id", "done", "steps_done", "steps_total")} == {
+        "step_id": "p",
+        "done": True,
+        "steps_done": 2,
+        "steps_total": 3,
+    }
+    _run(store.check_step(prep["id"], "p", True))
+    assert saves == [1]
+
+
+async def _append(saves: list[int]) -> None:
+    saves.append(1)
+
+
+# ── an import, and bad input ─────────────────────────────────────────────────
 
 
 def test_an_import_sets_the_check():

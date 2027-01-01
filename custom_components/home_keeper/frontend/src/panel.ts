@@ -470,7 +470,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   // a re-render (which would drop focus) — only the live preview updates, in place.
   private _noteEdit: NoteTarget | null = null;
   _stepEdit: StepEditState | null = null;
-  _stepChecks = new Map<string, boolean>();
+  _stepChecks = new Map<string, { done: boolean }>();
   // Every live Markdown preview on screen — the inline note editors and the notes
   // fields in the edit forms/dialogs. All are built by `_attachNotePreview` (the only
   // constructor) and torn down together: they're rebuilt each render pass, and each

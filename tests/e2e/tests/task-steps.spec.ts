@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  callService,
   createTask,
   deleteTask,
   listTasks,
@@ -89,7 +90,7 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
   }) => {
     const errors = trackPanelErrors(page);
     const panel = await openSteps(page);
-    await panel.locator('.hk-step', { hasText: 'Drain the hose' }).click();
+    await panel.locator('.hk-step', { hasText: 'Close the outdoor tap' }).click();
     await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
     await panel.getByRole('button', { name: 'Edit steps' }).click();
     const add = panel.getByRole('textbox', { name: 'Add a step' });
@@ -121,8 +122,8 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     await panel.getByRole('button', { name: 'Save' }).click();
     await expect(scrim(page).locator('#hk-confirm-title')).toContainText('Cover the pump');
     await scrim(page).getByRole('button', { name: 'Remove step' }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 4');
-    await expect(step(panel, 'Drain the hose')).toBeChecked();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
+    await expect(step(panel, 'Close the outdoor tap')).toBeChecked();
     expect((await stored()).steps.map((s: any) => s.text)).toEqual([
       STEPS[0],
       STEPS[1],
@@ -172,13 +173,47 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     await panel.getByRole('button', { name: 'Save' }).click();
     const items = panel.locator('.hk-steps-list > li');
     await expect(items.nth(2)).toHaveAttribute('aria-level', '2');
-    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 0 of 3');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 0 of 2');
     expect((await stored()).steps.map((s: any) => s.indent)).toEqual([0, 0, 1]);
+    expect(errors).toEqual([]);
+  });
 
-    // The box of a step does not change the box of the step below it.
-    await step(panel, STEPS[0]).check();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
-    await expect(step(panel, STEPS[1])).not.toBeChecked();
+  test('a group shows and sets the checks of its sub-steps', async ({ page }) => {
+    const errors = trackPanelErrors(page);
+    await callService('home_keeper', 'update_task', {
+      task_id: taskId,
+      steps: ['Roof', 'Gutters', 'Tiles', 'Salt'].map((text, i) => ({
+        text,
+        indent: i === 1 || i === 2 ? 1 : 0,
+      })),
+    });
+    const panel = await openSteps(page);
+    const count = panel.locator('.hk-steps-count');
+    const done = async () => (await stored()).steps.map((s: any) => s.done);
+
+    await step(panel, 'Gutters').check();
+    await expect(step(panel, 'Roof')).toBeChecked({ indeterminate: true });
+    await expect(panel.locator('.hk-steps-list')).toMatchAriaSnapshot(
+      '- checkbox "Roof" [checked=mixed]',
+    );
+    await expect(count).toHaveText('Steps completed: 1 of 3');
+
+    // A tap on the partly checked step checks the rest.
+    await panel.locator('.hk-step', { hasText: 'Roof' }).click();
+    for (const name of ['Roof', 'Gutters', 'Tiles']) await expect(step(panel, name)).toBeChecked();
+    await expect(count).toHaveText('Steps completed: 2 of 3');
+    await expect.poll(done).toEqual([true, true, true, false]);
+    await step(panel, 'Tiles').uncheck();
+    await expect.poll(done).toEqual([false, true, false, false]);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(step(panel, 'Roof')).toBeChecked({ indeterminate: true, timeout: 45_000 });
+    await step(panel, 'Roof').focus();
+    await page.keyboard.press('Space');
+    await expect.poll(done).toEqual([true, true, true, false]);
+    await page.keyboard.press('Space');
+    await expect.poll(done).toEqual([false, false, false, false]);
+    await expect(count).toHaveText('Steps completed: 0 of 3');
     expect(errors).toEqual([]);
   });
 

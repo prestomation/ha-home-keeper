@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Cocher une étape",
-      "description": "Coche 1 étape d'une tâche, ou la décoche. La tâche reste ouverte jusqu'à ce que vous la terminiez.",
+      "description": "Coche 1 étape d'une tâche, ou la décoche. Pour une étape avec des sous-étapes, cela s'applique à toutes ses sous-étapes. La tâche reste ouverte jusqu'à ce que vous la terminiez.",
       "fields": {
         "task_id": {
           "name": "Nom ou ID de la tâche",

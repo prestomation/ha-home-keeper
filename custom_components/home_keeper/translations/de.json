@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Schritt abhaken",
-      "description": "Hakt 1 Schritt einer Aufgabe ab oder entfernt das Häkchen. Die Aufgabe bleibt offen, bis du sie abschließt.",
+      "description": "Hakt 1 Schritt einer Aufgabe ab oder entfernt das Häkchen. Bei einem Schritt mit Unterschritten gilt dies für alle seine Unterschritte. Die Aufgabe bleibt offen, bis du sie abschließt.",
       "fields": {
         "task_id": {
           "name": "Aufgabenname oder -ID",

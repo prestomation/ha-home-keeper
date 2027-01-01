@@ -106,8 +106,8 @@ makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `chan
 ["photos"]`. There is no separate photo event.
 
 **Task steps.** A changed check fires `home_keeper_task_step_checked` with `step_id`, `step_text`,
-`done`, `steps_done`, `steps_total` and `origin`. An edit of the list has `steps` in
-`changed_fields`. **Done** and **Skip** write `steps_checked` (ids) and `steps_total` in the log.
+`done`, `steps_done`, `steps_total` (steps with no sub-steps) and `origin`. An edit has `steps` in
+`changed_fields`. The log gets `steps_checked`, `steps_total` and `steps_groups_checked`.
 
 **New appliance device.** If an appliance gets a new device, each moved task and appliance fires
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.

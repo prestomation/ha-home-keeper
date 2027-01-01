@@ -530,8 +530,10 @@ EVENTS: tuple[EventSpec, ...] = (
             Field("step_id", "str"),
             Field("step_text", "str"),
             Field("done", "bool", "the new value of the step"),
-            Field("steps_done", "int", "how many steps of the task are now done"),
-            Field("steps_total", "int", "how many steps the task has"),
+            Field("steps_done", "int", "how many of the steps that count are now done"),
+            Field(
+                "steps_total", "int", "how many steps count: those with no sub-steps"
+            ),
             Field("origin", "str | None", "the marker the caller passed"),
         ),
     ),

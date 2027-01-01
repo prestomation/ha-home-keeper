@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: eef1189f15c6
+source_hash: 5ffc24a32d05
 ---
 
 # Task steps
@@ -38,13 +38,27 @@ task page while they work. Done and Skip clear the checks for the next time.
 `limits.ts` mirrors the first 2. `models.normalize_steps` is the 1 validator. It makes the text
 1 line, gives an id to a step that has none, and refuses 2 steps with 1 id.
 
-`indent` is 0 or 1, and absent means 0. It is for the look only: no count, event or history
-entry reads it. `normalize_steps` sets it to 0 on the first step, which has no step above it.
+`indent` is 0 or 1, and absent means 0. `normalize_steps` sets it to 0 on the first step, which has
+no step above it.
 
 `add_task` and `update_task` take the whole list as `{id, text, indent}`.
 `models.refuse_step_checks` refuses `done` there, so an old copy of the list cannot change a check.
 `normalize_steps` takes each check, and an indent that is not sent, from the stored step with the
 same id. Only an import sends `done`.
+
+### Groups
+
+The indented steps directly below a step are its sub-steps. A step with sub-steps is a group step.
+Its `done` is calculated: true when each sub-step is done. `steps.settled` is the 1 function that
+calculates it, and each read and write in `steps.py` and `normalize_steps` goes through it.
+`store.load` settles the stored lists (`settle_stored`). So a reply, an export and the storage file
+show the same value, and the calculation replaces a `done` that an import sends for a group step.
+
+- `steps.check` on a group step sets each sub-step, in 1 save with 1 event.
+- A step that loses its last sub-step keeps the check that it showed, because that is the stored
+  value. A step that gets its first sub-step follows the sub-step.
+- `partlyDoneSteps` in `steps.ts` gives the group steps with some sub-steps done. `paintBoxes` sets
+  the `indeterminate` property of their boxes, and a browser tells a screen reader "mixed".
 
 ### Check a step
 
@@ -56,16 +70,19 @@ call it. `resolve.resolve_step_id` finds the step by id, then by text.
 ### Clear and undo
 
 `steps.clear_for_next_time` is the 1 function that clears. It writes `steps_checked` (ids) and
-`steps_total` on the log entry, then clears each step. These paths call it:
+`steps_total` on the log entry, for the steps with no sub-steps. `steps_groups_checked` holds the
+ids of the group steps that were done. Then it clears each step. These paths call it:
 
 - `store.complete_task`, which each surface, sync and listener uses.
 - `store.skip_task`.
 - `problem_tasks.py`, which completes a mirrored task when its problem ends.
 - `testing.py`, the fake for other integrations.
 
-Only the latest Done or Skip clears. An older one fills in the log, so the checks of the open
-job stay. `store.delete_completion` and `store.delete_skip` call `steps.restore` for the latest
-entry. It checks the recorded steps again, and leaves a check that came after the Done.
+Only the latest Done or Skip clears. An older one fills in the log, so the checks of the open job
+stay. `store.delete_completion` and `store.delete_skip` call `steps.restore` for the latest entry.
+It checks the recorded steps again, and leaves a check that came after the Done. If the list
+changed in between, a group step follows its sub-steps of now, and a former group step gets its
+check from `steps_groups_checked`.
 
 `recurrence.apply_completion` never clears, because `transfer.apply_history` replays an old
 history through it. The scan `test_each_completion_path_clears_the_steps` in
@@ -73,14 +90,17 @@ history through it. The scan `test_each_completion_path_clears_the_steps` in
 
 ### Count
 
-`steps.step_counts` and `stepCounts` in `steps.ts` are 1 parity rule (`step_counts` in
-`tests/fixtures/parity.json`). The event, the tab, the chips and the question of Done read it.
+Only a step with no sub-steps counts. `step_counts` and `step_checks` in
+`tests/fixtures/parity.json` are the parity rules: `stepCounts` and `settled` in `steps.ts` give
+the same result as `steps.py`. The event, the tab, the chips and the question of Done read the
+count.
 
 ### Steps tab and editor
 
-`panel-steps.ts` draws the tab at `/home-keeper/tasks/<id>/steps`. A tap shows at once and
-changes the page in place (`patchChecklist`). `_stepChecks` holds the checks with no answer yet,
-and `withPendingChecks` puts them over each live load. A check that fails goes back.
+`panel-steps.ts` draws the tab at `/home-keeper/tasks/<id>/steps`. A tap shows at once and changes
+the page in place (`patchChecklist`). `_stepChecks` holds the checks with no answer yet, and
+`withPendingChecks` puts them over each live load. A tap on a group step waits as a check on each
+sub-step. A check that fails goes back.
 
 The editor is a draft in `_stepEdit`. The rules of its rows are pure functions in `steps.ts`. A
 pasted list adds 1 step for each line, whole or not at all. `stepLines` removes the list markers
@@ -105,20 +125,21 @@ complete at once.
 
 ## Trade-offs
 
-- **A whole-list edit plus a service for 1 check** over a service for each edit: the editor
-  saves 1 time, and a check never races with the text. Cost: for 2 edits of the list at the same
-  time, the last Save wins.
-- **Ids on the log entry** over a copy of the steps: the history stays small. Cost: an undo
-  cannot bring back a step that a user removed.
-
-- **A flat list with an indent** over nested steps: each count, check and undo stays as it is, and
-  an older version shows the same steps. Cost: a step has no stored link to its group.
+- **A whole-list edit plus a service for 1 check** over a service for each edit: the editor saves 1
+  time, and a check never races with the text. Cost: for 2 edits of the list at the same time, the
+  last Save wins.
+- **Ids on the log entry** over a copy of the steps: the history stays small. Cost: an undo cannot
+  bring back a step that a user removed.
+- **A flat list with an indent** over nested steps: 1 list holds the order, and a step keeps its id
+  when it moves. Cost: the group of a step comes from its position.
+- **The stored list holds the calculated `done` of a group step** over a value added to each reply:
+  each reader of a task gets it. Cost: a new writer of `steps` must call `settled`.
 
 ## One-way doors
 
 - The task field `steps` and its keys `id`, `text`, `done`, `indent`, in storage, services and
   exports.
-- The log keys `steps_checked` and `steps_total` on a completion and a skip.
+- The log keys `steps_checked`, `steps_total` and `steps_groups_checked` on a completion and a skip.
 - The service `check_step`, the websocket command `home_keeper/check_step`, and the event
   `home_keeper_task_step_checked` with its payload.
 - The value `steps` in `changed_fields`, and the panel address `/home-keeper/tasks/<id>/steps`.

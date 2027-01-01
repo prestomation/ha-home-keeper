@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 import hk_lifecycle as lifecycle
 import hk_models as models
 import hk_recurrence as r
+import hk_steps as steps_mod
 import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -238,8 +239,9 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
         self.now = _START
         self._set_clock()
         self.task_id = self._add()["id"]
-        self.checked: set[str] = set()
-        self.indented: set[str] = set()
+        # The model: the order with the indents, and the check that each step shows.
+        self.levels: dict[str, int] = dict.fromkeys(self.ids, 0)
+        self.shown: dict[str, bool] = dict.fromkeys(self.ids, False)
         self.log: list[dict] = []
 
     def teardown(self) -> None:
@@ -277,27 +279,51 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
     def check(self, data, done):
         step_id = data.draw(st.sampled_from(self.ids))
         _run(self.store.check_step(self.task_id, step_id, done))
-        self.checked = self.checked - {step_id} | ({step_id} if done else set())
+        for target in self.groups.get(step_id) or [step_id]:
+            self.shown[target] = done
+        self._sum_up()
 
-    @rule(keep=st.permutations(["s0", "s1", "s2", "s3"]), count=st.integers(0, 4))
-    def edit(self, keep, count):
-        """Remove, move or add again some steps. A step that stays keeps its check."""
-        sent = [{"id": i, "text": f"Step {i}"} for i in keep[:count]]
-        _run(self.store.update_task(self.task_id, {"steps": sent}))
-        self.checked &= set(keep[:count])
-        self.indented &= set(keep[1:count])
+    @property
+    def groups(self) -> dict[str, list[str]]:
+        """Each step at the first level, with its sub-steps."""
+        out: dict[str, list[str]] = {}
+        for step_id, level in self.levels.items():
+            if level:
+                out[next(reversed(out))].append(step_id)
+            else:
+                out[step_id] = []
+        return out
 
-    @precondition(lambda self: self.ids)
-    @rule(data=st.data(), indent=st.sampled_from([0, 1]))
-    def indent(self, data, indent):
-        """Set the indent of 1 step. Only the first step stays at the first level."""
-        step_id = data.draw(st.sampled_from(self.ids))
-        sent = [{"id": i, "text": f"Step {i}"} for i in self.ids]
-        sent[self.ids.index(step_id)]["indent"] = indent
+    @property
+    def counted(self) -> set[str]:
+        """The steps with no sub-steps."""
+        return {i for i in self.levels if not self.groups.get(i)}
+
+    def _sum_up(self) -> None:
+        for step_id, subs in self.groups.items():
+            if subs:
+                self.shown[step_id] = all(self.shown[sub] for sub in subs)
+
+    @rule(
+        keep=st.permutations(["s0", "s1", "s2", "s3"]),
+        count=st.integers(0, 4),
+        levels=st.lists(st.sampled_from([None, 0, 1]), min_size=4, max_size=4),
+    )
+    def edit(self, keep, count, levels):
+        """Remove, move, indent or add again some steps. Each keeps what it showed."""
+        before, shown = self.levels, self.shown
+        sent, self.levels = [], {}
+        for index, (step_id, level) in enumerate(
+            zip(keep[:count], levels, strict=False)
+        ):
+            sent.append({"id": step_id, "text": f"Step {step_id}"})
+            if level is not None:
+                sent[-1]["indent"] = level
+            wanted = before.get(step_id, 0) if level is None else level
+            self.levels[step_id] = wanted if index else 0
+        self.shown = {i: shown.get(i, False) for i in self.levels}
+        self._sum_up()
         _run(self.store.update_task(self.task_id, {"steps": sent}))
-        self.indented -= {step_id}
-        if indent and step_id != self.ids[0]:
-            self.indented.add(step_id)
 
     @rule(minutes=_MINUTES)
     def done(self, minutes):
@@ -314,12 +340,14 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
     def _cleared(self, log: str, at: datetime) -> None:
         entry = next(e for e in self.task[log] if e["ts"] == at.isoformat())
         if self.ids:
-            assert set(entry["steps_checked"]) == self.checked
-            assert entry["steps_total"] == len(self.ids)
+            checked = {i for i in self.counted if self.shown[i]}
+            assert set(entry["steps_checked"]) == checked
+            assert entry["steps_total"] == len(self.counted)
         else:
             assert "steps_checked" not in entry
-        self.log.append({"at": at, "log": log, "checked": self.checked})
-        self.checked = set()
+        checked = {i for i, done in self.shown.items() if done}
+        self.log.append({"at": at, "log": log, "checked": checked})
+        self.shown = dict.fromkeys(self.levels, False)
 
     @precondition(lambda self: self.log)
     @rule(back=st.integers(1, 60 * 24 * 20))
@@ -344,15 +372,33 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
         _run(remove(self.task_id, entry["at"].isoformat()))
         self.log.remove(entry)
         if latest:
-            self.checked |= entry["checked"] & set(self.ids)
+            # Each step shows again what it showed at the Done, except that the
+            # sub-steps of today decide for a group.
+            for step_id in entry["checked"] & set(self.levels):
+                self.shown[step_id] = True
+            self._sum_up()
 
     @invariant()
-    def the_checks_are_those_of_the_model(self):
-        assert {s["id"] for s in self.task["steps"] if s["done"]} == self.checked
+    def the_list_is_that_of_the_model(self):
+        stored = self.task["steps"]
+        assert {s["id"]: s["done"] for s in stored} == self.shown
+        assert [(s["id"], s.get("indent", 0)) for s in stored] == list(
+            self.levels.items()
+        )
 
     @invariant()
-    def only_an_edit_changes_an_indent(self):
-        assert {s["id"] for s in self.task["steps"] if s["indent"]} == self.indented
+    def a_group_is_done_exactly_when_its_sub_steps_are(self):
+        done = {s["id"]: s["done"] for s in self.task["steps"]}
+        for step_id, subs in self.groups.items():
+            if subs:
+                assert done[step_id] == all(done[sub] for sub in subs)
+
+    @invariant()
+    def the_count_is_that_of_the_steps_with_no_sub_steps(self):
+        counts = steps_mod.step_counts(self.task)
+        assert counts["total"] == len(self.counted)
+        assert counts["done"] == sum(self.shown[i] for i in self.counted)
+        assert 0 <= counts["done"] <= counts["total"]
 
 
 TaskStepsLifeCycle.TestCase.settings = settings(

@@ -212,7 +212,7 @@ export interface PanelHost extends HTMLElement {
   /** Open the step editor with this draft, or close it with null. */
   _setStepEdit(edit: StepEditState | null): void;
   /** The step checks that the backend did not confirm yet, by `steps.pendingKey`. */
-  _stepChecks: Map<string, boolean>;
+  _stepChecks: Map<string, { done: boolean }>;
   /** Open the spend sheet and move focus into it. */
   _openSpendSheet(): void;
   /** Close the spend sheet and give focus back to the spend button. */

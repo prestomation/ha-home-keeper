@@ -49,6 +49,17 @@ const TASK = {
   ],
 };
 
+/** What the store does with a check. In these tests, `p` is the group of `a`, `b` and `c`. */
+function checked(steps, id, done) {
+  const group = steps.some((s) => s.id === 'p');
+  const out = steps.map((s) =>
+    s.id === id || (id === 'p' && 'abc'.includes(s.id)) ? { ...s, done } : s,
+  );
+  if (!group) return out;
+  const all = out.filter((s) => 'abc'.includes(s.id)).every((s) => s.done);
+  return out.map((s) => (s.id === 'p' ? { ...s, done: all } : s));
+}
+
 /** A panel over a small backend that keeps the steps as the store does. */
 async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
   let task = structuredClone({ ...TASK, ...over });
@@ -66,7 +77,7 @@ async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
         case 'home_keeper/get_tasks':
           return { tasks: [structuredClone(task)] };
         case 'home_keeper/check_step':
-          task.steps = task.steps.map((s) => (s.id === msg.step_id ? { ...s, done: msg.done } : s));
+          task.steps = checked(task.steps, msg.step_id, msg.done);
           return { task: structuredClone(task) };
         case 'home_keeper/update_task':
           task = { ...task, ...msg.updates };
@@ -132,7 +143,104 @@ describe('the Steps tab', () => {
     expect(items.map((li) => li.classList.contains('hk-step-indented'))).toEqual([false, true, false]);
     expect(items.map((li) => li.getAttribute('aria-level'))).toEqual([null, '2', null]);
     expect(all('[data-step-check]')).toHaveLength(3);
-    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 1 of 3');
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 0 of 2');
+  });
+
+  /** Winter prep with a group: 1 of its 3 sub-steps is done. */
+  const GROUP = {
+    steps: [
+      { id: 'p', text: 'Water', done: false, indent: 0 },
+      { id: 'a', text: 'Tap', done: true, indent: 1 },
+      { id: 'b', text: 'Hose', done: false, indent: 1 },
+      { id: 'c', text: 'Pump', done: false, indent: 1 },
+      { id: 'r', text: 'Salt', done: false, indent: 0 },
+    ],
+  };
+  const boxes = (all) =>
+    all('[data-step-check]')
+      .map((b) => (b.indeterminate ? '-' : b.checked ? 'x' : 'o'))
+      .join('');
+
+  it('shows a group with some sub-steps done as partly checked', async () => {
+    const { q, all } = await mount(GROUP);
+    expect(boxes(all)).toBe('-xooo');
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 1 of 4');
+  });
+
+  it('a tap on a group sets all its sub-steps with 1 call', async () => {
+    const { sent, q, all } = await mount(GROUP);
+    const box = q('[data-step-check="p"]');
+    box.click();
+    expect(boxes(all)).toBe('xxxxo');
+    expect(box.closest('.hk-step').classList.contains('hk-step-done')).toBe(true);
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 3 of 4');
+    box.click();
+    expect(boxes(all)).toBe('ooooo');
+    const calls = sent.filter((m) => m.type === 'home_keeper/check_step');
+    expect(calls.map((m) => [m.step_id, m.done])).toEqual([['p', true], ['p', false]]);
+  });
+
+  it('a tap on a sub-step changes its group', async () => {
+    const { q, all } = await mount(GROUP);
+    for (const id of ['b', 'c']) q(`[data-step-check="${id}"]`).click();
+    expect(boxes(all)).toBe('xxxxo');
+    q('[data-step-check="a"]').click();
+    expect(boxes(all)).toBe('-oxxo');
+  });
+
+  it('puts a group back when its check fails', async () => {
+    const { q, all } = await mount(GROUP, {
+      answer: (m) => (/check_step/.test(m.type) ? Promise.reject(new Error('no')) : null),
+    });
+    q('[data-step-check="p"]').click();
+    expect(boxes(all)).toBe('xxxxo');
+    await waitFor(() => boxes(all) === '-xooo');
+  });
+
+  /** A panel whose checks wait. `answer(n, ok)` ends call n. */
+  async function held() {
+    const calls = [];
+    const m = await mount(GROUP, {
+      answer: (msg) =>
+        /check_step/.test(msg.type)
+          ? new Promise((ok, no) => calls.push((good) => (good ? ok() : no(new Error('no')))))
+          : null,
+    });
+    const answer = async (n, good = true) => {
+      calls[n](good);
+      await new Promise((r) => setTimeout(r, 5));
+      return boxes(m.all);
+    };
+    const tap = (id) => m.q(`[data-step-check="${id}"]`).click();
+    return { ...m, answer, tap };
+  }
+
+  it('keeps the newest tap on screen until its own answer', async () => {
+    const { all, answer, tap, panel } = await held();
+    for (const id of ['p', 'b', 'p']) tap(id);
+    expect(boxes(all)).toBe('xxxxo');
+    for (const n of [0, 1]) {
+      expect(await answer(n)).toBe('xxxxo');
+      expect(panel._stepChecks.size).toBeGreaterThan(0);
+    }
+    expect(await answer(2)).toBe('xxxxo');
+    expect(panel._stepChecks.size).toBe(0);
+  });
+
+  it('a live load keeps a group tap that waits', async () => {
+    const { all, answer, tap, panel } = await held();
+    tap('p');
+    await panel._refresh();
+    expect(boxes(all)).toBe('xxxxo');
+    expect(await answer(0)).toBe('xxxxo');
+  });
+
+  it('shows what is stored after 1 of 2 taps failed', async () => {
+    const { answer, tap } = await held();
+    tap('b');
+    tap('p');
+    expect(await answer(0, true)).toBe('xxxxo');
+    expect(await answer(1, false)).toBe('-xxoo');
   });
 
   it('offers Add steps on a task with no steps', async () => {

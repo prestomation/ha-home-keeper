@@ -19,6 +19,7 @@ import {
   dropStepRow,
   indentStepRow,
   moveStepRow,
+  partlyDoneSteps,
   pendingKey,
   removedSteps,
   stepCountText,
@@ -27,9 +28,10 @@ import {
   stepRows,
   stepRowsProblem,
   stepsPayload,
+  tappedSteps,
   taskSteps,
   withPendingChecks,
-  withStepDone,
+  withStepsDone,
   type StepCounts,
   type StepProblem,
   type StepRow,
@@ -125,13 +127,15 @@ export function wireSteps(p: PanelHost, root: ParentNode, task: Task): void {
       void checkStep(p, task.id, box.dataset.stepCheck ?? '', box.checked);
     });
   });
+  paintBoxes(root, withPendingChecks(task, p._stepChecks));
   const host = root.querySelector<HTMLElement>('.hk-steps-editor');
   if (host && p._stepEdit) drawEditor(p, host, p._stepEdit);
 }
 
 /**
  * Save 1 check. The page shows it at once, and the tree stays, so a person can tap down
- * the list with no wait. A check that fails goes back.
+ * the list with no wait. A check that fails goes back. A tap on a group step waits as a
+ * tap on each of its sub-steps, and goes to the backend as 1 call.
  */
 async function checkStep(
   p: PanelHost,
@@ -140,20 +144,36 @@ async function checkStep(
   done: boolean,
 ): Promise<void> {
   if (!p._hass) return;
-  const key = pendingKey(taskId, stepId);
-  p._stepChecks.set(key, done);
+  const stored = p._tasks.find((x) => x.id === taskId);
+  const ids = stored ? tappedSteps(stored, stepId) : [stepId];
+  const keys = ids.map((id) => pendingKey(taskId, id));
+  const check = { done };
+  for (const key of keys) p._stepChecks.set(key, check);
   patchChecklist(p, taskId);
   try {
     await api.checkStep(p._hass, taskId, stepId, done);
-    p._tasks = withStepDone(p._tasks, taskId, stepId, done);
+    p._tasks = withStepsDone(p._tasks, taskId, ids, done);
   } catch (err) {
     console.error('home-keeper: check step failed', err);
     toast(p, t('error.actionFailed'));
   }
-  // A second tap on the same box is newer than this answer, and its own answer comes.
-  if (p._stepChecks.get(key) === done) p._stepChecks.delete(key);
+  // A later tap that set the same box waits for its own answer.
+  for (const key of keys) if (p._stepChecks.get(key) === check) p._stepChecks.delete(key);
   patchChecklist(p, taskId);
   if (!p._stepChecks.size) await p._refresh();
+}
+
+/** Put the checks of *task* on its boxes. A group step with some sub-steps done shows the
+ *  partly checked state, which only a property can set. A screen reader says "mixed". */
+function paintBoxes(root: ParentNode, task: Task): void {
+  const partly = partlyDoneSteps(task);
+  for (const step of taskSteps(task)) {
+    const box = root.querySelector<HTMLInputElement>(`[data-step-check="${CSS.escape(step.id)}"]`);
+    if (!box) continue;
+    box.checked = step.done;
+    box.indeterminate = partly.has(step.id);
+    box.closest('.hk-step')?.classList.toggle('hk-step-done', step.done);
+  }
 }
 
 /** Put the state of the steps on the page that is on screen, with no render. */
@@ -163,12 +183,7 @@ function patchChecklist(p: PanelHost, taskId: string): void {
   if (!root || !stored || p._detail?.id !== taskId) return;
   const task = withPendingChecks(stored, p._stepChecks);
   const counts = stepCounts(task);
-  for (const step of taskSteps(task)) {
-    const box = root.querySelector<HTMLInputElement>(`[data-step-check="${CSS.escape(step.id)}"]`);
-    if (!box) continue;
-    box.checked = step.done;
-    box.closest('.hk-step')?.classList.toggle('hk-step-done', step.done);
-  }
+  paintBoxes(root, task);
   const count = root.querySelector('.hk-steps-count');
   if (count) count.textContent = doneText(counts);
   const meter = root.querySelector<HTMLElement>('.hk-steps-progress .hk-meter');

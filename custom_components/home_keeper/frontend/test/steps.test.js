@@ -9,6 +9,7 @@ import {
   dropStepRow,
   indentStepRow,
   moveStepRow,
+  partlyDoneSteps,
   openSteps,
   openStepsQuestion,
   pendingKey,
@@ -19,12 +20,24 @@ import {
   stepRows,
   stepRowsProblem,
   stepsPayload,
+  tappedSteps,
   taskSteps,
   withPendingChecks,
-  withStepDone,
+  withStepsDone,
 } from '../src/steps.ts';
 
 const steps = (...done) => done.map((d, i) => ({ id: `s${i}`, text: `Step ${i}`, done: d }));
+/** Steps from `p >a* >b`: `>` is a sub-step, and `*` is a check. */
+const tree = (text) =>
+  text.split(' ').map((word) => ({
+    id: word.replace(/[>*]/g, ''),
+    text: word,
+    done: word.endsWith('*'),
+    indent: word.startsWith('>') ? 1 : 0,
+  }));
+/** The reverse of `tree`. */
+const treeText = (list) =>
+  list.map((s) => (s.indent ? '>' : '') + s.id + (s.done ? '*' : '')).join(' ');
 /** 1 row for each name. A name that starts with `>` is an indented row. */
 const rows = (...names) =>
   names.map((name) => {
@@ -71,9 +84,9 @@ describe('pending checks', () => {
 
   it('puts the pending checks of this task on it, and leaves the stored task', () => {
     const pending = new Map([
-      [pendingKey('t1', 's0'), true],
-      [pendingKey('t1', 's1'), false],
-      [pendingKey('t2', 's0'), false],
+      [pendingKey('t1', 's0'), { done: true }],
+      [pendingKey('t1', 's1'), { done: false }],
+      [pendingKey('t2', 's0'), { done: false }],
     ]);
     expect(withPendingChecks(task, pending)).toEqual({ ...task, steps: steps(true, false) });
     expect(task.steps).toEqual(steps(false, true));
@@ -85,9 +98,43 @@ describe('pending checks', () => {
 
   it('sets 1 step of 1 task', () => {
     const other = { ...task, id: 't2' };
-    const out = withStepDone([task, other], 't1', 's0', true);
+    const out = withStepsDone([task, other], 't1', ['s0'], true);
     expect(out[0].steps).toEqual(steps(true, true));
     expect(out[1]).toBe(other);
+  });
+});
+
+describe('a group of steps', () => {
+  it('sums up its sub-steps, whatever the backend sends', () => {
+    expect(treeText(taskSteps({ steps: tree('p* >a >b* q >c*') }))).toBe('p >a >b* q* >c*');
+  });
+
+  it.each([
+    ['p', ['a', 'b']],
+    ['a', ['a']],
+    ['r', ['r']],
+    ['q', ['c']],
+    ['gone', ['gone']],
+  ])('a tap on %s sets %j', (id, ids) => {
+    expect(tappedSteps({ steps: tree('p >a >b r q >c') }, id)).toEqual(ids);
+  });
+
+  it('is partly done with some sub-steps done', () => {
+    const partly = (text) => [...partlyDoneSteps({ steps: tree(text) })].join();
+    expect(partly('p >a* >b q >c r >d* s* t >e >f*')).toBe('p,t');
+    expect(partly('p* >a* >b*')).toBe('');
+  });
+
+  it('shows the taps that wait, and the group that they complete', () => {
+    const task = { id: 't1', steps: tree('p >a* >b r') };
+    const wait = (id, done) => withPendingChecks(task, new Map([[pendingKey('t1', id), { done }]]));
+    expect(treeText(wait('b', true).steps)).toBe('p* >a* >b* r');
+    expect(treeText(wait('a', false).steps)).toBe('p >a >b r');
+  });
+
+  it('leaves the group out of the question of Done', () => {
+    expect(openSteps({ steps: tree('p >a* >b*') })).toBe(0);
+    expect(openStepsQuestion({ name: 'N', steps: tree('p >a* >b* >c') }).body).toContain('2 of 3');
   });
 });
 

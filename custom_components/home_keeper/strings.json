@@ -415,7 +415,7 @@
     },
     "check_step": {
       "name": "Check step",
-      "description": "Check off 1 step of a task, or clear its check. The task stays open until you complete it.",
+      "description": "Check off 1 step of a task, or clear its check. For a step with sub-steps, this sets all its sub-steps. The task stays open until you complete it.",
       "fields": {
         "task_id": {
           "name": "Task name or ID",
