@@ -9,8 +9,8 @@ Home Keeper is a Home Assistant integration (domain `home_keeper`) for home main
 This page lists the hard gates. The detail is in the rules files below. Read the file for
 your topic before you change code or push.
 
-**Read [INTENT.md](docs/INTENT.md) first.** It holds the tenets that decide what we build and in which
-shape. For a feature request, make the options page, then build the recommended option.
+**Read [INTENT.md](docs/INTENT.md) first.** It holds the tenets that decide what we build and in
+which shape. For a feature request, make the options page, then build the recommended option.
 
 ## Where the rules are
 
