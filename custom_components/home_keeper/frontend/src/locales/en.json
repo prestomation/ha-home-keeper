@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "Paste a list to add 1 step for each line.",
   "steps.stepN": "Step {n}",
   "steps.moveUp": "Move \"{name}\" up",
+  "steps.indent": "Indent \"{name}\"",
+  "steps.outdent": "Remove the indent of \"{name}\"",
   "steps.moveDown": "Move \"{name}\" down",
   "steps.removeOne": "Remove \"{name}\"",
   "steps.removeMany.one": "Remove {n} step?",

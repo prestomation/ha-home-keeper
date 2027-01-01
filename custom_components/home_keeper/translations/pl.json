@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Kroki",
-          "description": "Kroki zadania w kolejności, każdy z tekstem i opcjonalnym id. Dla nowego kroku pomiń id."
+          "description": "Kroki zadania w kolejności, każdy z tekstem oraz opcjonalnymi id i indent. Dla nowego kroku pomiń id. Ustaw indent na 1, aby umieścić krok pod krokiem powyżej."
         },
         "task_chips": {
           "name": "Chipy zadania",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Kroki",
-          "description": "Zastępuje kroki zadania tą listą, w podanej kolejności. Wyślij id zapisanego kroku, aby zachować jego zaznaczenie."
+          "description": "Zastępuje kroki zadania tą listą, w podanej kolejności. Wyślij id zapisanego kroku, aby zachować jego zaznaczenie i wcięcie. Ustaw indent na 1 lub 0, aby je zmienić."
         },
         "task_chips": {
           "name": "Chipy zadania",

@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "粘贴一个列表，每行添加为 1 个步骤。",
   "steps.stepN": "步骤 {n}",
   "steps.moveUp": "上移“{name}”",
+  "steps.indent": "缩进“{name}”",
+  "steps.outdent": "取消“{name}”的缩进",
   "steps.moveDown": "下移“{name}”",
   "steps.removeOne": "删除“{name}”",
   "steps.removeMany.one": "删除 {n} 个步骤？",

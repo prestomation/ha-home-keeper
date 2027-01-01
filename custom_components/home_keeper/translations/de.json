@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Schritte",
-          "description": "Die Schritte der Aufgabe in Reihenfolge, jeder mit einem Text und einer optionalen id. Bei einem neuen Schritt die id weglassen."
+          "description": "Die Schritte der Aufgabe in Reihenfolge, jeder mit einem Text und optional einer id und indent. Bei einem neuen Schritt die id weglassen. Setze indent auf 1, um einen Schritt unter den darüberliegenden zu stellen."
         },
         "task_chips": {
           "name": "Aufgaben-Chips",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Schritte",
-          "description": "Ersetzt die Schritte der Aufgabe durch diese Liste, in Reihenfolge. Sende die id eines gespeicherten Schritts mit, damit sein Häkchen bleibt."
+          "description": "Ersetzt die Schritte der Aufgabe durch diese Liste, in Reihenfolge. Sende die id eines gespeicherten Schritts mit, damit sein Häkchen und seine Einrückung bleiben. Setze indent auf 1 oder 0, um die Einrückung zu ändern."
         },
         "task_chips": {
           "name": "Aufgaben-Chips",

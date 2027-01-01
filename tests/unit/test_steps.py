@@ -194,6 +194,51 @@ def test_a_step_keeps_the_check_of_its_id():
     assert out[2]["done"] is False
 
 
+def test_a_step_with_no_indent_keeps_the_stored_one_or_gets_0():
+    stored = [
+        {"id": "a", "text": "A", "done": False},
+        {"id": "b", "text": "B", "done": True, "indent": 1},
+        {"id": "c", "text": "C", "done": False, "indent": 1},
+    ]
+    sent = [
+        {"id": "a", "text": "A"},
+        {"id": "b", "text": "New text"},
+        {"id": "c", "text": "C", "indent": 0},
+        {"text": "D"},
+        {"text": "E", "indent": 1},
+    ]
+    out = models.normalize_steps(sent, stored)
+    assert [s["indent"] for s in out] == [0, 1, 0, 0, 1]
+    assert [s["done"] for s in out] == [False, True, False, False, False]
+
+
+def test_the_first_step_has_no_indent():
+    sent = [{"id": "b", "text": "B", "indent": 1}, {"text": "C", "indent": 1}]
+    assert [s["indent"] for s in models.normalize_steps(sent)] == [0, 1]
+    # An edit that removes the first step makes the next one the first.
+    kept = models.normalize_steps(
+        [{"id": "b", "text": "B"}],
+        [{"id": "a", "text": "A"}, {"id": "b", "text": "B", "indent": 1}],
+    )
+    assert kept == [{"id": "b", "text": "B", "done": False, "indent": 0}]
+
+
+def test_the_count_and_the_clear_read_no_indent():
+    task = {"steps": _steps(True, True, False), "completions": [{"ts": TS}]}
+    task["steps"][1]["indent"] = 1
+    assert steps.step_counts(task) == {"done": 2, "total": 3}
+    steps.clear_for_next_time(task, TS)
+    assert task["steps"][1] == {
+        "id": "s1",
+        "text": "Step 1",
+        "done": False,
+        "indent": 1,
+    }
+    steps.restore(task, task["completions"][0])
+    assert _done(task) == [True, True, False]
+    assert task["steps"][1]["indent"] == 1
+
+
 def test_an_import_sets_the_check():
     out = models.normalize_steps(
         [
@@ -228,6 +273,10 @@ def test_an_empty_id_is_a_new_step(raw_id):
         (
             [{"id": "a", "text": "A", "done": 1}],
             "steps[0].done must be true or false",
+        ),
+        *(
+            ([{"text": "A", "indent": indent}], "steps[0].indent must be 0 or 1")
+            for indent in (2, -1, True, "1", 1.0)
         ),
         (
             [{"id": "a", "text": "A"}, {"id": "a", "text": "B"}],
@@ -384,7 +433,9 @@ def test_an_edit_of_the_steps_names_them_in_changed_fields(store, prep):  # noqa
     _run(store.update_task(prep["id"], {"steps": [{"id": "s1", "text": "Step 1"}]}))
     (data,) = store._hass.bus.of(EVENT_TASK_UPDATED)
     assert data["changed_fields"] == ["steps"]
-    assert store._tasks[prep["id"]]["steps"] == [_steps(False, True)[1]]
+    assert store._tasks[prep["id"]]["steps"] == [
+        {**_steps(False, True)[1], "indent": 0}
+    ]
 
 
 def test_the_store_refuses_a_check_in_an_add_or_an_edit(store, prep):  # noqa: F811

@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "Indsæt en liste for at tilføje 1 trin for hver linje.",
   "steps.stepN": "Trin {n}",
   "steps.moveUp": "Flyt \"{name}\" op",
+  "steps.indent": "Indryk \"{name}\"",
+  "steps.outdent": "Fjern indrykningen af \"{name}\"",
   "steps.moveDown": "Flyt \"{name}\" ned",
   "steps.removeOne": "Fjern \"{name}\"",
   "steps.removeMany.one": "Fjern {n} trin?",

@@ -13,14 +13,16 @@ import { callService, createTask, deleteTask, openCardDashboard, openPanel } fro
 import { DESKTOP, PHONE } from './viewports';
 
 const STEPS = [
+  'Turn off the outdoor water',
   'Close the outdoor tap',
   'Drain the garden hose',
-  'Cover the pool pump',
+  'Prepare the roof',
   'Clean the gutters',
-  'Seal the window gaps',
-  'Test the snow blower',
+  'Check the roof tiles',
   'Put salt near the front door',
 ];
+/** The steps that go below the step above them. */
+const INDENTED = [1, 2, 4, 5];
 
 let taskId: string | undefined;
 
@@ -75,7 +77,7 @@ test('capture the steps of a task', async ({ page }) => {
     notes: 'Do this before the first frost.',
     interval: 12,
     unit: 'months',
-    steps: STEPS.map((text) => ({ text })),
+    steps: STEPS.map((text, i) => ({ text, indent: INDENTED.includes(i) ? 1 : 0 })),
   });
   for (const step_id of STEPS.slice(0, 3)) {
     await callService('home_keeper', 'check_step', { task_id: taskId, step_id, done: true });

@@ -1143,6 +1143,8 @@
   "steps.pasteHint": "Pega una lista para añadir 1 paso por cada línea.",
   "steps.stepN": "Paso {n}",
   "steps.moveUp": "Subir \"{name}\"",
+  "steps.indent": "Aplicar sangría a \"{name}\"",
+  "steps.outdent": "Quitar la sangría de \"{name}\"",
   "steps.moveDown": "Bajar \"{name}\"",
   "steps.removeOne": "Eliminar \"{name}\"",
   "steps.removeMany.one": "¿Eliminar {n} paso?",

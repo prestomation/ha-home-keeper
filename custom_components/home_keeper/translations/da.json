@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Trin",
-          "description": "Opgavens trin i rækkefølge, hvert med en tekst og et valgfrit id. Udelad id'et for et nyt trin."
+          "description": "Opgavens trin i rækkefølge, hvert med en tekst og et valgfrit id og indent. Udelad id'et for et nyt trin. Sæt indent til 1 for at placere et trin under trinnet over det."
         },
         "task_chips": {
           "name": "Opgavechips",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Trin",
-          "description": "Erstatter opgavens trin med denne liste i rækkefølge. Send id'et for et gemt trin for at beholde dets hak."
+          "description": "Erstatter opgavens trin med denne liste i rækkefølge. Send id'et for et gemt trin for at beholde dets hak og indrykning. Sæt indent til 1 eller 0 for at ændre den."
         },
         "task_chips": {
           "name": "Opgavechips",

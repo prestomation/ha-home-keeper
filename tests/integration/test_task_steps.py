@@ -59,7 +59,10 @@ def make(ha):
             "recurrence_type": "floating",
             "interval": 1,
             "unit": "months",
-            "steps": [{"text": "Drain the hose"}, {"text": "Cover the pump"}],
+            "steps": [
+                {"text": "Drain the hose"},
+                {"text": "Cover the pump", "indent": 1},
+            ],
             **over,
         }
         resp = call_service(ha, "home_keeper", "add_task", data, return_response=True)
@@ -84,6 +87,7 @@ def _assert_cleared(ha, task, log="completions"):
     after = _poll(lambda: (t := _task(ha, task["id"])) and t[log] and t)
     assert after, f"nothing in {log}"
     assert [s["done"] for s in after["steps"]] == [False, False]
+    assert [s["indent"] for s in after["steps"]] == [0, 1]
     assert len(after[log]) == 1
     assert after[log][0]["steps_checked"] == [task["steps"][0]["id"]]
     assert after[log][0]["steps_total"] == 2
@@ -201,6 +205,9 @@ def test_a_list_that_a_profile_syncs_to(ha, make):
         found = _poll(item)
         assert found, "the task is not on the synced list"
         assert "Drain the hose" not in (found.get("description") or "")
+        # Let the pass that the add started bind the line's uid. Before that, a tick
+        # completes nothing.
+        time.sleep(5)
         done = {"item": found["uid"], "status": "completed"}
         call_service(ha, "todo", "update_item", {"entity_id": SYNC_LIST, **done})
         _assert_cleared(ha, task)

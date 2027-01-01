@@ -7,12 +7,14 @@ import { MAX_STEP_TEXT_LEN, MAX_TASK_STEPS } from '../src/limits.ts';
 import {
   addStepRows,
   dropStepRow,
+  indentStepRow,
   moveStepRow,
   openSteps,
   openStepsQuestion,
   pendingKey,
   removedSteps,
   stepCountText,
+  stepIndent,
   stepLines,
   stepRows,
   stepRowsProblem,
@@ -23,8 +25,17 @@ import {
 } from '../src/steps.ts';
 
 const steps = (...done) => done.map((d, i) => ({ id: `s${i}`, text: `Step ${i}`, done: d }));
-const rows = (...keys) => keys.map((key) => ({ key, text: `Text ${key}` }));
-const keys = (list) => list.map((r) => r.key);
+/** 1 row for each name. A name that starts with `>` is an indented row. */
+const rows = (...names) =>
+  names.map((name) => {
+    const key = name.replace('>', '');
+    return { key, text: `Text ${key}`, indent: name === key ? 0 : 1 };
+  });
+/** The reverse of `rows`. */
+const names = (list) => list.map((r) => (r.indent ? '>' : '') + r.key);
+const lineTexts = (text) => stepLines(text).map((line) => line.text);
+/** The lines of a pasted list, with `>` before an indented one. */
+const lineNames = (text) => stepLines(text).map((l) => (l.indent ? '>' : '') + l.text);
 
 describe('the count and the question', () => {
   it('reads no steps from a task of an older backend', () => {
@@ -82,18 +93,23 @@ describe('pending checks', () => {
 
 describe('the draft of the editor', () => {
   it('starts from the stored steps, without the checks', () => {
-    expect(stepRows(steps(true, false))).toEqual([
-      { key: 's0', id: 's0', text: 'Step 0' },
-      { key: 's1', id: 's1', text: 'Step 1' },
+    const [first, second] = steps(true, false);
+    expect(stepRows([first, { ...second, indent: 1 }])).toEqual([
+      { key: 's0', id: 's0', text: 'Step 0', indent: 0 },
+      { key: 's1', id: 's1', text: 'Step 1', indent: 1 },
     ]);
   });
 
+  it('reads an absent indent, or one that it does not know, as 0', () => {
+    expect([{}, { indent: 0 }, { indent: 1 }, { indent: 2 }].map(stepIndent)).toEqual([0, 0, 1, 0]);
+  });
+
   it('reads 1 step for each line of a pasted list', () => {
-    expect(stepLines('  Drain\tthe   hose \r\n\r\n   \nCover the pump\n')).toEqual([
+    expect(lineTexts('  Drain\tthe   hose \r\n\r\n   \nCover the pump\n')).toEqual([
       'Drain the hose',
       'Cover the pump',
     ]);
-    expect(stepLines(' ')).toEqual([]);
+    expect(lineTexts(' ')).toEqual([]);
   });
 
   it.each([
@@ -110,7 +126,7 @@ describe('the draft of the editor', () => {
     ['numbers with a bracket', ' 9) Drain\n\n10) Refill', ['Drain', 'Refill']],
     ['numbers from 0', '0. Drain\n1. Refill', ['Drain', 'Refill']],
   ])('removes %s', (_name, text, out) => {
-    expect(stepLines(text)).toEqual(out);
+    expect(lineTexts(text)).toEqual(out);
   });
 
   it.each([
@@ -130,7 +146,7 @@ describe('the draft of the editor', () => {
     ['a number in the text', 'Step 1. Drain\nStep 2. Refill'],
     ['a dash in the text', 'Drain - slowly\nRefill - slowly'],
   ])('keeps %s', (_name, text) => {
-    expect(stepLines(text)).toEqual(text.split('\n'));
+    expect(lineTexts(text)).toEqual(text.split('\n'));
   });
 
   it('gives back the texts of each marked list, and changes no other list', () => {
@@ -147,12 +163,55 @@ describe('the draft of the editor', () => {
         fc.nat(50),
         (texts, bullet, space, before, box, first) => {
           const marked = texts.map((s) => `${before}${bullet}${space}${box}${s}`);
-          expect(stepLines(marked.join('\n'))).toEqual(texts);
+          expect(lineTexts(marked.join('\n'))).toEqual(texts);
           const numbered = texts.map((s, i) => `${before}${first + i}.${space}${s}`);
-          expect(stepLines(numbered.join('\n'))).toEqual(texts);
+          expect(lineTexts(numbered.join('\n'))).toEqual(texts);
           // 1 line with no marker keeps the marker of each other line.
           const mixed = [...marked, 'Plain'].map((s) => s.trim().replace(/\s+/g, ' '));
-          expect(stepLines([...marked, 'Plain'].join('\n'))).toEqual(mixed);
+          expect(lineTexts([...marked, 'Plain'].join('\n'))).toEqual(mixed);
+        },
+      ),
+    );
+  });
+
+  it.each([
+    // The sample of the user who asked for this.
+    ['a nested list', '- step 1\n  - step a\n- Step 2\n  - step a', 'step 1,>step a,Step 2,>step a'],
+    [
+      '3 levels, with tabs and spaces',
+      '* Drain\n\t* Power off\n\t\t* Check it\n* Refill\n    * Open\n        * Slowly',
+      'Drain,>Power off,>Check it,Refill,>Open,>Slowly',
+    ],
+    ['a list with no bullets', 'Drain\n  Power off\nRefill', 'Drain,>Power off,Refill'],
+    ['a list that is indented as a whole', '  - Drain\n  - Refill', 'Drain,Refill'],
+    ['a nested list that is indented as a whole', '\tDrain\n\t\tOpen\n\tFill', 'Drain,>Open,Fill'],
+    ['a list that starts at a deeper level', '    Open\n  Close\nDrain\n  Open', 'Open,Close,Drain,>Open'],
+    ['a tab that is as wide as 4 spaces', '\tDrain\n    Refill', 'Drain,Refill'],
+    ['a tab after a space', 'Drain\n \tOpen\n    Close', 'Drain,>Open,>Close'],
+    ['a tab stop, and not 4 more spaces', ' \tDrain\n    Refill', 'Drain,Refill'],
+    ['an empty line', '- Drain\n\n  \n  - Open', 'Drain,>Open'],
+    ['a bullet with no text at the first level', '- \n  - Drain\n  - Refill', 'Drain,Refill'],
+    ['1 indented line', '   Drain', 'Drain'],
+    ['spaces after the bullet', '-   Drain\n- Refill', 'Drain,Refill'],
+  ])('reads the indent of %s', (_name, text, out) => {
+    expect(lineNames(text).join()).toBe(out);
+  });
+
+  it('reads the same levels from a list, however far it is indented', () => {
+    const level = fc.nat(3);
+    fc.assert(
+      fc.property(
+        fc.array(level, { minLength: 1, maxLength: 12 }),
+        fc.constantFrom('  ', '    ', '\t'),
+        fc.constantFrom('', ' ', '\t', '   '),
+        fc.constantFrom('', '- ', '• '),
+        (levels, unit, before, bullet) => {
+          // With 1 level below the first line, each list starts at the first level.
+          const all = [0, ...levels];
+          const text = all.map((n, i) => `${before}${unit.repeat(n)}${bullet}Step ${i}`).join('\n');
+          expect(stepLines(text)).toEqual(
+            all.map((n, i) => ({ text: `Step ${i}`, indent: n ? 1 : 0 })),
+          );
         },
       ),
     );
@@ -160,9 +219,13 @@ describe('the draft of the editor', () => {
 
   it('adds the lines after the rows, each with its own key', () => {
     let n = 0;
-    const out = addStepRows(rows('a'), 'One\nTwo', () => `k${n++}`);
+    const out = addStepRows(rows('a'), 'One\n  Two', () => `k${n++}`);
     expect(out).toEqual({
-      rows: [...rows('a'), { key: 'k0', text: 'One' }, { key: 'k1', text: 'Two' }],
+      rows: [
+        ...rows('a'),
+        { key: 'k0', text: 'One', indent: 0 },
+        { key: 'k1', text: 'Two', indent: 1 },
+      ],
     });
   });
 
@@ -175,32 +238,80 @@ describe('the draft of the editor', () => {
     expect(addStepRows([], `ok\n${long}x`, () => 'k')).toEqual({ rows: [], problem: 'tooLong' });
   });
 
-  it('moves a row 1 place, and stops at the ends', () => {
-    const list = rows('a', 'b', 'c');
-    expect(keys(moveStepRow(list, 'b', -1))).toEqual(['b', 'a', 'c']);
-    expect(keys(moveStepRow(list, 'b', 1))).toEqual(['a', 'c', 'b']);
-    expect(keys(moveStepRow(list, 'a', 1))).toEqual(['b', 'a', 'c']);
-    expect(keys(list)).toEqual(['a', 'b', 'c']);
-    expect(moveStepRow(list, 'a', -1)).toBe(list);
-    expect(moveStepRow(list, 'c', 1)).toBe(list);
-    expect(moveStepRow(list, 'gone', 1)).toBe(list);
+  it.each([
+    ['a row up', 'a b c', 'b', -1, 'b a c'],
+    ['a row down', 'a b c', 'b', 1, 'a c b'],
+    ['the first row down', 'a b c', 'a', 1, 'b a c'],
+    ['a group up, past the full group above', 'a >b >c d >e f', 'd', -1, 'd >e a >b >c f'],
+    ['a group down, past the full group below', 'a >b c >d >e f', 'a', 1, 'c >d >e a >b f'],
+    ['a group past the last group', 'a >b c >d', 'a', 1, 'c >d a >b'],
+    ['a row past a group', 'a >b c', 'c', -1, 'c a >b'],
+    ['an indented row in its group', 'a >b >c', 'c', -1, 'a >c >b'],
+    ['an indented row down in its group', 'a >b >c', 'b', 1, 'a >c >b'],
+    ['an indented row into the group above', 'a >b c >d', 'd', -1, 'a >b >d c'],
+    ['an indented row into the group below', 'a >b c >d', 'b', 1, 'a c >b >d'],
+    ['an indented row to the top, where it has no indent', 'a >b >c', 'b', -1, 'b a >c'],
+  ])('moves %s', (_name, before, key, delta, after) => {
+    const list = rows(...before.split(' '));
+    expect(names(moveStepRow(list, key, delta)).join(' ')).toBe(after);
+    expect(names(list).join(' ')).toBe(before);
   });
 
-  it('removes a row and gives the keyboard to the row that takes its place', () => {
-    const list = rows('a', 'b', 'c');
-    expect(dropStepRow(list, 'b')).toEqual({ rows: rows('a', 'c'), focus: 'c' });
-    expect(dropStepRow(list, 'c')).toEqual({ rows: rows('a', 'b'), focus: 'b' });
-    expect(dropStepRow(rows('a'), 'a')).toEqual({ rows: [], focus: null });
+  it.each([
+    ['the first row up', 'a b', 'a', -1],
+    ['the last row down', 'a b', 'b', 1],
+    ['the last group down', 'a b >c', 'b', 1],
+    ['the last indented row down', 'a >b', 'b', 1],
+    ['a row that is gone', 'a b', 'gone', 1],
+  ])('does not move %s', (_name, before, key, delta) => {
+    const list = rows(...before.split(' '));
+    expect(moveStepRow(list, key, delta)).toBe(list);
+  });
+
+  it.each([
+    ['indents a row', 'a b c', 'b', 1, 'a >b c'],
+    ['indents the last row', 'a >b c', 'c', 1, 'a >b >c'],
+    ['removes an indent', 'a >b >c', 'b', 0, 'a b >c'],
+    ['leaves the first row', 'a b', 'a', 1, null],
+    ['leaves a row with an indented row below it', 'a b >c', 'b', 1, null],
+    ['leaves a row that is indented already', 'a >b', 'b', 1, null],
+    ['leaves a row with no indent to remove', 'a b', 'b', 0, null],
+    ['leaves a list without the row', 'a b', 'gone', 1, null],
+  ])('%s', (_name, before, key, indent, after) => {
+    const list = rows(...before.split(' '));
+    const out = indentStepRow(list, key, indent);
+    if (after === null) expect(out).toBe(list);
+    else expect(names(out).join(' ')).toBe(after);
+    expect(names(list).join(' ')).toBe(before);
+  });
+
+  it.each([
+    ['a row', 'a b c', 'b', 'a c', 'c'],
+    ['the last row', 'a b c', 'c', 'a b', 'b'],
+    ['the only row', 'a', 'a', '', null],
+    ['the first row of a group', 'a >b c >d >e f >g', 'c', 'a >b d e f >g', 'd'],
+    ['an indented row', 'a >b >c', 'b', 'a >c', 'c'],
+    ['a row that is gone', 'a >b', 'gone', 'a >b', null],
+  ])('removes %s, and keeps the other rows', (_name, before, key, after, focus) => {
+    const out = dropStepRow(rows(...before.split(' ')), key);
+    expect(names(out.rows).join(' ')).toBe(after);
+    expect(out.focus).toBe(focus);
   });
 
   it('cannot save a row with no text', () => {
     expect(stepRowsProblem(rows('a', 'b'))).toBeUndefined();
-    expect(stepRowsProblem([...rows('a'), { key: 'b', text: '  ' }])).toBe('empty');
+    expect(stepRowsProblem([...rows('a'), { key: 'b', text: '  ', indent: 0 }])).toBe('empty');
   });
 
-  it('sends the ids and the texts only', () => {
-    const draft = [{ key: 's0', id: 's0', text: ' Drain ' }, { key: 'k', text: 'New ' }];
-    expect(stepsPayload(draft)).toEqual([{ id: 's0', text: 'Drain' }, { text: 'New' }]);
+  it('sends the ids, the texts and the indents only', () => {
+    const draft = [
+      { key: 's0', id: 's0', text: ' Drain ', indent: 0 },
+      { key: 'k', text: 'New ', indent: 1 },
+    ];
+    expect(stepsPayload(draft)).toEqual([
+      { id: 's0', text: 'Drain', indent: 0 },
+      { text: 'New', indent: 1 },
+    ]);
   });
 
   it('names the stored steps that a save removes', () => {
@@ -212,16 +323,25 @@ describe('the draft of the editor', () => {
     expect(removedSteps(stored, stepRows(stored))).toEqual([]);
   });
 
-  it('keeps each row through any moves', () => {
+  it('keeps each row through any moves and indents, with the first at the first level', () => {
+    const op = fc.tuple(fc.nat(4), fc.constantFrom('up', 'down', 'in', 'out'));
     fc.assert(
-      fc.property(
-        fc.array(fc.tuple(fc.integer({ min: 0, max: 4 }), fc.constantFrom(-1, 1))),
-        (moves) => {
-          let list = rows('a', 'b', 'c', 'd', 'e');
-          for (const [i, delta] of moves) list = moveStepRow(list, 'abcde'[i], delta);
-          expect(keys(list).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
-        },
-      ),
+      fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
+        let list = rows('a', 'b', '>c', 'd', '>e');
+        for (const [i, what] of ops) {
+          const key = 'abcde'[i];
+          const before = list;
+          if (what === 'up' || what === 'down') list = moveStepRow(list, key, what === 'up' ? -1 : 1);
+          else list = indentStepRow(list, key, what === 'in' ? 1 : 0);
+          expect(list.map((r) => r.key).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+          expect(list[0].indent).toBe(0);
+          // A move of a group and back gives the same list.
+          const moved = what === 'up' || what === 'down';
+          if (moved && list !== before && before.find((r) => r.key === key).indent === 0) {
+            expect(names(moveStepRow(list, key, what === 'up' ? 1 : -1))).toEqual(names(before));
+          }
+        }
+      }),
     );
   });
 });
@@ -233,13 +353,17 @@ describe('the steps in the task form', () => {
     recurrence_type: 'floating',
     interval: 1,
     unit: 'years',
-    steps: steps(true, false),
+    steps: [steps(true)[0], { id: 's1', text: 'Step 1', done: false, indent: 1 }],
   };
 
   it('copies the texts into a duplicate, and sends them for the new task', () => {
     const seed = duplicateTaskSeed(stored);
-    expect(seed.steps).toEqual([{ text: 'Step 0' }, { text: 'Step 1' }]);
-    expect(buildTaskPayload(seed).steps).toEqual([{ text: 'Step 0' }, { text: 'Step 1' }]);
+    const copied = [
+      { text: 'Step 0', indent: 0 },
+      { text: 'Step 1', indent: 1 },
+    ];
+    expect(seed.steps).toEqual(copied);
+    expect(buildTaskPayload(seed).steps).toEqual(copied);
   });
 
   it('leaves the steps out when the form saves a stored task', () => {

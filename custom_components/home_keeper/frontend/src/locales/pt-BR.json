@@ -1143,6 +1143,8 @@
   "steps.pasteHint": "Cole uma lista para adicionar 1 passo por linha.",
   "steps.stepN": "Passo {n}",
   "steps.moveUp": "Mover \"{name}\" para cima",
+  "steps.indent": "Recuar \"{name}\"",
+  "steps.outdent": "Remover o recuo de \"{name}\"",
   "steps.moveDown": "Mover \"{name}\" para baixo",
   "steps.removeOne": "Remover \"{name}\"",
   "steps.removeMany.one": "Remover {n} passo?",

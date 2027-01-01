@@ -486,7 +486,7 @@ export async function checkStep(
 export async function saveSteps(
   hass: Hass,
   taskId: string,
-  steps: Array<{ id?: string; text: string }>,
+  steps: Array<{ id?: string; text: string; indent: 0 | 1 }>,
 ): Promise<Task> {
   const res = await hass.callWS<{ task: Task }>({
     type: 'home_keeper/update_task',

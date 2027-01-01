@@ -27,6 +27,11 @@ export function stepCounts(task: Pick<Task, 'steps'>): StepCounts {
   return { done: steps.filter((s) => s.done === true).length, total: steps.length };
 }
 
+/** The indent of *step*, 0 or 1. It is for the look only, and no count reads it. */
+export function stepIndent(step: Pick<TaskStep, 'indent'>): 0 | 1 {
+  return step.indent === 1 ? 1 : 0;
+}
+
 /** How many steps of *task* are not done. Done asks first when it is more than 0. */
 export function openSteps(task: Pick<Task, 'steps'>): number {
   const { done, total } = stepCounts(task);
@@ -84,11 +89,12 @@ export function withStepDone(tasks: Task[], taskId: string, stepId: string, done
 // ── the draft of the editor ──────────────────────────────────────────────────
 
 /** 1 row of the step editor. `key` names the row while the editor is open. A row with no
- *  `id` is a new step. */
+ *  `id` is a new step. A group is a row with indent 0 and the indented rows below it. */
 export interface StepRow {
   key: string;
   id?: string;
   text: string;
+  indent: 0 | 1;
 }
 
 /** Why the editor cannot add or save. */
@@ -96,7 +102,12 @@ export type StepProblem = 'tooMany' | 'tooLong' | 'empty';
 
 /** The rows of the editor for the stored *steps*. */
 export function stepRows(steps: TaskStep[]): StepRow[] {
-  return steps.map((s) => ({ key: s.id, id: s.id, text: s.text }));
+  return steps.map((s) => ({
+    key: s.id,
+    id: s.id,
+    text: s.text,
+    indent: stepIndent(s),
+  }));
 }
 
 const BULLET = /^\s*([•*+-])[ \t]+(?:\[[ xX]\](?:[ \t]+|$))?/;
@@ -120,11 +131,33 @@ export function withoutMarkers(lines: string[]): string[] {
   return inOrder ? lines.map((line) => line.replace(NUMBER, '')) : lines;
 }
 
-/** 1 step text for each line of *text* that is not empty, with no list marker. */
-export function stepLines(text: string): string[] {
-  return withoutMarkers(text.split(/[\r\n]/).filter((line) => line.trim()))
-    .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
+/** How far *line* is from the left. A tab goes to the next multiple of 4. */
+function indentWidth(line: string): number {
+  let width = 0;
+  for (const char of line.slice(0, line.length - line.trimStart().length)) {
+    width += char === '\t' ? 4 - (width % 4) : 1;
+  }
+  return width;
+}
+
+/**
+ * 1 step for each line of *text* that is not empty, with no list marker.
+ *
+ * The least indented line gives the first level, so a list that is indented as a whole
+ * stays flat. Each deeper line has an indent of 1. The lines above the first line of the
+ * first level have no step to go below, so their indent is 0.
+ */
+export function stepLines(text: string): Array<Pick<StepRow, 'text' | 'indent'>> {
+  const lines = text.split(/[\r\n]/).filter((line) => line.trim());
+  const found = withoutMarkers(lines)
+    .map((line, i) => ({ text: line.replace(/\s+/g, ' ').trim(), width: indentWidth(lines[i]) }))
+    .filter((line) => line.text);
+  const base = Math.min(...found.map((line) => line.width));
+  const top = found.findIndex((line) => line.width === base);
+  return found.map((line, i) => ({
+    text: line.text,
+    indent: i > top && line.width > base ? 1 : 0,
+  }));
 }
 
 /**
@@ -138,27 +171,75 @@ export function addStepRows(
 ): { rows: StepRow[]; problem?: StepProblem } {
   const lines = stepLines(text);
   if (rows.length + lines.length > MAX_TASK_STEPS) return { rows, problem: 'tooMany' };
-  if (lines.some((line) => line.length > MAX_STEP_TEXT_LEN)) return { rows, problem: 'tooLong' };
-  return { rows: [...rows, ...lines.map((line) => ({ key: newKey(), text: line }))] };
+  if (lines.some((line) => line.text.length > MAX_STEP_TEXT_LEN)) return { rows, problem: 'tooLong' };
+  return { rows: [...rows, ...lines.map((line) => ({ key: newKey(), ...line }))] };
 }
 
-/** *rows* with the row *key* moved by *delta* places. A move past an end does nothing. */
+/** The index after the last row of the group that starts at *at*. */
+function groupEnd(rows: StepRow[], at: number): number {
+  let end = at + 1;
+  while (rows[end]?.indent === 1) end += 1;
+  return end;
+}
+
+/** *rows* with no indent on the first row, because no row is above it. */
+function firstAtTop(rows: StepRow[]): StepRow[] {
+  return rows.map((r, i) => (i === 0 ? { ...r, indent: 0 as const } : r));
+}
+
+/**
+ * *rows* with the row *key* moved 1 place. A move past an end does nothing.
+ *
+ * An indented row moves past 1 row, so it can go into another group. A row with indent 0
+ * takes the indented rows below it with it, past the full group above or below.
+ */
 export function moveStepRow(rows: StepRow[], key: string, delta: -1 | 1): StepRow[] {
-  const from = rows.findIndex((r) => r.key === key);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= rows.length) return rows;
-  const out = [...rows];
-  [out[from], out[to]] = [out[to], out[from]];
-  return out;
+  const at = rows.findIndex((r) => r.key === key);
+  if (at < 0) return rows;
+  const single = rows[at].indent === 1;
+  // The 2 blocks that change places are rows[start..middle] and rows[middle..end].
+  let start = at;
+  let middle = single ? at + 1 : groupEnd(rows, at);
+  let end = middle;
+  if (delta < 0) {
+    middle = at;
+    start = at - 1;
+    while (!single && start > 0 && rows[start].indent === 1) start -= 1;
+  } else {
+    end = single ? middle + 1 : groupEnd(rows, middle);
+  }
+  if (start < 0 || middle >= rows.length) return rows;
+  return firstAtTop([
+    ...rows.slice(0, start),
+    ...rows.slice(middle, end),
+    ...rows.slice(start, middle),
+    ...rows.slice(end),
+  ]);
 }
 
-/** *rows* without the row *key*, and the key of the row that takes the keyboard. */
+/**
+ * *rows* with the indent of the row *key* set to *indent*, or the same *rows* when that
+ * cannot be. The first row has no row above it. A row with indented rows below it stays at
+ * the first level, because there is only 1 level of indent.
+ */
+export function indentStepRow(rows: StepRow[], key: string, indent: 0 | 1): StepRow[] {
+  const at = rows.findIndex((r) => r.key === key);
+  if (at < 0 || rows[at].indent === indent) return rows;
+  if (indent === 1 && (at === 0 || rows[at + 1]?.indent === 1)) return rows;
+  return rows.map((r, i) => (i === at ? { ...r, indent } : r));
+}
+
+/** *rows* without the row *key*, and the key of the row that takes the keyboard. The
+ *  indented rows of a removed row stay, and go to the first level. */
 export function dropStepRow(
   rows: StepRow[],
   key: string,
 ): { rows: StepRow[]; focus: string | null } {
   const at = rows.findIndex((r) => r.key === key);
-  const out = rows.filter((r) => r.key !== key);
+  const end = rows[at]?.indent === 0 ? groupEnd(rows, at) : at;
+  const out = rows
+    .map((r, i) => (i > at && i < end ? { ...r, indent: 0 as const } : r))
+    .filter((r) => r.key !== key);
   return { rows: out, focus: (out[at] ?? out[at - 1])?.key ?? null };
 }
 
@@ -167,9 +248,11 @@ export function stepRowsProblem(rows: StepRow[]): StepProblem | undefined {
   return rows.some((r) => !r.text.trim()) ? 'empty' : undefined;
 }
 
-/** What Save sends: the ids and the texts, never a check. */
-export function stepsPayload(rows: StepRow[]): Array<{ id?: string; text: string }> {
-  return rows.map((r) => (r.id ? { id: r.id, text: r.text.trim() } : { text: r.text.trim() }));
+/** What Save sends: the ids, the texts and the indents, never a check. */
+export function stepsPayload(
+  rows: StepRow[],
+): Array<{ id?: string; text: string; indent: 0 | 1 }> {
+  return rows.map(({ id, text, indent }) => ({ ...(id && { id }), text: text.trim(), indent }));
 }
 
 /** The stored steps that Save would remove. */

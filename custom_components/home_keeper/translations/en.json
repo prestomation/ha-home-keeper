@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Steps",
-          "description": "The steps of the task, in order, each with a text and an optional id. Leave out the id of a new step."
+          "description": "The steps of the task, in order, each with a text and an optional id and indent. Leave out the id of a new step. Set indent to 1 to put a step below the one above it."
         },
         "task_chips": {
           "name": "Task chips",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Steps",
-          "description": "Replaces the steps of the task with this list, in order. Send the id of a stored step to keep its check."
+          "description": "Replaces the steps of the task with this list, in order. Send the id of a stored step to keep its check and its indent. Set indent to 1 or 0 to change it."
         },
         "task_chips": {
           "name": "Task chips",

@@ -821,6 +821,14 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     await panel.locator('.hk-step').nth(1).click();
     await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 2 of 3');
     await page.waitForTimeout(BEAT);
+    // Indent a step below the one above it.
+    await panel.locator('#hk-steps-edit').click();
+    await panel.locator('.hk-step-indent').nth(1).click();
+    await expect(panel.locator('.hk-step-indented')).toHaveCount(1);
+    await page.waitForTimeout(BEAT);
+    await panel.locator('.hk-steps-save').click();
+    await expect(panel.locator('.hk-steps-list .hk-step-indented')).toHaveCount(1);
+    await page.waitForTimeout(BEAT);
     await panel.locator('.hk-detail-actions .d-done').click();
     await expect(page.locator('.hk-confirm-scrim #hk-confirm-title')).toBeVisible();
     await page.waitForTimeout(BEAT);

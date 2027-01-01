@@ -6,6 +6,7 @@ import asyncio
 from typing import Any
 
 import pytest
+import voluptuous as vol
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from pytest_homeassistant.common import async_capture_events
@@ -124,3 +125,51 @@ async def test_a_tick_on_the_to_do_list_clears_the_steps(
     assert _done(hass, task_id) == [False, False]
     assert task["completions"][0]["steps_checked"] == [task["steps"][0]["id"]]
     assert task["completions"][0]["steps_total"] == 2
+
+
+async def test_the_indent_through_the_services(hass: HomeAssistant, hk) -> None:
+    steps = [{"text": "Drain"}, {"text": "Power off", "indent": 1}, {"text": "Refill"}]
+    fields = {"name": "Flush", "interval": 12, "unit": "months", "steps": steps}
+    task_id = (await _call(hass, "add_task", **fields))["task_id"]
+    stored = _task(hass, task_id)["steps"]
+    assert [step["indent"] for step in stored] == [0, 1, 0]
+    # A list from an automation that does not know the indent keeps it.
+    sent = [{"id": step["id"], "text": step["text"]} for step in stored]
+    await _call(hass, "update_task", task_id=task_id, steps=sent)
+    assert [step["indent"] for step in _task(hass, task_id)["steps"]] == [0, 1, 0]
+    await _call(hass, "check_step", task_id=task_id, step_id="Drain", done=True)
+    assert _done(hass, task_id) == [True, False, False]
+
+
+@pytest.mark.parametrize("indent", [2, -1, "deep"])
+async def test_the_schema_refuses_another_indent(
+    hass: HomeAssistant, hk, indent: Any
+) -> None:
+    steps = [{"text": "Drain"}, {"text": "Power off", "indent": indent}]
+    with pytest.raises(vol.Invalid):
+        await _call(hass, "add_task", name="Flush", steps=steps)
+
+
+async def test_an_import_keeps_the_indent(hass: HomeAssistant, hk) -> None:
+    steps = [{"text": "Drain"}, {"text": "Power off", "indent": 1}]
+    fields = {"name": "Flush", "interval": 12, "unit": "months", "steps": steps}
+    task_id = (await _call(hass, "add_task", **fields))["task_id"]
+    before = _task(hass, task_id)["steps"]
+    exported = await hass.services.async_call(
+        "home_keeper", "export_data", {}, blocking=True, return_response=True
+    )
+    document = exported.get("document", exported)
+    tasks = [t for t in document["tasks"] if t["name"] == "Flush"]
+    await _call(hass, "delete_task", task_id=task_id)
+    result = await hass.services.async_call(
+        "home_keeper",
+        "import_data",
+        {"document": {"home_keeper": document["home_keeper"], "tasks": tasks}},
+        blocking=True,
+        return_response=True,
+    )
+    assert result["ok"]
+    await hass.async_block_till_done()
+    tasks = coordinator(hass).store.list_tasks()
+    (task,) = [t for t in tasks if t["name"] == "Flush"]
+    assert task["steps"] == before

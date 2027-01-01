@@ -258,7 +258,7 @@ export interface Task {
   // task form never sends this field, and the backend ignores it if it does.
   photos?: TaskPhoto[];
   // The checklist (#658), in order. `api.checkStep` changes 1 check. An update sends
-  // only the ids and the texts.
+  // only the ids, the texts and the indents.
   steps?: TaskStep[];
 }
 
@@ -267,6 +267,8 @@ export interface TaskStep {
   id: string;
   text: string;
   done: boolean;
+  /** 1 puts the step below the one above it, for the look only. Absent is 0. */
+  indent?: 0 | 1;
 }
 
 /** A photo on a task. The bytes are served through a short-lived signed URL (see

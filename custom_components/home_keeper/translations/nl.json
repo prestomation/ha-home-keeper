@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Stappen",
-          "description": "De stappen van de taak, op volgorde, elk met een tekst en een optionele id. Laat de id van een nieuwe stap weg."
+          "description": "De stappen van de taak, op volgorde, elk met een tekst en een optionele id en indent. Laat de id van een nieuwe stap weg. Stel indent in op 1 om een stap onder de stap erboven te zetten."
         },
         "task_chips": {
           "name": "Taakchips",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Stappen",
-          "description": "Vervangt de stappen van de taak door deze lijst, op volgorde. Stuur de id van een opgeslagen stap mee om het vinkje te behouden."
+          "description": "Vervangt de stappen van de taak door deze lijst, op volgorde. Stuur de id van een opgeslagen stap mee om het vinkje en de inspringing te behouden. Stel indent in op 1 of 0 om die te wijzigen."
         },
         "task_chips": {
           "name": "Taakchips",

@@ -14,13 +14,31 @@ parts, such as the 20 steps of a winter prep. You check off each step while you 
    `•`, Home Keeper removes the bullet. It also removes list numbers (1., 2., 3.) and a
    checkbox such as `[ ]` after a bullet.
 4. Change the text of a step in its box, and use the arrows to move it up or down.
-5. Select **Save**.
+5. To make a [group of steps](#make-groups-of-steps), indent the steps that go below
+   another step.
+6. Select **Save**.
 
 To remove a step, select its red remove button, then **Save**. If the step was stored,
 Home Keeper asks you to confirm. A task can have up to 100 steps, each with up to 255
 characters.
 
 ![The step editor, with the Add a step box and a row for each step with move and remove buttons](../../images/task-steps-edit.png)
+
+### Make groups of steps
+
+Indent a step to show it below the step above it. For example, put "Turn off the power"
+below "Drain the tank". There is 1 level. An indent changes only how the list looks: each
+step keeps its own box and counts as 1 step.
+
+- **Button**: select the indent button of the step. Select it again to remove the indent.
+- **Keyboard**: put the cursor at the start of the text and press Tab. Shift+Tab removes
+  the indent.
+- **Paste**: the lines of a nested list keep their indent. Deeper levels become the same
+  1 level.
+
+When you move a step that has indented steps below it, they move with it. When you remove
+it, they stay and lose their indent. An indented step moves 1 line at a time, so it can go
+into another group.
 
 If you [duplicate a task](../start/panel.md#duplicate-a-task), the copy has the same steps,
 with all boxes clear.
@@ -85,11 +103,16 @@ data:
   steps:
     - text: Close the outdoor tap
     - text: Drain the hose
+      indent: 1
 ```
 
+`indent: 1` puts a step below the step above it. If you leave it out, a new step has no
+indent.
+
 In `home_keeper.update_task`, `steps` replaces the list. Send the `id` of each step that you
-keep, and its check stays. A step with no `id` is new.
+keep, and its check and its indent stay. To change the indent, send `indent: 1` or
+`indent: 0`. A step with no `id` is new.
 
 A change to 1 check fires `home_keeper_task_step_checked`. To automate on it, use the
 **Task step checked** [trigger](../automation/events.md#triggers). An
-[export](../automation/import-export.md) keeps the steps and their checks.
+[export](../automation/import-export.md) keeps the steps, their checks and their indents.

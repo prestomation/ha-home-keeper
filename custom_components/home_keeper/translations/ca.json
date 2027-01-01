@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Passos",
-          "description": "Els passos de la tasca, en ordre, cadascun amb un text i un id opcional. Omet l'id d'un pas nou."
+          "description": "Els passos de la tasca, en ordre, cadascun amb un text i un id i indent opcionals. Omet l'id d'un pas nou. Defineix indent com a 1 per posar un pas sota el que té a sobre."
         },
         "task_chips": {
           "name": "Xips de la tasca",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Passos",
-          "description": "Substitueix els passos de la tasca per aquesta llista, en ordre. Envia l'id d'un pas desat per conservar-ne la marca."
+          "description": "Substitueix els passos de la tasca per aquesta llista, en ordre. Envia l'id d'un pas desat per conservar-ne la marca i el sagnat. Defineix indent com a 1 o 0 per canviar-lo."
         },
         "task_chips": {
           "name": "Xips de la tasca",

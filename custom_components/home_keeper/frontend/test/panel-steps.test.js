@@ -125,6 +125,16 @@ describe('the Steps tab', () => {
     expect(q('.hk-asset-head .hk-steps-chip').getAttribute('label')).toBe('1 of 3 steps');
   });
 
+  it('shows an indented step below the one above it, with its own box', async () => {
+    const [a, b, c] = TASK.steps;
+    const { q, all } = await mount({ steps: [a, { ...b, indent: 1 }, c] });
+    const items = all('.hk-steps-list > li');
+    expect(items.map((li) => li.classList.contains('hk-step-indented'))).toEqual([false, true, false]);
+    expect(items.map((li) => li.getAttribute('aria-level'))).toEqual([null, '2', null]);
+    expect(all('[data-step-check]')).toHaveLength(3);
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 1 of 3');
+  });
+
   it('offers Add steps on a task with no steps', async () => {
     const { q, all } = await mount({ steps: [] });
     expect(q('#hk-steps-edit').textContent).toBe('Add steps');
@@ -199,10 +209,10 @@ describe('the step editor', () => {
     expect(saved(sent)[0]).toMatchObject({ task_id: 't1' });
     const list = saved(sent)[0].steps ?? saved(sent)[0].updates.steps;
     expect(list).toEqual([
-      { id: 'b', text: 'Cover the pool pump' },
-      { id: 'a', text: 'Drain <b>hose</b>' },
-      { id: 'c', text: 'Close the tap' },
-      { text: 'Check the roof' },
+      { id: 'b', text: 'Cover the pool pump', indent: 0 },
+      { id: 'a', text: 'Drain <b>hose</b>', indent: 0 },
+      { id: 'c', text: 'Close the tap', indent: 0 },
+      { text: 'Check the roof', indent: 0 },
     ]);
     await waitFor(() => !q('.hk-steps-editor'));
   });
@@ -223,6 +233,80 @@ describe('the step editor', () => {
     q('.hk-step-add input').dispatchEvent(paste);
     expect(paste.defaultPrevented).toBe(false);
     expect(texts(all)).toEqual([]);
+  });
+
+  /** The rows of the editor, with `>` before an indented one. */
+  const levels = (all) =>
+    all('.hk-step-row').map(
+      (li) => (li.classList.contains('hk-step-indented') ? '>' : '') + li.dataset.stepRow,
+    );
+  /** Press Tab in the text of a row with the cursor at *from* to *to*. */
+  function tab(q, key, { from = 0, to = from, ...init } = {}) {
+    const input = q(`[data-step-row="${key}"] input`);
+    input.setSelectionRange(from, to);
+    const e = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true, ...init });
+    input.dispatchEvent(e);
+    return e.defaultPrevented;
+  }
+
+  it('indents a step with its button, and sends the indent', async () => {
+    const { sent, q, all, panel } = await edit();
+    const button = () => q('[data-step-row="b"] .hk-step-indent');
+    expect(q('[data-step-row="a"] .hk-step-indent').hasAttribute('disabled')).toBe(true);
+    expect(button().hasAttribute('disabled')).toBe(false);
+    expect(button().getAttribute('label')).toBe('Indent "Cover the pump"');
+    button().click();
+    expect(levels(all)).toEqual(['a', '>b', 'c']);
+    expect(button().getAttribute('label')).toBe('Remove the indent of "Cover the pump"');
+    expect(panel.shadowRoot.activeElement).toBe(button());
+    q('.hk-steps-save').click();
+    await waitFor(() => saved(sent).length);
+    const list = saved(sent)[0].steps ?? saved(sent)[0].updates.steps;
+    expect(list.map((s) => s.indent)).toEqual([0, 1, 0]);
+  });
+
+  it('turns off the indent of a step that has an indented step below it', async () => {
+    const { q, all } = await edit();
+    q('[data-step-row="c"] .hk-step-indent').click();
+    expect(q('[data-step-row="b"] .hk-step-indent').hasAttribute('disabled')).toBe(true);
+    // The last group cannot go down, also when its first row is not the last row.
+    expect(q('[data-step-row="b"] .hk-step-down').hasAttribute('disabled')).toBe(true);
+    q('[data-step-row="c"] .hk-step-indent').click();
+    expect(levels(all)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('indents with Tab at the start of the text, and goes back with Shift+Tab', async () => {
+    const { q, all, panel } = await edit();
+    expect(tab(q, 'b')).toBe(true);
+    expect(levels(all)).toEqual(['a', '>b', 'c']);
+    const input = q('[data-step-row="b"] input');
+    expect(panel.shadowRoot.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+    expect(tab(q, 'b'), 'an indented step lets Tab go on').toBe(false);
+    expect(tab(q, 'b', { shiftKey: true })).toBe(true);
+    expect(levels(all)).toEqual(['a', 'b', 'c']);
+    expect(tab(q, 'b', { shiftKey: true })).toBe(false);
+  });
+
+  it.each([
+    ['the cursor in the text', 'b', { from: 3 }],
+    ['the full text selected', 'b', { from: 0, to: 14 }],
+    ['the first step', 'a', {}],
+    ['Ctrl', 'b', { ctrlKey: true }],
+    ['Alt', 'b', { altKey: true }],
+    ['the Windows or Command key', 'b', { metaKey: true }],
+    ['another key', 'b', { key: 'ArrowRight' }],
+  ])('leaves Tab to the browser with %s', async (_name, key, init) => {
+    const { q, all } = await edit();
+    expect(tab(q, key, init)).toBe(false);
+    expect(levels(all)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('leaves Tab to the browser in an empty text', async () => {
+    const { q, all } = await edit();
+    type(q('[data-step-row="b"] input'), '');
+    expect(tab(q, 'b')).toBe(false);
+    expect(levels(all)).toEqual(['a', 'b', 'c']);
   });
 
   it('labels each button with its step, and turns off a move past an end', async () => {
@@ -270,7 +354,7 @@ describe('the step editor', () => {
     type(q('.hk-step-add input'), 'Last one');
     q('.hk-steps-save').click();
     await waitFor(() => saved(sent).length);
-    expect(JSON.stringify(saved(sent)[0])).toContain('"steps":[{"text":"Last one"}]');
+    expect(JSON.stringify(saved(sent)[0])).toContain('"steps":[{"text":"Last one","indent":0}]');
   });
 
   it('says why it cannot save', async () => {

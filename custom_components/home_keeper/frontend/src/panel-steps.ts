@@ -2,7 +2,7 @@
  * The Steps tab of the task page (#658): the progress, the boxes, and the editor.
  *
  * A box saves on each tap and changes 1 step (`api.checkStep`). The editor holds a draft
- * and saves the whole list, with the ids and the texts only. The rules of the draft are
+ * and saves the whole list, with the ids, the texts and the indents. The rules of the draft are
  * in `steps.ts`.
  */
 
@@ -17,11 +17,13 @@ import type { StepEditState } from './panel-types';
 import {
   addStepRows,
   dropStepRow,
+  indentStepRow,
   moveStepRow,
   pendingKey,
   removedSteps,
   stepCountText,
   stepCounts,
+  stepIndent,
   stepRows,
   stepRowsProblem,
   stepsPayload,
@@ -40,6 +42,12 @@ const MDI_ARROW_UP =
   'M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z';
 const MDI_ARROW_DOWN =
   'M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z';
+
+/** mdi:format-indent-increase and mdi:format-indent-decrease. */
+const MDI_INDENT =
+  'M11,13H21V11H11M11,9H21V7H11M3,3V5H21V3M3,21H21V19H3M3,8V16L7,12M11,17H21V15H11V17Z';
+const MDI_OUTDENT =
+  'M11,13H21V11H11M11,9H21V7H11M3,3V5H21V3M11,17H21V15H11M3,12L7,16V8M3,21H21V19H3V21Z';
 
 // ── the tab ──────────────────────────────────────────────────────────────────
 
@@ -74,7 +82,7 @@ function checklistHtml(p: PanelHost, stored: Task): string {
   }
   const rows = steps
     .map(
-      (s) => `<li><label class="hk-step${s.done ? ' hk-step-done' : ''}">
+      (s) => `<li${indentAttrs(stepIndent(s))}><label class="hk-step${s.done ? ' hk-step-done' : ''}">
             <input type="checkbox" data-step-check="${escapeHTML(s.id)}"${s.done ? ' checked' : ''}>
             <span>${escapeHTML(s.text)}</span>
           </label></li>`,
@@ -91,6 +99,12 @@ function checklistHtml(p: PanelHost, stored: Task): string {
           ${edit}
         </div>
         <ul class="hk-steps-list">${rows}</ul>`;
+}
+
+/** The look of an indented step, and its level for a screen reader. */
+function indentAttrs(indent: 0 | 1, cls = ''): string {
+  const classes = [cls, indent ? 'hk-step-indented' : ''].filter(Boolean).join(' ');
+  return `${classes ? ` class="${classes}"` : ''}${indent ? ' aria-level="2"' : ''}`;
 }
 
 function doneText({ done, total }: StepCounts): string {
@@ -207,20 +221,28 @@ function drawEditor(p: PanelHost, host: HTMLElement, edit: StepEditState): void 
         </div>
         <p class="hk-steps-hint" id="hk-steps-hint">${escapeHTML(t('steps.pasteHint'))}</p>
         <div class="hk-steps-error" role="alert">${escapeHTML(edit.error ?? '')}</div>
-        <ul class="hk-steps-rows">${edit.rows.map((r, i) => rowHtml(r, i, edit.rows.length)).join('')}</ul>`;
+        <ul class="hk-steps-rows">${edit.rows.map((r, i) => rowHtml(r, i, edit.rows)).join('')}</ul>`;
   wireEditor(p, host, edit);
 }
 
-function rowHtml(row: StepRow, index: number, count: number): string {
+function rowHtml(row: StepRow, index: number, rows: StepRow[]): string {
   const label = t('steps.stepN', { n: String(index + 1) });
   const name = row.text.trim() || label;
   const button = (cls: string, text: string, off = false): string =>
     `<ha-icon-button class="${cls}" label="${escapeHTML(text)}"${off ? ' disabled' : ''}></ha-icon-button>`;
-  return `<li class="hk-step-row" data-step-row="${escapeHTML(row.key)}">
+  const { key, indent } = row;
+  // A button that cannot change the list is off.
+  const same = (next: StepRow[]): boolean => next === rows;
+  return `<li${indentAttrs(indent, 'hk-step-row')} data-step-row="${escapeHTML(key)}">
             <input class="hk-step-input" type="text" autocomplete="off" maxlength="${MAX_STEP_TEXT_LEN}"
               value="${escapeHTML(row.text)}" aria-label="${escapeHTML(label)}">
-            ${button('hk-step-up', t('steps.moveUp', { name }), index === 0)}
-            ${button('hk-step-down', t('steps.moveDown', { name }), index === count - 1)}
+            ${button(
+              'hk-step-indent',
+              t(indent ? 'steps.outdent' : 'steps.indent', { name }),
+              same(indentStepRow(rows, key, indent ? 0 : 1)),
+            )}
+            ${button('hk-step-up', t('steps.moveUp', { name }), same(moveStepRow(rows, key, -1)))}
+            ${button('hk-step-down', t('steps.moveDown', { name }), same(moveStepRow(rows, key, 1)))}
             ${button('hk-step-remove', t('steps.removeOne', { name }))}
           </li>`;
 }
@@ -272,6 +294,19 @@ function wireEditor(p: PanelHost, host: HTMLElement, edit: StepEditState): void 
     input.addEventListener('input', () => {
       edit.rows = edit.rows.map((r) => (r.key === key ? { ...r, text: input.value } : r));
     });
+    // Tab at the start of the text changes the indent. In each other place it goes to the
+    // next control. Tab into a text selects all of it, so a person who goes through the
+    // page with Tab never changes the list. An empty text has no such selection.
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      if (!input.value || input.selectionStart !== 0 || input.selectionEnd !== 0) return;
+      const next = indentStepRow(edit.rows, key, e.shiftKey ? 0 : 1);
+      if (next === edit.rows) return;
+      e.preventDefault();
+      edit.rows = next;
+      redraw(rowSel(key, 'input'));
+      host.querySelector<HTMLInputElement>(rowSel(key, 'input'))?.setSelectionRange(0, 0);
+    });
     const wireButton = (cls: string, icon: string, run: () => void): void => {
       const btn = el.querySelector<HTMLElement>(cls)!;
       setIcon(btn, icon);
@@ -281,10 +316,15 @@ function wireEditor(p: PanelHost, host: HTMLElement, edit: StepEditState): void 
       edit.rows = moveStepRow(edit.rows, key, delta);
       // The keyboard stays on the moved step. At an end, its button is off, so the other
       // move button gets it.
-      const at = edit.rows.findIndex((r) => r.key === key);
-      const up = at > 0 && (delta < 0 || at === edit.rows.length - 1);
+      const can = (to: -1 | 1): boolean => moveStepRow(edit.rows, key, to) !== edit.rows;
+      const up = can(-1) && (delta < 0 || !can(1));
       redraw(rowSel(key, up ? '.hk-step-up' : '.hk-step-down'));
     };
+    const { indent } = edit.rows.find((r) => r.key === key)!;
+    wireButton('.hk-step-indent', indent ? MDI_OUTDENT : MDI_INDENT, () => {
+      edit.rows = indentStepRow(edit.rows, key, indent ? 0 : 1);
+      redraw(rowSel(key, '.hk-step-indent'));
+    });
     wireButton('.hk-step-up', MDI_ARROW_UP, () => move(-1));
     wireButton('.hk-step-down', MDI_ARROW_DOWN, () => move(1));
     wireButton('.hk-step-remove', MDI_DELETE, () => {

@@ -1143,6 +1143,8 @@
   "steps.pasteHint": "Collez une liste pour ajouter 1 étape par ligne.",
   "steps.stepN": "Étape {n}",
   "steps.moveUp": "Monter \"{name}\"",
+  "steps.indent": "Mettre \"{name}\" en retrait",
+  "steps.outdent": "Supprimer le retrait de \"{name}\"",
   "steps.moveDown": "Descendre \"{name}\"",
   "steps.removeOne": "Supprimer \"{name}\"",
   "steps.removeMany.one": "Supprimer {n} étape ?",

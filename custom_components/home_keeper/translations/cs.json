@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Kroky",
-          "description": "Kroky úkolu v daném pořadí, každý s textem a volitelným id. U nového kroku id vynechte."
+          "description": "Kroky úkolu v daném pořadí, každý s textem a volitelným id a indent. U nového kroku id vynechte. Nastavte indent na 1, chcete-li krok zařadit pod krok nad ním."
         },
         "task_chips": {
           "name": "Čipy úkolu",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Kroky",
-          "description": "Nahradí kroky úkolu tímto seznamem v daném pořadí. Pošlete id uloženého kroku, aby si zachoval zaškrtnutí."
+          "description": "Nahradí kroky úkolu tímto seznamem v daném pořadí. Pošlete id uloženého kroku, aby si zachoval zaškrtnutí a odsazení. Odsazení změníte nastavením indent na 1 nebo 0."
         },
         "task_chips": {
           "name": "Čipy úkolu",

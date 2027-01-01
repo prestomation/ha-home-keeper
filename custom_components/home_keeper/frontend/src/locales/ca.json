@@ -1143,6 +1143,8 @@
   "steps.pasteHint": "Enganxa una llista per afegir 1 pas per cada línia.",
   "steps.stepN": "Pas {n}",
   "steps.moveUp": "Mou \"{name}\" amunt",
+  "steps.indent": "Aplica sagnat a \"{name}\"",
+  "steps.outdent": "Treu el sagnat de \"{name}\"",
   "steps.moveDown": "Mou \"{name}\" avall",
   "steps.removeOne": "Elimina \"{name}\"",
   "steps.removeMany.one": "Eliminar {n} pas?",

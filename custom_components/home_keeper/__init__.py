@@ -157,10 +157,12 @@ CARD_LINK_SCHEMA = vol.Schema(
 )
 # One step in a task's ``steps``. A step with no ``id`` is new. ``done`` is not a key
 # here: ``check_step`` is the 1 way to check off a step (#658).
+STEP_INDENT = vol.All(vol.Coerce(int), vol.Range(min=0, max=1))
 STEP_SCHEMA = vol.Schema(
     {
         vol.Optional("id"): vol.Any(None, cv.string),
         vol.Required("text"): cv.string,
+        vol.Optional("indent"): STEP_INDENT,
     }
 )
 TASK_CHIP_SCHEMA = vol.Schema(
@@ -833,6 +835,7 @@ TRANSFER_TASK_RECORD_SCHEMA = vol.Schema(
                 vol.Optional("id"): cv.string,
                 vol.Required("text"): cv.string,
                 vol.Optional("done"): cv.boolean,
+                vol.Optional("indent"): STEP_INDENT,
             }
         ],
         # A fixed task's moved dates. No service takes them: ``move_occurrence`` is the

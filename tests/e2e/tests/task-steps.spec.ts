@@ -22,6 +22,11 @@ const rowTexts = (panel: Locator) =>
   panel
     .locator('.hk-step-row .hk-step-input')
     .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+/** The indent of each row of the editor. */
+const levels = (panel: Locator) =>
+  panel
+    .locator('.hk-step-row')
+    .evaluateAll((els) => els.map((el) => (el.classList.contains('hk-step-indented') ? 1 : 0)));
 const scrim = (page: Page) => page.locator('.hk-confirm-scrim');
 
 test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
@@ -99,6 +104,9 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     });
     await expect.poll(() => rowTexts(panel)).toEqual([...STEPS, 'Check the roof', 'Clean the gutters']);
 
+    // The nested line of the list is an indented step, so it goes into another group.
+    await expect.poll(() => levels(panel)).toEqual([0, 0, 0, 0, 1]);
+
     // The keyboard stays on the moved step, so 2 presses move it 2 places.
     const up = panel.getByRole('button', { name: 'Move "Clean the gutters" up' });
     await up.focus();
@@ -121,6 +129,56 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
       'Clean the gutters',
       'Check the roof',
     ]);
+    expect((await stored()).steps.map((s: any) => s.indent)).toEqual([0, 0, 1, 0]);
+    expect(errors).toEqual([]);
+  });
+
+  test('an indent from the button and from the keyboard, and a group that moves', async ({
+    page,
+  }) => {
+    const errors = trackPanelErrors(page);
+    const panel = await openSteps(page);
+    await panel.getByRole('button', { name: 'Edit steps' }).click();
+    const text = (n: number) => panel.locator('.hk-step-row .hk-step-input').nth(n);
+    await expect(panel.getByRole('button', { name: `Indent "${STEPS[0]}"` })).toBeDisabled();
+
+    // Tab through the page goes past each row, because it selects the text.
+    await text(0).focus();
+    for (let i = 0; i < 8; i += 1) await page.keyboard.press('Tab');
+    await expect.poll(() => levels(panel)).toEqual([0, 0, 0]);
+
+    await panel.getByRole('button', { name: `Indent "${STEPS[1]}"` }).click();
+    await expect.poll(() => levels(panel)).toEqual([0, 1, 0]);
+    await expect(
+      panel.getByRole('button', { name: `Remove the indent of "${STEPS[1]}"` }),
+    ).toBeFocused();
+
+    await text(2).focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => levels(panel)).toEqual([0, 1, 1]);
+    await expect(text(2)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(() => levels(panel)).toEqual([0, 1, 0]);
+    await expect(text(2)).toBeFocused();
+
+    // The indented step has less room on its left side, and its text stays readable.
+    const box = async (n: number) => (await text(n).boundingBox())!;
+    expect((await box(1)).x).toBeGreaterThan((await box(0)).x);
+    expect((await box(1)).width).toBeGreaterThan(200);
+
+    await panel.getByRole('button', { name: `Move "${STEPS[2]}" up` }).click();
+    await expect.poll(() => rowTexts(panel)).toEqual([STEPS[2], STEPS[0], STEPS[1]]);
+    await panel.getByRole('button', { name: 'Save' }).click();
+    const items = panel.locator('.hk-steps-list > li');
+    await expect(items.nth(2)).toHaveAttribute('aria-level', '2');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 0 of 3');
+    expect((await stored()).steps.map((s: any) => s.indent)).toEqual([0, 0, 1]);
+
+    // The box of a step does not change the box of the step below it.
+    await step(panel, STEPS[0]).check();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
+    await expect(step(panel, STEPS[1])).not.toBeChecked();
     expect(errors).toEqual([]);
   });
 

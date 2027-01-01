@@ -2080,6 +2080,8 @@ export const STYLES = `
   }
   .hk-step-add { margin-top: 12px; }
   .hk-step-row { margin-top: 8px; }
+  .hk-steps-list > .hk-step-indented { padding-inline-start: 32px; }
+  .hk-step-row.hk-step-indented { margin-inline-start: 28px; }
   .hk-step-add ha-icon-button, .hk-step-row ha-icon-button { flex: none; }
   .hk-step-remove { color: var(--hk-danger-ink); }
   .hk-step-input {
@@ -2447,6 +2449,9 @@ export const STYLES = `
     .hk-stock { height: var(--hk-tap); }
     .hk-stock ha-icon-button { --mdc-icon-button-size: var(--hk-tap); }
     .hk-stock-input, .hk-note-input, .hk-step-input { font-size: 16px; }
+    /* 4 buttons beside the text leave too little room for it, so they go below. */
+    .hk-step-row { flex-wrap: wrap; justify-content: flex-end; }
+    .hk-step-row .hk-step-input { flex: 1 0 100%; }
     /* Restore only the width the joined-segment rule zeroes out. Matching that rule's
        first-child specificity here would also tie with the .active rule and, as the
        later rule, repaint the active chip's background white under white text. */

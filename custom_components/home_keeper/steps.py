@@ -1,8 +1,9 @@
 """The checklist of steps in a task (#658).
 
-A task holds an ordered list ``steps`` of ``{id, text, done}``. A user checks off each
-step while they work. Done and Skip clear the steps for the next time, and an undo puts
-the checks back.
+A task holds an ordered list ``steps`` of ``{id, text, done, indent}``. A user checks
+off each step while they work. Done and Skip clear the steps for the next time, and an
+undo puts the checks back. ``indent`` is 0 or 1 and changes only the look: an indented
+step has its own check and counts as 1 step.
 
 **1 function clears the steps**, :func:`clear_for_next_time`. Each path that completes
 or skips a task calls it: ``store.complete_task``, ``store.skip_task``, the problem

@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Étapes",
-          "description": "Les étapes de la tâche, dans l'ordre, chacune avec un texte et un id facultatif. Omettez l'id d'une nouvelle étape."
+          "description": "Les étapes de la tâche, dans l'ordre, chacune avec un texte et un id et un indent facultatifs. Omettez l'id d'une nouvelle étape. Réglez indent sur 1 pour placer une étape sous celle du dessus."
         },
         "task_chips": {
           "name": "Puces de tâche",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Étapes",
-          "description": "Remplace les étapes de la tâche par cette liste, dans l'ordre. Envoyez l'id d'une étape enregistrée pour qu'elle reste cochée."
+          "description": "Remplace les étapes de la tâche par cette liste, dans l'ordre. Envoyez l'id d'une étape enregistrée pour qu'elle reste cochée et garde son retrait. Réglez indent sur 1 ou 0 pour le modifier."
         },
         "task_chips": {
           "name": "Puces de tâche",

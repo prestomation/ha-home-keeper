@@ -1182,6 +1182,8 @@
   "steps.pasteHint": "Vložte seznam a z každého řádku vznikne 1 krok.",
   "steps.stepN": "Krok {n}",
   "steps.moveUp": "Posunout \"{name}\" nahoru",
+  "steps.indent": "Odsadit \"{name}\"",
+  "steps.outdent": "Zrušit odsazení \"{name}\"",
   "steps.moveDown": "Posunout \"{name}\" dolů",
   "steps.removeOne": "Odebrat \"{name}\"",
   "steps.removeMany.one": "Odebrat {n} krok?",

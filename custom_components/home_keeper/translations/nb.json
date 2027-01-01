@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Trinn",
-          "description": "Trinnene i oppgaven, i rekkefølge, hvert med en tekst og en valgfri id. Utelat id-en for et nytt trinn."
+          "description": "Trinnene i oppgaven, i rekkefølge, hvert med en tekst og en valgfri id og indent. Utelat id-en for et nytt trinn. Sett indent til 1 for å plassere et trinn under trinnet over."
         },
         "task_chips": {
           "name": "Oppgavechips",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Trinn",
-          "description": "Erstatter trinnene i oppgaven med denne listen, i rekkefølge. Send id-en til et lagret trinn for å beholde avkryssingen."
+          "description": "Erstatter trinnene i oppgaven med denne listen, i rekkefølge. Send id-en til et lagret trinn for å beholde avkryssingen og innrykket. Sett indent til 1 eller 0 for å endre det."
         },
         "task_chips": {
           "name": "Oppgavechips",

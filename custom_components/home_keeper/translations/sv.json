@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Steg",
-          "description": "Uppgiftens steg i ordning, vart och ett med en text och ett valfritt id. Utelämna id för ett nytt steg."
+          "description": "Uppgiftens steg i ordning, vart och ett med en text och ett valfritt id och indent. Utelämna id för ett nytt steg. Sätt indent till 1 för att placera ett steg under steget ovanför."
         },
         "task_chips": {
           "name": "Uppgiftschips",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Steg",
-          "description": "Ersätter uppgiftens steg med den här listan, i ordning. Skicka id för ett sparat steg för att behålla dess bock."
+          "description": "Ersätter uppgiftens steg med den här listan, i ordning. Skicka id för ett sparat steg för att behålla dess bock och indrag. Sätt indent till 1 eller 0 för att ändra det."
         },
         "task_chips": {
           "name": "Uppgiftschips",

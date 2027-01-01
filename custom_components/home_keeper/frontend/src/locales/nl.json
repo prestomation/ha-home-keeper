@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "Plak een lijst om voor elke regel 1 stap toe te voegen.",
   "steps.stepN": "Stap {n}",
   "steps.moveUp": "\"{name}\" omhoog verplaatsen",
+  "steps.indent": "\"{name}\" inspringen",
+  "steps.outdent": "Inspringing van \"{name}\" verwijderen",
   "steps.moveDown": "\"{name}\" omlaag verplaatsen",
   "steps.removeOne": "\"{name}\" verwijderen",
   "steps.removeMany.one": "{n} stap verwijderen?",

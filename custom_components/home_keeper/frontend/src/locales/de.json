@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "Füge eine Liste ein, um pro Zeile 1 Schritt hinzuzufügen.",
   "steps.stepN": "Schritt {n}",
   "steps.moveUp": "\"{name}\" nach oben verschieben",
+  "steps.indent": "\"{name}\" einrücken",
+  "steps.outdent": "Einrückung von \"{name}\" entfernen",
   "steps.moveDown": "\"{name}\" nach unten verschieben",
   "steps.removeOne": "\"{name}\" entfernen",
   "steps.removeMany.one": "{n} Schritt entfernen?",

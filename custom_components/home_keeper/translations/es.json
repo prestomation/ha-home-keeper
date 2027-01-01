@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Pasos",
-          "description": "Los pasos de la tarea, en orden, cada uno con un texto y un id opcional. Omite el id de un paso nuevo."
+          "description": "Los pasos de la tarea, en orden, cada uno con un texto y un id y un indent opcionales. Omite el id de un paso nuevo. Pon indent en 1 para colocar un paso debajo del que está encima."
         },
         "task_chips": {
           "name": "Chips de tarea",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Pasos",
-          "description": "Sustituye los pasos de la tarea por esta lista, en orden. Envía el id de un paso guardado para conservar su marca."
+          "description": "Sustituye los pasos de la tarea por esta lista, en orden. Envía el id de un paso guardado para conservar su marca y su sangría. Pon indent en 1 o 0 para cambiarla."
         },
         "task_chips": {
           "name": "Chips de tarea",

@@ -105,7 +105,7 @@
         },
         "steps": {
           "name": "Passaggi",
-          "description": "I passaggi dell'attività, in ordine, ognuno con un testo e un id facoltativo. Ometti l'id di un nuovo passaggio."
+          "description": "I passaggi dell'attività, in ordine, ognuno con un testo e un id e un indent facoltativi. Ometti l'id di un nuovo passaggio. Imposta indent su 1 per mettere un passaggio sotto quello che lo precede."
         },
         "task_chips": {
           "name": "Chip dell'attività",
@@ -211,7 +211,7 @@
         },
         "steps": {
           "name": "Passaggi",
-          "description": "Sostituisce i passaggi dell'attività con questo elenco, in ordine. Invia l'id di un passaggio salvato per mantenerne la spunta."
+          "description": "Sostituisce i passaggi dell'attività con questo elenco, in ordine. Invia l'id di un passaggio salvato per mantenerne la spunta e il rientro. Imposta indent su 1 o 0 per cambiarlo."
         },
         "task_chips": {
           "name": "Chip dell'attività",

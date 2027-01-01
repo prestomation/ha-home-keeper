@@ -1143,6 +1143,8 @@
   "steps.pasteHint": "Incolla un elenco per aggiungere 1 passaggio per ogni riga.",
   "steps.stepN": "Passaggio {n}",
   "steps.moveUp": "Sposta \"{name}\" in su",
+  "steps.indent": "Rientra \"{name}\"",
+  "steps.outdent": "Rimuovi il rientro di \"{name}\"",
   "steps.moveDown": "Sposta \"{name}\" in giù",
   "steps.removeOne": "Rimuovi \"{name}\"",
   "steps.removeMany.one": "Rimuovere {n} passaggio?",

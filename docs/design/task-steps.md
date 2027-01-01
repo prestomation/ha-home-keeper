@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: c3959ce763db
+source_hash: eef1189f15c6
 ---
 
 # Task steps
@@ -33,14 +33,18 @@ task page while they work. Done and Skip clear the checks for the next time.
 
 ### Stored shape
 
-`steps` on a task is a list of `{id, text, done}`. An absent key is an empty list.
+`steps` on a task is a list of `{id, text, done, indent}`. An absent key is an empty list.
 `const.MAX_TASK_STEPS` (100), `MAX_STEP_TEXT_LEN` (255) and `MAX_STEP_ID_LEN` bound it, and
 `limits.ts` mirrors the first 2. `models.normalize_steps` is the 1 validator. It makes the text
 1 line, gives an id to a step that has none, and refuses 2 steps with 1 id.
 
-`add_task` and `update_task` take the whole list as `{id, text}`. `models.refuse_step_checks`
-refuses `done` there, so an old copy of the list cannot change a check. `normalize_steps` takes
-each check from the stored step with the same id. Only an import sends `done`.
+`indent` is 0 or 1, and absent means 0. It is for the look only: no count, event or history
+entry reads it. `normalize_steps` sets it to 0 on the first step, which has no step above it.
+
+`add_task` and `update_task` take the whole list as `{id, text, indent}`.
+`models.refuse_step_checks` refuses `done` there, so an old copy of the list cannot change a check.
+`normalize_steps` takes each check, and an indent that is not sent, from the stored step with the
+same id. Only an import sends `done`.
 
 ### Check a step
 
@@ -79,9 +83,18 @@ changes the page in place (`patchChecklist`). `_stepChecks` holds the checks wit
 and `withPendingChecks` puts them over each live load. A check that fails goes back.
 
 The editor is a draft in `_stepEdit`. The rules of its rows are pure functions in `steps.ts`. A
-pasted list adds 1 step for each line, whole or not at all. Save sends ids and texts. If it
-removes stored steps, it asks 1 time through `confirmDestructive`. A task whose
-`managed_by.locked_fields` has `steps` offers the boxes and no editor.
+pasted list adds 1 step for each line, whole or not at all. `stepLines` removes the list markers
+and gives each line that is deeper than the least indented one an indent of 1.
+
+A group is a step with indent 0 and the indented steps below it. `moveStepRow` moves a group past
+the full group above or below, and an indented step past 1 row. `dropStepRow` puts the steps of a
+removed group head at the first level. `indentStepRow` refuses the first step and a step with
+indented steps below it. A button calls it, and so does Tab when the cursor is at the start of the
+text. Tab into a text selects all of it, so a keyboard user can go past each row.
+
+Save sends ids, texts and indents. If it removes stored steps, it asks 1 time through
+`confirmDestructive`. A task whose `managed_by.locked_fields` has `steps` offers the boxes and no
+editor.
 
 ### Done with open steps
 
@@ -98,9 +111,13 @@ complete at once.
 - **Ids on the log entry** over a copy of the steps: the history stays small. Cost: an undo
   cannot bring back a step that a user removed.
 
+- **A flat list with an indent** over nested steps: each count, check and undo stays as it is, and
+  an older version shows the same steps. Cost: a step has no stored link to its group.
+
 ## One-way doors
 
-- The task field `steps` and its keys `id`, `text`, `done`, in storage, services and exports.
+- The task field `steps` and its keys `id`, `text`, `done`, `indent`, in storage, services and
+  exports.
 - The log keys `steps_checked` and `steps_total` on a completion and a skip.
 - The service `check_step`, the websocket command `home_keeper/check_step`, and the event
   `home_keeper_task_step_checked` with its payload.

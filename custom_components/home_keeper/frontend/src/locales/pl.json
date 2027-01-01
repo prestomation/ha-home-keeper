@@ -1182,6 +1182,8 @@
   "steps.pasteHint": "Wklej listę, aby dodać po 1 kroku z każdego wiersza.",
   "steps.stepN": "Krok {n}",
   "steps.moveUp": "Przesuń \"{name}\" w górę",
+  "steps.indent": "Zrób wcięcie dla \"{name}\"",
+  "steps.outdent": "Usuń wcięcie \"{name}\"",
   "steps.moveDown": "Przesuń \"{name}\" w dół",
   "steps.removeOne": "Usuń \"{name}\"",
   "steps.removeMany.one": "Usunąć {n} krok?",

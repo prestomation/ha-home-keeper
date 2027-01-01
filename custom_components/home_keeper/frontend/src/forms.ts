@@ -11,7 +11,7 @@ import {
   withSimpleChange,
   type SimpleFreq,
 } from './rrule';
-import { taskSteps } from './steps';
+import { stepIndent, taskSteps } from './steps';
 import {
   COMPANION_KEY_DECLARATIVE_PREFIX,
   COMPANION_KEY_PROBLEM_SENSORS,
@@ -1442,7 +1442,7 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     active_season: seasonWindows(task).map((w) => ({ ...w })),
     // The copy starts with the same steps, none of them done. The form has no control
     // for them.
-    steps: taskSteps(task).map((s) => ({ text: s.text })),
+    steps: taskSteps(task).map((s) => ({ text: s.text, indent: stepIndent(s) })),
   };
   if (sensor) seed.sensor = sensor;
   return seed as Partial<Task>;

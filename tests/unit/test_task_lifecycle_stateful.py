@@ -239,6 +239,7 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
         self._set_clock()
         self.task_id = self._add()["id"]
         self.checked: set[str] = set()
+        self.indented: set[str] = set()
         self.log: list[dict] = []
 
     def teardown(self) -> None:
@@ -284,6 +285,19 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
         sent = [{"id": i, "text": f"Step {i}"} for i in keep[:count]]
         _run(self.store.update_task(self.task_id, {"steps": sent}))
         self.checked &= set(keep[:count])
+        self.indented &= set(keep[1:count])
+
+    @precondition(lambda self: self.ids)
+    @rule(data=st.data(), indent=st.sampled_from([0, 1]))
+    def indent(self, data, indent):
+        """Set the indent of 1 step. Only the first step stays at the first level."""
+        step_id = data.draw(st.sampled_from(self.ids))
+        sent = [{"id": i, "text": f"Step {i}"} for i in self.ids]
+        sent[self.ids.index(step_id)]["indent"] = indent
+        _run(self.store.update_task(self.task_id, {"steps": sent}))
+        self.indented -= {step_id}
+        if indent and step_id != self.ids[0]:
+            self.indented.add(step_id)
 
     @rule(minutes=_MINUTES)
     def done(self, minutes):
@@ -335,6 +349,10 @@ class TaskStepsLifeCycle(RuleBasedStateMachine):
     @invariant()
     def the_checks_are_those_of_the_model(self):
         assert {s["id"] for s in self.task["steps"] if s["done"]} == self.checked
+
+    @invariant()
+    def only_an_edit_changes_an_indent(self):
+        assert {s["id"] for s in self.task["steps"] if s["indent"]} == self.indented
 
 
 TaskStepsLifeCycle.TestCase.settings = settings(

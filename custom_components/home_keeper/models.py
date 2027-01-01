@@ -815,7 +815,7 @@ def normalize_task_chips(value: Any) -> list[dict[str, str]]:
 
 
 def _normalize_step(raw: Any, index: int) -> dict[str, Any]:
-    """1 step as ``{id, text, done}``, with ``done`` as sent or ``None``."""
+    """1 step as ``{id, text, done, indent}``, the last 2 as sent or ``None``."""
     if not isinstance(raw, dict):
         raise TaskValidationError(f"steps[{index}] must be an object")
     # A step is 1 line, so a line break in the text becomes a space.
@@ -829,19 +829,27 @@ def _normalize_step(raw: Any, index: int) -> dict[str, Any]:
     done = raw.get("done")
     if done is not None and not isinstance(done, bool):
         raise TaskValidationError(f"steps[{index}].done must be true or false")
+    indent = raw.get("indent")
+    if indent is not None and (type(indent) is not int or indent not in (0, 1)):
+        raise TaskValidationError(f"steps[{index}].indent must be 0 or 1")
     return {
         "id": _at_most(step_id, MAX_STEP_ID_LEN, f"steps[{index}].id"),
         "text": _at_most(text, MAX_STEP_TEXT_LEN, f"steps[{index}].text"),
         "done": done,
+        "indent": indent,
     }
 
 
 def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
-    """Validate a task's ``steps``: an ordered list of ``{id, text, done}`` (#658).
+    """Validate the ``steps`` of a task (#658): ``{id, text, done, indent}``, in order.
 
-    A step with no ``id`` is new and gets one. A step with no ``done`` keeps the check
-    that the *stored* step with the same id has, so an edit of the text never changes a
-    check. Only an import sends ``done`` (see :func:`refuse_step_checks`).
+    A step with no ``id`` is new and gets one. A step with no ``done`` or no ``indent``
+    keeps the value that the *stored* step with the same id has, so an edit of the text
+    never changes a check. Only an import sends ``done`` (see
+    :func:`refuse_step_checks`).
+
+    ``indent`` is 0 or 1 and changes only the look. The first step has no step above it,
+    so its indent is always 0.
     """
     if value is None:
         return []
@@ -849,11 +857,11 @@ def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
         raise TaskValidationError("steps must be a list")
     if len(value) > MAX_TASK_STEPS:
         raise TaskValidationError(f"a task has at most {MAX_TASK_STEPS} steps")
-    checked = {
-        step.get("id")
-        for step in (stored if isinstance(stored, list) else [])
-        if isinstance(step, dict) and step.get("done") is True
-    }
+    known = [
+        s for s in (stored if isinstance(stored, list) else []) if isinstance(s, dict)
+    ]
+    checked = {step.get("id") for step in known if step.get("done") is True}
+    indented = {step.get("id") for step in known if step.get("indent") == 1}
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for index, raw in enumerate(value):
@@ -863,6 +871,10 @@ def normalize_steps(value: Any, stored: Any = None) -> list[dict[str, Any]]:
         seen.add(step["id"])
         if step["done"] is None:
             step["done"] = step["id"] in checked
+        if step["indent"] is None:
+            step["indent"] = int(step["id"] in indented)
+        if index == 0:
+            step["indent"] = 0
         out.append(step)
     return out
 

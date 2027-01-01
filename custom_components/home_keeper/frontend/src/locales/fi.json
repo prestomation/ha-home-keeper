@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "Liitä luettelo, niin jokaisesta rivistä tulee 1 vaihe.",
   "steps.stepN": "Vaihe {n}",
   "steps.moveUp": "Siirrä \"{name}\" ylöspäin",
+  "steps.indent": "Sisennä \"{name}\"",
+  "steps.outdent": "Poista kohteen \"{name}\" sisennys",
   "steps.moveDown": "Siirrä \"{name}\" alaspäin",
   "steps.removeOne": "Poista \"{name}\"",
   "steps.removeMany.one": "Poistetaanko {n} vaihe?",

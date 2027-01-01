@@ -1104,6 +1104,8 @@
   "steps.pasteHint": "Klistra in en lista för att lägga till 1 steg för varje rad.",
   "steps.stepN": "Steg {n}",
   "steps.moveUp": "Flytta \"{name}\" uppåt",
+  "steps.indent": "Dra in \"{name}\"",
+  "steps.outdent": "Ta bort indraget för \"{name}\"",
   "steps.moveDown": "Flytta \"{name}\" nedåt",
   "steps.removeOne": "Ta bort \"{name}\"",
   "steps.removeMany.one": "Ta bort {n} steg?",

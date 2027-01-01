@@ -1189,6 +1189,8 @@
   "steps.pasteHint": "Вставте список, щоб додати по 1 кроку з кожного рядка.",
   "steps.stepN": "Крок {n}",
   "steps.moveUp": "Перемістити \"{name}\" вгору",
+  "steps.indent": "Додати відступ для \"{name}\"",
+  "steps.outdent": "Прибрати відступ у \"{name}\"",
   "steps.moveDown": "Перемістити \"{name}\" вниз",
   "steps.removeOne": "Видалити \"{name}\"",
   "steps.removeMany.one": "Видалити {n} крок?",
