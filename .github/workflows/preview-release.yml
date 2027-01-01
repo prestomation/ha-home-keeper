@@ -62,17 +62,29 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "Preview version: $VERSION"
 
-      - name: Stamp the preview version into the manifest (zip only; never committed)
+      # Before the panel build, because the bundle takes its version from const.py.
+      - name: Stamp the preview version (zip only; never committed)
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import json, os, re
+          version = os.environ["VERSION"]
           path = "custom_components/home_keeper/manifest.json"
           data = json.load(open(path))
-          data["version"] = os.environ["VERSION"]
+          data["version"] = version
           json.dump(data, open(path, "w"), indent=2)
           open(path, "a").write("\n")
+          path = "custom_components/home_keeper/const.py"
+          text, count = re.subn(
+              r'^PANEL_VERSION = "[^"]+"$',
+              f'PANEL_VERSION = "{version}"',
+              open(path).read(),
+              flags=re.M,
+          )
+          if count != 1:
+              raise SystemExit(f"::error::{path} has {count} PANEL_VERSION lines, not 1")
+          open(path, "w").write(text)
           PY
 
       - uses: actions/setup-node@v7
