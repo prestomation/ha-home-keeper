@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import recurrence
+from . import due_cause, recurrence, schedule_edit
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -1622,23 +1622,11 @@ def merge_update(
         # The rule replaced the legacy pair; a stale copy would contradict it.
         merged.pop("freq", None)
         merged.pop("interval", None)
-        # A move is of a date on the rule. When the rule or anchor changes, a move
-        # of a date the new schedule no longer has means nothing, so it goes.
-        if (
-            merged.get("rrule") != existing.get("rrule")
-            or merged.get("anchor") != existing.get("anchor")
-        ) and merged.get("moved_occurrences"):
-            anchor = datetime.fromisoformat(merged["anchor"])
-            merged["moved_occurrences"] = [
-                m
-                for m in merged["moved_occurrences"]
-                if recurrence.is_rule_occurrence(
-                    anchor,
-                    merged["rrule"],
-                    datetime.fromisoformat(m["from"]),
-                    tz=now.tzinfo,
-                )
-            ]
+        # A move is of a date on the rule, so it follows that date or goes with it.
+        if merged.get("rrule") != existing.get("rrule") or merged.get(
+            "anchor"
+        ) != existing.get("anchor"):
+            merged["moved_occurrences"] = schedule_edit.rehome_moves(merged, now)
     else:
         merged.pop("rrule", None)
         merged.pop("moved_occurrences", None)
@@ -1670,6 +1658,11 @@ def merge_update(
         and old_sensor.get("baseline") is not None
     ):
         new_sensor["baseline"] = old_sensor["baseline"]
+    if type_changed:
+        # The reason a task is due belongs to its type.
+        merged.pop(due_cause.DUE_CAUSE, None)
+    else:
+        due_cause.mark_edited(merged, old_sensor, new_sensor)
 
     # Labels are independent of recurrence/identity, so handle them outside
     # normalize_fields: only rewrite when the caller actually sent ``labels`` (a
@@ -1761,7 +1754,13 @@ def merge_update(
         key in updates and merged.get(key) != existing.get(key)
         for key in recurrence_keys
     )
-    if new_type not in (REC_TRIGGERED, REC_SENSOR, REC_USE) and recurrence_changed:
+    if (
+        new_type in (REC_FIXED, REC_FLOATING)
+        and not type_changed
+        and recurrence_changed
+    ):
+        schedule_edit.after_edit(existing, merged, now=now, due_time=due_time)
+    elif new_type not in (REC_TRIGGERED, REC_SENSOR, REC_USE) and recurrence_changed:
         merged["next_due"] = recurrence.compute_next_due(
             merged, now=now, due_time=due_time
         ).isoformat()

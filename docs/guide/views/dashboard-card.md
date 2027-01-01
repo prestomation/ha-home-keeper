@@ -14,11 +14,12 @@ On the card, you can:
 
 - complete a task with **Done**. With **Confirm before completing**, the card asks you first
 - add a task, with [photos](../tasks/task-photos.md), using the **+** button in the header
+- open the page of a task. See [Open a task from the card](#open-a-task-from-the-card)
 - open the cover photo of a task
 - open the documents linked to a task
 - read the note of a task with its **Note** chip
 
-To edit or delete a task, use the panel.
+To edit or delete a task, open its page in the panel.
 
 In the card editor, you can:
 
@@ -40,6 +41,19 @@ admins. For other users, it updates when a Home Keeper entity changes, because H
 Assistant sends the instant update only to admins.
 
 ![Home Keeper task card grouped into status sections](../../images/card-grouped.png)
+
+#### Open a task from the card
+
+To see the history of a task or edit it, select its name on the card. You can also select the
+schedule, the status chip, or the empty space beside them. The page of the task opens in the
+panel, and **Back** returns you to the dashboard.
+
+The buttons, the cover photo, and the chips for the device, note, and documents keep their
+own actions. If you use **Show notes**, the links in a note do too.
+
+To open a task in a new tab, middle-click its name or press and hold it.
+
+![Home Keeper task card with the name of a task selected with the keyboard](../../images/card-task-link.png)
 
 #### Choose what each row shows
 

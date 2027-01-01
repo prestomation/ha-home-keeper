@@ -59,6 +59,9 @@ of an older entry keeps the due date, and also keeps a snooze or a skip. A delet
 the most recent completion of a fixed task puts back the due date that the task
 had before that completion.
 
+A delete or a move also corrects the date a part was last replaced and the start of a usage meter.
+Both are then as if the entry had never been at its old date.
+
 The **move date** button on a history row changes the date of that entry. The
 **edit** button changes the recorded details and not the date. The
 `home_keeper.move_completion` service performs the same move.

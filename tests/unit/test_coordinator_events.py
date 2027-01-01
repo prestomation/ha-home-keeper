@@ -100,3 +100,27 @@ def test_the_end_of_an_overdue_period_has_the_context_of_the_change() -> None:
     # The crossing into overdue is the clock, so it has no caller.
     assert coord.hass.bus.contexts == [None, ann]
     assert coord.hass.bus.fired[1][1]["entity_id"] == "todo.home_keeper_tasks"
+
+
+def test_a_repeat_sends_the_notification_and_fires_no_event(monkeypatch) -> None:
+    """The weekly task stays overdue for 1 more week (#637)."""
+    sent: list[list[tuple[str, str]]] = []
+
+    async def _send(hass: Any, coord: Any, crossed: list[tuple[str, str]]) -> None:
+        sent.append(crossed)
+
+    monkeypatch.setattr(coordinator.notifier, "async_send_auto", _send)
+    clock = {"now": NOW}
+    monkeypatch.setattr(coordinator.dt_util, "now", lambda: clock["now"])
+    coord = _make()
+    coord.store._tasks = {"t1": {**_overdue_task(), "interval": 1, "unit": "weeks"}}
+    _run(coord)
+    assert sent == [[("overdue", "t1")]]
+    # The task is due 2 days before NOW, so the interval passes 5 days after it.
+    clock["now"] = NOW + timedelta(days=5) - timedelta(minutes=1)
+    _run(coord)
+    assert len(sent) == 1
+    clock["now"] = NOW + timedelta(days=5)
+    _run(coord)
+    assert sent[1:] == [[("overdue", "t1")]]
+    assert [name for name, _ in coord.hass.bus.fired] == ["home_keeper_task_overdue"]
