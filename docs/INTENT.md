@@ -25,7 +25,7 @@ If a request fits none of them, say so, and propose a new tenet.
    If the core lacks something that a companion needs, add that part in a general form.
 4. **Home Assistant comes first.** Before you build something, look for the Home Assistant
    feature that does it: automations, scripts, to-do lists, tags, persons, areas, labels,
-   themes, its editors and pickers. Use it or connect to it. Do not build a second one.
+   themes, AI and MCP, its editors and pickers. Use it or connect to it. Do not build a second one.
 5. **Give the building block, not each variation.** If users want endless variations (when to
    notify, who is at home, which hours), offer 1 good service or event and a guide example.
    Build it in only when almost every user of the feature needs the same thing.
@@ -72,7 +72,7 @@ Take the first answer that fits.
 | Repeat a notification on a schedule (#150, #255) | An automation and guide examples. | 4, 5 |
 | Send an overdue recurring task again at its interval | Built in, because each user of recurring tasks needs it. | 5 |
 | Turn tasks on and off with a toggle (#344) | An `enabled` field on a task, and an example automation. No new season option. | 5, 8 |
-| An MCP server (#161) | No. Services that each agent can call, and signed file links. | 4, 6, 9 |
+| An MCP server (#161) | Yes to MCP, through the MCP server of Home Assistant. Home Keeper gives its AI tools to Home Assistant, and that server and the voice assistants offer them. We do not build a server of our own. | 4, 9 |
 | A label on Battery Notes tasks | Profiles filter by companion, so all companions get it. | 2, 6, 7 |
 | A filter for assigned persons in notifications (#561) | A part of profiles. No second notification system. | 7 |
 | A global to-do list that syncs | A built-in profile, with an automatic move of the old setting. | 1, 7 |
@@ -84,7 +84,7 @@ Take the first answer that fits.
 | A mass entry of old completions (#308) | Import and export, not more clicks in the panel. | 6 |
 | Complete a task with an NFC tag (#211) | Yes, with Home Assistant tags. No protection against people at home. | 4, 10 |
 | A reset or an action after Done (#660) | 1 entity or script. Home Assistant edits and checks the script. | 4, 12 |
-| AI agents (#721) | Daily use through the device control of Home Assistant. Setup actions stay separate. | 4, 9 |
+| AI agents (#721) | Tools for daily use are a part of the device control of Home Assistant, so each connected agent gets them, also through MCP. Setup actions stay separate. | 4, 9 |
 
 ## How a request becomes a feature
 

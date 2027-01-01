@@ -9,7 +9,7 @@ Home Keeper is a Home Assistant integration (domain `home_keeper`) for home main
 This page lists the hard gates. The detail is in the rules files below. Read the file for
 your topic before you change code or push.
 
-**Read [INTENT.md](INTENT.md) first.** It holds the tenets that decide what we build and in which
+**Read [INTENT.md](docs/INTENT.md) first.** It holds the tenets that decide what we build and in which
 shape. For a feature request, make the options page, then build the recommended option.
 
 ## Where the rules are
@@ -28,7 +28,7 @@ shape. For a feature request, make the options page, then build the recommended 
 | Dev docs, design docs, `ci/docs.py` | [dev-docs.md](.amazonq/rules/dev-docs.md) |
 | How each subsystem works | [docs/design/](docs/design/architecture.md#design-doc-index) |
 | Release steps | [RELEASE.md](RELEASE.md) |
-| Project intent and tenets | [INTENT.md](INTENT.md) |
+| Project intent and tenets | [INTENT.md](docs/INTENT.md) |
 | Ideas that are not built | [IDEAS.md](IDEAS.md) |
 
 ## Project in brief

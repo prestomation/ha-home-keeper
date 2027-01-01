@@ -23,7 +23,7 @@ Do not change the styles of 1 page. If the look must change, change the template
    - Quote each later comment that changes the request.
    - After the quote, write at most 2 sentences, and only if the reader needs them.
 3. **Recommendation.** The option and the reason, in 2 or 3 sentences. Name the tenets of
-   [INTENT.md](../../../INTENT.md) that decide it.
+   [INTENT.md](../../../docs/INTENT.md) that decide it.
 4. **Proposed CHANGELOG entry.** The exact bullet of the recommended option, with its heading
    (Added, Changed or Fixed), formatted as a user sees it. It follows the
    [CHANGELOG rules](../../../.amazonq/rules/changelog-and-release.md).

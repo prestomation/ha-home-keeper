@@ -91,7 +91,7 @@ A worker builds the Artifact with the `options-page` skill
 ([SKILL.md](../options-page/SKILL.md)). The skill has the template, the order of the page and
 the marker for new parts. The mockups use the real UI, at desktop and phone width.
 
-The page gives 1 recommendation, decided by the tenets in [INTENT.md](../../../INTENT.md).
+The page gives 1 recommendation, decided by the tenets in [INTENT.md](../../../docs/INTENT.md).
 Put its link in the backlog item. An answer that differs corrects `INTENT.md` and the PR.
 
 ## Workers
