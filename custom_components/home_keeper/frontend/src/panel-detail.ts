@@ -302,6 +302,7 @@ function historySection(p: PanelHost, kind: 'task' | 'asset', id: string): strin
 
 function taskDetail(p: PanelHost, task: Task): string {
   const statusChip = statusChipHtml(task, p._hass, {
+    assets: p._assets,
     counted: countedProgress(task, p._assets, p._tasks),
   });
   // From a task the chip means "the appliance this work is about", so it opens the
@@ -1158,6 +1159,7 @@ function relatedTasksSection(p: PanelHost, asset: Asset): string {
   const rows = tasks
     .map((task) => {
       const chip = statusChipHtml(task, p._hass, {
+        assets: p._assets,
         counted: countedProgress(task, p._assets, p._tasks),
       });
       return `

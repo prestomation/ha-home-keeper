@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 395d893f4530
+source_hash: f2d7d0d5e9f9
 ---
 
 # Frontend
@@ -103,17 +103,17 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
 when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
 change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. The panel waits while `_busy()`; a load that ends under a new overlay renders when it
-closes. A change in 2 s of its own clean load is its echo. `panel-list-patch.ts` redraws rows.
+the next one. A live load waits while `_liveBusy()`; 1 that ends under an overlay renders after it.
+A change up to 2 s after the load of an own action is its echo. `panel-list-patch.ts` redraws rows.
 
 ### Task layouts, the list bar, preferences and styles
 
-Tasks draws Rows, Tiles or a Board (`task-layout.ts`, `panel-lists.ts`). Above it,
+Tasks draws Rows, Tiles or a Board (`task-layout.ts`, `panel-lists.ts`). `utils.isLateWork` is the 1
+rule for Overdue there and on the card: a buy task joins it when its part is empty. Above the tasks,
 `panel-controls.taskBar` draws a sticky bar: Search, Filters, the spend button, Add, and a chip for
-each active filter (`list-bar.ts`). A sentinel observer marks a pinned bar `data-stuck`. `_render`
-keeps the scroll of the board and the appliance pane. A choice about this screen is per browser
-(`localStorage`, `LS_*` in `panel-types.ts`). A choice about the person (task layout, intro
-dismissed) is per user, in HA frontend user data (`home_keeper_<pref>`, `api.getTaskLayout`).
+each active filter (`list-bar.ts`). A pinned bar has `data-stuck`. `_render` keeps the board and
+pane scroll. A screen choice is per browser (`localStorage`, `LS_*` in `panel-types.ts`). A personal
+choice (task layout) is per user, in HA user data (`home_keeper_<pref>`, `api.getTaskLayout`).
 `panel-styles.STYLES` starts with `--hk-*` tokens on `:host`, each mapped to a Home Assistant theme
 variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Settings index) and
 700px (bottom tabs, folded filters, stacked rows and parts cards).

@@ -222,11 +222,19 @@ task stays completed. A new one comes when the stock goes down again or when you
 reorder-at number. To prevent this, set a restock quantity that puts the stock above that number.
 
 Buy tasks have their own **Shopping** section on the Tasks tab and the
-[dashboard card](../views/dashboard-card.md), and their status is **Low stock**.
+[dashboard card](../views/dashboard-card.md), with the status **Low stock**. When the stock of
+the part is 0, the buy task shows under **Overdue** with a red **Out of stock** label, and it
+counts as overdue there. Add stock above 0, and the task goes back to **Shopping**. If the
+stock goes above the reorder-at number, Home Keeper removes the task. A snoozed buy task
+stays under **Shopping** until the snooze ends.
 
-A buy task has no due date, so it is due immediately. The **Overdue** filter of the panel
-and the card leaves buy tasks out, but the overdue sensor of a buy task is on, and a saved
-Profile counts it as overdue.
+A buy task has no due date, so it is due immediately. Its overdue sensor is on from the time
+the part is low, and a saved Profile counts it as overdue from that time. The **Shopping**
+filter of the panel and the card shows all buy tasks, which includes those for empty parts.
+
+<img src="../../images/553-panel-empty-part-overdue.png" alt="The Tasks list, with Buy Anode rod under Overdue as Out of stock and Buy Descaling solution under Shopping as Low stock" width="820">
+
+<img src="../../images/553-panel-mobile-empty-part-overdue.png" alt="The Tasks list on a phone, with Buy Anode rod under Overdue as Out of stock and Buy Descaling solution under Shopping as Low stock" width="300">
 
 ![A part editor with Auto-create buy task enabled and a Restock quantity field](../../images/39-panel-part-auto-buy.png)
 

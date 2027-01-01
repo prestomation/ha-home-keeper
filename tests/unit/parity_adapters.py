@@ -69,6 +69,7 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "quantity_format": _quantity,
     "decimal_mark": lambda c, _d: assets.decimal_mark(c["input"]),
     "part_low": lambda c, _d: assets.part_is_low(c["input"]),
+    "part_out": lambda c, _d: assets.part_stock_status(c["input"]) == assets.STATUS_OUT,
     "part_tracks_stock": lambda c, _d: assets.part_tracks_stock(c["input"]),
     "icon": lambda c, _d: notifications.normalize_icon(c["input"]),
     "snooze_hours": _snooze,

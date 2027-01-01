@@ -6,6 +6,21 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b15] - 2027-01-01
+
+### Changed
+
+- **Overdue empty parts.** When the stock of a part is 0, its buy task shows and counts under
+  **Overdue** with an **Out of stock** label, in the panel and on the dashboard card. To keep buy
+  tasks off a card with the **Overdue** filter, select a profile that has **Exclude shopping** on.
+  (Fixes #553) (Thanks @mdarocha!)
+  Docs: docs/guide/appliances/appliances.md, docs/guide/views/dashboard-card.md
+
+### Fixed
+
+- **Live panel stock.** An open panel shows a stock change from an automation or
+  another screen at once, for each appliance that you made in Home Keeper.
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

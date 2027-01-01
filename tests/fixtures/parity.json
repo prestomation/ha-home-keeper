@@ -39,6 +39,13 @@
       "min_cases": 11
     },
     {
+      "id": "part_out",
+      "python": "custom_components/home_keeper/assets.py::part_stock_status",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::isEmptyPart",
+      "cases": "tests/fixtures/part_out_cases.json",
+      "min_cases": 9
+    },
+    {
       "id": "part_tracks_stock",
       "python": "custom_components/home_keeper/assets.py::part_tracks_stock",
       "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::isUncountedPart",

@@ -75,6 +75,7 @@
   "chip.left": "restam {n}",
   "chip.disabled": "Desativada",
   "chip.lowStock": "Estoque baixo",
+  "chip.outOfStock": "Sem estoque",
   "chip.store": "Loja: {host}",
   "chip.managed": "Gerenciado por {name}",
   "chip.nfc": "Etiqueta NFC",

@@ -29,6 +29,8 @@ import {
   formatQuantity,
   isArmedTriggered,
   isBuyTask,
+  isEmptyPart,
+  isLateWork,
   isHttpUrl,
   isMonitoredDormant,
   isOverdue,
@@ -491,6 +493,63 @@ describe('isOverdue', () => {
   });
 });
 
+describe('isEmptyPart', () => {
+  it('is a counted part with nothing left', () => {
+    expect(isEmptyPart({ stock: 0 })).toBe(true);
+    expect(isEmptyPart({ stock: -1 })).toBe(true);
+    expect(isEmptyPart({ stock: 0.5 })).toBe(false);
+    expect(isEmptyPart({ stock: null })).toBe(false);
+    expect(isEmptyPart({})).toBe(false);
+  });
+});
+
+describe('isLateWork', () => {
+  const now = new Date('2026-06-13T12:00:00Z');
+  const buy = {
+    recurrence_type: 'one-off',
+    next_due: '2026-06-10T12:00:00Z',
+    source: { buy: { asset_id: 'a1', part_id: 'p1' } },
+  };
+  // The other part and the other appliance have the opposite stock, so a lookup that
+  // reads the wrong one gives the wrong answer.
+  const assets = (stock) => {
+    const other = stock > 0 ? 0 : 5;
+    return [
+      { id: 'a0', parts: [{ id: 'p1', stock: other }] },
+      { id: 'a1', parts: [{ id: 'p0', stock: other }, { id: 'p1', stock }] },
+    ];
+  };
+
+  it('holds ordinary work from its exact due moment on', () => {
+    expect(isLateWork({ next_due: '2026-06-10T12:00:00Z' }, [], now)).toBe(true);
+    expect(isLateWork({ next_due: now.toISOString() }, [], now)).toBe(true);
+    expect(isLateWork({ next_due: '2026-06-13T12:00:01Z' }, [], now)).toBe(false);
+    expect(isLateWork({}, [], now)).toBe(false);
+  });
+
+  it('holds a buy reminder only when its own part is empty', () => {
+    expect(isLateWork(buy, assets(0), now)).toBe(true);
+    expect(isLateWork(buy, assets(1), now)).toBe(false);
+  });
+
+  it('leaves out a disabled, snoozed or bought reminder for an empty part', () => {
+    expect(isLateWork({ ...buy, enabled: false }, assets(0), now)).toBe(false);
+    expect(isLateWork({ ...buy, next_due: '2026-06-14T12:00:00Z' }, assets(0), now)).toBe(false);
+    expect(isLateWork({ ...buy, next_due: null }, assets(0), now)).toBe(false);
+  });
+
+  it('leaves out a reminder whose part it cannot find', () => {
+    expect(isLateWork(buy, [], now)).toBe(false);
+    expect(isLateWork(buy, [{ id: 'a1' }], now)).toBe(false);
+    expect(isLateWork(buy, [{ id: 'a1', parts: [{ id: 'p9', stock: 0 }] }], now)).toBe(false);
+  });
+
+  it('reads the clock when no time is given', () => {
+    expect(isLateWork({ next_due: '2020-01-01T00:00:00Z' }, [])).toBe(true);
+    expect(isLateWork({ next_due: '2999-01-01T00:00:00Z' }, [])).toBe(false);
+  });
+});
+
 describe('isBuyTask', () => {
   it('needs both ids, because half a pair identifies no part', () => {
     expect(isBuyTask({ source: { buy: { asset_id: 'a1', part_id: 'p1' } } })).toBe(true);
@@ -504,6 +563,7 @@ describe('isBuyTask', () => {
 
 describe('statusChipHtml', () => {
   const now = new Date('2026-06-13T12:00:00Z');
+  const assets = [{ id: 'a1', parts: [{ id: 'p1', stock: 1, reorder_at: 2 }] }];
   const buy = {
     // Exactly how the reconciler mints one: a one-off whose due date is the moment
     // the part went low, so it is already overdue when it first appears.
@@ -513,7 +573,7 @@ describe('statusChipHtml', () => {
   };
 
   it('says Low stock on a buy reminder, never Overdue', () => {
-    const html = statusChipHtml(buy, undefined, { now });
+    const html = statusChipHtml(buy, undefined, { now, assets });
     expect(html).toContain('label="Low stock"');
     expect(html).toContain('class="hk-shopping"');
     expect(html).not.toContain('Overdue');
@@ -523,9 +583,22 @@ describe('statusChipHtml', () => {
   it('says Low stock even where the row asks for elapsed days', () => {
     // The list row passes `elapsed`. "3 days overdue" on a buy reminder would read as
     // work three days late, when it means the part has been low for three days.
-    const html = statusChipHtml(buy, undefined, { now, elapsed: true });
+    const html = statusChipHtml(buy, undefined, { now, assets, elapsed: true });
     expect(html).toContain('label="Low stock"');
     expect(html).not.toContain('3 days overdue');
+  });
+
+  it('says Out of stock in red when the part is empty', () => {
+    const empty = [{ id: 'a1', parts: [{ id: 'p1', stock: 0, reorder_at: 2 }] }];
+    const html = statusChipHtml(buy, undefined, { now, assets: empty, elapsed: true });
+    expect(html).toContain('label="Out of stock"');
+    expect(html).toContain('class="hk-overdue"');
+    expect(html).not.toContain('Low stock');
+    // A snoozed reminder waits, so it keeps the calm chip.
+    const snoozed = { ...buy, next_due: '2026-06-20T12:00:00Z' };
+    const waits = statusChipHtml(snoozed, undefined, { now, assets: empty });
+    expect(waits).toContain('label="Low stock"');
+    expect(waits).toContain('class="hk-shopping"');
   });
 
   it('says Completed once the reminder is bought, matching its section', () => {
@@ -538,7 +611,7 @@ describe('statusChipHtml', () => {
       last_completed: '2026-06-12T12:00:00Z',
       source: { buy: { asset_id: 'a1', part_id: 'p1' } },
     };
-    const html = statusChipHtml(bought, undefined, { now });
+    const html = statusChipHtml(bought, undefined, { now, assets });
     expect(html).toContain('label="Completed"');
     expect(html).not.toContain('Low stock');
   });
@@ -556,15 +629,15 @@ describe('statusChipHtml', () => {
     };
     const lowStock = 'label="Low stock"';
     // Not a one-off — a repeating task's completion does not end it.
-    expect(statusChipHtml({ ...bought, recurrence_type: 'floating' }, undefined, { now })).toContain(
+    expect(statusChipHtml({ ...bought, recurrence_type: 'floating' }, undefined, { now, assets })).toContain(
       lowStock,
     );
     // Still due: bought once before, low again now.
     expect(
-      statusChipHtml({ ...bought, next_due: '2026-06-10T12:00:00Z' }, undefined, { now }),
+      statusChipHtml({ ...bought, next_due: '2026-06-10T12:00:00Z' }, undefined, { now, assets }),
     ).toContain(lowStock);
     // Never completed — a fresh reminder that simply has no due date yet.
-    expect(statusChipHtml({ ...bought, last_completed: null }, undefined, { now })).toContain(
+    expect(statusChipHtml({ ...bought, last_completed: null }, undefined, { now, assets })).toContain(
       lowStock,
     );
   });
@@ -574,7 +647,7 @@ describe('statusChipHtml', () => {
     // would read it and report urgency nothing will announce. A pool task switched off
     // in October must not sit in the list all winter counting days late.
     const off = { enabled: false, next_due: '2026-06-10T12:00:00Z' };
-    const html = statusChipHtml(off, undefined, { now, elapsed: true });
+    const html = statusChipHtml(off, undefined, { now, assets, elapsed: true });
     expect(html).toContain('label="Disabled"');
     expect(html).toContain('class="hk-disabled"');
     expect(html).not.toContain('Overdue');
@@ -586,13 +659,13 @@ describe('statusChipHtml', () => {
     // a buy reminder's Low stock, and a plain due date.
     const counted = { count: 17, target: 25, noun: 'washes' };
     expect(
-      statusChipHtml({ enabled: false, recurrence_type: 'use' }, undefined, { now, counted }),
+      statusChipHtml({ enabled: false, recurrence_type: 'use' }, undefined, { now, assets, counted }),
     ).toContain('label="Disabled"');
-    expect(statusChipHtml({ ...buy, enabled: false }, undefined, { now })).toContain(
+    expect(statusChipHtml({ ...buy, enabled: false }, undefined, { now, assets })).toContain(
       'label="Disabled"',
     );
     expect(
-      statusChipHtml({ enabled: false, next_due: '2026-07-10T12:00:00Z' }, undefined, { now }),
+      statusChipHtml({ enabled: false, next_due: '2026-07-10T12:00:00Z' }, undefined, { now, assets }),
     ).toContain('label="Disabled"');
   });
 
@@ -600,41 +673,41 @@ describe('statusChipHtml', () => {
     // Every task stored before the field shipped has no `enabled` key at all, and
     // `enabled === false` is the only off state — `undefined` must read as on.
     const late = { next_due: '2026-06-10T12:00:00Z' };
-    expect(statusChipHtml(late, undefined, { now })).not.toContain('Disabled');
-    expect(statusChipHtml({ ...late, enabled: true }, undefined, { now })).not.toContain(
+    expect(statusChipHtml(late, undefined, { now, assets })).not.toContain('Disabled');
+    expect(statusChipHtml({ ...late, enabled: true }, undefined, { now, assets })).not.toContain(
       'Disabled',
     );
   });
 
   it('still says Overdue for real maintenance', () => {
     const late = { next_due: '2026-06-10T12:00:00Z' };
-    expect(statusChipHtml(late, undefined, { now })).toContain('label="Overdue"');
-    expect(statusChipHtml(late, undefined, { now })).toContain('class="hk-overdue"');
+    expect(statusChipHtml(late, undefined, { now, assets })).toContain('label="Overdue"');
+    expect(statusChipHtml(late, undefined, { now, assets })).toContain('class="hk-overdue"');
   });
 
   it('counts elapsed whole days only when asked, and only past a full day', () => {
     const days3 = { next_due: '2026-06-10T12:00:00Z' };
     const hours4 = { next_due: '2026-06-13T08:00:00Z' };
-    expect(statusChipHtml(days3, undefined, { now, elapsed: true })).toContain(
+    expect(statusChipHtml(days3, undefined, { now, assets, elapsed: true })).toContain(
       'label="3 days overdue"',
     );
     // One full day is the floor for the count, and it is *included*: exactly one day
     // late reads "1 day overdue", where anything under a day stays the bare "Overdue"
     // rather than rounding up to a day it has not reached.
     const day1 = { next_due: '2026-06-12T12:00:00Z' };
-    expect(statusChipHtml(day1, undefined, { now, elapsed: true })).toContain(
+    expect(statusChipHtml(day1, undefined, { now, assets, elapsed: true })).toContain(
       'label="1 day overdue"',
     );
-    expect(statusChipHtml(hours4, undefined, { now, elapsed: true })).toContain(
+    expect(statusChipHtml(hours4, undefined, { now, assets, elapsed: true })).toContain(
       'label="Overdue"',
     );
     // Without `elapsed` the count never appears, however late the task is.
-    expect(statusChipHtml(days3, undefined, { now })).toContain('label="Overdue"');
+    expect(statusChipHtml(days3, undefined, { now, assets })).toContain('label="Overdue"');
   });
 
   it('falls back to the due label when nothing is late', () => {
     const soon = { next_due: '2026-06-14T12:00:00Z' };
-    const html = statusChipHtml(soon, undefined, { now });
+    const html = statusChipHtml(soon, undefined, { now, assets });
     // A plain chip carries no class at all — the color is what separates it from an
     // overdue or low-stock one, so an empty `class=""` would still be wrong.
     expect(html).toBe('<ha-assist-chip label="tomorrow"></ha-assist-chip>');
@@ -655,7 +728,7 @@ describe('statusChipHtml', () => {
         },
       },
       { states: { 'sensor.odo': { state: '10' } } },
-      { now },
+      { now, assets },
     );
     expect(html).toContain('&quot; onload=&quot;x');
     expect(html).not.toContain('" onload="x');
@@ -668,6 +741,7 @@ describe('statusText', () => {
   // through the card's own label instead of through the pill's colour. The two
   // read one answer, and this is what holds them to it.
   const now = new Date('2026-06-13T12:00:00Z');
+  const assets = [{ id: 'a1', parts: [{ id: 'p1', stock: 1, reorder_at: 2 }] }];
   const labelOf = (html) => html.match(/label="([^"]*)"/)[1];
   const cases = [
     [
@@ -677,15 +751,15 @@ describe('statusText', () => {
         next_due: '2026-06-10T12:00:00Z',
         source: { buy: { asset_id: 'a1', part_id: 'p1' } },
       },
-      { now },
+      { now, assets },
     ],
-    ['an overdue task', { next_due: '2026-06-10T12:00:00Z' }, { now }],
-    ['an overdue task counting days', { next_due: '2026-06-10T12:00:00Z' }, { now, elapsed: true }],
-    ['a plain upcoming task', { next_due: '2026-06-14T12:00:00Z' }, { now }],
+    ['an overdue task', { next_due: '2026-06-10T12:00:00Z' }, { now, assets }],
+    ['an overdue task counting days', { next_due: '2026-06-10T12:00:00Z' }, { now, assets, elapsed: true }],
+    ['a plain upcoming task', { next_due: '2026-06-14T12:00:00Z' }, { now, assets }],
     [
       'a counted wear item',
       { recurrence_type: 'use', source: { part: { role: 'use' } } },
-      { now, counted: { count: 17, target: 25, noun: 'wears' } },
+      { now, assets, counted: { count: 17, target: 25, noun: 'wears' } },
     ],
   ];
   for (const [what, task, opts] of cases) {
@@ -698,7 +772,7 @@ describe('statusText', () => {
     // The chip escapes for its `label=` attribute. This one is assigned through the
     // DOM, so escaping it here would show the entities to the reader.
     const late = { next_due: '2026-06-10T12:00:00Z' };
-    expect(statusText(late, undefined, { now, elapsed: true })).toBe('3 days overdue');
+    expect(statusText(late, undefined, { now, assets, elapsed: true })).toBe('3 days overdue');
   });
 });
 
@@ -2388,27 +2462,43 @@ describe('decimalMark', () => {
 describe('hkStateSignal (X12-7)', () => {
   it('counts the Home Keeper entities and keeps the newest stamp', () => {
     expect(hkStateSignal(undefined)).toBe('');
-    expect(hkStateSignal({})).toBe('0:0');
+    expect(hkStateSignal({})).toBe('');
+    expect(hkStateSignal({ states: {} })).toBe('0:0');
     const states = {
       'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:00Z' },
       'calendar.home_keeper_upcoming_tasks': { last_updated: '2026-10-01T09:00:00Z' },
       'sensor.kitchen_temp': { last_updated: '2026-10-01T11:00:00Z' },
     };
-    expect(hkStateSignal(states)).toBe(`2:${Date.parse('2026-10-01T10:00:00Z')}`);
+    expect(hkStateSignal({ states })).toBe(`2:${Date.parse('2026-10-01T10:00:00Z')}`);
+  });
+
+  it('reads an entity of the integration by its registry entry, whatever its id says', () => {
+    // The stock of a part has an id from the name of the appliance (#553).
+    const states = {
+      'number.fridge_filter_spares': { last_updated: '2026-10-01T10:00:00Z' },
+      'number.other': { last_updated: '2026-10-01T12:00:00Z' },
+      'number.unlisted': { last_updated: '2026-10-01T13:00:00Z' },
+    };
+    const entities = {
+      'number.fridge_filter_spares': { platform: 'home_keeper' },
+      'number.other': { platform: 'demo' },
+    };
+    expect(hkStateSignal({ states, entities })).toBe(`1:${Date.parse('2026-10-01T10:00:00Z')}`);
+    expect(hkStateSignal({ states })).toBe('0:0');
   });
 
   it('changes when a stamp moves, an entity comes or goes, and not otherwise', () => {
     const a = { 'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:00Z' } };
-    const sig = hkStateSignal(a);
-    expect(hkStateSignal({ ...a, 'light.hall': { last_updated: '2030-01-01T00:00:00Z' } })).toBe(sig);
+    const sig = hkStateSignal({ states: a });
+    expect(hkStateSignal({ states: { ...a, 'light.hall': { last_updated: '2030-01-01T00:00:00Z' } } })).toBe(sig);
     expect(
-      hkStateSignal({ 'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:01Z' } }),
+      hkStateSignal({ states: { 'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:01Z' } } }),
     ).not.toBe(sig);
     expect(
-      hkStateSignal({ ...a, 'sensor.home_keeper_x': { last_updated: '2026-01-01T00:00:00Z' } }),
+      hkStateSignal({ states: { ...a, 'sensor.home_keeper_x': { last_updated: '2026-01-01T00:00:00Z' } } }),
     ).toBe(`2:${Date.parse('2026-10-01T10:00:00Z')}`);
     // A missing or bad stamp counts the entity but moves no stamp.
-    expect(hkStateSignal({ 'todo.home_keeper_tasks': {} })).toBe('1:0');
+    expect(hkStateSignal({ states: { 'todo.home_keeper_tasks': {} } })).toBe('1:0');
   });
 });
 

@@ -79,6 +79,7 @@
   "chip.left": "zbývá {n}",
   "chip.disabled": "Vypnuto",
   "chip.lowStock": "Nízká zásoba",
+  "chip.outOfStock": "Není skladem",
   "chip.store": "Obchod: {host}",
   "chip.managed": "Spravováno integrací {name}",
   "chip.nfc": "NFC štítek",

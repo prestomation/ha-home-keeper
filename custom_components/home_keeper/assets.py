@@ -1098,6 +1098,7 @@ STATUS_LOW = "low"
 STATUS_OK = "ok"
 
 
+# parity: part_out
 def part_stock_status(part: dict) -> str:
     """Return ``untracked``, ``out``, ``low`` or ``ok`` for *part*.
 

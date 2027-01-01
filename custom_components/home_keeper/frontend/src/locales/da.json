@@ -71,6 +71,7 @@
   "chip.left": "{n} tilbage",
   "chip.disabled": "Deaktiveret",
   "chip.lowStock": "Lavt lager",
+  "chip.outOfStock": "Ikke på lager",
   "chip.store": "Butik: {host}",
   "chip.managed": "Administreret af {name}",
   "chip.nfc": "NFC-tag",

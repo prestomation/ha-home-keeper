@@ -75,6 +75,7 @@
   "chip.left": "{n} rimasti",
   "chip.disabled": "Disattivata",
   "chip.lowStock": "Scorte basse",
+  "chip.outOfStock": "Esaurito",
   "chip.store": "Negozio: {host}",
   "chip.managed": "Gestita da {name}",
   "chip.nfc": "Tag NFC",

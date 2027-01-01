@@ -71,6 +71,7 @@
   "chip.left": "nog {n}",
   "chip.disabled": "Uitgeschakeld",
   "chip.lowStock": "Lage voorraad",
+  "chip.outOfStock": "Niet op voorraad",
   "chip.store": "Winkel: {host}",
   "chip.managed": "Beheerd door {name}",
   "chip.nfc": "NFC-tag",

@@ -50,7 +50,7 @@ import {
   deviceName,
   escapeHTML,
   groupableDeviceId,
-  isOverdue,
+  isLateWork,
 } from './utils';
 
 // ── list controls (filter + group-by) ───────────────────────────────────────
@@ -497,7 +497,7 @@ export function listedTasks(p: PanelHost, now = Date.now()): Task[] {
     ? p._tasks.filter((task) =>
         profileMatches(task, profile.filter, p._hass?.devices, p._hass?.areas, now),
       )
-    : p._tasks.filter((task) => scopeMatches(task, p._filter, now));
+    : p._tasks.filter((task) => scopeMatches(task, p._filter, p._assets, now));
   // The text filter narrows whichever of the two chose the set, rather than replacing
   // it: a Profile plus a word is how a household finds one task among its own.
   if (p._query) {
@@ -515,7 +515,12 @@ export function listedTasks(p: PanelHost, now = Date.now()): Task[] {
  * same predicate — a count that disagreed with the list it promises would be worse
  * than no count at all. Takes no `PanelHost`: it is a pure function of the task.
  */
-export function scopeMatches(task: Task, scope: TaskFilter, now = Date.now()): boolean {
+export function scopeMatches(
+  task: Task,
+  scope: TaskFilter,
+  assets: Asset[],
+  now = Date.now(),
+): boolean {
   // A switched-off task belongs to no pill but All. Its `next_due` is frozen where it
   // was — switching a task off never moves the date — so the clock keeps running
   // against a task that fires no announcement, leaves no to-do item and holds no
@@ -524,20 +529,14 @@ export function scopeMatches(task: Task, scope: TaskFilter, now = Date.now()): b
   // task turned off by a service call is still findable from the panel that cannot
   // turn one off.
   if (task.enabled === false) return scope === 'all';
-  // A buy reminder is overdue by the clock — it is minted with no due date, and a
-  // dateless one-off is due now — but it is not *late work*, and this pill is the
-  // panel's word for late work. Counting it here put "Overdue 13" above a list whose
-  // own section headings read Overdue 10 and Shopping 3, and clicking the pill drew a
-  // Shopping section under a heading that says Overdue. Shopping already has the pill
-  // beside this one, so nothing is hidden by leaving it out of this one.
-  //
-  // Scoped to the pill deliberately. A Profile's `status: overdue` still selects buy
-  // reminders, because `exclude_shopping` is the opt-out b6 shipped for that and a
-  // household may be relying on those notifications; the per-task `_overdue` binary
-  // sensor likewise stays on, since an automation may key off it. This is a view
-  // control, and it is the only one of the three that had a Shopping twin to defer to.
-  if (scope === 'overdue') return isOverdue(task) && !isBuyTask(task);
-  if (scope === 'soon') return statusBucket(task, now, PANEL_BUCKETS) === 'soon';
+  // The pill holds what the Overdue section holds, by the same rule, so the count on the
+  // pill and the count on the section agree. A Profile's `status: overdue` still selects
+  // every buy reminder, because `exclude_shopping` is its opt-out and a household may
+  // rely on those notifications.
+  if (scope === 'overdue') return isLateWork(task, assets, new Date(now));
+  if (scope === 'soon') return statusBucket(task, now, PANEL_BUCKETS, assets) === 'soon';
+  // Every buy reminder, also one for an empty part that sits under Overdue: a person in
+  // the shop needs that part first.
   if (scope === 'shopping') return isBuyTask(task);
   // A use task is never overdue and never due soon (it has no due date at all), so
   // without a pill of its own the only scope that lists it is All. This is the pill
@@ -558,7 +557,7 @@ function filterCounts(p: PanelHost, now = Date.now()): Record<TaskFilter, number
     : p._tasks;
   for (const task of tasks) {
     for (const scope of TASK_FILTERS) {
-      if (scopeMatches(task, scope, now)) counts[scope]++;
+      if (scopeMatches(task, scope, p._assets, now)) counts[scope]++;
     }
   }
   return counts;
@@ -635,7 +634,7 @@ export function groupTasks(p: PanelHost, tasks: Task[], now = Date.now()): Group
       .map(({ bucket, label }) => ({
         key: `status:${bucket}`,
         label,
-        items: tasks.filter((task) => statusBucket(task, now, PANEL_BUCKETS) === bucket),
+        items: tasks.filter((task) => statusBucket(task, now, PANEL_BUCKETS, p._assets) === bucket),
       }))
       .filter((g) => g.items.length);
   }

@@ -114,7 +114,9 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
   the card read it. Do not write the rule again on a surface.
 - A dormant usage meter and a counted wear item's replacement task keep Done, because an
   early completion is real work.
-- `card-filter.statusBucket` is a section rule and does not read that predicate.
+- **`utils.isLateWork` is the 1 rule for "Overdue" in the panel and the card.** It needs the
+  appliances, because a buy task is late only when its part is empty.
+- `card-filter.statusBucket` is a section rule and does not read `isMonitoredDormant`.
 - `sourceOwnedTask` lists the tasks that a reconciler owns wholly. They offer no Edit or
   Duplicate. A source-owned caption names its source.
 - A declarative-companion task is managed. Edit shows only the unlocked fields, and the

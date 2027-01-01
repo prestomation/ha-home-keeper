@@ -73,6 +73,50 @@ async function setup() {
 const settle = () => new Promise((r) => setTimeout(r, 30));
 
 describe('live refresh: a change during a load', () => {
+  it('a change does not clear a stock number that the user types', async () => {
+    const asset = {
+      id: 'a1',
+      name: 'Fridge',
+      parts: [{ id: 'p1', name: 'Filter', stock: 5, reorder_at: 2 }],
+    };
+    const hass = makeHass({ tasks: [], assets: [asset] });
+    const { panel } = await mountPanel('/appliances/a1/parts', hass);
+    const box = () => panel.shadowRoot.querySelector('.hk-stock-input');
+    await waitFor(box);
+    const change = (n) => {
+      panel.hass = {
+        ...hass,
+        states: { 'todo.home_keeper_tasks': { last_updated: `2026-10-01T10:00:0${n}Z` } },
+      };
+    };
+    const loads = vi.spyOn(panel, '_reload');
+    box().focus();
+    box().value = '12';
+    change(1);
+    await settle();
+    expect(loads).not.toHaveBeenCalled();
+    expect(box().value).toBe('12');
+    // The box holds the stored number again, so the change that waited loads.
+    box().value = '5';
+    change(1);
+    await settle();
+    expect(loads).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second change just after the load of the first one loads too', async () => {
+    // 2 quick steps of the stock on a phone (#553). The first load is not the panel's own
+    // action, so the second change is not its echo.
+    const { ctl } = await setup();
+    for (const name of ['v1', 'v2']) {
+      ctl.change(name);
+      await waitFor(() => ctl.pending.length === 1);
+      expect(ctl.pending, `a load for ${name}`).toHaveLength(1);
+      ctl.pending.shift().ok();
+      await settle();
+      expect(ctl.shown()).toBe(name);
+    }
+  });
+
   it('an action does not join a load that started before its write', async () => {
     const { panel, ctl } = await setup();
     // A load starts, and reads the store as it is now (v0).

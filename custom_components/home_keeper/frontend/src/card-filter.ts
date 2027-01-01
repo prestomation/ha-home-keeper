@@ -9,6 +9,7 @@ import {
   endOfZonedDay,
   groupableDeviceId,
   isBuyTask,
+  isLateWork,
   isUseTask,
 } from './utils';
 
@@ -245,11 +246,13 @@ export interface StatusBucketOptions {
 }
 
 /** Which status section a task belongs to. See `StatusBucketOptions` for the two
- *  sections that are a per-surface choice. */
+ *  sections that are a per-surface choice. `assets` holds the stock that decides
+ *  between Shopping and Overdue for a buy reminder (see `isLateWork`). */
 export function statusBucket(
   task: Task,
-  now = Date.now(),
-  opts: StatusBucketOptions = {},
+  now: number | undefined = Date.now(),
+  opts: StatusBucketOptions | undefined = {},
+  assets: Asset[],
 ): StatusBucket {
   const { today = true, completed = false } = opts;
   // Ahead of everything, because a switched-off task's date is frozen at whatever it
@@ -282,11 +285,10 @@ export function statusBucket(
   // overdue pile. It is minted as a one-off with no due date, and a dateless
   // one-off is due *now*, so it reads as overdue from the moment a part goes low
   // — sitting beside genuinely late maintenance while nothing is actually late.
-  // Only the sections move: it still counts as overdue for the filter pills, the
-  // per-task binary sensors and any Profile, so no surface contradicts another.
+  // Once the part is empty it is late work, and it joins Overdue (#553).
   // Below the `completed` check so a reminder that was bought still lands there.
+  if (isLateWork(task, assets, new Date(now))) return 'overdue';
   if (isBuyTask(task)) return 'shopping';
-  if (due <= now) return 'overdue';
   if (today && due <= endOfToday(now)) return 'today';
   if (due - now <= SOON_DAYS * DAY_MS) return 'soon';
   return 'later';
@@ -599,24 +601,18 @@ function matchesLabels(
   return false;
 }
 
-function matchesFilter(task: Task, filter: CardFilter, now: number): boolean {
+function matchesFilter(task: Task, filter: CardFilter, now: number, assets: Asset[]): boolean {
   const due = task.next_due ? new Date(task.next_due).getTime() : NaN;
   const dated = !Number.isNaN(due);
   switch (filter) {
     case 'overdue':
-      // Late work only. A buy reminder is overdue by the clock — dateless one-off,
-      // therefore due now — but `filter: shopping` is how a card asks for those, and a
-      // card set to `overdue` with `group_by: status` otherwise drew a Shopping section
-      // under an Overdue filter. Matches the panel's own Overdue pill: the two describe
-      // one idea and must not disagree about which tasks it holds. A switched-off
-      // task is not late work either, also when `show_disabled` lets it into the
-      // card (F05-7): the panel pill leaves it out too.
-      return task.enabled !== false && dated && due <= now && !isBuyTask(task);
+      // Late work only, by the same rule as the Overdue section and the panel's pill.
+      return isLateWork(task, assets, new Date(now));
     case 'soon':
       // No Today bucket here, the same as the panel's Due soon pill (PANEL_BUCKETS).
       // With the card default a task due later today is 'today', so a Due soon card
       // dropped it on its due day (F05-1).
-      return statusBucket(task, now, { today: false }) === 'soon';
+      return statusBucket(task, now, { today: false }, assets) === 'soon';
     case 'today':
       // Everything actionable today: overdue plus anything due before midnight. A
       // switched-off task is not actionable (F05-7).
@@ -624,6 +620,8 @@ function matchesFilter(task: Task, filter: CardFilter, now: number): boolean {
     case 'no_due':
       return !dated;
     case 'shopping':
+      // Every buy reminder, also one for an empty part that sits under Overdue. A card
+      // that serves as a shopping list must not lose the part that is needed most.
       return isBuyTask(task);
     case 'counted':
       return isUseTask(task);
@@ -657,14 +655,16 @@ export function matchesCardLabels(
  *
  * `areas` is the HA area registry (passed last to stay backward-compatible with
  * existing positional callers); it's only needed so a label filter can match a
- * task via the labels on its effective area.
+ * task via the labels on its effective area. `assets` holds the stock that the
+ * Overdue filter reads for a buy reminder.
  */
 export function filterTasks(
   tasks: Task[],
   config: HomeKeeperCardConfig,
-  devices?: Record<string, HassDevice>,
-  now = Date.now(),
-  areas?: Record<string, HassArea>,
+  devices: Record<string, HassDevice> | undefined,
+  now: number | undefined = Date.now(),
+  areas: Record<string, HassArea> | undefined,
+  assets: Asset[],
 ): Task[] {
   const areaSet = config.areas?.length ? new Set(config.areas) : null;
   const devSet = config.devices?.length ? new Set(config.devices) : null;
@@ -686,7 +686,7 @@ export function filterTasks(
     if (devSet && !devSet.has(task.device_id ?? '')) return false;
     if (!matchesCardLabels(task, config, devices, areas)) return false;
     if (recTypes && !recTypes.has(task.recurrence_type)) return false;
-    if (!matchesFilter(task, filter, now)) return false;
+    if (!matchesFilter(task, filter, now, assets)) return false;
     if (horizonCutoff) {
       // Window view: keep overdue + anything due within the horizon; drop undated.
       const due = task.next_due ? new Date(task.next_due).getTime() : NaN;
@@ -764,16 +764,17 @@ const STATUS_ORDER: { bucket: StatusBucket; labelKey: string }[] = [
  */
 export function groupTasks(
   tasks: Task[],
-  groupBy: CardGroupBy = 'none',
-  areas?: Record<string, HassArea>,
-  devices?: Record<string, HassDevice>,
-  now = Date.now(),
+  groupBy: CardGroupBy | undefined = 'none',
+  areas: Record<string, HassArea> | undefined,
+  devices: Record<string, HassDevice> | undefined,
+  now: number | undefined = Date.now(),
+  assets: Asset[],
 ): Group[] {
   if (groupBy === 'status') {
     return STATUS_ORDER.map(({ bucket, labelKey }) => ({
       key: `status:${bucket}`,
       label: bucket === 'today' ? capitalize(t(labelKey)) : t(labelKey),
-      items: tasks.filter((task) => statusBucket(task, now) === bucket),
+      items: tasks.filter((task) => statusBucket(task, now, {}, assets) === bucket),
     })).filter((g) => g.items.length);
   }
   if (groupBy === 'area') {

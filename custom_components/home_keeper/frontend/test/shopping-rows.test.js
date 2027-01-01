@@ -8,11 +8,11 @@ import { definePanelStubs, makeHass, mountPanel, waitFor } from './panel-harness
  * due *now* — so it has always been technically overdue, from the moment a part goes
  * low until it is restocked. That put it in the Overdue section with a red "Overdue
  * by 3 days" chip, beside maintenance that really was late (#220). It now gets its
- * own Shopping section and says what is actually true: low stock.
+ * own Shopping section and says what is actually true: low stock. When the part is
+ * empty, the reminder is late work and joins Overdue (`late-work-surfaces.test.js`).
  *
- * What must *not* change is any count. The reminder is still overdue to the filter
- * pills, the per-task binary sensors and every saved Profile, so the panel never
- * disagrees with the rest of Home Assistant about how much is outstanding.
+ * The per-task binary sensors and the saved Profiles read the clock, so the reminder
+ * is overdue to them from low stock on.
  */
 
 beforeAll(definePanelStubs);

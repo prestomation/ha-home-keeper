@@ -36,11 +36,20 @@ narrow the list further, use **Limit to labels**.
 The **Due soon** filter shows the tasks that are due in the next 7 days, including tasks due
 later today, the same as in the panel.
 
+A [buy task](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) for an
+empty part shows under **Overdue** with a red **Out of stock** label, and `filter: overdue`
+includes it. A buy task for a part that is low but not empty shows under **Shopping** with
+**Low stock**. A snoozed buy task stays under **Shopping** until the snooze ends.
+`filter: shopping` keeps all buy tasks, which includes those for empty parts. To remove buy
+tasks from a card, use a Profile with **Exclude shopping**.
+
 If you complete a task somewhere else, such as in the panel, the card updates right away for
 admins. For other users, it updates when a Home Keeper entity changes, because Home
 Assistant sends the instant update only to admins.
 
 ![Home Keeper task card grouped into status sections](../../images/card-grouped.png)
+
+![Home Keeper card grouped by status, with Buy Anode rod under Overdue as Out of stock and Buy Descaling solution under Shopping as Low stock](../../images/553-card-empty-part-overdue.png)
 
 #### Open a task from the card
 

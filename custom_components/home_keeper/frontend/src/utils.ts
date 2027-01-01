@@ -1289,20 +1289,22 @@ export function intervalText(n: number, unit: string): string {
 /**
  * Cheap fingerprint of the Home Keeper entities, which drives live updates.
  *
- * The integration's 2 singleton `CoordinatorEntity`s, `todo.home_keeper_tasks` and
- * `calendar.home_keeper_upcoming_tasks`, write their state again (and bump
- * `last_updated`) on each coordinator refresh, which follows each task change from
- * any surface. The count and the newest stamp of every entity with `home_keeper` in
- * its id therefore change when the task set does. The card and the panel both use it.
+ * It is the count and the newest stamp of every entity of the integration. Home Assistant
+ * moves `last_updated` when a state or an attribute changes. The to-do list changes with
+ * the number of open tasks, and the number of spare parts changes with the stock, which
+ * decides if a buy reminder is under Overdue. The card and the panel both use it.
+ *
+ * The entity registry names the integration of each entity, because most ids come from
+ * the name of an appliance. Without the registry, `home_keeper` in the id must do.
  */
-export function hkStateSignal(
-  states: Record<string, { last_updated?: string }> | undefined,
-): string {
+export function hkStateSignal(hass: Pick<Hass, 'states' | 'entities'> | undefined): string {
+  const states = hass?.states;
   if (!states) return '';
   let n = 0;
   let max = 0;
   for (const id in states) {
-    if (!id.includes('home_keeper')) continue;
+    const own = id.includes(HK_DOMAIN) || hass.entities?.[id]?.platform === HK_DOMAIN;
+    if (!own) continue;
     n++;
     const ts = Date.parse(String(states[id].last_updated));
     // Stryker disable next-line EqualityOperator: equivalent. An equal stamp sets the
@@ -1341,6 +1343,42 @@ export function isBuyTask(task: Task): boolean {
   // A list is an object too, but it has no `asset_id` key, so `in` answers false for it.
   if (!buy || typeof buy !== 'object') return false;
   return 'asset_id' in buy && 'part_id' in buy;
+}
+
+// parity: part_out
+/** Out of stock: a counted part with nothing left. The reorder point plays no part. */
+export function isEmptyPart(part: Pick<Part, 'stock'>): boolean {
+  return part.stock != null && part.stock <= 0;
+}
+
+/** Whether the part that a buy reminder asks for is out of stock. */
+function buysEmptyPart(task: Task, assets: Asset[]): boolean {
+  const buy = task.source?.buy;
+  const part = assets
+    .find((asset) => asset.id === buy?.asset_id)
+    ?.parts?.find((candidate) => candidate.id === buy?.part_id);
+  return part !== undefined && isEmptyPart(part);
+}
+
+/**
+ * Whether *task* is late work: the 1 rule behind the word "Overdue" in the panel and on
+ * the card. The Overdue section, pill and filter, the status chip, the red rail and the
+ * board dot all read it, so no surface can say something else than another one.
+ *
+ * It is stricter than `isOverdue`, which only reads the clock:
+ *
+ * - A switched-off task is never late. Its date is frozen.
+ * - A buy reminder has no due date of its own, so it is due from the moment that a part
+ *   goes low. It is late work only when the part is empty (#553). Until then it belongs
+ *   to Shopping. A snoozed one waits there too, because its date is in the future.
+ *
+ * Profiles, sensors and events read the clock, so a buy reminder is overdue to them from
+ * low stock on. `assets` has no default on purpose: a caller that forgets the stock does
+ * not compile.
+ */
+export function isLateWork(task: Task, assets: Asset[], now: Date = new Date()): boolean {
+  if (task.enabled === false || !isOverdue(task, now)) return false;
+  return !isBuyTask(task) || buysEmptyPart(task, assets);
 }
 
 /**
@@ -1658,16 +1696,10 @@ export function dueLabel(task: Task, now: Date = new Date(), hass?: Hass): strin
  * the panel's list row and its detail page, an appliance's related-tasks list, and the
  * dashboard card's row.
  *
- * One function on purpose. An auto-created buy reminder is minted as a one-off with no
- * due date, and a dateless one-off is due *now* — so it is technically overdue from the
- * moment a part goes low, and reading it as late work is what put "Overdue" beside
- * genuinely late maintenance. Saying "Low stock" instead was written into two of the
- * four renderers and missed in the other two, which left one task showing two different
- * statuses depending on where you looked at it. A copy per surface is free to disagree,
- * so there is no longer a copy per surface.
- *
- * Only the wording and the color move. A buy reminder is still overdue to every filter
- * pill, count, binary sensor and Profile, so no number changes.
+ * One function on purpose, because a copy per surface is free to disagree. A buy
+ * reminder is technically overdue from the moment a part goes low, so its chip says what
+ * the part needs in place of "Overdue": "Low stock", or a red "Out of stock" when the
+ * part is empty. `isLateWork` makes that choice, as it does for the sections.
  *
  * *elapsed* appends how overdue the task is ("3 days overdue") instead of a bare
  * "Overdue". The panel's list row asks for it, where urgency has to read at a glance
@@ -1677,8 +1709,8 @@ export function dueLabel(task: Task, now: Date = new Date(), hass?: Hass): strin
  */
 export function statusChipHtml(
   task: Task,
-  hass?: Hass,
-  opts: StatusChipOptions = {},
+  hass: Hass | undefined,
+  opts: StatusChipOptions,
 ): string {
   const { label, cls } = statusInfo(task, hass, opts);
   return `<ha-assist-chip${cls ? ` class="${cls}"` : ''} label="${escapeHTML(label)}"></ha-assist-chip>`;
@@ -1693,14 +1725,16 @@ export function statusChipHtml(
  */
 export function statusText(
   task: Task,
-  hass?: Hass,
-  opts: StatusChipOptions = {},
+  hass: Hass | undefined,
+  opts: StatusChipOptions,
 ): string {
   return statusInfo(task, hass, opts).label;
 }
 
 /** What `statusChipHtml` and `statusText` both ask for. */
 interface StatusChipOptions {
+  /** The appliances, which hold the stock of the part that a buy reminder asks for. */
+  assets: Asset[];
   elapsed?: boolean;
   now?: Date;
   /** A counted wear item's progress, from `countedProgress`. Supplied by the
@@ -1715,8 +1749,8 @@ interface StatusChipOptions {
  */
 function statusInfo(
   task: Task,
-  hass?: Hass,
-  opts: StatusChipOptions = {},
+  hass: Hass | undefined,
+  opts: StatusChipOptions,
 ): { label: string; cls: string } {
   const now = opts.now ?? new Date();
   // First of all, because a switched-off task is off whatever else it is. Its stored
@@ -1734,14 +1768,18 @@ function statusInfo(
     const cls = count >= target ? 'hk-counted hk-counted-full' : 'hk-counted';
     return { label: useCountLabel(count, target, noun), cls };
   }
-  // "Low stock" answers an *open* reminder. A reminder that was bought while the part
+  // The stock answers an *open* reminder. A reminder that was bought while the part
   // stayed under its reorder point keeps its row — the reconciler only retires it once
   // the stock is back up — and that row belongs to the Completed section, which is
   // where `statusBucket` puts it by running its `completed` check ahead of its buy
   // check. The pill runs them in the same order for the same reason: a row filed under
   // Completed must not carry a chip arguing it is still outstanding.
   const boughtAlready = isCompletedOneOff(task);
-  if (isBuyTask(task) && !boughtAlready) return { label: t('chip.lowStock'), cls: 'hk-shopping' };
+  if (isBuyTask(task) && !boughtAlready) {
+    return isLateWork(task, opts.assets, now)
+      ? { label: t('chip.outOfStock'), cls: 'hk-overdue' }
+      : { label: t('chip.lowStock'), cls: 'hk-shopping' };
+  }
   if (!isOverdue(task, now)) return { label: dueLabel(task, now, hass), cls: '' };
   const days = task.next_due
     ? Math.floor((now.getTime() - new Date(task.next_due).getTime()) / 86_400_000)

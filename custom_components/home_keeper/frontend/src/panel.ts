@@ -202,8 +202,8 @@ import {
 
 
 /**
- * How long after the panel's own load a change of the entity fingerprint counts as
- * the echo of that load's action, not as a change on another surface (X12-7). The
+ * How long after a load for the panel's own action a change of the entity fingerprint
+ * counts as the echo of that action, not as a change on another surface (X12-7). The
  * coordinator refresh that bumps the entities follows the backend write by well
  * under a second.
  */
@@ -492,7 +492,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // Keep selectors/pickers current without a disruptive full re-render.
     for (const el of this._liveHassEls) el.hass = hass;
     feedTabsHass(this, hass);
-    if (first && !this._loaded && !this._refreshing) void this._refresh();
+    if (first && !this._loaded && !this._refreshing) void this._refresh(true);
     else this._liveRefresh(hass);
   }
 
@@ -508,26 +508,37 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * uses (`hkStateSignal`), so it also covers a restart and a reconnect.
    *
    * `refresh-machine.ts` decides. It waits while the user is busy: a form, a dialog or
-   * a deferral menu is open. The change stays pending then, so a later `hass` push
+   * a deferral menu is open, or a stock box holds a half-typed number. The change stays pending then, so a later `hass` push
    * tries again. A change that arrives while a load runs causes 1 more load after it.
-   * A change within `LIVE_REFRESH_QUIET_MS` of the panel's own load is the echo of
-   * that load's own action, so it does not cause a second load.
+   * A change within `LIVE_REFRESH_QUIET_MS` of a load for the panel's own action is the
+   * echo of that action, so it does not cause a second load.
    */
   private _liveRefresh(hass: Hass): void {
     const busy = this._liveBusy();
     const now = Date.now();
     this._live = refreshStep(this._live, {
       type: 'signal',
-      sig: hkStateSignal(hass.states),
+      sig: hkStateSignal(hass),
       busy,
       now,
     });
-    if (shouldLoad(this._live, busy, now)) void this._refresh();
+    if (shouldLoad(this._live, busy, now)) void this._refresh(true);
   }
 
   /** True when a live refresh must wait: the panel is not up, or the user is busy. */
   private _liveBusy(): boolean {
-    return !this._loaded || !this.isConnected || this._busy();
+    return !this._loaded || !this.isConnected || this._busy() || this._typingStock();
+  }
+
+  /** True while the stock box of a part holds a number that the user has not entered yet.
+   *  A render would put the stored number back. */
+  private _typingStock(): boolean {
+    const el = this.shadowRoot?.activeElement;
+    return (
+      el instanceof HTMLInputElement &&
+      el.classList.contains('hk-stock-input') &&
+      el.value !== el.defaultValue
+    );
   }
 
   // ── overlays ────────────────────────────────────────────────────────────────
@@ -614,7 +625,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   /** Start a live load if a change waits and nothing is in the way. */
   private _loadIfDue(): void {
-    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh();
+    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh(true);
   }
   get hass(): Hass | undefined {
     return this._hass;
@@ -741,7 +752,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     if (this._detailLookup === key) return;
     this._detailLookup = key;
     const opens = this._overlayOpens;
-    void this._refresh().finally(() => {
+    void this._refresh(true).finally(() => {
       if (this._detailLookup !== key) return;
       this._detailLookup = null;
       this._renderAfterLoad(opens);
@@ -1374,7 +1385,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // The data can be on the page before the components are. They upgrade in place, and
     // a second render would remove what the user did since the first one.
     if (!this._renderedShell) this._render();
-    if (this._hass && !this._loaded && !this._refreshing) void this._refresh();
+    if (this._hass && !this._loaded && !this._refreshing) void this._refresh(true);
   }
 
   /**
@@ -1507,7 +1518,12 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     }
   }
 
-  _refresh(): Promise<void> {
+  /**
+   * Load the data and render it. *live* marks a load that no action of this panel asked
+   * for: the first load, and a load for a change on another surface. Such a load has no
+   * echo, so the next change loads at once, also a second one just after it.
+   */
+  _refresh(live = false): Promise<void> {
     // At most 1 load runs. A caller usually refreshes after its own write, and a load
     // that runs now can have read the data before that write. So the caller waits for
     // the next load, which all callers during this load share. If a load starts when
@@ -1523,7 +1539,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     }
     this._live = refreshStep(this._live, {
       type: 'start',
-      sig: hkStateSignal(this._hass?.states),
+      sig: hkStateSignal(this._hass),
     });
     this._refreshing = (async () => {
       try {
@@ -1551,9 +1567,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           type: 'done',
           ok: !this._loadError,
           now,
-          echoMs: LIVE_REFRESH_QUIET_MS,
+          echoMs: live ? 0 : LIVE_REFRESH_QUIET_MS,
         });
-        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh();
+        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh(true);
       }
     })();
     return this._refreshing;
@@ -3128,7 +3144,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     root.getElementById('hk-retry')?.addEventListener('click', () => {
       this._loadError = false;
       this._render();
-      void this._refresh();
+      void this._refresh(true);
     });
 
     // The phone-width tab bar is rendered on every route, detail pages included, so

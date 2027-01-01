@@ -44,6 +44,9 @@ const later = task({ id: 'l', name: 'Later', next_due: new Date(NOW + 30 * DAY).
 const monitored = task({ id: 'm', name: 'Battery', recurrence_type: 'triggered' });
 const undated = task({ id: 'n', name: 'No schedule' });
 
+/** The appliance whose part `p1` the buy reminders below ask for, with *stock* left. */
+const stocked = (stock) => [{ id: 'a1', name: 'Fridge', parts: [{ id: 'p1', stock, reorder_at: 2 }] }];
+
 describe('statusBucket', () => {
   it('classifies by due date relative to now', () => {
     expect(statusBucket(overdue, NOW)).toBe('overdue');
@@ -83,8 +86,19 @@ describe('statusBucket: auto-buy reminders', () => {
     });
 
   it('buckets an open buy reminder as shopping, not overdue', () => {
-    expect(statusBucket(buy(), NOW)).toBe('shopping');
-    expect(statusBucket(buy(), NOW, { today: false, completed: true })).toBe('shopping');
+    expect(statusBucket(buy(), NOW, {}, stocked(1))).toBe('shopping');
+    expect(statusBucket(buy(), NOW, { today: false, completed: true }, stocked(1))).toBe('shopping');
+  });
+
+  it('buckets a reminder for an empty part as overdue on both surfaces', () => {
+    expect(statusBucket(buy(), NOW, {}, stocked(0))).toBe('overdue');
+    expect(statusBucket(buy(), NOW, { today: false, completed: true }, stocked(0))).toBe('overdue');
+  });
+
+  it('keeps a snoozed or disabled reminder for an empty part out of overdue', () => {
+    const later = buy({ next_due: new Date(NOW + DAY).toISOString() });
+    expect(statusBucket(later, NOW, {}, stocked(0))).toBe('shopping');
+    expect(statusBucket(buy({ enabled: false }), NOW, {}, stocked(0))).toBe('disabled');
   });
 
   it('leaves an ordinary overdue task alone', () => {
@@ -100,7 +114,8 @@ describe('statusBucket: auto-buy reminders', () => {
     // Ordering matters: the completed check runs first, so a one-off that has been
     // bought reads as done rather than sitting in Shopping forever.
     const bought = buy({ next_due: null, last_completed: new Date(NOW - DAY).toISOString() });
-    expect(statusBucket(bought, NOW, { today: false, completed: true })).toBe('completed');
+    const panel = { today: false, completed: true };
+    expect(statusBucket(bought, NOW, panel, stocked(0))).toBe('completed');
     // …and on the card, which has no completed section, it is simply undated.
     expect(statusBucket(bought, NOW)).toBe('none');
   });
@@ -212,7 +227,7 @@ describe('filterTasks', () => {
     ]);
   });
 
-  it('overdue means late work, so a buy reminder is not one', () => {
+  it('overdue means late work, so a buy reminder is one only for an empty part', () => {
     // A buy reminder is past due by the clock — dateless one-off, therefore due now —
     // but `filter: shopping` is how a card asks for those. A card set to `overdue`
     // with `group_by: status` otherwise drew a Shopping section under an Overdue
@@ -225,13 +240,15 @@ describe('filterTasks', () => {
       source: { buy: { asset_id: 'a1', part_id: 'p1' } },
     });
     const withBuy = [...all, buyReminder];
-    expect(filterTasks(withBuy, { type: '', filter: 'overdue' }, {}, NOW).map((t) => t.id)).toEqual(
-      ['o'],
-    );
+    const ids = (filter, stock) =>
+      filterTasks(withBuy, { type: '', filter }, {}, NOW, undefined, stocked(stock)).map((t) => t.id);
+    expect(ids('overdue', 1)).toEqual(['o']);
+    // An empty part makes it late work (#553).
+    expect(ids('overdue', 0)).toEqual(['o', 'buy']);
     // It is still reachable, by the filter that names it.
-    expect(
-      filterTasks(withBuy, { type: '', filter: 'shopping' }, {}, NOW).map((t) => t.id),
-    ).toEqual(['buy']);
+    expect(ids('shopping', 1)).toEqual(['buy']);
+    // A card that serves as a shopping list keeps the part that is needed most.
+    expect(ids('shopping', 0)).toEqual(['buy']);
     // And `all` still means all.
     expect(filterTasks(withBuy, { type: '' }, {}, NOW)).toHaveLength(withBuy.length);
   });
@@ -588,7 +605,7 @@ describe('groupTasks', () => {
       next_due: new Date(NOW - 3 * DAY).toISOString(),
       source: { buy: { asset_id: 'a1', part_id: 'p1' } },
     });
-    const groups = groupTasks([later, overdue, buy, soon], 'status', {}, {}, NOW);
+    const groups = groupTasks([later, overdue, buy, soon], 'status', {}, {}, NOW, stocked(1));
     expect(groups.map((g) => g.key)).toEqual([
       'status:overdue',
       'status:shopping',
@@ -603,6 +620,10 @@ describe('groupTasks', () => {
     expect(groups.find((g) => g.key === 'status:shopping').items.map((t) => t.id)).toEqual([
       'buy',
     ]);
+
+    const empty = groupTasks([later, overdue, buy, soon], 'status', {}, {}, NOW, stocked(0));
+    expect(empty.map((g) => g.key)).toEqual(['status:overdue', 'status:soon', 'status:later']);
+    expect(empty[0].items.map((t) => t.id)).toEqual([overdue.id, 'buy']);
   });
 
   it('groups by device, and sinks a device the registry lost into "No device" (#262)', () => {
