@@ -113,3 +113,14 @@ def test_discord_starts_no_job_for_a_sender_that_it_skips() -> None:
         "amazon-q-developer[bot]",
     ]
     assert "github.event.sender.login" in condition
+
+
+def test_the_coverage_data_jobs_wait_for_each_other() -> None:
+    path = next(p for p in _WORKFLOWS if p.name == "pytest_coverage.yml")
+    # 2 jobs that push to the data branch at the same time make the second push fail.
+    # `queue: max` keeps each waiting job. The default cancels the older one.
+    assert _jobs(path)["coverage-data"]["concurrency"] == {
+        "group": "coverage-data",
+        "cancel-in-progress": False,
+        "queue": "max",
+    }
