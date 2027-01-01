@@ -102,6 +102,27 @@ Any signed-in user can use these surfaces:
 - Read the spend and purchase totals, from the cost sensors and from
   `home_keeper/get_spend`. They add up the same costs that the 2 reads above give.
 
+- The [AI agent tools](#ai-agent-tools).
+
+## AI agent tools
+
+On Home Assistant 2026.8 and later, an AI agent gets 6 Home Keeper tools. 4 tools read data, 1
+completes a task, and 1 creates a task. They are open. Each person who can talk to the agent can
+use them, and a voice device needs no user. The Home Assistant MCP server gives the same tools to
+each signed-in user. Each user can already do the same in the panel. No tool changes appliance
+data or settings.
+
+An agent gets the tools only while the Home Keeper to-do list is exposed to its assistant.
+Only an admin can change that.
+
+- **The data leaves the home.** Home Assistant sends each answer of a tool to the AI service of
+  the agent. The tools never send costs, serial numbers, persons, photos or links.
+  `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
+- **Text can hold instructions.** A task name or a note can contain words that an agent follows.
+  The worst result is 1 completed or 1 new task, because no tool deletes or replaces data.
+- **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
+  write in the same request. This does not work over MCP, where each call is a new request.
+
 ## Open stock writes
 
 Home Keeper accepts 2 exceptions to the admin-only rule for parts. A user who can complete a

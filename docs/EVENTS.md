@@ -76,9 +76,9 @@ Many paths complete a task through the ordinary `home_keeper_task_completed` eve
 | `home_keeper_shopping_list` | A user ticks off a "Buy {part}" line on the synced shopping list. |
 | `home_keeper_todo_sync` | A user ticks off an item on a to-do list that a Profile syncs to. |
 | `home_keeper_problem_sensor_sync` | A synced `device_class: problem` sensor clears. |
+| `home_keeper_ai_agent` | An AI agent completes the task for a user. |
 
-To complete a task whose **Require tag scan** toggle blocks every UI surface, an
-automation can pass `origin: home_keeper_tag_scan` to `complete_task`.
+If **Require tag scan** blocks a task, an automation can pass `origin: home_keeper_tag_scan`.
 
 **Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered` when a
 bound entity meets the condition of the task, such as a usage meter that passes its target. It then

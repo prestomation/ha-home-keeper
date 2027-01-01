@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b11] - 2027-01-01
+
+### Added
+
+- **[AI agent tools](https://prestomation.github.io/ha-home-keeper/docs/guide/ai-agents).** On Home
+  Assistant 2026.8 and later, your AI agent can answer questions about your home maintenance and can
+  complete or add a task. Each agent that can control your devices gets this with the update and
+  sends the data for an answer to its AI service. To turn it off, go to **Settings → Voice
+  assistants → Expose** and turn off **Assist** for **Home Keeper Tasks**. (Thanks @mdarocha!)
+
 ## [0.40.0b26] - 2026-12-31
 
 ### Fixed

@@ -163,6 +163,21 @@ class CompanionCapabilitySpec:
 
 
 @dataclass(frozen=True, slots=True)
+class AgentToolSpec:
+    """A tool that ``llm.py`` gives to an AI agent, with its input and its reply.
+
+    Instructions of users name the tool and its fields, so a rename is a break.
+    """
+
+    name: str
+    fields: tuple[str, ...]
+    """The input fields."""
+    reply: tuple[str, ...]
+    """Each key that a reply can have, at each level. Nothing else may go out."""
+    writes: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class OptionSpec:
     """A config-entry option key."""
 
@@ -189,6 +204,109 @@ class SurfaceKind:
 
 
 STATUSES = ("published", "internal", "not_applicable", "deferred")
+
+
+# ── AI agent tools ───────────────────────────────────────────────────────────
+
+_AGENT_TASK = (
+    "task",
+    "appliance",
+    "area",
+    "due",
+    "due_in_days",
+    "last_done",
+    "last_done_days_ago",
+    "every",
+)
+_AGENT_PART = (
+    "part",
+    "part_number",
+    "last_replaced",
+    "stock",
+    "unit",
+    "reorder_at",
+    "low",
+)
+_AGENT_QUESTION = ("done", "error", "ask_user", "total", "choices")
+
+# Each tool is open to each signed-in user, and to a voice device with no user: it does
+# only what such a user can do in the panel.
+AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
+    AgentToolSpec(
+        "home_keeper__find_tasks",
+        ("search", "due_within_days"),
+        ("today", "total", "tasks", "similar_names", *_AGENT_TASK),
+    ),
+    AgentToolSpec(
+        "home_keeper__get_history",
+        ("search", "limit"),
+        (
+            "today",
+            "total",
+            "history",
+            "similar_names",
+            "date",
+            "days_ago",
+            "task",
+            "appliance",
+            "note",
+        ),
+    ),
+    AgentToolSpec(
+        "home_keeper__find_appliances",
+        ("search",),
+        (
+            "today",
+            "total",
+            "appliances",
+            "similar_names",
+            "appliance",
+            "brand",
+            "model",
+            "task_count",
+            "overdue_count",
+            "part_count",
+            "parts",
+            "dates",
+            "note",
+            "documents",
+            *_AGENT_PART,
+        ),
+    ),
+    AgentToolSpec(
+        "home_keeper__list_low_stock",
+        (),
+        ("total", "parts", "appliance", *_AGENT_PART),
+    ),
+    AgentToolSpec(
+        "home_keeper__complete_task",
+        ("task", "task_id", "note"),
+        (*_AGENT_QUESTION, "already_done", "task_id", *_AGENT_TASK),
+        writes=True,
+    ),
+    AgentToolSpec(
+        "home_keeper__create_task",
+        (
+            "name",
+            "due",
+            "every",
+            "unit",
+            "note",
+            "appliance",
+            "appliance_id",
+            "create_anyway",
+        ),
+        (
+            *_AGENT_QUESTION,
+            "disabled",
+            "appliance_id",
+            "brand",
+            "model",
+            *_AGENT_TASK,
+        ),
+        writes=True,
+    ),
+)
 
 
 # ── Services ─────────────────────────────────────────────────────────────────
@@ -1154,6 +1272,12 @@ SURFACE_KINDS: tuple[SurfaceKind, ...] = (
         "id directly.",
     ),
     SurfaceKind(
+        "AI agent tools",
+        "published",
+        "6 tools in the built-in Device control tool set, on Home Assistant 2026.8 and "
+        "later, while the to-do list is exposed to the agent.",
+    ),
+    SurfaceKind(
         "Entity platforms",
         "published",
         "todo, calendar, sensor, binary_sensor, button, number and event — usage "
@@ -1376,6 +1500,7 @@ def events_by_payload(payload: str) -> tuple[EventSpec, ...]:
 
 
 __all__ = [
+    "AGENT_TOOLS",
     "COMPANION_CAPABILITIES",
     "DEVICE_TRIGGERS",
     "ENTITY_PLATFORMS",
@@ -1391,6 +1516,7 @@ __all__ = [
     "TRIGGERS",
     "TRIGGER_TARGET_PAYLOADS",
     "WEBSOCKET_COMMANDS",
+    "AgentToolSpec",
     "CompanionCapabilitySpec",
     "DeviceTriggerSpec",
     "EntityPlatformSpec",

@@ -1,0 +1,97 @@
+---
+title: AI agent tools
+summary: The tools that let an AI agent read, complete and create tasks in Home Keeper.
+implements:
+  - custom_components/home_keeper/agent_tools.py
+  - custom_components/home_keeper/llm.py
+related: [events-api, store, recurrence, architecture]
+source_hash: 462290fad959
+---
+
+# AI agent tools
+
+Home Assistant 2026.8 and later lets an integration add tools to the built-in tool set of an
+AI agent. Home Keeper adds 6: `find_tasks`, `get_history`, `find_appliances`,
+`list_low_stock`, `complete_task` and `create_task`. Each name starts with `home_keeper__`.
+
+## Goals
+
+- **G1. No guess.** A write happens only if exactly 1 record fits. Else the tool asks.
+- **G2. No setup.** An agent that controls devices gets the tools with the update. The Expose
+  page of Home Assistant turns them off.
+- **G3. Small replies.** A reply has the facts for an answer, in computed form, with a fixed
+  limit on its size. A large home does not fill the context of the model.
+- **G4. Private data stays.** Costs, serial numbers, persons, photos and links never go out.
+- **G5. Usage only.** The tools do what each signed-in user can do in the panel.
+
+## Non-goals
+
+- Administration: appliances, parts, stock, profiles and settings. `IDEAS.md` has the plan.
+- A tool set of its own. The built-in set then gives each tool a second time.
+- Sensor tasks, fixed schedules and edits of a task. The panel has the forms for them.
+- Answers in the language of the user. The model translates.
+
+## Design
+
+### The 2 modules
+
+`agent_tools.py` is pure. Each rule takes a `Home` (tasks, assets, the time, area names) and
+gives a `Reply`: the data, and for a write the service data. `llm.py` declares the tools,
+calls the rule, and calls the service `complete_task` or `add_task` with the context of the
+request. So the service checks, the events and the user of the write are the same as for a
+call by hand. A completion has the origin `home_keeper_ai_agent`.
+
+Home Assistant imports `llm.py` itself. An older version never does, so the file has no
+version check. Home Assistant 2026.10 added `ToolResult` and `ToolAnnotations`. Without them,
+a tool gives the plain dict that 2026.8 and 2026.9 expect.
+
+### Who gets the tools
+
+`async_get_tools` gives the tools only for the set `assist`, only while the entry is loaded,
+and only if the to-do list is exposed to the assistant of the request. Home Assistant asks
+again for each request, so a change on the Expose page applies at once.
+
+### Match a name
+
+`words` makes lowercase words with no accents. `has_all` needs each word of the search in the
+name of the task or of its appliance. A word of 1 language with no spaces, such as Chinese,
+matches inside a name.
+
+- 1 match: the write happens.
+- 2 or more matches: the reply has `ask_user` and up to 5 `choices` with their ids. This is
+  also the result if the words are the full name of 1 of them.
+- No match: `near` finds names that share a word, and the tool asks. It never writes.
+
+A new task asks if `similar` finds an active task: 1 name has all words of the other, or half
+of all words are in both. A task of a different appliance and a completed one-off task do not
+count.
+
+### 1 question in each request
+
+A model can answer its own question. `Asked` keeps the context id of each request that got a
+question, and a later write with the same id is refused. The answer of the user is a new
+request. MCP makes a new context for each call, so this check does not work there.
+
+An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
+exists. A completion less than 10 minutes after the last one gives `already_done`, except for
+a usage task, where each use counts.
+
+### Create a task
+
+`due` makes a one-off task, at the set due time. `every` and `unit` make a floating task,
+which is due now, as in the panel. A wrong date or a missing schedule is an error that the
+model can correct in the same request.
+
+## Trade-offs
+
+- **The built-in set** over **a set of its own**: no step for the user, but the tools are
+  there for each agent that controls devices. The Expose page is the control.
+- **A question for 2 matches** over **the best match**: 1 more sentence in the chat, but no
+  completion of a wrong task.
+- **English errors** over **translated errors**: the model reads them, not the user.
+
+## One-way doors
+
+- The names and the input fields of the tools (`api_surface.AGENT_TOOLS`). The instructions
+  of a user can name them. A reply can get new keys.
+- The completion origin `home_keeper_ai_agent`.

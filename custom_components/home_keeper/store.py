@@ -482,6 +482,11 @@ class HomeKeeperStore:
         # overdue period is the last change to the task.
         self._task_callers: dict[str, Context | None] = {}
 
+    @property
+    def due_time(self) -> time | None:
+        """The set due time of the options, or None for the time of completion."""
+        return self._due_time
+
     async def async_apply_due_time(self, due_time: time | None) -> None:
         """Set the set due time, and give the stored future floating dates their time.
 

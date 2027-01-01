@@ -1,0 +1,743 @@
+"""The rules of the AI agent tools: find, read, complete and create."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, time, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from custom_components.home_keeper import agent_tools as tools
+from custom_components.home_keeper import api_surface, assets, models
+
+NOW = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
+
+
+def _ago(days: float) -> str:
+    return (NOW - timedelta(days=days)).isoformat()
+
+
+def _task(name: str, *, last: float | None = 30, **data: Any) -> dict[str, Any]:
+    """A monthly task that was done *last* days ago."""
+    data = {"interval": 1, "unit": "months", **data}
+    if last is not None:
+        data["last_completed"] = _ago(last)
+    return models.build_task({"name": name, **data}, now=NOW)
+
+
+def _once(name: str, days: float, **data: Any) -> dict[str, Any]:
+    return models.build_task({"name": name, "due": _ago(-days), **data}, now=NOW)
+
+
+def _asset(name: str, **data: Any) -> dict[str, Any]:
+    asset = assets.build_asset({"name": name, "kind": "virtual", **data}, now=NOW)
+    asset["device_id"] = f"device-{name}"
+    return asset
+
+
+def _home(*records: dict[str, Any], now: datetime = NOW) -> tools.Home:
+    """A home with *records*: an appliance has parts, a task has none."""
+    return tools.Home(
+        tasks={r["id"]: r for r in records if "parts" not in r},
+        assets={r["id"]: r for r in records if "parts" in r},
+        now=now,
+        areas={"attic": "Attic"},
+    )
+
+
+def _tasks(reply: tools.Reply, key: str = "tasks") -> list[str]:
+    return [row["task"] for row in reply.data[key]]
+
+
+# ── Names ────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("search", "name", "fits"),
+    [
+        ("furnace filter", "Replace furnace filter", True),
+        ("FILTER furnace", "Replace furnace-filter!", True),
+        ("air filter", "Replace water filter", False),
+        ("dryer filter", "Replace water filter", False),
+        ("filter", "Filters", False),
+        ("nettoyer evier", "Nettoyer l'évier", True),
+        ("ölfilter", "Olfilter wechseln", True),
+        ("straße", "STRASSE fegen", True),
+        ("滤芯", "更换空调滤芯", True),
+        ("滤网", "更换空调滤芯", False),
+        ("フィルター", "エアコンのフィルター掃除", True),
+        ("กรอง", "เปลี่ยนไส้กรองน้ำ", True),
+        ("фильтр", "Заменить фильтр", True),
+        ("फ़िल्टर", "फ़िल्टर बदलें", True),
+        ("", "Replace water filter", False),
+        ("?!", "Replace water filter", False),
+    ],
+)
+def test_a_search_needs_each_word(search: str, name: str, fits: bool) -> None:
+    assert tools.has_all(search, name) is fits
+
+
+def test_a_mark_is_a_part_of_its_word() -> None:
+    assert tools.words("फ़िल्टर बदलें") == tools.words("फ़िल्टर") + tools.words("बदलें")
+    assert len(tools.words("फ़िल्टर")) == 1
+
+
+@pytest.mark.parametrize(
+    ("one", "other", "same"),
+    [
+        ("Clean gutters", "clean the gutters", True),
+        ("Clean the gutters", "Clean gutters", True),
+        ("Change water filter", "Replace water filter", True),
+        ("Filter", "Replace water filter", True),
+        ("更换滤芯", "更换空调滤芯", True),
+        ("清洁窗户", "更换空调滤芯", False),
+        ("Clean dryer", "Clean dishwasher", False),
+        ("Mow lawn", "Clean gutters", False),
+        ("!", "?", False),
+    ],
+)
+def test_similar_names(one: str, other: str, same: bool) -> None:
+    assert tools.similar(one, other) is same
+
+
+def test_near_gives_the_best_name_first() -> None:
+    records = [
+        {"name": "Mow lawn"},
+        {"name": "Wash filter"},
+        {"name": "Clean water filters"},
+        {"name": "Air filter"},
+    ]
+    found = tools.near(records, "water filter", lambda r: r["name"])
+    assert [r["name"] for r in found] == [
+        "Clean water filters",
+        "Air filter",
+        "Wash filter",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("search", "name", "close"),
+    [
+        ("Filter", "Luftfilter wechseln", True),
+        ("gutters", "Clean gutter", True),
+        ("the cat", "Update catalog", False),
+        ("滤", "更换滤芯", True),
+    ],
+)
+def test_near_looks_inside_a_long_word(search: str, name: str, close: bool) -> None:
+    assert bool(tools.near([{"name": name}], search, lambda r: r["name"])) is close
+
+
+# ── Reads ────────────────────────────────────────────────────────────────────
+
+
+def test_a_task_row_has_computed_days() -> None:
+    furnace = _asset("Furnace")
+    task = _task(
+        "Replace filter",
+        last=40,
+        unit="weeks",
+        interval=3,
+        device_id=furnace["device_id"],
+        area_id="attic",
+    )
+    reply = tools.find_tasks(_home(furnace, task), search="furnace")
+    assert reply == tools.Reply(
+        {
+            "today": "2026-12-31",
+            "total": 1,
+            "tasks": [
+                {
+                    "task": "Replace filter",
+                    "appliance": "Furnace",
+                    "area": "Attic",
+                    "due": "2026-12-12",
+                    "due_in_days": -19,
+                    "last_done": "2026-11-21",
+                    "last_done_days_ago": 40,
+                    "every": "3 weeks",
+                }
+            ],
+        }
+    )
+
+
+def test_a_task_with_no_data_gives_short_rows() -> None:
+    use = _task("Use pan", last=None)
+    use.update(next_due=None, recurrence_type="use")
+    assert _home(use).row(use) == {"task": "Use pan", "due": None, "last_done": None}
+    once = _once("Paint", 2)
+    assert _home(once).row(once)["due_in_days"] == 2
+    assert "every" not in _home(once).row(once)
+    month = _task("Wash")
+    assert _home(month).row(month)["every"] == "1 month"
+
+
+@pytest.mark.parametrize(
+    ("zone", "due", "last"),
+    [
+        ("UTC", "2026-12-31", "2026-12-30"),
+        ("Pacific/Auckland", "2026-12-31", "2026-12-31"),
+        ("America/Los_Angeles", "2026-12-30", "2026-12-30"),
+    ],
+)
+def test_the_days_are_local(zone: str, due: str, last: str) -> None:
+    now = datetime(2026, 12, 31, 9, tzinfo=UTC).astimezone(ZoneInfo(zone))
+    task = _once("Paint", 0)
+    task["next_due"] = "2026-12-31T05:00:00+00:00"
+    task["last_completed"] = "2026-12-30T20:00:00+00:00"
+    row = _home(task, now=now).row(task)
+    assert (row["due"], row["last_done"]) == (due, last)
+    assert row["due_in_days"] == (0 if due == str(now.date()) else -1)
+
+
+def test_find_tasks_sorts_limits_and_leaves_disabled_out() -> None:
+    off = _task("Off")
+    off["enabled"] = False
+    dormant = _once("No date", 1)
+    dormant["next_due"] = None
+    home = _home(off, dormant, _once("B", 1), _once("A", 1), _once("Late", -3))
+    reply = tools.find_tasks(home)
+    assert _tasks(reply) == ["Late", "A", "B", "No date"]
+    assert "similar_names" not in reply.data
+    assert _tasks(tools.find_tasks(home, due_within_days=1)) == ["Late", "A", "B"]
+    assert _tasks(tools.find_tasks(home, due_within_days=0)) == ["Late"]
+
+
+def test_an_empty_answer_names_similar_tasks() -> None:
+    home = _home(_task("Clean gutter"), _task("Mow lawn"))
+    reply = tools.find_tasks(home, search="gutters")
+    assert reply.data == {
+        "today": "2026-12-31",
+        "total": 0,
+        "tasks": [],
+        "similar_names": ["Clean gutter"],
+    }
+    assert "similar_names" not in tools.find_tasks(home, search="boiler").data
+    # The task fits and is not due soon, so it is not a wrong name.
+    later = tools.find_tasks(
+        _home(_once("Paint", 90)), search="paint", due_within_days=1
+    )
+    assert later.data == {"today": "2026-12-31", "total": 0, "tasks": []}
+
+
+def test_a_large_home_gives_a_small_reply() -> None:
+    home = _home(*(_once(f"Check detector {i}", i) for i in range(300)))
+    reply = tools.find_tasks(home)
+    assert reply.data["total"] == 300
+    assert len(reply.data["tasks"]) == tools.MAX_ROWS == 20
+    asked = tools.complete_task(home, task="detector")
+    assert asked.data["total"] == 300
+    assert len(asked.data["choices"]) == tools.MAX_CHOICES == 5
+    near = tools.find_tasks(home, search="detectors")
+    assert len(near.data["similar_names"]) == 5
+
+
+def test_history_is_the_newest_first_and_has_deleted_tasks() -> None:
+    fridge = _asset("Fridge")
+    task = _task("Replace filter", device_id=fridge["device_id"])
+    task["completions"] = [
+        {"ts": _ago(60), "note": "x" * 600, "cost": 12, "who": "person.a"},
+        {"ts": _ago(30)},
+        {"ts": "bad"},
+    ]
+    fridge["task_history"] = [
+        {"task_id": "old", "task_name": "Old coil", "completions": [{"ts": _ago(2)}]}
+    ]
+    home = _home(fridge, task, _task("Mow lawn"))
+    reply = tools.get_history(home, search="fridge", limit=5)
+    assert reply.data == {
+        "today": "2026-12-31",
+        "total": 3,
+        "history": [
+            {
+                "date": "2026-12-29",
+                "days_ago": 2,
+                "task": "Old coil",
+                "appliance": "Fridge",
+            },
+            {
+                "date": "2026-12-01",
+                "days_ago": 30,
+                "task": "Replace filter",
+                "appliance": "Fridge",
+            },
+            {
+                "date": "2026-11-01",
+                "days_ago": 60,
+                "task": "Replace filter",
+                "appliance": "Fridge",
+                "note": "x" * 500,
+            },
+        ],
+    }
+    short = tools.get_history(home, search="fridge", limit=1)
+    assert (short.data["total"], len(short.data["history"])) == (3, 1)
+
+
+def test_history_with_no_record() -> None:
+    home = _home(_task("Clean gutter"), _task("New task", last=None))
+    assert tools.get_history(home, search="boiler", limit=5).data == {
+        "today": "2026-12-31",
+        "total": 0,
+        "history": [],
+    }
+    close = tools.get_history(home, search="gutters", limit=5)
+    assert close.data["similar_names"] == ["Clean gutter"]
+    # The name fits, so there is no wrong name to correct.
+    assert "similar_names" not in tools.get_history(home, search="new", limit=5).data
+
+
+def _full_asset() -> dict[str, Any]:
+    """An appliance with a value in each field that must stay in the home."""
+    asset = _asset(
+        "Dishwasher",
+        manufacturer="Bosch",
+        model="SMS6",
+        serial_number="SECRET-serial",
+        cost=999.5,
+        notes="Filter is at the bottom.",
+        metadata=[
+            {"type": "text", "label": "Serial", "value": "SECRET-text"},
+            {"type": "link", "label": "Shop", "value": "https://SECRET.example"},
+            {"type": "date", "label": "Warranty until", "value": "2028-05-01"},
+        ],
+        documents=[
+            {"kind": "link", "name": "Manual", "url": "https://SECRET.example/a"}
+        ],
+        parts=[
+            {
+                "name": "Filter",
+                "type": "consumable",
+                "part_number": "F-1",
+                "cost": 777,
+                "url": "https://SECRET.example/b",
+                "stock": 1,
+                "reorder_at": 1,
+                "stock_unit": "boxes",
+            },
+            {"name": "Seal", "type": "consumable"},
+        ],
+    )
+    asset["parts"][0]["last_replaced"] = "2026-06-01"
+    return asset
+
+
+def test_1_appliance_gives_its_parts_dates_and_note() -> None:
+    asset = _full_asset()
+    late = _once("Clean it", -2, device_id=asset["device_id"])
+    today = _once("Wipe it", 0, device_id=asset["device_id"])
+    home = _home(asset, late, today, _asset("Fridge"), _once("Mow lawn", -2))
+    filter_row = {
+        "part": "Filter",
+        "part_number": "F-1",
+        "last_replaced": "2026-06-01",
+        "stock": 1,
+        "unit": "boxes",
+        "reorder_at": 1,
+        "low": True,
+    }
+    reply = tools.find_appliances(home, search="bosch")
+    assert reply.data == {
+        "today": "2026-12-31",
+        "total": 1,
+        "appliances": [
+            {
+                "appliance": "Dishwasher",
+                "brand": "Bosch",
+                "model": "SMS6",
+                "task_count": 2,
+                "overdue_count": 1,
+                "part_count": 2,
+                "parts": [filter_row, {"part": "Seal"}],
+                "dates": {"Warranty until": "2028-05-01"},
+                "note": "Filter is at the bottom.",
+                "documents": ["Manual"],
+            }
+        ],
+    }
+    assert tools.list_low_stock(home).data == {
+        "total": 1,
+        "parts": [{**filter_row, "appliance": "Dishwasher"}],
+    }
+    both = tools.find_appliances(home).data
+    assert [row["appliance"] for row in both["appliances"]] == ["Dishwasher", "Fridge"]
+    assert both["appliances"][1] == {
+        "appliance": "Fridge",
+        "task_count": 0,
+        "overdue_count": 0,
+        "part_count": 0,
+    }
+
+
+def test_an_archived_appliance_stays_out() -> None:
+    asset = _full_asset()
+    asset["archived_at"] = _ago(1)
+    home = _home(asset, _asset("Dishwasher two"))
+    assert tools.find_appliances(home).data["total"] == 1
+    assert tools.list_low_stock(home).data == {"total": 0, "parts": []}
+    miss = tools.find_appliances(home, search="dishwashers").data
+    assert miss["similar_names"] == ["Dishwasher two"]
+    assert miss["appliances"] == []
+
+
+def test_low_stock_is_sorted_and_limited() -> None:
+    parts = [
+        {"name": f"P{i:02}", "type": "consumable", "stock": 0, "reorder_at": 1}
+        for i in reversed(range(15))
+    ]
+    home = _home(_asset("B", parts=parts), _asset("A", parts=parts))
+    reply = tools.list_low_stock(home).data
+    assert reply["total"] == 30
+    assert len(reply["parts"]) == 20
+    assert (reply["parts"][0]["appliance"], reply["parts"][0]["part"]) == ("A", "P00")
+    assert reply["parts"][15]["appliance"] == "B"
+
+
+# ── Complete ─────────────────────────────────────────────────────────────────
+
+
+def test_1_match_is_completed() -> None:
+    task = _task("Replace water filter")
+    reply = tools.complete_task(_home(task, _task("Mow lawn")), task="water filter")
+    assert reply == tools.Reply({"done": True}, write={"task_id": task["id"]})
+    noted = tools.complete_task(_home(task), task="water", note="n" * 600)
+    assert noted.write == {"task_id": task["id"], "note": "n" * 500}
+
+
+def test_2_similar_names_give_a_question() -> None:
+    first, attic = (
+        _task("Replace furnace filter"),
+        _task("Replace furnace filter (attic)"),
+    )
+    home = _home(first, attic)
+    # Also for the full name of 1 of them.
+    reply = tools.complete_task(home, task="Replace furnace filter")
+    assert reply.asked
+    assert reply.write is None
+    assert not reply.error
+    assert reply.data["done"] is False
+    assert reply.data["ask_user"] == "Which task is done?"
+    assert reply.data["total"] == 2
+    assert reply.data["choices"] == [
+        {"task_id": first["id"], **home.row(first)},
+        {"task_id": attic["id"], **home.row(attic)},
+    ]
+    chosen = tools.complete_task(home, task_id=attic["id"])
+    assert chosen.write == {"task_id": attic["id"]}
+
+
+@pytest.mark.parametrize("said", ["air filter", "dryer filter", "the water filter"])
+def test_a_part_match_is_never_a_guess(said: str) -> None:
+    task = _task("Replace water filter")
+    reply = tools.complete_task(_home(task), task=said)
+    assert reply.asked
+    assert reply.write is None
+    assert _tasks(reply, "choices") == ["Replace water filter"]
+    assert reply.data["ask_user"].startswith("No task has all of these words")
+
+
+@pytest.mark.parametrize("call", [{"task": "boiler"}, {"task_id": "nope"}, {}])
+def test_no_match_changes_nothing(call: dict[str, str]) -> None:
+    reply = tools.complete_task(_home(_task("Mow lawn")), **call)
+    assert reply == tools.Reply(
+        {"done": False, "error": "No open task fits. Nothing changed."}, error=True
+    )
+
+
+def test_a_task_that_is_not_open_is_not_completed() -> None:
+    off, dormant = _task("Off task"), _once("Dormant task", 1)
+    off["enabled"] = False
+    dormant["next_due"] = None
+    for task in (off, dormant):
+        home = _home(task)
+        assert tools.complete_task(home, task_id=task["id"]).error
+        assert tools.complete_task(home, task=task["name"]).error
+
+
+@pytest.mark.parametrize(
+    ("minutes", "again"), [(0, True), (9, True), (10, False), (-5, False)]
+)
+def test_a_second_completion_soon_after_changes_nothing(
+    minutes: float, again: bool
+) -> None:
+    task = _task("Wash", last=None)
+    task["last_completed"] = (NOW - timedelta(minutes=minutes)).isoformat()
+    home = _home(task)
+    reply = tools.complete_task(home, task="wash")
+    if again:
+        assert reply == tools.Reply(
+            {"done": True, "already_done": True, **home.row(task)}
+        )
+    else:
+        assert reply.write == {"task_id": task["id"]}
+
+
+def test_each_use_of_a_use_task_counts() -> None:
+    task = _task("Use pan")
+    task.update(recurrence_type="use", next_due=None, last_completed=NOW.isoformat())
+    assert tools.complete_task(_home(task), task="pan").write == {"task_id": task["id"]}
+
+
+# ── Create ───────────────────────────────────────────────────────────────────
+
+
+def test_a_one_off_task_takes_the_time_of_now_or_the_set_time() -> None:
+    reply = tools.create_task(
+        _home(), name="  Paint fence ", due="2027-01-05", note="2 coats"
+    )
+    assert reply == tools.Reply(
+        {"done": True},
+        write={
+            "name": "Paint fence",
+            "recurrence_type": "one-off",
+            "due": "2027-01-05T12:00:00+00:00",
+            "notes": "2 coats",
+        },
+    )
+    timed = tools.create_task(
+        _home(), name="Paint", due="2026-12-31", due_time=time(18, 30)
+    )
+    assert timed.write is not None
+    assert timed.write["due"] == "2026-12-31T18:30:00+00:00"
+
+
+@pytest.mark.parametrize(
+    ("every", "unit", "interval", "stored"),
+    [
+        (1, "days", 1, "days"),
+        (2, "weeks", 2, "weeks"),
+        (3, "months", 3, "months"),
+        (2, "years", 24, "months"),
+        (10, "years", 120, "months"),
+        (3650, "days", 3650, "days"),
+    ],
+)
+def test_an_interval(every: int, unit: str, interval: int, stored: str) -> None:
+    reply = tools.create_task(_home(), name="Wash", every=every, unit=unit)
+    assert reply.write == {
+        "name": "Wash",
+        "recurrence_type": "floating",
+        "interval": interval,
+        "unit": stored,
+    }
+    # The model accepts it, and it is due now, as in the panel.
+    assert models.build_task(reply.write, now=NOW)["next_due"] == NOW.isoformat()
+
+
+@pytest.mark.parametrize(
+    ("call", "text"),
+    [
+        ({}, "Give due for a task"),
+        ({"due": "2027-01-01", "every": 1, "unit": "days"}, "Give due for a task"),
+        ({"due": "2027-01-01", "unit": "days"}, "Give due for a task"),
+        ({"due": "next week"}, "due must be a date such as"),
+        (
+            {"due": "2026-12-30"},
+            "due must be from today to 3650 days from today. Today is 2026-12-31.",
+        ),
+        ({"due": "2036-12-29"}, "due must be from today"),
+        (
+            {"every": 3},
+            "Give every and unit. unit must be one of days, weeks, months, years.",
+        ),
+        ({"unit": "days"}, "Give every and unit."),
+        ({"every": 3, "unit": "hours"}, "Give every and unit."),
+        ({"every": 0, "unit": "days"}, "every must be 1 or more"),
+        ({"every": 11, "unit": "years"}, "every must be 1 or more"),
+        ({"every": 3651, "unit": "days"}, "every must be 1 or more"),
+        ({"name": "  ", "due": "2027-01-01"}, "name must not be empty."),
+    ],
+)
+def test_a_wrong_call_makes_no_task(call: dict[str, Any], text: str) -> None:
+    reply = tools.create_task(_home(), **{"name": "Wash", **call})
+    assert reply.error
+    assert reply.write is None
+    # The agent can correct its call in the same request.
+    assert not reply.asked
+    assert reply.data["error"].startswith(text)
+    assert reply.data["done"] is False
+
+
+def test_the_last_permitted_due_date() -> None:
+    assert tools.create_task(_home(), name="Wash", due="2036-12-28").write is not None
+
+
+def test_a_similar_task_gives_a_question() -> None:
+    off = _task("Clean gutters (back)")
+    off["enabled"] = False
+    gutters = _task("Clean gutters")
+    home = _home(gutters, off, _task("Mow lawn"))
+    reply = tools.create_task(home, name="clean the gutters", due="2027-01-05")
+    assert reply == tools.Reply(
+        {
+            "done": False,
+            "ask_user": "A similar task exists. Must I add a new task?",
+            "total": 2,
+            "choices": [home.row(gutters), {**home.row(off), "disabled": True}],
+        },
+        asked=True,
+    )
+    forced = tools.create_task(
+        home, name="clean the gutters", due="2027-01-05", create_anyway=True
+    )
+    assert forced.write is not None
+
+
+def test_a_completed_one_off_task_is_no_duplicate() -> None:
+    done, open_one = _once("Paint fence", 1), _once("Paint fence", 1)
+    done["next_due"] = None
+    call = {"name": "Paint fence", "due": "2027-01-05"}
+    assert tools.create_task(_home(done), **call).write is not None
+    assert tools.create_task(_home(open_one), **call).asked
+    # A dormant sensor task has no date, and it is not over.
+    armed = _task("Paint fence")
+    armed.update(recurrence_type="triggered", next_due=None)
+    assert tools.create_task(_home(armed), **call).asked
+
+
+def test_the_server_finds_the_appliance() -> None:
+    bosch = _asset("Dishwasher", manufacturer="Bosch", model="SMS6")
+    small = _asset("Dishwasher small")
+    home = _home(bosch, small)
+    call: dict[str, Any] = {"name": "Descale", "every": 3, "unit": "months"}
+    which = tools.create_task(home, appliance="dishwasher", **call)
+    assert which.asked
+    assert which.data["ask_user"] == "Which appliance is the task for?"
+    assert which.data["choices"] == [
+        {
+            "appliance_id": bosch["id"],
+            "appliance": "Dishwasher",
+            "brand": "Bosch",
+            "model": "SMS6",
+        },
+        {"appliance_id": small["id"], "appliance": "Dishwasher small"},
+    ]
+    close = tools.create_task(home, appliance="bosch oven", **call)
+    assert close.asked
+    assert [row["appliance"] for row in close.data["choices"]] == ["Dishwasher"]
+    assert close.data["ask_user"].startswith("No appliance has all of these words")
+    for given in ({"appliance": "bosch"}, {"appliance_id": bosch["id"]}):
+        reply = tools.create_task(home, **given, **call)
+        assert reply.write is not None
+        assert reply.write["device_id"] == bosch["device_id"]
+    for wrong in ({"appliance": "boiler"}, {"appliance_id": "nope"}):
+        reply = tools.create_task(home, **wrong, **call)
+        assert reply.error
+        assert reply.data["error"] == (
+            "No appliance fits. Nothing changed. You can leave it out."
+        )
+
+
+def test_an_appliance_with_no_device_gives_no_link() -> None:
+    asset = _asset("Boiler")
+    asset["device_id"] = None
+    reply = tools.create_task(
+        _home(asset), name="Bleed", appliance="boiler", due="2027-01-05"
+    )
+    assert reply.write is not None
+    assert "device_id" not in reply.write
+
+
+def test_2_appliances_can_have_equal_tasks() -> None:
+    upper, lower = _asset("Upper oven"), _asset("Lower oven")
+    task = _task("Clean oven", device_id=upper["device_id"])
+    home = _home(upper, lower, task)
+    call = {"name": "Clean oven", "due": "2027-01-05"}
+    assert tools.create_task(home, appliance="lower", **call).write is not None
+    assert tools.create_task(home, appliance="upper", **call).asked
+    assert tools.create_task(home, **call).asked
+    loose = _home(upper, _task("Clean oven"))
+    assert tools.create_task(loose, appliance="upper", **call).asked
+
+
+# ── The 1 question in each request ───────────────────────────────────────────
+
+
+def test_asked_holds_the_last_requests() -> None:
+    asked = tools.Asked()
+    asked.add(None)
+    assert None not in asked
+    for i in range(tools.MAX_REQUESTS + 1):
+        asked.add(str(i))
+    assert "0" not in asked
+    assert "1" in asked
+    assert str(tools.MAX_REQUESTS) in asked
+
+
+def test_the_wait_reply_says_that_nothing_changed() -> None:
+    assert tools.WAIT.error
+    assert tools.WAIT.write is None
+    assert tools.WAIT.data["done"] is False
+    assert tools.WAIT.data["error"].startswith("Nothing changed.")
+
+
+# ── The declared surface ─────────────────────────────────────────────────────
+
+
+def _keys(value: Any) -> set[str]:
+    """Each key in *value*, at each level. ``dates`` has the labels of the user."""
+    if isinstance(value, list):
+        return set().union(*map(_keys, value))
+    if not isinstance(value, dict):
+        return set()
+    return set(value).union(*(_keys(v) for k, v in value.items() if k != "dates"))
+
+
+def test_only_declared_keys_go_out_and_no_private_value() -> None:
+    """A new field of the store stays out until a developer adds it to the model."""
+    asset = _full_asset()
+    task = _task("Clean it", device_id=asset["device_id"], area_id="attic")
+    task["completions"] = [
+        {
+            "ts": _ago(30),
+            "note": "ok",
+            "cost": 555.5,
+            "who": "person.SECRET",
+            "photo": "/SECRET.png",
+        }
+    ]
+    task["notes"] = "SECRET task note"
+    for record in (asset, task):
+        record["new_field"] = "SECRET new field"
+    off = _task("Clean it too")
+    off["enabled"] = False
+    home = _home(asset, task, off, _asset("Dishwasher two"))
+    create: dict[str, Any] = {"name": "Clean it", "due": "2027-01-05"}
+    just = {**task, "last_completed": NOW.isoformat()}
+    replies = {
+        "find_tasks": [
+            tools.find_tasks(home),
+            tools.find_tasks(home, search="cleaning"),
+        ],
+        "get_history": [
+            tools.get_history(home, search="clean", limit=20),
+            tools.get_history(home, search="dishwashers", limit=20),
+        ],
+        "find_appliances": [
+            tools.find_appliances(home),
+            tools.find_appliances(home, search="bosch"),
+            tools.find_appliances(home, search="dishwashers"),
+        ],
+        "list_low_stock": [tools.list_low_stock(home)],
+        "complete_task": [
+            tools.complete_task(home, task="clean them"),
+            tools.complete_task(_home(just), task_id=just["id"]),
+            tools.complete_task(home, task="boiler"),
+        ],
+        "create_task": [
+            tools.create_task(home, **create),
+            tools.create_task(home, appliance="dishwasher", **create),
+            tools.create_task(home, name="Wash"),
+        ],
+    }
+    declared = {spec.name: set(spec.reply) for spec in api_surface.AGENT_TOOLS}
+    assert {f"home_keeper__{name}" for name in replies} == set(declared)
+    for name, given in replies.items():
+        seen = set().union(*(_keys(reply.data) for reply in given))
+        assert seen <= declared[f"home_keeper__{name}"], name
+        text = repr([reply.data for reply in given])
+        for secret in ("SECRET", "999.5", "777", "555.5"):
+            assert secret not in text, (name, secret)
+    assert "already_done" in replies["complete_task"][1].data

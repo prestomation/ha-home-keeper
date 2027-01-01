@@ -1,0 +1,89 @@
+# AI agents
+
+If you use an AI agent in Home Assistant, it can answer questions about your maintenance,
+complete a task, and add a task for you. This needs Home Assistant 2026.8 or later, and an
+AI agent that uses the **Assist** tools. In the settings of the agent, this is the option
+that lets it control your devices.
+
+The agent gets the Home Keeper tools when the Home Keeper to-do list is exposed to Assist.
+Home Assistant exposes a to-do list by default, so in most homes you have nothing to set up.
+
+The chats on this page are examples. The words of your agent can be different.
+
+## Ask about your home
+
+You can ask the agent about tasks, history, appliances and parts, for example:
+
+- When did we last change the water filter?
+- What is due this week?
+- What parts must I buy?
+- When does the warranty of the dishwasher end?
+
+![A chat with the agent about the last filter change and the tasks of this week](../../images/ai-agent-ask.png)
+
+## Complete a task
+
+Tell the agent what you did, and it marks the task as done now. You can add a note, such as
+"I used the last filter from the box".
+
+If more than 1 task fits your words, nothing changes until you choose:
+
+![The agent finds 2 furnace filter tasks, asks which one is done, and completes the one in the attic](../../images/ai-agent-complete.png)
+
+A task with **Require tag scan** still needs its tag. The agent cannot complete it.
+
+## Add a task
+
+Give the agent a name and a date, or a name and an interval:
+
+- Add a task to clean the gutters on May 1.
+- Add a task to wash the car every 2 weeks.
+
+A repeated task is due today at first. After that, the interval starts at each completion. You
+can also name an appliance or give a note. If a similar task exists, the agent asks you before
+it adds a new one.
+
+![On a phone, the agent adds a gutter task, and then finds that a water filter task exists](../../images/ai-agent-create-mobile.png)
+
+To change or delete a task, or to change an appliance, use the
+[Home Keeper panel](../start/panel.md).
+
+## What the AI service gets
+
+When the agent uses a Home Keeper tool, Home Assistant sends the answer of the tool to your AI
+service. If your AI model runs at home, the data stays at home.
+
+| Sent for your question | Never sent by these tools |
+| --- | --- |
+| Names, due dates and history dates of tasks | Costs |
+| Completion notes, and the note of 1 appliance | Serial numbers |
+| Brand, model and dates of appliances | Persons |
+| Part numbers and stock | Photos and links |
+| Names of documents | The content of documents |
+
+A note goes to the AI service as you wrote it, so keep a password or a door code out of your
+notes.
+
+## Turn the tools off
+
+1. In Home Assistant, go to **Settings → Voice assistants → Expose**.
+2. Select **Home Keeper Tasks**.
+3. Turn off **Assist**.
+
+![The Home Keeper Tasks dialog on the Expose page, with the Assist switch](../../images/ai-agent-expose.png)
+
+This turns the tools off for each agent. The agent then also loses the to-do list itself.
+
+## Who can use the tools
+
+Each person who can talk to the agent can use all the tools, also with a voice speaker. An
+admin account is not necessary, as for tasks in the panel. Each completion and each new task
+shows in the [logbook](events.md#task-history-in-the-logbook) with the user, if Home
+Assistant knows who spoke.
+
+## Apps outside Home Assistant
+
+The [Model Context Protocol Server](https://www.home-assistant.io/integrations/mcp_server/)
+integration of Home Assistant gives the same tools to other AI apps. The Expose page controls
+these too. In such an app, turn on the confirmation for tools that change data. Without it, the
+app can complete or add a task before you answer a question.
