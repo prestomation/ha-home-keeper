@@ -73,6 +73,29 @@ def test_a_release_without_a_zip_is_good_if_hacs_reads_the_source():
     assert ccc.problems(ENTRY, pages) == []
 
 
+def test_a_new_manufacturer_name_upstream_is_named():
+    entry = {"glue_domain": "home_keeper_valetudo", "device_manufacturer": "Valetudo"}
+    good = {"x": 'manufacturer: "Valetudo",'}
+    url, _ = ccc.MANUFACTURER_SOURCES["home_keeper_valetudo"]
+    assert (
+        ccc.manufacturer_problems(entry, lambda u: good["x"] if u == url else 0) == []
+    )
+    for page in (None, 'manufacturer: "Hypfer",'):
+        (found,) = ccc.manufacturer_problems(entry, lambda u, page=page: page)
+        assert "does not set the manufacturer Valetudo" in found
+    assert ccc.manufacturer_problems(ENTRY, lambda u: None) == []
+
+
+def test_each_manufacturer_entry_has_a_source():
+    matched = {e["glue_domain"] for e in ccc._catalog() if "device_manufacturer" in e}
+    assert matched == set(ccc.MANUFACTURER_SOURCES)
+
+
+def test_an_odd_reply_is_a_problem_of_that_entry_only():
+    pages = _pages(release={"tag_name": "v1.0.0"})
+    assert "assets" in ccc.check([ENTRY], pages)["hk_x"][0]
+
+
 def test_a_failed_read_is_a_problem_and_the_next_entry_is_still_checked():
     other = {**ENTRY, "glue_domain": "hk_y"}
     good = _pages()
@@ -85,7 +108,7 @@ def test_a_failed_read_is_a_problem_and_the_next_entry_is_still_checked():
         return good(url)
 
     result = ccc.check([ENTRY, other], get)
-    assert result["hk_x"] == ["cannot read GitHub: no network"]
+    assert result["hk_x"] == ["cannot read GitHub: OSError('no network')"]
     assert result["hk_y"] == ["release v1.0.0 has no integration hk_y"]
 
 

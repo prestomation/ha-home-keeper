@@ -79,8 +79,9 @@ each repository in `COMPANIONS`. A new companion of our own gets a row there.
 - **Read the source at the release before you list one**, and name its maker in the text.
 - **Before a breaking change ships in a stable**, the maker has a release with the new form, or
   the catalog entry is removed.
-- **`companion-catalog.yml` is red if a repository is gone, moved, archived or not installable.**
-  It is not a required check. Correct or remove the entry within a week.
+- **`companion-catalog.yml` is red if a repository is gone, moved, archived or not installable**,
+  or if an upstream drops the `device_manufacturer` that an entry matches. It is
+  not a required check. Correct or remove the entry within a week.
 
 ### The Docs trailer
 
