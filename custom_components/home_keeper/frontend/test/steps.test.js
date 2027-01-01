@@ -188,7 +188,7 @@ describe('the draft of the editor', () => {
     ['a list that starts at a deeper level', '    Open\n  Close\nDrain\n  Open', 'Open,Close,Drain,>Open'],
     ['a tab that is as wide as 4 spaces', '\tDrain\n    Refill', 'Drain,Refill'],
     ['a tab after a space', 'Drain\n \tOpen\n    Close', 'Drain,>Open,>Close'],
-    ['a tab stop, and not 4 more spaces', ' \tDrain\n    Refill', 'Drain,Refill'],
+    ['a tab stop, and not 4 more spaces', '    Drain\n \tRefill', 'Drain,Refill'],
     ['an empty line', '- Drain\n\n  \n  - Open', 'Drain,>Open'],
     ['a bullet with no text at the first level', '- \n  - Drain\n  - Refill', 'Drain,Refill'],
     ['1 indented line', '   Drain', 'Drain'],
