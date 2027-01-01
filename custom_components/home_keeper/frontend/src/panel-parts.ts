@@ -11,7 +11,7 @@
 
 import { t } from './i18n';
 import { seg } from './panel-controls';
-import { stockStepper, wireStockSteppers } from './panel-detail';
+import { placeLine, stockStepper, wireStockSteppers } from './panel-detail';
 import type { PanelHost } from './panel-host';
 import {
   buyTaskForPart,
@@ -21,6 +21,7 @@ import {
   groupParts,
   isLowPart,
   partMatchesQuery,
+  partPlace,
   replaceTaskForPart,
   useTaskForPart,
   type PartRow,
@@ -77,6 +78,10 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
     ? `<div class="hk-pt-sub">${escapeHTML(sub.join(' · '))}</div>`
     : '';
 
+  // Under a heading that names the place, only the spot inside it says something new.
+  const where =
+    p._partsGroup === 'location' ? placeLine(r.place, 'spot') : placeLine(r.place);
+
   const href = p._hrefFor({
     view: 'appliances',
     detail: { kind: 'asset', id: asset.id, tab: 'parts', part: id },
@@ -126,7 +131,7 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
     `<div class="hk-pt-cell ${cls}" data-label="${escapeHTML(label)}">${html}</div>`;
   return `<div class="hk-pt-row${low ? ' low' : ''}" data-part-row="${escapeHTML(id)}">
       <div class="hk-pt-cell hk-pt-part"><div class="hk-pt-title">${name}</div>
-        <div class="hk-pt-sub hk-pt-asset">${escapeHTML(r.title)}</div>${subLine}</div>
+        <div class="hk-pt-sub hk-pt-asset">${escapeHTML(r.title)}</div>${subLine}${where}</div>
       ${cell('hk-pt-type', t('field.type'), `<span class="hk-part-badge">${escapeHTML(t(`opt.part.${part.type}`))}</span>`)}
       ${cell('hk-pt-stock', t('field.stock'), stock)}
       ${cell('hk-pt-reorder', t('field.reorder_at'), reorder)}
@@ -142,7 +147,12 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
 export function partsBody(p: PanelHost): string {
   const archived = p._assetFilter === 'archived';
   const devices = p._hass?.devices;
-  const scoped = collectParts(p._assets, archived, (a) => assetTitle(a, devices));
+  const scoped = collectParts(
+    p._assets,
+    archived,
+    (a) => assetTitle(a, devices),
+    (part, asset) => partPlace(part, asset, devices, p._hass?.areas),
+  );
   if (!scoped.length) {
     const text = archived ? t('parts.archivedEmpty') : t('parts.empty');
     return `<ha-alert alert-type="info">${escapeHTML(text)}</ha-alert>`;
@@ -168,6 +178,7 @@ export function partsBody(p: PanelHost): string {
   const groups = groupParts(shown, p._partsGroup, p._partsSort, {
     wear: t('opt.part.wear'),
     consumable: t('opt.part.consumable'),
+    nowhere: t('parts.noLocation'),
   });
   const body = groups
     .map(

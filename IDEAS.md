@@ -87,6 +87,10 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   or model of a device it does not own.
 - **Unicode name of a part file.** A part file has no display-name field, so it shows the
   ASCII file name. The fix needs a new stored field.
+- **Stock in more than 1 place.** A count for each place of 1 part, with a total (the third
+  wish of #593). Most homes keep a part in 1 place. A home with 2 places can add the part 2
+  times, each with its own location and count. A list of counts would change each reader of
+  the stock: the sensors, the events, the buy tasks and the import.
 - **Shared battery stock per device.** Give each device a `Battery` wear part whose
   replacements use the stock of the shared battery type on the Batteries appliance. It
   needs a part that refers to a part on another appliance.

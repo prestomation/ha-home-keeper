@@ -1168,7 +1168,9 @@ add_asset:
         or skip the maintenance task. tag_id binds a Home Assistant NFC/RFID tag to
         the task the wear item creates (the use task of a counted wear item), so a
         scan completes it. require_tag_scan blocks Done on that task until the tag
-        is scanned.
+        is scanned. area_id (a Home Assistant area) and where (free text, up to 80
+        characters) say where the part is kept. An update keeps both when the part
+        does not send them.
       selector:
         object:
     parent_asset_id:
@@ -1268,7 +1270,7 @@ update_managed_asset:
   name: Update managed appliance
   description: >-
     Update the name and the part list of an appliance that another integration
-    manages. The stock fields on each part do not change.
+    manages. The stock and the location of each part do not change.
   fields:
     asset_id:
       name: Appliance name or ID

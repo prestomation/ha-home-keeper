@@ -73,6 +73,27 @@ def area_exists(hass: HomeAssistant, area_id: str | None) -> bool:
     return ar.async_get(hass).async_get_area(area_id) is not None
 
 
+def unknown_part_area(
+    hass: HomeAssistant, parts: Any, stored: Any = None
+) -> str | None:
+    """The first area on *parts* that Home Assistant does not have, or ``None``.
+
+    An area that the stored part has already is not checked. Home Assistant can delete
+    an area at any time, and that must not stop a later edit of something else.
+    *parts* can be input that is not valid yet, so a part that is not a mapping is left
+    for the validation.
+    """
+    kept = {part.get("id"): part.get("area_id") for part in stored or []}
+    for part in parts if isinstance(parts, list) else []:
+        if not isinstance(part, dict):
+            continue
+        area_id = part.get("area_id")
+        if area_id == kept.get(str(part.get("id"))) or area_exists(hass, area_id):
+            continue
+        return str(area_id)
+    return None
+
+
 def area_names(hass: HomeAssistant) -> dict[str, str]:
     """Map ``area_id`` -> human-readable name (for the appliance report)."""
     return {area.id: area.name for area in ar.async_get(hass).async_list_areas()}

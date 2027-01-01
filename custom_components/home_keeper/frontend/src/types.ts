@@ -475,6 +475,10 @@ export interface Part {
   // `reorder_at` threshold set.
   create_buy_task?: boolean;
   restock_quantity?: number | null;
+  // Where the part is kept: a Home Assistant area, free text, or both. With neither,
+  // the panel shows the area of the appliance (`partPlace` in `parts-overview.ts`).
+  area_id?: string | null;
+  where?: string | null;
 }
 
 /** One appliance row in the appliance report. */

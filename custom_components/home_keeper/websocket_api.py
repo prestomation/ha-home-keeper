@@ -96,11 +96,20 @@ def _area_ok(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
     payload: dict,
+    stored: dict | None = None,
 ) -> bool:
-    """Validate a payload's area_id against HA areas; send an error if unknown."""
+    """Validate a payload's areas against HA; send an error if 1 is unknown.
+
+    The areas are its own ``area_id`` and the one of each of its ``parts``. *stored* is
+    the appliance as it is now (see ``devices.unknown_part_area``).
+    """
     area_id = payload.get("area_id")
     if devices.area_exists(hass, area_id):
-        return True
+        area_id = devices.unknown_part_area(
+            hass, payload.get("parts"), (stored or {}).get("parts")
+        )
+        if area_id is None:
+            return True
     _err(hass, connection, msg, "invalid_area", "unknown_area", area_id=area_id)
     return False
 
@@ -1001,9 +1010,9 @@ async def ws_update_asset(
     msg: dict[str, Any],
     coord: HomeKeeperCoordinator,
 ) -> None:
-    if not _area_ok(hass, connection, msg, msg["updates"]):
-        return
     before = dict(coord.store.get_asset(msg["asset_id"]) or {})
+    if not _area_ok(hass, connection, msg, msg["updates"], before):
+        return
     asset = await coord.store.update_asset(msg["asset_id"], msg["updates"])
     # A no-op edit must not reconcile the devices and entities (#467 audit, R2).
     if asset != before:

@@ -1028,6 +1028,19 @@ export const STYLES = `
   }
   details.hk-part > summary .hk-section-chevron { flex: none; }
   details.hk-part[open] > summary .hk-section-chevron { transform: rotate(180deg); }
+  /* The move buttons lie over the summary of their part, to the left of its chevron, so
+     the text of the summary leaves them room. */
+  .hk-part-slot { position: relative; }
+  .hk-part-move {
+    position: absolute; z-index: 1; top: 1px; right: 40px;
+    display: flex; align-items: center; height: 60px;
+  }
+  /* A closed row is only its summary, which is taller when a long name wraps. */
+  .hk-part-slot:has(> details:not([open])) .hk-part-move { height: auto; bottom: 1px; }
+  .hk-part-move ha-icon-button {
+    --mdc-icon-button-size: 36px; --mdc-icon-size: 20px; color: var(--hk-ink-2);
+  }
+  .hk-part-slot .hk-part-acc-text { margin-right: 76px; }
   .hk-part-body { padding: 10px 12px 12px; }
   .hk-part-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
   .hk-meta-seeds { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
@@ -1147,6 +1160,14 @@ export const STYLES = `
     color: var(--secondary-text-color); font-size: 0.85rem; margin-top: 2px;
     word-break: break-word;
   }
+  /* Where the part is kept. The area of the appliance is quieter than a place of its
+     own, and its title says what it is. */
+  .hk-part-place {
+    display: flex; align-items: flex-start; gap: 4px; margin-top: 2px;
+    font-size: 0.85rem; overflow-wrap: anywhere;
+  }
+  .hk-part-place ha-icon { --mdc-icon-size: 16px; flex: none; color: var(--hk-ink-2); }
+  .hk-part-place.inherited { color: var(--hk-ink-2); }
   .hk-part-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .hk-part-chips ha-assist-chip { --ha-assist-chip-container-height: 28px; --md-assist-chip-container-height: 28px; }
   /* Each part answers the same three questions — how often, when last, how many
@@ -2407,6 +2428,8 @@ export const STYLES = `
        thumb-size +/- target, and 16px text so that focus does not zoom the
        companion app. The pill grows to hold the larger buttons. */
     .hk-stock { height: var(--hk-tap); }
+    .hk-part-move ha-icon-button { --mdc-icon-button-size: var(--hk-tap); }
+    .hk-part-slot .hk-part-acc-text { margin-right: 92px; }
     .hk-stock ha-icon-button { --mdc-icon-button-size: var(--hk-tap); }
     .hk-stock-input, .hk-note-input { font-size: 16px; }
     /* Restore only the width the joined-segment rule zeroes out. Matching that rule's

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 078d34a17ded
+source_hash: 0a0ea4655a1d
 ---
 
 # Import and export
@@ -108,8 +108,8 @@ a severity: an `error` blocks, a `warning` is applied. Appliances come first:
 4. `transfer.apply_history` folds `history` and `skips` onto it. Each date must be in the window.
 5. `transfer._colliding_external_ids` and `transfer._looping_parents` refuse clashes and loops.
 
-A stated `area_id` or `device_id` that exists wins, else the name. A task's `appliance` resolves in
-the document, then in the store; a planned one gets a `hk-planned-asset:` placeholder.
+A stated `area_id` (parts too) or `device_id` that exists wins, else the name. A task's `appliance`
+resolves in the document, then the store; a planned one gets a `hk-planned-asset:` placeholder.
 `transfer._claim_id` keeps a free uuid. History replays through `recurrence.apply_completion`.
 
 The settings plan (`transfer_bundle.plan_settings`) runs only with `include_settings`. It upserts

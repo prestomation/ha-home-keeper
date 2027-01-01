@@ -10,11 +10,13 @@ import {
   groupParts,
   isLowPart,
   isUncountedPart,
+  moveItem,
   parsePartsFilter,
   parsePartsGroup,
   parsePartsMode,
   parsePartsSort,
   partMatchesQuery,
+  partPlace,
   replaceTaskForPart,
   sortParts,
   useTaskForPart,
@@ -82,6 +84,16 @@ describe('collectParts', () => {
     });
     expect(collectParts([pool], false, titleOf)).toHaveLength(1);
   });
+  it('numbers the parts of each appliance and asks for the place of each', () => {
+    const a = asset('a6', 'Pump', [part({ id: undefined }), part({ id: 'x' }), part({ id: 'y' })]);
+    const rows = collectParts([a, live], false, titleOf, (p, owner) => ({ text: `${owner.name}/${p.id}` }));
+    expect(rows.map((r) => [r.order, r.place.text])).toEqual([
+      [1, 'Pump/x'],
+      [2, 'Pump/y'],
+      [0, 'Furnace/f1'],
+    ]);
+    expect(collectParts([live], false, titleOf)[0].place).toBeNull();
+  });
 });
 
 describe('partMatchesQuery', () => {
@@ -105,11 +117,110 @@ describe('partMatchesQuery', () => {
   it('also matches the appliance title', () => {
     expect(partMatchesQuery(r, 'furnace')).toBe(true);
   });
+  it('also matches the place', () => {
+    const at = { ...r, place: { text: 'Garage · Shelf 2' } };
+    expect(partMatchesQuery(at, 'garage shelf')).toBe(true);
+    expect(partMatchesQuery(at, 'attic')).toBe(false);
+  });
   it('does not match across fields', () => {
     expect(partMatchesQuery(r, '16x25merv')).toBe(false);
   });
   it('tolerates missing fields', () => {
     expect(partMatchesQuery(rowOf(asset('a', 'A', []), part({ name: 'Bolt' })), 'bolt')).toBe(true);
+  });
+});
+
+describe('partPlace', () => {
+  const areas = { garage: { area_id: 'garage', name: 'Garage' }, attic: { area_id: 'attic', name: 'Attic' } };
+  const devices = { d1: { id: 'd1', area_id: 'attic' }, d2: { id: 'd2', area_id: null } };
+  const inGarage = asset('a', 'Boiler', [], { area_id: 'garage' });
+  const place = (p, a = inGarage) => partPlace(part(p), a, devices, areas);
+  it('joins the area and the text', () => {
+    expect(place({ area_id: 'attic', where: ' Shelf 2 ' })).toEqual({
+      text: 'Attic · Shelf 2',
+      inherited: false,
+      key: 'area:attic',
+      label: 'Attic',
+      spot: 'Shelf 2',
+    });
+  });
+  it('takes the area alone', () => {
+    expect(place({ area_id: 'attic' })).toEqual({
+      text: 'Attic',
+      inherited: false,
+      key: 'area:attic',
+      label: 'Attic',
+      spot: '',
+    });
+  });
+  it('takes the text alone, and not the area of the appliance beside it', () => {
+    expect(place({ where: 'Blue Box' })).toEqual({
+      text: 'Blue Box',
+      inherited: false,
+      key: 'where:blue box',
+      label: 'Blue Box',
+      spot: '',
+    });
+  });
+  it('shows the area of the appliance for a part with no place', () => {
+    for (const p of [{}, { area_id: null, where: '' }, { area_id: '', where: '  ' }]) {
+      expect(place(p)).toEqual({
+        text: 'Garage',
+        inherited: true,
+        key: 'area:garage',
+        label: 'Garage',
+        spot: '',
+      });
+    }
+  });
+  it('reads the area of the device when the appliance has none', () => {
+    expect(place({}, asset('b', 'Fridge', [], { device_id: 'd1' }))).toMatchObject({
+      text: 'Attic',
+      inherited: true,
+    });
+    // The area of the appliance wins over the one of its device.
+    expect(
+      place({}, asset('b', 'Fridge', [], { device_id: 'd1', area_id: 'garage' })).text,
+    ).toBe('Garage');
+  });
+  it('is null when nothing says where', () => {
+    expect(place({}, asset('b', 'Fridge', []))).toBeNull();
+    expect(place({}, asset('b', 'Fridge', [], { device_id: 'd2' }))).toBeNull();
+    expect(place({}, asset('b', 'Fridge', [], { device_id: 'gone' }))).toBeNull();
+    expect(partPlace(part(), asset('b', 'Fridge', [], { device_id: 'd1' }))).toBeNull();
+  });
+  it('shows the stored id of an area that Home Assistant no longer has', () => {
+    expect(place({ area_id: 'cellar' }).text).toBe('cellar');
+  });
+});
+
+describe('moveItem', () => {
+  it('moves 1 place up or down, in a copy', () => {
+    const list = ['a', 'b', 'c'];
+    expect(moveItem(list, 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moveItem(list, 1, 1)).toEqual(['a', 'c', 'b']);
+    expect(moveItem(list, 1, 1)).not.toBe(list);
+    expect(list).toEqual(['a', 'b', 'c']);
+  });
+  it('changes nothing past an end', () => {
+    expect(moveItem(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+    expect(moveItem(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
+  });
+  it('keeps every item over any run of moves, and a step back undoes a step', () => {
+    let seed = 7;
+    const next = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    let list = [0, 1, 2, 3, 4];
+    for (let i = 0; i < 200; i += 1) {
+      const at = next(5);
+      const step = next(2) ? 1 : -1;
+      const moved = moveItem(list, at, step);
+      expect([...moved].sort()).toEqual([0, 1, 2, 3, 4]);
+      if (list[at + step] !== undefined) {
+        expect(moved[at + step]).toBe(list[at]);
+        expect(moveItem(moved, at + step, -step)).toEqual(list);
+      }
+      list = moved;
+    }
   });
 });
 
@@ -219,6 +330,46 @@ describe('sortParts over every input order', () => {
       'name',
       ['3', '2', '1'],
     );
+  });
+});
+
+describe('sortParts in the order of the user', () => {
+  it('follows the title, then the list of the appliance', () => {
+    const at = (a, id, order) => ({ ...rowOf(a, part({ id, name: id })), order });
+    const one = asset('1', 'Same', []);
+    const two = asset('2', 'Same', []);
+    const beta = asset('0', 'beta', []);
+    const rows = [at(two, 'a', 0), at(beta, 'b', 0), at(one, 'd', 1), at(two, 'c', 1), at(one, 'e', 0)];
+    expect(sortParts(rows, 'manual').map((r) => r.part.id)).toEqual(['b', 'e', 'd', 'a', 'c']);
+    expect(sortParts([...rows].reverse(), 'manual').map((r) => r.part.id)).toEqual(['b', 'e', 'd', 'a', 'c']);
+  });
+});
+
+describe('groupParts by location', () => {
+  const a = asset('a', 'Alpha', []);
+  const at = (id, name, place) => ({ ...rowOf(a, part({ id, name })), place });
+  const labels = { wear: 'Wear', consumable: 'Consumable', nowhere: 'No location' };
+  it('makes 1 group for each place, by its name, with no place last', () => {
+    const garage = { key: 'area:g', label: 'Garage' };
+    const g = groupParts(
+      [
+        at('1', 'Z', null),
+        at('2', 'Y', { key: 'where:zoo', label: 'zoo' }),
+        at('3', 'X', garage),
+        at('4', 'W', { key: 'where:attic', label: 'Attic' }),
+        at('5', 'V', garage),
+        at('6', 'U', null),
+      ],
+      'location',
+      'name',
+      labels,
+    );
+    expect(g.map((x) => [x.key, x.label, x.rows.map((r) => r.part.id)])).toEqual([
+      ['where:attic', 'Attic', ['4']],
+      ['area:g', 'Garage', ['5', '3']],
+      ['where:zoo', 'zoo', ['2']],
+      ['', 'No location', ['6', '1']],
+    ]);
   });
 });
 

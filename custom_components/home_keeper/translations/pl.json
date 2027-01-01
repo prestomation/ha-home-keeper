@@ -635,7 +635,7 @@
     },
     "update_managed_asset": {
       "name": "Zaktualizuj zarządzane urządzenie",
-      "description": "Zaktualizuj nazwę i listę części urządzenia, którym zarządza inna integracja. Pola stanu magazynowego każdej części nie zmieniają się.",
+      "description": "Zaktualizuj nazwę i listę części urządzenia, którym zarządza inna integracja. Stan magazynowy i lokalizacja każdej części nie zmieniają się.",
       "fields": {
         "asset_id": {
           "name": "Nazwa lub identyfikator zasobu",

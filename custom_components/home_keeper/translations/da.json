@@ -635,7 +635,7 @@
     },
     "update_managed_asset": {
       "name": "Opdater administreret apparat",
-      "description": "Opdater navnet og listen over dele for et apparat, som en anden integration administrerer. Lagerfelterne på hver del ændres ikke.",
+      "description": "Opdater navnet og listen over dele for et apparat, som en anden integration administrerer. Lageret og placeringen for hver del ændres ikke.",
       "fields": {
         "asset_id": {
           "name": "Aktivnavn eller -ID",

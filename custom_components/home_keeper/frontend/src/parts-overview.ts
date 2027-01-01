@@ -1,6 +1,6 @@
 import { matchesQuery } from './card-filter';
-import type { Asset, Part, Task } from './types';
-import { isBuyTask, isCompletedOneOff, isUseTask } from './utils';
+import type { Asset, HassArea, HassDevice, Part, Task } from './types';
+import { areaName, isBuyTask, isCompletedOneOff, isUseTask } from './utils';
 
 /**
  * The pure logic of the Parts view: which parts it lists, how it filters, counts,
@@ -14,15 +14,71 @@ export interface PartRow {
   part: Part;
   /** The title that the appliance shows (`assetTitle`). */
   title: string;
+  /** The position of the part on its appliance, from 0. */
+  order: number;
+  /** Where the part is kept, or null when nothing says so (`partPlace`). */
+  place: PartPlace | null;
+}
+
+/** Where a part is kept. */
+export interface PartPlace {
+  /** The area name, the text of the user, or both. */
+  text: string;
+  /** The part names no place, and this is the area of its appliance. */
+  inherited: boolean;
+  /** Equal for 2 parts in the same place, and the heading of that place. */
+  key: string;
+  label: string;
+  /** What the user wrote about a spot inside the area. Empty without an area. */
+  spot: string;
+}
+
+/**
+ * The place of a part: its own area and text, else the area of its appliance. An
+ * appliance on a device of another integration can have no area of its own, and its
+ * device then gives it.
+ */
+export function partPlace(
+  part: Part,
+  asset: Asset,
+  devices?: Record<string, HassDevice>,
+  areas?: Record<string, HassArea>,
+): PartPlace | null {
+  const spot = (part.where ?? '').trim();
+  const own = part.area_id || null;
+  if (!own && spot) {
+    return { text: spot, inherited: false, key: `where:${spot.toLowerCase()}`, label: spot, spot: '' };
+  }
+  const device = asset.device_id ? devices?.[asset.device_id] : undefined;
+  const areaId = own ?? (asset.area_id || device?.area_id);
+  if (!areaId) return null;
+  const label = areaName(areas, areaId);
+  return {
+    text: spot ? `${label} · ${spot}` : label,
+    inherited: !own,
+    key: `area:${areaId}`,
+    label,
+    spot,
+  };
+}
+
+/** A copy of *list* with the item at *index* moved 1 place, up (-1) or down (1). A move
+ *  past an end changes nothing. */
+export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1): T[] {
+  const moved = [...list];
+  const to = index + step;
+  if (to < 0 || to >= list.length) return moved;
+  [moved[index], moved[to]] = [moved[to], moved[index]];
+  return moved;
 }
 
 export const PARTS_FILTERS = ['all', 'low', 'wear', 'uncounted'] as const;
 export type PartsFilter = (typeof PARTS_FILTERS)[number];
 
-export const PARTS_GROUPS = ['appliance', 'type'] as const;
+export const PARTS_GROUPS = ['appliance', 'type', 'location'] as const;
 export type PartsGroup = (typeof PARTS_GROUPS)[number];
 
-export const PARTS_SORTS = ['name', 'stock', 'replaced'] as const;
+export const PARTS_SORTS = ['name', 'stock', 'replaced', 'manual'] as const;
 export type PartsSort = (typeof PARTS_SORTS)[number];
 
 /** The 2 modes of the Appliances tab. */
@@ -68,6 +124,7 @@ export function collectParts(
   assets: Asset[],
   archived: boolean,
   titleOf: (asset: Asset) => string,
+  placeOf: (part: Part, asset: Asset) => PartPlace | null = () => null,
 ): PartRow[] {
   const rows: PartRow[] = [];
   for (const asset of assets) {
@@ -75,16 +132,19 @@ export function collectParts(
     const title = titleOf(asset);
     // Stryker disable next-line ArrayDeclaration: equivalent — a fallback element has no
     // `id`, and the check below skips it, so no test can tell it from the empty array.
-    for (const part of asset.parts ?? []) {
-      if (part.id) rows.push({ asset, part, title });
-    }
+    (asset.parts ?? []).forEach((part, order) => {
+      if (part.id) rows.push({ asset, part, title, order, place: placeOf(part, asset) });
+    });
   }
   return rows;
 }
 
-/** The text filter: name, part number, vendor and the appliance title. */
+/** The text filter: name, part number, vendor, place and the appliance title. */
 export function partMatchesQuery(row: PartRow, query: string): boolean {
-  return matchesQuery([row.part.name, row.part.part_number, row.part.vendor, row.title], query);
+  return matchesQuery(
+    [row.part.name, row.part.part_number, row.part.vendor, row.place?.text, row.title],
+    query,
+  );
 }
 
 export interface PartsCounts {
@@ -129,12 +189,16 @@ function lastWhenMissing<T>(a: T | null | undefined, b: T | null | undefined, cm
 /**
  * Sort a copy of the rows. Name is the tie-break for every order, then the appliance
  * title. Stock goes lowest first with the uncounted last. Last replaced goes oldest
- * first with the never replaced last.
+ * first with the never replaced last. Manual keeps the order that the user gave the
+ * parts of each appliance, and the appliances follow their title.
  */
 export function sortParts(rows: PartRow[], sort: PartsSort): PartRow[] {
   const name = (a: PartRow, b: PartRow): number =>
     byText(a.part.name, b.part.name) || byText(a.title, b.title);
   const key = (a: PartRow, b: PartRow): number => {
+    if (sort === 'manual') {
+      return byText(a.title, b.title) || byText(a.asset.id, b.asset.id) || a.order - b.order;
+    }
     if (sort === 'stock') {
       return lastWhenMissing(a.part.stock, b.part.stock, (x, y) => x - y);
     }
@@ -155,20 +219,21 @@ export interface PartsGroupRows {
 /**
  * Split the rows into groups, each with its rows sorted. By appliance the groups follow
  * the appliance title, and 2 appliances with the same title stay apart. By type the wear
- * group comes first, and an empty group is left out. `typeLabels` holds the heading of
- * each type.
+ * group comes first, and an empty group is left out. By location the groups follow the
+ * name of the place, and the parts with no place come last. `labels` holds the heading of
+ * each type and of the parts with no place.
  */
 export function groupParts(
   rows: PartRow[],
   group: PartsGroup,
   sort: PartsSort,
-  typeLabels: { wear: string; consumable: string },
+  labels: { wear: string; consumable: string; nowhere: string },
 ): PartsGroupRows[] {
   if (group === 'type') {
     return (['wear', 'consumable'] as const)
       .map((type) => ({
         key: type,
-        label: typeLabels[type],
+        label: labels[type],
         rows: sortParts(
           rows.filter((r) => r.part.type === type),
           sort,
@@ -176,15 +241,19 @@ export function groupParts(
       }))
       .filter((g) => g.rows.length > 0);
   }
-  const byAsset = new Map<string, PartsGroupRows>();
+  const byKey = new Map<string, PartsGroupRows>();
   for (const row of rows) {
-    const found = byAsset.get(row.asset.id);
+    const { key, label } =
+      group === 'location'
+        ? (row.place ?? { key: '', label: labels.nowhere })
+        : { key: row.asset.id, label: row.title };
+    const found = byKey.get(key);
     if (found) found.rows.push(row);
-    else byAsset.set(row.asset.id, { key: row.asset.id, label: row.title, rows: [row] });
+    else byKey.set(key, { key, label, rows: [row] });
   }
-  return [...byAsset.values()]
+  return [...byKey.values()]
     .map((g) => ({ ...g, rows: sortParts(g.rows, sort) }))
-    .sort((a, b) => byText(a.label, b.label));
+    .sort((a, b) => Number(!a.key) - Number(!b.key) || byText(a.label, b.label));
 }
 
 /** The Buy task of a part, unless it is already done. */

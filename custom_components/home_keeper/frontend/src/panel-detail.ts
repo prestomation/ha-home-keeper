@@ -18,6 +18,7 @@ import * as api from './api';
 import { openDocument, openPartFile, documentIcon, documentLabel, signedFileKey } from './documents';
 import { t, tn } from './i18n';
 import { markdownBlock } from './markdown';
+import { partPlace, type PartPlace } from './parts-overview';
 import {
   areaChip,
   assetManagedChip,
@@ -777,6 +778,21 @@ function documentsSection(p: PanelHost, asset: Asset): string {
       <ha-card class="hk-detail-card"><div class="hk-detail-inner">${rows}</div></ha-card>`;
 }
 
+/**
+ * The line that says where a part is kept, or nothing. `spot` draws only the text about a
+ * spot inside the area. The area of the appliance reads quieter than a place of its own.
+ */
+export function placeLine(place: PartPlace | null, show: 'text' | 'spot' = 'text'): string {
+  const text = place?.[show];
+  if (!text) return '';
+  const title = t(place.inherited ? 'part.applianceArea' : 'parts.group.location');
+  return `<div class="hk-part-place${place.inherited ? ' inherited' : ''}" title="${escapeHTML(
+    title,
+  )}"><ha-icon icon="mdi:map-marker-outline" aria-hidden="true"></ha-icon><span>${escapeHTML(
+    text,
+  )}</span></div>`;
+}
+
 function partsSection(p: PanelHost, asset: Asset): string {
   const parts = asset.parts || [];
   // The owner writes the part list itself: which parts exist and what each one is.
@@ -954,6 +970,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
             <div class="grow">
               <div class="hk-part-name">${name}${badge}${fileLink}</div>
               ${subLine}
+              ${placeLine(partPlace(part, asset, p._hass?.devices, p._hass?.areas))}
               ${chipRow}
               ${partNotes}
               ${idRow(part.id, true)}

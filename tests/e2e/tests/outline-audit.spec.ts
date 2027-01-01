@@ -237,6 +237,14 @@ const VIEWS: View[] = [
       await expect(panel(page).locator('.hk-drawer[data-open] .hk-drawer-sticky')).toBeVisible();
     },
   },
+  {
+    name: 'Appliance edit form, a part',
+    url: `${WATER_HEATER}/parts`,
+    before: async (page) => {
+      await panel(page).locator('#part-edit-1').click();
+      await expect(panel(page).locator('.hk-part[open] ha-selector-area')).toBeVisible();
+    },
+  },
   // Settings
   { name: 'Settings', url: '/home-keeper/settings', ready: settingsReady },
   ...SETTINGS.map(

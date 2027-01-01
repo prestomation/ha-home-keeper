@@ -2287,11 +2287,19 @@ export function partBaseSchema(locked = false): FormField[] {
       { name: 'stock_unit', selector: selText() },
     ],
   };
+  const place: FormField = {
+    name: '',
+    type: 'grid',
+    schema: [
+      { name: 'part_area_id', selector: selArea() },
+      { name: 'where', selector: selText() },
+    ],
+  };
   // On a part list an integration owns, what the part *is* — its name, its type,
   // where it is bought, the note saying what uses it — is the owner's and is
-  // rewritten on every reconcile. The counts never were, so the stock grid is the
-  // whole form: a battery pool the glue keeps is still counted by hand.
-  if (locked) return [stock];
+  // rewritten on every reconcile. The counts and the place never were, so these 2 grids
+  // are the whole form: a battery pool the glue keeps is still counted by hand.
+  if (locked) return [stock, place];
   return [
     {
       name: '',
@@ -2321,6 +2329,7 @@ export function partBaseSchema(locked = false): FormField[] {
     // detail page).
     { name: 'notes', selector: selText(true) },
     stock,
+    place,
   ];
 }
 
@@ -2453,6 +2462,8 @@ export function partFormData(part: Part): Record<string, unknown> {
     stock: part.stock ?? undefined,
     reorder_at: part.reorder_at ?? undefined,
     stock_unit: part.stock_unit ?? '',
+    part_area_id: part.area_id ?? undefined,
+    where: part.where ?? '',
     consume_quantity: part.consume_quantity ?? undefined,
     create_buy_task: part.create_buy_task ?? false,
     restock_quantity: part.restock_quantity ?? undefined,
@@ -2496,6 +2507,8 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   if (has('stock')) next.stock = num(value.stock);
   if (has('reorder_at')) next.reorder_at = num(value.reorder_at);
   if (has('stock_unit')) next.stock_unit = str(value.stock_unit).trim();
+  if (has('part_area_id')) next.area_id = str(value.part_area_id) || null;
+  if (has('where')) next.where = str(value.where);
   if (has('consume_quantity')) next.consume_quantity = num(value.consume_quantity);
   if (has('create_buy_task')) next.create_buy_task = Boolean(value.create_buy_task);
   if (has('restock_quantity')) next.restock_quantity = num(value.restock_quantity);

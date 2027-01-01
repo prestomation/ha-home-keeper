@@ -155,6 +155,9 @@ async function seedBuyReminder(): Promise<void> {
         out.create_buy_task = true;
         out.restock_quantity = 4;
       }
+      // The place of a part (#593). The Parts view groups by it in 4-parts.
+      if (p.id === PART.anode) out.where = 'Garage shelf 2';
+      if (p.id === PART.sedimentFilter) out.where = 'Utility closet';
       return out;
     }),
   });
@@ -832,6 +835,12 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(panel.locator('.hk-pt-row')).toHaveCount(2);
   await page.waitForTimeout(BEAT * 2);
   await panel.locator('.hk-pt-filters [data-seg-val="all"]').click();
+  // Group by location (#593): 1 heading for each place, and a last one for no place.
+  const partsGroup = panel.locator('select[data-seg-select="partsGroup"]');
+  await partsGroup.selectOption('location');
+  await expect(panel.locator('.hk-pt-group-title').first()).toHaveText('Garage shelf 2');
+  await page.waitForTimeout(BEAT * 2);
+  await partsGroup.selectOption('appliance');
   await panel.locator('.hk-mode .hk-seg-btn[data-seg-val="appliances"]').click();
   await expect(panel.locator('.hk-name').first()).toBeVisible();
   await page.waitForTimeout(BEAT);
@@ -987,6 +996,11 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // The measured part's own editor first: a Stock unit and a Used-per-completion
   // amount sit beside the ordinary Stock and Reorder at.
   // Parts are folded rows; opening one closes the others (issue #296).
+  // The 2 arrows of a part change its position in the list (#593).
+  await partsSection.locator('#hk-part-down-0').click();
+  await page.waitForTimeout(BEAT);
+  await partsSection.locator('#hk-part-up-1').click();
+  await expect(partsSection.locator('.hk-part-acc-name').first()).toHaveText('Anode rod');
   const measuredPart = partsSection.locator('.hk-part').nth(2);
   await openPart(measuredPart);
   await measuredPart.scrollIntoViewIfNeeded();

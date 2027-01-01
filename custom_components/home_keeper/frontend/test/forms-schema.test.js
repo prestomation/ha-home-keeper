@@ -1302,6 +1302,8 @@ describe('partSchema', () => {
       'stock',
       'reorder_at',
       'stock_unit',
+      'part_area_id',
+      'where',
     ]);
   });
 
@@ -1449,7 +1451,7 @@ describe('partSchema', () => {
     );
   });
 
-  it('lays the fixed fields out in three grids', () => {
+  it('lays the fixed fields out in 4 grids', () => {
     // The grids are what put name/number/type on one line; flattening hides that,
     // so the shape is asserted here rather than only the field names.
     const grids = partSchema(consumable).filter((f) => f.type === 'grid');
@@ -1457,6 +1459,7 @@ describe('partSchema', () => {
       ['part_name', 'part_number', 'type'],
       ['vendor', 'cost'],
       ['stock', 'reorder_at', 'stock_unit'],
+      ['part_area_id', 'where'],
     ]);
     // A grid is an *unnamed* container: `ha-form` emits the fields inside it, so a
     // name on the container itself would be a value nobody ever set.
@@ -1476,15 +1479,25 @@ describe('partSchema', () => {
 describe('partSchema on an owned part list', () => {
   const battery = { id: 'p-aaa', name: 'AAA', type: 'consumable' };
 
-  it('offers the counts, and only the counts', () => {
-    expect(names(partSchema(battery, [], true))).toEqual(['stock', 'reorder_at', 'stock_unit']);
+  it('offers the counts and the place, and only those', () => {
+    expect(names(partSchema(battery, [], true))).toEqual([
+      'stock',
+      'reorder_at',
+      'stock_unit',
+      'part_area_id',
+      'where',
+    ]);
   });
 
-  it('keeps those three on one unnamed grid, with the selectors they always had', () => {
+  it('keeps the counts on one unnamed grid and the place on another, with the selectors they always had', () => {
     const schema = partSchema(battery, [], true);
-    expect(schema).toHaveLength(1);
-    expect(schema[0].type).toBe('grid');
-    expect(schema[0].name).toBe('');
+    expect(schema.map((g) => [g.type, g.name])).toEqual([
+      ['grid', ''],
+      ['grid', ''],
+    ]);
+    expect(names(schema[0].schema)).toEqual(['stock', 'reorder_at', 'stock_unit']);
+    expect(selectorOf(schema, 'part_area_id')).toEqual({ area: {} });
+    expect(selectorOf(schema, 'where')).toEqual(TEXT);
     expect(selectorOf(schema, 'stock')).toEqual({ number: { min: 0, mode: 'box', step: 'any' } });
     expect(selectorOf(schema, 'reorder_at')).toEqual({
       number: { min: 0, mode: 'box', step: 'any' },
@@ -1532,7 +1545,14 @@ describe('partSchema on an owned part list', () => {
       expect(offered).not.toContain(field);
     }
     // The counts survive the wear item, exactly as they do on a consumable.
-    expect(offered).toEqual(['stock', 'reorder_at', 'stock_unit', 'consume_quantity']);
+    expect(offered).toEqual([
+      'stock',
+      'reorder_at',
+      'stock_unit',
+      'part_area_id',
+      'where',
+      'consume_quantity',
+    ]);
     // And an unowned wear item is untouched by any of this.
     expect(names(partSchema(wear))).toContain('replace_interval');
   });
@@ -2135,6 +2155,8 @@ describe('partBaseSchema / partDependentSchema', () => {
       'stock',
       'reorder_at',
       'stock_unit',
+      'part_area_id',
+      'where',
     ]);
     // Whatever the part, the base form is the same list.
     expect(partBaseSchema()).toEqual(partBaseSchema());
@@ -2194,6 +2216,8 @@ describe('partFormData', () => {
       stock: 2,
       reorder_at: undefined,
       stock_unit: '',
+      part_area_id: undefined,
+      where: '',
       consume_quantity: undefined,
       create_buy_task: false,
       restock_quantity: undefined,
@@ -2266,6 +2290,22 @@ describe('mergePartForm', () => {
     expect(next.stock).toBeNull();
     // ...and drops what depended on it.
     expect(next.consume_quantity).toBeNull();
+  });
+
+  it('writes the area and the place, and clears them', () => {
+    const placed = mergePartForm(prev, { part_area_id: 'garage', where: 'Shelf 2' });
+    expect(placed).toMatchObject({ area_id: 'garage', where: 'Shelf 2' });
+    expect(partFormData(placed)).toMatchObject({ part_area_id: 'garage', where: 'Shelf 2' });
+    // An event that says nothing about the place keeps it.
+    expect(mergePartForm(placed, { stock: 3 })).toMatchObject({
+      area_id: 'garage',
+      where: 'Shelf 2',
+    });
+    // ha-form sends undefined for an area that the user cleared.
+    expect(mergePartForm(placed, { part_area_id: undefined, where: '' })).toMatchObject({
+      area_id: null,
+      where: '',
+    });
   });
 
   it('drops a value whose gate has closed', () => {
@@ -2493,6 +2533,8 @@ describe('partFormData — zeros and blanks survive the seeding', () => {
       stock: undefined,
       reorder_at: undefined,
       stock_unit: '',
+      part_area_id: undefined,
+      where: '',
       consume_quantity: undefined,
       create_buy_task: false,
       restock_quantity: undefined,

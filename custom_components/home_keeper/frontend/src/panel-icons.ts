@@ -118,6 +118,12 @@ export const MDI_CONSUMABLE =
   '6.79 21,7.12 21,7.5V16.5M12,4.15L6.04,7.5L12,10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,' +
   '9.21V15.91M19,15.91V9.21L13,12.58V19.29L19,15.91Z';
 
+// mdi:arrow-up / mdi:arrow-down — move a part in the list of its appliance.
+export const MDI_ARROW_UP =
+  'M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z';
+export const MDI_ARROW_DOWN =
+  'M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z';
+
 // mdi:plus / mdi:minus — the stock stepper's two buttons.
 export const MDI_PLUS = 'M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z';
 export const MDI_MINUS = 'M19,13H5V11H19V13Z';

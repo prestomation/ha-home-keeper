@@ -136,6 +136,8 @@ _QUANTUM = Decimal(1).scaleb(-_STOCK_DECIMALS)
 _QUANTIZE_PRECISION = 400
 # A unit is a short label rendered beside a number ("ml", "m", "bottles"), not prose.
 _MAX_UNIT_LEN = 16
+# Where a part is kept, in the words of the user ("basket under the sink").
+_MAX_WHERE_LEN = 80
 
 
 def _is_safe_basename(name: str) -> bool:
@@ -563,6 +565,25 @@ def _normalize_stock_unit(value: Any) -> str:
     return text
 
 
+def _normalize_where(value: Any) -> str:
+    """Validate ``where``: the place of a part, as free text. Empty is no text."""
+    if value in (None, ""):
+        return ""
+    text = str(_reject_boolean(value, "where")).strip()
+    if len(text) > _MAX_WHERE_LEN:
+        raise AssetValidationError(f"where must be at most {_MAX_WHERE_LEN} characters")
+    return text
+
+
+def _normalize_part_area(value: Any) -> str | None:
+    """The id of the area where a part is kept, or ``None`` for no own area."""
+    if value in (None, ""):
+        return None
+    if not isinstance(value, str):
+        raise AssetValidationError("part area_id must be text")
+    return value
+
+
 def _normalize_part_action(value: Any) -> str:
     """Validate a wear part's ``action`` — what its maintenance task is called.
 
@@ -755,6 +776,11 @@ def _normalize_part(raw: Any, *, today: date | None = None) -> dict:
         # when unset).
         "create_buy_task": bool(raw.get("create_buy_task")),
         "restock_quantity": _normalize_restock_quantity(raw.get("restock_quantity")),
+        # Where the part is kept: a Home Assistant area, free text, or both. Both
+        # empty means the area of the appliance, which the reader works out. The
+        # caller checks the area (``devices.unknown_part_area``).
+        "area_id": _normalize_part_area(raw.get("area_id")),
+        "where": _normalize_where(raw.get("where")),
         # Upload-only; see the docstring. Always absent here — _merge_parts restores
         # the stored values (or set_part_file/clear_part_file set them directly).
         "file_name": None,
@@ -810,6 +836,32 @@ def _normalize_parts(value: Any, *, today: date | None = None) -> list[dict]:
             part["id"] = str(uuid.uuid4())
         seen.add(part["id"])
     return parts
+
+
+PART_KEEP_KEYS: tuple[str, ...] = ("area_id", "where")
+"""The part fields that an edit keeps when it leaves them out.
+
+A part list replaces the stored one, and most fields that it leaves out are cleared. A
+caller from before these fields existed does not send them, and it must not erase them.
+"""
+
+
+def _keep_unsent(existing: list[dict], incoming: Any) -> Any:
+    """*incoming* with each :data:`PART_KEEP_KEYS` field that it leaves out filled in.
+
+    It runs on the raw list, because after validation a field that was not sent looks
+    the same as a field that was cleared. A list that is not valid goes on unchanged,
+    so the validation reports it.
+    """
+    if not isinstance(incoming, list):
+        return incoming
+    stored = {part.get("id"): part for part in existing}
+    return [
+        {**{key: stored[str(raw["id"])].get(key) for key in PART_KEEP_KEYS}, **raw}
+        if isinstance(raw, dict) and str(raw.get("id")) in stored
+        else raw
+        for raw in incoming
+    ]
 
 
 def _merge_parts(existing: list[dict], incoming: list[dict]) -> list[dict]:
@@ -874,8 +926,11 @@ PART_USER_KEYS: tuple[str, ...] = (
     "consume_quantity",
     "create_buy_task",
     "restock_quantity",
+    "area_id",
+    "where",
 )
-"""The stock fields a user keeps on a managed part. An owner never writes these."""
+"""The stock and place fields a user keeps on a managed part. An owner never writes
+these."""
 
 PART_OWNER_KEYS: tuple[str, ...] = (
     "name",
@@ -910,7 +965,7 @@ PART_IDENTITY_KEYS: tuple[str, ...] = (
 
 
 def _merge_managed_parts(stored: list[dict], incoming: list[dict]) -> list[dict]:
-    """The user's edit of a managed appliance's parts: stock fields only.
+    """The user's edit of a managed appliance's parts: stock and place fields only.
 
     The stored list decides which parts exist, in which order — the owner owns that —
     so the result is always ``stored``'s parts, one for one. A stored part the caller
@@ -941,7 +996,8 @@ def apply_managed_parts(
       file, and takes :data:`PART_OWNER_KEYS` from the owner;
     * an unmatched incoming part is a new part, and it starts **untracked** —
       ``stock`` is forced to ``None`` — so a part the household has never counted
-      cannot open a buy reminder for a shelf nobody has looked at;
+      cannot open a buy reminder for a shelf nobody has looked at. It starts with no
+      place of its own, because the household decides where it keeps the part;
     * a stored part the owner leaves out is removed only when it tracks no stock.
       One that does is kept, and appended after the owner's parts: the spares in the
       drawer are the household's, and a glue that miscounts its own catalog must not
@@ -958,7 +1014,7 @@ def apply_managed_parts(
     for part in parts:
         prior = by_id.get(part["id"])
         if prior is None:
-            result.append({**part, "stock": None})
+            result.append({**part, "stock": None, "area_id": None, "where": ""})
             continue
         seen.add(part["id"])
         result.append(
@@ -1637,6 +1693,10 @@ def build_asset(data: dict, *, now: datetime) -> dict:
     fields["documents"] = [d for d in fields["documents"] if d.get("kind") == "link"]
     validate_source(data.get("source"))
     validate_managed_by(data.get("managed_by"))
+    if "parts" in asset_locked_fields(data):
+        # The household decides where it keeps the parts of a managed appliance.
+        for part in fields["parts"]:
+            part.update(area_id=None, where="")
     asset_id = str(uuid.uuid4())
     asset: dict[str, Any] = {
         "id": asset_id,
@@ -1698,7 +1758,10 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
         # An update without ``parts`` does not touch them: the stored parts are kept
         # below as they are, never normalized again (B05-1). Equivalent mutant: the
         # default is replaced by the stored parts below, and None normalizes to [].
-        "parts": updates.get("parts", []),  # pragma: no mutate
+        "parts": _keep_unsent(
+            existing.get("parts") or [],
+            updates.get("parts", []),  # pragma: no mutate
+        ),
         "metadata": updates.get("metadata", existing.get("metadata", [])),
         "documents": updates.get("documents", existing.get("documents", [])),
         "related_device_ids": updates.get(
@@ -1771,6 +1834,17 @@ def migrate_legacy_part_numbers(asset: dict) -> bool:
     legacy = asset.pop("part_numbers", None)
     asset["parts"] = [_legacy_part(legacy)] if legacy else []
     return True
+
+
+def backfill_part_fields(asset: dict) -> None:
+    """Give each stored part the place fields, empty, when an older version wrote it.
+
+    Without them, the first edit after an upgrade that changes nothing would compare
+    as a change, and would fire an updated event. Nothing needs a save for it.
+    """
+    for part in asset.get("parts") or []:
+        part.setdefault("area_id", None)
+        part.setdefault("where", "")
 
 
 def migrate_documents_from_manual_url(asset: dict) -> bool:

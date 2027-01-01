@@ -185,13 +185,13 @@ only as `null`. Find your appliance again with `home_keeper.list_assets`.
 ### Locked parts
 
 The vocabulary is `const.ASSET_LOCKED_FIELDS`. Each field except `parts` works as on a task.
-A locked `parts` splits each part: the owner keys are yours, the stock keys are the user's.
+A locked `parts` splits each part: owner keys are yours, stock and place keys are the user's.
 
 | Owner keys (locked) | User keys (never yours) |
 |---|---|
 | `name`, `type`, `notes`, `part_number`, `vendor`, `url`, `cost` | `stock`, `reorder_at`, `stock_unit` |
 | `replace_interval`, `replace_unit`, `replace_also_every`, `action` | `consume_quantity`, `create_buy_task` |
-| `use_noun`, `use_task_name`, `last_replaced`, `carried_uses` | `restock_quantity` |
+| `use_noun`, `use_task_name`, `last_replaced`, `carried_uses` | `restock_quantity`, `area_id`, `where` |
 
 `update_asset` writes only user keys, on parts that exist. To write owner keys, call
 `home_keeper.update_managed_asset` (admin-only, your appliances only) with `asset_id`, an

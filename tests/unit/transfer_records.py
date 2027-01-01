@@ -62,6 +62,8 @@ def _maximal_asset() -> dict:
                 "consume_quantity": 1.0,
                 "create_buy_task": True,
                 "restock_quantity": 4.0,
+                "area_id": "area_base",
+                "where": "Shelf 2, blue box",
             },
             {
                 # A counted wear item, so the fields that only exist for one —

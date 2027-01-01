@@ -635,7 +635,7 @@
     },
     "update_managed_asset": {
       "name": "Verwaltetes Gerät aktualisieren",
-      "description": "Den Namen und die Teileliste eines Geräts aktualisieren, das eine andere Integration verwaltet. Die Bestandsfelder jedes Teils ändern sich nicht.",
+      "description": "Den Namen und die Teileliste eines Geräts aktualisieren, das eine andere Integration verwaltet. Der Bestand und der Aufbewahrungsort jedes Teils ändern sich nicht.",
       "fields": {
         "asset_id": {
           "name": "Asset-Name oder -ID",

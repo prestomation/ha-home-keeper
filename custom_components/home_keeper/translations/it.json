@@ -635,7 +635,7 @@
     },
     "update_managed_asset": {
       "name": "Aggiorna elettrodomestico gestito",
-      "description": "Aggiorna il nome e l'elenco dei componenti di un elettrodomestico gestito da un'altra integrazione. I campi di scorta di ogni componente non cambiano.",
+      "description": "Aggiorna il nome e l'elenco dei componenti di un elettrodomestico gestito da un'altra integrazione. La scorta e la posizione di ogni componente non cambiano.",
       "fields": {
         "asset_id": {
           "name": "Nome o ID asset",

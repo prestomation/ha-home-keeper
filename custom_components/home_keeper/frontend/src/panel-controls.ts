@@ -103,6 +103,7 @@ function partsControls(p: PanelHost): string {
     [
       { value: 'appliance', label: t('parts.group.appliance') },
       { value: 'type', label: t('field.type') },
+      { value: 'location', label: t('parts.group.location') },
     ],
   );
   const sort = menuControl(
@@ -113,6 +114,7 @@ function partsControls(p: PanelHost): string {
       { value: 'name', label: t('field.name') },
       { value: 'stock', label: t('field.stock') },
       { value: 'replaced', label: t('field.last_replaced') },
+      { value: 'manual', label: t('parts.sort.manual') },
     ],
   );
   return `<div class="hk-controls hk-parts-controls">${modeControl(p)}${assetFilter}${searchControl(

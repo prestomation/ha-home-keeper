@@ -90,6 +90,34 @@ the dashboard card. A buy task shows it as a **Store** link with the name of the
 You can attach 1 **file** to each part, such as a receipt or a photo. Upload, open, and
 remove it in the part editor.
 
+##### Where you keep a part
+
+You can record where you keep each part, so that you can find a spare when you need it. The
+part form in the appliance drawer has 2 optional fields:
+
+- **Area** is the Home Assistant area where you keep the part.
+- **Place** is your own text for the spot, such as `Shelf 2, blue box`. It can have up to 80
+  characters.
+
+If you leave both fields empty, the part shows the area of its appliance in a quieter color. For
+an appliance on a device of another integration, that can be the area of the device.
+
+The location shows on the part row of the appliance page and under the part name in the
+[Parts view](parts-overview.md#group-by-location). On a task page, the line of a linked part
+shows the location that you set on the part.
+
+![The part form in the appliance drawer, with the Area field set to Kitchen and the Place field set to Drawer 4](../../images/593c-panel-part-place-form.png)
+
+![The Parts tab of an appliance, with an area and a place under each part name](../../images/593a-panel-part-place.png)
+
+##### Change the order of the parts
+
+You can put the parts of an appliance in the order that you want. In the appliance drawer,
+select the up or down arrow on a part row, then select **Save**. The arrows show when the
+appliance has 2 or more parts.
+
+![The parts list in the appliance drawer, with an up arrow and a down arrow on each part row](../../images/593d-panel-part-order.png)
+
 ##### Spare parts in stock
 
 To track the spares of a part, give it a **stock** count and a **reorder-at** number.
@@ -295,6 +323,9 @@ edit the appliance or add parts to it. You can change these fields on each part:
 - **In stock** and **Reorder at**
 - **Stock unit** and **Used per completion**
 - **Restock quantity** and **Auto-create buy task**
+- **Area** and **Place**
+
+The integration also controls the order of the parts.
 
 A new battery type has no stock number. To count its spares, select **Start counting** on
 the part and enter the number that you have.

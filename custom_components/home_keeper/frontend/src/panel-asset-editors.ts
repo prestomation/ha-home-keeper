@@ -47,8 +47,17 @@ import type { MarkdownPreview } from './markdown';
 import { confirmDestructive } from './panel-dialogs';
 import { collapsibleSection, section, setIcon } from './panel-history';
 import type { PanelHost } from './panel-host';
-import { MDI_CONSUMABLE, MDI_DELETE, MDI_EDIT, MDI_OPEN_IN_NEW, MDI_WEAR } from './panel-icons';
+import {
+  MDI_ARROW_DOWN,
+  MDI_ARROW_UP,
+  MDI_CONSUMABLE,
+  MDI_DELETE,
+  MDI_EDIT,
+  MDI_OPEN_IN_NEW,
+  MDI_WEAR,
+} from './panel-icons';
 import { UPLOAD_KEY_DOCUMENT, uploadKeyPart } from './panel-types';
+import { moveItem } from './parts-overview';
 import {
   failInline,
   filePicker,
@@ -697,7 +706,12 @@ export function renderPartsEditor(p: PanelHost, inner: HTMLElement): void {
   const { details, body } = collapsibleSection(p, t('section.parts'), 'parts', parts.length);
   inner.appendChild(details);
   const openIdx = openPartIndex(p, parts.length);
-  parts.forEach((part, i) => body.appendChild(partBox(p, body, part, i, i === openIdx, locked)));
+  // The owner of a locked list also writes its order, and 1 part has no order.
+  const movable = !locked && parts.length > 1;
+  parts.forEach((part, i) => {
+    const box = partBox(p, body, part, i, i === openIdx, locked);
+    body.appendChild(movable ? movableSlot(p, box, part, i, parts.length) : box);
+  });
 
   if (!locked) {
     const add = document.createElement('ha-button');
@@ -744,6 +758,72 @@ export function renderPartsEditor(p: PanelHost, inner: HTMLElement): void {
 }
 
 /**
+ * Put the 2 move buttons beside *box*. They sit next to the `details` and not inside its
+ * `summary`, because a button in a `summary` can also toggle the row.
+ */
+function movableSlot(
+  p: PanelHost,
+  box: HTMLElement,
+  part: Part,
+  i: number,
+  count: number,
+): HTMLElement {
+  const slot = document.createElement('div');
+  slot.className = 'hk-part-slot';
+  const group = document.createElement('div');
+  group.className = 'hk-part-move';
+  const button = (way: 'up' | 'down', step: -1 | 1, path: string, off: boolean): void => {
+    const el = document.createElement('ha-icon-button') as HTMLElement & {
+      path?: string;
+      label?: string;
+      disabled?: boolean;
+    };
+    el.id = `hk-part-${way}-${i}`;
+    el.path = path;
+    el.disabled = off;
+    el.toggleAttribute('disabled', off);
+    el.addEventListener('click', () => {
+      if (!off) movePartRow(p, i, step);
+    });
+    group.appendChild(el);
+  };
+  button('up', -1, MDI_ARROW_UP, i === 0);
+  button('down', 1, MDI_ARROW_DOWN, i === count - 1);
+  labelMoves(group, part, i);
+  slot.append(group, box);
+  return slot;
+}
+
+/** Name the 2 move buttons after their part, again each time the name changes. */
+function labelMoves(group: ParentNode, part: Part, i: number): void {
+  const name = part.name || t('section.part_n', { n: i + 1 });
+  const [up, down] = group.querySelectorAll<HTMLElement & { label?: string }>('ha-icon-button');
+  for (const [el, key] of [[up, 'btn.movePartUp'], [down, 'btn.movePartDown']] as const) {
+    const label = t(key, { part: name });
+    el.setAttribute('label', label);
+    el.label = label;
+  }
+}
+
+/** Move the part at *i* 1 row in the draft. An open part stays open, and the keyboard
+ *  stays on the part that moved. Save writes the order with the rest of the form. */
+function movePartRow(p: PanelHost, i: number, step: -1 | 1): void {
+  const asset = p._assetEdit.asset;
+  if (!asset) return;
+  const parts = asset.parts || [];
+  const to = i + step;
+  asset.parts = moveItem(parts, i, step);
+  if (p._assetEdit.openPart === i) p._assetEdit.openPart = to;
+  else if (p._assetEdit.openPart === to) p._assetEdit.openPart = i;
+  p._render();
+  // At an end of the list the button that was pressed is off, so take the other one.
+  const atEnd = to === 0 || to === parts.length - 1;
+  const way = (step < 0) === atEnd ? 'down' : 'up';
+  const next = p.shadowRoot?.querySelector<HTMLElement>(`#hk-part-${way}-${to}`);
+  if (next) p._focus(next);
+}
+
+/**
  * One part in the editor: a `details` whose summary names the part and says what a
  * reader most often comes back for (stock, reorder point, interval), and whose body
  * is the part's two forms, its note preview, its attached file and its Remove. Only
@@ -785,6 +865,8 @@ function partBox(
     badge.textContent = t(`opt.part.${x.type ?? 'consumable'}`);
     sum.textContent = partSummaryLine(x);
     sum.hidden = !sum.textContent;
+    const moves = box.parentElement?.querySelector('.hk-part-move');
+    if (moves) labelMoves(moves, x, i);
   };
   updateSummary(part);
 
