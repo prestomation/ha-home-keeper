@@ -534,6 +534,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** The open dialogs, forms, sheets and menus, and where the keyboard goes when one
    *  closes. `overlay-state.ts` holds the rules. */
   _overlay: OverlayState = NO_OVERLAY;
+  /** Counts the overlays that opened, so a load can see that 1 opened while it ran. */
+  private _overlayOpens = 0;
+  /** True when a load ended under an open overlay, and its render waits for the close. */
+  private _renderWaits = false;
 
   /** Whether the overlay *kind* is open. */
   _isOpen(kind: OverlayKind): boolean {
@@ -556,6 +560,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** Mark *kind* open. *opener*, or else the control that has the keyboard now, is
    *  its opener. */
   _openOverlay(kind: OverlayKind, opener?: HTMLElement): void {
+    this._overlayOpens++;
     const active = opener ?? (this.shadowRoot?.activeElement as HTMLElement | null) ?? null;
     this._overlay = overlayStep(this._overlay, {
       type: 'open',
@@ -568,13 +573,31 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * Mark *kind* closed. The next render gives the keyboard back to its opener. A
    * close with no render calls `_flushOverlayFocus`. With *keyboard* false, the
    * keyboard stays where it is: the user moved it, for example with a click outside.
-   * When the last overlay closes, a change that waited loads now.
+   * When the last overlay closes, a change that waited loads now, and a render that
+   * waited runs. Most closes render at once, and then no render waits any more.
    */
   _closeOverlay(kind: OverlayKind, keyboard = true): void {
     if (!this._isOpen(kind)) return;
     this._overlay = overlayStep(this._overlay, { type: 'close', kind });
     if (!keyboard) this._overlay = overlayStep(this._overlay, { type: 'focused' });
-    if (!this._busy()) this._loadIfDue();
+    if (this._busy()) return;
+    this._loadIfDue();
+    if (this._renderWaits) {
+      queueMicrotask(() => {
+        if (this._renderWaits && !this._busy()) this._render();
+      });
+    }
+  }
+
+  /**
+   * Render after a load that started when `_overlayOpens` was *opens*. If the user opened
+   * an overlay since then, the render waits until it closes: it would replace the form,
+   * with the menu that is open in it and the choice that the user just made. An overlay
+   * that was open at the start asked for the load, so it gets the render.
+   */
+  private _renderAfterLoad(opens: number): void {
+    if (this._busy() && this._overlayOpens !== opens) this._renderWaits = true;
+    else this._render();
   }
 
   /** The selector that the last close asks the keyboard to go to, taken once. */
@@ -717,10 +740,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     const key = `${detail.kind}:${detail.id}`;
     if (this._detailLookup === key) return;
     this._detailLookup = key;
+    const opens = this._overlayOpens;
     void this._refresh().finally(() => {
       if (this._detailLookup !== key) return;
       this._detailLookup = null;
-      this._render();
+      this._renderAfterLoad(opens);
     });
   }
 
@@ -1504,6 +1528,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._refreshing = (async () => {
       try {
         const wasLoaded = this._loaded;
+        const opens = this._overlayOpens;
         await this._reload();
         // The suggestion dialog opens on the first load only, never after an action's
         // refresh: a modal must not land in the middle of what the user is doing.
@@ -1514,7 +1539,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           this._navigate({ view: 'tasks', detail: null }, true);
           this._applyLocation({ view: 'tasks', detail: null });
         }
-        this._render();
+        // The first load replaces the spinner, so its render never waits.
+        if (wasLoaded) this._renderAfterLoad(opens);
+        else this._render();
       } finally {
         this._refreshing = null;
         // A change that came while this load ran, or before a load that failed, is
@@ -2472,6 +2499,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // again the listeners and the re-sign timer that unmount took off (F01-6).
     // `connectedCallback` renders again when the panel is attached again.
     if (!this.shadowRoot || !this.isConnected) return;
+    this._renderWaits = false;
     // The open deferral menu points at markup this render may replace, and holds
     // document-level dismiss handlers, so it comes down before the rebuild.
     this._closeDeferMenu();
