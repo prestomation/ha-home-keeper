@@ -26,16 +26,11 @@ Write all prose in ASD-STE100 English. In chat with the maintainer, add small Ch
 
 ## Scope
 
-- `prestomation/ha-home-keeper` (this repository)
-- `prestomation/ha-home-keeper-library`
-- `prestomation/ha-home-keeper-battery-notes` (glue)
-- `prestomation/ha-home-keeper-bambu-lab` (glue)
-- `prestomation/Pawsistant`
-- `prestomation/ha-integration-template`
-- `prestomation/ha-signal-lights`
-
-Do not touch other repositories. Each repository has its own `AGENTS.md` and `CLAUDE.md`.
-Read them before you brief a worker for that repository.
+Under `prestomation/`: `ha-home-keeper` (this repository), `ha-home-keeper-library`,
+`ha-home-keeper-battery-notes` (glue), `ha-home-keeper-bambu-lab` (glue), `Pawsistant`,
+`ha-integration-template` and `ha-signal-lights`.
+Do not touch other repositories. Read the `AGENTS.md` and `CLAUDE.md` of a repository
+before you brief a worker for it.
 
 ## The backlog
 
@@ -83,15 +78,21 @@ Order: P0, then bugs, then dependency batches, then features that the maintainer
   breaks something. File a `needs-operator` item only if a deep problem blocks later updates.
 - **Idea in `IDEAS.md`.** Rank it in the backlog. Do not build it until the maintainer agrees.
 
+## What counts against an option
+
+- **The size of the code is not a concern.** Never prefer an option because it is less work.
+- **Hidden upkeep is the concern:** a change, for example in Home Assistant, that no test
+  finds and that breaks a user in a way we cannot explain. For each such part, name the test
+  on stable and beta that finds it first, and the message that tells the user how to repair it.
+
 ## Options Artifact for a feature request
 
 A worker builds the Artifact with the `options-page` skill
 ([SKILL.md](../options-page/SKILL.md)). The skill has the template, the order of the page and
 the marker for new parts. The mockups use the real UI, at desktop and phone width.
 
-1. The page gives 1 recommendation and numbered questions with choices.
-2. Put the Artifact link in the backlog item. Set the status to `waiting-operator`.
-3. Do not open a PR for the options. Do not comment on the issue.
+The page gives 1 recommendation and numbered questions with choices. Put its link in the
+backlog item and set the status to `waiting-operator`. Do not open a PR for the options.
 
 ## Workers
 
@@ -100,8 +101,8 @@ the marker for new parts. The mockups use the real UI, at desktop and phone widt
   and a hard debug.
 - A worker may use subagents for independent review, search or test runs. It does not use
   them for small edits.
-- Before you write a brief, read all comments on the item and on its linked PRs.
-- The brief names the item, the links, the repository rules to read, and the exit rules.
+- Before you write a brief, read all comments on the item and on its linked PRs. The brief
+  names the item, the links, the repository rules to read, and the exit rules.
 - The worker writes the failing test first for a bug, runs the repository checks, and reads
   each exit code before it pushes. The checks are in the repository's `AGENTS.md`.
 - The worker pushes the branch. It does not open a PR until the coordinator says so.
