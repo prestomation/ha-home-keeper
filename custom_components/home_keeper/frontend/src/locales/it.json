@@ -343,7 +343,7 @@
   "help.name": "Un nome breve che riconoscerai nell'elenco delle attività, es. «Sostituire il filtro dell'acqua».",
   "help.notes": "Dettagli facoltativi — passaggi, codici componente o qualsiasi cosa utile quando la completi. Markdown è supportato.",
   "help.reading": "Quanto segnava il sensore quando il lavoro è stato fatto. Viene compilato in automatico; modificalo se registri qualcosa fatto in precedenza.",
-  "help.readingTyped": "Il numero su un contatore quando il lavoro è stato fatto, per esempio su un contachilometri. La cronologia lo mostra.",
+  "help.readingTyped": "Il numero sul contatore al momento di questo completamento o salto, per esempio su un contachilometri. La cronologia lo mostra.",
   "help.reading_unit": "La cronologia mostra questo testo accanto a ogni lettura del contatore di questa attività, per esempio km. Al massimo 16 caratteri.",
   "help.recurrence_type": "Come si ripete questa attività: dopo ogni completamento, secondo una pianificazione fissa, una sola volta oppure quando lo indica un sensore.",
   "help.reorder_at": "A questo livello o sotto scatta un evento di scorta bassa — automatizza su di esso o attiva Crea attività di acquisto automaticamente qui sotto.",

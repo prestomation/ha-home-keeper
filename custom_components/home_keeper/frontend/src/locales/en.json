@@ -332,7 +332,7 @@
   "help.name": "A short name you'll recognize in the to-do list, e.g. \"Replace water filter\".",
   "help.notes": "Optional details, such as steps or part numbers. Markdown is supported.",
   "help.reading": "The sensor reading when the work was done. Home Keeper fills this in. Change it if you log work that you did earlier.",
-  "help.readingTyped": "The number on the meter when the work was done, such as an odometer. The history shows it.",
+  "help.readingTyped": "The number on the meter at this completion or skip, such as an odometer. The history shows it.",
   "help.reading_unit": "The history shows this text beside each meter reading of this task, such as km. 16 characters at most.",
   "help.recurrence_type": "How the task repeats. Choose after each completion, a fixed schedule, just once, or a sensor.",
   "help.reorder_at": "At or below this stock, Home Keeper fires a low-stock event. Use the event in an automation, or turn on Auto-create buy task below.",

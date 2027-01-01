@@ -332,7 +332,7 @@
   "help.name": "Lyhyt nimi, jonka tunnistat tehtäväluettelosta, esim. ”Vaihda vedensuodatin”.",
   "help.notes": "Valinnaiset tiedot — vaiheet, osanumerot tai mikä tahansa hyödyllinen suorituksen aikana. Markdown on tuettu.",
   "help.reading": "Mitä anturi näytti, kun työ tehtiin. Täytetään puolestasi; muuta se, jos kirjaat aiemmin tekemääsi.",
-  "help.readingTyped": "Mittarin, esimerkiksi matkamittarin, näyttämä luku työn tekohetkellä. Historia näyttää sen.",
+  "help.readingTyped": "Mittarin, esimerkiksi matkamittarin, näyttämä luku tämän suorituksen tai ohituksen hetkellä. Historia näyttää sen.",
   "help.reading_unit": "Historia näyttää tämän tekstin tämän tehtävän jokaisen mittarilukeman vieressä, esimerkiksi km. Enintään 16 merkkiä.",
   "help.recurrence_type": "Miten tämä tehtävä toistuu: jokaisen suorituksen jälkeen, kiinteän aikataulun mukaan, vain kerran tai kun anturi niin määrää.",
   "help.reorder_at": "Tällä tasolla tai sen alle laukeaa vähäisen varaston tapahtuma — automatisoi sen avulla tai ota alta käyttöön Luo ostotehtävä automaattisesti.",

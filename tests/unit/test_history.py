@@ -148,6 +148,12 @@ def test_build_archived_history_keeps_the_unit_of_the_readings():
     assert unit(reading_unit="km") == "km"
     meter = {"mode": "usage", "unit": "h"}
     assert unit(recurrence_type="sensor", sensor=meter, reading_unit="km") == "h"
+    entry = a.build_archived_history(
+        {"id": "t", "recurrence_type": "sensor", "sensor": {"mode": "usage"}},
+        archived_at="x",
+        sensor_unit="mi",
+    )
+    assert entry["reading_unit"] == "mi"
 
 
 def test_append_task_history_appends_and_returns_true():

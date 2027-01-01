@@ -332,7 +332,7 @@
   "help.name": "Ett kort namn som du känner igen i att-göra-listan, t.ex. ”Byt vattenfilter”.",
   "help.notes": "Valfria detaljer – steg, artikelnummer eller annat som är bra att ha när du slutför den. Markdown stöds.",
   "help.reading": "Vad sensorn visade när arbetet utfördes. Fylls i automatiskt; ändra det om du registrerar något du gjorde tidigare.",
-  "help.readingTyped": "Talet på en mätare när arbetet utfördes, till exempel på en vägmätare. Historiken visar det.",
+  "help.readingTyped": "Talet på mätaren vid detta slutförande eller denna överhoppning, till exempel på en vägmätare. Historiken visar det.",
   "help.reading_unit": "Historiken visar den här texten bredvid varje mätarställning för den här uppgiften, till exempel km. Högst 16 tecken.",
   "help.recurrence_type": "Hur uppgiften upprepas: efter varje slutförande, enligt ett fast schema, bara en gång, eller när en sensor säger till.",
   "help.reorder_at": "Vid denna nivå eller lägre utlöses en händelse för lågt lager — automatisera på den, eller aktivera Skapa köpuppgift automatiskt nedan.",

@@ -255,16 +255,19 @@ def task_records_reading(task: Any) -> bool:
     )
 
 
-def stored_reading_unit(task: dict[str, Any]) -> str:
-    """The unit of the readings on *task*, from the task alone, or ``""``.
+def stored_reading_unit(task: dict[str, Any], sensor_unit: str = "") -> str:
+    """The unit of the readings on *task*, or ``""``.
 
-    A numeric sensor task uses the unit of its binding. Each other task uses its own
-    ``reading_unit``. The archive of a deleted task keeps this text, because no live
-    task is there to ask.
+    A numeric sensor task uses the unit of its binding, then *sensor_unit* (what the
+    entity reports now), then its own ``reading_unit``. Each other task uses only its
+    own ``reading_unit``, because the user typed the number. This is the order of
+    ``readingUnit`` in the panel. The archive of a deleted task keeps this text,
+    because no live task is there to ask.
     """
+    own = task.get("reading_unit") or ""
     if task_records_reading(task):
-        return task["sensor"].get("unit") or ""
-    return task.get("reading_unit") or ""
+        return task["sensor"].get("unit") or sensor_unit or own
+    return own
 
 
 def normalize_completion_required_fields(value: Any, mode: str) -> list[str]:

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { HomeKeeperCard } from '../src/card.ts';
 import { renderSkipDialog, submitSkip } from '../src/defer-dialogs.ts';
 import {
   buildTaskPayload,
@@ -259,8 +260,27 @@ describe('the Reading unit field of the task form', () => {
     expect(field({ recurrence_type: 'floating' })).toBeUndefined();
   });
 
+  it('leaves the create form of the card in place while the user types', async () => {
+    if (!customElements.get('home-keeper-card')) {
+      customElements.define('home-keeper-card', HomeKeeperCard);
+    }
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card', show_add: true });
+    document.body.appendChild(card);
+    card.hass = makeHass({ tasks: [PLAIN] });
+    const add = await waitFor(() => card.shadowRoot.querySelector('#hk-add'));
+    add.click();
+    const form = await waitFor(() => card.shadowRoot.querySelector('.hk-form ha-form'));
+    // `ha-form` sends the whole data object on each change.
+    emitChange(form, { name: 'C' });
+    emitChange(form, { name: 'Ch' });
+    expect(form.isConnected).toBe(true);
+    expect(form.schema.map((f) => f.name)).not.toContain('reading_unit');
+  });
+
   it('round-trips the unit through the form, the payload and a copy', () => {
-    expect(taskFormData({}).reading_unit).toBe('');
+    expect(taskFormData({})).not.toHaveProperty('reading_unit');
+    expect(taskFormData({ completion_detail: 'optional' }).reading_unit).toBe('');
     expect(taskFormData({ reading_unit: 'km' }).reading_unit).toBe('km');
     const payload = (reading_unit, recurrence_type = 'floating') =>
       buildTaskPayload({ name: 'X', recurrence_type, reading_unit }).reading_unit;

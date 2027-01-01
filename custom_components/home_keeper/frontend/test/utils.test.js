@@ -1626,6 +1626,7 @@ describe('readingUnit', () => {
 
   it("prefers the usage binding's own unit label", () => {
     const task = {
+      recurrence_type: 'sensor',
       sensor: { entity_id: 'sensor.coolant', mode: 'usage', unit: 'h' },
     };
     // The label the user typed wins over the entity's — that is the whole point of
@@ -1637,7 +1638,8 @@ describe('readingUnit', () => {
     expect(readingUnit({ recurrence_type: 'floating', reading_unit: 'km' })).toBe('km');
     const sensor = { entity_id: 'sensor.coolant', mode: 'state' };
     expect(readingUnit({ recurrence_type: 'sensor', sensor, reading_unit: 'km' }, hass)).toBe('km');
-    expect(readingUnit({ recurrence_type: 'sensor', sensor }, hass)).toBe('°C');
+    // The unit of a sensor that only starts the task does not describe the typed number.
+    expect(readingUnit({ recurrence_type: 'sensor', sensor }, hass)).toBe('');
   });
 
   it("uses the sensor's unit first on a task that reads its meter (#598)", () => {
@@ -1652,7 +1654,7 @@ describe('readingUnit', () => {
 
   it("falls back to the entity's unit when the binding has none", () => {
     // A threshold binding carries no `unit` at all — it is usage-only in the model.
-    const task = { sensor: { entity_id: 'sensor.coolant', mode: 'threshold' } };
+    const task = { recurrence_type: 'sensor', sensor: { entity_id: 'sensor.coolant', mode: 'threshold' } };
     expect(readingUnit(task, hass)).toBe('°C');
   });
 
@@ -1660,6 +1662,7 @@ describe('readingUnit', () => {
     // An arbitrary attribute's unit is not described by the entity's own
     // unit_of_measurement, so borrowing it would label the number wrongly.
     const task = {
+      recurrence_type: 'sensor',
       sensor: { entity_id: 'sensor.coolant', mode: 'threshold', attribute: 'humidity' },
     };
     expect(readingUnit(task, hass)).toBe('');
@@ -1668,20 +1671,20 @@ describe('readingUnit', () => {
   it('returns nothing when there is no task, binding, entity or unit', () => {
     expect(readingUnit(undefined, hass)).toBe('');
     expect(readingUnit({}, hass)).toBe('');
-    expect(readingUnit({ sensor: { entity_id: 'sensor.gone' } }, hass)).toBe('');
-    expect(readingUnit({ sensor: { entity_id: 'sensor.bare' } }, hass)).toBe('');
-    expect(readingUnit({ sensor: { entity_id: 'sensor.coolant' } }, undefined)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.gone' } }, hass)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.bare' } }, hass)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.coolant' } }, undefined)).toBe('');
   });
 });
 
 describe('readingUnit — entities without attributes', () => {
   it('returns nothing when the entity carries no attributes at all', () => {
     const hass = { states: { 'sensor.x': { state: '5' } } };
-    expect(readingUnit({ sensor: { entity_id: 'sensor.x' } }, hass)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.x' } }, hass)).toBe('');
   });
 
   it('returns nothing when hass has no states map', () => {
-    expect(readingUnit({ sensor: { entity_id: 'sensor.x' } }, {})).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.x' } }, {})).toBe('');
   });
 });
 

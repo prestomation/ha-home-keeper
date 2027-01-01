@@ -123,7 +123,7 @@ export function renderSnooze(p: PanelHost, host: HTMLElement): void {
 }
 
 /**
- * Build the skip dialog — the note, who, and (for a usage task) the meter reading.
+ * Build the skip dialog — the note, who and the meter reading.
  *
  * No duration: a skip advances to the next occurrence and that is the whole of it.
  * The same dialog amends an already-logged skip, which is why the title and the

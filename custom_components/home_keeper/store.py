@@ -1336,7 +1336,7 @@ class HomeKeeperStore:
         advances one scheduled occurrence, and one-off/triggered/sensor go dormant.
         ``completions`` and ``last_completed`` are untouched, so a skip never counts
         as a completion anywhere; the skip itself is logged in ``skips`` with the
-        optional *metadata* (``note``/``who``, plus ``reading`` for a meter task).
+        optional *metadata* (``note``/``who``/``reading``).
         Rejects a synced problem-sensor task, and a ``completion_blocked`` task
         unless the owner's origin comes with it. Fires
         ``home_keeper_task_skipped``.
@@ -1513,7 +1513,11 @@ class HomeKeeperStore:
         if asset is None:
             return
         entry = assets.build_archived_history(
-            task, archived_at=dt_util.now().isoformat()
+            task,
+            archived_at=dt_util.now().isoformat(),
+            sensor_unit=sensor_watcher.read_sensor_unit(
+                self._hass, sensor_tasks.sensor_config(task)
+            ),
         )
         assets.append_task_history(asset, entry)
 
@@ -3325,9 +3329,7 @@ class HomeKeeperStore:
             None,
         )
         metadata = {
-            key: moved[key]
-            for key in models.COMPLETION_METADATA_FIELDS
-            if moved and key in moved
+            key: moved[key] for key in COMPLETION_ENTRY_FIELDS if moved and key in moved
         }
         self._fire(
             EVENT_TASK_UNCOMPLETED,

@@ -343,7 +343,7 @@
   "help.name": "Un nom curt que reconeixeràs a la llista de tasques, p. ex. «Substitueix el filtre d'aigua».",
   "help.notes": "Detalls opcionals — passos, números de peça o qualsevol cosa útil quan la completis. Admet Markdown.",
   "help.reading": "El que marcava el sensor quan es va fer la feina. S'omple automàticament; canvia-ho si registres una tasca feta abans.",
-  "help.readingTyped": "El número que marcava un comptador quan es va fer la feina, com ara un comptaquilòmetres. L'historial el mostra.",
+  "help.readingTyped": "El número que marcava el comptador en aquesta realització o omissió, com ara en un comptaquilòmetres. L'historial el mostra.",
   "help.reading_unit": "L'historial mostra aquest text al costat de cada lectura del comptador d'aquesta tasca, com ara km. Com a màxim 16 caràcters.",
   "help.recurrence_type": "Com es repeteix aquesta tasca: després de cada realització, en una planificació fixa, un sol cop, o quan ho digui un sensor.",
   "help.reorder_at": "En aquest nivell o per sota es dispara un esdeveniment d'estoc baix: automatitza-hi o activa Crear tasca de compra automàticament a sota.",

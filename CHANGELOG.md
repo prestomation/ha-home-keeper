@@ -11,10 +11,16 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[Meter readings on completions](https://prestomation.github.io/ha-home-keeper/docs/guide/completions#record-a-meter-reading).**
-  Record the number on a meter, such as the odometer of a car, when you complete or skip any task.
-  Set a reading unit on the task, such as km, and the history shows each reading with it.
+  Record the number on a meter, such as the odometer of a car, on each completion or skip of a task.
+  The history shows it with the reading unit of the task, such as km.
   (Fixes #598) (Thanks @Tomblarom!)
   Docs: docs/guide/tasks/completions.md, docs/guide/tasks/snooze-and-skip.md, docs/guide/automation/import-export.md
+
+### Fixed
+
+- **Meter start after edits.** An edit of only the note of a completion or skip no longer moves the
+  start of a usage meter that you set after it. When you move a completion to a different date, its
+  `home_keeper_task_completed` event now has the meter reading.
 
 ## [0.40.0] - 2026-12-31
 

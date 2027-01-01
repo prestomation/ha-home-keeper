@@ -158,6 +158,7 @@ def _load_store() -> types.ModuleType:
     """
     watcher = types.ModuleType("hk.sensor_watcher")
     watcher.read_sensor_value = lambda *args, **kwargs: None
+    watcher.read_sensor_unit = lambda *args, **kwargs: ""
     spec = importlib.util.spec_from_file_location(
         "hk.store", str(_COMPONENT_DIR / "store.py")
     )

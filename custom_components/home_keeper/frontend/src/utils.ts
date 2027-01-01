@@ -877,15 +877,15 @@ export function showsUsageIntervals(task: Partial<Task> | null | undefined): boo
  * `attribute` binding reads an arbitrary attribute whose unit the entity does not
  * describe, so that falls through to no label rather than borrowing a wrong one.
  *
- * The task's own `reading_unit` is for readings that the user types. So it wins on each
- * task, except one that reads its meter from the sensor: there the sensor's unit wins.
+ * On each other task the user types the reading, and only the task's own `reading_unit`
+ * describes it: a door sensor or a template has nothing to do with that number.
  */
 export function readingUnit(
   task: Partial<Task> | null | undefined,
   hass?: Hass,
 ): string {
   const own = task?.reading_unit || '';
-  return taskRecordsReading(task) ? sensorUnit(task, hass) || own : own || sensorUnit(task, hass);
+  return taskRecordsReading(task) ? sensorUnit(task, hass) || own : own;
 }
 
 function sensorUnit(task: Partial<Task> | null | undefined, hass?: Hass): string {

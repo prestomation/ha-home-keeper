@@ -444,16 +444,18 @@ def test_merge_update_sets_keeps_and_clears_the_reading_unit():
     assert "reading_unit" not in m.merge_update(old, {"name": "X"}, now=NOW)
 
 
-def test_stored_reading_unit_prefers_the_sensor_only_on_a_numeric_task():
+def test_stored_reading_unit_uses_the_sensor_only_on_a_numeric_task():
     for mode in ("usage", "threshold"):
         meter = _sensor_task(mode)
         meter["reading_unit"] = "km"
-        assert m.stored_reading_unit(meter) == ""
+        assert m.stored_reading_unit(meter) == "km"
+        assert m.stored_reading_unit(meter, "mi") == "mi"
         meter["sensor"]["unit"] = "h"
-        assert m.stored_reading_unit(meter) == "h"
+        assert m.stored_reading_unit(meter, "mi") == "h"
     state = {**_sensor_task("state"), "reading_unit": "km"}
     state["sensor"]["unit"] = "h"
-    assert m.stored_reading_unit(state) == "km"
+    assert m.stored_reading_unit(state, "mi") == "km"
+    assert m.stored_reading_unit({}, "mi") == ""
     assert m.stored_reading_unit({"reading_unit": "km"}) == "km"
     assert m.stored_reading_unit({"reading_unit": None}) == ""
     assert m.stored_reading_unit({}) == ""

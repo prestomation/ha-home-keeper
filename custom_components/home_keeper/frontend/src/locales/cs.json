@@ -354,7 +354,7 @@
   "help.name": "Krátký název, který poznáte v seznamu úkolů, např. „Vyměnit vodní filtr“.",
   "help.notes": "Volitelné podrobnosti — kroky, čísla dílů nebo cokoli užitečného při dokončení. Markdown je podporován.",
   "help.reading": "Co senzor ukazoval, když byla práce hotová. Vyplní se samo; změňte to, pokud zapisujete něco, co jste udělali dřív.",
-  "help.readingTyped": "Číslo na měřiči v době, kdy byla práce hotová, například na počítadle kilometrů. Zobrazí se v historii.",
+  "help.readingTyped": "Číslo na měřiči při tomto dokončení nebo přeskočení, například na počítadle kilometrů. Zobrazí se v historii.",
   "help.reading_unit": "Historie zobrazuje tento text vedle každého stavu měřiče u tohoto úkolu, například km. Nejvýše 16 znaků.",
   "help.recurrence_type": "Jak se tento úkol opakuje: po každém dokončení, podle pevného plánu, jen jednou, nebo když to určí senzor.",
   "help.reorder_at": "Při této hodnotě nebo nižší se spustí událost nízkého stavu — automatizujte ji nebo níže zapněte Automaticky vytvořit úkol k nákupu.",

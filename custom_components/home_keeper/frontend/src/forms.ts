@@ -1338,7 +1338,9 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     // task) or the flat token strings the form mutates onto the edit state.
     card_links: cardLinkTokens(task),
     completion_detail: task.completion_detail ?? 'none',
-    reading_unit: task.reading_unit ?? '',
+    // Only when the form shows it. The card gives all of this data back on each change,
+    // and a key for a hidden field would show the field (`offersReadingUnit`).
+    ...(offersReadingUnit(task) ? { reading_unit: task.reading_unit ?? '' } : {}),
   };
 }
 

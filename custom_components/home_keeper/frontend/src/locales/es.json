@@ -343,7 +343,7 @@
   "help.name": "Un nombre corto que reconocerás en la lista de tareas, p. ej. «Reemplazar el filtro de agua».",
   "help.notes": "Detalles opcionales — pasos, números de pieza o cualquier cosa útil cuando la completes. Se admite Markdown.",
   "help.reading": "Lo que marcaba el sensor cuando se hizo el trabajo. Se rellena solo; cámbialo si registras algo que hiciste antes.",
-  "help.readingTyped": "El número que marcaba un contador cuando se hizo el trabajo, como un cuentakilómetros. El historial lo muestra.",
+  "help.readingTyped": "El número que marcaba el contador en esta finalización u omisión, como en un cuentakilómetros. El historial lo muestra.",
   "help.reading_unit": "El historial muestra este texto junto a cada lectura del contador de esta tarea, como km. 16 caracteres como máximo.",
   "help.recurrence_type": "Cómo se repite esta tarea: después de cada finalización, según una programación fija, una sola vez, o cuando un sensor lo indica.",
   "help.reorder_at": "En este nivel o por debajo se dispara un evento de stock bajo: automatiza con él o activa Crear tarea de compra automáticamente abajo.",

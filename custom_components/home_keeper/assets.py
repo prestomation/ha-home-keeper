@@ -1898,7 +1898,9 @@ def find_archiving_asset(assets_by_id: dict[str, dict], task: dict) -> dict | No
     return None
 
 
-def build_archived_history(task: dict, *, archived_at: str) -> dict:
+def build_archived_history(
+    task: dict, *, archived_at: str, sensor_unit: str = ""
+) -> dict:
     """A ``task_history`` entry snapshotting a deleted task's completions.
 
     The task name and part id are snapshotted so the appliance view still reads
@@ -1923,7 +1925,7 @@ def build_archived_history(task: dict, *, archived_at: str) -> dict:
         "task_name": task.get("name"),
         "part_id": part_id,
         "completions": list(task.get("completions", [])),
-        "reading_unit": stored_reading_unit(task),
+        "reading_unit": stored_reading_unit(task, sensor_unit),
         "archived_at": archived_at,
     }
 

@@ -332,7 +332,7 @@
   "help.name": "Ein kurzer Name, den du in der To-do-Liste wiedererkennst, z. B. „Wasserfilter ersetzen“.",
   "help.notes": "Optionale Details – Schritte, Teilenummern oder alles, was beim Abschließen hilfreich ist. Markdown wird unterstützt.",
   "help.reading": "Was der Sensor anzeigte, als die Arbeit erledigt wurde. Wird automatisch ausgefüllt; ändern Sie es, wenn Sie etwas früher Erledigtes eintragen.",
-  "help.readingTyped": "Die Zahl auf einem Zähler, als die Arbeit erledigt wurde, zum Beispiel auf einem Kilometerzähler. Der Verlauf zeigt sie an.",
+  "help.readingTyped": "Die Zahl auf dem Zähler bei dieser Erledigung oder diesem Überspringen, zum Beispiel auf einem Kilometerzähler. Der Verlauf zeigt sie an.",
   "help.reading_unit": "Der Verlauf zeigt diesen Text neben jedem Zählerstand dieser Aufgabe an, zum Beispiel km. Höchstens 16 Zeichen.",
   "help.recurrence_type": "Wie sich diese Aufgabe wiederholt: nach jedem Abschließen, nach festem Zeitplan, nur einmal oder wenn ein Sensor es meldet.",
   "help.reorder_at": "Bei diesem Wert oder darunter wird ein Ereignis „niedriger Bestand“ ausgelöst — automatisiere darauf oder aktiviere unten „Kaufaufgabe automatisch erstellen“.",

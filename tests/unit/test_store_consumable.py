@@ -55,6 +55,7 @@ def _load_store() -> types.ModuleType:
     install_ha_stubs()
     watcher = types.ModuleType("hk.sensor_watcher")
     watcher.read_sensor_value = lambda *args, **kwargs: None
+    watcher.read_sensor_unit = lambda *args, **kwargs: ""
     manuals = types.ModuleType("hk.manuals")
 
     async def _delete_documents(hass: object, asset_id: str) -> None:

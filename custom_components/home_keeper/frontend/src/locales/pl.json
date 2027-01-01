@@ -354,7 +354,7 @@
   "help.name": "Krótka nazwa, którą rozpoznasz na liście zadań, np. „Wymień filtr wody”.",
   "help.notes": "Opcjonalne szczegóły — kroki, numery części lub cokolwiek przydatnego podczas ukończenia. Markdown jest obsługiwany.",
   "help.reading": "Co pokazywał czujnik, gdy praca została wykonana. Wypełniane automatycznie; zmień, jeśli zapisujesz coś zrobionego wcześniej.",
-  "help.readingTyped": "Liczba na liczniku w chwili wykonania pracy, na przykład na liczniku kilometrów. Historia ją pokazuje.",
+  "help.readingTyped": "Liczba na liczniku w chwili tego ukończenia lub pominięcia, na przykład na liczniku kilometrów. Historia ją pokazuje.",
   "help.reading_unit": "Historia pokazuje ten tekst obok każdego stanu licznika w tym zadaniu, na przykład km. Maksymalnie 16 znaków.",
   "help.recurrence_type": "Jak to zadanie się powtarza: po każdym ukończeniu, według stałego harmonogramu, tylko raz lub gdy zdecyduje czujnik.",
   "help.reorder_at": "Przy tej wartości lub niższej wyzwalane jest zdarzenie niskiego stanu — zautomatyzuj je lub włącz poniżej Automatycznie utwórz zadanie zakupu.",

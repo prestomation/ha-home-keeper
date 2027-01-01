@@ -1293,8 +1293,8 @@ def skip_occurrence(
     deliberately *not* doing the thing.
 
     The skip is still logged, in its own ``skips`` list — same ``ts``-keyed entry shape
-    as a completion, carrying the same optional *metadata* (``note``/``who``, plus
-    ``reading`` for a meter task) — so the panel can show it in history and the user
+    as a completion, carrying the same optional *metadata* (``note``/``who``/
+    ``reading``) — so the panel can show it in history and the user
     can amend or undo it. Keeping the two lists apart is what makes "a skip is not a
     completion" true by construction rather than by filtering at eighteen call sites.
 
