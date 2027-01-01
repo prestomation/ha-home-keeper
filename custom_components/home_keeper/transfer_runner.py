@@ -61,7 +61,7 @@ from .const import (
     PANEL_VERSION,
     TASK_PHOTOS_SUBDIR,
 )
-from .coordinator import HomeKeeperCoordinator
+from .coordinator import HomeKeeperCoordinator, find_coordinator
 from .models import StoreClosedError, TaskValidationError
 
 _LOGGER = logging.getLogger(__name__)
@@ -569,6 +569,16 @@ def _place_photo(source: Path, target: Path, thumb: Path) -> None:
         raise
 
 
+def _stop_after_reload(hass: HomeAssistant, coord: HomeKeeperCoordinator) -> None:
+    """Stop before a file goes in place, if the entry unloaded during the import.
+
+    The new store can already name a file at the same path, and the old one refuses
+    the record, so the cleanup would delete a file that is in use.
+    """
+    if find_coordinator(hass) is not coord:
+        raise StoreClosedError("Home Keeper reloaded during the import")
+
+
 async def _async_apply_file(
     hass: HomeAssistant,
     coord: HomeKeeperCoordinator,
@@ -594,6 +604,7 @@ async def _async_apply_file(
         target, thumb = await hass.async_add_executor_job(
             _photo_paths, photos_root, action.owner_id, photo_id, safe
         )
+        _stop_after_reload(hass, coord)
         await hass.async_add_executor_job(_place_photo, source, target, thumb)
         try:
             await coord.store.add_task_photo(
@@ -620,6 +631,7 @@ async def _async_apply_file(
             safe,
         )
         async with manuals.part_file_lock(hass):
+            _stop_after_reload(hass, coord)
             # Again, because an upload can come after the plan.
             asset = coord.store.get_asset(action.owner_id) or {}
             part = find_part(asset, action.item_id) or {}
@@ -643,6 +655,7 @@ async def _async_apply_file(
     target = await hass.async_add_executor_job(
         documents.document_path, documents_root, action.owner_id, document_id, safe
     )
+    _stop_after_reload(hass, coord)
     await hass.async_add_executor_job(_place_file, source, target)
     try:
         await coord.store.add_asset_document(

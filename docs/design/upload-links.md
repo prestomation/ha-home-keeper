@@ -71,7 +71,8 @@ document as the raw body. The steps:
 
 `manuals._attach_part_file` holds `manuals.part_file_lock` for the check, the move and the
 record, so 2 uploads to 1 part cannot both find it empty. An import holds it too, and
-skips a part that got a file after its plan.
+skips a part that got a file after its plan. An import that the entry reload interrupts puts no
+more files in place.
 
 The event `home_keeper_asset_updated` names the admin who opened the link, and its parent is the
 context of the service call. The reply has the id, the type and the size of the new document, and

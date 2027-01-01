@@ -1414,7 +1414,8 @@ class HomeKeeperUploadLinkView(HomeAssistantView):
         coord = await _coordinator_after_reload(hass)
         if refused := self._refuse(hass, coord, target):
             return refused
-        if hdrs.CONTENT_ENCODING in request.headers:
+        encoding = request.headers.get(hdrs.CONTENT_ENCODING, "identity")
+        if encoding.lower() != "identity":
             # The HTTP server unpacks such a body, and does not report one that ends
             # too early.
             message = resolve_exception(lang, "failed_to_store_file")

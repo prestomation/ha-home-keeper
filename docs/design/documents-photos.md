@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api, upload-links]
-source_hash: 9772825c8e7c
+source_hash: 9cddf31780b1
 ---
 
 # Documents and photos

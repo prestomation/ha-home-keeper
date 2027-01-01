@@ -13,6 +13,7 @@ import gzip
 import hashlib
 import logging
 import time
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -360,6 +361,10 @@ async def test_a_compressed_body_is_refused(hass: HomeAssistant, client) -> None
     )
     assert response.status == 400
     assert _files(hass) == []
+    response = await client.put(
+        _path(await _sign(hass)), data=PDF, headers={"Content-Encoding": "identity"}
+    )
+    assert response.status == 200
 
 
 async def test_a_file_over_the_limit_is_refused(hass: HomeAssistant, client) -> None:
@@ -578,6 +583,55 @@ async def test_an_import_keeps_a_file_that_came_after_its_plan(
     assert len(_files(hass)) == 1
 
 
+@pytest.mark.parametrize("kind", ["document", "part_file"])
+async def test_an_import_after_a_reload_keeps_the_file_of_an_upload(
+    hass: HomeAssistant, client, hk, tmp_path: Path, kind: str
+) -> None:
+    """The store of the import is closed, and the new one names the same path."""
+    asset = _asset(hass)
+    old = coordinator(hass)
+    (tmp_path / "bundle").mkdir()
+    (tmp_path / "bundle" / "a.pdf").write_bytes(PDF + b"import")
+    assert await hass.config_entries.async_reload(hk.entry_id)
+    data = {"part_id": asset["parts"][0]["id"]} if kind == "part_file" else {}
+    url = _path(await _sign(hass, filename="a.pdf", **data))
+    stored = await (await client.put(url, data=PDF)).json()
+    item_id = stored.get("document_id") or stored["part_id"]
+    action = FileAction(0, kind, asset["id"], item_id, "a.pdf", "a.pdf")
+    created, problems = await transfer_runner._async_apply_files(
+        hass, old, tmp_path / "bundle", FilesPlan((action,))
+    )
+    assert created == 0
+    assert "reloaded" in problems[0].message
+    root = Path(hass.config.path(manuals.MANUALS_SUBDIR))
+    [path] = _files_under(root)
+    assert await hass.async_add_executor_job(path.read_bytes) == PDF
+
+
+@pytest.mark.parametrize("kind", ["document", "part_file"])
+async def test_an_unload_before_the_record_of_an_import_leaves_no_file(
+    hass: HomeAssistant, hk, tmp_path: Path, kind: str
+) -> None:
+    asset = _asset(hass)
+    (tmp_path / "bundle").mkdir()
+    (tmp_path / "bundle" / "a.pdf").write_bytes(PDF)
+    item_id = asset["parts"][0]["id"] if kind == "part_file" else uuid.uuid4().hex
+    action = FileAction(0, kind, asset["id"], item_id, "a.pdf", "a.pdf")
+    store = coordinator(hass).store
+    real = transfer_runner._place_file
+
+    def _place_and_close(source: Path, target: Path) -> None:
+        real(source, target)
+        store.close()
+
+    with patch.object(transfer_runner, "_place_file", _place_and_close):
+        created, problems = await transfer_runner._async_apply_files(
+            hass, coordinator(hass), tmp_path / "bundle", FilesPlan((action,))
+        )
+    assert (created, len(problems)) == (0, 1)
+    assert _files(hass) == []
+
+
 @pytest.mark.parametrize("to_part", [False, True])
 async def test_an_upload_stops_when_the_entry_reloads(
     hass: HomeAssistant, client, hk, to_part: bool
@@ -671,6 +725,7 @@ async def test_a_cancel_while_the_temp_file_is_made_leaves_nothing(
         upload.cancel()
         with pytest.raises(asyncio.CancelledError):
             await upload
+        await asyncio.sleep(0.3)  # The disk work ends also with no cleanup.
     assert _files(hass) == []
 
 

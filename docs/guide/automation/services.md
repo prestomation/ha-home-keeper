@@ -97,7 +97,8 @@ link before you try again.
 
 | Status | Cause | What to do |
 | --- | --- | --- |
-| 400 | Wrong type, wrong checksum, damaged or compressed upload, or full appliance | Correct the cause in `message`. |
+| 400 | Wrong type, wrong checksum, or full appliance | Correct the cause in `message`. |
+| 400 | Damaged or compressed upload | Send the file with no `Content-Encoding` header. |
 | 404 | Link used, expired, or wrong, or appliance or part deleted | Make a new link. |
 | 409 | The part has a file | Remove it with `home_keeper.remove_part_file`. |
 | 413 | Document too large | Send a smaller document. |
