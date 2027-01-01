@@ -174,10 +174,10 @@ secret as a password until it is used. These rules limit what a stolen link can 
 - Home Keeper stores only a hash of the link, in memory. It writes the link to no log, event
   or diagnostics file.
 
-Home Assistant itself can show a link in the trace of a script that makes it. Its debug log of
-the websocket has the link too, as does a log entry about a damaged URL. A script that returns
-the link gives it to each caller of the script, so do not expose that script to a voice
-assistant.
+Home Assistant itself can show a link. The trace of a script that makes a link has the reply,
+and so does the debug log of the websocket. Home Assistant also logs the full URL if it is
+damaged. Each caller of a script that returns a link gets the link, so do not expose that
+script to a voice assistant.
 
 ### Photos and static files
 
