@@ -7,7 +7,7 @@ other test sees when one of them is gone, moved or cannot be installed any more.
 each entry this script reads GitHub and reports:
 
 * a repository that is gone, archived, or has a new name or owner,
-* a repository with no full release, because HACS then installs nothing,
+* a repository with no full release, so that a user installs a version and not a branch,
 * a release that lacks the ZIP which its ``hacs.json`` names,
 * a release whose ``manifest.json`` has a different domain than the catalog, and
 * an upstream whose source no longer has the ``device_manufacturer`` of the entry,
@@ -83,7 +83,7 @@ def problems(entry: dict[str, Any], get: Fetch) -> list[str]:
         found.append("the repository is archived")
     release = get(f"{API}/{slug}/releases/latest")
     if release is None:
-        return [*found, "there is no full release, so HACS cannot install it"]
+        return [*found, "there is no full release"]
     files = f"{RAW}/{repo['full_name']}/{release['tag_name']}"
     hacs = get(f"{files}/hacs.json") or {}
     assets = {asset["name"] for asset in release["assets"]}
@@ -117,7 +117,7 @@ def check(catalog: list[dict[str, Any]], get: Fetch) -> dict[str, list[str]]:
                 *manufacturer_problems(entry, get),
             ]
         except (OSError, ValueError, KeyError) as error:
-            result[entry["glue_domain"]] = [f"cannot read GitHub: {error!r}"]
+            result[entry["glue_domain"]] = [f"the check did not finish: {error!r}"]
     return result
 
 

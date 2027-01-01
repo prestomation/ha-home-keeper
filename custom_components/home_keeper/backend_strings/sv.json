@@ -1,8 +1,8 @@
 {
   "problem_task.completion_prompt": "Synkroniserad från {entity_id}. Det här problemet kan inte åtgärdas manuellt i Home Keeper – det rensas automatiskt när den ursprungliga integrationen löser det (sensorn återgår till OK).",
   "companion.battery_notes.description": "Du har Battery Notes installerat. Lägg till bryggan Home Keeper – Battery Notes för att omvandla varningar om lågt batteri till schemalagda “byt batteri”-uppgifter, synkroniserade åt båda hållen.",
-  "companion.ipp.description": "Få en “byt patron”-uppgift när bläcket eller tonern börjar ta slut. Home Keeper slutför uppgiften när skrivaren rapporterar en ny patron. Den här följeslagaren görs och underhålls av {maker}, utanför Home Keeper-projektet.",
-  "companion.valetudo.description": "Få en uppgift när en borste, ett filter eller en moppduk på din robotdammsugare är sliten. När du slutför uppgiften nollställs räknaren på roboten. Den här följeslagaren görs och underhålls av {maker}, utanför Home Keeper-projektet.",
+  "companion.ipp.description": "Få en “byt patron”-uppgift när bläcket eller tonern börjar ta slut. Home Keeper slutför uppgiften när skrivaren rapporterar en ny patron. Den här följeslagaren utvecklas och underhålls av {maker}, utanför Home Keeper-projektet.",
+  "companion.valetudo.description": "Få en uppgift när en borste, ett filter eller en moppduk på din robotdammsugare är sliten. När du slutför uppgiften nollställs räknaren på roboten. Den här följeslagaren utvecklas och underhålls av {maker}, utanför Home Keeper-projektet.",
   "report.csv.name": "Namn",
   "report.csv.area": "Område",
   "report.csv.manufacturer": "Tillverkare",

@@ -108,7 +108,7 @@ def test_a_failed_read_is_a_problem_and_the_next_entry_is_still_checked():
         return good(url)
 
     result = ccc.check([ENTRY, other], get)
-    assert result["hk_x"] == ["cannot read GitHub: OSError('no network')"]
+    assert result["hk_x"] == ["the check did not finish: OSError('no network')"]
     assert result["hk_y"] == ["release v1.0.0 has no integration hk_y"]
 
 

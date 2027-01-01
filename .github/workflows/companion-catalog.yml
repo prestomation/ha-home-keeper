@@ -2,7 +2,7 @@ name: Companion catalog
 
 # Each week, check that the repositories which Settings -> Companions suggests are still
 # there and that HACS can install them. Other people own some of them. It runs no code of
-# a companion. Rules: .amazonq/rules/ci-and-ha-versions.md, "Companion catalog check".
+# a companion. Rules: .amazonq/rules/changelog-and-release.md, "Outside companions".
 
 on:
   schedule:

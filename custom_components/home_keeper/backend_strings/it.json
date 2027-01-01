@@ -1,8 +1,8 @@
 {
   "problem_task.completion_prompt": "Sincronizzato da {entity_id}. Questo problema non può essere risolto manualmente in Home Keeper: si risolve automaticamente quando l'integrazione di origine lo risolve (il sensore torna su OK).",
   "companion.battery_notes.description": "Hai Battery Notes installato. Aggiungi il collegamento Home Keeper – Battery Notes per trasformare gli avvisi di batteria scarica in attività pianificate “sostituisci batteria”, sincronizzate in entrambe le direzioni.",
-  "companion.ipp.description": "Ricevi un’attività “sostituisci cartuccia” quando l’inchiostro o il toner sta per finire. Home Keeper completa l’attività quando la stampante rileva una nuova cartuccia. Questa integrazione partner è sviluppata e mantenuta da {maker}, al di fuori del progetto Home Keeper.",
-  "companion.valetudo.description": "Ricevi un’attività quando una spazzola, un filtro o un panno del tuo robot aspirapolvere è usurato. Quando completi l’attività, il contatore del robot viene azzerato. Questa integrazione partner è sviluppata e mantenuta da {maker}, al di fuori del progetto Home Keeper.",
+  "companion.ipp.description": "Ricevi un'attività “sostituisci cartuccia” quando l'inchiostro o il toner sta per finire. Home Keeper completa l'attività quando la stampante rileva una nuova cartuccia. Questa integrazione partner è sviluppata e mantenuta da {maker}, al di fuori del progetto Home Keeper.",
+  "companion.valetudo.description": "Ricevi un'attività quando una spazzola, un filtro o un panno del tuo robot aspirapolvere è usurato. Quando completi l'attività, il contatore del robot viene azzerato. Questa integrazione partner è sviluppata e mantenuta da {maker}, al di fuori del progetto Home Keeper.",
   "report.csv.name": "Nome",
   "report.csv.area": "Area",
   "report.csv.manufacturer": "Produttore",
