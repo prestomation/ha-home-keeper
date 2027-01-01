@@ -117,7 +117,7 @@ describe('the Steps tab', () => {
       ['c', false],
     ]);
     expect(q('.hk-step span').textContent).toBe('Drain <b>hose</b>');
-    expect(q('.hk-steps-count').textContent).toBe('1 of 3 steps done');
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 1 of 3');
     const bar = q('.hk-steps-progress [role="progressbar"]');
     expect(bar.getAttribute('aria-valuenow')).toBe('1');
     expect(bar.getAttribute('aria-valuemax')).toBe('3');
@@ -150,7 +150,7 @@ describe('the Steps tab', () => {
     expect(sent).toEqual([
       { type: 'home_keeper/check_step', task_id: 't1', step_id: 'b', done: true },
     ]);
-    expect(q('.hk-steps-count').textContent).toBe('2 of 3 steps done');
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 2 of 3');
     expect(q('.hk-steps-progress span').style.width).toBe('66.7%');
     // A live load that comes before the answer keeps the check.
     await panel._refresh();
@@ -170,7 +170,7 @@ describe('the Steps tab', () => {
     q('[data-step-check="b"]').click();
     await waitFor(() => toasts.length);
     await waitFor(() => !q('[data-step-check="b"]').checked);
-    expect(q('.hk-steps-count').textContent).toBe('1 of 3 steps done');
+    expect(q('.hk-steps-count').textContent).toBe('Steps completed: 1 of 3');
   });
 });
 

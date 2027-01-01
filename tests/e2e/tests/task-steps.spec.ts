@@ -59,7 +59,7 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     await step(panel, 'Close the outdoor tap').focus();
     await page.keyboard.press('Space');
     await panel.locator('.hk-step', { hasText: 'Cover the pump' }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('2 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 2 of 3');
     await expect(header).toHaveAttribute('label', '2 of 3 steps');
     await expect(panel.getByRole('progressbar', { name: 'Steps' })).toHaveAttribute(
       'aria-valuenow',
@@ -85,14 +85,14 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     const errors = trackPanelErrors(page);
     const panel = await openSteps(page);
     await panel.locator('.hk-step', { hasText: 'Drain the hose' }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
     await panel.getByRole('button', { name: 'Edit steps' }).click();
     const add = panel.getByRole('textbox', { name: 'Add a step' });
     await expect(add).toBeFocused();
 
     await add.evaluate((el) => {
       const data = new DataTransfer();
-      data.setData('text', 'Check the roof\nClean the gutters\n');
+      data.setData('text', '- Check the roof\n  - [x] Clean the gutters\n');
       el.dispatchEvent(
         new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
       );
@@ -113,7 +113,7 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     await panel.getByRole('button', { name: 'Save' }).click();
     await expect(scrim(page).locator('#hk-confirm-title')).toContainText('Cover the pump');
     await scrim(page).getByRole('button', { name: 'Remove step' }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 4 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 4');
     await expect(step(panel, 'Drain the hose')).toBeChecked();
     expect((await stored()).steps.map((s: any) => s.text)).toEqual([
       STEPS[0],
@@ -130,7 +130,7 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     const errors = trackPanelErrors(page);
     const panel = await openSteps(page);
     await panel.locator('.hk-step', { hasText: 'Drain the hose' }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
 
     const done = panel.locator('.hk-detail-actions .d-done');
     await done.click();
@@ -142,19 +142,19 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
 
     await done.click();
     await scrim(page).getByRole('button', { name: 'Complete task' }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('0 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 0 of 3');
     const toast = page.locator('ha-toast');
     await toast.getByText('Undo', { exact: true }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('1 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 3');
     await expect(step(panel, 'Drain the hose')).toBeChecked();
 
     // Each step is done now, so Done asks nothing.
     await panel.locator('.hk-step', { hasText: STEPS[0] }).click();
     await panel.locator('.hk-step', { hasText: STEPS[2] }).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('3 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 3 of 3');
     await expect.poll(async () => (await stored()).completions.length).toBe(0);
     await done.click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('0 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 0 of 3');
     await expect(scrim(page)).toHaveCount(0);
     await openTaskTab(panel, 'history');
     await expect(panel.locator('.hk-hist-list')).toContainText('3 of 3 steps');
@@ -167,7 +167,7 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     await expect(row.locator('.hk-steps-chip')).toHaveAttribute('label', '0 of 3 steps');
     await expect(row.getByRole('checkbox')).toHaveCount(0);
     await row.locator('.hk-done').click();
-    await expect(scrim(page)).toContainText('0 of 3 steps are done.');
+    await expect(scrim(page)).toContainText('Steps completed: 0 of 3.');
     await scrim(page).getByRole('button', { name: 'Complete task' }).click();
     await expect.poll(async () => (await stored()).completions.length).toBe(1);
   });

@@ -174,6 +174,13 @@ def test_a_new_step_gets_an_id_and_no_check():
     assert out[0]["id"] != out[1]["id"]
 
 
+def test_a_service_keeps_the_marker_of_a_text():
+    # Only the panel reads a pasted list, so it alone removes bullets and numbers.
+    texts = ["- Drain", "- [x] Refill", "1. Test"]
+    out = models.normalize_steps([{"text": text} for text in texts])
+    assert [(s["text"], s["done"]) for s in out] == [(t, False) for t in texts]
+
+
 def test_a_step_keeps_the_check_of_its_id():
     out = models.normalize_steps(
         [

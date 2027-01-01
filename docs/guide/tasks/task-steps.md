@@ -10,7 +10,9 @@ parts, such as the 20 steps of a winter prep. You check off each step while you 
 1. Open the task and select the **Steps** tab.
 2. Select **Add steps**. If the task has steps, select **Edit steps**.
 3. Type a step in the **Add a step** box and press Enter. To add many steps at once, paste
-   a list. Each line becomes 1 step.
+   a list. Each line becomes 1 step. If each line starts with the same bullet, such as `-` or
+   `•`, Home Keeper removes the bullet. It also removes list numbers (1., 2., 3.) and a
+   checkbox such as `[ ]` after a bullet.
 4. Change the text of a step in its box, and use the arrows to move it up or down.
 5. Select **Save**.
 

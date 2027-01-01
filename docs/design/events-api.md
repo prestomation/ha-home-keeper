@@ -20,7 +20,7 @@ implements:
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: ad512fceb651
+source_hash: 5ad7dfda3e9f
 ---
 
 # Events and API surface
@@ -81,7 +81,7 @@ ended the period. `coordinator._async_update_data` runs the detector on each ref
 calls `coordinator.enable_transition_events`, it keeps the detected state as a silent baseline. The
 edge state lives in `hass.data` per config entry, so a reload keeps it. `transitions.auto_crossings`
 drops a due-soon crossing that a snooze or a completion caused, and an overdue crossing of a date in
-`announced`. `assets.stock_transition` gives the stock crossings. `out` wins over `low`, so a drop
+`announced`. `assets.stock_crossing` gives the stock crossings. `out` wins over `low`, so a drop
 to 0 fires only `home_keeper_part_out_of_stock`. A part with no `reorder_at` fires only that event.
 
 ### Triggers

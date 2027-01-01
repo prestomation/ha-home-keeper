@@ -48,7 +48,7 @@ export function openStepsQuestion(
   const { done, total } = stepCounts(task);
   return {
     title: tn('steps.askTitle', open, { name: task.name }),
-    body: tn('steps.askBody', total, { done }),
+    body: t('steps.askBody', { done, n: total }),
     confirmLabel: t('steps.askConfirm'),
   };
 }
@@ -99,10 +99,30 @@ export function stepRows(steps: TaskStep[]): StepRow[] {
   return steps.map((s) => ({ key: s.id, id: s.id, text: s.text }));
 }
 
-/** 1 step text for each line of *text* that is not empty. */
+const BULLET = /^\s*([•*+-])[ \t]+(?:\[[ xX]\](?:[ \t]+|$))?/;
+const NUMBER = /^\s*(\d{1,9})[.)][ \t]+/;
+
+/**
+ * *lines* of a pasted list with no list marker. *lines* has no blank line.
+ *
+ * The marker goes only if each line has one, and there are 2 lines or more: the same
+ * bullet on each line, or numbers that go up by 1. So `-5 °C` and `2 screws` stay. A
+ * checkbox after the bullet goes too, and never checks a step.
+ */
+export function withoutMarkers(lines: string[]): string[] {
+  if (lines.length < 2) return lines;
+  const bullets = lines.map((line) => BULLET.exec(line)?.[1]);
+  if (bullets[0] && bullets.every((mark) => mark === bullets[0])) {
+    return lines.map((line) => line.replace(BULLET, ''));
+  }
+  const first = Number(NUMBER.exec(lines[0])?.[1]);
+  const inOrder = lines.every((line, i) => Number(NUMBER.exec(line)?.[1]) === first + i);
+  return inOrder ? lines.map((line) => line.replace(NUMBER, '')) : lines;
+}
+
+/** 1 step text for each line of *text* that is not empty, with no list marker. */
 export function stepLines(text: string): string[] {
-  return text
-    .split(/[\r\n]/)
+  return withoutMarkers(text.split(/[\r\n]/).filter((line) => line.trim()))
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 }

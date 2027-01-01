@@ -94,7 +94,7 @@ function checklistHtml(p: PanelHost, stored: Task): string {
 }
 
 function doneText({ done, total }: StepCounts): string {
-  return tn('steps.countDone', total, { done });
+  return t('steps.countDone', { done, n: total });
 }
 
 function percent({ done, total }: StepCounts): string {

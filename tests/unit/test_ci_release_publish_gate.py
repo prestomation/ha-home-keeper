@@ -1,4 +1,4 @@
-"""The release workflow publishes only from main, and never on a dry run (X06-2).
+"""The release workflow publishes only from main and release/X.Y, never a dry run.
 
 A ``notify_dry_run`` dispatch on a branch whose manifest version had no tag ran
 the full release job: it tagged the branch head, published a GitHub Release and
@@ -34,7 +34,9 @@ def _step(step_id: str) -> dict:
     return next(s for s in _steps() if s.get("id") == step_id)
 
 
-def _publish(tmp_path: Path, event: str, ref: str, dry_run: str) -> str:
+def _publish(
+    tmp_path: Path, event: str, ref: str, dry_run: str, version: str = "1.0.0"
+) -> str:
     out = tmp_path / "out"
     out.write_text("")
     env = {
@@ -42,6 +44,7 @@ def _publish(tmp_path: Path, event: str, ref: str, dry_run: str) -> str:
         "EVENT": event,
         "REF": ref,
         "DRY_RUN": dry_run,
+        "VERSION": version,
         "GITHUB_OUTPUT": str(out),
     }
     subprocess.run(
@@ -67,6 +70,49 @@ def _publish(tmp_path: Path, event: str, ref: str, dry_run: str) -> str:
 )
 def test_x06_2_publish_decision(tmp_path, event, ref, dry_run, expected) -> None:
     assert _publish(tmp_path, event, ref, dry_run) == expected
+
+
+@pytest.mark.parametrize(
+    ("event", "ref", "dry_run", "version", "expected"),
+    [
+        ("push", "release/0.39", "", "0.39.1", "publish=true"),
+        ("push", "release/0.39", "", "0.39.12", "publish=true"),
+        ("workflow_dispatch", "release/0.39", "false", "0.39.1", "publish=true"),
+        ("workflow_dispatch", "release/0.39", "true", "0.39.1", "publish=false"),
+        ("pull_request", "release/0.39", "", "0.39.1", "publish=false"),
+        # Not a patch of this branch.
+        ("push", "release/0.39", "", "0.39.0", "publish=false"),
+        ("push", "release/0.39", "", "0.39.1b1", "publish=false"),
+        ("push", "release/0.39", "", "0.40.1", "publish=false"),
+        ("push", "release/0.3", "", "0.39.1", "publish=false"),
+        # Not a patch branch.
+        ("push", "release/0.39.1", "", "0.39.1", "publish=false"),
+        ("push", "release/.*", "", "0.39.1", "publish=false"),
+        ("push", "release/0.39/x", "", "0.39.1", "publish=false"),
+    ],
+)
+def test_a_release_branch_publishes_only_its_own_patch(
+    tmp_path, event, ref, dry_run, version, expected
+) -> None:
+    ref = f"refs/heads/{ref}"
+    assert _publish(tmp_path, event, ref, dry_run, version) == expected
+
+
+def test_a_patch_does_not_replace_the_beta_docs() -> None:
+    jobs = _doc()["jobs"]
+    main = "github.ref == 'refs/heads/main'"
+    assert main in jobs["deploy-docs-next"]["if"]
+    assert main not in jobs["deploy-docs"]["if"]
+
+
+@pytest.mark.parametrize(
+    "name", ["release", "test", "lint", "integration", "e2e", "hacs"]
+)
+def test_the_checks_run_on_a_pr_to_a_release_branch(name: str) -> None:
+    text = (_WORKFLOW.parent / f"{name}.yml").read_text(encoding="utf-8")
+    # YAML reads the key `on` as true.
+    triggers = yaml.safe_load(text)[True]
+    assert triggers["pull_request"]["branches"] == ["main", "release/**"]
 
 
 def test_x06_2_publish_job_reads_the_decision() -> None:

@@ -45,7 +45,7 @@ describe('the count and the question', () => {
     expect(openStepsQuestion({ name: 'Prep', steps: steps(true, false, false) })).toEqual({
       title: 'Complete "Prep" with 2 open steps?',
       body:
-        '1 of 3 steps are done. If you complete the task, Home Keeper clears all checks ' +
+        'Steps completed: 1 of 3. If you complete the task, Home Keeper clears all checks ' +
         'for the next time.',
       confirmLabel: 'Complete task',
     });
@@ -94,6 +94,68 @@ describe('the draft of the editor', () => {
       'Cover the pump',
     ]);
     expect(stepLines(' ')).toEqual([]);
+  });
+
+  it.each([
+    ['the same bullet', '- Drain\n- Refill', ['Drain', 'Refill']],
+    ['a round bullet and a tab', '•\tDrain\n•\tRefill', ['Drain', 'Refill']],
+    ['stars', '* Drain\n* Refill', ['Drain', 'Refill']],
+    ['plus signs', '+ Drain\n+ Refill', ['Drain', 'Refill']],
+    ['a nested list', '- step 1\n  - step a\n\n\t- step b', ['step 1', 'step a', 'step b']],
+    ['a checkbox', '- [ ] Drain\n- [x] Refill\n- [X] Test', ['Drain', 'Refill', 'Test']],
+    ['a checkbox on some lines', '- [ ] Drain\n- Refill', ['Drain', 'Refill']],
+    ['a bullet with no text', '- Drain\n- [ ]\n- Refill\n- ', ['Drain', 'Refill']],
+    ['only the first marker', '- - Drain\n- - Refill', ['- Drain', '- Refill']],
+    ['numbers', '1. Drain\n2. Refill', ['Drain', 'Refill']],
+    ['numbers with a bracket', ' 9) Drain\n\n10) Refill', ['Drain', 'Refill']],
+    ['numbers from 0', '0. Drain\n1. Refill', ['Drain', 'Refill']],
+  ])('removes %s', (_name, text, out) => {
+    expect(stepLines(text)).toEqual(out);
+  });
+
+  it.each([
+    ['1 line', '- Drain'],
+    ['1 line with a number', '1. Drain'],
+    ['different bullets', '- Drain\n* Refill'],
+    ['a line with no bullet', '- Drain\nRefill'],
+    ['a first line with no bullet', 'Drain\n- Refill'],
+    ['a minus sign', '-5 °C\n-10 °C'],
+    ['an amount', '2 screws\n3 washers'],
+    ['a decimal number', '1.5 l\n2.5 l'],
+    ['a checkbox with no bullet', '[ ] Drain\n[ ] Refill'],
+    ['equal numbers', '1. Drain\n1. Refill'],
+    ['numbers that skip 1', '1. Drain\n3. Refill'],
+    ['numbers that go down', '2. Drain\n1. Refill'],
+    ['a line with no number', '1. Drain\nRefill\n3. Test'],
+    ['a number in the text', 'Step 1. Drain\nStep 2. Refill'],
+    ['a dash in the text', 'Drain - slowly\nRefill - slowly'],
+  ])('keeps %s', (_name, text) => {
+    expect(stepLines(text)).toEqual(text.split('\n'));
+  });
+
+  it('gives back the texts of each marked list, and changes no other list', () => {
+    const word = fc.stringMatching(/^[A-Za-z0-9°-]{1,8}( [A-Za-z0-9.)*+-]{1,6}){0,3}$/);
+    const list = fc.array(word, { minLength: 2, maxLength: 12 });
+    const indent = fc.constantFrom('', ' ', '    ', '\t');
+    fc.assert(
+      fc.property(
+        list,
+        fc.constantFrom('•', '-', '*', '+'),
+        fc.constantFrom(' ', '\t', '  '),
+        indent,
+        fc.constantFrom('', '[ ] ', '[x] '),
+        fc.nat(50),
+        (texts, bullet, space, before, box, first) => {
+          const marked = texts.map((s) => `${before}${bullet}${space}${box}${s}`);
+          expect(stepLines(marked.join('\n'))).toEqual(texts);
+          const numbered = texts.map((s, i) => `${before}${first + i}.${space}${s}`);
+          expect(stepLines(numbered.join('\n'))).toEqual(texts);
+          // 1 line with no marker keeps the marker of each other line.
+          const mixed = [...marked, 'Plain'].map((s) => s.trim().replace(/\s+/g, ' '));
+          expect(stepLines([...marked, 'Plain'].join('\n'))).toEqual(mixed);
+        },
+      ),
+    );
   });
 
   it('adds the lines after the rows, each with its own key', () => {

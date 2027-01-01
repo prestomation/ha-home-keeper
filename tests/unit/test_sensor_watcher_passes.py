@@ -58,7 +58,7 @@ class _Store:
         await self._save()
         return self.tasks[tid]
 
-    async def trigger_task(self, tid: str) -> dict:
+    async def trigger_task(self, tid: str, *, cause: str = "request") -> dict:
         self.triggered.append(tid)
         self.tasks[tid]["next_due"] = T0.isoformat()
         await self._save()

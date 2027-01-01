@@ -49,6 +49,9 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - Every notes field renders as Markdown through `markdown.ts` (`markdownBlock`,
   `wireMarkdown`) and HA's `ha-markdown`. Never bundle a parser.
 - `ha-markdown` loads lazily. Always keep the escaped-text fallback working.
+- **Never render the page because a Home Assistant component arrived late.** It upgrades in
+  place. A render removes the focus and the work of the user. For the same reason, a load
+  never replaces an overlay that opened while it ran: render through `_renderAfterLoad`.
 - Store Markdown source, never HTML. Debounce a preview and update it in place.
 
 ## Styles
@@ -179,9 +182,10 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 
 ## Home Assistant elements
 
-- **Use only HA elements that a custom panel page registers.** Check with
-  `customElements.get('<tag>')` in the e2e container. Otherwise build from plain DOM and
-  theme variables.
+- **Use only HA elements that a custom panel page registers.** The rest is plain DOM and theme
+  variables. `tests/e2e/tests/ha-components.spec.ts` checks each `ha-*` tag in `src/`.
+- **An element that Home Assistant does not load on each page gets a loader** in
+  `ha-components.ts`. A page of Home Assistant that has it today can lose it tomorrow (#746).
 - **Probe a real element before you design against it.** `observedAttributes` tells you
   what it still reads. Assert on rendered pixels, not markup, where HA draws.
 - Build an `ha-dialog` with `makeDialog` from `dialogs.ts`. Do not write a new one. The

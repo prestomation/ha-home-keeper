@@ -24,7 +24,14 @@ permissions: {}
 jobs:
   notify:
     # Dependabot runs get no repository secrets, so the job would fail on them.
-    if: github.actor != 'dependabot[bot]'
+    # The shared workflow sends nothing for these senders (its SKIP_USERS list), so do not
+    # start a job for them. A skipped job uses no runner. Compare the 2 lists when you move
+    # the pin: a sender that only this list has loses its messages.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      !contains(fromJSON('["prestomation", "dependabot[bot]", "github-actions[bot]",
+      "renovate[bot]", "pre-commit-ci[bot]", "amazon-q-developer[bot]"]'),
+      github.event.sender.login)
     uses: prestomation/.github/.github/workflows/notify-discord.yml@f6eea1dad128ae024be9dec1f8362ee81b3e5681 # main
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

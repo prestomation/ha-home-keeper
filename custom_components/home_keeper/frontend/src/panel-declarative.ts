@@ -52,7 +52,8 @@ import {
   type FormField,
 } from './forms';
 import { t, tn } from './i18n';
-import { confirmDestructive, makeDialog } from './panel-dialogs';
+import { makeDialog } from './dialogs';
+import { confirmDestructive } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
 import { indentGroup } from './panel-indent';
 import { groupPresets, presetFromBadge, presetTaskNames } from './preset-picker';

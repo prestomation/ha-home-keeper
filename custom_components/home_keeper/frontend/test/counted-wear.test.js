@@ -7,6 +7,7 @@ import {
   countedUses,
   dueLabel,
   isMonitoredDormant,
+  isPausedPartTask,
   isUseTask,
   recurrenceSummary,
   statusChipHtml,
@@ -18,6 +19,36 @@ import {
 afterEach(() => setLanguage('en'));
 
 const NOW = new Date('2026-06-13T10:00:00Z').getTime();
+
+describe('isPausedPartTask', () => {
+  const link = { asset_id: 'a1', part_id: 'p1' };
+  const wear = { id: 'p1', type: 'wear', replace_interval: 12, replace_unit: 'months' };
+  const paused = (part, source) =>
+    isPausedPartTask({ id: 't', source }, [
+      { id: 'a0' },
+      { id: 'a1', parts: [{ id: 'p0', type: 'consumable' }, part] },
+    ]);
+
+  it.each([
+    ['the task of a timed part', wear, link, false],
+    ['the task of a part with no interval', { ...wear, replace_interval: null }, link, true],
+    ['the task of a part that is a consumable now', { ...wear, type: 'consumable' }, link, true],
+    ['the use task of a timed part', wear, { ...link, role: 'use' }, true],
+    ['the use task of a counted part', { ...wear, replace_unit: 'uses' }, { ...link, role: 'use' }, false],
+    ['the replacement of a counted part', { ...wear, replace_unit: 'uses' }, link, false],
+    ['a manual link', { ...wear, replace_interval: null }, { ...link, manual: true }, false],
+    ['a part that is gone', { ...wear, id: 'p9' }, link, false],
+    ['an appliance that is gone', wear, { ...link, asset_id: 'a9' }, false],
+    ['an appliance with no part list', wear, { ...link, asset_id: 'a0' }, false],
+  ])('%s', (_name, part, own, expected) => {
+    expect(paused(part, { part: own })).toBe(expected);
+  });
+
+  it('is false for a task with no part', () => {
+    expect(paused(wear, undefined)).toBe(false);
+    expect(paused(wear, { buy: link })).toBe(false);
+  });
+});
 
 /** A counted wear item's use task, as the reconciler builds it. */
 function useTask(overrides = {}) {
@@ -175,6 +206,12 @@ describe('countedProgress', () => {
 
   it('is null when the part carries no target', () => {
     expect(countedProgress(useTask(), [asset({ replace_interval: null })], [])).toBeNull();
+  });
+
+  it('draws no count for a part that went back to a time interval', () => {
+    // Its use task stays, switched off. "0 of 12 wears" would read the months as uses.
+    const months = asset({ replace_interval: 12, replace_unit: 'months' });
+    expect(countedProgress(useTask(), [months], [])).toBeNull();
   });
 
   it('finds a sibling whose role is absent, which is how it is stored', () => {
@@ -379,10 +416,10 @@ describe('mergePartForm', () => {
     expect(next.replace_also_every).toEqual({ interval: 6, unit: 'weeks' });
   });
 
-  it('clears the counting fields when the unit goes back to time', () => {
+  it('keeps the words of the user when the unit goes back to time', () => {
     const next = mergePartForm(counted, { replace_unit: 'months' });
-    expect(next.use_noun).toBe('');
-    expect(next.use_task_name).toBe('');
+    expect(next.use_noun).toBe('wears');
+    expect(next.use_task_name).toBe('Wear rain jacket');
     expect(next.replace_also_every).toBeNull();
   });
 

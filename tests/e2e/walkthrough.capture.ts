@@ -819,7 +819,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     await openTaskTab(panel, 'steps');
     await panel.locator('.hk-step').nth(0).click();
     await panel.locator('.hk-step').nth(1).click();
-    await expect(panel.locator('.hk-steps-count')).toHaveText('2 of 3 steps done');
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 2 of 3');
     await page.waitForTimeout(BEAT);
     await panel.locator('.hk-detail-actions .d-done').click();
     await expect(page.locator('.hk-confirm-scrim #hk-confirm-title')).toBeVisible();
