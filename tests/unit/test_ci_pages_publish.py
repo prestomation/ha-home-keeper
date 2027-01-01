@@ -237,7 +237,8 @@ def test_the_comment_says_live_only_for_the_commit_of_the_pr(
         {"curl": curl, "sleep": "/bin/sleep 1"},
         URL="https://o.github.io/r/pr-preview/pr-7/preview-commit.txt",
         HEAD_SHA="new",
-        LIMIT="60" if live else "1",
+        # Bash counts full seconds, so a limit of 1 can end after only 1 call.
+        LIMIT="60" if live else "3",
         PAUSE="1",
     )
     assert code == 0  # Not live is not an error.
