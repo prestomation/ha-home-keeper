@@ -1546,7 +1546,7 @@
     },
     "completion_action_entity_action": {
       "title": "{task_name}: Valmis-painalluksen jälkeen käytettävässä entiteetissä on tuntematon toiminto",
-      "description": "Tehtävä [{task}]({task_url}) käyttää Valmis-painalluksen jälkeen entiteettiä `{entity}`. Tämä entiteetti käyttää toimintoa `{action}`, mutta Home Assistantissa ei ole tätä toimintoa, joten tämä vaihe epäonnistuu. Voit edelleen kuitata tehtävän.\n\nKorjaa entiteetti, asenna integraatio, jossa toiminto on, tai avaa tehtävä ja valitse toinen entiteetti.\n\nTämä ilmoitus poistuu, kun Home Assistantissa on toiminto, tai seuraavan onnistuneen suorituksen jälkeen."
+      "description": "Tehtävä [{task}]({task_url}) käyttää Valmis-painalluksen jälkeen entiteettiä `{entity}`. Tämä entiteetti käyttää toimintoa `{action}`, mutta Home Assistantissa ei ole tätä toimintoa, joten tämä vaihe epäonnistuu. Voit edelleen kuitata tehtävän.\n\nKorjaa entiteetti, asenna integraatio, jossa toiminto on, tai avaa tehtävä ja valitse toinen entiteetti.\n\nTämä ilmoitus poistuu, kun toiminto on Home Assistantissa, tai seuraavan onnistuneen suorituksen jälkeen."
     },
     "completion_action_no_service": {
       "title": "{task_name}: Home Assistantista puuttuu toiminto, jota tehtävä tarvitsee",
