@@ -498,6 +498,11 @@
                 },
                 "done": {
                   "type": "boolean"
+                },
+                "indent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "required": [
