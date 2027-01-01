@@ -84,10 +84,28 @@ jobs:
         run: bash ci/test-python-integration.sh
 
   e2e:
-    name: E2E (HA ${{ github.event.inputs.ha_tag || 'beta' }})
+    name: E2E ${{ matrix.part }} (HA ${{ github.event.inputs.ha_tag || 'beta' }})
     runs-on: ubuntu-latest
-    # 555 tests take 15.9 min of Playwright, and the setup steps add about 4 to 5 min more.
+    # A lost component makes many tests fail 3 times each, and 1 job for the suite then
+    # stopped at its limit with no report (#746). A part has room for such failures.
     timeout-minutes: 30
+    strategy:
+      # Each part shows its failures, also when another part failed first.
+      fail-fast: false
+      matrix:
+        include:
+          # Fails in minutes and names each Home Assistant component that is gone.
+          - part: components
+            args: tests/ha-components.spec.ts
+          # The suite in 4 parts, as in e2e.yml.
+          - part: 1
+            args: --shard=1/4
+          - part: 2
+            args: --shard=2/4
+          - part: 3
+            args: --shard=3/4
+          - part: 4
+            args: --shard=4/4
     steps:
       - uses: actions/checkout@v7
 
@@ -123,13 +141,14 @@ jobs:
           exit 1
 
       - name: Run Playwright e2e
-        run: bash ci/test-e2e.sh
+        run: bash ci/test-e2e.sh ${{ matrix.args }}
 
+      # Also after a time-out, which GitHub counts as cancelled and not as failed.
       - name: Upload Playwright report on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-beta
+          name: playwright-report-beta-${{ matrix.part }}
           path: tests/e2e/playwright-report
           retention-days: 7
 
@@ -219,7 +238,8 @@ jobs:
             const body = `Nightly Home Assistant \`beta\` run failed: ${runUrl}\n\n` +
               `Home Keeper may be broken on the next Home Assistant release. ` +
               `Check which job failed or timed out — \`upgrade\` points at a device/entity registry ` +
-              `migration change, \`typing\` at a deprecated or changed API.`;
+              `migration change, \`typing\` at a deprecated or changed API, and ` +
+              `\`E2E components\` at a frontend component that Home Assistant no longer loads.`;
 
             // Make sure the label exists before searching or applying it.
             try {

@@ -43,6 +43,16 @@ async function pickFormPhoto(form: Locator): Promise<void> {
     .toBe(true);
 }
 
+/** Move the keyboard focus to the task name of the second row, so its ring shows. */
+async function focusSecondName(page: Page, card: Locator): Promise<void> {
+  const link = card.locator('.hk-name-link').nth(1);
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  await expect(link).toHaveCSS('outline-style', 'solid');
+}
+
 async function fillText(scope: Locator, nth: number, value: string): Promise<void> {
   await scope.locator('ha-selector-text').nth(nth).locator('input, textarea').fill(value);
 }
@@ -350,6 +360,14 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   // 3 rows: the anode rod with no note, then the water filter, whose Note chip sits
   // beside its document chips and shows what the styling is borrowed from.
   await docShot(page, 'card-note-chip', await cardTopFrame(page, card, 3));
+
+  // The task name with the keyboard focus, then with the pointer on it (#702).
+  await focusSecondName(page, card);
+  await docShot(page, 'card-task-link', await cardTopFrame(page, card, 3));
+  await card.locator('.hk-name-link').nth(1).hover();
+  await card.locator('.hk-name-link').nth(1).evaluate((el) => (el as HTMLElement).blur());
+  await docShot(page, 'card-task-link-hover', await cardTopFrame(page, card, 3));
+  await page.mouse.move(0, 0);
   await noteChip.click();
   // Assert on content inside the dialog, not on `ha-dialog` itself — the host
   // element has no box of its own (see card-defer.spec.ts / card-note.spec.ts).
@@ -399,6 +417,9 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   const mobileNoteChip = mobileCard.locator(`.hk-note-chip[data-id="${TASK.fridgeFilter}"]`);
   await expect(mobileNoteChip).toBeVisible();
   await docShot(page, 'card-note-chip-mobile', await cardTopFrame(page, mobileCard, 3));
+  await focusSecondName(page, mobileCard);
+  await docShot(page, 'card-task-link-mobile', await cardTopFrame(page, mobileCard, 3));
+  await mobileCard.locator('.hk-name-link').nth(1).evaluate((el) => (el as HTMLElement).blur());
   await mobileNoteChip.click();
   const mobileNoteDialog = page.locator('ha-dialog[open]').first();
   await expect(mobileNoteDialog.locator('.hk-note-body')).toBeVisible();

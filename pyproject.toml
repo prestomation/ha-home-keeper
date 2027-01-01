@@ -108,6 +108,13 @@ only_mutate = [
     # The arm and dormant gates of a task. Pure, and driven by tests/unit/test_lifecycle.py
     # and test_task_lifecycle_stateful.py.
     "custom_components/home_keeper/lifecycle.py",
+    # Why a task is due. Pure, and driven by tests/unit/test_due_cause.py and
+    # test_edit_equals_new_properties.py.
+    "custom_components/home_keeper/due_cause.py",
+    # The values that a completion replaced, driven by tests/unit/test_undo_chain.py.
+    "custom_components/home_keeper/undo_chain.py",
+    # The due date after an edit of a schedule, driven by tests/unit/test_schedule_edit.py.
+    "custom_components/home_keeper/schedule_edit.py",
     "custom_components/home_keeper/models.py",
     "custom_components/home_keeper/assets.py",
     "custom_components/home_keeper/reconcile.py",

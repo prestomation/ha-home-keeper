@@ -128,10 +128,12 @@ class TaskLifeCycle(RuleBasedStateMachine):
 
     @rule(rrule=st.sampled_from(_RULES))
     def edit_rule(self, rrule):
-        try:
-            self.task = models.merge_update(self.task, {"rrule": rrule}, now=self.now)
-        except models.TaskValidationError:
-            pass
+        shown = self.task["next_due"]
+        self.task = models.merge_update(self.task, {"rrule": rrule}, now=self.now)
+        if datetime.fromisoformat(shown) <= self.now or shown in self.deferred:
+            # A missed date and a date that the user chose are not the new schedule's.
+            assert self.task["next_due"] == shown
+            self.deferred.add(shown)
         self.before_completion = None
 
     @rule(name=st.text(alphabet="abcxyz", min_size=1, max_size=8))
