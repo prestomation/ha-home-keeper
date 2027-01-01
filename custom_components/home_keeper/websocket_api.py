@@ -22,6 +22,7 @@ from . import (
     appliance_report,
     caller,
     companions,
+    completion_actions,
     cost_summary,
     declarative_companion_sync,
     declarative_presets,
@@ -120,6 +121,20 @@ def _check_template_binding(
     if (
         isinstance(sensor, dict)
         and sensor.get("mode") == SENSOR_MODE_TEMPLATE
+        and not connection.user.is_admin
+    ):
+        raise Unauthorized
+
+
+def _check_completion_action(
+    connection: websocket_api.ActiveConnection, task: dict | None, payload: dict
+) -> None:
+    """Refuse a non-admin connection that sets or changes the action after Done.
+
+    The websocket twin of ``_verify_completion_action`` in ``__init__.py``.
+    """
+    if (
+        completion_actions.changes_action(task, payload)
         and not connection.user.is_admin
     ):
         raise Unauthorized
@@ -339,6 +354,7 @@ async def ws_add_task(
 
     fields = ADD_TASK_SCHEMA(msg["task"])
     _check_template_binding(connection, fields)
+    _check_completion_action(connection, None, fields)
     if not _area_ok(hass, connection, msg, fields):
         return
     task = await coord.store.add_task(fields)
@@ -380,6 +396,7 @@ async def ws_update_task(
     if not _area_ok(hass, connection, msg, fields):
         return
     before = coord.store.get_task(msg["task_id"])
+    _check_completion_action(connection, before, fields)
     task = await coord.store.update_task(msg["task_id"], fields)
     # Only a change of the per-task entities of a task on a device waits for the
     # platforms; otherwise a coordinator refresh is enough.

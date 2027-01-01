@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, recurrence, schedule_edit
+from . import completion_actions, due_cause, recurrence, schedule_edit
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -662,6 +662,14 @@ def normalize_snooze_hours(value: Any) -> int | None:
     if hours > MAX_SNOOZE_HOURS:
         raise TaskValidationError(f"snooze_hours must be {MAX_SNOOZE_HOURS} or less")
     return hours
+
+
+def normalize_completion_action(value: Any) -> dict[str, str] | None:
+    """Normalize ``completion_action``: the entity that runs after Done (#660)."""
+    try:
+        return completion_actions.normalize(value)
+    except ValueError as err:
+        raise TaskValidationError(str(err)) from err
 
 
 def _reject_boolean(value: Any, field: str) -> Any:
@@ -1454,6 +1462,8 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         "require_tag_scan": require_tag_scan,
         # How long Snooze moves this task, in hours, or None for the usual lengths.
         "snooze_hours": normalize_snooze_hours(data.get("snooze_hours")),
+        # What Home Keeper presses, turns off, resets or runs after Done, or None.
+        "completion_action": normalize_completion_action(data.get("completion_action")),
         **fields,
     }
     seed = data.get("last_completed")
@@ -1708,6 +1718,11 @@ def merge_update(
         ):
             hours = MAX_SNOOZE_HOURS
         merged["snooze_hours"] = normalize_snooze_hours(hours)
+    # The action after Done follows the same rule: send ``None`` to remove it.
+    if "completion_action" in updates:
+        merged["completion_action"] = normalize_completion_action(
+            updates["completion_action"]
+        )
     # Checked against the *merged* task rather than the payload: requiring a scan with
     # no tag to scan would lock the task out of every completion surface, and that
     # state is reachable by clearing the tag alone (leaving the flag standing) just as

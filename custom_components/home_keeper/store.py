@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from . import (
     assets,
     caller,
+    completion_actions,
     declarative_companions,
     due_cause,
     events,
@@ -53,6 +54,7 @@ from .const import (
     EVENT_PART_LOW_STOCK,
     EVENT_PART_OUT_OF_STOCK,
     EVENT_PART_RESTOCKED,
+    EVENT_TASK_ACTION_FINISHED,
     EVENT_TASK_COMPLETED,
     EVENT_TASK_COMPLETION_UPDATED,
     EVENT_TASK_CREATED,
@@ -481,6 +483,10 @@ class HomeKeeperStore:
         # it to ``home_keeper_task_overdue_resolved``: the change that ended the
         # overdue period is the last change to the task.
         self._task_callers: dict[str, Context | None] = {}
+        # Called with the id of a task after each event of that task. The runner of
+        # the completion actions sets it (``action_runner.py``), so every change that
+        # can start or stop a run reaches the runner.
+        self.task_listener: Callable[[str], None] | None = None
 
     async def async_apply_due_time(self, due_time: time | None) -> None:
         """Set the set due time, and give the stored future floating dates their time.
@@ -637,6 +643,8 @@ class HomeKeeperStore:
             else:
                 self._task_callers[task_id] = context
         self._hass.bus.async_fire(event_type, data, context=context)
+        if task_id is not None and self.task_listener is not None:
+            self.task_listener(task_id)
 
     def caller_of(self, task_id: str) -> Context | None:
         """The caller of the last event of the task, or None."""
@@ -804,6 +812,7 @@ class HomeKeeperStore:
         await self._warm_rule(data)
         task = models.build_task(data, now=dt_util.now(), due_time=self._due_time)
         self._check_template_syntax(task)
+        self._check_action_entity(task)
         self._tasks[task["id"]] = task
         await self._save()
         _LOGGER.debug("Added task %s (%s)", task["id"], task["name"])
@@ -834,6 +843,22 @@ class HomeKeeperStore:
             raise models.TaskValidationError(
                 f"sensor.template is not a valid template: {err}"
             ) from err
+
+    def _check_action_entity(self, task: dict[str, Any]) -> None:
+        """Refuse an entity of Home Keeper as the completion action.
+
+        The Done button of a task is a ``button`` entity. As an action it would
+        complete a task after each completion.
+        """
+        entity_id = completion_actions.action_entity(task)
+        if entity_id is None:
+            return
+        from .action_runner import is_own_entity  # lazy: it needs the registries
+
+        if is_own_entity(self._hass, entity_id):
+            raise models.TaskValidationError(
+                "completion_action.entity_id cannot be an entity of Home Keeper"
+            )
 
     async def _warm_rule(self, data: dict[str, Any]) -> None:
         """Check a new ``rrule`` in an executor, before the event loop builds the task.
@@ -889,6 +914,8 @@ class HomeKeeperStore:
             merged["source"] = source
         if "sensor" in updates:
             self._check_template_syntax(merged)
+        if completion_actions.COMPLETION_ACTION in updates:
+            self._check_action_entity(merged)
         # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
         # so it outlives the task (the mirror is deleted/recreated as the sensor is
         # excluded or the sync is toggled). Locked fields keep name/schedule owned by
@@ -2098,7 +2125,7 @@ class HomeKeeperStore:
     async def async_repoint_sensor_entity(
         self, old_entity_id: str, new_entity_id: str
     ) -> list[str]:
-        """Point every sensor binding on *old_entity_id* at *new_entity_id*.
+        """Point each sensor binding and action on *old_entity_id* at the new id.
 
         Home Assistant does not rewrite integration storage when a user renames an
         entity id, so the sensor watcher calls this on the rename (X10-1). Disabled
@@ -2111,21 +2138,27 @@ class HomeKeeperStore:
         """
         if not old_entity_id or not new_entity_id or old_entity_id == new_entity_id:
             return []
-        changed: list[dict[str, Any]] = []
+        changed: list[tuple[dict[str, Any], list[str]]] = []
         for task in self._tasks.values():
+            fields: list[str] = []
+            if completion_actions.action_entity(task) == old_entity_id:
+                completion_actions.rename_entity(task, new_entity_id)
+                fields.append(completion_actions.COMPLETION_ACTION)
             binding = task.get("sensor")
             if isinstance(binding, dict) and binding.get("entity_id") == old_entity_id:
                 task["sensor"] = {**binding, "entity_id": new_entity_id}
-                changed.append(task)
+                fields.append("sensor")
+            if fields:
+                changed.append((task, fields))
         if not changed:
             return []
         await self._save()
-        for task in changed:
+        for task, fields in changed:
             self._fire(
                 EVENT_TASK_UPDATED,
-                self._task_event_data(task, extra={"changed_fields": ["sensor"]}),
+                self._task_event_data(task, extra={"changed_fields": fields}),
             )
-        return [task["id"] for task in changed]
+        return [task["id"] for task, _fields in changed]
 
     async def async_set_declarative_notes(self, task_id: str, notes: str) -> bool:
         """Write the notes a declarative companion rendered; return whether they moved.
@@ -3088,6 +3121,10 @@ class HomeKeeperStore:
         if latest_decision is None or when >= latest_decision:
             self._stamp_meter_start(updated, when)
             self._reset_usage_baseline(updated, reading)
+            self._stamp_action(updated, when, origin)
+        # A completion at the time of an earlier one replaces it. It is the same
+        # completion, so the run of the earlier one counts, and no second run starts.
+        completion_actions.keep_results(existing, updated)
         self._tasks[task_id] = updated
         # A task carries at most one reserved source, so exactly one stock side-effect
         # applies: a part-linked completion *consumes* spares, a buy reminder
@@ -3107,6 +3144,88 @@ class HomeKeeperStore:
             self._completion_event_data(updated, when, origin, metadata=clean_metadata),
         )
         return updated
+
+    def _stamp_action(
+        self, task: dict[str, Any], when: Any, origin: str | None
+    ) -> None:
+        """Record on the completion at *when* that the action of *task* waits (#660).
+
+        This is the only place that starts a run. :meth:`complete_task` calls it only
+        for the newest decision, so a completion that fills in the log starts nothing.
+        A completion that a run of Home Keeper caused starts nothing either, because 2
+        tasks could complete each other without end.
+        """
+        if not completion_actions.starts_run(task, origin):
+            return
+        from . import action_runner  # lazy: it needs the registries
+
+        entity_id = completion_actions.action_entity(task)
+        context_id = action_runner.async_new_run(self._hass, caller.current())
+        if entity_id is None or context_id is None:
+            return
+        ts = when.isoformat()
+        for entry in task.get("completions", []):
+            if entry.get("ts") == ts:
+                entry[completion_actions.ACTION_RESULT] = completion_actions.new_result(
+                    entity_id, context_id, now=dt_util.now()
+                )
+
+    async def async_start_action(self, task_id: str, context_id: str) -> bool:
+        """Mark the run *context_id* as started; return whether it can go on.
+
+        The save comes before the call, so a stop of Home Assistant cannot make the
+        same run start 2 times. No event: ``home_keeper_task_action_finished`` tells
+        what the run did.
+        """
+        task = self._tasks.get(task_id)
+        if task is None:
+            return False
+        started = completion_actions.start_run(task, context_id, now=dt_util.now())
+        self._tasks[task_id] = started
+        await self._save()
+        return self.has_started_action(task_id, context_id)
+
+    def has_started_action(self, task_id: str, context_id: str) -> bool:
+        """Whether a completion of the task still has the started run *context_id*."""
+        return any(
+            result.get("context_id") == context_id
+            and result.get("state") == completion_actions.STARTED
+            for _entry, result in completion_actions.results(
+                self._tasks.get(task_id) or {}
+            )
+        )
+
+    async def async_finish_action(
+        self,
+        task_id: str,
+        context_id: str,
+        error: str | None,
+        message: str | None = None,
+        script_hash: str | None = None,
+    ) -> bool:
+        """Save the result of the run *context_id* and fire its event.
+
+        Returns False, and changes nothing, if the completion is gone: an undo removed
+        the record of the run.
+        """
+        task = self._tasks.get(task_id)
+        updated = task and completion_actions.with_result(
+            task,
+            context_id,
+            completion_actions.finished(error, message, script_hash, now=dt_util.now()),
+        )
+        if not updated:
+            return False
+        self._tasks[task_id] = updated
+        await self._save()
+        for entry, result in completion_actions.results(updated):
+            if result.get("context_id") == context_id:
+                extra = events.action_finished_extra(result, entry["ts"])
+                self._fire(
+                    EVENT_TASK_ACTION_FINISHED,
+                    self._task_event_data(updated, extra=extra),
+                )
+        return True
 
     async def update_completion(
         self, task_id: str, ts: str, metadata: dict[str, Any]

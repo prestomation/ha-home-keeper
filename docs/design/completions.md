@@ -8,15 +8,15 @@ implements:
   - custom_components/home_keeper/tag_listener.py
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
-related: [recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: fdc5967013e7
+related: [completion-actions, recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
+source_hash: 948cc646cc32
 ---
 
 # Completions
 
 A completion is one dated entry in a task's `completions` list. It records done work, and it can
-carry a note, a cost, a photo, the person who did it, and a meter reading. In the panel history, a
-user can edit, re-date or delete an entry. An NFC/RFID tag scan also completes a task.
+carry a note, a cost, a photo, a person and a meter reading. A user can edit, re-date or delete
+an entry in the panel history. An NFC/RFID tag scan also completes a task.
 
 ## Goals
 
@@ -48,6 +48,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
 | `reading` | float | sensor, editable |
+| `action_result` | dict | the [action after Done](completion-actions.md) |
 | `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
 
 `models.normalize_completion_metadata` cleans the user fields. It trims strings, drops blanks,
@@ -135,8 +136,7 @@ tag-scan origin. A refusal on one task is logged at debug level and the rest con
   stays usable by automations that have no person to ask.
 - **Photo stored as a URL** over bytes: the single JSON store stays small.
 - **Move as uncompleted plus completed events** over a new event type: listeners know both.
-- **Origin markers trusted as given** over authentication: the scan gate is household
-  accountability, not a security boundary.
+- **Origin markers trusted as given** over authentication: the scan gate is not a security boundary.
 
 ## One-way doors
 

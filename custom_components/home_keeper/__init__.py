@@ -39,6 +39,7 @@ from . import (
     caller,
     card,
     companions,
+    completion_actions,
     declarative_companion_sync,
     deprecations,
     devices,
@@ -58,6 +59,8 @@ from . import (
     transfer_http,
     websocket_api,
 )
+from .action_repairs import async_delete_notices
+from .action_runner import CompletionActionRunner
 from .assets import has_archived_completion
 from .const import (
     COMPLETION_ENTRY_FIELDS,
@@ -209,6 +212,10 @@ ADD_TASK_SCHEMA = vol.Schema(
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
+        # What Home Keeper uses 10 seconds after Done: a map with the ``entity_id`` of a
+        # button, an input_boolean, a counter or a script. ``None`` removes it.
+        # Validated by models.normalize_completion_action.
+        vol.Optional("completion_action"): vol.Any(None, dict),
         # Restrict a floating/fixed task to one or more date ranges each year. A list
         # of ``{"start": "MM-DD", "end": "MM-DD"}`` windows; a single window may be
         # passed as one object, and ``None`` clears the season. Validated by
@@ -258,6 +265,10 @@ UPDATE_TASK_SCHEMA = vol.Schema(
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
+        # What Home Keeper uses 10 seconds after Done: a map with the ``entity_id`` of a
+        # button, an input_boolean, a counter or a script. ``None`` removes it.
+        # Validated by models.normalize_completion_action.
+        vol.Optional("completion_action"): vol.Any(None, dict),
         # See ADD_TASK_SCHEMA: ``None`` clears the season, one object is one window.
         vol.Optional("active_season"): vol.Any(
             None, dict, vol.All([dict], vol.Length(max=MAX_SEASON_WINDOWS))
@@ -1141,6 +1152,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await todo_list_sync.async_initial_sync()
 
     entry.async_on_unload(async_at_started(hass, _todo_lists_when_started))
+    # The action after Done (#660). The runs that waited through a restart start when
+    # Home Assistant has started, and so do the checks for the repair notices.
+    CompletionActionRunner(hass, entry, coordinator).async_start()
     # Setup is complete: the refreshes above have baselined current overdue/due-soon
     # state silently, so start firing those events only for transitions from here on.
     coordinator.enable_transition_events()
@@ -1324,6 +1338,19 @@ def _register_services(hass: HomeAssistant) -> None:
             return
         await _verify_admin(call)
 
+    async def _verify_completion_action(
+        call: ServiceCall, task: dict[str, Any] | None
+    ) -> None:
+        """Reject a non-admin caller who sets, changes or removes the action of a task.
+
+        The action runs after Done with no user, so it can do what the person who
+        completes the task cannot. Each signed-in user can complete a task, and that
+        starts the action that an administrator picked. The websocket twin is
+        ``websocket_api._check_completion_action``.
+        """
+        if completion_actions.changes_action(task, call.data):
+            await _verify_admin(call)
+
     def _check_area(data: dict) -> None:
         if not devices.area_exists(hass, data.get("area_id")):
             raise ServiceValidationError(
@@ -1355,6 +1382,7 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_add_task(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
         await _verify_template_binding(call)
+        await _verify_completion_action(call, None)
         _check_area(call.data)
         with _store_errors():
             task = await coord.store.add_task(dict(call.data))
@@ -1378,6 +1406,7 @@ def _register_services(hass: HomeAssistant) -> None:
         data = dict(call.data)
         task_id = _task_ref(coord, data.pop("task_id"))
         existing = coord.store.get_task(task_id)
+        await _verify_completion_action(call, existing)
         with _store_errors(task_id=task_id):
             updated = await coord.store.update_task(task_id, data)
         # Only a change of the per-task entities of a task on a device waits for the
@@ -2337,6 +2366,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # sensor watcher keeps its edge state for a reload in the same way.
         if discard_edge_state_if_disabled(hass, entry):
             async_discard_edge_state(hass, entry.entry_id)
+            async_delete_notices(hass)
         # A pass that started before the unload still holds this store. After a
         # reload its save would write the old snapshot over the new store's file, so
         # the store refuses every later save (X02-2).
@@ -2407,6 +2437,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     discard_edge_state(hass, entry.entry_id)
     async_discard_edge_state(hass, entry.entry_id)
     async_discard_new_tasks(hass, entry.entry_id)
+    async_delete_notices(hass)
     store = HomeKeeperStore(hass)
     await store.async_remove()
     await manuals.async_delete_all_documents(hass)

@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: 1971f3ba19c6
+source_hash: b8e0190b942d
 ---
 
 # Store
@@ -94,6 +94,8 @@ bookkeeping setters (which also skip an unchanged save), `set_sensor_baseline` w
   calls `_archive_task_history`. The due time (`async_apply_due_time`) goes to each recurrence call.
 - **History:** `complete_task` and the edit, move and delete methods for completions and skips. They
   re-anchor the schedule and meter, draw or return part stock and correct `last_replaced`.
+- **Action after Done:** `_stamp_action` records the run, `async_start_action` and
+  `async_finish_action` move it on ([completion-actions](completion-actions.md)).
 - **Appliances:** CRUD, archive, ownership, stock (`_emit_stock_event`), files (`_mutate_asset`).
 - **Task photos:** add, remove and set the cover through `_mutate_task_photos`. `_save`
   removes the photo folder of each task that it dropped ([task-photos](task-photos.md)).
@@ -137,14 +139,12 @@ bulk deletes return tell the caller which one to do. An edit that changes no fie
 - **Immediate save** over `async_delay_save`: a delayed write still pending at unload
   writes old data over the reloaded file, and the return-means-durable rule breaks.
 - **Load shims** over version bumps: an older file always loads, with no migrate function.
-- **A closed flag that raises** over a lock or a generation check: one boolean stops
-  every stale pass, and the failure is loud.
-- **Caller-driven refresh** over a store that refreshes: only the caller knows if it must
-  wait for the entities. It also prevents an import cycle.
+- **A closed flag that raises** over a lock: one boolean stops every stale pass, loudly.
+- **Caller-driven refresh** over a store that refreshes: only the caller knows if it must wait.
 
 ## One-way doors
 
 - The storage key `home_keeper`, version 1, and the 6 top-level section names. A
   downgrade reads this file, so a rename or a version bump breaks older releases.
 - The event payloads the store fires: see [EVENTS.md](../EVENTS.md).
-- Who can complete or skip a `completion_blocked` task: the owner origin rule above.
+- Who can complete or skip a `completion_blocked` task.

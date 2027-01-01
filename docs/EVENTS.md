@@ -102,9 +102,12 @@ service fires `home_keeper_task_updated` with `changed_fields: ["sensor"]`.
 fires `home_keeper_task_updated` with no completion event. `changed_fields` lists `next_due`, and
 also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_overdue_resolved`.
 
-**Task photos.** A photo change is a task change. When a user adds a photo, removes a photo or
-makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `changed_fields:
-["photos"]`. There is no separate photo event.
+**Task photos.** A new, removed or moved photo fires `home_keeper_task_updated` with
+`changed_fields: ["photos"]`. There is no separate photo event.
+
+**Completion actions.** `home_keeper_task_action_finished` fires when the action after Done ends.
+It adds `action_entity_id`, `completed_at` and `result` (`done` or `failed`). A failure has an
+`error` code, and for some codes a `message`. Its context is that of the action.
 
 **New appliance device.** If an appliance gets a new device, each moved task and appliance fires
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.
@@ -180,15 +183,12 @@ A deleted entry in the **archived task history** of an appliance
 `changed_fields: ["archived_history"]`.
 
 Archive (`home_keeper.archive_asset`) and restore (`home_keeper.restore_asset`) fire
-their own events, not `home_keeper_asset_updated`. An archive only hides the appliance
-from the default list in the panel. Its device, entities, and tasks continue to operate,
-and `home_keeper_asset_deleted` does not fire.
+their own events only. An archive hides the appliance from the default list in the panel.
 
 ### Companion discovery (edge-triggered)
 
 Home Keeper shows integrations that work with it in **Settings → Companions** (see
 [INTEGRATING.md §9](INTEGRATING.md#9-discovery-and-declarative-companions)).
-As with time-based transitions, Home Keeper records the state at startup with no events.
 An event fires only when a companion *changes* state at run time, as when it registers
 itself or when a user installs a glue. Home Keeper checks the state on each coordinator
 refresh (about 5 minutes). A read (the panel, or `list_companions`) fires nothing.

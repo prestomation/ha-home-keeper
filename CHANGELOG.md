@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b13] - 2027-01-01
+
+### Added
+
+- **[Completion actions](https://prestomation.github.io/ha-home-keeper/docs/guide/completion-actions).**
+  Choose a button, a helper, a counter or a script for a task, and **Done** presses, turns off,
+  resets or runs it after 10 seconds. A helper that made the task due can then do it again, and
+  Home Assistant shows a repair notice if the choice cannot work. (Fixes #660) (Thanks @amundsf84!)
+  Docs: docs/guide/tasks/completion-actions.md
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

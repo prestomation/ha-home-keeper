@@ -31,6 +31,9 @@ Writes are admin-only and reads are open ([SECURITY.md](../../docs/SECURITY.md))
   the command alone is no gate: `call_service` goes around it. The list of gated
   operations is in the architecture design doc. Add a new admin operation to that list.
 - A call with no `context.user_id` comes from an automation or the core and is trusted.
+- **An open command can have an admin-only field.** `completion_action` starts an entity with
+  no user, so only an admin changes it. The add and update commands and services each check
+  `completion_actions.changes_action`.
 - Raise the bare `Unauthorized`. It is the 1 exception to localized exceptions, and the
   websocket and REST layers map it to `unauthorized` and 401.
 - Usage stays open: task reads, create, edit, delete, complete, snooze and skip, task

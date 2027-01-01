@@ -428,6 +428,34 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.goBack();
   await expect(panel.locator('#hk-list')).toBeVisible();
 
+  // 1h2. The action after Done (#660). The task watches a toggle helper, so the form
+  //      offers to turn that helper off. 1 tap takes the offer, and the task page
+  //      shows it as When done.
+  const actionTask = await createTask({
+    name: 'Clean the air purifier filter',
+    recurrence_type: 'sensor',
+    sensor: { entity_id: 'input_boolean.hk_action_flag', mode: 'state', state: 'on' },
+  });
+  try {
+    await page.goto(`/home-keeper/tasks/${actionTask}`, { waitUntil: 'domcontentloaded' });
+    await panel.locator('.d-edit').click();
+    const offer = panel.locator('#hk-action-suggest');
+    await expect(offer).toBeVisible();
+    await offer.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(BEAT * 2);
+    await offer.click();
+    await expect(panel.locator('#hk-action-note b')).toBeVisible();
+    await panel.locator('#hk-action-note').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(BEAT * 2);
+    await panel.locator('#f-save').click();
+    await expect(panel.locator('.d-action-entity')).toBeVisible();
+    await page.waitForTimeout(BEAT * 2);
+  } finally {
+    await deleteTask(actionTask);
+  }
+  await page.goto('/home-keeper', { waitUntil: 'domcontentloaded' });
+  await expect(panel.locator('#hk-list')).toBeVisible();
+
   // 2. Open a task's detail page — full schedule, notes, completion history, and
   //    (since this task is linked to parts with a product URL) a clickable
   //    "Linked consumables" row that jumps straight to buying the replacement.

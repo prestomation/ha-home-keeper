@@ -39,6 +39,9 @@ task_due_today_set:
 task_occurrence_moved:
   target: *target
 
+task_action_finished:
+  target: *target
+
 task_skip_updated:
   target: *target
 

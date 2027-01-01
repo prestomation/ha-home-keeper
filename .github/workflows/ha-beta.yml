@@ -184,6 +184,41 @@ jobs:
       - name: Run upgrade suite
         run: python -m pytest tests/upgrade -v -rxX
 
+  component:
+    name: Component tests against pre-release HA
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      # At or above Home Assistant's own Python floor, as in `typing` below.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # The harness of a version pins the Home Assistant of that version, so the
+      # pre-release harness brings the beta. requirements-ha-test.txt pins the stable
+      # one, so this installs the same package without the pin.
+      - name: Install the pre-release test harness and Home Assistant
+        run: |
+          pip install -r requirements-test.txt
+          pip install --pre "pytest-homeassistant[bluetooth]"
+
+      - name: Report and verify the version actually tested
+        run: python ci/check-ha-version.py --pre
+
+      # Also the property tests of the action after Done
+      # (tests/component/test_completion_action_stateful.py), on code that no user has
+      # yet. The greps are those of the `component` job in test.yml.
+      - name: Component tests
+        run: |
+          set -o pipefail
+          bash ci/test-python-component.sh -v | tee /tmp/component.log
+          grep -qE "[0-9]+ passed" /tmp/component.log
+          if grep -qE "[0-9]+ skipped" /tmp/component.log; then
+            echo "::error::a component test skipped instead of running"; exit 1
+          fi
+
   typing:
     name: mypy against pre-release HA
     runs-on: ubuntu-latest
@@ -214,7 +249,7 @@ jobs:
 
   report:
     name: File a regression issue
-    needs: [integration, e2e, upgrade, typing]
+    needs: [integration, component, e2e, upgrade, typing]
     # A job that hits its `timeout-minutes` ends as `cancelled`, not `failure`, so
     # `failure()` alone let a timed-out nightly go quiet. `!cancelled()` stays true
     # when only a job timed out, and is false when someone cancels the whole run by
@@ -238,7 +273,8 @@ jobs:
             const body = `Nightly Home Assistant \`beta\` run failed: ${runUrl}\n\n` +
               `Home Keeper may be broken on the next Home Assistant release. ` +
               `Check which job failed or timed out — \`upgrade\` points at a device/entity registry ` +
-              `migration change, \`typing\` at a deprecated or changed API, and ` +
+              `migration change, \`typing\` at a deprecated or changed API, ` +
+              `\`component\` at a changed behavior of Home Assistant itself, and ` +
               `\`E2E components\` at a frontend component that Home Assistant no longer loads.`;
 
             // Make sure the label exists before searching or applying it.
@@ -271,12 +307,13 @@ jobs:
 
   close:
     name: Close the regression issue
-    needs: [integration, e2e, upgrade, typing]
+    needs: [integration, component, e2e, upgrade, typing]
     # Only a scheduled run in which every test job passed closes the issue. A
     # dispatch can test another tag, so it does not close it.
     if: >
       github.event_name == 'schedule' && !cancelled() &&
-      needs.integration.result == 'success' && needs.e2e.result == 'success' &&
+      needs.integration.result == 'success' && needs.component.result == 'success' &&
+      needs.e2e.result == 'success' &&
       needs.upgrade.result == 'success' && needs.typing.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10

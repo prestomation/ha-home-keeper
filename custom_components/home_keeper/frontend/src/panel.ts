@@ -511,7 +511,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * a deferral menu is open. The change stays pending then, so a later `hass` push
    * tries again. A change that arrives while a load runs causes 1 more load after it.
    * A change within `LIVE_REFRESH_QUIET_MS` of the panel's own load is the echo of
-   * that load's own action, so it does not cause a second load.
+   * that load's own action, so it does not cause a second load. A load that another
+   * surface caused has no such echo: a change just after it is a new one.
    */
   private _liveRefresh(hass: Hass): void {
     const busy = this._liveBusy();
@@ -522,7 +523,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       busy,
       now,
     });
-    if (shouldLoad(this._live, busy, now)) void this._refresh();
+    if (shouldLoad(this._live, busy, now)) void this._refresh(true);
   }
 
   /** True when a live refresh must wait: the panel is not up, or the user is busy. */
@@ -614,7 +615,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   /** Start a live load if a change waits and nothing is in the way. */
   private _loadIfDue(): void {
-    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh();
+    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh(true);
   }
   get hass(): Hass | undefined {
     return this._hass;
@@ -1507,7 +1508,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     }
   }
 
-  _refresh(): Promise<void> {
+  _refresh(live = false): Promise<void> {
     // At most 1 load runs. A caller usually refreshes after its own write, and a load
     // that runs now can have read the data before that write. So the caller waits for
     // the next load, which all callers during this load share. If a load starts when
@@ -1551,9 +1552,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           type: 'done',
           ok: !this._loadError,
           now,
-          echoMs: LIVE_REFRESH_QUIET_MS,
+          echoMs: live ? 0 : LIVE_REFRESH_QUIET_MS,
         });
-        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh();
+        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh(true);
       }
     })();
     return this._refreshing;
@@ -1611,7 +1612,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    */
   _openDuplicate(task: Task): void {
     this._rememberDrawerOpener();
-    this._setEdit({ open: true, task: duplicateTaskSeed(task) });
+    const seed = duplicateTaskSeed(task);
+    if (this._readOnly()) delete seed.completion_action;
+    this._setEdit({ open: true, task: seed });
     this._render();
   }
 
@@ -1675,6 +1678,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       return;
     }
     const payload = buildTaskPayload(task);
+    // Only an admin can change the action after Done, so nobody else sends it. An
+    // action that an admin changed while this form was open then stays.
+    if (this._readOnly()) delete payload.completion_action;
     // The form can close, and a new one can open, before the server answers. Each
     // answer below counts only while this draft is the open one. A stale answer still
     // finishes the save it belongs to, but it never touches the draft that is open now.

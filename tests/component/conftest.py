@@ -26,6 +26,7 @@ import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import ExitStack
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -209,6 +210,7 @@ async def hk(
     hk_store: dict[str, Any],
     hk_options: dict[str, Any],
     loop_steps: LoopSteps,
+    tmp_path: Path,
 ) -> AsyncIterator[MockConfigEntry]:
     """Home Keeper set up on *hk_store*. Setup does not count for the loop steps.
 
@@ -222,6 +224,8 @@ async def hk(
         "key": STORAGE_KEY,
         "data": hk_store,
     }
+    # Home Assistant writes its example blueprints there.
+    hass.config.config_dir = str(tmp_path)
     hass.http = MagicMock()
     hass.config.components.update({"http", "frontend"})
     base = "custom_components.home_keeper"

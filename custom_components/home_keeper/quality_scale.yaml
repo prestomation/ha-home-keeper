@@ -167,10 +167,11 @@ rules:
       No connection settings to reconfigure; ongoing settings live in the options
       flow and the admin panel.
   repair-issues:
-    status: exempt
+    status: done
     comment: >-
-      Local integration with no external failure modes needing a user-actionable
-      repair; validation errors surface inline via ServiceValidationError.
+      action_repairs.py raises a repair issue for a task whose action after Done
+      cannot work, and deletes it when the cause is gone. Validation errors surface
+      inline via ServiceValidationError.
   stale-devices:
     status: done
     comment: >-

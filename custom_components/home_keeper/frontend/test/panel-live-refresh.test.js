@@ -123,6 +123,22 @@ describe('live refresh: a change during a load', () => {
     expect(ctl.shown()).toBe('v1');
   });
 
+  it('loads a change that comes just after another change (#660)', async () => {
+    const { panel, ctl } = await setup();
+    panel._live = { ...panel._live, echoUntil: 0 };
+    // The coordinator refreshes, and 1 second later the action after Done ends.
+    ctl.change('v1');
+    await waitFor(() => ctl.pending.length === 1);
+    ctl.pending.shift().ok();
+    await settle();
+    ctl.change('v2');
+    await waitFor(() => ctl.pending.length === 1);
+    expect(ctl.pending.length, 'the second change is not an echo').toBe(1);
+    ctl.pending.shift().ok();
+    await settle();
+    expect(ctl.shown()).toBe('v2');
+  });
+
   it('loads again on a later push after a failed load', async () => {
     const { panel, ctl } = await setup();
     void panel._refresh();

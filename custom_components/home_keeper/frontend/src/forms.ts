@@ -1,3 +1,4 @@
+import { ACTION_DOMAINS, actionEntity, actionPayload } from './completion-action';
 import { companionKeys } from './card-filter';
 import { getLanguage, t, tn } from './i18n';
 import { MAX_ONE_OFF_RETENTION_DAYS } from './limits';
@@ -139,6 +140,10 @@ export const selEntity = (
   exclude: string[] = [],
 ): Selector => ({
   entity: { filter, multiple, ...(exclude.length ? { exclude_entities: exclude } : {}) },
+});
+/** An entity picker for more than 1 domain. */
+export const selEntityOf = (domains: string[]): Selector => ({
+  entity: { filter: { domain: domains }, multiple: false },
 });
 export const selIcon = (): Selector => ({ icon: {} });
 export const selColorRgb = (): Selector => ({ color_rgb: {} });
@@ -1057,7 +1062,7 @@ export function taskSchemaSections(
       ]
     : [];
 
-  return [
+  const sections: TaskSchemaSection[] = [
     { key: 'basics', fields: basics },
     { key: 'schedule', fields: schedule },
     { key: 'cadence', fields: cadenceSection, dependent: true },
@@ -1068,6 +1073,18 @@ export function taskSchemaSections(
     { key: 'placement', fields: placement },
     { key: 'completion', fields: completion },
   ];
+  // The action after Done is for admins: it runs without the permissions of the person
+  // who completes the task. It alone is no reason to open the form of a task whose
+  // owner locked every other field.
+  if (
+    !opts.readOnly &&
+    !locked.has('completion_action') &&
+    !(task as Task).managed_by?.completion_blocked &&
+    sections.some((s) => s.fields.length)
+  ) {
+    completion.push({ name: 'completion_action', selector: selEntityOf(ACTION_DOMAINS) });
+  }
+  return sections;
 }
 
 /**
@@ -1300,6 +1317,7 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     require_tag_scan: task.require_tag_scan ?? false,
     // The select holds strings; '' is "no length of its own".
     snooze_hours: String(snoozeHoursFromForm(task.snooze_hours) ?? ''),
+    completion_action: actionEntity(task) || undefined,
     season_on: seasonEnabled(task),
     // How many windows the form shows. Every window's four values are flattened
     // alongside it (`season_1_start_month`, …) and assembled back in buildTaskPayload.
@@ -1435,6 +1453,9 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     completion_required_fields: [...(task.completion_required_fields ?? [])],
     ...consumableFormSeed(task),
     snooze_hours: taskSnoozeHours(task),
+    // An admin sees the action in the form of the copy. For another user, the panel
+    // takes it out (`_openDuplicate`), because the backend refuses it.
+    completion_action: actionPayload(task),
     // The season is part of the rule. Without it, a copy of a seasonal task is due
     // all year (F02-4). Copy each window, so the copy shares no object with the
     // source task.
@@ -1650,6 +1671,9 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   // empty choice sends null and clears it. A task kind whose form has no such field
   // (a triggered task) sends back the stored value, so a save does not clear it.
   payload.snooze_hours = snoozeHoursFromForm(task.snooze_hours);
+  // The action after Done always round-trips too, so an empty picker removes it. The
+  // panel takes it out of the payload of a user who is not an admin.
+  payload.completion_action = actionPayload(task);
   // Labels apply to every task kind (including triggered) and always round-trip,
   // so an empty array correctly clears a task's labels on update.
   payload.labels = Array.isArray(task.labels) ? task.labels : [];

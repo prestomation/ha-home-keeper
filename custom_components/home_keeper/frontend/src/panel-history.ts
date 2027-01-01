@@ -10,13 +10,14 @@
  */
 
 import * as api from './api';
+import { resultLine } from './completion-action';
 import { t, tn } from './i18n';
 import { markdownBlock } from './markdown';
 import { confirmDestructive, openCompletionEdit, openMoveCompletion } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
 import { MDI_DELETE, MDI_EDIT, MDI_MOVE_DATE } from './panel-icons';
 import type { HistoryGroup } from './panel-types';
-import type { Completion, Skip } from './types';
+import type { ActionResult, Completion, Skip } from './types';
 import {
   completionStats,
   escapeHTML,
@@ -340,8 +341,17 @@ function completionMeta(
   const photo = isSafeImageUrl(c.photo)
     ? `<a href="${escapeHTML(c.photo)}" target="_blank" rel="noopener"><img class="hk-hist-photo" src="${escapeHTML(c.photo)}" alt="${escapeHTML(t('completion.photo'))}" /></a>`
     : '';
-  if (!line && !note && !photo) return '';
-  return `<div class="hk-hist-meta">${line}${note}${photo}</div>`;
+  const action = c.action_result ? actionResultHtml(p, c.action_result) : '';
+  if (!line && !note && !photo && !action) return '';
+  return `<div class="hk-hist-meta">${line}${action}${note}${photo}</div>`;
+}
+
+/** What the action after Done did, on a line of its own. */
+function actionResultHtml(p: PanelHost, result: ActionResult): string {
+  const { text, cls, icon } = resultLine(result, p._hass);
+  return `<div class="hk-hist-action${cls ? ` ${cls}` : ''}"><ha-icon icon="${icon}"></ha-icon><span>${escapeHTML(
+    text,
+  )}</span></div>`;
 }
 
 /** Set the trash/pencil icons and wire each per-completion delete/edit button. */

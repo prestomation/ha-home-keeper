@@ -119,6 +119,10 @@
           "name": "Verschiebedauer",
           "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Der Dialog Verschieben startet mit dieser Dauer, und die Schaltfläche Verschieben einer Benachrichtigung verwendet sie. Leer lassen für die üblichen Dauern."
         },
+        "completion_action": {
+          "name": "Nach Erledigt zurücksetzen oder ausführen",
+          "description": "Was Home Keeper 10 Sekunden nach Erledigt tut: Es drückt eine Taste, schaltet einen Schalter-Helfer aus, setzt einen Zähler zurück oder führt ein Skript aus. Gib eine Zuordnung mit 1 entity_id an. Nur ein Administrator kann das festlegen oder ändern."
+        },
         "source": {
           "name": "Quelle",
           "description": "Undurchsichtige Herkunftsangabe, die der Integration gehört, die die Aufgabe erstellt hat. Home Keeper speichert und gibt sie unverändert zurück und wertet sie nie aus. Siehe docs/INTEGRATING.md."
@@ -220,6 +224,10 @@
         "snooze_hours": {
           "name": "Verschiebedauer",
           "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Einen leeren Wert senden, um wieder die üblichen Dauern zu verwenden."
+        },
+        "completion_action": {
+          "name": "Nach Erledigt zurücksetzen oder ausführen",
+          "description": "Was Home Keeper 10 Sekunden nach Erledigt tut: Es drückt eine Taste, schaltet einen Schalter-Helfer aus, setzt einen Zähler zurück oder führt ein Skript aus. Gib eine Zuordnung mit 1 entity_id an. Nur ein Administrator kann das festlegen oder ändern. Sende einen leeren Wert, um es zu entfernen."
         },
         "source": {
           "name": "Quelle",
@@ -1235,6 +1243,7 @@
               "task_skip_updated": "Überspringen aktualisiert",
               "task_skip_removed": "Überspringen entfernt",
               "task_occurrence_moved": "Aufgabentermin verschoben",
+              "task_action_finished": "Aktion nach Erledigt beendet",
               "task_overdue": "Aufgabe wurde überfällig",
               "task_due_soon": "Aufgabe bald fällig",
               "task_overdue_resolved": "Aufgabe nicht mehr überfällig",
@@ -1317,6 +1326,10 @@
     "task_occurrence_moved": {
       "name": "Aufgabentermin verschoben",
       "description": "Löst aus, wenn sich ein Termin einer festen Aufgabe verschiebt."
+    },
+    "task_action_finished": {
+      "name": "Aktion nach Erledigt beendet",
+      "description": "Löst aus, wenn die Aktion nach Erledigt einer Aufgabe endet, mit oder ohne Erfolg."
     },
     "task_skip_updated": {
       "name": "Überspringen aktualisiert",
@@ -1516,6 +1529,28 @@
     },
     "invalid_preset_rows": {
       "message": "Die Vorlagen wurden nicht registriert: {error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}: Die Entität für nach Erledigt ist nicht mehr da",
+      "description": "Die Aufgabe [{task}]({task_url}) verwendet nach Erledigt `{entity}`, aber Home Assistant hat diese Entität nicht. Du kannst die Aufgabe weiterhin erledigen, aber Home Keeper kann diesen Schritt nicht ausführen.\n\nÖffne zur Reparatur die Aufgabe und wähle eine andere Entität, oder füge die Entität wieder hinzu.\n\nDieser Hinweis verschwindet, wenn das Problem behoben ist."
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}: Das Skript für nach Erledigt kann nicht geladen werden",
+      "description": "Die Aufgabe [{task}]({task_url}) führt nach Erledigt `{entity}` aus, aber Home Assistant kann dieses Skript nicht laden. Du kannst die Aufgabe weiterhin erledigen, aber das Skript läuft nicht.\n\n[Öffne zur Reparatur das Skript]({script_url}) und korrigiere es, oder öffne die Aufgabe und wähle eine andere Entität.\n\nDieser Hinweis verschwindet, wenn das Problem behoben ist."
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}: Das Skript für nach Erledigt hat eine unbekannte Aktion",
+      "description": "Die Aufgabe [{task}]({task_url}) führt nach Erledigt `{entity}` aus. Ein Schritt dieses Skripts oder eines Skripts, das es ausführt, verwendet die Aktion `{action}`. Home Assistant hat diese Aktion nicht, daher stoppt das Skript bei diesem Schritt.\n\n[Öffne zur Reparatur das Skript]({script_url}) und ändere diesen Schritt, oder installiere die Integration, die die Aktion hat.\n\nDieser Hinweis verschwindet, wenn das Problem behoben ist."
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}: Die Entität für nach Erledigt hat eine unbekannte Aktion",
+      "description": "Die Aufgabe [{task}]({task_url}) verwendet nach Erledigt `{entity}`. Diese Entität verwendet die Aktion `{action}`, aber Home Assistant hat diese Aktion nicht, daher schlägt dieser Schritt fehl. Du kannst die Aufgabe weiterhin erledigen.\n\nKorrigiere zur Reparatur die Entität, installiere die Integration, die die Aktion hat, oder öffne die Aufgabe und wähle eine andere Entität.\n\nDieser Hinweis verschwindet, wenn Home Assistant die Aktion hat, oder nach der nächsten Ausführung, die funktioniert."
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}: Home Assistant fehlt eine Aktion, die eine Aufgabe braucht",
+      "description": "Die Aufgabe [{task}]({task_url}) verwendet nach Erledigt `{entity}` mit der Aktion `{action}`, aber Home Assistant hat diese Aktion nicht. Du kannst die Aufgabe weiterhin erledigen, aber Home Keeper kann diesen Schritt nicht ausführen.\n\nÖffne zur Reparatur die Aufgabe und wähle eine andere Entität.\n\nDieser Hinweis verschwindet, wenn das Problem behoben ist."
     }
   }
 }

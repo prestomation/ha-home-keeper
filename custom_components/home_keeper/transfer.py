@@ -40,7 +40,14 @@ from functools import lru_cache
 from typing import Any
 
 from . import assets as assets_model
-from . import models, reconcile, recurrence, resolve, task_photos
+from . import (
+    completion_actions,
+    models,
+    reconcile,
+    recurrence,
+    resolve,
+    task_photos,
+)
 from .const import (
     ASSET_KIND_EXISTING,
     COMPLETION_ENTRY_FIELDS,
@@ -1024,11 +1031,15 @@ def _merge_log(
     """One ``ts``-keyed log from a stored one and a replayed one, oldest first.
 
     An entry at the same ``ts`` as a stored one replaces it, as a live completion at
-    that instant does (``recurrence._record_entry``). The cap keeps the newest
-    entries by date.
+    that instant does (``recurrence._record_entry``). It keeps the result of the
+    action after Done, which no document carries. The cap keeps the newest entries by
+    date.
     """
     by_ts = {entry["ts"]: entry for entry in stored}
-    by_ts.update((entry["ts"], entry) for entry in replayed)
+    by_ts.update(
+        (entry["ts"], completion_actions.keep_result(by_ts.get(entry["ts"]), entry))
+        for entry in replayed
+    )
     merged = sorted(
         by_ts.values(), key=lambda entry: datetime.fromisoformat(entry["ts"])
     )
@@ -1118,6 +1129,7 @@ def plan_import(
     assets: dict[str, dict[str, Any]],
     area_ids: dict[str, str] | None = None,
     device_ids: Container[str] | None = None,
+    own_entities: Container[str] = frozenset(),
     match: str = "auto",
     now: datetime,
 ) -> ImportPlan:
@@ -1267,6 +1279,7 @@ def plan_import(
         asset_refs=asset_refs,
         shared_refs=shared_refs,
         stored_assets=assets,
+        own_entities=own_entities,
         match=match,
         now=now,
         problems=problems,
@@ -1291,6 +1304,7 @@ def _plan_task_section(
     asset_refs: dict[str, str],
     shared_refs: dict[str, set[str]],
     stored_assets: dict[str, dict[str, Any]],
+    own_entities: Container[str],
     match: str,
     now: datetime,
     problems: list[Problem],
@@ -1314,6 +1328,7 @@ def _plan_task_section(
             asset_refs=asset_refs,
             shared_refs=shared_refs,
             stored_assets=stored_assets,
+            own_entities=own_entities,
             match=match,
             now=now,
             problems=problems,
@@ -1363,6 +1378,7 @@ def replan_tasks(
         asset_refs=plan.asset_refs,
         shared_refs=plan.shared_refs,
         stored_assets=assets,
+        own_entities=frozenset(),
         match=match,
         now=now,
         problems=problems,
@@ -1837,6 +1853,7 @@ def _plan_task(
     asset_refs: dict[str, str],
     shared_refs: dict[str, set[str]],
     stored_assets: dict[str, dict[str, Any]],
+    own_entities: Container[str],
     match: str,
     now: datetime,
     problems: list[Problem],
@@ -1976,6 +1993,10 @@ def _plan_task(
             matcher.claimed.add(matched)
             merged = models.merge_update(stored[matched], payload, now=now)
             counted = apply_history(merged, history, skip_entries, now=now)
+            if not _check_action(
+                stored[matched], merged, own_entities, index, problems
+            ):
+                return None, (0, 0)
             return (
                 PlannedRecord(
                     "tasks",
@@ -1995,6 +2016,8 @@ def _plan_task(
         problems.append(Problem("tasks", index, path, str(err)))
         return None, (0, 0)
 
+    if not _check_action(None, built, own_entities, index, problems):
+        return None, (0, 0)
     built["id"] = _claim_id(record, set(stored) | matcher.claimed)
     matcher.claimed.add(built["id"])
     return (
@@ -2010,6 +2033,43 @@ def _plan_task(
         ),
         counted,
     )
+
+
+def _check_action(
+    stored: dict[str, Any] | None,
+    planned: dict[str, Any],
+    own_entities: Container[str],
+    index: int,
+    problems: list[Problem],
+) -> bool:
+    """Name a completion action that the import adds or changes (#660).
+
+    Returns False for an entity of Home Keeper, as ``store._check_action_entity``
+    refuses it: its Done button would complete a task after each completion.
+
+    The file can come from another person, and the action starts after each Done. So
+    the dry run tells the administrator what each task will use.
+    """
+    entity_id = completion_actions.action_entity(planned)
+    if entity_id is None:
+        return True
+    path = f"tasks[{index}].{completion_actions.COMPLETION_ACTION}"
+    if entity_id in own_entities:
+        text = f"{entity_id} is an entity of Home Keeper. Use another entity."
+        problems.append(Problem("tasks", index, path, text))
+        return False
+    if entity_id == completion_actions.action_entity(stored or {}):
+        return True
+    problems.append(
+        Problem(
+            "tasks",
+            index,
+            path,
+            f'After Done, "{planned.get("name")}" will use {entity_id}.',
+            severity="warning",
+        )
+    )
+    return True
 
 
 def _parent_id(

@@ -12,6 +12,8 @@
   with a live preview.
 - A task can link to a Home Assistant tag so that a scan completes it. The task
   can require the scan.
+- A completion can press a button or reset a helper or run a script. See
+  [Completion actions](../tasks/completion-actions.md).
 - The panel prints QR code labels that link to the page of an appliance or a
   task. See [QR code labels](../appliances/qr-labels.md).
 - An appliance has a device page with structured metadata and optional

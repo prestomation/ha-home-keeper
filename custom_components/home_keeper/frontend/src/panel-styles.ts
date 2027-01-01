@@ -424,6 +424,13 @@ export const STYLES = `
   }
   .hk-intro-head { display: flex; align-items: center; gap: 8px; }
   .hk-intro-head .hk-form-title { flex: 1; margin-bottom: 0; }
+  /* A value that opens the dialog of its entity. */
+  button.hk-entity-link {
+    background: none; border: 0; padding: 0; font: inherit; text-align: start;
+    color: var(--hk-accent-ink); text-decoration: underline; cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .hk-action-failed { display: block; margin: 12px 0; }
   .hk-store-host { color: var(--secondary-text-color); font-size: 0.85rem; margin-inline-start: 6px; }
   .hk-intro-body { color: var(--secondary-text-color); font-size: 0.9rem; margin: 8px 0; }
   .hk-intro ul { margin: 8px 0 12px; padding-inline-start: 20px; }
@@ -589,6 +596,11 @@ export const STYLES = `
     padding: 4px 12px 12px;
     margin: 10px 0;
   }
+  /* What the action after Done will do, under its picker. */
+  .hk-action-note { margin: 4px 0 8px; padding: 0 16px; font-size: 0.9rem; }
+  .hk-action-note .who { color: var(--secondary-text-color); margin-top: 2px; }
+  .hk-action-note .links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; }
+  .hk-action-note a { color: var(--hk-accent-ink); font-weight: 500; }
   .hk-season-window .hk-form-section:first-child { margin-top: 8px; }
   .hk-season-switch { display: block; margin-top: 14px; }
   .hk-season-head {
@@ -2153,6 +2165,15 @@ export const STYLES = `
   /* The usage since the previous completion. It sits among the muted chips, so it
      takes the accent ink to separate the derived figure from the recorded one. */
   .hk-hist-delta { color: var(--hk-accent-ink); font-weight: 500; }
+  /* What the action after Done did. The icon and the words carry the result, and the
+     color only repeats it. */
+  .hk-hist-action {
+    flex: 1 1 100%; min-width: 0; display: flex; align-items: flex-start; gap: 8px;
+    font-size: 0.9rem; color: var(--secondary-text-color); overflow-wrap: anywhere;
+  }
+  .hk-hist-action ha-icon { --mdc-icon-size: 18px; flex: none; }
+  .hk-hist-action.ok { color: var(--hk-ok-ink); }
+  .hk-hist-action.failed { color: var(--hk-danger-ink); }
   /* Notes render as Markdown (a block), so give one its own full-width line under
      the cost/who chips rather than letting it share the flex row. */
   .hk-hist-note { font-size: 0.9rem; flex: 1 1 100%; min-width: 0; }

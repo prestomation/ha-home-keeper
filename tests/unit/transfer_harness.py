@@ -134,6 +134,10 @@ def load_runner() -> types.ModuleType:
     )
     module.dr = types.SimpleNamespace(async_get=lambda hass: _Registry())
     module.lr = types.SimpleNamespace(async_get=lambda hass: _LabelRegistry(hass))
+    module.er = types.SimpleNamespace(
+        async_get=lambda hass: None,
+        async_entries_for_config_entry=lambda registry, entry_id: [],
+    )
     return module
 
 

@@ -342,6 +342,46 @@ def test_created_updated_and_deleted_get_no_row():
             {"occurrence": "2026-11-01", "to": "2026-11-01T08:00:00-04:00"},
             "has its occurrence on 2026-11-01 back on its date",
         ),
+        (
+            "home_keeper_task_action_finished",
+            {"action_entity_id": "input_boolean.x", "result": "done"},
+            "turned off input_boolean.x after Done",
+        ),
+        (
+            "home_keeper_task_action_finished",
+            {"action_entity_id": "counter.x", "result": "done"},
+            "reset counter.x after Done",
+        ),
+        (
+            "home_keeper_task_action_finished",
+            {"action_entity_id": "script.x", "result": "done"},
+            "ran script.x after Done",
+        ),
+        (
+            "home_keeper_task_action_finished",
+            {"action_entity_id": "button.x", "result": "done"},
+            "pressed button.x after Done",
+        ),
+        (
+            "home_keeper_task_action_finished",
+            {"action_entity_id": "input_button.x", "result": "done"},
+            "pressed input_button.x after Done",
+        ),
+        (
+            "home_keeper_task_action_finished",
+            {"action_entity_id": "script.x", "result": "failed", "error": "timeout"},
+            "could not use script.x after Done: timeout",
+        ),
+        (
+            "home_keeper_task_action_finished",
+            {
+                "action_entity_id": "script.x",
+                "result": "failed",
+                "error": "unknown_action",
+                "message": "light.gone",
+            },
+            "could not use script.x after Done: light.gone",
+        ),
         ("home_keeper_other", {}, "home_keeper_other"),
     ],
 )
@@ -494,3 +534,22 @@ def test_the_fire_day_is_in_the_given_time_zone():
 )
 def test_logbook_message_names_the_local_day(event: str, data: dict, message: str):
     assert ev.logbook_message(event, data, fired_ts=FIRED, tz=TZ) == message
+
+
+def test_action_finished_extra():
+    """The keys that the event adds to the task, for a success and a failure."""
+    done = {"entity_id": "button.x", "state": "done", "at": "a", "context_id": "c"}
+    assert ev.action_finished_extra(done, "ts") == {
+        "completed_at": "ts",
+        "action_entity_id": "button.x",
+        "result": "done",
+        "error": None,
+        "message": None,
+    }
+    failed = {**done, "state": "failed", "error": "error", "message": "no"}
+    extra = ev.action_finished_extra(failed, "ts")
+    assert (extra["result"], extra["error"], extra["message"]) == (
+        "failed",
+        "error",
+        "no",
+    )

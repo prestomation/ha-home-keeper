@@ -33,6 +33,7 @@ import {
   taskFormSchemaKey,
   taskSchemaSections,
 } from './forms';
+import { actionEntity, actionText, suggestedAction } from './completion-action';
 import { t } from './i18n';
 import { isManagedOrphan } from './panel-chips';
 import { confirmDestructive } from './panel-dialogs';
@@ -175,6 +176,52 @@ export function consumableOptions(p: PanelHost, task: Partial<Task>): { value: s
   return consumableOptionsFor(assetsForDevice(p, task.device_id), p._assets, consumableLinks(task));
 }
 
+
+/**
+ * What the action after Done will do, below its picker, with a 1-tap offer of the
+ * task's own sensor and a link to the script editor. A user who is not an admin gets
+ * the text only, because the picker is not in that form.
+ */
+function actionNote(p: PanelHost): HTMLElement {
+  const note = document.createElement('div');
+  note.className = 'hk-action-note';
+  note.id = 'hk-action-note';
+  fillActionNote(p, note);
+  return note;
+}
+
+/** Write the note for the present choice. An edit calls it with no new render. */
+function fillActionNote(p: PanelHost, box?: HTMLElement): void {
+  const note = box ?? p.shadowRoot?.getElementById('hk-action-note');
+  if (!note) return;
+  const task = p._edit.task ?? {};
+  const entity = actionEntity(task);
+  const readOnly = p._readOnly();
+  const suggested = readOnly ? '' : suggestedAction(task);
+  const what = entity
+    ? `<div><b>${escapeHTML(t('afterDone.when', { action: actionText(entity, p._hass) }))}</b></div>
+       <div class="who">${escapeHTML(t(readOnly ? 'afterDone.adminOnly' : 'afterDone.who'))}</div>`
+    : '';
+  const offer = suggested
+    ? `<ha-button class="hk-action-suggest" id="hk-action-suggest">${escapeHTML(
+        actionText(suggested, p._hass),
+      )}</ha-button>`
+    : '';
+  const script = readOnly
+    ? ''
+    : `<a class="hk-action-script" href="/config/script/edit/new" target="_blank" rel="noopener">${escapeHTML(
+        t('afterDone.script'),
+      )}</a>`;
+  note.innerHTML = `${what}${offer || script ? `<div class="links">${offer}${script}</div>` : ''}`;
+  const button = note.querySelector('#hk-action-suggest');
+  if (button) {
+    setBtnWeight(button as HTMLElement, 'secondary');
+    button.addEventListener('click', () => {
+      (p._edit.task as Record<string, unknown>).completion_action = suggested;
+      p._render();
+    });
+  }
+}
 
 /** The form's schema key with the consumable picks left out. */
 function schemaKeyBesideLinks(task: Partial<Task>): string {
@@ -448,6 +495,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       // Refresh the notes preview in place — a re-render here would drop focus from
       // the textarea mid-word.
       if (has('notes')) p._taskNotePreview?.update(String(value.notes ?? ''));
+      if (has('completion_action') || has('sensor_entity_id')) fillActionNote(p);
       // Changing the attached device re-scopes the consumable picker; drop an unsaved
       // pick of a part of the old appliance that the new one does not offer. A saved
       // link stays, because the picker always offers it. Both sides are normalized to '' so a cleared picker (null
@@ -613,6 +661,10 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       if (section.key === 'basics') {
         const photos = formPhotosSection(p, task);
         if (photos) formWrap.appendChild(photos);
+      }
+      const hasPicker = section.fields.some((f) => f.name === 'completion_action');
+      if (hasPicker || (section.key === 'completion' && p._readOnly() && actionEntity(task))) {
+        formWrap.appendChild(actionNote(p));
       }
     }
   }

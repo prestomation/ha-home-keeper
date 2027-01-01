@@ -5,7 +5,7 @@ them:
 
 | Object | Events |
 | --- | --- |
-| Task | created, updated, completed, uncompleted, completion edited, deleted, armed, snoozed, due today set, skipped, overdue, no longer overdue, due soon |
+| Task | created, updated, completed, uncompleted, completion edited, deleted, armed, snoozed, due today set, skipped, overdue, no longer overdue, due soon, action after Done ended |
 | Part | low stock, out of stock, restocked |
 | Appliance | created, updated, deleted, archived, restored |
 | Companion | connected, suggested |
@@ -148,6 +148,7 @@ The logbook gets a row for each of these task events:
 | Completed | was completed by Ann |
 | Completed on an earlier day | was completed by Ann on 2026-10-20 |
 | Completed by a sensor | was completed by its sensor |
+| Action after Done ended | turned off input_boolean.filter_dirty after Done |
 | Completion removed | had a completion removed |
 | Completion of an earlier day removed | had its completion on 2026-10-20 removed |
 | Skipped | was skipped |
