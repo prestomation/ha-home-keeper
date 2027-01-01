@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: b7154fc27b43
+source_hash: a1e640aeee91
 ---
 
 # Architecture
@@ -61,7 +61,7 @@ appliances in the panel ([SECURITY.md](../SECURITY.md)).
 A websocket command and its service twin are the same operation. An admin-only operation has
 `@websocket_api.require_admin` on the command, and its service handler calls `_verify_admin`, which
 raises the bare `Unauthorized`. A call with no `context.user_id` comes from an automation or from
-the core and is trusted. The gate covers appliance edits, asset documents, part files and stock,
+the core and is trusted. The gate covers appliance, document and part file edits, upload links, stock,
 declarative companion edits, `register_companion`, both preset services, orphan and archive
 deletes, `set_options`, the appliance report, export and import with their HTTP views,
 `list_entity_keys` and the preview. [2 stock writes](../SECURITY.md#open-stock-writes) are open.
@@ -122,7 +122,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 | [coordinator-entities](coordinator-entities.md) | The coordinator, the platforms and device links |
 | [appliances](appliances.md) | Assets, virtual devices, parts and stock |
 | [completions](completions.md) | Completion, skip and snooze records |
-| [documents-photos](documents-photos.md) | Appliance documents, completion photos and signed URLs |
+| [documents-photos](documents-photos.md) | Appliance documents, completion photos, signed URLs, [upload links](upload-links.md) |
 | [task-photos](task-photos.md) | Photos on a task, thumbnails and the cover |
 | [sensor-tasks](sensor-tasks.md) | Tasks driven by sensors, meters and problem sensors |
 | [companions-presets](companions-presets.md) | Companion discovery and declarative presets |

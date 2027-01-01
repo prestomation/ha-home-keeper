@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Firmar URL de subida del documento",
+      "description": "Crea un enlace que sube 1 PDF o imagen a un electrodoméstico o a 1 de sus piezas, sin iniciar sesión. El enlace funciona 1 vez, durante 10 minutos. Envía el archivo como cuerpo de una solicitud PUT. Solo los administradores pueden usar este servicio.",
+      "fields": {
+        "asset_id": {
+          "name": "Nombre o ID del activo",
+          "description": "El id del electrodoméstico que recibe el documento. Su nombre también funciona. El panel muestra el id."
+        },
+        "part_id": {
+          "name": "Nombre o ID de la pieza",
+          "description": "El id de la pieza que recibe el archivo. Su nombre también funciona. La pieza aún no debe tener ningún archivo. Omite este campo para añadir un documento al electrodoméstico."
+        },
+        "filename": {
+          "name": "Nombre del archivo",
+          "description": "El nombre del archivo, por ejemplo Manual del lavavajillas.pdf. El panel muestra este nombre."
+        },
+        "sha256": {
+          "name": "Suma de verificación SHA-256",
+          "description": "La suma de verificación SHA-256 del archivo, con 64 caracteres hexadecimales. En ese caso, el enlace solo acepta un archivo con este contenido."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Quitar foto de tarea",
       "description": "Quita una foto de una tarea y elimina su archivo. Añade fotos desde el panel, porque una llamada de servicio no puede llevar un archivo.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Pieza desconocida o sin archivo adjunto."
+    },
+    "upload_link_invalid": {
+      "message": "Este enlace de subida no funciona. Un enlace funciona 1 vez, durante {minutes} minutos. Crea un enlace nuevo con home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "La pieza {part_id} ya tiene un archivo. Para subir uno nuevo, primero elimínalo con home_keeper.remove_part_file."
+    },
+    "upload_filename_empty": {
+      "message": "El nombre del archivo está vacío."
+    },
+    "upload_hash_mismatch": {
+      "message": "El archivo no coincide con la suma de verificación SHA-256 del enlace de subida, por lo que no se ha guardado."
+    },
+    "too_many_upload_links": {
+      "message": "Hay {count} enlaces de subida abiertos, que es el máximo. Usa uno de ellos o inténtalo de nuevo dentro de {minutes} minutos."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

@@ -72,9 +72,19 @@ class _BodyPartReader:
         return ""
 
 
+class _Message(tuple, _Response):
+    """An error response. Home Assistant also returns a ``Response`` here."""
+
+    def __new__(cls, message, status):
+        return super().__new__(cls, ("message", message, status))
+
+    def __init__(self, message, status) -> None:
+        _Response.__init__(self, status)
+
+
 class _View:
     def json_message(self, message, status=200):
-        return ("message", message, int(status))
+        return _Message(message, int(status))
 
     def json(self, data):
         return ("json", data)

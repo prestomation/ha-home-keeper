@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Signa l'URL de càrrega del document",
+      "description": "Crea un enllaç que puja 1 PDF o imatge a un electrodomèstic o a 1 de les seves peces, sense iniciar sessió. L'enllaç funciona 1 vegada, durant 10 minuts. Envia el fitxer com a cos d'una sol·licitud PUT. Només els administradors poden utilitzar aquest servei.",
+      "fields": {
+        "asset_id": {
+          "name": "Nom o ID d'actiu",
+          "description": "L'id de l'electrodomèstic que rep el document. El seu nom també funciona. El tauler mostra l'id."
+        },
+        "part_id": {
+          "name": "Nom o ID de la peça",
+          "description": "L'id de la peça que rep el fitxer. El seu nom també funciona. La peça encara no ha de tenir cap fitxer. Deixa-ho buit per afegir un document a l'electrodomèstic."
+        },
+        "filename": {
+          "name": "Nom del fitxer",
+          "description": "El nom del fitxer, per exemple Manual del rentaplats.pdf. El tauler mostra aquest nom."
+        },
+        "sha256": {
+          "name": "Suma de verificació SHA-256",
+          "description": "La suma de verificació SHA-256 del fitxer, amb 64 caràcters hexadecimals. Llavors l'enllaç només accepta un fitxer amb aquest contingut."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Treu la foto de la tasca",
       "description": "Treu una foto d'una tasca i n'elimina el fitxer. Afegeix fotos des del tauler, perquè una crida de servei no pot portar un fitxer.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Peça desconeguda o sense fitxer adjunt."
+    },
+    "upload_link_invalid": {
+      "message": "Aquest enllaç de càrrega no funciona. Un enllaç funciona 1 vegada, durant {minutes} minuts. Crea un enllaç nou amb home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "La peça {part_id} ja té un fitxer. Per pujar-ne un de nou, primer elimina'l amb home_keeper.remove_part_file."
+    },
+    "upload_filename_empty": {
+      "message": "El nom del fitxer és buit."
+    },
+    "upload_hash_mismatch": {
+      "message": "El fitxer no coincideix amb la suma de verificació SHA-256 de l'enllaç de càrrega, per això no s'ha desat."
+    },
+    "too_many_upload_links": {
+      "message": "Hi ha {count} enllaços de càrrega oberts, que és el màxim. Utilitza'n un o torna-ho a provar d'aquí a {minutes} minuts."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

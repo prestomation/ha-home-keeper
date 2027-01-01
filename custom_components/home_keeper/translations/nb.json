@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Signer URL for dokumentopplasting",
+      "description": "Lager en lenke som laster opp 1 PDF eller bilde til et apparat eller til 1 av reservedelene, uten innlogging. Lenken virker 1 gang i 10 minutter. Send filen som innholdet i en PUT-forespørsel. Bare administratorer kan bruke denne tjenesten.",
+      "fields": {
+        "asset_id": {
+          "name": "Eiendelsnavn eller -ID",
+          "description": "ID-en til apparatet som får dokumentet. Navnet fungerer også. Panelet viser id-en."
+        },
+        "part_id": {
+          "name": "Reservedelsnavn eller -ID",
+          "description": "ID-en til reservedelen som får filen. Navnet fungerer også. Reservedelen kan ikke ha en fil fra før. Utelat feltet for å legge til et dokument på apparatet."
+        },
+        "filename": {
+          "name": "Filnavn",
+          "description": "Navnet på filen, for eksempel Bruksanvisning oppvaskmaskin.pdf. Panelet viser dette navnet."
+        },
+        "sha256": {
+          "name": "SHA-256-kontrollsum",
+          "description": "SHA-256-kontrollsummen til filen, som 64 heksadesimale tegn. Lenken godtar da bare en fil med dette innholdet."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Fjern oppgavebilde",
       "description": "Fjerner et bilde fra en oppgave og sletter filen. Legg til bilder i panelet, fordi et tjenestekall ikke kan bære en fil.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Ukjent reservedel eller ingen vedlagt fil."
+    },
+    "upload_link_invalid": {
+      "message": "Denne opplastingslenken virker ikke. En lenke virker 1 gang i {minutes} minutter. Lag en ny lenke med home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Reservedelen {part_id} har allerede en fil. Fjern den først med home_keeper.remove_part_file for å laste opp en ny."
+    },
+    "upload_filename_empty": {
+      "message": "Filnavnet er tomt."
+    },
+    "upload_hash_mismatch": {
+      "message": "Filen stemmer ikke med SHA-256-kontrollsummen til opplastingslenken, så den ble ikke lagret."
+    },
+    "too_many_upload_links": {
+      "message": "{count} opplastingslenker er åpne, og det er det høyeste antallet. Bruk en av dem, eller prøv igjen om {minutes} minutter."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

@@ -5,6 +5,7 @@ services, and the file-document HTTP view round-trip (multipart upload → authe
 download → removal deletes the stored copy), plus the upload allowlist.
 """
 
+import hashlib
 import time
 import uuid
 from pathlib import Path
@@ -510,6 +511,79 @@ def test_sign_document_url_downloads_without_auth_header(ha):
     dl = requests.get(reachable_url, timeout=10)
     assert dl.status_code == 200
     assert dl.content == PDF_BYTES
+    call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
+
+
+def _upload_link(ha, **data):
+    resp = call_service(
+        ha, "home_keeper", "sign_document_upload_url", data, return_response=True
+    )
+    reply = resp.get("service_response", resp)
+    parsed = urlsplit(reply["url"])
+    # The host is the address of the container, as in the download test above.
+    return urlunsplit(urlsplit(HA_URL)[:2] + parsed[2:]), reply
+
+
+def test_585_an_upload_link_stores_1_document_with_no_login(ha):
+    """The example of the guide: a service call, then 1 PUT with no auth header.
+
+    The body is over the 16 MB limit that Home Assistant sets for a request, so this
+    also proves that the limit does not apply to the stream.
+    """
+    asset = _provision(ha, f"Upload link probe {uuid.uuid4().hex[:8]}")
+    body = PDF_BYTES + b"0" * (17 * 1024 * 1024)
+    url, reply = _upload_link(
+        ha,
+        asset_id=asset["name"],
+        filename="Dishwasher manual.pdf",
+        sha256=hashlib.sha256(body).hexdigest(),
+    )
+    assert reply["method"] == "PUT"
+    assert reply["expires_in"] == 600
+    assert reply["max_bytes"] == MAX_DOCUMENT_BYTES
+
+    put = requests.put(url, data=body, timeout=60)
+    assert put.status_code == 200, put.text
+    stored = put.json()
+    assert set(stored) == {"document_id", "content_type", "size"}
+    assert stored["size"] == len(body)
+
+    after = next(a for a in _assets(ha) if a["id"] == asset["id"])
+    [document] = after["documents"]
+    assert document["id"] == stored["document_id"]
+    assert document["name"] == "Dishwasher manual.pdf"
+    served = ha.get(f"{HA_URL}/api/home_keeper/document/{asset['id']}/{document['id']}")
+    assert served.content == body
+
+    # The link is used, so it gets the answer of a link that never was.
+    again = requests.put(url, data=PDF_BYTES, timeout=30)
+    wrong = requests.put(url.split("token=")[0] + "token=x", data=b"", timeout=30)
+    assert again.status_code == wrong.status_code == 404
+    assert again.text == wrong.text
+    assert _incoming_temps() == []
+    call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
+
+
+def test_585_an_upload_link_keeps_the_file_of_a_part(ha):
+    asset = _provision(ha, f"Upload link part {uuid.uuid4().hex[:8]}")
+    call_service(
+        ha,
+        "home_keeper",
+        "update_asset",
+        {"asset_id": asset["id"], "parts": [{"name": "Filter"}]},
+    )
+    first, _ = _upload_link(
+        ha, asset_id=asset["id"], part_id="Filter", filename="first.pdf"
+    )
+    second, _ = _upload_link(
+        ha, asset_id=asset["id"], part_id="Filter", filename="second.pdf"
+    )
+    assert requests.put(first, data=PDF_BYTES, timeout=30).status_code == 200
+    refused = requests.put(second, data=PDF_BYTES, timeout=30)
+    assert refused.status_code == 409, refused.text
+    assert "remove_part_file" in refused.json()["message"]
+    after = next(a for a in _assets(ha) if a["id"] == asset["id"])
+    assert after["parts"][0]["file_name"] == "first.pdf"
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 

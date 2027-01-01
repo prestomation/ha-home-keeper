@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "URL voor documentupload ondertekenen",
+      "description": "Maakt een link waarmee je zonder aanmelding 1 pdf of afbeelding uploadt naar een apparaat of naar 1 van de onderdelen ervan. De link werkt 1 keer, gedurende 10 minuten. Stuur het bestand als inhoud van een PUT-verzoek. Alleen beheerders kunnen deze service gebruiken.",
+      "fields": {
+        "asset_id": {
+          "name": "Assetnaam of -ID",
+          "description": "De id van het apparaat dat het document krijgt. De naam werkt ook. Het paneel toont het id."
+        },
+        "part_id": {
+          "name": "Onderdeelnaam of -ID",
+          "description": "De id van het onderdeel dat het bestand krijgt. De naam werkt ook. Het onderdeel mag nog geen bestand hebben. Laat dit veld weg om een document aan het apparaat toe te voegen."
+        },
+        "filename": {
+          "name": "Bestandsnaam",
+          "description": "De naam van het bestand, bijvoorbeeld Handleiding vaatwasser.pdf. Het paneel toont deze naam."
+        },
+        "sha256": {
+          "name": "SHA-256-controlesom",
+          "description": "De SHA-256-controlesom van het bestand, als 64 hexadecimale tekens. De link accepteert dan alleen een bestand met deze inhoud."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Taakfoto verwijderen",
       "description": "Verwijdert een foto van een taak en wist het bestand. Voeg foto's toe in het paneel, omdat een serviceaanroep geen bestand kan meesturen.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Onbekend onderdeel of geen bijgevoegd bestand."
+    },
+    "upload_link_invalid": {
+      "message": "Deze uploadlink werkt niet. Een link werkt 1 keer, gedurende {minutes} minuten. Maak een nieuwe link met home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Onderdeel {part_id} heeft al een bestand. Verwijder dat eerst met home_keeper.remove_part_file om een nieuw bestand te uploaden."
+    },
+    "upload_filename_empty": {
+      "message": "De bestandsnaam is leeg."
+    },
+    "upload_hash_mismatch": {
+      "message": "Het bestand komt niet overeen met de SHA-256-controlesom van de uploadlink en is daarom niet opgeslagen."
+    },
+    "too_many_upload_links": {
+      "message": "Er zijn {count} uploadlinks open en dat is het maximum. Gebruik er een van of probeer het over {minutes} minuten opnieuw."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

@@ -47,6 +47,7 @@ _PURE_MODULES = (
     "models",
     "assets",
     "documents",
+    "upload_links",
     # Imports ``documents`` and ``models``, so it comes after both.
     "task_photos",
     # Pure but for Pillow, which requirements-test.txt names. Not on the mutation

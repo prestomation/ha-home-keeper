@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "签署文档上传 URL",
+      "description": "生成一个链接，无需登录即可将 1 个 PDF 或图片上传到电器或其 1 个零件。链接只能使用 1 次，有效期为 10 分钟。请将文件作为 PUT 请求的正文发送。只有管理员可以使用此服务。",
+      "fields": {
+        "asset_id": {
+          "name": "资产名称或 ID",
+          "description": "接收文档的电器的 ID。名称同样可用。面板中会显示 ID。"
+        },
+        "part_id": {
+          "name": "零件名称或 ID",
+          "description": "接收文件的零件的 ID。名称同样可用。该零件必须尚无文件。如需将文档添加到电器，请省略此字段。"
+        },
+        "filename": {
+          "name": "文件名",
+          "description": "文件的名称，例如“洗碗机说明书.pdf”。面板中会显示此名称。"
+        },
+        "sha256": {
+          "name": "SHA-256 校验和",
+          "description": "文件的 SHA-256 校验和，为 64 个十六进制字符。设置后，链接只接受内容与之相符的文件。"
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "移除任务照片",
       "description": "从任务中移除一张照片并删除其文件。请在面板中添加照片，因为服务调用无法携带文件。",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "未知零件或没有附加文件。"
+    },
+    "upload_link_invalid": {
+      "message": "此上传链接无效。链接只能使用 1 次，有效期为 {minutes} 分钟。请使用 home_keeper.sign_document_upload_url 生成新链接。"
+    },
+    "part_has_file": {
+      "message": "零件 {part_id} 已有文件。如需上传新文件，请先使用 home_keeper.remove_part_file 将其移除。"
+    },
+    "upload_filename_empty": {
+      "message": "文件名为空。"
+    },
+    "upload_hash_mismatch": {
+      "message": "文件与上传链接的 SHA-256 校验和不符，因此未保存。"
+    },
+    "too_many_upload_links": {
+      "message": "已有 {count} 个上传链接处于打开状态，达到上限。请使用其中一个，或在 {minutes} 分钟后重试。"
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

@@ -230,6 +230,7 @@ SERVICES: tuple[ServiceSpec, ...] = (
     ServiceSpec("update_asset_document", admin_only=True),
     ServiceSpec("sign_document_url", response="only"),
     ServiceSpec("sign_part_file_url", response="only"),
+    ServiceSpec("sign_document_upload_url", admin_only=True, response="only"),
     ServiceSpec("remove_task_photo"),
     ServiceSpec("set_task_photo_cover"),
     ServiceSpec("sign_task_photo_url", response="only"),
@@ -1041,6 +1042,13 @@ HTTP_VIEWS: tuple[HttpViewSpec, ...] = (
         "api:home_keeper:task_photo",
         const.TASK_PHOTO_URL_PREFIX + "/{task_id}/{photo_id}",
         ("GET", "POST"),
+    ),
+    # No login: the token of an admin's ``sign_document_upload_url`` call is the gate.
+    HttpViewSpec(
+        "api:home_keeper:document_upload",
+        const.UPLOAD_LINK_URL,
+        ("PUT",),
+        requires_auth=False,
     ),
     # The bundle download and the import upload (``transfer_http.py``). Admin-only,
     # like the export_data and import_data services they share their code with.

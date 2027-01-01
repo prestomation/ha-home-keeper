@@ -7,17 +7,16 @@ implements:
   - custom_components/home_keeper/frontend/src/documents.ts
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
-related: [appliances, completions, store, frontend, events-api]
-source_hash: a193903d9f02
+related: [appliances, completions, store, frontend, events-api, upload-links]
+source_hash: d5db37696529
 ---
 
 # Documents and photos
 
 An appliance holds a list of documents (manuals, warranties, receipts), and each part has
 1 optional attached file. A document is a `link` (an external URL) or a `file` (an upload
-that Home Keeper keeps on disk, so it opens offline). Notes on tasks, appliances, parts and
-completions render as Markdown. Home Assistant stores a completion photo, and Home Keeper
-keeps only its URL. Photos on a task are in [task-photos](task-photos.md).
+that Home Keeper keeps on disk, so it opens offline). Notes render as Markdown. Home Assistant
+stores a completion photo, and Home Keeper keeps its URL. See also [task-photos](task-photos.md).
 
 ## Goals
 
@@ -31,8 +30,8 @@ keeps only its URL. Photos on a task are in [task-photos](task-photos.md).
 
 ## Non-goals
 
-- Upload of bytes through a service or a websocket command. A binary does not fit in a
-  service call. Link documents and file removal are services (the appliances doc).
+- Bytes inside a service call or a websocket command. A service call opens a link for the
+  upload ([upload-links](upload-links.md)). Link documents and file removal are services.
 - Storage of completion photos. Home Assistant's own image store keeps them.
 - Thumbnails, previews or file conversion.
 - The privilege model outside file serving: see [../SECURITY.md](../SECURITY.md).
@@ -74,9 +73,10 @@ multipart `POST`. The steps:
 5. The file moves into place first, then `store.add_asset_document` writes the metadata and
    fires `home_keeper_asset_updated`, so a listener never sees a record without its file.
 
-Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup and once
-a day (`async_housekeeping`), `manuals.async_cleanup_temp_uploads` deletes temp files older than
-24 hours, not all of them, because an upload can be in progress.
+`manuals._attach_document` and `_attach_part_file` run steps 3 to 5, also for an upload link.
+
+Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup and daily,
+`manuals.async_cleanup_temp_uploads` deletes only temp files that are older than 24 hours.
 
 ### File names, including Unicode
 

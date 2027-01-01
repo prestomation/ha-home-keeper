@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Signera URL för dokumentuppladdning",
+      "description": "Skapar en länk som laddar upp 1 PDF eller bild till en apparat eller till 1 av dess delar, utan inloggning. Länken fungerar 1 gång, i 10 minuter. Skicka filen som innehållet i en PUT-begäran. Endast administratörer kan använda denna tjänst.",
+      "fields": {
+        "asset_id": {
+          "name": "Tillgångsnamn eller -ID",
+          "description": "ID för apparaten som får dokumentet. Namnet fungerar också. Panelen visar id:t."
+        },
+        "part_id": {
+          "name": "Delnamn eller -ID",
+          "description": "ID för delen som får filen. Namnet fungerar också. Delen får inte ha någon fil ännu. Utelämna fältet för att lägga till ett dokument på apparaten."
+        },
+        "filename": {
+          "name": "Filnamn",
+          "description": "Filens namn, till exempel Manual diskmaskin.pdf. Panelen visar detta namn."
+        },
+        "sha256": {
+          "name": "SHA-256-kontrollsumma",
+          "description": "Filens SHA-256-kontrollsumma, som 64 hexadecimala tecken. Länken godkänner då bara en fil med detta innehåll."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Ta bort uppgiftsfoto",
       "description": "Tar bort ett foto från en uppgift och raderar filen. Lägg till foton i panelen, eftersom ett tjänsteanrop inte kan bära en fil.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Okänd del eller ingen bifogad fil."
+    },
+    "upload_link_invalid": {
+      "message": "Den här uppladdningslänken fungerar inte. En länk fungerar 1 gång, i {minutes} minuter. Skapa en ny länk med home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Delen {part_id} har redan en fil. Ta först bort den med home_keeper.remove_part_file för att ladda upp en ny."
+    },
+    "upload_filename_empty": {
+      "message": "Filnamnet är tomt."
+    },
+    "upload_hash_mismatch": {
+      "message": "Filen stämmer inte med uppladdningslänkens SHA-256-kontrollsumma, så den sparades inte."
+    },
+    "too_many_upload_links": {
+      "message": "{count} uppladdningslänkar är öppna, vilket är det högsta antalet. Använd en av dem eller försök igen om {minutes} minuter."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

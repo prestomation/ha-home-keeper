@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Firma URL di caricamento documento",
+      "description": "Crea un link che carica 1 PDF o immagine su un elettrodomestico o su 1 dei suoi ricambi, senza accesso. Il link funziona 1 volta, per 10 minuti. Invia il file come corpo di una richiesta PUT. Solo gli amministratori possono usare questo servizio.",
+      "fields": {
+        "asset_id": {
+          "name": "Nome o ID asset",
+          "description": "L'id dell'elettrodomestico che riceve il documento. Funziona anche il suo nome. Il pannello mostra l'id."
+        },
+        "part_id": {
+          "name": "Nome o ID ricambio",
+          "description": "L'id del ricambio che riceve il file. Funziona anche il suo nome. Il ricambio non deve avere ancora un file. Ometti questo campo per aggiungere un documento all'elettrodomestico."
+        },
+        "filename": {
+          "name": "Nome del file",
+          "description": "Il nome del file, per esempio Manuale lavastoviglie.pdf. Il pannello mostra questo nome."
+        },
+        "sha256": {
+          "name": "Checksum SHA-256 del file",
+          "description": "Il checksum SHA-256 del file, in 64 caratteri esadecimali. In tal caso il link accetta solo un file con questo contenuto."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Rimuovi foto dell'attività",
       "description": "Rimuove una foto da un'attività ed elimina il suo file. Aggiungi le foto dal pannello, perché una chiamata di servizio non può trasportare un file.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Ricambio sconosciuto o nessun file allegato."
+    },
+    "upload_link_invalid": {
+      "message": "Questo link di caricamento non funziona. Un link funziona 1 volta, per {minutes} minuti. Crea un nuovo link con home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Il ricambio {part_id} ha già un file. Per caricarne uno nuovo, prima rimuovilo con home_keeper.remove_part_file."
+    },
+    "upload_filename_empty": {
+      "message": "Il nome del file è vuoto."
+    },
+    "upload_hash_mismatch": {
+      "message": "Il file non corrisponde al checksum SHA-256 del link di caricamento, quindi non è stato salvato."
+    },
+    "too_many_upload_links": {
+      "message": "Ci sono {count} link di caricamento aperti, che è il massimo. Usane uno o riprova tra {minutes} minuti."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

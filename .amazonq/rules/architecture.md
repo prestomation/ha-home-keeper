@@ -67,7 +67,9 @@ result in the plan's Security section ([pr-workflow.md](pr-workflow.md)).
   as a template preview or an entity registry list.
 - **A reply never leaks.** A reply holds only data that the caller can already read. If
   the reply would leak, project it or gate the operation.
-- **An upload always needs a real user.** A signed URL never writes.
+- **An upload needs a real user or an upload link.** A signed URL never writes. Only an admin
+  opens an upload link, and it stores 1 document 1 time
+  ([upload-links](../../docs/design/upload-links.md)).
 - **If no rule fits, ask the maintainer.** Write the answer in the plan, then add the rule
   here.
 

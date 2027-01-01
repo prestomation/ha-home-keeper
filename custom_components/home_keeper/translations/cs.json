@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Podepsat URL pro nahrání dokumentu",
+      "description": "Vytvoří odkaz, který bez přihlášení nahraje 1 PDF nebo obrázek ke spotřebiči nebo k 1 jeho dílu. Odkaz funguje 1krát, po dobu 10 minut. Soubor pošlete jako tělo požadavku PUT. Tuto službu mohou používat jen správci.",
+      "fields": {
+        "asset_id": {
+          "name": "Název nebo ID majetku",
+          "description": "ID spotřebiče, ke kterému se dokument přidá. Funguje i jeho název. Panel zobrazuje id."
+        },
+        "part_id": {
+          "name": "Název nebo ID dílu",
+          "description": "ID dílu, ke kterému se soubor přidá. Funguje i jeho název. Díl zatím nesmí mít žádný soubor. Chcete-li přidat dokument ke spotřebiči, pole vynechte."
+        },
+        "filename": {
+          "name": "Název souboru",
+          "description": "Název souboru, například Návod k myčce.pdf. Panel zobrazuje tento název."
+        },
+        "sha256": {
+          "name": "Kontrolní součet SHA-256",
+          "description": "Kontrolní součet SHA-256 souboru, 64 hexadecimálních znaků. Odkaz pak přijme jen soubor s tímto obsahem."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Odebrat fotografii úkolu",
       "description": "Odebere fotografii z úkolu a smaže její soubor. Fotografie přidávejte v panelu, protože volání služby nemůže nést soubor.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Neznámý díl nebo bez přiloženého souboru."
+    },
+    "upload_link_invalid": {
+      "message": "Tento odkaz pro nahrání nefunguje. Odkaz funguje 1krát, po dobu {minutes} minut. Vytvořte nový odkaz pomocí home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Díl {part_id} už má soubor. Chcete-li nahrát nový, nejprve ho odeberte pomocí home_keeper.remove_part_file."
+    },
+    "upload_filename_empty": {
+      "message": "Název souboru je prázdný."
+    },
+    "upload_hash_mismatch": {
+      "message": "Soubor neodpovídá kontrolnímu součtu SHA-256 odkazu pro nahrání, proto nebyl uložen."
+    },
+    "too_many_upload_links": {
+      "message": "Počet otevřených odkazů pro nahrání je {count}, což je maximum. Použijte některý z nich, nebo to zkuste znovu za {minutes} minut."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

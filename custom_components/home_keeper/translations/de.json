@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "URL für Dokument-Upload signieren",
+      "description": "Erstellt einen Link, über den 1 PDF oder Bild ohne Anmeldung zu einem Gerät oder zu 1 seiner Teile hochgeladen wird. Der Link funktioniert 1 Mal und ist 10 Minuten gültig. Sende die Datei als Inhalt einer PUT-Anfrage. Nur Administratoren können diesen Dienst verwenden.",
+      "fields": {
+        "asset_id": {
+          "name": "Asset-Name oder -ID",
+          "description": "Die ID des Geräts, das das Dokument erhält. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
+        },
+        "part_id": {
+          "name": "Teilename oder -ID",
+          "description": "Die ID des Teils, das die Datei erhält. Der Name funktioniert ebenfalls. Das Teil darf noch keine Datei haben. Lass das Feld weg, um dem Gerät ein Dokument hinzuzufügen."
+        },
+        "filename": {
+          "name": "Dateiname",
+          "description": "Der Name der Datei, zum Beispiel Anleitung Geschirrspüler.pdf. Das Panel zeigt diesen Namen."
+        },
+        "sha256": {
+          "name": "SHA-256-Prüfsumme",
+          "description": "Die SHA-256-Prüfsumme der Datei als 64 Hexadezimalzeichen. Der Link nimmt dann nur eine Datei mit diesem Inhalt an."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Aufgabenfoto entfernen",
       "description": "Entfernt ein Foto von einer Aufgabe und löscht seine Datei. Fotos werden im Panel hinzugefügt, da ein Dienstaufruf keine Datei übertragen kann.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Unbekanntes Teil oder keine angehängte Datei."
+    },
+    "upload_link_invalid": {
+      "message": "Dieser Upload-Link funktioniert nicht. Ein Link funktioniert 1 Mal und ist {minutes} Minuten gültig. Erstelle mit home_keeper.sign_document_upload_url einen neuen Link."
+    },
+    "part_has_file": {
+      "message": "Das Teil {part_id} hat bereits eine Datei. Entferne sie zuerst mit home_keeper.remove_part_file, um eine neue hochzuladen."
+    },
+    "upload_filename_empty": {
+      "message": "Der Dateiname ist leer."
+    },
+    "upload_hash_mismatch": {
+      "message": "Die Datei passt nicht zur SHA-256-Prüfsumme des Upload-Links und wurde deshalb nicht gespeichert."
+    },
+    "too_many_upload_links": {
+      "message": "{count} Upload-Links sind offen, das ist die Höchstzahl. Verwende einen davon oder versuche es in {minutes} Minuten erneut."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

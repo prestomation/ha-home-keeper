@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.40.0"
+PANEL_VERSION = "0.41.0b19"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -49,6 +49,9 @@ MAX_DOCUMENT_BYTES = 100 * 1024 * 1024
 # of a document id — it lives under the same per-asset directory (asset deletion's
 # rmtree cleans it up for free) and is served by a sibling HTTP view.
 PART_FILE_URL_PREFIX = "/api/home_keeper/part_document"
+# The route of an upload link (``upload_links.py``). The token is in the query and not
+# in the path, because Home Assistant writes the path of each request to its debug log.
+UPLOAD_LINK_URL = "/api/home_keeper/document_upload"
 # Task photos (#399): up to MAX_TASK_PHOTOS images on a task, the first one the cover.
 # They live in a tree of their own, one folder per task, beside the documents tree, so
 # a task delete is one ``rmtree`` and no task id can name an appliance's folder. Each

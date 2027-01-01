@@ -45,7 +45,7 @@ panel uses, and the matching `home_keeper.*` service.
 | Operation | Services |
 | --- | --- |
 | Create, edit, delete, archive and restore appliances | `add_asset`, `update_asset`, `update_managed_asset`, `delete_asset`, `archive_asset`, `restore_asset` |
-| Appliance documents and part files | `add_asset_document`, `update_asset_document`, `remove_asset_document`, `remove_part_file`, and a file upload (`POST`) to `/api/home_keeper/document/…` or `/api/home_keeper/part_document/…` |
+| Appliance documents and part files | `add_asset_document`, `update_asset_document`, `remove_asset_document`, `remove_part_file`, a file upload (`POST`) to `/api/home_keeper/document/…` or `/api/home_keeper/part_document/…`, and `sign_document_upload_url`, which opens an [upload link](#upload-links) |
 | Delete an archived completion from an appliance's history | `delete_archived_completion` |
 | Delete every orphaned task (a task whose managing integration is not loaded) | `delete_orphaned_tasks` |
 | Spare-part stock adjustments, with 2 [open exceptions](#open-stock-writes) | `adjust_part_stock` |
@@ -143,8 +143,8 @@ file until it expires, without a login. A screenshot with a signed URL
 needs the same care as the file itself.
 
 Home Assistant accepts a signature on `GET` and `HEAD` requests only. The
-upload endpoints also require a real authenticated user, so a link that can
-read a file can never replace it.
+upload endpoints of the panel also require a real authenticated user, so a link
+that can read a file can never replace it.
 
 A signed URL is not admin-only. The card needs one to open a document or a photo on a task
 that any user can complete.
@@ -152,6 +152,28 @@ that any user can complete.
 Home Keeper accepts one consequence: a non-admin user who guesses an appliance id
 and a document id learns whether that pair exists, from whether the request
 succeeds. The same applies to a task id and a photo id.
+
+### Upload links
+
+An admin can call `home_keeper.sign_document_upload_url` to open an upload link, for
+example for an AI agent. A `PUT` to the link stores 1 document with no login, so keep the
+link as secret as a password until it is used. These rules limit what a stolen link can do:
+
+- It works 1 time, for 10 minutes. A failed upload also uses it, and a restart of Home
+  Assistant closes it. At most 10 links are open.
+- The service call sets the appliance, the part and the file name. An optional SHA-256
+  checksum also sets the content.
+- It adds 1 document. A part that has a file keeps that file.
+- The limits of the panel upload apply: PDF and images only, 100 MB for each document
+  and 50 documents for each appliance.
+- A used, an expired and a wrong link get the same answer. The reply to an upload has only
+  the id, the type and the size of the new document.
+- The link stops if the admin who opened it loses the admin rights.
+- Home Keeper stores only a hash of the link, in memory. It writes the link to no log, event
+  or diagnostics file. A trace of a script that makes a link holds the reply, as for each
+  service.
+
+### Photos and static files
 
 Home Keeper reads the whole image of a task photo to make its thumbnail. It refuses
 a file that is not a readable PNG, JPEG, WebP or GIF image.

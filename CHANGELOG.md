@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b19]
+
+### Added
+
+- **[Document upload link](https://prestomation.github.io/ha-home-keeper/docs/guide/services#upload-a-document-from-a-script-or-an-ai-agent).**
+  Your AI agent or a script can now add a manual, a receipt or a photo to an appliance or a part.
+  An admin makes the link with the service `home_keeper.sign_document_upload_url`, and it works
+  1 time, for 10 minutes. (Fixes #585) (Thanks @mdarocha!)
+  Docs: docs/guide/automation/services.md, docs/guide/appliances/appliances.md
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

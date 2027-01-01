@@ -134,6 +134,9 @@ only_mutate = [
     "custom_components/home_keeper/cost_summary.py",
     "custom_components/home_keeper/profiles.py",
     "custom_components/home_keeper/documents.py",
+    # The upload links that work 1 time (#585). Pure, and driven by
+    # tests/unit/test_upload_links.py.
+    "custom_components/home_keeper/upload_links.py",
     # Task photos (#399): the list rules and the on-disk paths. Pure, and driven by
     # tests/unit/test_task_photos.py.
     "custom_components/home_keeper/task_photos.py",

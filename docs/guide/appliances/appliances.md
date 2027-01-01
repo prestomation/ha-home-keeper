@@ -346,8 +346,9 @@ appliance, the file is deleted too.
 change the URL.
 
 To manage links from an automation, use `home_keeper.add_asset_document`,
-`home_keeper.update_asset_document`, and `home_keeper.remove_asset_document`. You upload
-files in the panel.
+`home_keeper.update_asset_document`, and `home_keeper.remove_asset_document`. A script or an
+AI agent can also
+[upload a document](../automation/services.md#upload-a-document-from-a-script-or-an-ai-agent).
 
 ![The appliance Manuals & documents editor: existing documents as cards with Open / Edit / Remove actions, plus an add-a-document area with add-link and upload-file controls](../../images/32-panel-appliance-documents.png)
 

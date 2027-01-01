@@ -223,6 +223,7 @@ _ADMIN_ONLY_CALLS: dict[str, dict] = {
         "document_id": "x",
         "changes": {"name": "n"},
     },
+    "sign_document_upload_url": {"asset_id": "x", "filename": "manual.pdf"},
     "export_appliance_report": {},
     "export_data": {},
     "import_data": {"document": {"home_keeper": {"format": 1}}, "dry_run": True},

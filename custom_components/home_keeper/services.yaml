@@ -1494,6 +1494,37 @@ sign_part_file_url:
       selector:
         text:
 
+sign_document_upload_url:
+  name: Sign document upload URL
+  description: >-
+    Make a link that uploads 1 PDF or image to an appliance or to 1 of its parts,
+    with no login. The link works 1 time, for 10 minutes. Send the file as the body
+    of a PUT request. Only admins can use this service.
+  fields:
+    asset_id:
+      name: Appliance name or ID
+      description: The id of the appliance that gets the document. Its name works too. The panel shows the id.
+      required: true
+      selector:
+        text:
+    part_id:
+      name: Part name or ID
+      description: The id of the part that gets the file. Its name works too. The part must have no file yet. Leave this out to add a document to the appliance.
+      selector:
+        text:
+    filename:
+      name: File name
+      description: The name of the file, for example Dishwasher manual.pdf. The panel shows this name.
+      required: true
+      example: "Dishwasher manual.pdf"
+      selector:
+        text:
+    sha256:
+      name: SHA-256 checksum
+      description: The SHA-256 checksum of the file, as 64 hex characters. The link then accepts only a file with this content.
+      selector:
+        text:
+
 remove_task_photo:
   name: Remove task photo
   description: >-

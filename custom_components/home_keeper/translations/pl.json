@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Podpisz URL przesyłania dokumentu",
+      "description": "Tworzy link, który bez logowania przesyła 1 plik PDF lub obraz do urządzenia albo do 1 z jego części. Link działa 1 raz, przez 10 minut. Wyślij plik jako treść żądania PUT. Z tej usługi mogą korzystać tylko administratorzy.",
+      "fields": {
+        "asset_id": {
+          "name": "Nazwa lub identyfikator zasobu",
+          "description": "Identyfikator urządzenia, które otrzyma dokument. Nazwa również działa. Panel pokazuje identyfikator."
+        },
+        "part_id": {
+          "name": "Nazwa lub identyfikator części",
+          "description": "Identyfikator części, która otrzyma plik. Nazwa również działa. Część nie może mieć jeszcze pliku. Pomiń to pole, aby dodać dokument do urządzenia."
+        },
+        "filename": {
+          "name": "Nazwa pliku",
+          "description": "Nazwa pliku, na przykład Instrukcja zmywarki.pdf. Panel pokazuje tę nazwę."
+        },
+        "sha256": {
+          "name": "Suma kontrolna SHA-256",
+          "description": "Suma kontrolna SHA-256 pliku, 64 znaki szesnastkowe. Link przyjmie wtedy tylko plik o tej zawartości."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Usuń zdjęcie zadania",
       "description": "Usuwa zdjęcie z zadania i kasuje jego plik. Dodawaj zdjęcia w panelu, ponieważ wywołanie usługi nie może przenieść pliku.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Nieznana część lub brak załączonego pliku."
+    },
+    "upload_link_invalid": {
+      "message": "Ten link do przesyłania nie działa. Link działa 1 raz, przez {minutes} min. Utwórz nowy link za pomocą home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Część {part_id} ma już plik. Aby przesłać nowy, najpierw usuń go za pomocą home_keeper.remove_part_file."
+    },
+    "upload_filename_empty": {
+      "message": "Nazwa pliku jest pusta."
+    },
+    "upload_hash_mismatch": {
+      "message": "Plik nie zgadza się z sumą kontrolną SHA-256 linku do przesyłania, dlatego nie został zapisany."
+    },
+    "too_many_upload_links": {
+      "message": "Liczba otwartych linków do przesyłania to {count}, czyli maksimum. Użyj jednego z nich lub spróbuj ponownie za {minutes} min."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

@@ -1020,6 +1020,28 @@
         }
       }
     },
+    "sign_document_upload_url": {
+      "name": "Signér URL til dokumentupload",
+      "description": "Opretter et link, der uploader 1 PDF eller billede til et apparat eller til 1 af dets reservedele uden login. Linket virker 1 gang i 10 minutter. Send filen som indholdet af en PUT-anmodning. Kun administratorer kan bruge denne tjeneste.",
+      "fields": {
+        "asset_id": {
+          "name": "Aktivnavn eller -ID",
+          "description": "ID'et på det apparat, der får dokumentet. Navnet virker også. Panelet viser id'et."
+        },
+        "part_id": {
+          "name": "Reservedelsnavn eller -ID",
+          "description": "ID'et på den reservedel, der får filen. Navnet virker også. Reservedelen må ikke have en fil endnu. Udelad feltet for at føje et dokument til apparatet."
+        },
+        "filename": {
+          "name": "Filnavn",
+          "description": "Navnet på filen, for eksempel Manual til opvaskemaskine.pdf. Panelet viser dette navn."
+        },
+        "sha256": {
+          "name": "SHA-256-kontrolsum",
+          "description": "Filens SHA-256-kontrolsum på 64 hexadecimale tegn. Linket accepterer så kun en fil med dette indhold."
+        }
+      }
+    },
     "remove_task_photo": {
       "name": "Fjern opgavefoto",
       "description": "Fjerner et foto fra en opgave og sletter filen. Tilføj fotos i panelet, da et servicekald ikke kan bære en fil.",
@@ -1462,6 +1484,21 @@
     },
     "unknown_part_file": {
       "message": "Ukendt reservedel eller ingen vedhæftet fil."
+    },
+    "upload_link_invalid": {
+      "message": "Dette uploadlink virker ikke. Et link virker 1 gang i {minutes} minutter. Opret et nyt link med home_keeper.sign_document_upload_url."
+    },
+    "part_has_file": {
+      "message": "Reservedelen {part_id} har allerede en fil. Fjern den først med home_keeper.remove_part_file for at uploade en ny."
+    },
+    "upload_filename_empty": {
+      "message": "Filnavnet er tomt."
+    },
+    "upload_hash_mismatch": {
+      "message": "Filen passer ikke til uploadlinkets SHA-256-kontrolsum, så den blev ikke gemt."
+    },
+    "too_many_upload_links": {
+      "message": "{count} uploadlinks er åbne, og det er det højeste antal. Brug et af dem, eller prøv igen om {minutes} minutter."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."
