@@ -45,10 +45,11 @@ import {
   snoozeStateFor,
 } from './defer';
 import { LATER_DATES_STYLES, renderSkipDialog, renderSnoozeDialog } from './defer-dialogs';
-import { makeDialog, makeForm } from './dialogs';
+import { createHaForm, DIALOG_CSS, makeDialog, makeForm } from './dialogs';
 import type { SignedFileRef } from './documents';
 import { SignedUrlCache, documentLabel, isDisplayableDocument } from './documents';
 import { setLanguage, t, tn } from './i18n';
+import { ensureHaComponents } from './ha-components';
 import { ensureMarkdown, markdownBlock, markdownReady, wireMarkdown } from './markdown';
 import { taskChipsList } from './panel-chips';
 import { MDI_OPEN_IN_NEW_ICON } from './panel-icons';
@@ -378,6 +379,7 @@ const STYLES = `
   ha-icon-button.hk-row-action:hover { color: var(--primary-text-color); }
   .hk-snooze-hint { color: var(--secondary-text-color); font-size: 0.9em; margin: 8px 0 0; }
   ${LATER_DATES_STYLES}
+  ${DIALOG_CSS}
   .hk-loading { display: flex; justify-content: center; padding: 32px 0; }
   .hk-empty { padding: 16px; }
   .hk-more {
@@ -652,7 +654,8 @@ export class HomeKeeperCard extends HTMLElement {
   private _itemsRefusedConn?: Hass['connection'];
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
-  static getConfigElement(): HTMLElement {
+  static async getConfigElement(): Promise<HTMLElement> {
+    await ensureHaComponents();
     return document.createElement('home-keeper-card-editor');
   }
 
@@ -770,9 +773,10 @@ export class HomeKeeperCard extends HTMLElement {
     if (this._booted) return;
     this._booted = true;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    // An element that is not there after 2 s upgrades in place when it comes.
     await Promise.all(
-      REQUIRED_COMPONENTS.map((n) =>
-        Promise.race([customElements.whenDefined(n), new Promise((r) => setTimeout(r, 2000))]),
+      [ensureHaComponents(), ...REQUIRED_COMPONENTS.map((n) => customElements.whenDefined(n))].map(
+        (ready) => Promise.race([ready, new Promise((r) => setTimeout(r, 2000))]),
       ),
     );
     await this._loadLabels();
@@ -1994,7 +1998,7 @@ export class HomeKeeperCard extends HTMLElement {
     wrap.className = 'hk-form';
     wrap.innerHTML = `<div class="hk-form-title">${escapeHTML(t('form.task.new'))}</div>`;
 
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = taskSchema(task) as unknown[];
     form.data = taskFormData(task);
@@ -2158,7 +2162,7 @@ export class HomeKeeperCardEditor extends HTMLElement {
 
   private _render(): void {
     if (!this.shadowRoot) return;
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = this._schema() as unknown[];
     form.data = this._config as unknown as Record<string, unknown>;

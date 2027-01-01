@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: b785b17eb036
+source_hash: 1971f3ba19c6
 ---
 
 # Store
@@ -76,23 +76,24 @@ write. Then it changes the in-memory dicts, awaits `_save`, fires its events thr
 with the caller's context ([events-api](events-api.md)) and returns the new record.
 
 Events fire after the save, so a listener that reads the store back sees saved state.
-`_changed_fields` ignores history and schedule keys, so a reschedule is not an edit, and
-an update with no changed field fires no event. `caller_of` gives a task's last caller.
+`_changed_fields` ignores history and schedule keys, so a reschedule is not an edit (an edit that
+ends a due sensor task does list `next_due`), and an update with no changed field fires no event.
+`caller_of` gives a task's last caller.
 
 Guards that every surface must meet live here: reserved `source` namespaces in `add_task`,
 part-owned names and tags, `_check_deletable`, and the completion origin gates.
 `_reject_completion_blocked` accepts a system origin, or `managed_by.integration` if it is not
 `home_keeper`. Some writes fire no event, because they record internal state: the 2 sync
 bookkeeping setters (which also skip an unchanged save), `set_sensor_baseline` with `silent=True`,
-and part reconcile edits.
+`confirm_due` and part reconcile edits.
 
 ### Responsibilities
 
 - **Tasks:** add, update, delete, trigger, snooze, due today, skip, `move_occurrence` and
   meter baseline. `lifecycle.ALLOWED` gates each action by recurrence type and phase. A delete
   calls `_archive_task_history`. The due time (`async_apply_due_time`) goes to each recurrence call.
-- **History:** `complete_task` and the edit, move and delete methods for completions
-  and skips. They re-anchor the schedule and meter, and draw or return part stock.
+- **History:** `complete_task` and the edit, move and delete methods for completions and skips. They
+  re-anchor the schedule and meter, draw or return part stock and correct `last_replaced`.
 - **Appliances:** CRUD, archive, ownership, stock (`_emit_stock_event`), files (`_mutate_asset`).
 - **Task photos:** add, remove and set the cover through `_mutate_task_photos`. `_save`
   removes the photo folder of each task that it dropped ([task-photos](task-photos.md)).

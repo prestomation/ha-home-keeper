@@ -273,6 +273,10 @@ class FakeHomeKeeper:
                 EVENT_ASSET_UPDATED,
                 events.asset_event_data(after, extra={"changed_fields": changed}),
             )
+        for transition, part in assets_model.stock_crossings(
+            before.get("parts") or [], after.get("parts") or []
+        ):
+            self._emit_stock_event(transition, after, part)
 
     def _emit_stock_event(
         self, transition: str, asset: dict[str, Any], part: dict[str, Any]

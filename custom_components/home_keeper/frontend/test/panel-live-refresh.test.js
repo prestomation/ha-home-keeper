@@ -143,6 +143,59 @@ describe('live refresh: a change during a load', () => {
   });
 });
 
+describe('a load that ends after the user opened a form', () => {
+  const list = (panel) => panel.shadowRoot.getElementById('hk-list').textContent;
+
+  /** Start a load, open the create form, and answer the load with a new task name. */
+  async function openDuringLoad() {
+    const { panel, ctl } = await setup();
+    void panel._refresh();
+    await waitFor(() => ctl.pending.length === 1);
+    panel._openCreate();
+    const form = panel.shadowRoot.querySelector('#hk-task-form ha-form');
+    expect(form, 'the create form should open').toBeTruthy();
+    panel._tasks = [];
+    ctl.pending.shift().ok();
+    await settle();
+    expect(ctl.shown(), 'the load should end').toBe('v0');
+    return { panel, ctl, form };
+  }
+
+  it('leaves the form in place, and shows the data when the form closes', async () => {
+    const { panel, form } = await openDuringLoad();
+    expect(form.isConnected).toBe(true);
+    panel._closeForm();
+    await settle();
+    expect(list(panel)).toContain('v0');
+  });
+
+  it('shows the data after an overlay that closes with no render', async () => {
+    const { panel, ctl } = await setup();
+    ctl.server = 'v1';
+    void panel._refresh();
+    await waitFor(() => ctl.pending.length === 1);
+    panel._openOverlay('confirm');
+    ctl.pending.shift().ok();
+    await settle();
+    expect(list(panel)).toContain('v0');
+    panel._closeOverlay('confirm');
+    await settle();
+    expect(list(panel)).toContain('v1');
+  });
+
+  it('draws the open form again after an action of that form', async () => {
+    const { panel, ctl } = await setup();
+    panel._openCreate();
+    const form = panel.shadowRoot.querySelector('#hk-task-form ha-form');
+    const action = panel._refresh();
+    await waitFor(() => ctl.pending.length === 1);
+    ctl.pending.shift().ok();
+    await action;
+    expect(form.isConnected).toBe(false);
+    expect(panel.shadowRoot.querySelector('#hk-task-form ha-form')).toBeTruthy();
+  });
+});
+
 /*
  * Model test on the real panel. The model is the store's version; the screen is the
  * task name that the panel shows. The clock is fake, so the echo window and the retry
