@@ -87,6 +87,13 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # 2 pushes to the data branch at the same time make the second one fail, so these jobs
+    # wait for each other. `queue: max` keeps each waiting job. The default keeps 1 and
+    # cancels the older one.
+    concurrency:
+      group: coverage-data
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
     steps:
