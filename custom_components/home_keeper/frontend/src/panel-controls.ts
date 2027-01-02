@@ -21,7 +21,6 @@ import {
   profileLabel,
   profileMatches,
   statusBucket,
-  taskAreaId,
   taskMatchesQuery,
   type Group,
 } from './card-filter';
@@ -52,6 +51,7 @@ import {
   escapeHTML,
   groupableDeviceId,
   isOverdue,
+  effectiveAreaId,
 } from './utils';
 
 // ── list controls (filter + group-by) ───────────────────────────────────────
@@ -104,6 +104,7 @@ function partsControls(p: PanelHost): string {
     [
       { value: 'appliance', label: t('parts.group.appliance') },
       { value: 'type', label: t('field.type') },
+      { value: 'location', label: t('parts.group.location') },
     ],
   );
   const sort = menuControl(
@@ -114,6 +115,7 @@ function partsControls(p: PanelHost): string {
       { value: 'name', label: t('field.name') },
       { value: 'stock', label: t('field.stock') },
       { value: 'replaced', label: t('field.last_replaced') },
+      { value: 'manual', label: t('parts.sort.manual') },
     ],
   );
   return `<div class="hk-controls hk-parts-controls">${modeControl(p)}${assetFilter}${searchControl(
@@ -644,7 +646,7 @@ export function groupTasks(p: PanelHost, tasks: Task[], now = Date.now()): Group
   if (group === 'area') {
     return bucketByKey(
       tasks,
-      (task) => taskAreaId(task, p._hass?.devices),
+      (task) => effectiveAreaId(task, p._hass?.devices),
       (id) => areaName(p._hass?.areas, id),
       t('section.unassigned'),
       'area',
@@ -678,7 +680,7 @@ export function groupAssets(p: PanelHost, assets: Asset[]): Group<Asset>[] {
   if (effectiveGroup(p) === 'area') {
     return bucketByKey(
       assets,
-      (a) => a.area_id ?? undefined,
+      (a) => effectiveAreaId(a, p._hass?.devices),
       (id) => areaName(p._hass?.areas, id),
       t('section.unassigned'),
       'area',

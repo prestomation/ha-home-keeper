@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Aktualizovat spravovaný spotřebič",
-      "description": "Aktualizuje název a seznam dílů spotřebiče, který spravuje jiná integrace. Pole zásob u každého dílu se nemění.",
+      "description": "Aktualizuje název a seznam dílů spotřebiče, který spravuje jiná integrace. Zásoba a umístění každého dílu se nemění.",
       "fields": {
         "asset_id": {
           "name": "Název nebo ID majetku",

@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Atualizar eletrodoméstico gerenciado",
-      "description": "Atualizar o nome e a lista de peças de um eletrodoméstico que outra integração gerencia. Os campos de estoque de cada peça não mudam.",
+      "description": "Atualizar o nome e a lista de peças de um eletrodoméstico que outra integração gerencia. O estoque e a localização de cada peça não mudam.",
       "fields": {
         "asset_id": {
           "name": "Nome ou ID do ativo",

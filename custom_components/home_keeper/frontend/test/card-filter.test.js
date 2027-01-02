@@ -876,6 +876,13 @@ describe('assetMatchesQuery', () => {
     expect(assetMatchesQuery(nameless, 'fridge', devices, {})).toBe(true);
   });
 
+  it('matches the area of the device, which the row shows for an appliance with none', () => {
+    const placed = { id: 'a4', kind: 'existing', name: 'Oven', device_id: 'd1' };
+    const inKitchen = { d1: { id: 'd1', name: 'Oven', area_id: 'kitchen' } };
+    expect(assetMatchesQuery(placed, 'kitchen', inKitchen, areas)).toBe(true);
+    expect(assetMatchesQuery({ ...placed, area_id: 'attic' }, 'kitchen', inKitchen, areas)).toBe(false);
+  });
+
   it('matches the notes written on the appliance', () => {
     const noted = { id: 'a3', kind: 'device', name: 'Boiler', notes: 'Serviced by Acme every March' };
     expect(assetMatchesQuery(noted, 'acme')).toBe(true);

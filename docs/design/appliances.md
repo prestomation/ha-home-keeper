@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 0e4806e80571
+source_hash: 0c3948959470
 ---
 
 # Appliances and parts
@@ -93,9 +93,11 @@ keeps lists in `stock_drawn` and `last_replaced_before`, so an undo gives each p
 load moves an old manual `source.part` into the list (`reconcile.migrate_consumable_link`). A
 save drops links to a removed part, so the Remove part confirm names those tasks.
 
-`assets.PART_USER_KEYS` (stock) and `assets.PART_OWNER_KEYS` split every part key. On a managed
-appliance the user edits only stock. The owner writes the rest (`assets.apply_managed_parts`),
-and a part it drops stays if the part tracks stock.
+`assets.PART_USER_KEYS` (stock, place) and `assets.PART_OWNER_KEYS` split every part key. On a
+managed appliance the owner writes the rest (`assets.apply_managed_parts`), and a part it drops
+stays if it tracks stock. The place is `area_id`, `where` or both; an edit that omits 1 keeps it
+(`PART_KEEP_KEYS`), and `partPlace` falls back to `effectiveAreaId` of the appliance. An edit can
+set only an area that exists, or the one that the same part has (`assets.unknown_part_area`).
 
 ### Wear tasks and counted wear
 
@@ -142,7 +144,7 @@ headers and escapes formula-like cells. The `export_appliance_report` service is
 - Appliance: `kind`, `(home_keeper, asset_<id>)`, `metadata`, `parts`, `managed_by`,
   `source`, `task_history`.
 - Part: `type`, `replace_interval`, `replace_unit` (with `uses`), `replace_also_every`,
-  `action`, `use_noun`, `use_task_name`, `carried_uses`, the stock fields.
+  `action`, `use_noun`, `use_task_name`, `carried_uses`, `area_id`, `where`, the stock fields.
 - Task: `recurrence_type: "use"`, `source.part` with `role` (absent is `replace`),
   `source.parts`, and `source.buy`. The `export_appliance_report` response keys.
 - Completion entry: the `stock_drawn` and `last_replaced_before` lists, and `buy_level`.

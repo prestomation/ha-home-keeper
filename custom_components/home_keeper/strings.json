@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Update managed appliance",
-      "description": "Update the name and the part list of an appliance that another integration manages. The stock fields on each part do not change.",
+      "description": "Update the name and the part list of an appliance that another integration manages. The stock and the location of each part do not change.",
       "fields": {
         "asset_id": {
           "name": "Appliance name or ID",

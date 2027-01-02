@@ -9,7 +9,7 @@ import {
   weekdayName,
   type SimpleFreq,
 } from './rrule';
-import type { Asset, Completion, Hass, HassArea, HassLabel, Part, PartLink, Task } from './types';
+import type { Asset, Completion, Hass, HassArea, HassDevice, HassLabel, Part, PartLink, Task } from './types';
 
 /** Home Keeper's own integration domain (`const.DOMAIN`). A task Home Keeper syncs
  *  or materializes itself carries it in `managed_by.integration`, which is how the
@@ -2515,15 +2515,26 @@ export function assetForTask(task: TaskAssociation, assets: Asset[]): Asset | un
   return assetsForTask(task, assets)[0];
 }
 
+// parity: effective_area
+/** The effective area of a task or an appliance: its own, else the one of its device. */
+export function effectiveAreaId(
+  record: { area_id?: string | null; device_id?: string | null },
+  devices?: Record<string, HassDevice>,
+): string | undefined {
+  const device = record.device_id ? devices?.[record.device_id] : undefined;
+  return record.area_id || device?.area_id || undefined;
+}
+
 /** Compact one-line summary of an asset's notable metadata for the card. */
 export function assetSummary(
   asset: Asset,
+  devices?: Record<string, HassDevice>,
   areas?: Record<string, HassArea>,
 ): string {
   const bits: string[] = [];
   const makeModel = [asset.manufacturer, asset.model].filter(Boolean).join(' ');
   if (makeModel) bits.push(makeModel);
-  const area = areaName(areas, asset.area_id);
+  const area = areaName(areas, effectiveAreaId(asset, devices));
   if (area) bits.push(area);
   const partCount = asset.parts?.length ?? 0;
   if (partCount) bits.push(tn('asset.parts', partCount));

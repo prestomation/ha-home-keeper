@@ -587,6 +587,7 @@ class HomeKeeperStore:
                 changed = True
             if assets.migrate_documents_from_manual_url(asset):
                 changed = True
+            assets.backfill_part_fields(asset)
         if self._clean_relationship_links():
             changed = True
         # A fixed task stored before schedules were RRULEs carries ``freq`` and

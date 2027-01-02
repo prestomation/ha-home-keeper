@@ -18,6 +18,7 @@ import * as api from './api';
 import { openDocument, openPartFile, documentIcon, documentLabel, signedFileKey } from './documents';
 import { t, tn } from './i18n';
 import { markdownBlock } from './markdown';
+import { partPlace, type PartPlace } from './parts-overview';
 import {
   areaChip,
   assetManagedChip,
@@ -77,6 +78,7 @@ import {
   assetLockedFields,
   assetPartsLocked,
   assetSummary,
+  effectiveAreaId,
   btnAttrs,
   copyText,
   assetTitle,
@@ -609,7 +611,7 @@ function assetDetail(p: PanelHost, asset: Asset): string {
     row(t('field.manufacturer'), asset.manufacturer),
     row(t('field.model'), asset.model),
     row(t('field.serial_number'), asset.serial_number),
-    row(t('field.area_id'), areaName(p._hass?.areas, asset.area_id)),
+    row(t('field.area_id'), areaName(p._hass?.areas, effectiveAreaId(asset, p._hass?.devices))),
     row(t('field.cost'), cost),
     meta,
     idRow(asset.id),
@@ -780,6 +782,21 @@ function documentsSection(p: PanelHost, asset: Asset): string {
     .join('');
   return `<div class="hk-section">${escapeHTML(t('section.documents'))}</div>
       <ha-card class="hk-detail-card"><div class="hk-detail-inner">${rows}</div></ha-card>`;
+}
+
+/**
+ * The line that says where a part is kept, or nothing. `spot` draws only the text about a
+ * spot inside the area. The area of the appliance reads quieter than a place of its own.
+ */
+export function placeLine(place: PartPlace | null, show: 'text' | 'spot' = 'text'): string {
+  const text = place?.[show];
+  if (!text) return '';
+  const title = t(place.inherited ? 'part.applianceArea' : 'parts.group.location');
+  return `<div class="hk-part-place${place.inherited ? ' inherited' : ''}" title="${escapeHTML(
+    title,
+  )}"><ha-icon icon="mdi:map-marker-outline" aria-hidden="true"></ha-icon><span>${escapeHTML(
+    text,
+  )}</span></div>`;
 }
 
 function partsSection(p: PanelHost, asset: Asset): string {
@@ -959,6 +976,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
             <div class="grow">
               <div class="hk-part-name">${name}${badge}${fileLink}</div>
               ${subLine}
+              ${placeLine(partPlace(part, asset, p._hass?.devices, p._hass?.areas))}
               ${chipRow}
               ${partNotes}
               ${idRow(part.id, true)}
@@ -1210,7 +1228,7 @@ function subdevicesSection(p: PanelHost, asset: Asset): string {
             sub.id,
           )}" role="button" tabindex="0">
             <div class="grow"><div class="hk-name">${escapeHTML(title)}</div>
-              <div class="hk-meta">${escapeHTML(assetSummary(sub, p._hass?.areas))}</div></div>
+              <div class="hk-meta">${escapeHTML(assetSummary(sub, p._hass?.devices, p._hass?.areas))}</div></div>
           </div>`;
     })
     .join('');

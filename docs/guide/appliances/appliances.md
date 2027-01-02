@@ -19,6 +19,10 @@ one:
 An appliance stores the manufacturer, model, serial number, icon, and replacement cost.
 The **Notes** field supports [Markdown](../tasks/markdown-notes.md).
 
+An appliance with no area of its own uses the area of its Home Assistant device. That area
+applies in the appliance list, in the search, when you group the list by area, on the appliance
+page, in the appliance report and on printed labels.
+
 You can also add **custom fields**. Each one has a label and a **text**, **link**, or
 **date** value, and there are buttons for common ones such as warranty expiry. If you turn
 on **track** for a date field, the device page gets a date **sensor** that you can use in
@@ -89,6 +93,34 @@ the dashboard card. A buy task shows it as a **Store** link with the name of the
 
 You can attach 1 **file** to each part, such as a receipt or a photo. Upload, open, and
 remove it in the part editor.
+
+##### Part location
+
+You can record where you keep each part, so that you can find a spare when you need it. The
+part form in the appliance drawer has 2 optional fields:
+
+- **Area** is the Home Assistant area where you keep the part.
+- **Place** is your own text for the spot, such as `Shelf 2, blue box`. It can have up to 80
+  characters.
+
+If you leave both fields empty, the part shows the area of its appliance in a quieter color. For
+an appliance on a device of another integration, that can be the area of the device.
+
+The location shows on the part row of the appliance page and under the part name in the
+[Parts view](parts-overview.md#location-groups). On a task page, the line of a linked part
+shows the location that you set on the part.
+
+![The part form in the appliance drawer, with the Area field set to Kitchen and the Place field set to Drawer 4](../../images/593c-panel-part-place-form.png)
+
+![The Parts tab of an appliance, with an area and a place under each part name](../../images/593a-panel-part-place.png)
+
+##### Part order
+
+You can put the parts of an appliance in the order that you want. In the appliance drawer,
+select the up or down arrow on a part row, then select **Save**. The arrows show when the
+appliance has 2 or more parts.
+
+![The parts list in the appliance drawer, with an up arrow and a down arrow on each part row](../../images/593d-panel-part-order.png)
 
 ##### Spare parts in stock
 
@@ -296,6 +328,9 @@ edit the appliance or add parts to it. You can change these fields on each part:
 - **In stock** and **Reorder at**
 - **Stock unit** and **Used per completion**
 - **Restock quantity** and **Auto-create buy task**
+- **Area** and **Place**
+
+The integration also controls the order of the parts.
 
 A new battery type has no stock number. To count its spares, select **Start counting** on
 the part and enter the number that you have.

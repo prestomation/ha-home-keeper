@@ -6,6 +6,22 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b17] - 2027-01-01
+
+### Added
+
+- **[Part location](https://prestomation.github.io/ha-home-keeper/docs/guide/parts-overview#location-groups).**
+  Give a part an area, a place such as "Shelf 2", or both, then group the Parts view by location
+  to see what each place holds. In the appliance form, the arrow buttons of a part change its
+  position in the list. (Fixes #593) (Thanks @justthatjoeguy!)
+  Docs: docs/guide/appliances/parts-overview.md, docs/guide/appliances/appliances.md
+
+### Changed
+
+- **Appliance area from device.** An appliance with no area of its own now uses the area of its
+  device in the appliance list, the search, the area groups, the appliance report and on printed
+  labels.
+
 ## [0.41.0b3] - 2027-01-02
 
 ### Fixed

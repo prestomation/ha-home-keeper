@@ -70,7 +70,6 @@ _PURE_MODULES = (
     "steps",
     "problem_tasks",
     "sensor_tasks",
-    "appliance_report",
     "companions_catalog",
     # The companion panel tab contract. It imports only ``const`` at run time.
     "panel_tabs",
@@ -110,6 +109,8 @@ _PURE_MODULES = (
     # allowlist. Load ``declarative_companions`` after ``models`` since it does
     # ``from . import models``.
     "declarative_companions",
+    # ``appliance_report`` imports ``declarative_companions``, so it comes after it.
+    "appliance_report",
     # The integration presets' data: the catalog and the task names. Pure data, and
     # ``declarative_presets`` imports both, so they come before it.
     "declarative_preset_text",

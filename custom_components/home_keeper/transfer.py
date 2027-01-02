@@ -571,6 +571,14 @@ def _asset_out(
                 # A part with nothing to carry says nothing, rather than putting
                 # `carried_uses: 0` on every wear item in every file.
                 part.pop("carried_uses", None)
+            # An edit keeps these fields when it leaves them out, so the file states
+            # them when they are empty too (as "", so the file has no null).
+            # Without that, a restore keeps a newer value. A file from an older version
+            # does not have them, and its import erases nothing.
+            for key in assets_model.PART_KEEP_KEYS:
+                part[key] = stored_part.get(key) or ""
+            if area_id := stored_part.get("area_id"):
+                part["area"] = area_names.get(area_id, area_id)
             stamped.append(part)
         out["parts"] = stamped
     return out
@@ -1588,13 +1596,15 @@ def _resolve_area(
     index: int,
     problems: list[Problem],
     check_ids: bool = True,
+    path: str | None = None,
 ) -> str | None:
     """The record's area id: a stated ``area_id`` first, then ``area`` by name.
 
     A stated ``area_id`` is kept only when the area is on this install (B04-6). Area
     ids differ between installs when an area was renamed, so on another install the
     ``area`` name is what finds the area. ``check_ids=False`` keeps every stated id,
-    for a caller that has no area registry to check against.
+    for a caller that has no area registry to check against. *path* names a record
+    inside the record, such as a part.
 
     A name that matches no area on this install is kept verbatim, because the panel
     falls back to showing an unknown area id as its own text and the author's word for
@@ -1604,6 +1614,7 @@ def _resolve_area(
     automation, a dashboard filter — will ever see it. Saying so is the difference
     between a migration the reader can finish and one that looks complete.
     """
+    where = path or f"{section}[{index}]"
     stated = record.get("area_id")
     if stated and (check_ids is False or str(stated) in areas.values()):
         return str(stated)
@@ -1616,7 +1627,7 @@ def _resolve_area(
                 Problem(
                     section=section,
                     index=index,
-                    path=f"{section}[{index}].area_id",
+                    path=f"{where}.area_id",
                     message=(
                         f'no area with the id "{stated}" exists here, so the record '
                         "keeps the id as written. Set the area again to attach it."
@@ -1636,7 +1647,7 @@ def _resolve_area(
         Problem(
             section=section,
             index=index,
-            path=f"{section}[{index}].area",
+            path=f"{where}.area",
             message=(
                 f'no area called "{key}" exists here, so the record keeps the name as '
                 "written. Create the area and set it again to attach it."
@@ -1658,6 +1669,32 @@ def _claim_id(record: dict[str, Any], taken: set[str]) -> str:
     if _is_uuid(stated) and str(stated) not in taken:
         return str(stated)
     return str(uuid.uuid4())
+
+
+def _with_part_area(
+    part: Any,
+    areas: dict[str, str],
+    index: int,
+    position: int,
+    problems: list[Problem],
+    check_ids: bool,
+) -> Any:
+    """*part* with its area name resolved to an id (see :func:`_resolve_area`)."""
+    if not isinstance(part, dict):
+        return part  # the validation of the part refuses it
+    resolved = {key: value for key, value in part.items() if key != "area"}
+    area_id = _resolve_area(
+        part,
+        areas,
+        section="appliances",
+        index=index,
+        problems=problems,
+        check_ids=check_ids,
+        path=f"appliances[{index}].parts[{position}]",
+    )
+    if area_id is not None:
+        resolved["area_id"] = area_id
+    return resolved
 
 
 def _plan_asset(
@@ -1707,6 +1744,12 @@ def _plan_asset(
         )
     ) is not None:
         payload["area_id"] = area_id
+    if isinstance(parts := payload.get("parts"), list):
+        # A part names its area as an appliance does.
+        payload["parts"] = [
+            _with_part_area(part, areas, index, position, problems, check_area_ids)
+            for position, part in enumerate(parts)
+        ]
     # A subdevice names its parent the same readable way a task names its appliance,
     # and against the same two places: this document first, then the store. Without
     # this a document describing a nested appliance tree would carry the *author's*

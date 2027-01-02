@@ -26,6 +26,7 @@ import hk.models as models
 import hk.recurrence as recurrence
 import pytest
 from ha_stubs import install_ha_stubs
+from transfer_records import _BY_TYPE, _maximal_asset, _maximal_task
 
 _COMPONENT_DIR = (
     Path(__file__).resolve().parent.parent.parent / "custom_components" / "home_keeper"
@@ -102,6 +103,9 @@ SECRETS = (
     "https://share.example/abc?token=xyz",
     "https://ex.com/filter",
     "private task notes",
+    "Key box behind the gate",
+    "bank-statement.pdf",
+    "lease.pdf",
 )
 
 
@@ -147,10 +151,23 @@ def _asset(task: dict) -> dict:
                     "vendor": SECRETS[7],
                     "part_number": SECRETS[6],
                     "url": SECRETS[9],
+                    "where": SECRETS[11],
                 }
             ],
         },
         now=NOW,
+    )
+    meta = {"content_type": "application/pdf", "size": 1}
+    part_id = asset["parts"][0]["id"]
+    assets.set_part_file(asset, part_id, {"filename": SECRETS[12], **meta})
+    asset["documents"].append(
+        {
+            "id": "d2",
+            "kind": "file",
+            "name": SECRETS[13],
+            "filename": SECRETS[13],
+            **meta,
+        }
     )
     assets.append_task_history(
         asset, assets.build_archived_history(task, archived_at=NOW.isoformat())
@@ -223,3 +240,84 @@ def test_schedule_fields_are_kept() -> None:
         "parts": 1,
         "virtual_devices": 1,
     }
+
+
+# ── a field that is added later ──────────────────────────────────────────────
+
+#: The free text that the dump keeps, because a report is not readable without it, or
+#: because it is an id or a short label. Each other free text field is redacted.
+KEPT_TEXT = {
+    "task": {"name", "external_id", "tag_id", "area_id", "device_id", "labels"},
+    "asset": {
+        "name",
+        "external_id",
+        "manufacturer",
+        "model",
+        "area_id",
+        "device_id",
+        "parent_asset_id",
+    },
+    "document": {"id", "created"},
+    "part": {
+        "id",
+        "name",
+        "stock_unit",
+        "use_noun",
+        "use_task_name",
+        "tag_id",
+        "area_id",
+    },
+}
+
+
+def _free_text_kept(build, payload: dict, keys, *, as_task=False) -> set[str]:
+    """The *keys* that store any text, and that the dump then shows."""
+    kept = set()
+    for key in keys:
+        try:
+            built = build({**payload, key: "zq-secret"})
+        except (assets.AssetValidationError, models.TaskValidationError):
+            continue  # the field takes only some values, so it is not free text
+        entry = _entry(_Store([built], []) if as_task else _Store([], [built]))
+        dump = asyncio.run(diagnostics.async_get_config_entry_diagnostics(None, entry))
+        if "zq-secret" in json.dumps(dump):
+            kept.add(key)
+    return kept
+
+
+def test_each_free_text_field_is_redacted_or_named_here() -> None:
+    """A new text field of a task, an appliance or a part fails here until it is in
+    ``TO_REDACT`` or in ``KEPT_TEXT``."""
+
+    def task(payload: dict) -> dict:
+        return models.build_task(payload, now=NOW)
+
+    def asset(payload: dict) -> dict:
+        return assets.build_asset(payload, now=NOW)
+
+    kept = {"task": set(), "asset": set(), "document": set(), "part": set()}
+    for spec in _BY_TYPE.values():
+        payload = _maximal_task(**spec)
+        kept["task"] |= _free_text_kept(
+            task, payload, {*task(payload), *payload}, as_task=True
+        )
+    record = _maximal_asset()
+    for payload in (record, {**record, "kind": "existing", "device_id": "dev1"}):
+        kept["asset"] |= _free_text_kept(asset, payload, {*asset(payload), *payload})
+    for part in record["parts"]:
+
+        def with_part(payload: dict) -> dict:
+            return asset({"name": "Furnace", "parts": [payload]})
+
+        keys = {*with_part(part)["parts"][0], *part}
+        kept["part"] |= _free_text_kept(with_part, part, keys)
+
+    def with_document(payload: dict) -> dict:
+        entry = assets._normalize_document_entry(payload)
+        return {**asset({"name": "Furnace"}), "documents": [entry]}
+
+    upload = {"kind": "file", "filename": "a.pdf", "content_type": "application/pdf"}
+    for doc in (upload, {"kind": "link", "url": "https://example.com"}):
+        keys = {*with_document(doc)["documents"][0], *doc}
+        kept["document"] |= _free_text_kept(with_document, doc, keys)
+    assert kept == KEPT_TEXT

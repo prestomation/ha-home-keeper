@@ -103,7 +103,7 @@ A record also takes these fields:
 | Field | Applies to | What it does |
 | --- | --- | --- |
 | `external_id` | both | Your own name for the record. See below. |
-| `area` | both | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
+| `area` | tasks, appliances, parts | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
 | `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
@@ -146,6 +146,10 @@ you meant. To create every record and match no stored record, pass `match: none`
 
 An update only changes the fields the file states. Fields it leaves out keep the
 value they have.
+
+An export also states the area and the place of each part when they are empty. An import of that
+file thus clears a place that you added after the export. A file from an older version does
+not have these fields, so the import keeps the places.
 
 An update adds the `history` and `skips` of the file to the entries the task has, in
 date order. When the task was done after the last date in the file, the task keeps

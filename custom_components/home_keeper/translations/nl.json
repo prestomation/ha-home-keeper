@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Beheerd apparaat bijwerken",
-      "description": "Werk de naam en de onderdelenlijst bij van een apparaat dat een andere integratie beheert. De voorraadvelden van elk onderdeel veranderen niet.",
+      "description": "Werk de naam en de onderdelenlijst bij van een apparaat dat een andere integratie beheert. De voorraad en de locatie van elk onderdeel veranderen niet.",
       "fields": {
         "asset_id": {
           "name": "Assetnaam of -ID",

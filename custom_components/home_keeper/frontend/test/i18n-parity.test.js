@@ -107,7 +107,7 @@ const COGNATE_IDENTICAL = {
   es: ['detail.id', 'field.doc_url', 'field.sensor_entity_id', 'notify.opt.normal', 'settings.general_heading'],
   fi: ['field.doc_url'],
   fr: ['chip.note', 'completion.photo', 'detail.id', 'field.doc_url', 'field.kind', 'field.note', 'field.notes', 'field.stock', 'field.type', 'meta.seed.notes', 'notify.defaultName', 'notify.heading', 'notify.style', 'opt.meta.date', 'photos.title', 'section.notes', 'settings.exclusions', 'tab.documents'],
-  it: ['detail.id', 'field.area_id', 'field.doc_url', 'group.area', 'opt.meta.link'],
+  it: ['detail.id', 'field.area_id', 'field.doc_url', 'field.part_area_id', 'group.area', 'opt.meta.link'],
   // `part.taskName.service` is "Service {part} ({asset})" in Norwegian, which takes
   // the English verb unchanged ("service bilen"). Danish and Swedish inflect it
   // ("Servicer", "Serva"), so the guard stays strict for them. The value is copied

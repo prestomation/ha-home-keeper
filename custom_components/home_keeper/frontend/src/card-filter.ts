@@ -6,6 +6,7 @@ import {
   HK_DOMAIN,
   areaName,
   deviceName,
+  effectiveAreaId,
   endOfZonedDay,
   groupableDeviceId,
   isBuyTask,
@@ -292,16 +293,6 @@ export function statusBucket(
   return 'later';
 }
 
-/** A task's effective area: its own, else its attached device's. */
-export function taskAreaId(
-  task: Task,
-  devices?: Record<string, HassDevice>,
-): string | undefined {
-  if (task.area_id) return task.area_id;
-  const dev = task.device_id ? devices?.[task.device_id] : undefined;
-  return dev?.area_id ?? undefined;
-}
-
 /**
  * Every HA label that scopes a task: its own labels, plus those on its attached
  * device and its effective area. This union is what makes a "label = dog" card
@@ -317,7 +308,7 @@ export function taskLabelIds(
   const ids = new Set<string>(task.labels ?? []);
   const dev = task.device_id ? devices?.[task.device_id] : undefined;
   for (const id of dev?.labels ?? []) ids.add(id);
-  const areaId = taskAreaId(task, devices);
+  const areaId = effectiveAreaId(task, devices);
   const area = areaId ? areas?.[areaId] : undefined;
   for (const id of area?.labels ?? []) ids.add(id);
   return ids;
@@ -433,7 +424,7 @@ function listHas(list: string[] | undefined, id: string | null | undefined): boo
  * label/area resolution — own ids plus those inherited via the task's device and area.
  * The backend reaches parity by enriching tasks with their effective ids before
  * matching (`notifier.effective_filter_tasks`); here we resolve them inline via
- * `taskLabelIds`/`taskAreaId`.
+ * `taskLabelIds`/`effectiveAreaId`.
  *
  * The `exclude_*` lists subtract after the include lists and win over them, so
  * "everything except the jobs that need a tradesperson" is one profile rather than a
@@ -474,7 +465,7 @@ export function profileMatches(
     if (status === 'due_soon' && due > now + DUE_SOON_DAYS * DAY_MS) return false;
   }
   const taskLabels = taskLabelIds(task, devices, areas);
-  const areaId = taskAreaId(task, devices);
+  const areaId = effectiveAreaId(task, devices);
   const labels = filter.labels ?? [];
   if (labels.length && !labels.some((id) => taskLabels.has(id))) return false;
   const wantAreas = filter.areas ?? [];
@@ -589,7 +580,7 @@ export function taskMatchesQuery(
       task.notes,
       deviceName(devices, task.device_id),
       // The effective area: a task with none of its own is placed by its device.
-      areaName(areas, taskAreaId(task, devices)),
+      areaName(areas, effectiveAreaId(task, devices)),
       task.managed_by?.display_name,
       // Stryker disable next-line ArrayDeclaration: equivalent — any element the
       // fallback could hold instead carries no `label`, which normalizes to '' and is
@@ -621,7 +612,8 @@ export function assetMatchesQuery(
       asset.model,
       asset.serial_number,
       deviceName(devices, asset.device_id),
-      areaName(areas, asset.area_id),
+      // The effective area: an appliance with none of its own is placed by its device.
+      areaName(areas, effectiveAreaId(asset, devices)),
     ],
     query,
   );
@@ -723,7 +715,7 @@ export function filterTasks(
   return tasks.filter((task) => {
     if (!config.show_disabled && task.enabled === false) return false;
     if (config.hide_managed && task.managed_by) return false;
-    if (areaSet && !areaSet.has(taskAreaId(task, devices) ?? '')) return false;
+    if (areaSet && !areaSet.has(effectiveAreaId(task, devices) ?? '')) return false;
     if (devSet && !devSet.has(task.device_id ?? '')) return false;
     if (!matchesCardLabels(task, config, devices, areas)) return false;
     if (recTypes && !recTypes.has(task.recurrence_type)) return false;
@@ -759,8 +751,8 @@ export function sortTasks(
       break;
     case 'area':
       copy.sort((a, b) => {
-        const an = areaName(areas, taskAreaId(a, devices));
-        const bn = areaName(areas, taskAreaId(b, devices));
+        const an = areaName(areas, effectiveAreaId(a, devices));
+        const bn = areaName(areas, effectiveAreaId(b, devices));
         return an.localeCompare(bn) || dueOf(a) - dueOf(b);
       });
       break;
@@ -820,7 +812,7 @@ export function groupTasks(
   if (groupBy === 'area') {
     return bucketByKey(
       tasks,
-      (task) => taskAreaId(task, devices),
+      (task) => effectiveAreaId(task, devices),
       (id) => areaName(areas, id),
       t('section.unassigned'),
       'area',

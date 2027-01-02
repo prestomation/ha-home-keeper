@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "更新受管电器",
-      "description": "更新由其他集成管理的电器的名称和部件列表。每个部件的库存字段不会改变。",
+      "description": "更新由其他集成管理的电器的名称和部件列表。每个部件的库存和存放位置不会改变。",
       "fields": {
         "asset_id": {
           "name": "资产名称或 ID",

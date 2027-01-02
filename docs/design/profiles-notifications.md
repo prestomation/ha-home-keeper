@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 5adb902fd940
+source_hash: 13cda592858a
 ---
 
 # Profiles and notifications
@@ -59,7 +59,7 @@ then by name. A use task never ends, so it is not in the queue of a walk.
 ### Effective ids and the TypeScript twin (`card-filter.ts`)
 
 A task inherits labels from its device and its area, and an area from its device. `profileMatches`
-in `card-filter.ts` resolves these inline with `taskLabelIds` and `taskAreaId`.
+in `card-filter.ts` resolves these inline with `taskLabelIds` and `effectiveAreaId`.
 `notifier.effective_filter_tasks` writes the same effective ids onto task copies before the pure
 matcher runs. `DUE_SOON_DAYS` (3) mirrors the backend window and is different from the card's 7-day
 `soon` section. The matcher and `companionKeys` are in the parity registry

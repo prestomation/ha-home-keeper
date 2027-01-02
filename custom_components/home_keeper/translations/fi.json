@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Päivitä hallinnoitu laite",
-      "description": "Päivitä nimi ja osaluettelo laitteelle, jota toinen integraatio hallinnoi. Kunkin osan varastokentät eivät muutu.",
+      "description": "Päivitä nimi ja osaluettelo laitteelle, jota toinen integraatio hallinnoi. Kunkin osan varasto ja sijainti eivät muutu.",
       "fields": {
         "asset_id": {
           "name": "Kohteen nimi tai tunnus",

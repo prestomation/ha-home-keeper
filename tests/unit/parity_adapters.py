@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import hk_assets as assets
+import hk_declarative_companions as companions
 import hk_notifications as notifications
 import hk_profiles as profiles
 import hk_reconcile as reconcile
@@ -76,6 +77,9 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "buy_task": lambda c, _d: reconcile.buy_source(c["input"]) is not None,
     "use_count": _use_count,
     "usage_intervals": _usage,
+    "effective_area": lambda c, _d: companions.effective_area_id(
+        c["input"]["own"], c["input"]["device"]
+    ),
     "step_counts": lambda c, _d: steps.step_counts(c["input"]),
     "step_targets": lambda c, _d: steps.step_targets(c["steps"], c["input"]),
     "step_checks": lambda c, _d: [

@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Mettre à jour l'appareil géré",
-      "description": "Mettre à jour le nom et la liste des pièces d'un appareil géré par une autre intégration. Les champs de stock de chaque pièce ne changent pas.",
+      "description": "Mettre à jour le nom et la liste des pièces d'un appareil géré par une autre intégration. Le stock et l'emplacement de chaque pièce ne changent pas.",
       "fields": {
         "asset_id": {
           "name": "Nom ou ID de l'actif",

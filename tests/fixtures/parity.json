@@ -108,6 +108,13 @@
       "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepTargets",
       "cases": "tests/fixtures/step_targets_cases.json",
       "min_cases": 6
+    },
+    {
+      "id": "effective_area",
+      "python": "custom_components/home_keeper/declarative_companions.py::effective_area_id",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::effectiveAreaId",
+      "cases": "tests/fixtures/effective_area_cases.json",
+      "min_cases": 5
     }
   ]
 }

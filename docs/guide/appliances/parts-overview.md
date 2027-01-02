@@ -19,7 +19,7 @@ browser. The address of the view is `/home-keeper/appliances/parts`.
 
 | Column | Content |
 |---|---|
-| Part | The name, part number, vendor, and cost. Select the name to open the appliance page. |
+| Part | The name, part number, vendor, cost and location. Select the name to open the appliance page. |
 | Type | **consumable** or **wear item**. |
 | Stock | The stock, with the same buttons as on the appliance page. |
 | Reorder at | The stock level at which the part is low. |
@@ -49,13 +49,27 @@ The counts change with your search and with the **Active** or **Archived** choic
 
 You can also arrange the list:
 
-- **Search** matches the part name, part number, vendor, and appliance name.
-- **Group by** groups the parts by **Appliance** (the default) or **Type**.
-- **Sort by** sorts by **Name**, **Stock**, or **Last replaced**.
+- **Search** matches the part name and number, the vendor, the location and the appliance name.
+- **Group by** groups the parts by **Appliance** (the default), **Type** or **Location**.
+- **Sort by** sorts by **Name**, **Stock**, **Last replaced** or **Manual order**.
 
 When you sort by **Stock**, the lowest stock comes first and parts that are not counted
 come last. When you sort by **Last replaced**, the oldest date comes first and parts that
-were never replaced come last. These choices are also kept in this browser.
+were never replaced come last. **Manual order** is the order of the parts in each appliance, and
+the appliances come in the order of their names. These choices are also kept in this browser.
+To set this order, see [Part order](appliances.md#part-order).
+
+## Location groups
+
+You can list your parts by where you keep them, such as to count the stock in 1 room. Set
+**Group by** to **Location**. You get 1 group for each area, and 1 for each place text that has
+no area. A part with no area and no place goes in the group for the area of its appliance. If
+that area is also empty, the part is in the **No location** group at the end of the list. Under
+an area heading, a row shows only the **Place** text.
+
+To set the location of a part, see [Part location](appliances.md#part-location).
+
+<img src="../../images/593b-panel-parts-by-location.png" alt="The Parts view grouped by location, with Garage, Kitchen and No location groups" width="820">
 
 ## Archived appliances
 

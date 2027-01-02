@@ -9,6 +9,7 @@ import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
 import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
   decimalMark,
+  effectiveAreaId,
   formatQuantity,
   isBuyTask,
   isMonitoredDormant,
@@ -46,6 +47,8 @@ export const ADAPTERS = {
   buy_task: (c) => isBuyTask(c.input),
   use_count: (c) => usesSinceReplacement(c.input.use, c.input.replace ?? undefined),
   usage_intervals: (c) => usage(c.input),
+  effective_area: ({ input: { own, device } }) =>
+    effectiveAreaId({ area_id: own, device_id: 'd' }, { d: { area_id: device } }) ?? null,
   step_counts: (c) => stepCounts(c.input),
   step_targets: (c) => stepTargets(c.steps, c.input),
   step_checks: (c) => settled(c.input).map((s) => s.done === true),
