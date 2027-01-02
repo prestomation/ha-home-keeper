@@ -14,8 +14,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   "Home Keeper isn't loaded right now" when Home Keeper reloads at that moment, as it does 30
   seconds after you enable one of its entities. It now waits for a moment and then runs.
   Docs: none
-- **Missing import files.** If an import does not store a file, the panel now says that the import
-  is not complete. Before, it said that the document was imported.
+- **Missing import files.** After an import, the panel now shows a warning if 1 of the files is
+  missing. Before, it said that the document was imported.
   Docs: docs/guide/automation/import-export.md
 
 ## [0.41.0b3] - 2027-01-02
