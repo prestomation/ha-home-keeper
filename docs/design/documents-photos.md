@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: f83af344edfb
+source_hash: 478a1d3ecf50
 ---
 
 # Documents and photos
@@ -69,8 +69,8 @@ into `.incoming/`, which no id can map onto, and an atomic `os.replace` moves th
 5. The file moves into place first, then `store.add_asset_document` writes the metadata and
    fires `home_keeper_asset_updated`, so a listener never sees a record without its file.
 
-Steps 3 to 5 are `manuals._attach_document` and `_attach_part_file`. `manuals.part_file_lock` makes
-the check, the move and the record of a part file 1 step, also in an import and a removal.
+Steps 3 to 5 are `manuals._attach_document` and `_attach_part_file`. `manuals.stored_file_lock`
+makes the check, the move and the record of a file 1 step, also in an import and a removal.
 Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup and daily,
 `manuals.async_cleanup_temp_uploads` deletes only temp files that are older than 24 hours.
 

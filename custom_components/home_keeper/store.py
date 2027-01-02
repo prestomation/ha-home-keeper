@@ -1970,7 +1970,7 @@ class HomeKeeperStore:
 
         *detach* returns the removed entry, or ``None`` if there is nothing to remove.
         The file goes after the save: a save that fails must not lose the file. The lock
-        keeps a part upload out between the two: it would lose a new file of that name.
+        keeps an upload out between the two: it would lose a new file of the same name.
         It runs in a task of its own, so a caller that stops leaves no file behind.
         """
         from . import manuals  # lazy: manuals -> devices would cycle at load
@@ -1983,7 +1983,7 @@ class HomeKeeperStore:
             return _UNCHANGED if removed is None else asset
 
         async def remove() -> dict[str, Any]:
-            async with manuals.part_file_lock(self._hass):
+            async with manuals.stored_file_lock(self._hass):
                 asset: dict[str, Any] = await self._mutate_asset(
                     asset_id, detach_entry, changed_field=changed_field
                 )

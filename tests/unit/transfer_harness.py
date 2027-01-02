@@ -89,7 +89,7 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
         ),
         "hk.companions": FakeCompanions().module(),
         # The component tier tests the real lock, against an upload.
-        "hk.manuals": _fake("hk.manuals", part_file_lock=lambda hass: asyncio.Lock()),
+        "hk.manuals": _fake("hk.manuals", stored_file_lock=lambda hass: asyncio.Lock()),
         **extra,
     }
     saved = {name: sys.modules.get(name) for name in fakes}

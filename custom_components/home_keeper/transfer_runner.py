@@ -630,7 +630,7 @@ async def _async_apply_file(
             f"part_{action.item_id}",
             safe,
         )
-        async with manuals.part_file_lock(hass):
+        async with manuals.stored_file_lock(hass):
             _stop_after_reload(hass, coord)
             # Again, because an upload can come after the plan.
             asset = coord.store.get_asset(action.owner_id) or {}
@@ -648,30 +648,31 @@ async def _async_apply_file(
                 await hass.async_add_executor_job(_unlink_all, target)
                 raise
         return
-    asset = coord.store.get_asset(action.owner_id) or {}
-    document_id = documents.upload_document_id(
-        action.item_id, (str(d.get("id")) for d in asset.get("documents") or [])
-    )
-    target = await hass.async_add_executor_job(
-        documents.document_path, documents_root, action.owner_id, document_id, safe
-    )
-    _stop_after_reload(hass, coord)
-    await hass.async_add_executor_job(_place_file, source, target)
-    try:
-        await coord.store.add_asset_document(
-            action.owner_id,
-            {
-                "id": document_id,
-                "kind": "file",
-                "name": name,
-                "filename": safe,
-                "content_type": content_type,
-                "size": size,
-            },
+    async with manuals.stored_file_lock(hass):
+        asset = coord.store.get_asset(action.owner_id) or {}
+        document_id = documents.upload_document_id(
+            action.item_id, (str(d.get("id")) for d in asset.get("documents") or [])
         )
-    except (KeyError, AssetValidationError, StoreClosedError):
-        await hass.async_add_executor_job(_unlink_all, target)
-        raise
+        target = await hass.async_add_executor_job(
+            documents.document_path, documents_root, action.owner_id, document_id, safe
+        )
+        _stop_after_reload(hass, coord)
+        await hass.async_add_executor_job(_place_file, source, target)
+        try:
+            await coord.store.add_asset_document(
+                action.owner_id,
+                {
+                    "id": document_id,
+                    "kind": "file",
+                    "name": name,
+                    "filename": safe,
+                    "content_type": content_type,
+                    "size": size,
+                },
+            )
+        except (KeyError, AssetValidationError, StoreClosedError):
+            await hass.async_add_executor_job(_unlink_all, target)
+            raise
 
 
 def _photo_paths(

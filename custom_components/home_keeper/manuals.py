@@ -98,9 +98,9 @@ SERVICE_DOCUMENT_URL_TTL = timedelta(minutes=15)
 # How ``_open_media`` opens a folder. ``O_PATH`` needs no right to list it. Only Linux
 # has it.
 _FOLDER_FLAGS = os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_PATH", 0)
-# Makes the check, the move and the record of a part file 1 step (see
-# ``_attach_part_file``).
-_PART_FILE_LOCK_KEY = f"{DOMAIN}_part_file_lock"
+# Makes the check, the move and the record of a file 1 step (see
+# ``stored_file_lock``).
+_STORED_FILE_LOCK_KEY = f"{DOMAIN}_stored_file_lock"
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,7 +119,7 @@ __all__ = [
     "async_sign_document_url",
     "async_sign_part_file_url",
     "async_sign_task_photo_url",
-    "part_file_lock",
+    "stored_file_lock",
     "validate_upload",
     "validate_upload_stream",
 ]
@@ -937,61 +937,71 @@ async def _attach_document(
         )
     except AssetValidationError as err:
         raise AttachError("invalid_asset", error=str(err)) from err
-    _stop_if_replaced(hass, coord)
+    rename_error: OSError | None = None
+    async with stored_file_lock(hass):
+        _stop_if_replaced(hass, coord)
 
-    # Put the blob in place BEFORE persisting metadata (which fires
-    # ``home_keeper_asset_updated``). Otherwise a reader — or an automation
-    # reacting to the event — sees a document whose backing file isn't there
-    # yet, so a GET 404s in that gap. We store under the caller-supplied
-    # ``document_id``, which the store honours (see ``add_asset_document``),
-    # so the metadata + blob agree. An id that is taken or not a uuid gets a
-    # new one first, so the move never writes over another document's file.
-    current = coord.store.get_asset(asset_id) or {}
-    document_id = documents.upload_document_id(
-        document_id,
-        (d.get("id") for d in current.get("documents") or []),
-    )
-    try:
-        await async_store_document(hass, asset_id, document_id, safe_name, uploaded)
-    except OSError as err:
-        _LOGGER.error("Failed to write document for asset %s: %s", asset_id, err)
-        raise _store_failed() from err
-
-    try:
-        entry: dict[str, Any] = await coord.store.add_asset_document(
-            asset_id,
-            {
-                "id": document_id,
-                "kind": "file",
-                # The safe name is ASCII only. Without a name from the
-                # client, show the real name of the file (B06-6).
-                "name": display_name or documents.display_filename(filename),
-                "filename": safe_name,
-                "content_type": content_type,
-                "size": uploaded.size,
-            },
+        # Put the blob in place BEFORE persisting metadata (which fires
+        # ``home_keeper_asset_updated``). Otherwise a reader — or an automation
+        # reacting to the event — sees a document whose backing file isn't there
+        # yet, so a GET 404s in that gap. We store under the caller-supplied
+        # ``document_id``, which the store honours (see ``add_asset_document``),
+        # so the metadata + blob agree. An id that is taken or not a uuid gets a
+        # new one first, so the move never writes over another document's file.
+        current = coord.store.get_asset(asset_id) or {}
+        document_id = documents.upload_document_id(
+            document_id,
+            (d.get("id") for d in current.get("documents") or []),
         )
-    except (KeyError, AssetValidationError, StoreClosedError) as err:
-        # Metadata was rejected, or the entry unloaded: don't leave an orphaned
-        # blob behind.
-        await async_delete_document(hass, asset_id, document_id, safe_name)
-        if isinstance(err, StoreClosedError):
-            raise AttachError("integration_not_loaded", HTTPStatus.NOT_FOUND) from err
-        await _async_drop_gone_asset_dir(hass, coord, asset_id)
-        raise AttachError("invalid_asset", error=str(err)) from err
-
-    # The store regenerates a colliding id (a re-used ``document_id``); in that
-    # (rare) case move the blob so the served path matches the stored id.
-    if entry["id"] != document_id:
         try:
-            await async_rename_document(
-                hass, asset_id, document_id, entry["id"], safe_name
-            )
+            await async_store_document(hass, asset_id, document_id, safe_name, uploaded)
         except OSError as err:
             _LOGGER.error("Failed to write document for asset %s: %s", asset_id, err)
-            await coord.store.remove_asset_document(asset_id, entry["id"])
-            await async_delete_document(hass, asset_id, document_id, safe_name)
             raise _store_failed() from err
+
+        try:
+            entry: dict[str, Any] = await coord.store.add_asset_document(
+                asset_id,
+                {
+                    "id": document_id,
+                    "kind": "file",
+                    # The safe name is ASCII only. Without a name from the
+                    # client, show the real name of the file (B06-6).
+                    "name": display_name or documents.display_filename(filename),
+                    "filename": safe_name,
+                    "content_type": content_type,
+                    "size": uploaded.size,
+                },
+            )
+        except (KeyError, AssetValidationError, StoreClosedError) as err:
+            # Metadata was rejected, or the entry unloaded: don't leave an orphaned
+            # blob behind.
+            await async_delete_document(hass, asset_id, document_id, safe_name)
+            if isinstance(err, StoreClosedError):
+                raise AttachError(
+                    "integration_not_loaded", HTTPStatus.NOT_FOUND
+                ) from err
+            await _async_drop_gone_asset_dir(hass, coord, asset_id)
+            raise AttachError("invalid_asset", error=str(err)) from err
+
+        # The store regenerates a colliding id (a re-used ``document_id``); in that
+        # (rare) case move the blob so the served path matches the stored id.
+        if entry["id"] != document_id:
+            try:
+                await async_rename_document(
+                    hass, asset_id, document_id, entry["id"], safe_name
+                )
+            except OSError as err:
+                await async_delete_document(hass, asset_id, document_id, safe_name)
+                rename_error = err
+
+    if rename_error is not None:
+        # Not in the lock, because the removal takes it.
+        _LOGGER.error(
+            "Failed to write document for asset %s: %s", asset_id, rename_error
+        )
+        await coord.store.remove_asset_document(asset_id, entry["id"])
+        raise _store_failed() from rename_error
 
     # Documents touch neither the device registry nor any entity/task, so
     # there's no device reconcile or entry reload to do — the store already
@@ -999,9 +1009,12 @@ async def _attach_document(
     return entry
 
 
-def part_file_lock(hass: HomeAssistant) -> asyncio.Lock:
-    """Hold this to change the file of a part, or to remove a stored file."""
-    lock: asyncio.Lock = hass.data.setdefault(_PART_FILE_LOCK_KEY, asyncio.Lock())
+def stored_file_lock(hass: HomeAssistant) -> asyncio.Lock:
+    """Hold this to attach or remove a file: the blob and its record together.
+
+    ``store._remove_file`` takes it, so do not call a removal while you hold it.
+    """
+    lock: asyncio.Lock = hass.data.setdefault(_STORED_FILE_LOCK_KEY, asyncio.Lock())
     return lock
 
 
@@ -1026,7 +1039,7 @@ async def _attach_part_file(
         )
     except AssetValidationError as err:
         raise AttachError("invalid_asset", error=str(err)) from err
-    async with part_file_lock(hass):
+    async with stored_file_lock(hass):
         _stop_if_replaced(hass, coord)
 
         # A re-upload replaces the existing file (only one slot per part) —

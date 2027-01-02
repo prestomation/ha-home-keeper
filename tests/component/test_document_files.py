@@ -256,25 +256,91 @@ async def test_a_target_that_is_deleted_during_the_upload(
     assert _files(hass) == []
 
 
-async def test_an_import_waits_for_an_upload_to_the_same_part(
-    hass: HomeAssistant, client, tmp_path: Path
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_an_upload_waits_for_the_save_of_a_removal(
+    hass: HomeAssistant, client, to_part: bool
+) -> None:
+    """The removal must not delete a new file with the same id and name."""
+    item_id = _asset(hass)["parts"][0]["id"] if to_part else str(uuid.uuid4())
+    path = manuals.part_file_path if to_part else manuals.document_path
+    url = path(_asset(hass)["id"], item_id)
+    assert (await client.post(url, data=_form())).status == 200
+    store, saving, go = coordinator(hass).store, asyncio.Event(), asyncio.Event()
+    real = store._save
+
+    async def _slow_save() -> None:
+        saving.set()
+        await go.wait()
+        await real()
+
+    with patch.object(store, "_save", _slow_save):
+        removal = asyncio.ensure_future(_remove(hass, to_part))
+        await saving.wait()
+        upload = asyncio.ensure_future(client.post(url, data=_form(PDF + b"new")))
+        await asyncio.sleep(0.2)
+        go.set()
+        await removal
+        response = await upload
+    assert response.status == 200
+    stored = (await response.json())["part" if to_part else "document"]
+    assert stored["id"] == item_id
+    [stored_path] = _files_under(Path(hass.config.path(manuals.MANUALS_SUBDIR)))
+    assert await hass.async_add_executor_job(stored_path.read_bytes) == PDF + b"new"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+@pytest.mark.allowed_log("Failed to write document", reason="the rename is refused")
+async def test_a_link_takes_the_id_of_an_upload_during_the_move(
+    hass: HomeAssistant, client, fails: bool
+) -> None:
+    """The file gets a new id. If that fails, the upload leaves nothing."""
+    document_id = str(uuid.uuid4())
+    store, asset_id = coordinator(hass).store, _asset(hass)["id"]
+    link = {"id": document_id, "kind": "link", "name": "n", "url": "https://e.com"}
+    real = manuals.async_store_document
+
+    async def _move_and_link(*args: Any) -> None:
+        await real(*args)
+        await store.add_asset_document(asset_id, link)
+
+    refused = OSError(28, "No space left on device")
+    with (
+        patch.object(manuals, "async_store_document", _move_and_link),
+        patch.object(manuals, "async_rename_document", side_effect=refused)
+        if fails
+        else patch.object(manuals, "_sentinel", create=True),
+    ):
+        async with asyncio.timeout(10):
+            response = await client.post(
+                manuals.document_path(asset_id, document_id), data=_form()
+            )
+    assert response.status == (500 if fails else 200)
+    kinds = [document["kind"] for document in _asset(hass)["documents"]]
+    assert kinds == (["link"] if fails else ["link", "file"])
+    assert len(_files(hass)) == (0 if fails else 1)
+    if not fails:
+        assert _asset(hass)["documents"][1]["id"] in _files(hass)[0]
+
+
+@pytest.mark.parametrize("kind", ["document", "part_file"])
+async def test_an_import_waits_for_a_change_of_a_file(
+    hass: HomeAssistant, client, tmp_path: Path, kind: str
 ) -> None:
     """An import between the check and the record would mix 2 files."""
     asset = _asset(hass)
-    part_id = asset["parts"][0]["id"]
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     (bundle / "a.pdf").write_bytes(PDF)
-    action = FileAction(0, "part_file", asset["id"], part_id, "a.pdf", "a.pdf")
-    async with manuals.part_file_lock(hass):
+    item_id = asset["parts"][0]["id"] if kind == "part_file" else str(uuid.uuid4())
+    action = FileAction(0, kind, asset["id"], item_id, "a.pdf", "a.pdf")
+    async with manuals.stored_file_lock(hass):
         run = asyncio.ensure_future(
             transfer_runner._async_apply_file(hass, coordinator(hass), bundle, action)
         )
         await asyncio.sleep(0.1)
-        assert not _asset(hass)["parts"][0].get("file_name")
         assert _files(hass) == []
     await run
-    assert _asset(hass)["parts"][0]["file_name"] == "a.pdf"
+    assert _names_a_file(hass, kind == "part_file")
     assert len(_files(hass)) == 1
 
 
