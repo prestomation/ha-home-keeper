@@ -568,6 +568,12 @@ def _asset_out(
                 # A part with nothing to carry says nothing, rather than putting
                 # `carried_uses: 0` on every wear item in every file.
                 part.pop("carried_uses", None)
+            # An edit keeps these fields when it leaves them out, so the file states
+            # them when they are empty too (as "", so the file has no null).
+            # Without that, a restore keeps a newer value. A file from an older version
+            # does not have them, and its import erases nothing.
+            for key in assets_model.PART_KEEP_KEYS:
+                part[key] = stored_part.get(key) or ""
             if area_id := stored_part.get("area_id"):
                 part["area"] = area_names.get(area_id, area_id)
             stamped.append(part)
@@ -1667,10 +1673,7 @@ def _with_part_area(
     """*part* with its area name resolved to an id (see :func:`_resolve_area`)."""
     if not isinstance(part, dict):
         return part  # the validation of the part refuses it
-    resolved = {
-        **dict.fromkeys(assets_model.PART_KEEP_KEYS),
-        **{key: value for key, value in part.items() if key != "area"},
-    }
+    resolved = {key: value for key, value in part.items() if key != "area"}
     area_id = _resolve_area(
         part,
         areas,
@@ -1733,9 +1736,7 @@ def _plan_asset(
     ) is not None:
         payload["area_id"] = area_id
     if isinstance(parts := payload.get("parts"), list):
-        # A part names its area as an appliance does. A field that the file leaves out
-        # is empty, as for each other field of a part, so an export restores a part
-        # that had no place (an export drops empty values).
+        # A part names its area as an appliance does.
         payload["parts"] = [
             _with_part_area(part, areas, index, position, problems, check_area_ids)
             for position, part in enumerate(parts)

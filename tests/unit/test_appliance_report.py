@@ -63,6 +63,24 @@ def test_row_carries_insurance_fields_and_area_name():
     assert "Warranty expiry: 2030-01-01" in row["details"]
 
 
+@pytest.mark.parametrize(
+    ("fields", "area"),
+    [
+        ({"device_id": "d1"}, "Kitchen"),
+        ({"device_id": "d1", "area_id": "garage"}, "Garage"),
+        ({"device_id": "d2"}, None),
+        ({}, None),
+    ],
+)
+def test_an_appliance_with_no_area_has_the_area_of_its_device(fields, area):
+    report = report_mod.build_report(
+        [_asset(**fields)],
+        area_names={"garage": "Garage", "kitchen": "Kitchen"},
+        device_areas={"d1": "kitchen"},
+    )
+    assert report["assets"][0]["area"] == area
+
+
 def test_unknown_area_id_yields_none_area():
     report = report_mod.build_report([_asset(area_id="ghost")], area_names={})
     assert report["assets"][0]["area"] is None

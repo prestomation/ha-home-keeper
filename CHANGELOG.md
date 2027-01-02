@@ -16,6 +16,11 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   position in the list. (Fixes #593) (Thanks @justthatjoeguy!)
   Docs: docs/guide/appliances/parts-overview.md, docs/guide/appliances/appliances.md
 
+### Changed
+
+- **Appliance area from device.** An appliance with no area of its own now uses the area of its
+  device in the appliance list, the search, the area groups and on printed labels.
+
 ## [0.41.0b1] - 2027-01-01
 
 ### Added

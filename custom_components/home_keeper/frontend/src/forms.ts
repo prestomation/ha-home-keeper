@@ -993,7 +993,7 @@ export function taskSchemaSections(
     ...(!locked.has('device_id') ? [{ name: 'device_id', selector: selDevice() } as FormField] : []),
     // A task's *own* area, independent of any device. A task with an attached device
     // already inherits that device's area for grouping and filtering (see
-    // `taskAreaId`), but a device-less task had no way to be placed in a room at all —
+    // `effectiveAreaId`), but a device-less task had no way to be placed in a room at all —
     // the panel grouped it under "Unassigned" with no control to fix it, even though
     // `area_id` has always been a first-class field on the service API. Setting it
     // here overrides the inherited value; clearing it falls back to the device's area.

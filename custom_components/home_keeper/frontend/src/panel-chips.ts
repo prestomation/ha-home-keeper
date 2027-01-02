@@ -10,7 +10,6 @@
  * (areas, devices, tags, loaded config entries) through `PanelHost`.
  */
 
-import { taskAreaId } from './card-filter';
 import { t, tn } from './i18n';
 import type { PanelHost } from './panel-host';
 import { MDI_DEVICES } from './panel-icons';
@@ -30,6 +29,7 @@ import {
   scanRequired,
   stockLinks,
   tagName,
+  effectiveAreaId,
 } from './utils';
 
 /**
@@ -124,7 +124,7 @@ export function taskChipsList(task: Task): string[] {
  * rather than an "Unassigned" one, matching how the device chip stays absent.
  */
 export function areaChip(p: PanelHost, task: Task): string {
-  const name = areaName(p._hass?.areas, taskAreaId(task, p._hass?.devices));
+  const name = areaName(p._hass?.areas, effectiveAreaId(task, p._hass?.devices));
   if (!name) return '';
   const icon = `<ha-icon slot="icon" icon="mdi:texture-box" class="hk-chip-ic"></ha-icon>`;
   return `<ha-assist-chip label="${escapeHTML(name)}">${icon}</ha-assist-chip>`;

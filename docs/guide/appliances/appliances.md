@@ -19,6 +19,10 @@ one:
 An appliance stores the manufacturer, model, serial number, icon, and replacement cost.
 The **Notes** field supports [Markdown](../tasks/markdown-notes.md).
 
+An appliance with no area of its own uses the area of its Home Assistant device. That area
+applies in the appliance list, in the search, when you group the list by area, on the appliance
+page and on printed labels.
+
 You can also add **custom fields**. Each one has a label and a **text**, **link**, or
 **date** value, and there are buttons for common ones such as warranty expiry. If you turn
 on **track** for a date field, the device page gets a date **sensor** that you can use in

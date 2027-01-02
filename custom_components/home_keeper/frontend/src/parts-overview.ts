@@ -1,6 +1,6 @@
 import { matchesQuery } from './card-filter';
 import type { Asset, HassArea, HassDevice, Part, Task } from './types';
-import { areaName, isBuyTask, isCompletedOneOff, isUseTask } from './utils';
+import { areaName, effectiveAreaId, isBuyTask, isCompletedOneOff, isUseTask } from './utils';
 
 /**
  * The pure logic of the Parts view: which parts it lists, how it filters, counts,
@@ -49,8 +49,7 @@ export function partPlace(
   if (!own && spot) {
     return { text: spot, inherited: false, key: `where:${spot.toLowerCase()}`, label: spot, spot: '' };
   }
-  const device = asset.device_id ? devices?.[asset.device_id] : undefined;
-  const areaId = own ?? (asset.area_id || device?.area_id);
+  const areaId = own ?? effectiveAreaId(asset, devices);
   if (!areaId) return null;
   const label = areaName(areas, areaId);
   return {

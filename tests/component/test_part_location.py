@@ -10,6 +10,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 
 from custom_components.home_keeper.const import DOMAIN
 
@@ -84,6 +85,27 @@ async def test_the_websocket_commands_refuse_an_unknown_area(
     assert _boiler(hass) == boiler
 
 
+@pytest.mark.parametrize("area", [["x"], {"a": 1}, 7])
+async def test_an_area_that_is_not_text_is_a_validation_error(
+    hass: HomeAssistant, hk: Any, garage: str, area: Any
+) -> None:
+    """The area registry raises a TypeError on a list, so it never gets one."""
+    boiler = copy.deepcopy(await _add(hass, garage))
+    part = {"id": boiler["parts"][0]["id"], "name": "Anode", "area_id": area}
+    for command, data in (
+        ("add_asset", {"asset": {"name": "Pump", "area_id": area}}),
+        ("add_asset", {"asset": {"name": "Pump", "parts": [part]}}),
+        ("update_asset", {"asset_id": boiler["id"], "updates": {"area_id": area}}),
+        ("update_asset", {"asset_id": boiler["id"], "updates": {"parts": [part]}}),
+    ):
+        connection = await _ws(hass, command, **data)
+        (_id, code, message) = connection.send_error.call_args.args[:3]
+        assert (code, "area_id must be text" in message) == ("invalid_asset", True), (
+            command
+        )
+    assert coordinator(hass).store.list_assets() == [boiler]
+
+
 async def test_a_deleted_area_does_not_stop_a_later_edit(
     hass: HomeAssistant, hk: Any, garage: str
 ) -> None:
@@ -102,6 +124,11 @@ async def test_a_deleted_area_does_not_stop_a_later_edit(
         garage,
         "Shelf 2",
     )
+    # Another part cannot take the deleted area.
+    bolt = {"name": "Bolt", "area_id": garage}
+    with pytest.raises(ServiceValidationError) as refused:
+        await _call(hass, "update_asset", asset_id=boiler["id"], parts=[sent, bolt])
+    assert refused.value.translation_key == "unknown_area"
 
 
 class TestUpgrade:
@@ -134,3 +161,17 @@ class TestUpgrade:
             updates={"parts": boiler["parts"]},
         )
         assert events == []
+
+
+async def test_the_report_has_the_area_of_the_device(
+    hass: HomeAssistant, hk: Any, garage: str
+) -> None:
+    await _call(hass, "add_asset", name="Wine cooler")
+    device_id = _boiler(hass)["device_id"]
+    dr.async_get(hass).async_update_device(device_id, area_id=garage)
+    connection = await _ws(hass, "export_appliance_report")
+    (row,) = connection.send_result.call_args.args[1]["report"]["assets"]
+    answer = await hass.services.async_call(
+        DOMAIN, "export_appliance_report", {}, blocking=True, return_response=True
+    )
+    assert row["area"] == answer["report"]["assets"][0]["area"] == "Garage"

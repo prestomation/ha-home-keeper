@@ -1,5 +1,5 @@
 import { test, expect, Locator, Page } from '@playwright/test';
-import { addPlacedParts } from '../part-places';
+import { addOnPlacedDevice, addPlacedParts, COOLER_NAME } from '../part-places';
 import { callService, openPanel, openPart } from './helpers';
 
 /** Where a part is kept, and the order of the parts (#593). */
@@ -40,6 +40,19 @@ test.describe('Home Keeper: the location of a part', { tag: '@responsive' }, () 
     await expect(garage.locator('.hk-pt-name')).toHaveText(['Filter cartridge', 'Lid clamp']);
     await expect(garage.locator('.hk-part-place')).toHaveText(['Shelf 2, blue box']);
     await expect(panel.locator('.hk-pt-group-title').last()).toHaveText('No location');
+  });
+
+  test('of an appliance with no area is the area of its device', async ({ page }) => {
+    const cooler = await addOnPlacedDevice(page);
+    try {
+      await page.goto('/home-keeper/appliances', { waitUntil: 'domcontentloaded' });
+      const panel = panelOf(page);
+      const row = panel.locator(`.hk-card[data-id="${cooler.id}"]`);
+      await expect(row.locator('.hk-name')).toHaveText(COOLER_NAME, { timeout: 45_000 });
+      await expect(row.locator('.hk-meta').first()).toHaveText('Vinotek · Kitchen');
+    } finally {
+      await callService('home_keeper', 'delete_asset', { asset_id: cooler.id });
+    }
   });
 
   test('is set in the part form, with the order of the parts', async ({ page }) => {

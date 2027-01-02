@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: e85fe02b74fb
+source_hash: 6c9db03b0ee8
 ---
 
 # Appliances and parts
@@ -96,7 +96,8 @@ save drops links to a removed part, so the Remove part confirm names those tasks
 `assets.PART_USER_KEYS` (stock, place) and `assets.PART_OWNER_KEYS` split every part key. On a
 managed appliance the owner writes the rest (`assets.apply_managed_parts`), and a part it drops
 stays if it tracks stock. The place is `area_id`, `where` or both; an edit that omits 1 keeps it
-(`PART_KEEP_KEYS`), and `partPlace` falls back to the area of the appliance, then of its device.
+(`PART_KEEP_KEYS`), and `partPlace` falls back to `effectiveAreaId` of the appliance. An edit can
+set only an area that exists, or the one that the same part has (`assets.unknown_part_area`).
 
 ### Wear tasks and counted wear
 

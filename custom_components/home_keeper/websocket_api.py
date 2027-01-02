@@ -1466,9 +1466,11 @@ async def ws_export_appliance_report(
     Admin-only: the report puts every serial number, cost and value total in 1 file
     to save. Each appliance record is open through ``get_assets`` (SECURITY.md).
     """
+    assets = coord.store.list_assets()
     report = appliance_report.build_report(
-        coord.store.list_assets(),
+        assets,
         area_names=devices.area_names(hass),
+        device_areas=devices.device_areas(hass, assets),
         today=dt_util.now().date(),
     )
     csv = appliance_report.report_to_csv(report, lang=hass.config.language)

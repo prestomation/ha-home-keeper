@@ -286,6 +286,8 @@
     "593d-panel-mobile-part-order.png": {"kind": "evidence"},
     "593d-panel-part-order.png": {"kind": "guide", "capture": "screenshots-part-location"},
     "593d-pr-part-order.png": {"kind": "evidence"},
+    "593e-panel-mobile-device-area.png": {"kind": "evidence"},
+    "593e-pr-device-area.png": {"kind": "evidence"},
     "60-panel-transfer.png": {"kind": "guide", "capture": "screenshots"},
     "605-card-add-form-scroll.png": {"kind": "evidence"},
     "605b-card-mobile-add-form-scroll.png": {"kind": "evidence"},

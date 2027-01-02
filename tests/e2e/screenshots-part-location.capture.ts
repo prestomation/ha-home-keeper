@@ -10,16 +10,17 @@
  *  593b. The Parts view, grouped by location.
  *  593c. The area and the place of a part in the appliance form.
  *  593d. The folded parts in the form, with the 2 move buttons of each part.
+ *  593e. The appliance list, with an appliance that shows the area of its device.
  */
 import { expect, test, Locator, Page } from '@playwright/test';
-import { addPlacedParts } from './part-places';
+import { addOnPlacedDevice, addPlacedParts } from './part-places';
 import { callService, openPanel, openPart } from './tests/helpers';
 import { docShot, drawerFrame } from './shots';
 import { DESKTOP, PHONE } from './viewports';
 
 const panelOf = (page: Page): Locator => page.locator('home-keeper-panel').first();
 
-async function shots(page: Page, id: string, phone: boolean): Promise<void> {
+async function shots(page: Page, id: string, cooler: string, phone: boolean): Promise<void> {
   const panel = panelOf(page);
   await page.goto(`/home-keeper/appliances/${id}/parts`, { waitUntil: 'domcontentloaded' });
   await expect(panel.locator('.hk-part-place')).toHaveCount(3, { timeout: 45_000 });
@@ -66,6 +67,13 @@ async function shots(page: Page, id: string, phone: boolean): Promise<void> {
     await drawerFrame(page),
   );
   await panel.locator('#a-cancel').click();
+
+  await page.goto('/home-keeper/appliances', { waitUntil: 'domcontentloaded' });
+  const row = panel.locator(`.hk-card[data-id="${cooler}"]`);
+  await expect(row).toContainText('Kitchen', { timeout: 45_000 });
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500);
+  await docShot(page, phone ? '593e-panel-mobile-device-area' : '593e-pr-device-area');
 }
 
 test('capture the location of parts', async ({ page }) => {
@@ -73,11 +81,13 @@ test('capture the location of parts', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await openPanel(page);
   const pump = await addPlacedParts(page);
+  const cooler = await addOnPlacedDevice(page);
   try {
-    await shots(page, pump.id, false);
+    await shots(page, pump.id, cooler.id, false);
     await page.setViewportSize(PHONE);
-    await shots(page, pump.id, true);
+    await shots(page, pump.id, cooler.id, true);
   } finally {
     await callService('home_keeper', 'delete_asset', { asset_id: pump.id });
+    await callService('home_keeper', 'delete_asset', { asset_id: cooler.id });
   }
 });

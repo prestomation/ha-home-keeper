@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 86835e356a25
+source_hash: 94bcc1eaea97
 ---
 
 # Import and export
@@ -61,15 +61,15 @@ Other top-level keys (`transfer.RESERVED_SECTIONS`):
 
 ### Export
 
-`transfer.build_document` exports every stored key that `EXCLUDED_TASK_KEYS`,
-`EXCLUDED_ASSET_KEYS` or `EXCLUDED_PART_KEYS` does not name, each with a reason, and
-`transfer._strip` drops empty values. It adds the document-only keys: `id`, `area` as the area
-name, `archived: true`, a task's `appliance` (the `external_id`, else an unshared name, else
-the id, never a device id), `history` and `skips`, an appliance's `device_id`, its link
-documents and each part. `carried_uses` states a counted wear item's use count
-(`reconcile.counted_uses`). `transfer.is_portable_task` and `transfer.is_portable_asset`
-keep out records with `managed_by`, appliances with a `source`, and tasks in a reserved
-reconciler namespace, except a user's consumable links. `skipped` counts what does not travel.
+`transfer.build_document` exports every stored key that `EXCLUDED_TASK_KEYS`, `EXCLUDED_ASSET_KEYS`
+or `EXCLUDED_PART_KEYS` does not name, each with a reason, and `transfer._strip` drops empty values,
+but a part states an empty `assets.PART_KEEP_KEYS` field as `""`, because an import keeps 1 that is
+absent. It adds `id`, `area` (the name), `archived: true`, a task's `appliance` (the `external_id`,
+else an unshared name, else the id, never a device id), `history` and `skips`, an appliance's
+`device_id`, its link documents and each part. `carried_uses` states a counted wear item's use count
+(`reconcile.counted_uses`). `transfer.is_portable_task` and `transfer.is_portable_asset` keep out
+records with `managed_by`, appliances with a `source`, and tasks in a reserved reconciler namespace,
+except a user's consumable links. `skipped` counts what does not travel.
 
 `transfer.resolve_include` splits `include` into sections, companion domains and `settings`,
 and an unknown name raises `unknown_export_section`. The runner calls each ready companion's

@@ -19,6 +19,26 @@ export async function areaId(page: Page, name: string): Promise<string> {
   }, name);
 }
 
+export const COOLER_NAME = 'Wine cooler';
+
+/** Add an appliance with no area, on a device that is in the kitchen. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function addOnPlacedDevice(page: Page): Promise<Record<string, any>> {
+  const kitchen = await areaId(page, 'Kitchen');
+  await callService('home_keeper', 'add_asset', { name: COOLER_NAME, manufacturer: 'Vinotek' });
+  const { assets } = await callService('home_keeper', 'list_assets', {}, true);
+  const cooler = assets.find((a: { name: string }) => a.name === COOLER_NAME);
+  await page.evaluate(
+    async ([device_id, area_id]) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const hass = (document.querySelector('home-assistant') as any).hass;
+      await hass.callWS({ type: 'config/device_registry/update', device_id, area_id });
+    },
+    [cooler.device_id, kitchen],
+  );
+  return cooler;
+}
+
 /** Add the appliance, and give it back as Home Keeper stored it. The page must be open. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function addPlacedParts(page: Page): Promise<Record<string, any>> {
