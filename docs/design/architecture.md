@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: cab6686e96f3
+source_hash: 86737bec352a
 ---
 
 # Architecture
@@ -41,7 +41,7 @@ a sidebar panel. All household members use the tasks through native entities and
 
 | Layer | Modules | Rule |
 |---|---|---|
-| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `trigger_targets.py`, `agent_tools.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
+| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `steps.py`, `trigger_targets.py`, `agent_tools.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
 | Boundary | `options.py`, `coordinator.py`, `device_compat.py`, `notifier.py`, `card.py`, `sensor_watcher.py`, `tag_listener.py`, `photo_thumbs.py`, `panel_tabs.py` | Home Assistant imports only under `TYPE_CHECKING`. |
 | Glue | `__init__.py`, `store.py`, `devices.py`, `websocket_api.py`, `panel.py`, `config_flow.py`, `diagnostics.py`, `manuals.py`, `transfer_runner.py`, `transfer_http.py`, `companions.py`, `llm.py`, the sync modules | Talks to Home Assistant and calls into the core. |
 | Platforms | `todo.py`, `calendar.py`, `button.py`, `sensor.py`, `binary_sensor.py`, `number.py`, `event.py`, `trigger.py`, `device_trigger.py` | `const.PLATFORMS` lists the entity platforms. |
@@ -53,9 +53,8 @@ The mutation allowlist (`only_mutate` in `pyproject.toml`) is drawn from the fir
 
 `panel.async_register_panel` registers a `custom` panel at `/home-keeper` with
 `require_admin=False`. It serves only `frontend/dist/`, because Home Assistant serves
-static paths before authentication. `panel.cache_token` hashes the bundle into its URL.
-A non-admin uses tasks from the native entities, the card and the panel, and reads the
-appliances in the panel ([SECURITY.md](../SECURITY.md)).
+static paths before authentication. `panel.cache_token` hashes the bundle into its URL. A non-admin
+uses tasks from each surface and reads appliances in the panel ([SECURITY.md](../SECURITY.md)).
 
 A websocket command and its service twin are the same operation. An admin-only operation has
 `@websocket_api.require_admin` on the command, and its service handler calls `_verify_admin`, which
@@ -123,6 +122,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 | [completions](completions.md) | Completion, skip and snooze records |
 | [documents-photos](documents-photos.md) | Appliance documents, completion photos and signed URLs |
 | [task-photos](task-photos.md) | Photos on a task, thumbnails and the cover |
+| [task-steps](task-steps.md) | The checklist of steps in a task |
 | [sensor-tasks](sensor-tasks.md) | Tasks driven by sensors, meters and problem sensors |
 | [companions-presets](companions-presets.md) | Companion discovery and declarative presets |
 | [profiles-notifications](profiles-notifications.md) | Profiles and notifications |

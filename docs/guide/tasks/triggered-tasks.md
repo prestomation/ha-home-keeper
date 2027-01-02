@@ -51,7 +51,7 @@ you exclude a device, all of its problem sensors are excluded.
 
 To record how you fixed a problem, open the task and select **Add a note**. The note stays
 with the sensor, even if the task is removed and created again, so you see it the next
-time the problem happens.
+time the problem happens. The [steps](task-steps.md) of the task also stay with the sensor.
 
 ![Synced problem-sensor task detail: armed and due-now, with a disabled Done button and the prompt explaining it clears when the source resolves it](../../images/16-panel-problem-sensor-detail.png)
 

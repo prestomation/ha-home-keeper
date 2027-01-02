@@ -11,6 +11,8 @@ summary: How the dev docs are typed, capped and checked, and how to keep a desig
   path (`[tool.docs-audit]` `kinds` in `pyproject.toml`): `docs/design/*.md` is design,
   `docs/*.md` is reference, `.amazonq/rules/*.md` is rules, `AGENTS.md`, `CLAUDE.md` and
   `RELEASE.md` are process, `IDEAS.md` is backlog, and `.claude/skills/**` is skill.
+- **Keep the root of the repository clear.** A new document for agents or maintainers goes in
+  `docs/`, not in the root.
 - `python3 ci/docs.py` finds and reads them:
   - `list [--kind K]` lists each doc with its kind, length and title.
   - `read <id>` prints a doc 1 page at a time. `outline <id>` prints its headings.

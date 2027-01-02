@@ -16,6 +16,24 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   sends the data for an answer to its AI service. To turn it off, go to **Settings → Voice
   assistants → Expose** and turn off **Assist** for **Home Keeper Tasks**. (Thanks @mdarocha!)
 
+## [0.41.0b2] - 2027-01-02
+
+### Added
+
+- **[Task steps](https://prestomation.github.io/ha-home-keeper/docs/guide/task-steps).** Add a
+  checklist with groups of steps to a task for work such as the 20 small jobs of a winter prep.
+  Check off each step on the task page while you work, and **Done** clears them for the next time.
+  (Fixes #658) (Thanks @amundsf84!)
+  Docs: docs/guide/tasks/task-steps.md
+
+## [0.41.0b1] - 2027-01-01
+
+### Added
+
+- **[Built-in task profile](https://prestomation.github.io/ha-home-keeper/docs/guide/profiles).**
+  The profile **All tasks** is always there for notifications, the task list and dashboard
+  cards. To add use tasks to a profile of your own, turn on **Include use tasks**.
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

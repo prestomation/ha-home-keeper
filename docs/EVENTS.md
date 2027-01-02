@@ -5,10 +5,10 @@ summary: What each Home Keeper bus event means and how to automate on it, for au
 
 # Home Keeper events & automation triggers
 
-Home Keeper fires a Home Assistant **bus event** for every state change: a task is
-created, edited, completed, deleted, or becomes overdue or due soon. It also fires on
-spare-part stock changes (low stock, out of stock, restocked) and appliance changes
-(added, changed, removed). Automations and other integrations use these events.
+Home Keeper fires a Home Assistant **bus event** for every state change: a task is created, edited,
+completed, deleted, or becomes overdue or due soon. It also fires on spare-part stock changes (low
+stock, out of stock, restocked) and appliance changes (added, changed, removed). Automations and
+other integrations use these events.
 
 You can react to the events in 3 ways:
 
@@ -23,29 +23,28 @@ You can react to the events in 3 ways:
 3. **Events entity.** The Home Keeper **Events** entity gets every event with a payload.
    Use it with the Event received trigger, or read its history.
 
-The device triggers (`platform: device`) on Home Keeper's own devices are the older
-path. Automations that use them keep working.
+The device triggers (`platform: device`) on Home Keeper's own devices are the older path.
+Automations that use them keep working.
 
-The [API reference](https://prestomation.github.io/ha-home-keeper/developer/api#events)
-lists each event with its payload and triggers. Home Keeper generates that page
-from the integration. This page tells what each event means and what a restart does.
+The [API reference](https://prestomation.github.io/ha-home-keeper/developer/api#events) lists each
+event with its payload and triggers. Home Keeper generates that page from the integration. This page
+tells what each event means and what a restart does.
 
 > Integrators that push tasks into Home Keeper must also read
 > [INTEGRATING.md](INTEGRATING.md).
 
 ## What the events mean
 
-All event names use the pattern `home_keeper_<noun>_<verb>`. Task events share a common
-**spine**. Stock events share 1 shape, and asset events share another.
+All event names use the pattern `home_keeper_<noun>_<verb>`. Task events share a common **spine**.
+Stock events share 1 shape, and asset events share another.
 
 ### Task lifecycle
 
-A snooze moves only `next_due`. The recurrence does not change. "Due today" is the
-opposite: `next_due` moves to now, and the recurrence does not change.
+A snooze moves only `next_due`. The recurrence does not change. "Due today" is the opposite:
+`next_due` moves to now, and the recurrence does not change.
 
-A skip starts a new interval from now on a **floating** task, and moves a **fixed** task
-to its next scheduled occurrence. After a skip, a **one-off**, **triggered** or
-**sensor** task goes dormant.
+A skip starts a new interval from now on a **floating** task, and moves a **fixed** task to its next
+scheduled occurrence. After a skip, a **one-off**, **triggered** or **sensor** task goes dormant.
 
 A snooze, a due-today, and a skip all re-arm the overdue and due-soon events for the new date.
 
@@ -105,6 +104,10 @@ also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_ov
 **Task photos.** A photo change is a task change. When a user adds a photo, removes a photo or
 makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `changed_fields:
 ["photos"]`. There is no separate photo event.
+
+**Task steps.** A changed check fires `home_keeper_task_step_checked` with `step_id`, `step_text`,
+`done`, `steps_done`, `steps_total` (steps with no sub-steps) and `origin`. An edit has `steps` in
+`changed_fields`. The log gets `steps_checked`, `steps_total` and `steps_groups_checked`.
 
 **New appliance device.** If an appliance gets a new device, each moved task and appliance fires
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.
@@ -218,15 +221,14 @@ sensor tasks fire the ordinary task events, so an automation on
 
 ## Payloads
 
-The [API reference](https://prestomation.github.io/ha-home-keeper/developer/api#payloads)
-lists every field of every payload. Home Keeper generates it from the builders that make
-the payloads.
+The [API reference](https://prestomation.github.io/ha-home-keeper/developer/api#payloads) lists
+every field of every payload. Home Keeper generates it from the builders that make the payloads.
 
-`stock` and `reorder_at` can be fractional: a bottle topped up a third at a time reports
-`0.67`. `unit` is the unit of the part (`"ml"`, `"bottles"`), or `""` for whole spares.
-A notification can use `{{ trigger.event.data.stock }} {{ trigger.event.data.unit }}`
-for both. Like the asset events, a stock event holds the `source` and `managed_by` of the
-appliance. An integration that manages an appliance uses them to find its stock events.
+`stock` and `reorder_at` can be fractional: a bottle topped up a third at a time reports `0.67`.
+`unit` is the unit of the part (`"ml"`, `"bottles"`), or `""` for whole spares. A notification can
+use `{{ trigger.event.data.stock }} {{ trigger.event.data.unit }}` for both. Like the asset events,
+a stock event holds the `source` and `managed_by` of the appliance. An integration that manages an
+appliance uses them to find its stock events.
 
 ## Example automations
 
@@ -266,9 +268,8 @@ automation:
 
 ### React only to a specific appliance
 
-In the automation editor, select **Add trigger**, then the device of the appliance under
-**By target**, then the **"Spare part low on stock"** trigger. The same automation in
-YAML:
+In the automation editor, select **Add trigger**, then the device of the appliance under **By
+target**, then the **"Spare part low on stock"** trigger. The same automation in YAML:
 
 ```yaml
 automation:
@@ -280,21 +281,20 @@ automation:
     actions: ...
 ```
 
-Home Keeper reads the target when the event fires. A device target matches the
-`device_id` of the event, and each Home Keeper entity on the device adds its task,
-part or appliance. A self-owned task device matches through its entities. The `event`
-trigger variable holds the bus event, the same as for a `platform: event` trigger.
+Home Keeper reads the target when the event fires. A device target matches the `device_id` of the
+event, and each Home Keeper entity on the device adds its task, part or appliance. A self-owned task
+device matches through its entities. The `event` trigger variable holds the bus event, the same as
+for a `platform: event` trigger.
 
 ## Notes for integrators
 
-- The `home_keeper_task_completed` payload has the full task spine and the
-  `completed_at` and `origin` fields.
-- Home Keeper never reads `source`. Use it, and the `origin` on completions, to find your
-  own tasks and remove duplicates. See [INTEGRATING.md](INTEGRATING.md).
+- The `home_keeper_task_completed` payload has the full task spine and the `completed_at` and
+  `origin` fields.
+- Home Keeper never reads `source`. Use it, and the `origin` on completions, to find your own tasks
+  and remove duplicates. See [INTEGRATING.md](INTEGRATING.md).
 - **An import fires 1 event per record, not 1 per completion.** A document that
-  `home_keeper.import_data` reads holds old history, from before the import. A backfilled
-  completion fires no `home_keeper_task_completed`. The record arrives as 1
-  `home_keeper_task_created` or `home_keeper_task_updated`. An update that only adds history
-  still fires, with `completions` in its `changed_fields`. To mirror completions, read the
-  task history on that event. Do not count completion events.
+  `home_keeper.import_data` reads holds old history, from before the import. A backfilled completion
+  fires no `home_keeper_task_completed`. The record arrives as 1 `home_keeper_task_created` or
+  `home_keeper_task_updated`. An update that only adds history still fires, with `completions` in
+  its `changed_fields`. To mirror completions, read the task history on that event.
 - **Context.** `context.user_id` is the user who caused the event. The clock has no user.
