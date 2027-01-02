@@ -54,15 +54,15 @@ You can also arrange the list:
 
 - **Search** matches the part name and number, the vendor, the location and the appliance name.
 - **Group by** groups the parts by **Appliance** (the default), **Type** or **Location**.
-- **Sort by** sorts by **Name**, **Stock**, **Last replaced** or **Your order**.
+- **Sort by** sorts by **Name**, **Stock**, **Last replaced** or **Manual order**.
 
 When you sort by **Stock**, the lowest stock comes first and parts that are not counted
 come last. When you sort by **Last replaced**, the oldest date comes first and parts that
-were never replaced come last. **Your order** is the order of the parts in each appliance, and
+were never replaced come last. **Manual order** is the order of the parts in each appliance, and
 the appliances come in the order of their names. These choices are also kept in this browser.
-To set your order, see [Change the order of the parts](appliances.md#change-the-order-of-the-parts).
+To set this order, see [Part order](appliances.md#part-order).
 
-## Group by location
+## Location groups
 
 You can list your parts by where you keep them, such as to count the stock in 1 room. Set
 **Group by** to **Location**. You get 1 group for each area, and 1 for each place text that has

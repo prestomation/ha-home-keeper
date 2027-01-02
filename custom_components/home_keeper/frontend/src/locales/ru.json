@@ -960,7 +960,7 @@
   "parts.group.location": "Место хранения",
   "parts.noLocation": "Место хранения не указано",
   "parts.sort.label": "Сортировать по",
-  "parts.sort.manual": "Ваш порядок",
+  "parts.sort.manual": "Ручной порядок",
   "parts.status.ok": "В наличии",
   "parts.buy": "Купить",
   "parts.buyAria": "Открыть задачу покупки: {part}",

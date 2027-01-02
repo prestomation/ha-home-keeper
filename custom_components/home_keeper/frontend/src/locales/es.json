@@ -934,7 +934,7 @@
   "parts.group.location": "Ubicación",
   "parts.noLocation": "Sin ubicación",
   "parts.sort.label": "Ordenar por",
-  "parts.sort.manual": "Tu orden",
+  "parts.sort.manual": "Orden manual",
   "parts.status.ok": "En existencias",
   "parts.buy": "Comprar",
   "parts.buyAria": "Abrir la tarea de compra de {part}",

@@ -934,7 +934,7 @@
   "parts.group.location": "Lieu de rangement",
   "parts.noLocation": "Aucun lieu de rangement",
   "parts.sort.label": "Trier par",
-  "parts.sort.manual": "Votre ordre",
+  "parts.sort.manual": "Ordre manuel",
   "parts.status.ok": "En stock",
   "parts.buy": "Acheter",
   "parts.buyAria": "Ouvrir la tâche d'achat de {part}",

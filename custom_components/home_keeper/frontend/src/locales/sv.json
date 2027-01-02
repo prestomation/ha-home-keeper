@@ -908,7 +908,7 @@
   "parts.group.location": "Förvaringsplats",
   "parts.noLocation": "Ingen förvaringsplats",
   "parts.sort.label": "Sortera efter",
-  "parts.sort.manual": "Din ordning",
+  "parts.sort.manual": "Manuell ordning",
   "parts.status.ok": "I lager",
   "parts.buy": "Köp",
   "parts.buyAria": "Öppna inköpsuppgiften för {part}",

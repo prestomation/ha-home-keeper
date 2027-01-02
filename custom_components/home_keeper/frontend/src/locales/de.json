@@ -908,7 +908,7 @@
   "parts.group.location": "Aufbewahrungsort",
   "parts.noLocation": "Kein Aufbewahrungsort",
   "parts.sort.label": "Sortieren nach",
-  "parts.sort.manual": "Deine Reihenfolge",
+  "parts.sort.manual": "Manuelle Reihenfolge",
   "parts.status.ok": "Auf Lager",
   "parts.buy": "Kaufen",
   "parts.buyAria": "Aufgabe „Kaufen“ für {part} öffnen",
