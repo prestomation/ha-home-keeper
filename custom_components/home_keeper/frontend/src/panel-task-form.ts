@@ -482,8 +482,9 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
           (p._edit.task as Record<string, unknown>).sensor_unit = live.unit;
         }
       }
-      // "Is not" starts from the present state of the entity.
-      const stateFill = has('sensor_state_comparison')
+      // "Is not" starts from the present state of the entity. Another mode has no state
+      // box, but its entity picker changes the entity that the rule reads later.
+      const stateFill = has('sensor_state_comparison') || has('sensor_entity_id')
         ? presentStateFill(before, p._edit.task, p._hass)
         : undefined;
       Object.assign(p._edit.task, stateFill);

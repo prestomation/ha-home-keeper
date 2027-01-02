@@ -259,6 +259,31 @@ describe('"is not" starts from the present state', () => {
     expect(panel._edit.task.sensor_state).toBe('ready');
     expect(panel.shadowRoot.textContent).toContain('no longer ready');
   });
+
+  it('follows an entity that the user picks in another mode', async () => {
+    const hass = makeHass();
+    hass.states = {
+      ...hass.states,
+      'sensor.printer': { state: 'ready', attributes: {} },
+      'sensor.washer': { state: 'idle', attributes: {} },
+    };
+    const { panel, addBtn } = await mountPanel('/tasks', hass);
+    addBtn.click();
+    emitChange(await waitForSection(panel, 'recurrence_type'), { recurrence_type: 'sensor' });
+    emitChange(await waitForSection(panel, 'sensor_mode'), {
+      sensor_entity_id: 'sensor.printer',
+      sensor_mode: 'state',
+    });
+    emitChange(await waitForSection(panel, 'sensor_state_comparison'), {
+      sensor_state_comparison: '!=',
+    });
+    emitChange(sectionWith(panel, 'sensor_mode'), { sensor_mode: 'usage' });
+    emitChange(await waitForSection(panel, 'sensor_target'), { sensor_entity_id: 'sensor.washer' });
+    emitChange(sectionWith(panel, 'sensor_mode'), { sensor_mode: 'state' });
+    const form = await waitForSection(panel, 'sensor_state');
+    expect(form.data.sensor_state_comparison).toBe('!=');
+    expect(form.data.sensor_state).toBe('idle');
+  });
 });
 
 describe('typing in the appliance form must not rebuild it', () => {
