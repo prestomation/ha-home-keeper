@@ -140,7 +140,7 @@ async def test_a_cleared_date_leaves_the_dates_of_the_task(hass: HomeAssistant, 
 async def test_a_cleared_date_moves_the_time_limit_of_a_counted_part(
     hass: HomeAssistant, hk
 ):
-    """The limit then starts at the creation of the task, as the guide says."""
+    """A task with no completion and no skip: the limit starts at its creation."""
     await _machine(hass)
     part = {"asset_id": NAME, "part_id": "Descaler"}
     limit = {"replace_also_every": {"interval": 12, "unit": "months"}}
@@ -159,6 +159,35 @@ async def test_a_cleared_date_moves_the_time_limit_of_a_counted_part(
     assert due is not None
     assert due.year == datetime.fromisoformat(task["created"]).year + 1
     assert task["next_due"] is None
+
+
+@pytest.mark.parametrize("action", ["complete", "skip"])
+async def test_a_cleared_date_keeps_the_time_limit_of_a_part_with_a_history(
+    hass: HomeAssistant, hk, action: str
+):
+    """The limit starts at the last completion or skip, not at the creation."""
+    await _machine(hass)
+    part = {"asset_id": NAME, "part_id": "Descaler"}
+    limit = {"replace_also_every": {"interval": 12, "unit": "months"}}
+    await _call(hass, "update_part", {**part, **limit, "last_replaced": "2020-01-01"})
+    name = f"Replace Descaler ({NAME})"
+    task = _task(hass, name)
+    assert task is not None
+    created = datetime(2021, 6, 1, tzinfo=UTC)
+    coordinator(hass).store.get_tasks()[task["id"]]["created"] = created.isoformat()
+    await _call(hass, f"{action}_task", {"task_id": name})
+    task = _task(hass, name)
+    assert task is not None
+    before = reconcile.replacement_backstop_due(_parts(hass)["Descaler"], task, tz=UTC)
+    assert before is not None
+    assert task["created"] == created.isoformat()
+    assert before.year > 2022
+    await _call(hass, "update_part", {**part, "last_replaced": None})
+    assert _parts(hass)["Descaler"]["last_replaced"] is None
+    task = _task(hass, name)
+    assert task is not None
+    after = reconcile.replacement_backstop_due(_parts(hass)["Descaler"], task, tz=UTC)
+    assert after == before
 
 
 async def test_a_low_stock_makes_the_buy_task(hass: HomeAssistant, hk):
