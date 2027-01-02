@@ -14,8 +14,8 @@
 import { DAY_MS, statusBucket } from './card-filter';
 import type { DeferVerbs } from './defer';
 import { t } from './i18n';
-import type { Task } from './types';
-import { isBuyTask, isCompletedOneOff, isMonitoredDormant, isOverdue, scanRequired } from './utils';
+import type { Asset, Task } from './types';
+import { isBuyTask, isCompletedOneOff, isLateWork, isMonitoredDormant, scanRequired } from './utils';
 
 /** The layouts the Tasks tab offers, in the order the Layout menu lists them. */
 export const TASK_LAYOUTS = ['rows', 'tiles', 'board'] as const;
@@ -68,7 +68,7 @@ function startOfDay(ms: number): number {
  * `dueLabel` counts them: a task due at 09:00 reads `Today` all day.
  */
 export function shortDueLabel(task: Task, now: Date = new Date()): string {
-  if (task.enabled === false || isMonitoredDormant(task)) return '';
+  if (task.enabled === false || isMonitoredDormant(task) || isBuyTask(task)) return '';
   // Stryker disable next-line ConditionalExpression: the NaN guard below answers a
   // dateless task the same way. This one is what keeps `new Date` off an empty value.
   if (!task.next_due) return '';
@@ -90,18 +90,16 @@ export function shortDueLabel(task: Task, now: Date = new Date()): string {
 /**
  * How urgent *task* is, as the class a tile's rail or a board card's dot takes.
  *
- * A buy reminder is deliberately colourless. It is minted with no due date, so it
- * is overdue to every filter from the moment a part goes low — the same reason
- * `statusChipHtml` says "Low stock" instead of "Overdue" and the list row drops
- * its red rail.
+ * `isLateWork` decides on the red one, so a buy reminder takes it only when its part is
+ * empty, and a disabled task never does.
  */
-export function urgencyClass(task: Task, now: Date = new Date()): '' | 'overdue' | 'soon' {
-  // A disabled task is not late and not due soon, whatever its frozen date says.
-  // The list row drops its red rail for the same reason.
-  if (task.enabled === false) return '';
-  if (isBuyTask(task)) return '';
-  if (isOverdue(task, now)) return 'overdue';
-  if (statusBucket(task, now.getTime(), PANEL_STATUS_BUCKETS) === 'soon') return 'soon';
+export function urgencyClass(
+  task: Task,
+  assets: Asset[],
+  now: Date = new Date(),
+): '' | 'overdue' | 'soon' {
+  if (isLateWork(task, assets, now)) return 'overdue';
+  if (statusBucket(task, now.getTime(), PANEL_STATUS_BUCKETS, assets) === 'soon') return 'soon';
   return '';
 }
 

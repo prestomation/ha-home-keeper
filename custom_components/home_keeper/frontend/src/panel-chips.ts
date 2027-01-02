@@ -27,7 +27,10 @@ import {
   isHttpUrl,
   isUseTask,
   navigateTo,
+  isEmptyPart,
+  isShortPart,
   safeHref,
+  shortStockWord,
   scanRequired,
   stockLinks,
   tagName,
@@ -229,7 +232,8 @@ export function consumableChip(p: PanelHost, task: Task): string {
  * - 1 part: the part name and what is left. A long name is cut, so the count stays
  *   in view. A click opens the part, as on the task page.
  * - More parts (#493): "2 parts", plus "Low stock" when 1 of them is at or below
- *   its reorder point. A click opens the task page, which shows 1 chip per part.
+ *   its reorder point, or "Out of stock" when 1 of them is empty. A click opens the
+ *   task page, which shows 1 chip per part.
  *
  * Empty when the task takes no part that still exists.
  */
@@ -247,10 +251,10 @@ export function consumableRowChip(p: PanelHost, task: Task): string {
     const label = left ? `${name} · ${left}` : name;
     return partChip(asset.id, part.id as string, label, left ? `${lines[0]} · ${left}` : lines[0]);
   }
-  const low = links.some(
-    ({ part }) => part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at,
-  );
-  const label = [tn('chip.parts', links.length), ...(low ? [t('chip.lowStock')] : [])].join(' · ');
+  // The worst part gives the word: 1 empty part is more than 1 low part.
+  const short = links.map(({ part }) => part).filter(isShortPart);
+  const word = short.length ? [shortStockWord(short.find(isEmptyPart) ?? short[0])] : [];
+  const label = [tn('chip.parts', links.length), ...word].join(' · ');
   const icon = `<ha-icon slot="icon" icon="mdi:package-variant" class="hk-chip-ic"></ha-icon>`;
   return `<ha-assist-chip class="hk-counted hk-part-chip" role="link" tabindex="0" data-open-task="${escapeHTML(
     task.id,

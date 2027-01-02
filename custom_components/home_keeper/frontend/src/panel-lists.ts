@@ -62,10 +62,9 @@ import {
   assetTitle,
   escapeHTML,
   formatDate,
-  isBuyTask,
   isCompletedOneOff,
+  isLateWork,
   isMonitoredDormant,
-  isOverdue,
   recurrenceSummary,
   scanRequired,
   countedProgress,
@@ -375,12 +374,8 @@ function inlineChipCount(strip: Element | null): number {
 }
 
 function taskCard(p: PanelHost, task: Task): string {
-  // The danger rail follows the status pill: a buy reminder reads "Low stock" rather
-  // than "Overdue" (see `statusChipHtml`), so it must not also carry the red edge that
-  // says this work is late.
-  // A switched-off task is never late work, whatever its frozen date says, so it
-  // never takes the red rail. The row would otherwise argue with its own status chip.
-  const overdue = task.enabled !== false && isOverdue(task) && !isBuyTask(task);
+  // The danger rail follows the status pill and the Overdue section: all 3 read this rule.
+  const overdue = isLateWork(task, p._assets);
   // The chip opens the appliance the task is about, not the Home Assistant device
   // page behind it — see `deviceChip`. The appliance page's own chip is the one hop
   // on to the device.
@@ -398,6 +393,7 @@ function taskCard(p: PanelHost, task: Task): string {
   // from an hour late, where a detail page already shows the date.
   const statusChip = statusChipHtml(task, p._hass, {
     elapsed: true,
+    assets: p._assets,
     counted: countedProgress(task, p._assets, p._tasks),
   });
   // A monitored task (dormant, not due) has nothing to mark done — its owning
@@ -495,8 +491,12 @@ function taskCard(p: PanelHost, task: Task): string {
  */
 function taskTile(p: PanelHost, task: Task): string {
   const hint = escapeHTML(t('layout.holdHint'));
-  const opts = { elapsed: true, counted: countedProgress(task, p._assets, p._tasks) };
-  const urgency = urgencyClass(task);
+  const opts = {
+    elapsed: true,
+    assets: p._assets,
+    counted: countedProgress(task, p._assets, p._tasks),
+  };
+  const urgency = urgencyClass(task, p._assets);
   const aria = escapeHTML(
     t('layout.cardAria', { name: task.name, status: statusText(task, p._hass, opts) }),
   );
@@ -519,10 +519,14 @@ function taskTile(p: PanelHost, task: Task): string {
  */
 function boardCard(p: PanelHost, task: Task): string {
   const hint = escapeHTML(t('layout.holdHint'));
-  const opts = { elapsed: true, counted: countedProgress(task, p._assets, p._tasks) };
+  const opts = {
+    elapsed: true,
+    assets: p._assets,
+    counted: countedProgress(task, p._assets, p._tasks),
+  };
   const status = statusText(task, p._hass, opts);
   const aria = escapeHTML(t('layout.cardAria', { name: task.name, status }));
-  const urgency = urgencyClass(task);
+  const urgency = urgencyClass(task, p._assets);
   // The pill's own words wherever the short form has none, so a state reads the
   // same on the board as in the list. A counted item always takes the pill: its
   // count is the figure that matters, not a date.
@@ -598,7 +602,7 @@ export function renderActionSheet(p: PanelHost, host: HTMLElement): void {
   // shows them first. The device chip stays on the task page, one row below.
   const counted = countedProgress(task, p._assets, p._tasks);
   const chips = [
-    statusChipHtml(task, p._hass, { elapsed: true, counted }),
+    statusChipHtml(task, p._hass, { elapsed: true, assets: p._assets, counted }),
     stepsChip(p, task),
     managedChip(p, task),
     tagChip(p, task),

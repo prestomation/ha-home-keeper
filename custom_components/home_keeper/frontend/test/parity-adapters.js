@@ -5,12 +5,14 @@
 // holds no rule of its own.
 import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
-import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
+import { isUncountedPart } from '../src/parts-overview.ts';
 import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
   decimalMark,
   formatQuantity,
   isBuyTask,
+  isEmptyPart,
+  isLowPart,
   isMonitoredDormant,
   normalizeIcon,
   taskSnoozeHours,
@@ -40,6 +42,7 @@ export const ADAPTERS = {
   quantity_format: (c) => formatQuantity(c.value, c.unit, c.lang ?? 'en'),
   decimal_mark: (c) => decimalMark(c.input ?? undefined),
   part_low: (c) => isLowPart(c.input),
+  part_out: (c) => isEmptyPart(c.input),
   part_tracks_stock: (c) => !isUncountedPart(c.input),
   icon: (c) => normalizeIcon(c.input),
   snooze_hours: (c) => taskSnoozeHours(c.input),

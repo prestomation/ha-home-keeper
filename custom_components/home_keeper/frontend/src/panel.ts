@@ -209,6 +209,8 @@ import {
   RELOAD_RETRY_MS,
   setTimeZone,
   hkStateSignal,
+  caretOf,
+  restoreCaret,
   visiblePanelTabs,
 } from './utils';
 
@@ -220,6 +222,8 @@ import {
  * under a second.
  */
 const LIVE_REFRESH_QUIET_MS = 2000;
+/** How long a waiting render gives the click that took the keyboard out of a box. */
+const TYPING_WAIT_MS = 300;
 
 /** The controls at the start of a page, in the order they take the keyboard after a
  *  route change closed an overlay: the Back button of a detail or a settings section,
@@ -523,8 +527,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * uses (`hkStateSignal`), so it also covers a restart and a reconnect.
    *
    * `refresh-machine.ts` decides. It waits while the user is busy: a form, a dialog or
-   * a deferral menu is open. The change stays pending then, so a later `hass` push
-   * tries again. A change that arrives while a load runs causes 1 more load after it.
+   * a deferral menu is open, or a box holds a half-typed number. The change stays
+   * pending then, so a later `hass` push tries again. A change that arrives
+   * while a load runs causes 1 more load after it.
    * A change within `LIVE_REFRESH_QUIET_MS` of the panel's own load is the echo of
    * that load's own action, so it does not cause a second load.
    */
@@ -555,7 +560,38 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** True when a live refresh must wait: the panel is not up, or the user is busy. A tap
    *  on a step that waits for its answer loads the data itself. */
   private _liveBusy(): boolean {
-    return !this._loaded || !this.isConnected || this._busy() || this._openChecks.length > 0;
+    return (
+      !this._loaded ||
+      !this.isConnected ||
+      this._busy() ||
+      this._typing() ||
+      this._openChecks.length > 0
+    );
+  }
+
+  /**
+   * True while the keyboard is in a box that saves when it loses the keyboard: the stock of a
+   * part, or a form with `data-unsaved`. A render removes the box, and the browser then sends
+   * `change` or `focusout`. So a render in this moment would save the half-typed number. A
+   * stock box counts before the first key too: the text that the user selected must stay. It
+   * does not count after its number is saved (`data-entered`), until the next key or click.
+   */
+  private _typing(): boolean {
+    const el = this.shadowRoot?.activeElement;
+    return Boolean(el?.closest('.hk-stock-input:not([data-entered]), [data-unsaved]'));
+  }
+
+  /** The keyboard left a box. Do what waited for it, after the click that took the keyboard
+   *  away: a render between mouse down and mouse up would lose that click. */
+  private _onFocusOut = (): void => {
+    window.setTimeout(() => this._typingDone(), TYPING_WAIT_MS);
+  };
+
+  /** Do what waited for the end of the typing. A load that runs draws the page itself. A
+   *  render before it ends would show the old data again. */
+  private _typingDone(): void {
+    this._loadIfDue();
+    if (!this._refreshing) this._renderIfWaiting();
   }
 
   // ── overlays ────────────────────────────────────────────────────────────────
@@ -567,8 +603,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** True when a caller of the next load needs a full render, for example to close a form.
    *  A live load needs none when it changes only the checks of the steps on screen. */
   private _drawAfterLoad = false;
-  /** True when a load ended under an open overlay, and its render waits for the close. */
+  /** True when a render waits for the close of an overlay or for the end of the typing. */
   private _renderWaits = false;
+  /** `_overlayOpens` when the render began to wait. Only an overlay that opened later holds
+   *  it: one that was open then can show the result, such as the error of an upload. */
+  private _waitOpens = 0;
 
   /** Whether the overlay *kind* is open. */
   _isOpen(kind: OverlayKind): boolean {
@@ -613,21 +652,43 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     if (!keyboard) this._overlay = overlayStep(this._overlay, { type: 'focused' });
     if (this._busy()) return;
     this._loadIfDue();
-    if (this._renderWaits) {
-      queueMicrotask(() => {
-        if (this._renderWaits && !this._busy()) this._render();
-      });
-    }
+    if (this._renderWaits) queueMicrotask(() => this._renderIfWaiting());
+  }
+
+  /** Run the render that waited, if nothing is in the way now. It also waits while the user
+   *  is in the next form or text area, which it would replace. */
+  private _renderIfWaiting(): void {
+    if (!this._renderWaits || this._typing() || this._coveredSince(this._waitOpens)) return;
+    if (this.shadowRoot?.activeElement?.matches('.hk-wrap ha-form, textarea')) return;
+    this._render();
+  }
+
+  /** True if an overlay is open that opened after *opens* of them. */
+  private _coveredSince(opens: number): boolean {
+    return this._busy() && this._overlayOpens !== opens;
+  }
+
+  private _waitToRender(opens: number): void {
+    this._renderWaits = true;
+    this._waitOpens = opens;
   }
 
   /**
    * Render after a load that started when `_overlayOpens` was *opens*. If the user opened
    * an overlay since then, the render waits until it closes: it would replace the form,
    * with the menu that is open in it and the choice that the user just made. An overlay
-   * that was open at the start asked for the load, so it gets the render.
+   * that was open at the start asked for the load, so it gets the render. The render also
+   * waits while the user types a number that is not saved yet (`_typing`).
    */
   private _renderAfterLoad(opens: number): void {
-    if (this._busy() && this._overlayOpens !== opens) this._renderWaits = true;
+    if (this._coveredSince(opens)) this._waitToRender(opens);
+    else this._renderLate();
+  }
+
+  /** Render at the end of work that took time, such as an upload. The user can type in a
+   *  box by then, so the render waits for that. */
+  _renderLate(): void {
+    if (this._typing()) this._waitToRender(this._overlayOpens);
     else this._render();
   }
 
@@ -1018,7 +1079,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   }
 
   connectedCallback(): void {
-    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' }).addEventListener('focusout', this._onFocusOut);
+    }
     window.addEventListener('pagehide', this._onPageHide);
     document.addEventListener('visibilitychange', this._onPageHide);
     this._loadPrefs();
@@ -1434,7 +1497,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    *
    * *retriesLeft* is spent only on a `not_loaded` failure — see the catch below.
    */
-  async _reload(retriesLeft = RELOAD_RETRIES): Promise<void> {
+  async _reload(retriesLeft = RELOAD_RETRIES, quiet = false): Promise<void> {
     if (!this._hass) return;
     try {
       const [
@@ -1522,14 +1585,14 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // The integration is mid-reload. Wait for it and read again rather than keep
       // what is on screen: every field above is left untouched by this catch, so a
       // load that gives up here leaves the *whole* panel — task list, appliances,
-      // options, companions, declarative companions — showing what it held before, with
-      // nothing to say so and nothing to retry it. Home Keeper reloads itself (adding a
+      // options, companions, declarative companions — showing what it held before until
+      // a later push loads again. Home Keeper reloads itself (adding a
       // declarative companion that matches an entity materializes tasks, and the
       // reconciler reloads the entry to baseline the sensor watcher), so the refresh
       // that follows such a save is the most likely one to land in the window.
       if (api.isNotLoaded(err) && retriesLeft > 0) {
         await new Promise((r) => setTimeout(r, RELOAD_RETRY_MS));
-        return this._reload(retriesLeft - 1);
+        return this._reload(retriesLeft - 1, quiet);
       }
       // eslint-disable-next-line no-console
       console.error('home-keeper: failed to load data', err);
@@ -1539,12 +1602,17 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // A panel that is already up shows no retry button — the load error only
       // reaches the screen in place of the first-load spinner — so say it here. The
       // alternative is a panel that quietly lies about what is stored.
-      if (this._loaded) toast(this, t('error.loadFailed'));
+      if (this._loaded && !quiet) toast(this, t('error.loadFailed'));
     }
   }
 
-  _refresh(keepPage = false): Promise<void> {
-    if (!keepPage) this._drawAfterLoad = true;
+  /**
+   * Load the data and render it. *live* marks a load for a change on another surface. It
+   * keeps the page when only the checks of the steps on screen changed, and it tells the
+   * user about a failure only if the load before it did not fail.
+   */
+  _refresh(live = false): Promise<void> {
+    if (!live) this._drawAfterLoad = true;
     // At most 1 load runs. A caller usually refreshes after its own write, and a load
     // that runs now can have read the data before that write. So the caller waits for
     // the next load, which all callers during this load share. If a load starts when
@@ -1567,7 +1635,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
         const wasLoaded = this._loaded;
         const opens = this._overlayOpens;
         const page = this._renderWaits ? null : checklistPage(this);
-        await this._reload();
+        // A live load follows each failed load, every `LOAD_RETRY_MS` at most. When it
+        // fails too, the user knows already, and the screen has nothing new to show.
+        const again = wasLoaded && live && this._loadError;
+        await this._reload(RELOAD_RETRIES, again);
+        if (again && this._loadError) return;
         // The suggestion dialog opens on the first load only, never after an action's
         // refresh: a modal must not land in the middle of what the user is doing.
         if (!wasLoaded && this._loaded) this._offerPresets();
@@ -1595,6 +1667,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           echoMs: LIVE_REFRESH_QUIET_MS,
         });
         if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh(true);
+        // The user left a box while this load ran, and the load drew nothing.
+        else if (this._renderWaits) this._renderIfWaiting();
       }
     })();
     return this._refreshing;
@@ -2343,7 +2417,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       toast(this, t('error.exportFailed'));
     } finally {
       this._transfer.exporting = false;
-      this._render();
+      this._renderLate();
     }
   }
 
@@ -2377,7 +2451,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       toast(this, failure?.serverMessage ? String(failure.message) : t('error.exportFailed'));
     } finally {
       this._transfer.exporting = false;
-      this._render();
+      this._renderLate();
     }
   }
 
@@ -2398,7 +2472,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // out, and `_reload` already knows to wait that out rather than treating the
       // `not_loaded` error as an answer.
       await this._reload();
-      this._render();
+      this._renderLate();
     }
   }
 
@@ -2454,7 +2528,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       state.error = failure?.serverMessage ? String(failure.message) : t('error.actionFailed');
     } finally {
       state.busy = false;
-      this._render();
+      this._renderLate();
     }
   }
 
@@ -2712,6 +2786,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // Whatever had focus is about to be destroyed; note it so `_restoreFocus` can put
     // the keyboard back on the same control in the rebuilt tree.
     const focused = this._focusKey();
+    const caret = caretOf(this.shadowRoot.activeElement);
     this._ensureMarkdown();
     this._liveHassEls = [];
     // Everything below is rebuilt from scratch, so every preview on screen is about to
@@ -2752,6 +2827,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // An overlay that closed gives the keyboard back to its opener. Else the keyboard
     // goes back to the control that had it before the render.
     this._restoreFocus(this._takeOverlayFocus() ?? focused);
+    restoreCaret(this.shadowRoot.activeElement, caret);
     this._syncDrawerModality();
     this._syncSpendSheet();
     // After the modality sync: an element that is still inert cannot take focus.

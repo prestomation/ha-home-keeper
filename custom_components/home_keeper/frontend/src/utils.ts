@@ -825,6 +825,32 @@ export function typedStock(input: {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Where the caret is in a text box, or null for another element. A number box gives none. */
+export function caretOf(
+  el: Element | null,
+): { id: string; value: string; start: number; end: number } | null {
+  if (!(el instanceof HTMLInputElement) || el.selectionStart === null) return null;
+  const { id, value, selectionStart: start, selectionEnd } = el;
+  return { id, value, start, end: selectionEnd ?? start };
+}
+
+/** Put the caret back in the new box of a render. A new box starts with it before the text,
+ *  so the next key would go there. */
+export function restoreCaret(el: Element | null, caret: ReturnType<typeof caretOf>): void {
+  if (!caret || !(el instanceof HTMLInputElement)) return;
+  if (el.id === caret.id && el.value === caret.value) el.setSelectionRange(caret.start, caret.end);
+}
+
+/** True for the stock box of a part whose text is not entered yet. `value` is '' for text
+ *  that is not a number, so that counts too. */
+export function isHalfTyped(el: Element | null | undefined): boolean {
+  return (
+    el instanceof HTMLInputElement &&
+    el.classList.contains('hk-stock-input') &&
+    el.value !== el.defaultValue
+  );
+}
+
 /**
  * Whether completing `task` records the bound sensor's reading.
  *
@@ -1343,6 +1369,71 @@ export function isBuyTask(task: Task): boolean {
   return 'asset_id' in buy && 'part_id' in buy;
 }
 
+// parity: part_low
+/** Low stock: a count at or below the reorder point. Needs both numbers. */
+export function isLowPart(part: Pick<Part, 'stock' | 'reorder_at'>): boolean {
+  return part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at;
+}
+
+// parity: part_out
+/** Out of stock: a counted part with nothing left. The reorder point plays no part. */
+export function isEmptyPart(part: Pick<Part, 'stock'>): boolean {
+  return part.stock != null && part.stock <= 0;
+}
+
+/** Whether a part needs a red word: it is low or out of stock. */
+export function isShortPart(part: Pick<Part, 'stock' | 'reorder_at'>): boolean {
+  return isEmptyPart(part) || isLowPart(part);
+}
+
+/**
+ * The word for a part that is short, the same on a part, a task and a chip. A buy
+ * reminder whose part is not loaded says that the stock is low, which is why it exists.
+ */
+export function shortStockWord(part: Pick<Part, 'stock'> | undefined): string {
+  return t(part && isEmptyPart(part) ? 'chip.outOfStock' : 'chip.lowStock');
+}
+
+/** The stock of a counted part with its amount: "In stock: 5", "Low stock: 1" or
+ *  "Out of stock". */
+export function stockText(part: Pick<Part, 'stock' | 'reorder_at' | 'stock_unit'>): string {
+  if (isEmptyPart(part)) return shortStockWord(part);
+  return t(isLowPart(part) ? 'part.lowStock' : 'part.inStock', {
+    n: formatQuantity(part.stock as number, part.stock_unit),
+  });
+}
+
+/** The part that a buy reminder asks for, if its appliance still has it. */
+function boughtPart(task: Task, assets: Asset[]): Part | undefined {
+  const buy = task.source?.buy;
+  return assets
+    .find((asset) => asset.id === buy?.asset_id)
+    ?.parts?.find((candidate) => candidate.id === buy?.part_id);
+}
+
+/**
+ * Whether *task* is late work: the 1 rule behind the word "Overdue" in the panel and on
+ * the card. The Overdue section, pill and filter, the status chip, the red rail and the
+ * board dot all read it, so no surface can say something else than another one.
+ *
+ * It is stricter than `isOverdue`, which only reads the clock:
+ *
+ * - A switched-off task is never late. Its date is frozen.
+ * - A buy reminder has no due date of its own, so it is due from the moment that a part
+ *   goes low. It is late work only when the part is empty (#553). Until then it belongs
+ *   to Shopping. A snoozed one waits there too, because its date is in the future.
+ *
+ * Profiles, sensors and events read the clock, so a buy reminder is overdue to them from
+ * low stock on. `assets` has no default on purpose: a caller that forgets the stock does
+ * not compile.
+ */
+export function isLateWork(task: Task, assets: Asset[], now: Date = new Date()): boolean {
+  if (task.enabled === false || !isOverdue(task, now)) return false;
+  if (!isBuyTask(task)) return true;
+  const part = boughtPart(task, assets);
+  return part !== undefined && isEmptyPart(part);
+}
+
 /**
  * True when a task is the **use** half of a counted wear item.
  *
@@ -1658,16 +1749,10 @@ export function dueLabel(task: Task, now: Date = new Date(), hass?: Hass): strin
  * the panel's list row and its detail page, an appliance's related-tasks list, and the
  * dashboard card's row.
  *
- * One function on purpose. An auto-created buy reminder is minted as a one-off with no
- * due date, and a dateless one-off is due *now* — so it is technically overdue from the
- * moment a part goes low, and reading it as late work is what put "Overdue" beside
- * genuinely late maintenance. Saying "Low stock" instead was written into two of the
- * four renderers and missed in the other two, which left one task showing two different
- * statuses depending on where you looked at it. A copy per surface is free to disagree,
- * so there is no longer a copy per surface.
- *
- * Only the wording and the color move. A buy reminder is still overdue to every filter
- * pill, count, binary sensor and Profile, so no number changes.
+ * One function on purpose, because a copy per surface is free to disagree. A buy
+ * reminder is technically overdue from the moment a part goes low, so its chip says what
+ * the part needs in place of "Overdue": "Low stock", or a red "Out of stock" when the
+ * part is empty. `isLateWork` makes that choice, as it does for the sections.
  *
  * *elapsed* appends how overdue the task is ("3 days overdue") instead of a bare
  * "Overdue". The panel's list row asks for it, where urgency has to read at a glance
@@ -1677,8 +1762,8 @@ export function dueLabel(task: Task, now: Date = new Date(), hass?: Hass): strin
  */
 export function statusChipHtml(
   task: Task,
-  hass?: Hass,
-  opts: StatusChipOptions = {},
+  hass: Hass | undefined,
+  opts: StatusChipOptions,
 ): string {
   const { label, cls } = statusInfo(task, hass, opts);
   return `<ha-assist-chip${cls ? ` class="${cls}"` : ''} label="${escapeHTML(label)}"></ha-assist-chip>`;
@@ -1693,14 +1778,16 @@ export function statusChipHtml(
  */
 export function statusText(
   task: Task,
-  hass?: Hass,
-  opts: StatusChipOptions = {},
+  hass: Hass | undefined,
+  opts: StatusChipOptions,
 ): string {
   return statusInfo(task, hass, opts).label;
 }
 
 /** What `statusChipHtml` and `statusText` both ask for. */
 interface StatusChipOptions {
+  /** The appliances, which hold the stock of the part that a buy reminder asks for. */
+  assets: Asset[];
   elapsed?: boolean;
   now?: Date;
   /** A counted wear item's progress, from `countedProgress`. Supplied by the
@@ -1715,8 +1802,8 @@ interface StatusChipOptions {
  */
 function statusInfo(
   task: Task,
-  hass?: Hass,
-  opts: StatusChipOptions = {},
+  hass: Hass | undefined,
+  opts: StatusChipOptions,
 ): { label: string; cls: string } {
   const now = opts.now ?? new Date();
   // First of all, because a switched-off task is off whatever else it is. Its stored
@@ -1734,14 +1821,21 @@ function statusInfo(
     const cls = count >= target ? 'hk-counted hk-counted-full' : 'hk-counted';
     return { label: useCountLabel(count, target, noun), cls };
   }
-  // "Low stock" answers an *open* reminder. A reminder that was bought while the part
+  // The stock answers an *open* reminder. A reminder that was bought while the part
   // stayed under its reorder point keeps its row — the reconciler only retires it once
   // the stock is back up — and that row belongs to the Completed section, which is
   // where `statusBucket` puts it by running its `completed` check ahead of its buy
   // check. The pill runs them in the same order for the same reason: a row filed under
   // Completed must not carry a chip arguing it is still outstanding.
   const boughtAlready = isCompletedOneOff(task);
-  if (isBuyTask(task) && !boughtAlready) return { label: t('chip.lowStock'), cls: 'hk-shopping' };
+  if (isBuyTask(task) && !boughtAlready) {
+    // The stock gives the word, and the date gives the colour: a snoozed reminder for an
+    // empty part waits under Shopping, but its part is still out of stock.
+    return {
+      label: shortStockWord(boughtPart(task, opts.assets)),
+      cls: isLateWork(task, opts.assets, now) ? 'hk-overdue' : 'hk-shopping',
+    };
+  }
   if (!isOverdue(task, now)) return { label: dueLabel(task, now, hass), cls: '' };
   const days = task.next_due
     ? Math.floor((now.getTime() - new Date(task.next_due).getTime()) / 86_400_000)

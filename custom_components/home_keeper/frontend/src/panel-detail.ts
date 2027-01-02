@@ -90,6 +90,7 @@ import {
   isBuyTask,
   isCompletedOneOff,
   isMonitoredDormant,
+  isShortPart,
   navigateTo,
   partStockButtonStep,
   partStockStep,
@@ -99,7 +100,10 @@ import {
   safeHref,
   scanRequired,
   setDueTime,
+  shortStockWord,
+  stockText,
   typedStock,
+  isHalfTyped,
   countedProgress,
   isPausedPartTask,
   isUseTask,
@@ -304,6 +308,7 @@ function historySection(p: PanelHost, kind: 'task' | 'asset', id: string): strin
 
 function taskDetail(p: PanelHost, task: Task): string {
   const statusChip = statusChipHtml(task, p._hass, {
+    assets: p._assets,
     counted: countedProgress(task, p._assets, p._tasks),
   });
   // From a task the chip means "the appliance this work is about", so it opens the
@@ -862,7 +867,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
             `<span style="width:${pct.toFixed(1)}%"></span></div>`;
         }
       }
-      const low = part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at;
+      const low = isShortPart(part);
       let spares = '';
       // A part the owner has just added tracks nothing yet: it starts untracked so
       // an invented count never opens a Buy task the user did not ask for. The
@@ -874,19 +879,14 @@ function partsSection(p: PanelHost, asset: Asset): string {
         )}</ha-button>`;
       }
       if (part.stock != null) {
-        // "In stock: 250 ml" — the unit rides with the number wherever stock is
-        // shown, so a measured part never reads as a bare count of somethings.
-        const onHand = formatQuantity(part.stock, part.stock_unit);
         // A saved part's stock is edited right here, as a stepper: changing a
         // quantity is a stock event, not an edit of the appliance, and the backend
         // already treats it as one (`adjust_part_stock`, the same path the device
         // page's number entity takes). A part without an id (never saved) keeps the
         // read-only chip — there is nothing to adjust yet.
         spares = part.id && !readOnly
-          ? stockStepper(part, low, onHand)
-          : low
-            ? chip(t('part.lowStock', { n: onHand }), 'hk-overdue')
-            : chip(t('part.inStock', { n: onHand }));
+          ? stockStepper(part, low)
+          : chip(stockText(part), low ? 'hk-overdue' : '');
         // What one completion takes off, when it isn't the plain single spare.
         if (part.consume_quantity != null) {
           spares += chip(t('part.perUse', { n: formatQuantity(part.consume_quantity, part.stock_unit) }));
@@ -899,7 +899,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
           spares +=
             `<div class="hk-meter hk-part-meter${low ? ' low' : ''}" role="progressbar"` +
             ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"` +
-            ` aria-label="${escapeHTML(t('part.inStock', { n: formatQuantity(part.stock, part.stock_unit) }))}">` +
+            ` aria-label="${escapeHTML(stockText(part))}">` +
             `<span style="width:${pct.toFixed(1)}%"></span></div>`;
         }
       }
@@ -998,7 +998,6 @@ function partsSection(p: PanelHost, asset: Asset): string {
 export function stockStepper(
   part: Part,
   low: boolean,
-  onHand: string,
   opts: { assetId?: string; lowWord?: boolean } = {},
 ): string {
   const id = part.id || '';
@@ -1013,12 +1012,12 @@ export function stockStepper(
     }></ha-icon-button>` +
     `<input id="hk-stock-${escapeHTML(id)}" class="hk-stock-input" type="number" inputmode="decimal"` +
     ` min="0" step="${partStockStep(part)}" value="${escapeHTML(String(stock))}"` +
-    ` aria-label="${escapeHTML(t('part.inStock', { n: onHand }))}">` +
+    ` aria-label="${escapeHTML(stockText(part))}">` +
     (unit ? `<span class="hk-stock-unit">${escapeHTML(unit)}</span>` : '') +
     `<ha-icon-button class="hk-stock-inc" label="${escapeHTML(t('btn.stockInc'))}"></ha-icon-button>` +
     `</div>` +
     (low && opts.lowWord !== false
-      ? `<span class="hk-stock-low">${escapeHTML(t('part.low'))}</span>`
+      ? `<span class="hk-stock-low">${escapeHTML(shortStockWord(part))}</span>`
       : '')
   );
 }
@@ -1081,14 +1080,20 @@ export function wireStockSteppers(
     const entry = stockEntry(p, `${asset.id}/${partId}`, part.stock);
     // Show the count that the user asked for on every stepper of this part on screen.
     // A render while a save runs draws a new stepper, and this finds it.
-    const paint = (): void => {
+    // A box that the user types in keeps its text, if the user did not ask for the new count.
+    const paint = (asked = false): void => {
       const boxes = p.shadowRoot?.querySelectorAll<HTMLElement>(
         `.hk-stock[data-part="${CSS.escape(partId)}"]`,
       );
       for (const b of boxes ?? []) {
         if (b.dataset.asset && b.dataset.asset !== asset.id) continue;
         const field = b.querySelector<HTMLInputElement>('.hk-stock-input');
-        if (field) field.value = String(entry.state.target);
+        if (field && (asked || field !== p.shadowRoot?.activeElement || !isHalfTyped(field))) {
+          field.value = String(entry.state.target);
+          // `isHalfTyped` compares with this, so the text that the user entered is not new.
+          field.defaultValue = field.value;
+          if (asked) field.toggleAttribute('data-entered', true);
+        }
         b.toggleAttribute('data-busy', stockPending(entry.state));
       }
     };
@@ -1127,21 +1132,25 @@ export function wireStockSteppers(
     paint();
     dec.addEventListener('click', () => {
       entry.state = stockStep(entry.state, { type: 'tap', by: -tap, step });
-      paint();
+      paint(true);
       later(STOCK_SETTLE_MS);
     });
     inc.addEventListener('click', () => {
       entry.state = stockStep(entry.state, { type: 'tap', by: tap, step });
-      paint();
+      paint(true);
       later(STOCK_SETTLE_MS);
     });
     input.addEventListener('change', () => {
       // An empty box is not a count of zero: put the count back (F07-3).
       const typed = typedStock(input);
       if (typed != null) entry.state = stockStep(entry.state, { type: 'set', value: typed, step });
-      paint();
+      paint(true);
       later(0);
     });
+    // The user starts again in this box, so the page must wait again (`_typing`).
+    for (const type of ['keydown', 'pointerdown', 'input']) {
+      input.addEventListener(type, () => input.removeAttribute('data-entered'));
+    }
     input.addEventListener('keydown', (e) => {
       if ((e as KeyboardEvent).key === 'Enter') input.blur();
     });
@@ -1163,6 +1172,7 @@ function relatedTasksSection(p: PanelHost, asset: Asset): string {
   const rows = tasks
     .map((task) => {
       const chip = statusChipHtml(task, p._hass, {
+        assets: p._assets,
         counted: countedProgress(task, p._assets, p._tasks),
       });
       return `

@@ -389,6 +389,8 @@ export interface PanelHost extends HTMLElement {
   _overlay: OverlayState;
   /** Whether the overlay *kind* is open. */
   _isOpen(kind: OverlayKind): boolean;
+  /** Render at the end of work that took time. It waits while the user types a number. */
+  _renderLate(): void;
   /** The 1 busy rule: true while any overlay is open. */
   _busy(): boolean;
   /** Mark *kind* open. *opener*, or else the control that has the keyboard now, is

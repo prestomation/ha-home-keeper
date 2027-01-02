@@ -89,7 +89,7 @@ import {
   isCompletedOneOff,
   isHttpUrl,
   isMonitoredDormant,
-  isOverdue,
+  isLateWork,
   labelName,
   navigateTo,
   opensTaskPage,
@@ -803,17 +803,26 @@ export class HomeKeeperCard extends HTMLElement {
       // Appliance data is only needed to resolve per-task "show on card" links (either
       // explicit card_links or a linked part's product URL); fetch best-effort and
       // only when a task actually references one. A device chip also needs it, to
-      // point at its appliance page.
+      // point at its appliance page, and a buy task needs the stock of its part
+      // (`partLinksToShow` names that part). A failed fetch keeps the last list, so
+      // that an empty part does not move out of Overdue and back. Without the stock, a
+      // open buy task can be in the wrong section, so the card then loads again later.
+      let stockRead = true;
       this._assets = this._tasks.some(
         (tk) => tk.card_links?.length || partLinksToShow(tk).length || tk.device_id,
       )
-        ? await api.getAssets(this._hass!).catch(() => [] as Asset[])
+        ? await api.getAssets(this._hass!).catch(() => {
+            stockRead = false;
+            return this._assets;
+          })
         : [];
       // Pre-sign any pinned file documents so their chips render as plain anchors.
       await this._signDocuments();
       await this._signCovers();
       this._error = false;
-      ok = true;
+      ok =
+        stockRead ||
+        !this._tasks.some((tk) => isBuyTask(tk) && tk.enabled !== false && tk.next_due);
     } catch (err) {
       // Surface an error rather than spinning forever. We still mark the card
       // "loaded" so the live-refresh path keeps retrying on the next state
@@ -899,7 +908,7 @@ export class HomeKeeperCard extends HTMLElement {
             profileMatches(t, profile.filter, devices, areas, now) &&
             matchesCardLabels(t, this._config, devices, areas),
         )
-      : filterTasks(this._tasks, this._config, devices, now, areas);
+      : filterTasks(this._tasks, this._config, devices, now, areas, this._assets);
     return sortTasks(filtered, this._config.sort ?? 'due', areas, devices);
   }
 
@@ -1256,6 +1265,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._hass?.areas,
       this._hass?.devices,
       now,
+      this._assets,
     );
     const list = this._renderGroups(groups);
     return `${list}${this._moreHtml(hidden)}`;
@@ -1471,12 +1481,10 @@ export class HomeKeeperCard extends HTMLElement {
   }
 
   private _row(task: Task): string {
-    // The danger rail follows the status pill: a buy reminder reads "Low stock" rather
-    // than "Overdue" (see `statusChipHtml`), so it must not also carry the red edge
-    // that says this work is late.
-    // A switched-off task gets no overdue rail, the same as the panel row (F05-7).
-    const overdue = task.enabled !== false && isOverdue(task) && !isBuyTask(task);
+    // The danger rail follows the status pill and the Overdue group: all 3 read this rule.
+    const overdue = isLateWork(task, this._assets);
     const statusChip = statusChipHtml(task, this._hass, {
+      assets: this._assets,
       counted: countedProgress(task, this._assets, this._tasks),
     });
     // How far the checklist is (#658). The boxes are on the task page.

@@ -19,7 +19,6 @@ import {
   countParts,
   filterParts,
   groupParts,
-  isLowPart,
   partMatchesQuery,
   replaceTaskForPart,
   useTaskForPart,
@@ -32,7 +31,10 @@ import {
   escapeHTML,
   formatQuantity,
   isPausedPartTask,
+  isShortPart,
   safeHref,
+  shortStockWord,
+  stockText,
   useCountLabel,
 } from './utils';
 
@@ -63,9 +65,8 @@ function nextText(p: PanelHost, row: PartRow): string {
 function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   const { part, asset } = r;
   const id = part.id as string;
-  const low = isLowPart(part);
+  const low = isShortPart(part);
   const counted = part.stock != null;
-  const onHand = counted ? formatQuantity(part.stock as number, part.stock_unit) : '';
   const chip = (label: string, cls = ''): string =>
     `<ha-assist-chip class="${cls}" label="${escapeHTML(label)}"></ha-assist-chip>`;
 
@@ -90,14 +91,14 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   let stock = '<span class="hk-pt-none">–</span>';
   if (counted) {
     stock = readOnly
-      ? chip(t('part.inStock', { n: onHand }), low ? 'hk-overdue' : '')
-      : stockStepper(part, low, onHand, { assetId: asset.id, lowWord: false });
+      ? chip(stockText(part), low ? 'hk-overdue' : '')
+      : stockStepper(part, low, { assetId: asset.id, lowWord: false });
     if (part.reorder_at != null && part.reorder_at > 0) {
       const pct = Math.max(0, Math.min(100, ((part.stock as number) / (part.reorder_at * 2)) * 100));
       stock +=
         `<div class="hk-meter hk-part-meter hk-pt-meter${low ? ' low' : ''}" role="progressbar"` +
         ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"` +
-        ` aria-label="${escapeHTML(t('part.inStock', { n: onHand }))}">` +
+        ` aria-label="${escapeHTML(stockText(part))}">` +
         `<span style="width:${pct.toFixed(1)}%"></span></div>`;
     }
   }
@@ -105,9 +106,9 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   const status = !counted
     ? chip(t('parts.filter.uncounted'))
     : low
-      ? chip(t('chip.lowStock'), 'hk-overdue')
+      ? chip(shortStockWord(part), 'hk-overdue')
       : chip(t('parts.status.ok'));
-  // A low part links its Buy task, when it has one.
+  // A short part links its Buy task, when it has one.
   const buyTask = low ? buyTaskForPart(p._tasks, asset.id, id) : undefined;
   const buy = buyTask
     ? `<a class="hk-part-link hk-pt-buy" href="${safeHref(

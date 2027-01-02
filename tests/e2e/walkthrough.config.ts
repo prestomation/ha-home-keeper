@@ -104,6 +104,9 @@ export default captureConfig('walkthrough.capture.ts', {
   // before that cut and 4.6m (about 276s) after it, the same as before the PR. The
   // phone walk ran 53s. The cap stays 360s.
   //
+  // The empty part PR (#553) lets the last spares go in beat 1c. Measured in the dev
+  // container: 4.9m (about 294s), and the phone walk ran 66s. The cap stays 360s.
+  //
   // **This cap is the last thing that bounds a hung tour**, and the aim is that it
   // never has to: a wait the tour controls cannot hang, because `waitForTimeout` is
   // a fixed duration, so anything that eats the whole budget is a *call that never

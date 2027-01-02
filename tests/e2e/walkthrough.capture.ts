@@ -263,7 +263,24 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   const shoppingSection = panel.locator('details.hk-group[data-bucket="shopping"]');
   await expect(shoppingSection).toBeVisible();
   await shoppingSection.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(BEAT * 2);
+  await page.waitForTimeout(BEAT);
+  //     The last spares go, and the reminder moves to Overdue while the list is open
+  //     (#553). Then the stock comes back, so the later beats meet the part as it was.
+  const anodeStock = (delta: number) =>
+    callService('home_keeper', 'adjust_part_stock', {
+      asset_id: ASSET.waterHeater,
+      part_id: PART.anode,
+      delta,
+    });
+  await anodeStock(-2);
+  const emptyRow = panel
+    .locator('details.hk-group[data-bucket="overdue"] ha-card.hk-card')
+    .filter({ has: page.locator('ha-assist-chip[label="Out of stock"]') });
+  await expect(emptyRow).toBeVisible({ timeout: 20_000 });
+  await emptyRow.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(BEAT);
+  await anodeStock(2);
+  await expect(shoppingSection).toBeVisible({ timeout: 20_000 });
 
   // 1d. Shopping filter — the same reminders on their own, for a shopping trip.
   const shoppingBtn = panel.locator('.hk-seg[data-seg="filter"] .hk-seg-btn[data-seg-val="shopping"]');

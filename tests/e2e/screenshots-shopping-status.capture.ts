@@ -11,6 +11,10 @@
  * depending on where it was looked at — and the appliance tab put that red pill inches
  * from the parts list already saying the part was low.
  *
+ * The last test takes the spare to 0 and shoots it under Overdue (#553), in the list, on
+ * the board, on the dashboard card, in the Parts view and on the appliance page. The guide
+ * shows the list and the card.
+ *
  * Its own harness rather than two more steps in `screenshots.capture.ts`: the tour is
  * a single 8-minute test that has to walk the whole panel to reach this state, so a
  * shot of one surface is far cheaper to re-take from a capture that seeds the part
@@ -18,8 +22,12 @@
  * beside it exist.
  */
 import { expect, test } from '@playwright/test';
-import { callService, openPanel } from './tests/helpers';
-import { docShot } from './shots';
+import { resolve } from 'node:path';
+import { callService, openCardDashboard, openPanel, setTaskLayout } from './tests/helpers';
+import { docShot, visibleFrame } from './shots';
+import { DESKTOP, PHONE } from './viewports';
+
+const VIEWER_STATE = resolve(__dirname, '.auth/viewer-state.json');
 
 const ASSET = 'Garage water heater';
 /** Measured in a unit, so the shopping line also shows the amount to buy. */
@@ -133,4 +141,124 @@ test('capture a buy reminder off the task list', async ({ page }) => {
   await expect(panel.locator('.hk-rel ha-assist-chip.hk-overdue').first()).toBeVisible();
   await page.waitForTimeout(500);
   await docShot(page, '45c-panel-appliance-tasks', { fullPage: true });
+});
+
+test('capture a buy reminder for an empty part', async ({ page, browser, baseURL }) => {
+  const heater = await waterHeater();
+  const spare = heater.parts.find((p: Record<string, any>) => p.name === WHOLE);
+  const adjust = (delta: number) =>
+    callService('home_keeper', 'adjust_part_stock', {
+      asset_id: assetId,
+      part_id: spare.id,
+      delta,
+    });
+  const panel = page.locator('home-keeper-panel').first();
+  await adjust(-1);
+  try {
+    // 1. The list: the empty part under Overdue, the low one under Shopping.
+    const empty = panel.locator('details.hk-group[data-bucket="overdue"] ha-card.hk-card', {
+      hasText: `Buy ${WHOLE}`,
+    });
+    const low = panel.locator('details.hk-group[data-bucket="shopping"] ha-card.hk-card');
+    const list = async () => {
+      await openPanel(page);
+      await expect(empty.locator('ha-assist-chip.hk-overdue')).toBeVisible({ timeout: 30_000 });
+      await expect(low.locator('ha-assist-chip.hk-shopping').first()).toBeVisible();
+      // End the view under the Shopping section, so 1 picture holds both.
+      await low.last().evaluate((el) => el.scrollIntoView({ block: 'end' }));
+      await page.waitForTimeout(500);
+    };
+    await page.setViewportSize(DESKTOP);
+    await list();
+    await docShot(page, '553-panel-empty-part-overdue');
+    await docShot(page, '553a-panel-list');
+    await page.setViewportSize(PHONE);
+    await list();
+    await docShot(page, '553-panel-mobile-empty-part-overdue');
+    await docShot(page, '553a-panel-mobile-list');
+
+    // 2. The board.
+    await setTaskLayout(page, 'board');
+    const column = panel.locator('.hk-board-col[data-bucket="overdue"]');
+    const card = column.locator('.hk-bcard', { hasText: `Buy ${WHOLE}` });
+    const board = async () => {
+      await openPanel(page);
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+    };
+    await page.setViewportSize(DESKTOP);
+    await board();
+    await docShot(page, '553b-panel-board');
+    await page.setViewportSize(PHONE);
+    await board();
+    await docShot(page, '553b-panel-mobile-board');
+
+    // 3. The dashboard card, grouped by status.
+    const dash = page.locator('home-keeper-card').filter({ hasText: 'By status' });
+    const grouped = async () => {
+      await openCardDashboard(page);
+      const row = dash.locator('details.hk-group[data-group-key="status:overdue"] .hk-row', {
+        hasText: `Buy ${WHOLE}`,
+      });
+      await expect(row.locator('ha-assist-chip.hk-overdue')).toBeVisible({ timeout: 30_000 });
+      // The card is long. End the view under the Shopping group, and shoot what shows.
+      const shopping = dash.locator('details.hk-group[data-group-key="status:shopping"]');
+      await shopping.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+      await page.waitForTimeout(500);
+    };
+    await page.setViewportSize(DESKTOP);
+    await grouped();
+    await docShot(page, '553-card-empty-part-overdue', await visibleFrame(page, dash));
+    await docShot(page, '553c-card', await visibleFrame(page, dash));
+    await page.setViewportSize(PHONE);
+    await grouped();
+    await docShot(page, '553c-card-mobile', await visibleFrame(page, dash));
+
+    // 4. The part itself, in the Parts view and on the appliance page.
+    const parts = async (path: string) => {
+      await page.goto(`/home-keeper/appliances/${path}`, { waitUntil: 'domcontentloaded' });
+      const row = panel.locator(`[data-part-row="${spare.id}"]`);
+      await expect(row).toBeVisible({ timeout: 30_000 });
+      await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(500);
+    };
+    await page.setViewportSize(DESKTOP);
+    await parts('parts');
+    await docShot(page, '553d-panel-parts');
+    await parts(`${assetId}/parts`);
+    await docShot(page, '553e-panel-appliance-parts');
+    await page.setViewportSize(PHONE);
+    await parts('parts');
+    await docShot(page, '553d-panel-mobile-parts');
+    await parts(`${assetId}/parts`);
+    await docShot(page, '553e-panel-mobile-appliance-parts');
+
+    // 5. The Parts view of a user who is not an admin, with the stock as text.
+    for (const phone of [false, true]) {
+      const ctx = await browser.newContext({
+        baseURL,
+        storageState: VIEWER_STATE,
+        viewport: phone ? PHONE : DESKTOP,
+      });
+      try {
+        const vp = await ctx.newPage();
+        await vp.goto('/home-keeper/appliances/parts', { waitUntil: 'domcontentloaded' });
+        const row = vp.locator(`home-keeper-panel [data-part-row="${spare.id}"]`);
+        await expect(row.locator('.hk-pt-stock ha-assist-chip')).toHaveAttribute(
+          'label',
+          'Out of stock',
+          { timeout: 45_000 },
+        );
+        await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await vp.waitForTimeout(500);
+        await docShot(vp, phone ? '553f-panel-mobile-parts-viewer' : '553f-panel-parts-viewer');
+      } finally {
+        await ctx.close();
+      }
+    }
+  } finally {
+    await setTaskLayout(page, 'rows');
+    await adjust(1);
+  }
 });

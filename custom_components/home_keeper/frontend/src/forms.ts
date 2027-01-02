@@ -32,6 +32,7 @@ import {
   zonedTimeToMs,
   consumableLinks,
   isBuyTask,
+  stockText,
 } from './utils';
 import type {
   Asset,
@@ -2595,9 +2596,7 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
 export function partSummaryLine(part: Part): string {
   const bits: string[] = [];
   if (part.stock != null) {
-    const onHand = formatQuantity(part.stock, part.stock_unit);
-    const low = part.reorder_at != null && part.stock <= part.reorder_at;
-    bits.push(t(low ? 'part.lowStock' : 'part.inStock', { n: onHand }));
+    bits.push(stockText(part));
     if (part.reorder_at != null) {
       bits.push(t('part.reorderAt', { n: formatQuantity(part.reorder_at, part.stock_unit) }));
     }

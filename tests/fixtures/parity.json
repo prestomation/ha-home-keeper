@@ -34,9 +34,16 @@
     {
       "id": "part_low",
       "python": "custom_components/home_keeper/assets.py::part_is_low",
-      "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::isLowPart",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::isLowPart",
       "cases": "tests/fixtures/part_low_cases.json",
       "min_cases": 11
+    },
+    {
+      "id": "part_out",
+      "python": "custom_components/home_keeper/assets.py::part_stock_status",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::isEmptyPart",
+      "cases": "tests/fixtures/part_out_cases.json",
+      "min_cases": 9
     },
     {
       "id": "part_tracks_stock",

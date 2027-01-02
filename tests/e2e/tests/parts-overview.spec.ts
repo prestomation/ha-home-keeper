@@ -189,7 +189,7 @@ test.describe('Home Keeper — Parts view, read only', { tag: '@responsive' }, (
     await expect(panel.locator('#add-btn')).toHaveCount(0);
     await expect(row(panel, PART.anode).locator('.hk-pt-stock ha-assist-chip')).toHaveAttribute(
       'label',
-      /In stock: 2/,
+      'Low stock: 2',
     );
   });
 });

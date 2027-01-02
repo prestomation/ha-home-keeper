@@ -115,34 +115,45 @@ describe('shortDueLabel', () => {
   });
 });
 
+describe('shortDueLabel on a buy reminder', () => {
+  it('gives no day count, late or snoozed, so the board shows the stock', () => {
+    const source = { buy: { asset_id: 'a1', part_id: 'p1' } };
+    const late = task({ recurrence_type: 'one-off', next_due: '2026-06-10T12:00:00Z', source });
+    expect(shortDueLabel(late, NOW)).toBe('');
+    expect(shortDueLabel({ ...late, next_due: '2026-06-20T12:00:00Z' }, NOW)).toBe('');
+    expect(shortDueLabel({ ...late, source: null }, NOW)).toBe('3d');
+  });
+});
+
 describe('urgencyClass', () => {
   it('leaves a disabled task plain, whatever its frozen date says', () => {
-    expect(urgencyClass(task({ next_due: '2020-01-01T00:00:00Z', enabled: false }), NOW)).toBe('');
-    expect(urgencyClass(task({ next_due: '2020-01-01T00:00:00Z', enabled: true }), NOW)).toBe('overdue');
+    expect(urgencyClass(task({ next_due: '2020-01-01T00:00:00Z', enabled: false }), [], NOW)).toBe('');
+    expect(urgencyClass(task({ next_due: '2020-01-01T00:00:00Z', enabled: true }), [], NOW)).toBe('overdue');
   });
 
   it('colours an overdue task', () => {
-    expect(urgencyClass(task({ next_due: '2026-06-10T12:00:00Z' }), NOW)).toBe('overdue');
+    expect(urgencyClass(task({ next_due: '2026-06-10T12:00:00Z' }), [], NOW)).toBe('overdue');
   });
 
   it('colours a task due inside the soon window', () => {
-    expect(urgencyClass(task({ next_due: '2026-06-15T12:00:00Z' }), NOW)).toBe('soon');
+    expect(urgencyClass(task({ next_due: '2026-06-15T12:00:00Z' }), [], NOW)).toBe('soon');
   });
 
   it('leaves a later task and a dormant one plain', () => {
-    expect(urgencyClass(task({ next_due: '2026-09-01T12:00:00Z' }), NOW)).toBe('');
-    expect(urgencyClass(task({ recurrence_type: 'triggered' }), NOW)).toBe('');
+    expect(urgencyClass(task({ next_due: '2026-09-01T12:00:00Z' }), [], NOW)).toBe('');
+    expect(urgencyClass(task({ recurrence_type: 'triggered' }), [], NOW)).toBe('');
   });
 
-  it('leaves a buy reminder plain although every filter calls it overdue', () => {
-    // Minted with no due date, so it is late from the moment a part goes low.
-    // The pill says "Low stock" for the same reason the rail stays uncoloured.
+  it('colours a buy reminder red only when its part is empty', () => {
+    // Minted with no due date, so the clock calls it overdue from low stock on.
     const buy = task({
       recurrence_type: 'one-off',
       next_due: '2026-06-10T12:00:00Z',
       source: { buy: { asset_id: 'a1', part_id: 'p1' } },
     });
-    expect(urgencyClass(buy, NOW)).toBe('');
+    const stocked = (stock) => [{ id: 'a1', parts: [{ id: 'p1', stock, reorder_at: 2 }] }];
+    expect(urgencyClass(buy, stocked(1), NOW)).toBe('');
+    expect(urgencyClass(buy, stocked(0), NOW)).toBe('overdue');
   });
 });
 

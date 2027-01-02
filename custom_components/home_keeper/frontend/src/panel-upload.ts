@@ -131,7 +131,7 @@ export async function runUpload<T>(
   const showTimer = setTimeout(() => {
     if (p._assetEdit.upload === state) {
       state.visible = true;
-      p._render();
+      p._renderLate();
     }
   }, UPLOAD_BAR_DELAY_MS);
   p._uploadShowTimer = showTimer;
@@ -157,7 +157,7 @@ export async function runUpload<T>(
     if (p._uploadShowTimer === showTimer) p._uploadShowTimer = undefined;
     if (p._uploadAbort === abort) p._uploadAbort = undefined;
     if (p._assetEdit.upload === state) p._assetEdit.upload = undefined;
-    p._render();
+    p._renderLate();
   }
 }
 
@@ -197,7 +197,7 @@ export function failInline(p: PanelHost, key: string, message: string, link?: st
   p._assetEdit.uploadError = { key, message, link };
   toast(p, message);
   p._scrollToError = key;
-  p._render();
+  p._renderLate();
 }
 
 /** Patch the live progress bar in place. Deliberately does *not* re-render: a render

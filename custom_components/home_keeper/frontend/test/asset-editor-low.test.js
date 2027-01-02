@@ -21,6 +21,7 @@ function host(asset) {
   Object.assign(p, {
     _assetEdit: { asset },
     _render: vi.fn(),
+    _renderLate: vi.fn(),
   });
   return p;
 }
@@ -33,7 +34,7 @@ describe('F08-4: a part-file result goes to the part, by id', () => {
     const p = host({ id: 'A', parts: [{ id: 'p2', name: 'Anode' }] });
     graftPartFile(p, 'A', 'p2', FILE);
     expect(p._assetEdit.asset.parts).toEqual([{ id: 'p2', name: 'Anode', ...FILE }]);
-    expect(p._render).toHaveBeenCalledTimes(1);
+    expect(p._renderLate).toHaveBeenCalledTimes(1);
   });
 
   it('changes nothing for a removed part or another appliance', () => {
@@ -42,7 +43,7 @@ describe('F08-4: a part-file result goes to the part, by id', () => {
     graftPartFile(p, 'A', 'p2', FILE);
     graftPartFile(p, 'B', 'p1', FILE);
     expect(p._assetEdit.asset.parts).toBe(parts);
-    expect(p._render).not.toHaveBeenCalled();
+    expect(p._renderLate).not.toHaveBeenCalled();
     // A closed form has no draft: no TypeError.
     const closed = host(null);
     expect(() => graftPartFile(closed, 'A', 'p1', FILE)).not.toThrow();

@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared cases for low stock. Python (assets.part_is_low) and TypeScript (parts-overview.isLowPart) say a part is low when it has both a stock and a reorder point and the stock is at or below the reorder point.",
+  "_comment": "Shared cases for low stock. Python (assets.part_is_low) and TypeScript (utils.isLowPart) say a part is low when it has both a stock and a reorder point and the stock is at or below the reorder point.",
   "cases": [
     {
       "name": "below the reorder point",

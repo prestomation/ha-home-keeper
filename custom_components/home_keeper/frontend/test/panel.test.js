@@ -1663,7 +1663,7 @@ describe('Parts tab — the stock stepper (issue #296)', () => {
     expect(stepper(panel, 'p2').querySelector('input').getAttribute('step')).toBe('0.001');
     // At the reorder point: coloured *and* worded.
     expect(stepper(panel, 'p1').classList.contains('low')).toBe(true);
-    expect(stepper(panel, 'p1').nextElementSibling.textContent).toBe('Low');
+    expect(stepper(panel, 'p1').nextElementSibling.textContent).toBe('Low stock');
     expect(stepper(panel, 'p2').classList.contains('low')).toBe(false);
     // The meter beside it stays.
     expect(panel.shadowRoot.querySelectorAll('.hk-meter.hk-part-meter')).toHaveLength(2);

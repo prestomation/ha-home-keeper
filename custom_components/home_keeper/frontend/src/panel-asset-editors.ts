@@ -422,7 +422,7 @@ function openDocumentFallback(p: PanelHost, d: AssetDocument): void {
 /** Append the live document list onto the in-progress edit copy and re-render. */
 function setEditDocuments(p: PanelHost, asset: Asset): void {
   if (p._assetEdit.asset) p._assetEdit.asset.documents = asset.documents || [];
-  p._render();
+  p._renderLate();
 }
 
 /**
@@ -1025,7 +1025,7 @@ export function graftPartFile(
   if (idx < 0) return;
   list[idx] = { ...list[idx], ...fields };
   asset.parts = list;
-  p._render();
+  p._renderLate();
 }
 
 async function removePartFile(p: PanelHost, part: Part): Promise<void> {

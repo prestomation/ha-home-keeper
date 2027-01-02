@@ -6,6 +6,21 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b15] - 2027-01-02
+
+### Changed
+
+- **Overdue empty parts.** A part with a stock of 0 has an **Out of stock** label, and its buy
+  task shows and counts under **Overdue** in the panel and on the dashboard card. To keep buy
+  tasks off a card with the **Overdue** filter, select a profile that has **Exclude shopping** on.
+  (Fixes #553) (Thanks @mdarocha!)
+  Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md, docs/guide/views/dashboard-card.md
+
+### Fixed
+
+- **Half-typed numbers.** A change on another screen no longer saves a number that you are still
+  typing in the panel, such as the stock of a part or the days to keep completed one-off tasks.
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

@@ -451,6 +451,7 @@ function settingsCard(
       if (!pending) return;
       const value = pending;
       pending = null;
+      form.removeAttribute('data-unsaved');
       void saveOptions(p, id, value);
     };
     const form = p._makeForm(
@@ -466,6 +467,8 @@ function settingsCard(
         const value = own as Partial<HomeKeeperOptions>;
         if (hold) {
           pending = value;
+          // A render now would end the typing and save a partial number (`_typing`).
+          form.setAttribute('data-unsaved', '');
           return;
         }
         void saveOptions(p, id, value);
@@ -1234,7 +1237,7 @@ async function persistOptionList(
       const last = saved[saved.length - 1];
       if (last?.id) p._itemExpanded.add(last.id);
     }
-    if (render) p._render();
+    if (render) p._renderLate();
     markSettled(p, cardId, true);
   } catch (err) {
     markSettled(p, cardId, false);
@@ -1247,7 +1250,7 @@ async function persistOptionList(
     // save removed. Without the render the restored row stays off screen.
     if (opts.rollbackOnFailure && isNewest() && previous) {
       p._options = { ...(p._options as HomeKeeperOptions), [key]: previous };
-      if (render) p._render();
+      if (render) p._renderLate();
     }
     // Otherwise the optimistic write stands. The user keeps what they typed and sees
     // the backend's own message, and the next save of this list carries the value
