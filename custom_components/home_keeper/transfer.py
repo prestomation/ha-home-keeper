@@ -1696,6 +1696,38 @@ def _with_part_area(
     return resolved
 
 
+def _drop_counts_of_shared_stock(
+    payload: dict[str, Any],
+    stored: dict[str, Any],
+    index: int,
+    problems: list[Problem],
+) -> None:
+    """Keep the shared stock of a part when the file says nothing about it.
+
+    A file from before ``stock_source`` can state a count for a part that uses the
+    stock of another part now. The link stays, as each field that the file leaves out,
+    so the count has no place to go. The warning names it.
+    """
+    shared = {p["id"] for p in stored.get("parts") or [] if p.get("stock_source")}
+    parts = payload.get("parts")
+    for position, part in enumerate(parts if isinstance(parts, list) else []):
+        if not isinstance(part, dict) or "stock_source" in part:
+            continue
+        if str(part.get("id")) not in shared:
+            continue
+        if part.pop("stock", None) is not None:
+            problems.append(
+                Problem(
+                    "appliances",
+                    index,
+                    f"appliances[{index}].parts[{position}].stock",
+                    "this part uses the stock of another part, so its own count in "
+                    "the file is not used.",
+                    severity="warning",
+                )
+            )
+
+
 def _plan_asset(
     record: dict[str, Any],
     *,
@@ -1795,6 +1827,7 @@ def _plan_asset(
     try:
         if matched is not None:
             matcher.claimed.add(matched)
+            _drop_counts_of_shared_stock(payload, stored[matched], index, problems)
             merged = assets_model.merge_update(stored[matched], payload, now=now)
             # An explicit ``archived`` applies to an update too (B04-11). A record
             # that leaves it out keeps the stored value.

@@ -488,9 +488,11 @@ _PART_SCHEMA = vol.Schema(
         # Where the part is kept: an area, free text, or both. Null clears the area.
         vol.Optional("area_id"): vol.Any(None, cv.string),
         vol.Optional("where"): cv.string,
-        # The part whose stock this part uses. Null gives the part its own stock again.
+        # The part whose stock this part uses. Null or "" gives the part its own stock
+        # again. An export writes "", as for each other empty field.
         vol.Optional("stock_source"): vol.Any(
             None,
+            "",
             {vol.Required("asset_id"): cv.string, vol.Required("part_id"): cv.string},
         ),
         # A counted wear item: ``replace_unit: "uses"`` above makes the interval a

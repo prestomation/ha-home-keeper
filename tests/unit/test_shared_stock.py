@@ -410,6 +410,35 @@ def test_an_import_cannot_remove_a_part_that_a_stored_part_uses():
     assert problem.message.endswith("To keep a part, state its id in the file.")
 
 
+def test_a_file_from_before_shared_stock_keeps_the_link():
+    """The file says nothing about the link, so an import does not remove it."""
+    fridge, tap = _pair()
+    own = copy.deepcopy(tap)
+    own["parts"][0].update(stock_source=None, stock=7)
+    document = tr.build_document([], [own], now=NOW)
+    (stated,) = document["appliances"][0]["parts"]
+    assert stated.pop("stock_source") == ""
+    plan = _plan(document, [fridge, tap])
+    assert _planned(plan, "Tap")["parts"] == tap["parts"]
+    (problem,) = plan.problems
+    assert (problem.severity, problem.path) == (
+        "warning",
+        "appliances[0].parts[0].stock",
+    )
+    # A file with no count has nothing to warn about.
+    del stated["stock"]
+    plan = _plan(document, [fridge, tap])
+    assert plan.problems == ()
+    assert _planned(plan, "Tap")["parts"] == tap["parts"]
+
+
+@pytest.mark.parametrize("parts", [5, "Tap", [5]])
+def test_a_part_list_that_is_not_valid_is_an_error_and_not_a_crash(parts):
+    _, tap = _pair()
+    plan = _plan(_document({"id": tap["id"], "name": "Tap", "parts": parts}), [tap])
+    assert not plan.ok
+
+
 def test_an_import_restores_a_part_with_its_own_stock():
     fridge, tap = _pair()
     own = copy.deepcopy(tap)
