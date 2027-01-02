@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 58f93cbc8431
+source_hash: 59cc69f2968b
 ---
 
 # Frontend
@@ -109,15 +109,14 @@ its render for an overlay. A change up to 2 s after the load of an own action is
 ### Task layouts, the list bar, preferences and styles
 
 Tasks draws Rows, Tiles or a Board (`task-layout.ts`, `panel-lists.ts`). `utils.isLateWork` is the 1
-rule for Overdue there and on the card: a buy task joins it when its part is empty.
-`utils.shortStockWord` gives the word for a low or empty part. `panel-controls.taskBar` draws a
-sticky bar: Search, Filters, spend, Add, and a chip per active filter (`list-bar.ts`). A pinned bar
-has `data-stuck`. `_render` keeps the board and pane scroll. A screen choice is per browser
-(`localStorage`, `LS_*` in `panel-types.ts`). A personal choice (task layout) is per user, in HA
-user data (`home_keeper_<pref>`, `api.getTaskLayout`). `panel-styles.STYLES` starts with `--hk-*`
-tokens on `:host`, each mapped to a Home Assistant theme variable. Media queries change the layout
-at 1150px (sheet drawer), 1000px (Settings index) and 700px (bottom tabs, folded filters, stacked
-rows and parts cards).
+rule for Overdue there and on the card, also for buy tasks. `utils.shortStockWord` names a low or
+empty part. `panel-controls.taskBar` draws a sticky bar: Search, Filters, spend, Add, and a chip per
+active filter (`list-bar.ts`). A pinned bar has `data-stuck`. `_render` keeps the board and pane
+scroll. A screen choice is per browser (`localStorage`, `LS_*` in `panel-types.ts`). A personal
+choice (task layout) is per user, in HA user data (`home_keeper_<pref>`, `api.getTaskLayout`).
+`panel-styles.STYLES` starts with `--hk-*` tokens on `:host`, each mapped to a Home Assistant theme
+variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Settings index) and
+700px (bottom tabs, folded filters, stacked rows and parts cards).
 
 ### Dashboard card
 

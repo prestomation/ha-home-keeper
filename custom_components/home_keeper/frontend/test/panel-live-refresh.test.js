@@ -207,6 +207,45 @@ describe('live refresh: a change during a load', () => {
   });
 });
 
+describe('a backend that keeps failing', () => {
+  it('tells the user 1 time, and tells again for an action or a new failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { panel, ctl } = await setup();
+    const toasts = [];
+    panel.addEventListener('hass-notification', (e) => toasts.push(e.detail.message));
+    const render = vi.spyOn(panel, '_render');
+    const end = async (how) => {
+      await waitFor(() => ctl.pending.length === 1);
+      ctl.pending.shift()[how]();
+      await settle();
+    };
+    /** The retry wait ends, and Home Assistant pushes a state that is not ours. */
+    const retry = async (how) => {
+      panel._live = { ...panel._live, retryAt: 0 };
+      panel.hass = { ...panel.hass };
+      await end(how);
+    };
+    void panel._refresh();
+    await end('fail');
+    expect(toasts).toHaveLength(1);
+    render.mockClear();
+    await retry('fail');
+    await retry('fail');
+    expect(toasts, 'no toast for a repeated failure').toHaveLength(1);
+    expect(render, 'no render for a repeated failure').not.toHaveBeenCalled();
+    void panel._refresh();
+    await end('fail');
+    expect(toasts, 'an action of the user gets its own toast').toHaveLength(2);
+    ctl.server = 'v1';
+    await retry('ok');
+    expect(ctl.shown()).toBe('v1');
+    expect(render).toHaveBeenCalled();
+    ctl.change('v2');
+    await end('fail');
+    expect(toasts, 'a new failure after a good load').toHaveLength(3);
+  });
+});
+
 describe('a load that ends after the user opened a form', () => {
   const list = (panel) => panel.shadowRoot.getElementById('hk-list').textContent;
 

@@ -71,7 +71,7 @@ def test_the_copy_holds(tree: Path) -> None:
 
 
 def test_a_marker_on_one_side_only_fails(tree: Path) -> None:
-    _edit(tree / parity.TS_DIR / "parts-overview.ts", "// parity: part_low\n", "")
+    _edit(tree / parity.TS_DIR / "utils.ts", "// parity: part_low\n", "")
     assert parity.check(tree) == ["part_low: 0 TypeScript markers, expected 1"]
 
 
@@ -111,7 +111,7 @@ def test_a_marker_may_sit_above_a_decorator_or_a_doc_comment(tree: Path) -> None
 
 def test_a_second_marker_fails(tree: Path) -> None:
     _edit(
-        tree / parity.TS_DIR / "parts-overview.ts",
+        tree / parity.TS_DIR / "utils.ts",
         "// parity: part_low\n",
         "// parity: part_low\n// parity: part_low\n",
     )

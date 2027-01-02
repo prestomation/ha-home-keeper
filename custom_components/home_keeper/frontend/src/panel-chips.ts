@@ -219,7 +219,8 @@ export function consumableChip(p: PanelHost, task: Task): string {
  * - 1 part: the part name and what is left. A long name is cut, so the count stays
  *   in view. A click opens the part, as on the task page.
  * - More parts (#493): "2 parts", plus "Low stock" when 1 of them is at or below
- *   its reorder point. A click opens the task page, which shows 1 chip per part.
+ *   its reorder point, or "Out of stock" when 1 of them is empty. A click opens the
+ *   task page, which shows 1 chip per part.
  *
  * Empty when the task takes no part that still exists.
  */

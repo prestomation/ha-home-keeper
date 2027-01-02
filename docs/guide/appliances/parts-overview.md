@@ -29,8 +29,9 @@ browser. The address of the view is `/home-keeper/appliances/parts`.
 A part is low when its stock is at or below its reorder-at number. Parts marked **Not
 counted** are never low.
 
-A part with a stock of 0 says **Out of stock** in the panel, with or without a reorder-at
-number. A part above 0 and at or below its reorder-at number says **Low stock**.
+In this view and on the appliance page, a part with a stock of 0 says **Out of stock**, with
+or without a reorder-at number. A part above 0 and at or below its reorder-at number says
+**Low stock**.
 
 If a low part has a Buy task, select **Buy** in the **Status** column to open it.
 

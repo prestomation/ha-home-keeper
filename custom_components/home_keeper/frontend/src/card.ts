@@ -932,7 +932,7 @@ export class HomeKeeperCard extends HTMLElement {
       // point at its appliance page, and a buy task needs the stock of its part
       // (`partLinksToShow` names that part). A failed fetch keeps the last list, so
       // that an empty part does not move out of Overdue and back. Without the stock, a
-      // buy task can be in the wrong section, so the card then loads again later.
+      // open buy task can be in the wrong section, so the card then loads again later.
       let stockRead = true;
       this._assets = this._tasks.some(
         (tk) => tk.card_links?.length || partLinksToShow(tk).length || tk.device_id,
@@ -946,7 +946,9 @@ export class HomeKeeperCard extends HTMLElement {
       await this._signDocuments();
       await this._signCovers();
       this._error = false;
-      ok = stockRead || !this._tasks.some(isBuyTask);
+      ok =
+        stockRead ||
+        !this._tasks.some((tk) => isBuyTask(tk) && tk.enabled !== false && tk.next_due);
     } catch (err) {
       // Surface an error rather than spinning forever. We still mark the card
       // "loaded" so the live-refresh path keeps retrying on the next state

@@ -1410,7 +1410,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    *
    * *retriesLeft* is spent only on a `not_loaded` failure — see the catch below.
    */
-  async _reload(retriesLeft = RELOAD_RETRIES): Promise<void> {
+  async _reload(retriesLeft = RELOAD_RETRIES, quiet = false): Promise<void> {
     if (!this._hass) return;
     try {
       const [
@@ -1497,14 +1497,14 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // The integration is mid-reload. Wait for it and read again rather than keep
       // what is on screen: every field above is left untouched by this catch, so a
       // load that gives up here leaves the *whole* panel — task list, appliances,
-      // options, companions, declarative companions — showing what it held before, with
-      // nothing to say so and nothing to retry it. Home Keeper reloads itself (adding a
+      // options, companions, declarative companions — showing what it held before until
+      // a later push loads again. Home Keeper reloads itself (adding a
       // declarative companion that matches an entity materializes tasks, and the
       // reconciler reloads the entry to baseline the sensor watcher), so the refresh
       // that follows such a save is the most likely one to land in the window.
       if (api.isNotLoaded(err) && retriesLeft > 0) {
         await new Promise((r) => setTimeout(r, RELOAD_RETRY_MS));
-        return this._reload(retriesLeft - 1);
+        return this._reload(retriesLeft - 1, quiet);
       }
       // eslint-disable-next-line no-console
       console.error('home-keeper: failed to load data', err);
@@ -1514,7 +1514,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // A panel that is already up shows no retry button — the load error only
       // reaches the screen in place of the first-load spinner — so say it here. The
       // alternative is a panel that quietly lies about what is stored.
-      if (this._loaded) toast(this, t('error.loadFailed'));
+      if (this._loaded && !quiet) toast(this, t('error.loadFailed'));
     }
   }
 
@@ -1545,7 +1545,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       try {
         const wasLoaded = this._loaded;
         const opens = this._overlayOpens;
-        await this._reload();
+        // A live load follows each failed load, every `LOAD_RETRY_MS` at most. When it
+        // fails too, the user knows already, and the screen has nothing new to show.
+        const again = wasLoaded && live && this._loadError;
+        await this._reload(RELOAD_RETRIES, again);
+        if (again && this._loadError) return;
         // The suggestion dialog opens on the first load only, never after an action's
         // refresh: a modal must not land in the middle of what the user is doing.
         if (!wasLoaded && this._loaded) this._offerPresets();

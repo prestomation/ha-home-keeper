@@ -14,8 +14,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   task shows and counts under **Overdue** in the panel and on the dashboard card. To keep buy
   tasks off a card with the **Overdue** filter, select a profile that has **Exclude shopping** on.
   (Fixes #553) (Thanks @mdarocha!)
-  Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md,
-  docs/guide/views/dashboard-card.md
+  Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md, docs/guide/views/dashboard-card.md
 
 ### Fixed
 

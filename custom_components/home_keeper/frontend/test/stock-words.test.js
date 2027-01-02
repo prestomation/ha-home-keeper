@@ -4,8 +4,9 @@ import { definePanelStubs, makeHass, waitFor } from './panel-harness.js';
 
 /**
  * Each place that names the stock of a part uses the same word (#553): the Parts view,
- * the appliance page, the list row, the task page and the collapsed row of the form. The
- * words are written here and not imported, so an error in `shortStockWord` shows too.
+ * the appliance page, the task page, the collapsed row of the form, and the row chip for
+ * several parts. The words are written here and not imported, so an error in
+ * `shortStockWord` shows too.
  */
 
 beforeAll(definePanelStubs);

@@ -247,9 +247,12 @@ describe('a card whose first stock read fails', () => {
     expect(ctl.reads, 'a good read ends it').toBe(2);
   });
 
-  it('does not repeat the load when no reminder needs the stock', async () => {
-    const tasks = build([{ days: -3, enabled: true, part: null }]);
-    tasks[0].device_id = 'd1';
+  it('does not repeat the load when no open reminder needs the stock', async () => {
+    const tasks = build([
+      { days: -3, enabled: true, part: null },
+      { days: -3, enabled: false, part: 'empty' },
+      { days: null, enabled: true, part: 'empty', bought: true },
+    ]);
     const { ctl, push, rows } = await setup(tasks);
     expect(rows()).toEqual(['t0']);
     await push(LOAD_RETRY_MS);
