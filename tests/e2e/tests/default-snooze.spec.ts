@@ -11,6 +11,10 @@ import {
 const selectValue = (select: Locator): Promise<string> =>
   select.evaluate((el) => String((el as HTMLInputElement).value ?? ''));
 
+/** Open the list of a select. The help text is a part of `ha-select`, so a click on the
+ *  centre can hit the text and not the field on a phone. */
+const openSelect = (select: Locator): Promise<void> => select.click({ position: { x: 40, y: 28 } });
+
 /** Open the Snooze section of Settings, and return its card. */
 async function gotoCard(page: Page): Promise<Locator> {
   await page.goto('/home-keeper/settings/skipsnooze', { waitUntil: 'domcontentloaded' });
@@ -45,8 +49,8 @@ test.describe('Home Keeper — default snooze length', { tag: '@responsive' }, (
 
     const card = await gotoCard(page);
     const select = card.locator('ha-select');
-    await expect.poll(() => selectValue(select)).toBe('');
-    await select.click();
+    await expect.poll(() => selectValue(select)).toBe('default');
+    await openSelect(select);
     await page.getByRole('menuitem', { name: '4 hours', exact: true }).first().click();
     await expect(card.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
 
@@ -95,16 +99,42 @@ test.describe('Home Keeper — default snooze length', { tag: '@responsive' }, (
     try {
       const select = (await openField()).locator('ha-select');
       await expect.poll(() => selectValue(select)).toBe('24');
-      await select.click();
-      await chooseMenuItem(page, 'Use the default');
+      await openSelect(select);
+      await chooseMenuItem(page, 'Default length');
       await expect(
         page.locator('home-keeper-panel .hk-save-status.saved').first(),
       ).toBeVisible({ timeout: 30_000 });
 
       const again = (await openField()).locator('ha-select');
-      await expect.poll(() => selectValue(again)).toBe('');
+      await expect.poll(() => selectValue(again)).toBe('default');
     } finally {
       await callService('home_keeper', 'set_options', { notifications: [] });
+    }
+  });
+
+  test('a cleared select shows the standard lengths, and the field needs Allow snooze', async ({
+    page,
+  }) => {
+    await callService('home_keeper', 'set_options', { default_snooze_hours: 72 });
+    try {
+      const card = await gotoCard(page);
+      const select = card.locator('ha-select');
+      await expect.poll(() => selectValue(select)).toBe('72');
+
+      // Off hides the field and keeps the length. On shows it again.
+      const allow = card.locator('ha-selector-boolean').first().locator('ha-switch');
+      await allow.click();
+      await expect(select).toHaveCount(0);
+      await allow.click();
+      await expect.poll(() => selectValue(select)).toBe('72');
+
+      await card.locator('ha-selector-select ha-icon-button, ha-selector-select [slot="end"]').first().click();
+      await expect.poll(() => selectValue(select)).toBe('default');
+      await expect(select).toContainText('Standard lengths');
+      const again = await gotoCard(page);
+      await expect.poll(() => selectValue(again.locator('ha-select'))).toBe('default');
+    } finally {
+      await callService('home_keeper', 'set_options', { allow_snooze: true });
     }
   });
 

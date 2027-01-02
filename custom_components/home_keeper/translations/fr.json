@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Heures",
-          "description": "De combien d'heures reporter la tâche. La valeur par défaut est la durée du report par défaut des options, ou 24. Ne renseignez pas Heures et Jusqu'à dans le même appel."
+          "description": "De combien d'heures reporter la tâche. Si le champ est vide et qu'une durée du report par défaut est définie, la durée de la tâche s'applique, sinon la durée par défaut. Sans durée du report par défaut, une valeur vide vaut toujours 24 heures, même pour une tâche qui a sa propre durée. Ne renseignez pas Heures et Jusqu'à dans le même appel."
         },
         "until": {
           "name": "Jusqu'à",

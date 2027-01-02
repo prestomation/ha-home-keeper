@@ -44,7 +44,10 @@ this coming one.
 
 You can set 1 snooze length for all tasks. Open
 **Settings → Snooze, skip and due today** and set **Default snooze length** to 1 hour,
-4 hours, 1 day, 1 week, or 1 month. The setting is empty (**Not set**) at the start.
+4 hours, 1 day, 1 week, or 1 month. The setting is on **Standard lengths** at the start: 1 week
+in the panel and on the card, and 1 day on notifications. The field shows when **Allow snooze**
+is on. When it is off, the length still applies to services and to the **Snooze** button of a
+notification with no other button that moves to the next task, as for a problem sensor task.
 
 A task or a notification can have its own length. The snooze dialog in the panel and on the
 card opens on the first of these lengths:
@@ -60,11 +63,11 @@ The **Snooze** button on a notification uses the first of these lengths:
 3. The default snooze length.
 4. 1 day.
 
-A call to `home_keeper.snooze_task` without `hours` or `until` uses the first of these
-lengths:
+A call to `home_keeper.snooze_task` without `hours` or `until` moves the task 24 hours until you
+set a default snooze length. After that, it uses the first of these lengths:
 
-1. The default snooze length.
-2. 24 hours.
+1. The snooze length of the task.
+2. The default snooze length.
 
 A default of 1 month is a calendar month in the dialog, and 30 days on a notification button
 and in `home_keeper.snooze_task`.
@@ -95,7 +98,7 @@ for a filter change. To set the length for a task, edit it and set **Snooze leng
 **Completion** to 1 hour, 4 hours, 1 day, 1 week, or 1 month.
 
 On a notification button, a month is 30 days. To remove the length of the task, clear
-**Snooze length** (**Use the default**).
+**Snooze length** (**Default length**).
 
 <img src="../../images/71-panel-task-snooze-length.png" alt="The Completion section of the task form, with the Snooze length field open on its list of lengths" width="820">
 

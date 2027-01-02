@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Godziny",
-          "description": "O ile godzin odłożyć zadanie. Domyślnie jest to domyślny czas odłożenia z opcji lub 24. Nie ustawiaj pól Godziny i Do kiedy w tym samym wywołaniu."
+          "description": "O ile godzin odłożyć zadanie. Jeśli pole jest puste i ustawiono domyślny czas odłożenia, obowiązuje czas zadania, a w razie jego braku czas domyślny. Bez domyślnego czasu odłożenia pusta wartość to zawsze 24 godziny, także dla zadania z własnym czasem. Nie ustawiaj pól Godziny i Do kiedy w tym samym wywołaniu."
         },
         "until": {
           "name": "Do kiedy",

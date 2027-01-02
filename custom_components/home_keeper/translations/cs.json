@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Hodiny",
-          "description": "O kolik hodin úkol odložit. Výchozí je výchozí délka odložení z možností, nebo 24. Nezadávejte Hodiny a Do kdy ve stejném volání."
+          "description": "O kolik hodin úkol odložit. Pokud pole necháte prázdné a je nastavena výchozí délka odložení, použije se délka úkolu, jinak výchozí délka. Bez výchozí délky odložení znamená prázdná hodnota vždy 24 hodin, i u úkolu s vlastní délkou. Nezadávejte Hodiny a Do kdy ve stejném volání."
         },
         "until": {
           "name": "Do kdy",

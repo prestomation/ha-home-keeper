@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Timer",
-          "description": "Hvor mange timer opgaven skal udsættes. Standard er standardlængden for udsættelse fra indstillingerne, ellers 24. Angiv ikke både Timer og Indtil i samme kald."
+          "description": "Hvor mange timer opgaven skal udsættes. Hvis feltet er tomt, og der er angivet en standardlængde for udsættelse, bruges opgavens længde, ellers standardlængden. Uden en standardlængde for udsættelse er en tom værdi altid 24 timer, også for en opgave med sin egen længde. Angiv ikke både Timer og Indtil i samme kald."
         },
         "until": {
           "name": "Indtil",

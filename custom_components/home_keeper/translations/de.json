@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Stunden",
-          "description": "Um wie viele Stunden die Aufgabe verschoben wird. Standard ist die Standard-Verschiebedauer aus den Optionen, sonst 24. Setzen Sie Stunden und Bis nicht im selben Aufruf."
+          "description": "Um wie viele Stunden die Aufgabe verschoben wird. Wenn das Feld leer ist und eine Standard-Verschiebedauer festgelegt ist, gilt die Dauer der Aufgabe, sonst die Standard-Verschiebedauer. Ohne Standard-Verschiebedauer bedeutet ein leerer Wert immer 24 Stunden, auch bei einer Aufgabe mit eigener Dauer. Setzen Sie Stunden und Bis nicht im selben Aufruf."
         },
         "until": {
           "name": "Bis",

@@ -781,15 +781,6 @@ def first_snooze_hours(lengths: Iterable[Any]) -> int | None:
     return None
 
 
-def service_snooze_hours(hours: int | None, default_hours: int | None) -> int:
-    """How many hours ``home_keeper.snooze_task`` moves a task with no ``until``.
-
-    The ``hours`` of the call, then the ``default_snooze_hours`` option, then
-    :data:`DEFAULT_SNOOZE_HOURS`. The length of the task has no part in it.
-    """
-    return first_snooze_hours((hours, default_hours)) or DEFAULT_SNOOZE_HOURS
-
-
 # parity: snooze_hours
 def snooze_hours_for(
     task: dict[str, Any] | None,
@@ -810,6 +801,23 @@ def snooze_hours_for(
         default_hours,
     )
     return first_snooze_hours(lengths) or DEFAULT_SNOOZE_HOURS
+
+
+def service_snooze_hours(
+    hours: int | None, task: dict[str, Any] | None, default_hours: int | None
+) -> int:
+    """How many hours ``home_keeper.snooze_task`` moves *task* with no ``until``.
+
+    The ``hours`` of the call win. With a ``default_snooze_hours`` option, the order is
+    then the same as that of a notification with no length. With no default it is
+    :data:`DEFAULT_SNOOZE_HOURS`, also for a task with its own length, so an automation
+    from before the option keeps its result. An older version stored any length, so the
+    result is cut to :data:`MAX_SNOOZE_HOURS`.
+    """
+    own = first_snooze_hours((hours,))
+    if own is None and first_snooze_hours((default_hours,)) is not None:
+        own = snooze_hours_for(task, None, default_hours)
+    return min(own or DEFAULT_SNOOZE_HOURS, MAX_SNOOZE_HOURS)
 
 
 def _open_uri(task: dict[str, Any]) -> str:

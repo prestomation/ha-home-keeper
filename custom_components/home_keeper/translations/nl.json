@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Uren",
-          "description": "Hoeveel uur de taak wordt uitgesteld. Standaard is de standaard uitstelduur uit de opties, of anders 24. Vul Uren en Tot niet in dezelfde aanroep in."
+          "description": "Hoeveel uur de taak wordt uitgesteld. Als dit leeg is en er een standaard uitstelduur is ingesteld, geldt de duur van de taak, anders de standaard uitstelduur. Zonder standaard uitstelduur is een lege waarde altijd 24 uur, ook voor een taak met een eigen duur. Vul Uren en Tot niet in dezelfde aanroep in."
         },
         "until": {
           "name": "Tot",

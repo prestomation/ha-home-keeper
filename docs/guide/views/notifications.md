@@ -50,11 +50,11 @@ fields:
   shows the text in Home Assistant, with no buttons, so a walk does not move to the
   next task.
 - **Buttons**: which of the 4 buttons are shown.
-- **Snooze length**: how far the **Snooze** button moves a task. If it is empty
-  (**Use the default**), the notification uses the
+- **Snooze length**: how far the **Snooze** button moves a task. With **Default length**, the
+  notification uses the
   [default snooze length](../tasks/snooze-and-skip.md#default-snooze-length) from Settings. A
-  new notification starts empty. A notification that you made before keeps its length, often
-  1 day, until you clear **Snooze length**. In `home_keeper.set_options`, send
+  new notification starts on **Default length**. A notification that you made before keeps its
+  length, often 1 day, until you choose **Default length**. In `home_keeper.set_options`, send
   `snooze_hours: null` to use the default. A notification without this key gets 24 hours.
 - **Style**: **walk** or **digest**. A walk sends the first due task. Each Mark done,
   Snooze, or Skip then sends the next due task. When no task is due the walk sends

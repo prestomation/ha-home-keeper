@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Horas",
-          "description": "Quantas horas adiar a tarefa. O padrão é a duração padrão do adiamento definida nas opções, ou 24. Não defina Horas e Até na mesma chamada."
+          "description": "Quantas horas adiar a tarefa. Se ficar vazio e houver uma duração padrão do adiamento definida, vale a duração da tarefa ou, se não houver, a duração padrão. Sem uma duração padrão do adiamento, um valor vazio é sempre 24 horas, também para uma tarefa com duração própria. Não defina Horas e Até na mesma chamada."
         },
         "until": {
           "name": "Até",

@@ -30,6 +30,7 @@ import {
   skipSnoozeFlags,
   coerceSkipSnooze,
   skipSnoozeFormData,
+  fillSnoozeChoice,
   skipSnoozeSchema,
   deviceEntitiesSchema,
   seasonCount,
@@ -758,7 +759,7 @@ describe('skipSnoozeSchema', () => {
     const schema = skipSnoozeSchema();
     expect(schema[1].name).toBe('default_snooze_hours');
     expect(schema[1].selector.select.options.map((o) => o.value)).toEqual([
-      '',
+      'default',
       '1',
       '4',
       '24',
@@ -774,25 +775,48 @@ describe('skipSnoozeSchema', () => {
 });
 
 describe('the default snooze length in Settings (#664)', () => {
-  it('names the empty choice "Not set", for there is no other default to use', () => {
+  it('hides the length while the snooze switch is off', () => {
+    const names = (options) => skipSnoozeSchema(options).map((f) => f.name);
+    expect(names({ allow_snooze: false })).toEqual(['allow_snooze', 'allow_skip', 'allow_due_today']);
+    expect(names({ allow_snooze: true })).toContain('default_snooze_hours');
+    expect(names({})).toContain('default_snooze_hours');
+  });
+
+  it('gives a cleared select the choice that means "no length here"', () => {
+    for (const empty of [undefined, null, '']) {
+      expect(fillSnoozeChoice({ name: 'x', snooze_hours: empty })).toEqual({
+        name: 'x',
+        snooze_hours: 'default',
+      });
+      expect(fillSnoozeChoice({ default_snooze_hours: empty })).toEqual({
+        default_snooze_hours: 'default',
+      });
+    }
+    for (const same of [{ name: 'x' }, { snooze_hours: '24' }, { icon: undefined }]) {
+      expect(fillSnoozeChoice(same)).toBe(same);
+    }
+  });
+
+  it('names the choice for no default "Standard lengths"', () => {
     const [empty] = skipSnoozeSchema()[1].selector.select.options;
-    expect(empty).toEqual({ value: '', label: 'Not set' });
+    expect(empty).toEqual({ value: 'default', label: 'Standard lengths' });
   });
 
   it('keeps a length that has no preset as a choice', () => {
-    expect(skipSnoozeSchema(72)[1].selector.select.options.at(-1).value).toBe('72');
+    expect(skipSnoozeSchema({ default_snooze_hours: 72 })[1].selector.select.options.at(-1).value).toBe('72');
   });
 
   it('seeds the select with text and leaves the other options alone', () => {
     const seed = (hours) => skipSnoozeFormData({ allow_skip: false, default_snooze_hours: hours });
     expect(seed(72)).toEqual({ allow_skip: false, default_snooze_hours: '72' });
-    expect(seed(null).default_snooze_hours).toBe('');
-    expect(seed(undefined).default_snooze_hours).toBe('');
+    expect(seed(null).default_snooze_hours).toBe('default');
+    expect(seed(undefined).default_snooze_hours).toBe('default');
   });
 
   it('saves a number, and null for the empty choice or a cleared select', () => {
     const saved = (hours) => coerceSkipSnooze({ allow_snooze: true, default_snooze_hours: hours });
     expect(saved('72')).toEqual({ allow_snooze: true, default_snooze_hours: 72 });
+    expect(saved('default')).toEqual({ allow_snooze: true, default_snooze_hours: null });
     expect(saved('')).toEqual({ allow_snooze: true, default_snooze_hours: null });
     expect(saved(undefined)).toEqual({ allow_snooze: true, default_snooze_hours: null });
   });

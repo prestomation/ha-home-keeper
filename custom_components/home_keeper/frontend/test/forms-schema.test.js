@@ -655,7 +655,7 @@ describe('notification form round-trip', () => {
     const hours = (snooze_hours) =>
       notifyFormToNotification('n1', { name: 'x', snooze_hours }).snooze_hours;
     // The empty choice, and a cleared select, use the default option (#664).
-    for (const empty of ['', undefined, null, 0, 'abc']) expect(hours(empty)).toBeNull();
+    for (const empty of ['default', '', undefined, null, 0, 'abc']) expect(hours(empty)).toBeNull();
     expect(hours('6')).toBe(6);
     expect(hours(6)).toBe(6);
   });
@@ -794,7 +794,7 @@ describe('notificationSchema', () => {
       notificationSchema([], [], hours)
         .find((f) => f.name === 'snooze_hours')
         .selector.select.options.map((o) => o.value);
-    expect(values()).toEqual(['', '1', '4', '24', '168', '720']);
+    expect(values()).toEqual(['default', '1', '4', '24', '168', '720']);
     expect(values(null)).toEqual(values());
     expect(values(24)).toEqual(values());
     expect(values(72)).toEqual([...values(), '72']);
@@ -803,7 +803,7 @@ describe('notificationSchema', () => {
   it('shows a stored length as text, and no length as the empty choice', () => {
     const base = { id: 'n1', name: 'x', targets: [], actions: [], auto: {} };
     expect(notifyFormData({ ...base, snooze_hours: 24 }).snooze_hours).toBe('24');
-    expect(notifyFormData({ ...base, snooze_hours: null }).snooze_hours).toBe('');
+    expect(notifyFormData({ ...base, snooze_hours: null }).snooze_hours).toBe('default');
   });
 
   it('offers the urgency ladder quietest first, single-select', () => {
@@ -2841,7 +2841,7 @@ describe('task snooze length', () => {
 
   it('offers the default, then each fixed preset valued in hours', () => {
     expect(snoozeHoursOptions()).toEqual([
-      { value: '', label: 'Use the default' },
+      { value: 'default', label: 'Default length' },
       { value: '1', label: '1 hour' },
       { value: '4', label: '4 hours' },
       { value: '24', label: '1 day' },
@@ -2869,7 +2869,7 @@ describe('task snooze length', () => {
 
   it('seeds the select from the stored length', () => {
     expect(taskFormData({ name: 'T', recurrence_type: 'floating', snooze_hours: 1 }).snooze_hours).toBe('1');
-    expect(taskFormData({ name: 'T', recurrence_type: 'floating' }).snooze_hours).toBe('');
+    expect(taskFormData({ name: 'T', recurrence_type: 'floating' }).snooze_hours).toBe('default');
   });
 
   it('sends the chosen length, and null to clear it', () => {
@@ -2877,6 +2877,7 @@ describe('task snooze length', () => {
     expect(buildTaskPayload({ ...base, snooze_hours: '4' }).snooze_hours).toBe(4);
     expect(buildTaskPayload({ ...base, snooze_hours: 720 }).snooze_hours).toBe(720);
     expect(buildTaskPayload({ ...base, snooze_hours: '' }).snooze_hours).toBeNull();
+    expect(buildTaskPayload({ ...base, snooze_hours: 'default' }).snooze_hours).toBeNull();
     expect(buildTaskPayload(base).snooze_hours).toBeNull();
     // A triggered task shows no field, and a save sends its stored length back.
     expect(

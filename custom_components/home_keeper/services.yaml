@@ -755,8 +755,10 @@ snooze_task:
     hours:
       name: Hours
       description: >-
-        How many hours to defer the task. The default is the default snooze length from
-        the options, or 24. Do not set Hours and Until in the same call.
+        How many hours to defer the task. If you leave it empty and a default snooze
+        length is set, the length of the task applies, or else the default. With no
+        default snooze length, an empty value is always 24 hours, also for a task with
+        its own length. Do not set Hours and Until in the same call.
       selector:
         number:
           min: 1

@@ -15,6 +15,7 @@ import {
   consumableLinksFromForm,
   partLinksKey,
   duplicateTaskSeed,
+  fillSnoozeChoice,
   seasonFieldLabelKey,
   type FormField,
   type HaFormElement,
@@ -3375,7 +3376,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       };
     }
     form.addEventListener('value-changed', (e: Event) => {
-      const value = (e as CustomEvent<{ value: Record<string, unknown> }>).detail.value;
+      const raw = (e as CustomEvent<{ value: Record<string, unknown> }>).detail.value;
+      const value = fillSnoozeChoice(raw);
+      if (value !== raw) form.data = value;
       onChange(value);
     });
     this._liveHassEls.push(form);

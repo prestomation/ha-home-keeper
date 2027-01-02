@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Ore",
-          "description": "Di quante ore rinviare l'attività. Il valore predefinito è la durata predefinita del rinvio delle opzioni, oppure 24. Non impostare Ore e Fino a nella stessa chiamata."
+          "description": "Di quante ore rinviare l'attività. Se il campo è vuoto ed è impostata una durata predefinita del rinvio, vale la durata dell'attività, altrimenti quella predefinita. Senza una durata predefinita del rinvio, un valore vuoto è sempre di 24 ore, anche per un'attività con una durata propria. Non impostare Ore e Fino a nella stessa chiamata."
         },
         "until": {
           "name": "Fino a",

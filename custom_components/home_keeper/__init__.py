@@ -1615,7 +1615,7 @@ def _register_services(hass: HomeAssistant) -> None:
             base = recurrence.snooze_from(task, now) if task else now
             opts = options.current_options(coord.entry)
             hours = notifications.service_snooze_hours(
-                call.data.get("hours"), opts[OPTION_DEFAULT_SNOOZE_HOURS]
+                call.data.get("hours"), task, opts[OPTION_DEFAULT_SNOOZE_HOURS]
             )
             until = base + timedelta(hours=hours)
         elif until.tzinfo is None:

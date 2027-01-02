@@ -469,14 +469,49 @@ describe('Settings option cards — each card saves only its own fields (F03-1)'
     const { hass, saves } = makeHass([notification('n1', 'A')]);
     const panel = await mountSettings(hass);
     const [form] = cardForms(panel, 'hk-settings-skipsnooze');
-    expect(form.data.default_snooze_hours).toBe('');
+    expect(form.data.default_snooze_hours).toBe('default');
 
     change(form, { default_snooze_hours: '24' });
     await waitFor(() => saves.length === 1);
-    change(form, { default_snooze_hours: '' });
+    change(form, { default_snooze_hours: undefined });
     await waitFor(() => saves.length === 2);
 
     expect(saves.map((s) => s.default_snooze_hours)).toEqual([24, null]);
+    // The cleared select shows its first choice, not a blank field.
+    expect(form.data.default_snooze_hours).toBe('default');
+  });
+
+  it('hides the default snooze length while snooze is off, and keeps its value', async () => {
+    const { hass, options, saves } = makeHass([notification('n1', 'A')]);
+    options.default_snooze_hours = 72;
+    const panel = await mountSettings(hass);
+    const [form] = cardForms(panel, 'hk-settings-skipsnooze');
+    const shown = () => form.schema.map((f) => f.name);
+    expect(shown()).toContain('default_snooze_hours');
+
+    change(form, { allow_snooze: false });
+    await waitFor(() => saves.length === 1);
+    expect(shown()).not.toContain('default_snooze_hours');
+    expect(form.data).not.toHaveProperty('default_snooze_hours');
+
+    change(form, { allow_skip: false });
+    await waitFor(() => saves.length === 2);
+    expect(saves[1]).not.toHaveProperty('default_snooze_hours');
+
+    change(form, { allow_snooze: true });
+    await waitFor(() => saves.length === 3);
+    expect(shown()).toContain('default_snooze_hours');
+    expect(form.data.default_snooze_hours).toBe('72');
+    expect(options.default_snooze_hours).toBe(72);
+  });
+
+  it('adds a notification that uses the default snooze length', async () => {
+    const { hass, options } = makeHass([notification('n1', 'A')]);
+    const panel = await mountSettings(hass);
+    panel.shadowRoot.querySelector('#hk-notify-add').click();
+    await waitFor(() => options.notifications.length === 2);
+    expect(options.notifications[0].snooze_hours).toBe(24);
+    expect(options.notifications[1].snooze_hours).toBeNull();
   });
 
   it('sends only the two shopping keys, and keeps a saved style when a list is picked', async () => {

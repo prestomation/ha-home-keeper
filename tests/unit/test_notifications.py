@@ -1161,27 +1161,50 @@ def test_notification_snooze_hours_missing_empty_and_stored(raw, stored):
 @pytest.mark.parametrize(
     ("own", "notification", "default", "expected"),
     [
-        (1, {"snooze_hours": 6}, 72, 1),
-        (None, {"snooze_hours": 6}, 72, 6),
-        (None, {"snooze_hours": 24}, 72, 24),
-        (None, {"snooze_hours": None}, 72, 72),
+        (1, 6, 72, 1),
+        (1, 6, None, 1),
+        (1, None, 72, 1),
+        (1, None, None, 1),
+        (None, 6, 72, 6),
+        (None, 6, None, 6),
         (None, None, 72, 72),
-        (None, {"snooze_hours": None}, None, 24),
         (None, None, None, 24),
-        (1, {"snooze_hours": None}, None, 1),
     ],
 )
 def test_snooze_order_of_a_notification(own, notification, default, expected):
     task_ = {"id": "t1", "snooze_hours": own}
-    assert n.snooze_hours_for(task_, notification, default) == expected
+    stored = {"snooze_hours": notification}
+    assert n.snooze_hours_for(task_, stored, default) == expected
+    if notification is None:
+        assert n.snooze_hours_for(task_, None, default) == expected
+
+
+def test_a_notification_that_stores_24_does_not_use_the_default():
+    assert n.snooze_hours_for({}, {"snooze_hours": 24}, 72) == 24
 
 
 @pytest.mark.parametrize(
-    ("hours", "default", "expected"),
-    [(4, 72, 4), (None, 72, 72), (4, None, 4), (None, None, 24)],
+    ("hours", "own", "default", "expected"),
+    [
+        (4, 1, 72, 4),
+        (4, 1, None, 4),
+        (4, None, 72, 4),
+        (4, None, None, 4),
+        (None, 1, 72, 1),
+        # No default: the length of the task does not count, as before the option.
+        (None, 1, None, 24),
+        (None, None, 72, 72),
+        (None, None, None, 24),
+    ],
 )
-def test_snooze_order_of_the_service(hours, default, expected):
-    assert n.service_snooze_hours(hours, default) == expected
+def test_snooze_order_of_the_service(hours, own, default, expected):
+    task_ = {"id": "t1", "snooze_hours": own}
+    assert n.service_snooze_hours(hours, task_, default) == expected
+
+
+def test_the_service_cuts_a_length_that_an_older_version_stored():
+    assert n.service_snooze_hours(None, {"snooze_hours": 9999}, 72) == 8760
+    assert n.service_snooze_hours(None, None, 72) == 72
 
 
 @pytest.mark.parametrize(("default", "hours"), [(72, "72"), (None, "24")])

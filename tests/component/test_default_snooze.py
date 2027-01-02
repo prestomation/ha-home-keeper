@@ -117,12 +117,14 @@ async def test_the_hours_of_the_call_win_over_the_default(
     assert _hours_from_now(hass) == 2
 
 
-async def test_the_service_does_not_read_the_length_of_the_task(
-    hass: HomeAssistant, hk
+@pytest.mark.parametrize(("default", "expected"), [(None, 24), (72, 1)])
+async def test_the_service_reads_the_length_of_the_task_once_a_default_is_set(
+    hass: HomeAssistant, hk, default: int | None, expected: int
 ) -> None:
+    await _call(hass, "set_options", default_snooze_hours=default)
     await _call(hass, "update_task", task_id="Mop", snooze_hours=1)
     await _call(hass, "snooze_task", task_id="Mop")
-    assert _hours_from_now(hass) == 24
+    assert _hours_from_now(hass) == expected
 
 
 async def test_an_empty_value_clears_the_default(hass: HomeAssistant, hk) -> None:

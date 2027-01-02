@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 92d259953e6d
+source_hash: ef67762b0f43
 ---
 
 # Profiles and notifications
@@ -72,12 +72,11 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 `notifications.normalize_notification` gives the stored shape: `id`, `name`, `profile_id`,
 `targets`, `actions` (ordered, from `complete`/`snooze`/`skip`/`open`), `snooze_hours`, `style`
 (`walk` or `digest`), `channel`, `urgency`, `icon`, `color` and `auto` (`{overdue, due_soon}`). A
-`None` `snooze_hours` uses the `default_snooze_hours` option, and a missing key is 24. A `None`
-`profile_id` covers every overdue task; one that no longer resolves sends nothing.
-`notifications.split_targets` drops a target that is not allowed when the value is stored.
-`notifier.available_targets` offers the same set to the **Send to** picker (`get_options`
+missing `snooze_hours` is 24, and `None` is no length. A `None` `profile_id` covers every overdue
+task; one that no longer resolves sends nothing. `notifications.split_targets` drops a target that
+is not allowed. `notifier.available_targets` gives the same set to the picker (`get_options`
 `notify_targets`): each `mobile_app_*` service, and `persistent_notification` when its service is
-registered. Per-person delivery is 1 notification for each person: a profile and a phone.
+registered.
 
 ### Send and walk (`notifier.py`)
 
@@ -100,18 +99,21 @@ with no saved notification gets a `notifications.route_id` that `resolve_tap_not
 
 A Done, Snooze or Skip action is `home_keeper::<verb>::<task_id>::<notification_id>::<due_token>`.
 Open sends `URI` and a `uri`, because Android opens a `uri` only with that action. iOS opens it with
-any action, and its `URI` tap event decodes to nothing. `notifications.due_token` is the task's
-`next_due` at send time. On a tap, `notifier.async_setup_notifications` decodes the action and calls
-`notifications.is_current_action`. A different `next_due` means the task moved after the send, so
-the tap does nothing. No `await` comes between the check and the store change, so 2 taps cannot both
-pass. A tokenless 4-field action accepts Snooze and Skip, and Done only on an overdue task.
-`repeats.RepeatGuard` ignores a repeat within 10 s.
+any action, and its `URI` tap event decodes to nothing. `notifications.due_token` is the `next_due`
+at send time. On a tap, `notifier.async_setup_notifications` decodes the action and calls
+`notifications.is_current_action`. A tap after the task moved does nothing. No `await` comes between
+the check and the store change, so 2 taps never both pass. A tokenless 4-field action accepts Snooze
+and Skip, and Done only on an overdue task. `repeats.RepeatGuard` ignores a repeat within 10 s.
 
 `notifications.actions_for` removes a verb that the `allow_snooze` or `allow_skip` option turns off.
 It removes Done and Skip for a completion-blocked task, and Done for a task that needs a tag scan.
-If no verb that advances the walk is left, it adds Snooze before the other buttons, also when
-`allow_snooze` is off. `snooze_hours_for`: the task's length, the notification's,
-`default_snooze_hours`, or 24.
+If no verb that advances the walk is left, it puts Snooze first, also when `allow_snooze` is off.
+
+| Snooze from | Length: the first that is set | Rule |
+| --- | --- | --- |
+| Dialog of the panel and the card | task, default, 1 week | `utils.dialogSnoozeHours` |
+| Notification button | task, notification, default, 24 h | `notifications.snooze_hours_for` |
+| `snooze_task` | `hours`, task, default; with no default: `hours`, 24 h | `service_snooze_hours` |
 
 ### Payload text and look
 
@@ -125,9 +127,8 @@ files on first use, so `notifier` builds payloads in the executor.
 
 `profiles`, `notifications`, `allow_snooze`, `allow_skip` and `default_snooze_hours` are options,
 read by `options.current_options`. The Settings tab (`panel-settings.ts`) edits both lists. Its Test
-button sends `status: all` with `when_empty: all_clear`, so a card arrives. A second button sends
-`status: none` for the all-clear card, and `profileHasAnyTask` decides which of the 2 cards is the
-other one. `options.profile_removals_in_use` refuses a save that deletes a profile in use.
+button sends `status: all`, and a second button sends the other card (`profileHasAnyTask`).
+`options.profile_removals_in_use` refuses a save that deletes a profile in use.
 
 ## Trade-offs
 
@@ -136,8 +137,7 @@ other one. `options.profile_removals_in_use` refuses a save that deletes a profi
 - **Effective ids on a backend copy** over **registry reads in the matcher**: it stays pure.
 - **The `next_due` token** over **a stored state record**: twin cards block each other.
 - **A separate string tree** over **`strings.json`**: hassfest refuses unknown keys there.
-- **Forced Snooze on a blocked task** over **obeying the button set**: a walk with no verb that
-  advances it sends the same task each time.
+- **Forced Snooze on a blocked task** over **obeying the button set**: the walk must advance.
 
 ## One-way doors
 

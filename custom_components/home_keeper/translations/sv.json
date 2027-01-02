@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Timmar",
-          "description": "Hur många timmar uppgiften ska skjutas upp. Standard är standardlängden för uppskjutning från alternativen, annars 24. Ange inte både Timmar och Till i samma anrop."
+          "description": "Hur många timmar uppgiften ska skjutas upp. Om fältet är tomt och en standardlängd för uppskjutning är angiven används uppgiftens längd, annars standardlängden. Utan en standardlängd för uppskjutning är ett tomt värde alltid 24 timmar, även för en uppgift med en egen längd. Ange inte både Timmar och Till i samma anrop."
         },
         "until": {
           "name": "Till",

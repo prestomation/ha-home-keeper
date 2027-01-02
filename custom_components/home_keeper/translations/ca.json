@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Hores",
-          "description": "Quantes hores s'ha d'ajornar la tasca. Per defecte és la durada per defecte de Posposa de les opcions, o 24. No indiqueu Hores i Fins a en la mateixa crida."
+          "description": "Quantes hores s'ha d'ajornar la tasca. Si ho deixeu buit i hi ha una durada per defecte de Posposa, s'aplica la durada de la tasca, o si no la durada per defecte. Sense durada per defecte de Posposa, un valor buit sempre és 24 hores, també per a una tasca amb una durada pròpia. No indiqueu Hores i Fins a en la mateixa crida."
         },
         "until": {
           "name": "Fins a",

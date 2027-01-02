@@ -152,13 +152,13 @@ and its skip log are both empty, after `remove_skip` or `remove_completion`.
 Both call `recurrence.defer`, which sets `next_due`, marks a scheduled task `chosen` and records no
 log entry. On a fixed task it keeps the grid occurrence in `deferred_from` for a later completion.
 `recurrence.snooze_from` counts from a due date later than `now`. A dormant task refuses both. Due
-today keeps the date of an overdue task. `snooze_task` with no length uses `default_snooze_hours`,
-else 24. `defer.deferVerbs` decides the actions: all need a `next_due`, Skip a task that is not
-`completion_blocked`, Due today one that is not overdue, and each has a switch. The details item
-opens the completion dialog on a one-tap task. `defer.snoozeTarget` repeats `snooze_from` and the
-set-time round-up, and refuses an earlier custom date. `defer-dialogs.ts` holds the menu (a popover)
-and both dialogs; `panel-defer.ts` binds them to the panel. The Snooze dialog opens on
-`dialogSnoozeHours` or 1 week, and lists the later dates of a fixed task.
+today keeps the date of an overdue task. `defer.deferVerbs` decides the actions: all need a
+`next_due`, Skip a task that is not `completion_blocked`, Due today one that is not overdue, and
+each has a switch. The details item opens the completion dialog on a one-tap task.
+`defer.snoozeTarget` repeats `snooze_from` and the set-time round-up, and refuses an earlier custom
+date. `defer-dialogs.ts` holds the menu (a popover) and both dialogs; `panel-defer.ts` binds them to
+the panel. The Snooze dialog lists the later dates of a fixed task. The [order of the
+lengths](profiles-notifications.md#buttons-and-the-stale-tap-guard) is 1 table.
 
 ### Dormant, disabled and one-off
 
