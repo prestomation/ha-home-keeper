@@ -1117,5 +1117,11 @@
   "steps.removeConfirm.other": "Ta bort stegen",
   "steps.tooMany": "En uppgift kan ha upp till {max} steg.",
   "steps.tooLong": "Ett steg kan ha upp till {max} tecken.",
-  "steps.needsText": "Skriv en text för varje steg eller ta bort det tomma steget."
+  "steps.needsText": "Skriv en text för varje steg eller ta bort det tomma steget.",
+  "field.automatic_skip_on": "Automatisk överhoppning",
+  "field.automatic_skip_at": "Tid för överhoppning",
+  "help.automatic_skip_on": "Om uppgiften inte görs i tid hoppar Home Keeper över det här datumet och väntar på nästa.",
+  "form.automaticSkip.next": "Första gången klockan är {time} efter förfallotiden. Nästa: förfaller {due}, hoppas över {skipped}.",
+  "form.automaticSkip.open": "Tiden för överhoppning av det nuvarande förfallodatumet har passerat. När du sparar hoppar Home Keeper över det datumet.",
+  "history.notDoneBy": "Inte gjord före {time}"
 }

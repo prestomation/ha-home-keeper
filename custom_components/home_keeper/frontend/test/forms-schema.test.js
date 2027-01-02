@@ -277,6 +277,7 @@ describe('taskSchema by recurrence type', () => {
       'rrule',
       'last_completed',
       'season_on',
+      'automatic_skip_on',
       'device_id',
       'area_id',
       'tag_id',

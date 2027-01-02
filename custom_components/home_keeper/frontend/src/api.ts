@@ -427,12 +427,31 @@ export async function moveOccurrence(
  */
 export async function upcomingOccurrences(
   hass: Hass,
-  source:
-    | { taskId: string }
-    | { rrule: string; anchor: string; activeSeason?: unknown },
+  source: ScheduleSource,
   count = 4,
 ): Promise<UpcomingOccurrence[]> {
-  const res = await hass.callWS<{ occurrences: UpcomingOccurrence[] }>({
+  return (await upcomingSchedule(hass, source, count)).occurrences;
+}
+
+/** A stored task, or the draft of one. */
+type ScheduleSource =
+  | { taskId: string; automaticSkip?: unknown }
+  | { rrule: string; anchor: string; activeSeason?: unknown; automaticSkip?: unknown };
+
+/**
+ * {@link upcomingOccurrences}, with the time when Automatic skip skips a date: the date
+ * that a stored task shows, or the first date of a draft. `null` when that never
+ * happens.
+ */
+export async function upcomingSchedule(
+  hass: Hass,
+  source: ScheduleSource,
+  count = 4,
+): Promise<{ occurrences: UpcomingOccurrence[]; skipAt: string | null }> {
+  const res = await hass.callWS<{
+    occurrences: UpcomingOccurrence[];
+    skip_at?: string | null;
+  }>({
     type: 'home_keeper/upcoming_occurrences',
     count,
     ...('taskId' in source
@@ -442,8 +461,9 @@ export async function upcomingOccurrences(
           anchor: source.anchor,
           ...(source.activeSeason ? { active_season: source.activeSeason } : {}),
         }),
+    ...(source.automaticSkip ? { automatic_skip: source.automaticSkip } : {}),
   });
-  return res?.occurrences ?? [];
+  return { occurrences: res?.occurrences ?? [], skipAt: res?.skip_at ?? null };
 }
 
 /**

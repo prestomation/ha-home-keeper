@@ -276,7 +276,8 @@ def test_x08_5_the_part_entities_listen_for_the_signal():
 # ── B18-5: the clock ─────────────────────────────────────────────────────────
 def test_b18_5_the_clock_refreshes_every_scan_interval(monkeypatch):
     coord = _coord()
-    coord.hass = object()
+    coord.hass = SimpleNamespace(state=coordinator.CoreState.starting)
+    coord._automatic_skips_allowed = False
     tracked: list = []
     refreshes: list = []
 
@@ -296,6 +297,11 @@ def test_b18_5_the_clock_refreshes_every_scan_interval(monkeypatch):
     assert interval == coordinator.SCAN_INTERVAL
     asyncio.run(action(None))
     assert refreshes == [True]
+    assert coord._automatic_skips_allowed is False
+    # The first tick after the start of Home Assistant allows the automatic skips.
+    coord.hass.state = coordinator.CoreState.running
+    asyncio.run(action(None))
+    assert coord._automatic_skips_allowed is True
 
 
 def _source_of(module: str, name: str) -> str:

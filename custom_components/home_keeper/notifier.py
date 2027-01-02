@@ -23,7 +23,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
-from . import notifications, profiles, recurrence, repeats
+from . import lifecycle, notifications, profiles, recurrence, repeats
 from .const import (
     MAX_SNOOZE_HOURS,
     OPTION_ALLOW_SKIP,
@@ -613,7 +613,7 @@ def async_setup_notifications(hass: HomeAssistant) -> CALLBACK_TYPE:
                 # else can move the walk past it, so that tap must work (B16-3).
                 if not _verb_allowed(
                     coord, notifications.ACTION_SNOOZE
-                ) and not notifications.is_completion_blocked(task):
+                ) and not lifecycle.is_completion_blocked(task):
                     return
                 # The task's own snooze length wins over the notification's.
                 # An older version stored any length, so cut it to the longest one.

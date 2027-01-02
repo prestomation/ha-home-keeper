@@ -323,6 +323,24 @@ export function seasonEnabled(task: Partial<Task>): boolean {
   return seasonWindows(task).length > 0;
 }
 
+/** The time that **Skip time** starts with. */
+const DEFAULT_SKIP_TIME = '09:00';
+
+/**
+ * Whether **Automatic skip** is on, from either representation: the flat `automatic_skip_on`
+ * switch the form holds, or the stored setting.
+ */
+export function automaticSkipEnabled(task: Partial<Task>): boolean {
+  const flag = (task as Record<string, unknown>).automatic_skip_on;
+  return flag === undefined ? !!task.automatic_skip : Boolean(flag);
+}
+
+/** The `HH:MM` that the form shows for **Skip time**. A blank box reads as the default. */
+function automaticSkipAt(task: Partial<Task>): string {
+  const flat = (task as Record<string, unknown>).automatic_skip_at;
+  return String(flat || task.automatic_skip?.at || DEFAULT_SKIP_TIME).slice(0, 5);
+}
+
 /**
  * How many windows the form is editing: the live `season_count` (the user added or
  * removed one) wins over the stored list's length, so a removal isn't undone by the
@@ -1058,6 +1076,22 @@ export function taskSchemaSections(
       ]
     : [];
 
+  // A task that only its integration can complete stays due until its condition ends.
+  const automaticSkip: TaskSchemaSection[] =
+    isFixed && !locked.has('automatic_skip') && !task.managed_by?.completion_blocked
+      ? [
+          { key: 'automatic-skip', fields: [{ name: 'automatic_skip_on', selector: selBool() }] },
+          ...(automaticSkipEnabled(task)
+            ? [
+                {
+                  key: 'automatic-skip-at',
+                  fields: [{ name: 'automatic_skip_at', required: true, selector: selTime() }],
+                },
+              ]
+            : []),
+        ]
+      : [];
+
   return [
     { key: 'basics', fields: basics },
     { key: 'schedule', fields: schedule },
@@ -1066,6 +1100,7 @@ export function taskSchemaSections(
       ? [{ key: 'rule', fields: [...ruleSection, ...lastCompleted], dependent: true }]
       : []),
     ...seasons,
+    ...automaticSkip,
     { key: 'placement', fields: placement },
     { key: 'completion', fields: completion },
   ];
@@ -1301,6 +1336,8 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     require_tag_scan: task.require_tag_scan ?? false,
     // The select holds strings; '' is "no length of its own".
     snooze_hours: String(snoozeHoursFromForm(task.snooze_hours) ?? ''),
+    automatic_skip_on: automaticSkipEnabled(task),
+    automatic_skip_at: automaticSkipAt(task),
     season_on: seasonEnabled(task),
     // How many windows the form shows. Every window's four values are flattened
     // alongside it (`season_1_start_month`, …) and assembled back in buildTaskPayload.
@@ -1346,6 +1383,7 @@ export function taskFormSchemaKey(task: Partial<Task> | Record<string, unknown>)
     d.recurrence_type,
     d.sensor_mode,
     d.sensor_backstop_on,
+    d.automatic_skip_on,
     d.season_on,
     // How many season windows are shown, and each one's two months — the months
     // because a day picker's ceiling follows the month beside it (February offers 29
@@ -1440,6 +1478,7 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     // all year (F02-4). Copy each window, so the copy shares no object with the
     // source task.
     active_season: seasonWindows(task).map((w) => ({ ...w })),
+    automatic_skip: task.automatic_skip ? { ...task.automatic_skip } : null,
     // The copy starts with the same steps, none of them done. The form has no control
     // for them.
     steps: taskSteps(task).map((s) => ({ text: s.text, indent: stepIndent(s) })),
@@ -1610,6 +1649,7 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
       // The backend requires an anchor. A blank box falls back to now, as a blank
       // one-off due date does above (F02-8).
       payload.anchor = haDateTimeToIso(task.anchor) ?? (task.anchor || new Date().toISOString());
+      payload.automatic_skip = automaticSkipEnabled(task) ? { at: automaticSkipAt(task) } : null;
     }
     payload.completion_detail = task.completion_detail || 'none';
     // Every window the form is showing, assembled from its flat fields — the whole

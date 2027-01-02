@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: ebefd5e6c655
+source_hash: 0c4767beb5f7
 ---
 
 # Completions

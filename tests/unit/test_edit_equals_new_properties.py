@@ -50,6 +50,7 @@ FIELDS = {
     "recurrence_type": DECISION,
     "moved_occurrences": DECISION,
     "snooze_hours": NO_EFFECT,
+    "automatic_skip": NO_EFFECT,
     "name": NO_EFFECT,
     "notes": NO_EFFECT,
     "steps": NO_EFFECT,
@@ -87,6 +88,10 @@ def _accepted_fields() -> set[str]:
             key = node.args[0]
         if isinstance(key, ast.Constant) and isinstance(key.value, str):
             found.add(key.value)
+        elif isinstance(
+            key, ast.Attribute
+        ):  # Such as ``automatic_skip.AUTOMATIC_SKIP``.
+            found.add(getattr(getattr(models, key.value.id), key.attr))
     return found
 
 

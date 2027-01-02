@@ -37,7 +37,13 @@ import { t } from './i18n';
 import { isManagedOrphan } from './panel-chips';
 import { confirmDestructive } from './panel-dialogs';
 import { setIcon } from './panel-history';
-import { applyRuleChange, previewLine, ruleControls, schedulePreview } from './panel-rule';
+import {
+  applyRuleChange,
+  previewLine,
+  ruleControls,
+  schedulePreview,
+  automaticSkipLine,
+} from './panel-rule';
 import type { PanelHost } from './panel-host';
 import { formPhotosSection } from './panel-task-photos';
 import { MDI_CLOSE, SENSOR_DOCS_URL } from './panel-icons';
@@ -577,11 +583,14 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       : 0;
     if (seasonIndex) {
       formWrap.appendChild(seasonWindow(p, seasonIndex, seasonCount(task), form));
-    } else if (section.key === 'season') {
+    } else if (section.key === 'season' || section.key === 'automatic-skip') {
       // The switch that reveals the windows, sitting directly on top of them with no
-      // heading of its own — the field names itself.
+      // heading of its own — the field names itself. Automatic skip is the same.
       form.classList.add('hk-season-switch');
       formWrap.appendChild(form);
+    } else if (section.key === 'automatic-skip-at') {
+      form.classList.add('hk-automatic-skip-at');
+      formWrap.append(form, automaticSkipLine());
     } else if (section.dependent) {
       // A run that only exists because of the answer above it, indented behind a
       // rule and captioned with what revealed it. A fixed task's rule section

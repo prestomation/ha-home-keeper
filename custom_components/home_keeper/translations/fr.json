@@ -139,6 +139,10 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
+        "automatic_skip": {
+          "name": "Omission automatique",
+          "description": "Ignore une date d'un calendrier fixe si la tâche n'est pas faite avant une heure de la journée. Transmettez un objet avec at au format HH:MM, ou null pour désactiver."
+        },
         "enabled": {
           "name": "Activée",
           "description": "Désactive ou active cette tâche. Une tâche désactivée conserve son historique et ses réglages, et sa date d'échéance ne bouge pas. Home Keeper la tient à l'écart de vos rappels et de vos listes jusqu'à ce que vous la réactiviez."
@@ -244,6 +248,10 @@
         "active_season": {
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
+        },
+        "automatic_skip": {
+          "name": "Omission automatique",
+          "description": "Ignore une date d'un calendrier fixe si la tâche n'est pas faite avant une heure de la journée. Transmettez un objet avec at au format HH:MM, ou null pour désactiver."
         },
         "enabled": {
           "name": "Activée",

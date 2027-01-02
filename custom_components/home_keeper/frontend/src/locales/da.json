@@ -1117,5 +1117,11 @@
   "steps.removeConfirm.other": "Fjern trin",
   "steps.tooMany": "En opgave kan have op til {max} trin.",
   "steps.tooLong": "Et trin kan have op til {max} tegn.",
-  "steps.needsText": "Skriv en tekst til hvert trin, eller fjern det tomme trin."
+  "steps.needsText": "Skriv en tekst til hvert trin, eller fjern det tomme trin.",
+  "field.automatic_skip_on": "Automatisk overspringning",
+  "field.automatic_skip_at": "Tidspunkt for overspringning",
+  "help.automatic_skip_on": "Hvis opgaven ikke er udført i tide, springer Home Keeper denne dato over og venter på den næste.",
+  "form.automaticSkip.next": "Første gang klokken er {time} efter forfaldstidspunktet. Næste: forfalder {due}, springes over {skipped}.",
+  "form.automaticSkip.open": "Tidspunktet for overspringning af den nuværende forfaldsdato er passeret. Når du gemmer, springer Home Keeper den dato over.",
+  "history.notDoneBy": "Ikke udført inden {time}"
 }

@@ -138,6 +138,7 @@ _BY_TYPE = {
         "freq": "MONTHLY",
         "anchor": "2026-01-15T09:00:00-04:00",
         "unit": None,
+        "automatic_skip": {"at": "09:30"},
     },
     "one-off": {
         "recurrence_type": "one-off",

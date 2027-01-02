@@ -24,7 +24,7 @@ from typing import Any
 
 from .const import DOMAIN
 from .declarative_companions import declarative_source
-from .notifications import is_completion_blocked
+from .lifecycle import is_completion_blocked
 from .problem_tasks import problem_source
 from .tags import completion_allowed
 

@@ -72,12 +72,16 @@ Store bookkeeping like :data:`PRIOR_DUE`. :func:`remove_completion` puts the row
 so a ``prior_due`` that was a moved date is again backed by its move record.
 """
 
+AUTOMATIC_SKIP = "automatic_skip"
+"""Task key: ``{"at": "HH:MM"}``. A task with no limit does not have the key. See
+``automatic_skip.py``."""
+
 DEFERRED_FROM = "deferred_from"
 """Task key: the grid occurrence that a snooze or a due-today moved on a fixed task.
 
 :func:`defer` writes it. :func:`_advance_fixed_schedule` reads it only while
-``next_due`` is off the grid, so a value that stays after the schedule moves on has
-no effect.
+``next_due`` is off the grid, and :func:`shown_date` only while the date is a chosen
+one or is off the grid. So a value that stays after the schedule moves on has no effect.
 """
 
 
@@ -778,6 +782,11 @@ def next_task_occurrence(task: dict, *, after: datetime) -> datetime:
     )
 
 
+def next_date(task: dict, *, after: datetime) -> datetime:
+    """The next date that a fixed *task* can be due on: moves and season included."""
+    return clamp_season(next_task_occurrence(task, after=after), task)
+
+
 def expand_task_occurrences(
     task: dict, start: datetime, end: datetime
 ) -> list[datetime]:
@@ -1058,7 +1067,7 @@ def compute_next_due(
             return clamp_season(now, task)
         return floating_due(last, task, due_time=due_time)
     if rec_type == REC_FIXED:
-        return clamp_season(next_task_occurrence(task, after=now), task)
+        return next_date(task, after=now)
     if rec_type in (REC_TRIGGERED, REC_SENSOR):
         # A condition/sensor-driven task has no schedule: computing a due date means
         # *arming* it (the condition is true), so it reads as due-now. Going
@@ -1127,7 +1136,9 @@ def _is_occurrence(task: dict, anchor: datetime, moment: datetime) -> bool:
     )
 
 
-def _advance_fixed_schedule(task: dict, *, now: datetime) -> str:
+def _advance_fixed_schedule(
+    task: dict, *, now: datetime, past: datetime | None = None
+) -> str:
     """The ``next_due`` a fixed task moves to once its occurrence is dealt with.
 
     Shared by :func:`apply_completion` and :func:`skip_occurrence`, because completing
@@ -1154,7 +1165,14 @@ def _advance_fixed_schedule(task: dict, *, now: datetime) -> str:
     a due date from a task's own state with no memory of where the schedule already
     stood, which is what makes it the right tool for *rewinding* one (see
     :func:`remove_completion`) and the wrong tool for advancing it.
+
+    With *past*, the schedule moves past that date and no further, also when the next
+    date is before *now*. ``automatic_skip`` uses it, so that a skip on the clock leaves
+    a later date open while that date is still inside its limit.
     """
+    if past is not None:
+        prune_moves(task, before=past - timedelta(days=1))
+        return next_date(task, after=past).isoformat()
     anchor = _parse(task["anchor"])
     assert anchor is not None
     current = _parse(task.get("next_due"))
@@ -1183,7 +1201,7 @@ def _advance_fixed_schedule(task: dict, *, now: datetime) -> str:
     after = max(now, current) if current is not None else now
     # Moves fully before the date being dealt with change nothing any more.
     prune_moves(task, before=min(after, now) - timedelta(days=1))
-    return clamp_season(next_task_occurrence(task, after=after), task).isoformat()
+    return next_date(task, after=after).isoformat()
 
 
 def apply_completion(
@@ -1250,6 +1268,7 @@ def apply_completion(
     elif rec_type == REC_FIXED:
         moves_before = list(task.get("moved_occurrences") or [])
         task["next_due"] = _advance_fixed_schedule(task, now=now)
+        due_cause.end_choice(task)
         # The advance prunes past moves. Keep them on the entry, so an undo can put
         # them back with the due date that they backed.
         pruned = [
@@ -1283,6 +1302,7 @@ def skip_occurrence(
     now: datetime,
     metadata: dict | None = None,
     due_time: time | None = None,
+    past: datetime | None = None,
 ) -> dict:
     """Return *task* advanced past its current occurrence with **no** completion.
 
@@ -1307,7 +1327,8 @@ def skip_occurrence(
       exactly as a completion advances it (:func:`_advance_fixed_schedule`). An
       upcoming task advances exactly one occurrence; an overdue task jumps to the next
       occurrence after *now*, collapsing any already-missed occurrences rather than
-      taking one skip per missed period.
+      taking one skip per missed period. With *past*, it advances past that date and
+      no further.
     * one-off / triggered / sensor -> dormant (``next_due = None``): there is no "next"
       occurrence to advance to, so skipping clears it from every time surface (a
       triggered/sensor task is re-armed only by its owner/the watcher; a one-off stays
@@ -1322,7 +1343,8 @@ def skip_occurrence(
     if rec_type == REC_FLOATING:
         task["next_due"] = floating_due(now, task, due_time=due_time).isoformat()
     elif rec_type == REC_FIXED:
-        task["next_due"] = _advance_fixed_schedule(task, now=now)
+        task["next_due"] = _advance_fixed_schedule(task, now=now, past=past)
+        due_cause.end_choice(task)
     elif rec_type in (REC_TRIGGERED, REC_ONE_OFF, REC_SENSOR, REC_USE):
         # A use task is already dormant, so this is a no-op on ``next_due``. The skip
         # is still logged: "I deliberately did not use it today" is a legitimate thing
@@ -1345,6 +1367,25 @@ def snooze_from(task: dict, now: datetime) -> datetime:
     return now if due is None else max(due, now)
 
 
+def shown_date(task: dict, *, now: datetime) -> datetime | None:
+    """The date on the schedule that *task* is due for.
+
+    A snooze or a due-today keeps that date in ``deferred_from``. A date with no such
+    record stands for itself.
+    """
+    due = local_date_of(task.get("next_due"), now)
+    if due is None:
+        return None
+    deferred = local_date_of(task.get(DEFERRED_FROM), now)
+    if due_cause.cause_of(task) == due_cause.CAUSE_CHOSEN:
+        return deferred or due
+    if is_task_occurrence(task, due):
+        return due
+    if deferred is not None and is_task_occurrence(task, deferred):
+        return deferred
+    return due
+
+
 def defer(task: dict, until: datetime, *, now: datetime) -> dict:
     """Return *task* with ``next_due`` moved to *until* by a snooze or a due-today.
 
@@ -1352,13 +1393,19 @@ def defer(task: dict, until: datetime, *, now: datetime) -> dict:
     task the occurrence that the task showed goes in ``deferred_from``, so that a
     completion or a skip on the deferred date moves the schedule past that
     occurrence (B07-5). A second deferral keeps the first record, because the first
-    one moved the occurrence off the grid.
+    one moved the occurrence off the grid. A first one that ended on a schedule date
+    did not. So on a task with Automatic skip each deferral records the date that the
+    task stood for before it, and no deferral moves the limit (#280).
     """
     if task.get("recurrence_type") == REC_FIXED:
         current = _parse(task.get("next_due"))
         anchor = _parse(task["anchor"])
         assert anchor is not None
-        if current is not None and _is_occurrence(
+        if task.get(AUTOMATIC_SKIP):
+            shown = shown_date(task, now=now)
+            if shown is not None:
+                task[DEFERRED_FROM] = shown.isoformat()
+        elif current is not None and _is_occurrence(
             task, anchor, current.astimezone(now.tzinfo)
         ):
             task[DEFERRED_FROM] = task["next_due"]
@@ -1753,6 +1800,23 @@ def is_overdue(task: dict, *, now: datetime) -> bool:
     if next_due is None:
         return False
     return now >= next_due
+
+
+def clock_time(value: object) -> str | None:
+    """*value* as a local ``"HH:MM"``, or ``None`` when it is not a time of day.
+
+    A time selector sends ``"HH:MM:SS"``, and a service caller may send ``"8:00"``.
+    Seconds are dropped.
+    """
+    if isinstance(value, time):
+        return f"{value.hour:02d}:{value.minute:02d}"
+    parts = str(value or "").strip().split(":")
+    if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
+        return None
+    hour, minute = int(parts[0]), int(parts[1])
+    if hour > 23 or minute > 59:
+        return None
+    return f"{hour:02d}:{minute:02d}"
 
 
 def _latest_interval_date(

@@ -139,6 +139,10 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
+        "automatic_skip": {
+          "name": "自动跳过",
+          "description": "如果固定日程的某个日期在一天中的指定时间前未完成，则跳过该日期。请传入包含 at（HH:MM 格式）的对象，或传入 null 关闭。"
+        },
         "enabled": {
           "name": "已启用",
           "description": "停用或启用此任务。已停用的任务会保留它的历史记录和设置，到期日期也不会改变。在你重新启用之前，Home Keeper 不会把它放进你的提醒和列表中。"
@@ -244,6 +248,10 @@
         "active_season": {
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
+        },
+        "automatic_skip": {
+          "name": "自动跳过",
+          "description": "如果固定日程的某个日期在一天中的指定时间前未完成，则跳过该日期。请传入包含 at（HH:MM 格式）的对象，或传入 null 关闭。"
         },
         "enabled": {
           "name": "已启用",

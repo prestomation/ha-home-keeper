@@ -67,6 +67,7 @@ def _make() -> Any:
     coord.todo_list_sync = None
     coord._edge_state = {}
     coord._events_enabled = True
+    coord._automatic_skips_allowed = False
     coord._had_prior_edge_state = True
 
     async def _no_purge() -> None:

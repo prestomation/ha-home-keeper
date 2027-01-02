@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     appliance_report,
+    automatic_skip,
     caller,
     companions,
     cost_summary,
@@ -723,6 +724,7 @@ async def ws_move_occurrence(
         vol.Optional("rrule"): str,
         vol.Optional("anchor"): str,
         vol.Optional("active_season"): vol.Any(dict, list, None),
+        vol.Optional("automatic_skip"): vol.Any(dict, None),
         vol.Optional("count", default=4): vol.All(int, vol.Range(min=1, max=12)),
     }
 )
@@ -738,6 +740,10 @@ async def ws_upcoming_occurrences(
     compute them. Read-only. A bad draft rule, or a draft rule with no date in its
     season, answers ``invalid_rule`` with the message that ``models`` gives, which
     the form shows as is. The expansion runs in the executor.
+
+    ``skip_at`` is when Automatic skip skips a date: the date that a stored task shows,
+    or the first date of a draft. It is ``null`` when that never happens. With
+    ``task_id``, ``automatic_skip`` asks for the answer that a new setting would give.
     """
     now = dt_util.now()
     task: dict[str, Any]
@@ -758,6 +764,24 @@ async def ws_upcoming_occurrences(
             )
             return
         task = stored
+        if "automatic_skip" in msg:
+            try:
+                late = models.normalize_automatic_skip(
+                    msg["automatic_skip"],
+                    stored["recurrence_type"],
+                    stored.get("managed_by"),
+                )
+            except TaskValidationError as err:
+                _err(
+                    hass,
+                    connection,
+                    msg,
+                    "invalid_rule",
+                    "invalid_task",
+                    error=str(err),
+                )
+                return
+            task = {**stored, "automatic_skip": late}
     else:
         try:
             task = {
@@ -768,6 +792,10 @@ async def ws_upcoming_occurrences(
                 if msg.get("active_season")
                 else None,
             }
+            if late := models.normalize_automatic_skip(
+                msg.get("automatic_skip"), REC_FIXED, None
+            ):
+                task["automatic_skip"] = late
             # The season check is the bounded season walk, so it runs in the
             # executor too.
             await hass.async_add_executor_job(models.require_season_date, task)
@@ -775,19 +803,26 @@ async def ws_upcoming_occurrences(
             _err(hass, connection, msg, "invalid_rule", "invalid_task", error=str(err))
             return
     if task.get("recurrence_type") != REC_FIXED:
-        connection.send_result(msg["id"], {"occurrences": []})
+        connection.send_result(msg["id"], {"occurrences": [], "skip_at": None})
         return
     # The walk is CPU work, so it runs in the executor, on a copy of the task: a
     # write on the loop cannot change the dict while the walk reads it.
+    task = copy.deepcopy(task)
     rows = await hass.async_add_executor_job(
         functools.partial(
-            recurrence.upcoming_occurrences,
-            copy.deepcopy(task),
-            now=now,
-            count=msg["count"],
+            recurrence.upcoming_occurrences, task, now=now, count=msg["count"]
         )
     )
-    connection.send_result(msg["id"], {"occurrences": rows})
+    if "task_id" not in msg and rows:
+        # A draft has no due date. The form shows the limit of its first date.
+        task["next_due"] = rows[0]["start"]
+    skip_at = await hass.async_add_executor_job(
+        functools.partial(automatic_skip.limit_of, task, now=now)
+    )
+    connection.send_result(
+        msg["id"],
+        {"occurrences": rows, "skip_at": skip_at.isoformat() if skip_at else None},
+    )
 
 
 def _draft_anchor(value: str | None, now: Any) -> str:

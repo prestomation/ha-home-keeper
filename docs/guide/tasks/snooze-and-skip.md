@@ -26,6 +26,62 @@ A task that repeats after each completion starts a new interval from today, and 
 a fixed schedule moves to its next date. For a task measured in miles or hours, the next
 interval starts from the current reading of the meter.
 
+## Automatic skip
+
+Some tasks are pointless when they are late, such as taking the bin out after the truck came.
+Home Keeper can skip such a date for you and wait for the next one:
+
+1. Edit a task that [repeats on a fixed schedule](fixed-schedules.md).
+2. Turn on **Automatic skip**.
+3. Set **Skip time** to a time of day, such as 9:00 AM.
+
+If nobody does the task by the first 9:00 AM after its due time, Home Keeper skips that date
+in the next few minutes. A bin that is due on Wednesday at 7:00 PM is skipped on Thursday at
+9:00 AM, and is next due on the Wednesday after that. The line below the time shows the real
+dates.
+
+<img src="../../images/51d-panel-automatic-skip.png" alt="The task form with Automatic skip on, the time set to 9:00 AM and a line that gives the next due date and the date of its skip" width="820">
+
+A snooze does not move this limit, so Home Keeper also skips a date that you snoozed to a later
+time. For a [moved date](fixed-schedules.md#move-one-date), the limit counts from the new date.
+The history shows the skip with the text "Not done by 9:00 AM". If you select **Done** after
+the skip, that completion counts for the next date. To correct it, delete the completion from
+the history.
+
+In an automation, set the `automatic_skip` field of `home_keeper.add_task` or
+`home_keeper.update_task`, or send an empty value to turn it off:
+
+```yaml
+action: home_keeper.update_task
+data:
+  task_id: Take the bin out
+  automatic_skip:
+    at: "09:00"
+```
+
+### Linked task
+
+When a date is skipped, a second task can lose its purpose too. For example, "Take the bin
+out" is due each Wednesday at 7:00 PM, and "Bring the bin in" is due each Thursday at 8:00 PM.
+If the bin did not go out, this automation also skips the task to bring it in:
+
+```yaml
+triggers:
+  - trigger: home_keeper.task_skipped
+    target:
+      entity_id: todo.home_keeper_tasks
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.event.data.name == 'Take the bin out' }}
+actions:
+  - action: home_keeper.skip_task
+    data:
+      task_id: Bring the bin in
+```
+
+It runs for each skip of the first task, also for a skip that you make yourself.
+
 ## Due today
 
 Due today works right away, without a dialog, and leaves the completion history as it is.

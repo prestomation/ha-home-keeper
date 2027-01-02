@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, recurrence, schedule_edit
+from . import automatic_skip, due_cause, lifecycle, recurrence, schedule_edit
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -95,7 +95,7 @@ _TASK_DATETIME_KEYS = (
 #: The task lists of entries, and the keys of an entry that hold 1 ISO datetime.
 _TASK_DATETIME_LISTS = {
     "completions": ("ts", "prior_due"),
-    "skips": ("ts", "prior_due"),
+    "skips": ("ts", "prior_due", automatic_skip.NOT_DONE_BY),
     "moved_occurrences": ("from", "to"),
 }
 
@@ -666,6 +666,32 @@ def normalize_snooze_hours(value: Any) -> int | None:
     if hours > MAX_SNOOZE_HOURS:
         raise TaskValidationError(f"snooze_hours must be {MAX_SNOOZE_HOURS} or less")
     return hours
+
+
+def normalize_automatic_skip(
+    value: Any, rec_type: str, managed_by: Any
+) -> dict[str, str] | None:
+    """Normalize ``automatic_skip``, the time of day when a task is late enough to skip.
+
+    ``None`` means that the task never skips a date by itself. Anything else is
+    ``{"at": "HH:MM"}``, on a fixed schedule only. A task that only its integration can
+    complete stays due until its condition ends, so it cannot have the setting.
+    """
+    if value is None:
+        return None
+    at = recurrence.clock_time(value.get("at")) if isinstance(value, dict) else None
+    if at is None:
+        raise TaskValidationError(
+            'automatic_skip must be an object such as {"at": "09:00"}, with a time of '
+            "day, or null"
+        )
+    if rec_type != REC_FIXED:
+        raise TaskValidationError("automatic_skip needs a task on a fixed schedule")
+    if lifecycle.is_completion_blocked({"managed_by": managed_by}):
+        raise TaskValidationError(
+            "automatic_skip cannot be set on a task that only its integration completes"
+        )
+    return {"at": at}
 
 
 def _reject_boolean(value: Any, field: str) -> Any:
@@ -1544,6 +1570,10 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         "snooze_hours": normalize_snooze_hours(data.get("snooze_hours")),
         **fields,
     }
+    if late := normalize_automatic_skip(
+        data.get(recurrence.AUTOMATIC_SKIP), rec_type, data.get("managed_by")
+    ):
+        task[recurrence.AUTOMATIC_SKIP] = late
     seed = data.get("last_completed")
     if seed not in (None, ""):
         # Recording the seed as a completion both stamps last_completed and lets the
@@ -1801,6 +1831,19 @@ def merge_update(
         ):
             hours = MAX_SNOOZE_HOURS
         merged["snooze_hours"] = normalize_snooze_hours(hours)
+    # Automatic skip follows the same rule, and a change to another type removes it.
+    # It never changes ``next_due``: the clock reads it (``automatic_skip.py``).
+    if recurrence.AUTOMATIC_SKIP in updates:
+        late = normalize_automatic_skip(
+            updates[recurrence.AUTOMATIC_SKIP],
+            merged["recurrence_type"],
+            managed_by,
+        )
+        merged.pop(recurrence.AUTOMATIC_SKIP, None)
+        if late:
+            merged[recurrence.AUTOMATIC_SKIP] = late
+    elif merged["recurrence_type"] != REC_FIXED:
+        merged.pop(recurrence.AUTOMATIC_SKIP, None)
     # Checked against the *merged* task rather than the payload: requiring a scan with
     # no tag to scan would lock the task out of every completion surface, and that
     # state is reachable by clearing the tag alone (leaving the flag standing) just as

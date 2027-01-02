@@ -1,5 +1,7 @@
 """Task life cycle as a state machine: add, complete, undo, skip, move and edit.
 
+A task can also have Automatic skip, and then the clock skips its late dates.
+
 Each rule is one user action on a fixed task. After every step, the invariants say that
 the task shows a time the user can explain: a date of the schedule (a move counts), or a
 snooze or due-today target. An undo straight after a completion gives back the exact
@@ -11,10 +13,13 @@ Run just these: `pytest tests/unit -m property`.
 
 from __future__ import annotations
 
+import copy
 import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import hk_automatic_skip as automatic_skip
+import hk_due_cause as due_cause
 import hk_models as models
 import hk_recurrence as r
 import pytest
@@ -43,8 +48,9 @@ class TaskLifeCycle(RuleBasedStateMachine):
         rrule=st.sampled_from(_RULES),
         hour=st.integers(0, 23),
         minute=st.sampled_from((0, 30)),
+        at=st.sampled_from((None, "00:00", "02:30", "09:00", "23:30")),
     )
-    def add(self, zone, rrule, hour, minute):
+    def add(self, zone, rrule, hour, minute, at):
         self.tz = ZoneInfo(zone)
         self.now = _START.astimezone(self.tz)
         anchor = datetime(2025, 10, 31, hour, minute, tzinfo=self.tz)
@@ -54,6 +60,7 @@ class TaskLifeCycle(RuleBasedStateMachine):
                 "recurrence_type": "fixed",
                 "rrule": rrule,
                 "anchor": anchor.isoformat(),
+                "automatic_skip": {"at": at} if at else None,
             },
             now=self.now,
         )
@@ -67,6 +74,18 @@ class TaskLifeCycle(RuleBasedStateMachine):
 
     def _shown(self) -> datetime:
         return datetime.fromisoformat(self.task["next_due"]).astimezone(self.tz)
+
+    def _schedule_moved(self) -> None:
+        """The schedule gave the new date, so an old choice of that date has ended."""
+        if due_cause.cause_of(self.task) is None:
+            self.deferred.discard(self.task["next_due"])
+
+    def _defer(self, until: datetime) -> None:
+        limit = automatic_skip.limit_of(self.task, now=self.now)
+        r.defer(self.task, until, now=self.now)
+        assert automatic_skip.limit_of(self.task, now=self.now) == limit
+        self.deferred.add(self.task["next_due"])
+        self.before_completion = None
 
     @rule(minutes=st.integers(1, 60 * 24 * 6))
     def tick(self, minutes):
@@ -83,6 +102,7 @@ class TaskLifeCycle(RuleBasedStateMachine):
             "count": len(self.task["completions"]),
         }
         r.apply_completion(self.task, self.now, now=self.now)
+        self._schedule_moved()
         self.completed_ts = self.task["completions"][-1]["ts"]
 
     @precondition(lambda self: self.before_completion is not None)
@@ -105,16 +125,56 @@ class TaskLifeCycle(RuleBasedStateMachine):
         self._tick(minutes)
         count = len(self.task["completions"])
         r.skip_occurrence(self.task, now=self.now)
+        self._schedule_moved()
         assert len(self.task["completions"]) == count
+        self.before_completion = None
+
+    @rule(minutes=st.integers(1, 60 * 24 * 21))
+    def clock_check(self, minutes):
+        """The clock looks for a late task, as it does every 5 minutes (#280)."""
+        self._tick(minutes)
+        before = copy.deepcopy(self.task)
+        late = automatic_skip.due_to_skip(self.task, now=self.now)
+        assert self.task == before, "a question changed the task"
+        if late is None:
+            limit = automatic_skip.limit_of(self.task, now=self.now)
+            assert limit is None or limit.timestamp() > self.now.timestamp()
+            return
+        assert late.limit.timestamp() <= self.now.timestamp()
+        # The first date whose limit is still to come, found by a walk over them all.
+        at = self.task["automatic_skip"]["at"]
+        open_date = r.shown_date(self.task, now=self.now)
+        while (
+            automatic_skip.limit_after(open_date, at).timestamp()
+            <= self.now.timestamp()
+        ):
+            open_date = r.next_date(self.task, after=open_date)
+        r.skip_occurrence(self.task, now=self.now, past=late.past)
+        self._schedule_moved()
+        assert self._shown().timestamp() == open_date.timestamp()
+        # 1 skip is enough, and it is not a completion.
+        assert automatic_skip.due_to_skip(self.task, now=self.now) is None
+        assert len(self.task["skips"]) == min(
+            len(before["skips"]) + 1, r.MAX_COMPLETION_HISTORY
+        )
+        for key in ("completions", "last_completed"):
+            assert self.task[key] == before[key]
         self.before_completion = None
 
     @rule(minutes=st.integers(1, 60 * 24 * 6), snooze=st.integers(1, 60 * 24 * 3))
     def defer(self, minutes, snooze):
         self._tick(minutes)
         until = r.snooze_from(self.task, self.now) + timedelta(minutes=snooze)
-        r.defer(self.task, until, now=self.now)
-        self.deferred.add(self.task["next_due"])
-        self.before_completion = None
+        self._defer(until)
+
+    @rule(minutes=st.integers(1, 60 * 24 * 6), dates=st.integers(1, 3))
+    def defer_to_a_date(self, minutes, dates):
+        """A snooze of exactly 1 week lands on a date of a weekly schedule."""
+        self._tick(minutes)
+        until = r.snooze_from(self.task, self.now)
+        for _ in range(dates):
+            until = r.next_date(self.task, after=until)
+        self._defer(until)
 
     @rule(shift=st.integers(1, 60 * 24))
     def move(self, shift):
@@ -124,6 +184,8 @@ class TaskLifeCycle(RuleBasedStateMachine):
             r.move_occurrence(self.task, shown, target, now=self.now)
         except ValueError:
             pass  # A refused move leaves the task as it was.
+        if self._shown() != shown:
+            self._schedule_moved()
         self.before_completion = None
 
     @rule(rrule=st.sampled_from(_RULES))
@@ -134,6 +196,8 @@ class TaskLifeCycle(RuleBasedStateMachine):
             # A missed date and a date that the user chose are not the new schedule's.
             assert self.task["next_due"] == shown
             self.deferred.add(shown)
+        else:
+            self._schedule_moved()
         self.before_completion = None
 
     @rule(name=st.text(alphabet="abcxyz", min_size=1, max_size=8))

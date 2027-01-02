@@ -1117,5 +1117,11 @@
   "steps.removeConfirm.other": "删除步骤",
   "steps.tooMany": "一个任务最多可有 {max} 个步骤。",
   "steps.tooLong": "一个步骤最多可有 {max} 个字符。",
-  "steps.needsText": "请为每个步骤输入文字，或删除空步骤。"
+  "steps.needsText": "请为每个步骤输入文字，或删除空步骤。",
+  "field.automatic_skip_on": "自动跳过",
+  "field.automatic_skip_at": "跳过时间",
+  "help.automatic_skip_on": "如果任务没有按时完成，Home Keeper 会跳过这个日期并等待下一个日期。",
+  "form.automaticSkip.next": "到期时间之后的第一个 {time}。接下来：{due} 到期，{skipped} 跳过。",
+  "form.automaticSkip.open": "本次到期日的跳过时间已过。保存后，Home Keeper 会跳过该日期。",
+  "history.notDoneBy": "{time} 前未完成"
 }

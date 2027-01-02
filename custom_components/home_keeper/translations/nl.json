@@ -139,6 +139,10 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
+        "automatic_skip": {
+          "name": "Automatisch overslaan",
+          "description": "Sla een datum van een vast schema over die niet vóór een bepaald tijdstip is gedaan. Geef een object met at als HH:MM, of null om dit uit te schakelen."
+        },
         "enabled": {
           "name": "Ingeschakeld",
           "description": "Schakel deze taak uit of in. Een uitgeschakelde taak behoudt haar geschiedenis en haar instellingen, en de vervaldatum verschuift niet. Home Keeper houdt haar buiten je herinneringen en je lijsten totdat je haar weer inschakelt."
@@ -244,6 +248,10 @@
         "active_season": {
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
+        },
+        "automatic_skip": {
+          "name": "Automatisch overslaan",
+          "description": "Sla een datum van een vast schema over die niet vóór een bepaald tijdstip is gedaan. Geef een object met at als HH:MM, of null om dit uit te schakelen."
         },
         "enabled": {
           "name": "Ingeschakeld",

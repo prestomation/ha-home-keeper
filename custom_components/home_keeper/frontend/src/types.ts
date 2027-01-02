@@ -134,6 +134,8 @@ export interface Skip {
   steps_total?: number;
   /** The ids of the steps with sub-steps that were checked. */
   steps_groups_checked?: string[];
+  /** The limit of Automatic skip, when the clock made this skip. */
+  not_done_by?: string;
 }
 
 /** The ownership fields a managed task and a managed appliance share. Split out
@@ -182,6 +184,8 @@ export interface Task {
    *  rule, `to` where it is now. */
   moved_occurrences?: MovedOccurrence[];
   anchor?: string;
+  /** The date on the schedule that a snooze moved away from, while the snooze is open. */
+  deferred_from?: string;
   // The chosen due date for a one-off task (absent on other kinds).
   due?: string;
   // The numeric-sensor binding for a sensor-based task (absent on other kinds).
@@ -204,6 +208,9 @@ export interface Task {
   // How long Snooze moves this task, in whole hours. The snooze dialog opens on it
   // and a notification's Snooze button uses it. Null/absent = the usual lengths.
   snooze_hours?: number | null;
+  /** The time of day (`HH:MM`) when a fixed task that is not done skips its date.
+   *  Absent when the switch is off. */
+  automatic_skip?: { at: string } | null;
   active_season?: Array<{ start: string; end: string }> | { start: string; end: string } | null;
   // Which metadata fields a `required` task makes mandatory. The panel gates a
   // required completion by reading this list (not a hard-coded field), so a future

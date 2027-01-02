@@ -1010,6 +1010,27 @@ export function formatDateTime(value: string | Date | null | undefined, lang?: s
   });
 }
 
+/** The time of day of a moment: "9:00 AM". */
+export function formatTime(value: string | null | undefined, lang?: string): string {
+  const d = value ? new Date(value) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString(lang || undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: haTimeZone,
+  });
+}
+
+/** A stored time of day (`HH:MM`) as a person writes it: "9:00 AM". */
+export function formatClock(at: string, lang?: string): string {
+  const [hour, minute] = at.split(':').map(Number);
+  return new Date(Date.UTC(2000, 0, 1, hour, minute)).toLocaleTimeString(lang || undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  });
+}
+
 // ── The set due time of floating tasks (#438) ───────────────────────────────
 const HH_MM = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
 

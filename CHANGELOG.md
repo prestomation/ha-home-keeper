@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b22] - 2027-01-02
+
+### Added
+
+- **[Automatic skip](https://prestomation.github.io/ha-home-keeper/docs/guide/snooze-and-skip).**
+  Turn on **Automatic skip** for a task on a fixed schedule, such as taking the bin out, and pick a
+  time. If nobody does the task by then, it moves to its next date, and the history shows why.
+  (Fixes #280) (Thanks @DaRealGuGu!)
+  Docs: docs/guide/tasks/snooze-and-skip.md, docs/guide/tasks/fixed-schedules.md
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

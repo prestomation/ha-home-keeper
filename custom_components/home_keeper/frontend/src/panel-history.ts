@@ -24,6 +24,7 @@ import {
   formatCost,
   formatDate,
   formatReading,
+  formatTime,
   historyDeleteText,
   historyEntryDetail,
   isSafeImageUrl,
@@ -309,6 +310,9 @@ function completionMeta(
   interval?: number,
 ): string {
   const bits: string[] = [];
+  // Why the clock skipped this date (Automatic skip). A skip by hand has no limit.
+  const limit = formatTime((c as Skip).not_done_by, lang);
+  if (limit) bits.push(escapeHTML(t('history.notDoneBy', { time: limit })));
   // The meter reading leads: on a usage task it is the number the whole task is
   // measured in, and it is what the cost/who chips are context for.
   if (c.reading != null)

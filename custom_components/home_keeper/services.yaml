@@ -219,6 +219,14 @@ add_task:
       example: '[{"start": "04-01", "end": "05-31"}, {"start": "09-01", "end": "10-31"}]'
       selector:
         object:
+    automatic_skip:
+      name: Automatic skip
+      description: >-
+        Skip a date of a fixed schedule that is not done by a time of day. Pass an
+        object with "at" as HH:MM, or null to turn it off.
+      example: '{"at": "09:00"}'
+      selector:
+        object:
     enabled:
       name: Enabled
       description: >-
@@ -428,6 +436,14 @@ update_task:
         list of objects with "start" and "end" as MM-DD strings, a single
         object for one window, or null to clear. See add_task.
       example: '[{"start": "04-01", "end": "05-31"}, {"start": "09-01", "end": "10-31"}]'
+      selector:
+        object:
+    automatic_skip:
+      name: Automatic skip
+      description: >-
+        Skip a date of a fixed schedule that is not done by a time of day. Pass an
+        object with "at" as HH:MM, or null to turn it off.
+      example: '{"at": "09:00"}'
       selector:
         object:
     enabled:

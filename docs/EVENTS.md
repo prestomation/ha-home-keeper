@@ -54,7 +54,9 @@ with `occurrence` (the rule date), `to` and `previous_to`. An undo sets `to` to 
 Home Keeper records a skip in a `skips` list, next to the `completions` list. A skip never sets
 `last_completed`, and nothing that uses the completion log counts it. `home_keeper_task_skipped`
 includes the `ts` of the new entry. `update_skip`, `move_skip`, and `delete_skip` use `ts` to find
-the entry, and the `_skip_updated` and `_skip_removed` events include it.
+the entry, and the `_skip_updated` and `_skip_removed` events include it. An automatic skip
+has `origin: automatic_skip` and no user. It waits until Home Assistant has started. After a long
+stop, 1 skip covers all the dates that passed.
 
 A skip on a **usage** task resets its meter, as a completion does. The next interval starts from the
 reading at the skip. The time backstop, `also_every`, starts from the same point. The default
@@ -101,9 +103,8 @@ service fires `home_keeper_task_updated` with `changed_fields: ["sensor"]`.
 fires `home_keeper_task_updated` with no completion event. `changed_fields` lists `next_due`, and
 also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_overdue_resolved`.
 
-**Task photos.** A photo change is a task change. When a user adds a photo, removes a photo or
-makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `changed_fields:
-["photos"]`. There is no separate photo event.
+**Task photos.** A new photo, a removed photo or a new cover fires `home_keeper_task_updated` with
+`changed_fields: ["photos"]`.
 
 **Task steps.** A changed check fires `home_keeper_task_step_checked` with `step_id`, `step_text`,
 `done`, `steps_done`, `steps_total` (steps with no sub-steps) and `origin`. An edit has `steps` in
@@ -130,8 +131,7 @@ task is due again, a new item goes next to it.
 **Problem sensors.** When *Sync problem sensors* is on, Home Keeper creates a task for each
 `device_class: problem` sensor. The task is `triggered` when the sensor reports a problem and
 `completed` when it clears. The completion has `source: {"problem_sensor": {"entity_id": …}}`. A
-user cannot complete these tasks by hand. The bookkeeping of each sync (which list item stands for
-which task) fires **no event**.
+user cannot complete these tasks by hand. The bookkeeping of each sync fires **no event**.
 
 ### Time-based transitions (edge-triggered)
 

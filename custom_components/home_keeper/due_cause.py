@@ -70,6 +70,16 @@ def follow(task: dict[str, Any], old_due: str | None) -> None:
         task[DUE_CAUSE] = {**cause, "next_due": task["next_due"]}
 
 
+def end_choice(task: dict[str, Any]) -> None:
+    """Forget a chosen date that the schedule has just given to *task* itself.
+
+    The choice was for an occurrence that is dealt with now. Without this, a snooze
+    onto a schedule date explains that date again when the schedule arrives there.
+    """
+    if cause_of(task) == CAUSE_CHOSEN:
+        del task[DUE_CAUSE]
+
+
 def adopt_limit(task: dict[str, Any]) -> None:
     """Read a due date with no reason as made by the limit.
 

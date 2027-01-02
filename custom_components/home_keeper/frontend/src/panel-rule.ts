@@ -35,7 +35,7 @@ import {
   withSimpleChange,
 } from './rrule';
 import type { Task } from './types';
-import { formatOccurrence } from './utils';
+import { formatClock, formatOccurrence, formatOccurrenceTime } from './utils';
 
 type HaForm = HTMLElement & { schema: unknown; data: Record<string, unknown> };
 
@@ -217,6 +217,53 @@ export function previewLine(): HTMLElement {
   return line;
 }
 
+/** The empty line under **Skip time**; see {@link paintAutomaticSkip}. */
+export function automaticSkipLine(): HTMLElement {
+  const line = document.createElement('div');
+  line.className = 'hk-automatic-skip-next';
+  line.id = 'hk-automatic-skip-next';
+  line.hidden = true;
+  return line;
+}
+
+/**
+ * Whether the setting of the form skips the date that the stored task shows, as soon as
+ * it is saved. A task that is late already can have a limit that has passed.
+ */
+async function skipsOpenDate(p: PanelHost, id: unknown, setting: unknown): Promise<boolean> {
+  const stored = p._tasks.find((x) => x.id === id);
+  if (!p._hass || !setting || stored?.recurrence_type !== 'fixed') return false;
+  try {
+    const source = { taskId: stored.id, automaticSkip: setting };
+    const { skipAt } = await api.upcomingSchedule(p._hass, source, 1);
+    return !!skipAt && Date.parse(skipAt) <= Date.now();
+  } catch (err) {
+    console.error('home-keeper: read of the skip time failed', err);
+    return false;
+  }
+}
+
+/** Say when the first date is skipped, with the real dates, or hide the line. */
+function paintAutomaticSkip(
+  p: PanelHost,
+  at?: string,
+  due?: string,
+  skipAt?: string | null,
+  skipsOpen = false,
+): void {
+  const line = p.shadowRoot?.getElementById('hk-automatic-skip-next');
+  if (!line) return;
+  line.hidden = !(at && due && skipAt);
+  if (!at || !due || !skipAt) return;
+  const lang = getLanguage();
+  const next = t('form.automaticSkip.next', {
+    time: formatClock(at, lang),
+    due: formatOccurrenceTime(due, lang),
+    skipped: formatOccurrenceTime(skipAt, lang),
+  });
+  line.textContent = skipsOpen ? `${t('form.automaticSkip.open')} ${next}` : next;
+}
+
 /** Ask for the next dates once the user stops typing. */
 export function schedulePreview(p: PanelHost): void {
   const prior = previewTimers.get(p);
@@ -244,14 +291,19 @@ export async function refreshPreview(p: PanelHost): Promise<void> {
   previewSeq.set(p, seq);
   try {
     // The season the form shows, assembled the way a save would send it.
-    const season = buildTaskPayload(task).active_season;
-    const rows = await api.upcomingOccurrences(p._hass, {
-      rrule: taskRule(task),
-      anchor,
-      activeSeason: season ?? undefined,
-    });
+    const draft = buildTaskPayload(task);
+    const [{ occurrences: rows, skipAt }, skipsOpen] = await Promise.all([
+      api.upcomingSchedule(p._hass, {
+        rrule: taskRule(task),
+        anchor,
+        activeSeason: draft.active_season ?? undefined,
+        automaticSkip: draft.automatic_skip ?? undefined,
+      }),
+      skipsOpenDate(p, task.id, draft.automatic_skip),
+    ]);
     if (previewSeq.get(p) !== seq) return;
     const lang = getLanguage();
+    paintAutomaticSkip(p, draft.automatic_skip?.at, rows[0]?.start, skipAt, skipsOpen);
     line.classList.remove('hk-form-summary-error');
     line.textContent = rows.length
       ? t('form.summary.next', {
@@ -260,6 +312,7 @@ export async function refreshPreview(p: PanelHost): Promise<void> {
       : t('form.summary.noDates');
   } catch (err) {
     if (previewSeq.get(p) !== seq) return;
+    paintAutomaticSkip(p);
     line.classList.add('hk-form-summary-error');
     line.textContent = (err as { message?: string })?.message || String(err);
   }

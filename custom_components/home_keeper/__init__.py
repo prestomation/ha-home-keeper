@@ -35,6 +35,7 @@ from homeassistant.util import dt as dt_util
 from . import (
     appliance_report,
     assets,
+    automatic_skip,
     backend_i18n,
     caller,
     card,
@@ -172,6 +173,8 @@ TASK_CHIP_SCHEMA = vol.Schema(
         vol.Optional("url"): cv.string,
     }
 )
+# A group, not a bare time, so that the setting can grow without a new field.
+AUTOMATIC_SKIP_SCHEMA = vol.Any(None, vol.Schema({vol.Required("at"): cv.string}))
 ADD_TASK_SCHEMA = vol.Schema(
     {
         vol.Required("name"): cv.string,
@@ -228,6 +231,10 @@ ADD_TASK_SCHEMA = vol.Schema(
         vol.Optional("active_season"): vol.Any(
             None, dict, vol.All([dict], vol.Length(max=MAX_SEASON_WINDOWS))
         ),
+        # When to skip a date that is not done: ``{"at": "HH:MM"}``, for a fixed
+        # schedule only. ``None`` turns it off. Validated by
+        # models.normalize_automatic_skip.
+        vol.Optional("automatic_skip"): AUTOMATIC_SKIP_SCHEMA,
         # Off keeps the task and everything recorded on it, and takes it out of every
         # surface that reads a schedule: the to-do list, the calendar, the per-task
         # entities, the profiles, the announcements, the sensor watcher and a tag
@@ -276,6 +283,8 @@ UPDATE_TASK_SCHEMA = vol.Schema(
         vol.Optional("active_season"): vol.Any(
             None, dict, vol.All([dict], vol.Length(max=MAX_SEASON_WINDOWS))
         ),
+        # See ADD_TASK_SCHEMA: ``None`` turns it off.
+        vol.Optional("automatic_skip"): AUTOMATIC_SKIP_SCHEMA,
         # See ADD_TASK_SCHEMA. Off takes the task out of every schedule surface and
         # leaves ``next_due`` where it was.
         vol.Optional("enabled"): cv.boolean,
@@ -828,7 +837,12 @@ TRANSFER_TASK_RECORD_SCHEMA = vol.Schema(
         vol.Optional("history"): [
             _entry_schema(COMPLETION_ENTRY_FIELDS, "completed_at")
         ],
-        vol.Optional("skips"): [_entry_schema(SKIP_ENTRY_FIELDS, "skipped_at")],
+        # A skip that the clock made also keeps the limit (``automatic_skip.py``).
+        vol.Optional("skips"): [
+            _entry_schema(SKIP_ENTRY_FIELDS, "skipped_at").extend(
+                {vol.Optional(automatic_skip.NOT_DONE_BY): cv.string}
+            )
+        ],
         # The steps with their checks. ``add_task`` takes no ``done``, but a document
         # carries it so that a restore in the middle of a job keeps the checks.
         vol.Optional("steps"): [
