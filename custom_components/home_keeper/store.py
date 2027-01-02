@@ -1976,21 +1976,24 @@ class HomeKeeperStore:
         """
         from . import manuals  # lazy: manuals -> devices would cycle at load
 
+        removed: dict[str, Any] | None = None
+
         async def detach(asset: dict[str, Any]) -> Any:
+            nonlocal removed
             if assets.find_part(asset, part_id) is None:
                 raise KeyError(part_id)
             removed = assets.clear_part_file(asset, part_id)
-            if removed is None:
-                return _UNCHANGED  # already fileless — idempotent, nothing to announce
-            if removed.get("filename"):
+            return _UNCHANGED if removed is None else asset
+
+        # An upload between the two steps would lose its new file of the same name.
+        # The file goes after the save: a save that fails must not lose the file.
+        async with manuals.part_file_lock(self._hass):
+            asset = await self._mutate_asset(asset_id, detach, changed_field="parts")
+            if removed is not None and removed.get("filename"):
                 await manuals.async_delete_part_file(
                     self._hass, asset_id, part_id, removed["filename"]
                 )
             return asset
-
-        # An upload between the two steps would lose its new file of the same name.
-        async with manuals.part_file_lock(self._hass):
-            return await self._mutate_asset(asset_id, detach, changed_field="parts")
 
     async def _delete_dropped_part_files(
         self, asset_id: str, before: Any, after: Any

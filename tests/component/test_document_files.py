@@ -1,0 +1,699 @@
+"""Files that go into an appliance: an upload, and a file of the media folders (#585).
+
+An upload runs in a real aiohttp server and a media file goes through the real media
+source, both with the real store and the real disk. ``tests/unit/test_documents.py`` has
+the property tests for the names and the paths.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import threading
+import time
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+import pytest
+from aiohttp import ClientResponse, FormData, web
+from aiohttp.test_utils import TestClient, TestServer
+from homeassistant.components.http.auth import async_setup_auth
+from homeassistant.components.media_source import PlayMedia
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.helpers.http import KEY_HASS
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockUser, async_capture_events
+
+from custom_components.home_keeper import manuals, transfer_runner
+from custom_components.home_keeper.const import DOMAIN
+from custom_components.home_keeper.transfer_bundle import FileAction, FilesPlan
+
+from .conftest import coordinator
+
+PDF = b"%PDF-1.7\n" + b"x" * 500
+BOILER = "media-source://media_source/local/manuals/boiler.pdf"
+
+
+@pytest.fixture(autouse=True)
+def config_folder(hass: HomeAssistant, tmp_path: Path) -> None:
+    """A config folder of this test only."""
+    hass.config.config_dir = str(tmp_path)
+
+
+@pytest.fixture
+async def client(
+    hass: HomeAssistant, hk, socket_enabled: None, hass_access_token: str
+) -> AsyncIterator[TestClient]:
+    """An HTTP client of an admin, against the document routes."""
+    app = web.Application()
+    app[KEY_HASS] = hass
+    await async_setup_auth(hass, app)
+    for view in (manuals.HomeKeeperDocumentView(), manuals.HomeKeeperPartFileView()):
+        view.register(hass, app, app.router)
+    headers = {"Authorization": f"Bearer {hass_access_token}"}
+    async with TestClient(TestServer(app), headers=headers) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+async def media(hass: HomeAssistant, hk, tmp_path: Path) -> Path:
+    """The media folder ``local``, with 1 manual in it."""
+    folder = tmp_path / "media"
+    (folder / "manuals").mkdir(parents=True)
+    (folder / "manuals" / "boiler.pdf").write_bytes(PDF)
+    hass.config.media_dirs = {"local": str(folder)}
+    assert await async_setup_component(hass, "media_source", {})
+    return folder
+
+
+def _asset(hass: HomeAssistant) -> dict[str, Any]:
+    return coordinator(hass).store.list_assets()[0]
+
+
+def _files_under(root: Path) -> list[Path]:
+    return sorted(p for p in root.rglob("*") if p.is_file())
+
+
+def _files(hass: HomeAssistant) -> list[str]:
+    """Each stored file, and each temp file that an upload left behind."""
+    root = Path(hass.config.path(manuals.MANUALS_SUBDIR))
+    return [str(p.relative_to(root)) for p in _files_under(root)]
+
+
+async def _until(condition: Callable[[], bool]) -> None:
+    async with asyncio.timeout(5):
+        while not condition():  # noqa: ASYNC110 - the disk has no event
+            await asyncio.sleep(0.01)
+
+
+def _url(hass: HomeAssistant, *, to_part: bool = False) -> str:
+    asset = _asset(hass)
+    if to_part:
+        return manuals.part_file_path(asset["id"], asset["parts"][0]["id"])
+    return manuals.document_path(asset["id"], "new")
+
+
+def _form(data: Any = PDF, filename: str = "manual.pdf") -> FormData:
+    form = FormData()
+    form.add_field("file", data, filename=filename)
+    return form
+
+
+async def _post_and_pause(
+    client: TestClient, url: str, in_the_body: Callable[[], Awaitable[Any]]
+) -> ClientResponse:
+    """Upload, and run *in_the_body* after the first bytes are on the server."""
+    ready, go = asyncio.Event(), asyncio.Event()
+
+    async def _body() -> AsyncIterator[bytes]:
+        yield PDF
+        ready.set()
+        await go.wait()
+        yield b"tail"
+
+    upload = asyncio.ensure_future(client.post(url, data=_form(_body())))
+    await ready.wait()
+    await asyncio.sleep(0.05)
+    await in_the_body()
+    go.set()
+    return await upload
+
+
+def _links(count: int) -> list[dict[str, str]]:
+    link = {"kind": "link", "name": "n", "url": "https://e.com"}
+    return [{"id": str(i), **link} for i in range(count)]
+
+
+@contextmanager
+def _body_must_stay_unread() -> Iterator[None]:
+    """A client with a large file gets the error at once."""
+    with patch.object(manuals, "_stream_to_temp") as read:
+        yield
+    read.assert_not_called()
+
+
+# ── an upload ───────────────────────────────────────────────────────────────
+async def test_an_upload_stores_a_document(hass: HomeAssistant, client) -> None:
+    response = await client.post(_url(hass), data=_form())
+    assert response.status == 200
+    document = (await response.json())["document"]
+    assert document["name"] == "manual.pdf"
+    assert _asset(hass)["documents"] == [document]
+    assert _files(hass) == [f"{_asset(hass)['id']}/{document['id']}__manual.pdf"]
+
+
+async def test_a_full_appliance_takes_no_upload(hass: HomeAssistant, client) -> None:
+    _asset(hass)["documents"] = _links(50)
+    with _body_must_stay_unread():
+        response = await client.post(_url(hass), data=_form())
+    assert response.status == 400
+    assert "50 documents" in (await response.json())["message"]
+    # The limit is for the documents of the appliance, not for the file of a part.
+    response = await client.post(_url(hass, to_part=True), data=_form())
+    assert response.status == 200
+
+
+@pytest.mark.parametrize("gone", ["appliance", "part"])
+async def test_an_upload_to_an_unknown_target_reads_no_body(
+    hass: HomeAssistant, client, gone: str
+) -> None:
+    asset = _asset(hass)
+    ids = ("x", "x") if gone == "appliance" else (asset["id"], "x")
+    with _body_must_stay_unread():
+        response = await client.post(manuals.part_file_path(*ids), data=_form())
+    assert response.status == 404
+    message = (await response.json())["message"].lower()
+    assert ("part" in message) is (gone == "part")
+
+
+async def test_an_appliance_that_fills_up_during_the_upload(
+    hass: HomeAssistant, client
+) -> None:
+    async def _fill() -> None:
+        _asset(hass)["documents"] = _links(50)
+
+    response = await _post_and_pause(client, _url(hass), _fill)
+    assert response.status == 400
+    assert len(_asset(hass)["documents"]) == 50
+    assert _files(hass) == []
+
+
+async def test_2_uploads_to_1_part_leave_1_file(hass: HomeAssistant, client) -> None:
+    """Without the lock, both find the part empty and no record names the first file."""
+    real = manuals.async_store_part_file
+    started = 0
+
+    async def _slow_store(*args: Any) -> None:
+        nonlocal started
+        started += 1
+        await asyncio.sleep(0.2)
+        await real(*args)
+
+    with patch.object(manuals, "async_store_part_file", _slow_store):
+        responses = await asyncio.gather(
+            *(
+                client.post(_url(hass, to_part=True), data=_form(filename=f"{i}.pdf"))
+                for i in range(2)
+            )
+        )
+    assert [response.status for response in responses] == [200, 200]
+    assert started == 2
+    [stored] = _files(hass)
+    assert stored.endswith(f"__{_asset(hass)['parts'][0]['file_name']}")
+
+
+async def test_an_upload_waits_for_the_delete_of_the_old_file(
+    hass: HomeAssistant, client
+) -> None:
+    """The delete of a file must not take a new file with the same name."""
+    part_id = _asset(hass)["parts"][0]["id"]
+    url = _url(hass, to_part=True)
+    assert (await client.post(url, data=_form())).status == 200
+    deleting = asyncio.Event()
+    real = manuals.async_delete_part_file
+
+    async def _slow_delete(*args: Any) -> None:
+        deleting.set()
+        await asyncio.sleep(0.2)
+        await real(*args)
+
+    with patch.object(manuals, "async_delete_part_file", _slow_delete):
+        delete = asyncio.ensure_future(
+            hass.services.async_call(
+                DOMAIN,
+                "remove_part_file",
+                {"asset_id": _asset(hass)["id"], "part_id": part_id},
+                blocking=True,
+            )
+        )
+        await deleting.wait()
+        response = await client.post(url, data=_form(PDF + b"new"))
+        await delete
+    assert response.status == 200
+    assert _asset(hass)["parts"][0]["file_name"] == "manual.pdf"
+    [path] = _files_under(Path(hass.config.path(manuals.MANUALS_SUBDIR)))
+    assert await hass.async_add_executor_job(path.read_bytes) == PDF + b"new"
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_a_target_that_is_deleted_during_the_upload(
+    hass: HomeAssistant, client, to_part: bool
+) -> None:
+    store, asset_id = coordinator(hass).store, _asset(hass)["id"]
+    response = await _post_and_pause(
+        client, _url(hass, to_part=to_part), lambda: store.delete_asset(asset_id)
+    )
+    assert response.status == 400
+    assert _files(hass) == []
+
+
+async def test_an_import_waits_for_an_upload_to_the_same_part(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    """An import between the check and the record would mix 2 files."""
+    asset = _asset(hass)
+    part_id = asset["parts"][0]["id"]
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    (bundle / "a.pdf").write_bytes(PDF)
+    action = FileAction(0, "part_file", asset["id"], part_id, "a.pdf", "a.pdf")
+    async with manuals.part_file_lock(hass):
+        run = asyncio.ensure_future(
+            transfer_runner._async_apply_file(hass, coordinator(hass), bundle, action)
+        )
+        await asyncio.sleep(0.1)
+        assert not _asset(hass)["parts"][0].get("file_name")
+        assert _files(hass) == []
+    await run
+    assert _asset(hass)["parts"][0]["file_name"] == "a.pdf"
+    assert len(_files(hass)) == 1
+
+
+async def test_an_import_keeps_a_file_that_came_after_its_plan(
+    hass: HomeAssistant, client, tmp_path: Path
+) -> None:
+    asset = _asset(hass)
+    part_id = asset["parts"][0]["id"]
+    (tmp_path / "bundle").mkdir()
+    (tmp_path / "bundle" / "a.pdf").write_bytes(PDF)
+    action = FileAction(0, "part_file", asset["id"], part_id, "a.pdf", "a.pdf")
+    response = await client.post(_url(hass, to_part=True), data=_form())
+    assert response.status == 200
+    created, problems = await transfer_runner._async_apply_files(
+        hass, coordinator(hass), tmp_path / "bundle", FilesPlan((action,))
+    )
+    assert created == 0
+    assert "the part has a file" in problems[0].message
+    assert _asset(hass)["parts"][0]["file_name"] == "manual.pdf"
+    assert len(_files(hass)) == 1
+
+
+@pytest.mark.parametrize("kind", ["document", "part_file"])
+async def test_an_import_after_a_reload_keeps_the_file_of_an_upload(
+    hass: HomeAssistant, client, hk, tmp_path: Path, kind: str
+) -> None:
+    """The store of the import is closed, and the new one names the same path."""
+    asset = _asset(hass)
+    old = coordinator(hass)
+    (tmp_path / "bundle").mkdir()
+    (tmp_path / "bundle" / "a.pdf").write_bytes(PDF + b"import")
+    assert await hass.config_entries.async_reload(hk.entry_id)
+    url = _url(hass, to_part=kind == "part_file")
+    stored = await (await client.post(url, data=_form(filename="a.pdf"))).json()
+    item_id = (stored.get("document") or stored["part"])["id"]
+    action = FileAction(0, kind, asset["id"], item_id, "a.pdf", "a.pdf")
+    created, problems = await transfer_runner._async_apply_files(
+        hass, old, tmp_path / "bundle", FilesPlan((action,))
+    )
+    assert created == 0
+    assert "reloaded" in problems[0].message
+    root = Path(hass.config.path(manuals.MANUALS_SUBDIR))
+    [path] = _files_under(root)
+    assert await hass.async_add_executor_job(path.read_bytes) == PDF
+
+
+@pytest.mark.parametrize("kind", ["document", "part_file"])
+async def test_an_unload_before_the_record_of_an_import_leaves_no_file(
+    hass: HomeAssistant, hk, tmp_path: Path, kind: str
+) -> None:
+    asset = _asset(hass)
+    (tmp_path / "bundle").mkdir()
+    (tmp_path / "bundle" / "a.pdf").write_bytes(PDF)
+    item_id = asset["parts"][0]["id"] if kind == "part_file" else uuid.uuid4().hex
+    action = FileAction(0, kind, asset["id"], item_id, "a.pdf", "a.pdf")
+    store = coordinator(hass).store
+    real = transfer_runner._place_file
+
+    def _place_and_close(source: Path, target: Path) -> None:
+        real(source, target)
+        store.close()
+
+    with patch.object(transfer_runner, "_place_file", _place_and_close):
+        created, problems = await transfer_runner._async_apply_files(
+            hass, coordinator(hass), tmp_path / "bundle", FilesPlan((action,))
+        )
+    assert (created, len(problems)) == (0, 1)
+    assert _files(hass) == []
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_an_upload_stops_when_the_entry_reloads(
+    hass: HomeAssistant, client, hk, to_part: bool
+) -> None:
+    """The store of the start is gone, so a write to it would be lost."""
+    url = _url(hass, to_part=to_part)
+    response = await _post_and_pause(
+        client, url, lambda: hass.config_entries.async_reload(hk.entry_id)
+    )
+    assert response.status == 404
+    assert "loaded" in (await response.json())["message"]
+    assert _files(hass) == []
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_an_unload_before_the_record_leaves_no_file(
+    hass: HomeAssistant, client, hk, to_part: bool
+) -> None:
+    """The file is in place, and then the store refuses the record."""
+    url = _url(hass, to_part=to_part)
+    name = "async_store_part_file" if to_part else "async_store_document"
+    real = getattr(manuals, name)
+
+    async def _move_and_unload(*args: Any) -> None:
+        await real(*args)
+        assert await hass.config_entries.async_unload(hk.entry_id)
+
+    with patch.object(manuals, name, _move_and_unload):
+        response = await client.post(url, data=_form())
+    assert response.status == 404
+    assert "loaded" in (await response.json())["message"]
+    assert _files(hass) == []
+
+
+async def test_an_upload_with_no_loaded_entry(hass: HomeAssistant, client, hk) -> None:
+    url = _url(hass)
+    assert await hass.config_entries.async_unload(hk.entry_id)
+    assert (await client.post(url, data=_form())).status == 404
+    assert _files(hass) == []
+
+
+@pytest.mark.parametrize("disk_full", [False, True])
+async def test_a_cancel_while_the_temp_file_is_made_leaves_nothing(
+    hass: HomeAssistant, disk_full: bool
+) -> None:
+    """The disk work goes on after a cancel, and nothing else knows the file."""
+    started = asyncio.Event()
+    real = manuals._make_temp
+
+    def _slow(root: Path) -> Path:
+        hass.loop.call_soon_threadsafe(started.set)
+        time.sleep(0.1)
+        if disk_full:
+            raise OSError(28, "No space left on device")
+        return real(root)
+
+    with patch.object(manuals, "_make_temp", _slow):
+        upload = asyncio.ensure_future(manuals._stream_to_temp(hass, MagicMock()))
+        await started.wait()
+        upload.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await upload
+        await asyncio.sleep(0.3)  # The disk work ends also with no cleanup.
+    assert _files(hass) == []
+
+
+# ── a file of the media folders ─────────────────────────────────────────────
+async def _add(
+    hass: HomeAssistant,
+    media_content_id: str = BOILER,
+    *,
+    context: Context | None = None,
+    **document: Any,
+) -> None:
+    data = {
+        "asset_id": _asset(hass)["id"],
+        "document": {"name": "Boiler manual", **document},
+        "media_content_id": media_content_id,
+    }
+    await hass.services.async_call(
+        DOMAIN, "add_asset_document", data, blocking=True, context=context
+    )
+
+
+async def _refusal(hass: HomeAssistant, *args: Any, **document: Any) -> str:
+    """The key of the error. Each refusal leaves the appliance and the disk as is."""
+    before = len(_asset(hass).get("documents") or [])
+    with pytest.raises(ServiceValidationError) as err:
+        await _add(hass, *args, **document)
+    assert len(_asset(hass).get("documents") or []) == before
+    assert _files(hass) == []
+    assert hass.config.config_dir not in str(err.value)
+    return str(err.value.translation_key)
+
+
+async def test_a_media_file_becomes_a_document(
+    hass: HomeAssistant, media: Path, hass_admin_user: MockUser
+) -> None:
+    events = async_capture_events(hass, "home_keeper_asset_updated")
+    context = Context(user_id=hass_admin_user.id)
+    # More than 1 read, and not a multiple of the size of a read.
+    body = PDF + os.urandom(2 * manuals._FLUSH_BYTES + 7)
+    manual = media / "manuals" / "boiler.pdf"
+    await hass.async_add_executor_job(manual.write_bytes, body)
+    await _add(hass, context=context)
+    [document] = _asset(hass)["documents"]
+    assert document["kind"] == "file"
+    assert document["name"] == "Boiler manual"
+    assert document["filename"] == "boiler.pdf"
+    assert document["content_type"] == "application/pdf"
+    assert document["size"] == len(body)
+    root = Path(hass.config.path(manuals.MANUALS_SUBDIR))
+    [stored] = _files_under(root)
+    assert await hass.async_add_executor_job(stored.read_bytes) == body
+    # The original stays.
+    assert await hass.async_add_executor_job(manual.read_bytes) == body
+    [event] = events
+    assert event.context.user_id == hass_admin_user.id
+
+
+async def test_a_media_file_with_no_name_shows_its_file_name(
+    hass: HomeAssistant, media: Path
+) -> None:
+    await hass.async_add_executor_job((media / "Инструкция (1).pdf").write_bytes, PDF)
+    await _add(hass, "media-source://media_source/local/Инструкция (1).pdf", name=" ")
+    [document] = _asset(hass)["documents"]
+    assert document["name"] == "Инструкция (1).pdf"
+
+
+async def test_a_user_who_is_not_an_admin_adds_no_media_file(
+    hass: HomeAssistant, media: Path, hass_read_only_user: MockUser
+) -> None:
+    with pytest.raises(Unauthorized):
+        await _add(hass, context=Context(user_id=hass_read_only_user.id))
+    assert _files(hass) == []
+
+
+@pytest.mark.parametrize(
+    "media_content_id",
+    [
+        "media-source://tts/cloud?message=hi",
+        "media-source://image_upload/abc",
+        "media-source://camera/camera.door",
+        "media-source://",
+        "https://example.com/manual.pdf",
+        "file:///config/secrets.yaml",
+        "/config/secrets.yaml",
+        "",
+    ],
+)
+async def test_only_the_media_folders_are_asked(
+    hass: HomeAssistant, media: Path, media_content_id: str
+) -> None:
+    """Another source can fetch a web address, or make speech that costs money."""
+    with patch.object(manuals.media_source, "async_resolve_media") as resolve:
+        assert await _refusal(hass, media_content_id) == "media_not_local"
+    resolve.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "local/manuals/other.pdf",
+        "local/manuals",
+        "local/noextension",
+        "local/../configuration.pdf",
+        "local//etc/passwd.pdf",
+        "other/manuals/boiler.pdf",
+        "local/pipe.pdf",
+        "",
+    ],
+)
+async def test_an_id_with_no_file(
+    hass: HomeAssistant, media: Path, tmp_path: Path, location: str
+) -> None:
+    def _make() -> None:
+        (tmp_path / "configuration.pdf").write_bytes(PDF)
+        (media / "noextension").write_bytes(PDF)
+        os.mkfifo(media / "pipe.pdf")
+
+    await hass.async_add_executor_job(_make)
+    async with asyncio.timeout(5):
+        key = await _refusal(hass, f"media-source://media_source/{location}")
+    assert key == "media_not_found"
+
+
+async def test_a_link_out_of_the_media_folders_is_refused(
+    hass: HomeAssistant, media: Path, tmp_path: Path
+) -> None:
+    def _make() -> None:
+        outside = tmp_path / "private"
+        outside.mkdir()
+        (outside / "a.pdf").write_bytes(PDF)
+        (media / "file.pdf").symlink_to(outside / "a.pdf")
+        (media / "folder").symlink_to(outside)
+        # A folder whose name starts with the name of the media folder.
+        (tmp_path / "media2").mkdir()
+        (tmp_path / "media2" / "a.pdf").write_bytes(PDF)
+        (media / "near.pdf").symlink_to(tmp_path / "media2" / "a.pdf")
+        (media / "inside.pdf").symlink_to(media / "manuals" / "boiler.pdf")
+
+    await hass.async_add_executor_job(_make)
+    prefix = "media-source://media_source/local"
+    for name in ("file.pdf", "folder/a.pdf", "near.pdf"):
+        assert await _refusal(hass, f"{prefix}/{name}") == "media_outside_folders"
+    await _add(hass, f"{prefix}/inside.pdf")
+    assert _asset(hass)["documents"][0]["filename"] == "inside.pdf"
+
+
+async def test_a_link_that_comes_after_the_check_is_refused(
+    hass: HomeAssistant, media: Path, tmp_path: Path
+) -> None:
+    """The file changes to a link between the check and the open."""
+    real = manuals.documents.resolve_media_file
+
+    def _swap(path: Path, roots: Any) -> Path:
+        checked = real(path, roots)
+        (tmp_path / "private.pdf").write_bytes(PDF)
+        checked.unlink()
+        checked.symlink_to(tmp_path / "private.pdf")
+        return checked
+
+    with patch.object(manuals.documents, "resolve_media_file", _swap):
+        assert await _refusal(hass) == "media_not_found"
+
+
+@pytest.mark.parametrize("content", [b"", b"MZ\x90", b"password: secret\n"])
+async def test_a_media_file_of_another_type_is_refused(
+    hass: HomeAssistant, media: Path, content: bytes
+) -> None:
+    await hass.async_add_executor_job(
+        (media / "manuals" / "boiler.pdf").write_bytes, content
+    )
+    assert await _refusal(hass) == "invalid_asset"
+
+
+@pytest.mark.parametrize("grows", [False, True])
+async def test_a_media_file_over_the_limit_is_refused(
+    hass: HomeAssistant, media: Path, grows: bool
+) -> None:
+    """Also if the file grows after the check of its size."""
+    with patch.object(manuals, "MAX_DOCUMENT_BYTES", len(PDF)):
+        await _add(hass)
+    await coordinator(hass).store.remove_asset_document(
+        _asset(hass)["id"], _asset(hass)["documents"][0]["id"]
+    )
+    size = MagicMock(st_size=1, st_mode=0o100644)
+    with (
+        patch.object(manuals, "MAX_DOCUMENT_BYTES", len(PDF) - 1),
+        patch.object(manuals, "_copy_to_temp", wraps=manuals._copy_to_temp) as copy,
+        patch.object(manuals.os, "fstat", return_value=size)
+        if grows
+        else patch.object(manuals, "_sentinel", create=True),
+    ):
+        assert await _refusal(hass) == "file_too_large"
+    assert copy.called is grows
+
+
+async def test_a_full_appliance_takes_no_media_file(
+    hass: HomeAssistant, media: Path
+) -> None:
+    _asset(hass)["documents"] = _links(50)
+    with patch.object(manuals, "_open_media") as read:
+        assert await _refusal(hass) == "invalid_asset"
+    read.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "field",
+    [{"url": "https://e.com"}, {"kind": "link"}, {"filename": "x.pdf"}, {"id": "x"}],
+)
+async def test_a_media_file_takes_a_name_only(
+    hass: HomeAssistant, media: Path, field: dict[str, str]
+) -> None:
+    assert await _refusal(hass, **field) == "media_document_fields"
+
+
+async def test_media_with_no_local_path_is_refused(
+    hass: HomeAssistant, media: Path
+) -> None:
+    play = PlayMedia("https://example.com/a.pdf", "application/pdf")
+    with patch.object(manuals.media_source, "async_resolve_media", return_value=play):
+        assert await _refusal(hass) == "media_not_found"
+
+
+async def test_a_home_assistant_with_no_media_source(hass: HomeAssistant, hk) -> None:
+    assert await _refusal(hass) == "media_not_found"
+
+
+async def test_a_reload_during_the_copy_leaves_no_file(
+    hass: HomeAssistant, media: Path, hk
+) -> None:
+    started, go = asyncio.Event(), threading.Event()
+    real = manuals._copy_to_temp
+
+    def _slow(*args: Any) -> Any:
+        hass.loop.call_soon_threadsafe(started.set)
+        go.wait(5)
+        return real(*args)
+
+    with patch.object(manuals, "_copy_to_temp", _slow):
+        add = asyncio.ensure_future(_refusal(hass))
+        await started.wait()
+        assert await hass.config_entries.async_reload(hk.entry_id)
+        go.set()
+        assert await add == "integration_not_loaded"
+
+
+async def test_a_cancelled_call_leaves_a_whole_document(
+    hass: HomeAssistant, media: Path
+) -> None:
+    """A script that stops must not leave a file that no record names."""
+    started, go = asyncio.Event(), threading.Event()
+    real = manuals._copy_to_temp
+
+    def _slow(*args: Any) -> Any:
+        hass.loop.call_soon_threadsafe(started.set)
+        go.wait(5)
+        return real(*args)
+
+    with patch.object(manuals, "_copy_to_temp", _slow):
+        add = asyncio.ensure_future(
+            manuals.async_attach_media_document(
+                hass, coordinator(hass), _asset(hass)["id"], BOILER, {"name": "M"}
+            )
+        )
+        await started.wait()
+        add.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await add
+        go.set()
+        await hass.async_block_till_done()
+    [document] = _asset(hass)["documents"]
+    [stored] = _files(hass)
+    assert document["id"] in stored
+
+
+@pytest.mark.allowed_log("Failed to copy a media file", reason="the disk is full")
+async def test_a_full_disk_leaves_no_media_copy(
+    hass: HomeAssistant, media: Path
+) -> None:
+    source = MagicMock()
+    source.fileno.return_value = 0
+    source.read.side_effect = OSError(28, "No space left on device")
+    with patch.object(manuals, "_open_media", return_value=source):
+        assert await _refusal(hass) == "failed_to_store_file"
+
+
+def test_a_copy_reads_the_file_in_parts(tmp_path: Path) -> None:
+    """A whole 100 MB manual in memory is too much for a small computer."""
+    source = MagicMock()
+    source.read.side_effect = [PDF, b"rest", b""]
+    uploaded = manuals._copy_to_temp(source, tmp_path)
+    assert uploaded is not None
+    assert uploaded.path.read_bytes() == PDF + b"rest"
+    assert {call.args for call in source.read.call_args_list} == {(1024 * 1024,)}

@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 65598d66c8f9
+source_hash: 82c59f24dab1
 ---
 
 # Appliances and parts

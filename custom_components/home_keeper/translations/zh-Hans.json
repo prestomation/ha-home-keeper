@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "添加设备文档",
-      "description": "将链接文档（手册/保修/收据）附加到设备。请从面板上传文件；此服务仅处理链接。",
+      "description": "将文档（手册/保修/收据）添加到设备。请提供链接，或 Home Assistant 媒体文件夹中的 PDF 或图片。Home Keeper 会复制该文件。",
       "fields": {
         "asset_id": {
           "name": "资产名称或 ID",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "文档",
-          "description": "要添加的文档：包含名称和 url 的对象。"
+          "description": "要添加的文档：包含 name 和 url 的对象。使用媒体文件时，只需提供 name。"
+        },
+        "media_content_id": {
+          "name": "媒体文件",
+          "description": "Home Assistant 媒体文件夹中 PDF 或图片的媒体 ID，例如 media-source://media_source/local/manuals/boiler.pdf。用它代替 url。"
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "零件名称或 ID",
           "description": "要签署其附件文件 URL 的零件的 ID。名称同样可用。面板中会显示 ID。"
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "签署文档上传 URL",
-      "description": "生成一个链接，无需登录即可将 1 个 PDF 或图片上传到电器或其 1 个零件。链接只能使用 1 次，有效期为 10 分钟。请将文件作为 PUT 请求的正文发送。只有管理员可以使用此服务。",
-      "fields": {
-        "asset_id": {
-          "name": "资产名称或 ID",
-          "description": "接收文档的电器的 ID。名称同样可用。面板中会显示 ID。"
-        },
-        "part_id": {
-          "name": "零件名称或 ID",
-          "description": "接收文件的零件的 ID。名称同样可用。该零件必须尚无文件。如需将文档添加到电器，请省略此字段。"
-        },
-        "filename": {
-          "name": "文件名",
-          "description": "文件的名称，例如“洗碗机说明书.pdf”。"
-        },
-        "sha256": {
-          "name": "SHA-256 校验和",
-          "description": "文件的 SHA-256 校验和，为 64 个十六进制字符。设置后，链接只接受内容与之相符的文件。"
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "此处只能添加链接类型的文档。"
     },
+    "media_not_local": {
+      "message": "{media_content_id} 不是 Home Assistant 媒体文件夹中的文件。此类文件的 ID 以 media-source://media_source/ 开头。"
+    },
+    "media_document_fields": {
+      "message": "使用 media_content_id 时，文档只能包含 name。请删除其他字段。"
+    },
+    "media_not_found": {
+      "message": "Home Assistant 未找到 {media_content_id} 对应的文件。请确保该文件存在，并且文件名以已知类型结尾，例如 .pdf。"
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} 指向媒体文件夹之外的文件。请将该文件复制到媒体文件夹中。"
+    },
     "unknown_document": {
       "message": "未知文档：{document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "未知零件或没有附加文件。"
-    },
-    "upload_link_invalid": {
-      "message": "此上传链接无效。链接只能使用 1 次，有效期为 {minutes} 分钟。请使用 home_keeper.sign_document_upload_url 生成新链接。"
-    },
-    "part_has_file": {
-      "message": "零件 {part_id} 已有文件。如需上传新文件，请先使用 home_keeper.remove_part_file 将其移除。"
-    },
-    "upload_filename_empty": {
-      "message": "文件名为空。"
-    },
-    "upload_hash_mismatch": {
-      "message": "文件与上传链接的 SHA-256 校验和不符，因此未保存。"
-    },
-    "too_many_upload_links": {
-      "message": "已有 {count} 个上传链接处于打开状态，达到上限。请使用其中一个，或在 {minutes} 分钟后重试。"
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

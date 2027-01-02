@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "Legg til apparatdokument",
-      "description": "Fester et lenkedokument (håndbok/garanti/kvittering) til et apparat. Last opp filer fra panelet; denne tjenesten håndterer kun lenker.",
+      "description": "Legger til et dokument (håndbok/garanti/kvittering) på et apparat. Oppgi en lenke, eller en PDF eller et bilde i mediemappene til Home Assistant. Home Keeper kopierer den filen.",
       "fields": {
         "asset_id": {
           "name": "Eiendelsnavn eller -ID",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "Dokument",
-          "description": "Dokumentet som skal legges til: et objekt med navn og url."
+          "description": "Dokumentet som skal legges til: et objekt med name og url. Med en mediefil oppgir du bare name."
+        },
+        "media_content_id": {
+          "name": "Mediefil",
+          "description": "Medie-id-en til en PDF eller et bilde i mediemappene til Home Assistant, for eksempel media-source://media_source/local/manuals/boiler.pdf. Bruk denne i stedet for en url."
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "Reservedelsnavn eller -ID",
           "description": "ID-en til reservedelen hvis vedlagte fil det skal signeres en URL for. Navnet fungerer også. Panelet viser id-en."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Signer URL for dokumentopplasting",
-      "description": "Lager en lenke som laster opp 1 PDF eller bilde til et apparat eller til 1 av reservedelene, uten innlogging. Lenken virker 1 gang i 10 minutter. Send filen som innholdet i en PUT-forespørsel. Bare administratorer kan bruke denne tjenesten.",
-      "fields": {
-        "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
-          "description": "ID-en til apparatet som får dokumentet. Navnet fungerer også. Panelet viser id-en."
-        },
-        "part_id": {
-          "name": "Reservedelsnavn eller -ID",
-          "description": "ID-en til reservedelen som får filen. Navnet fungerer også. Reservedelen kan ikke ha en fil fra før. Utelat feltet for å legge til et dokument på apparatet."
-        },
-        "filename": {
-          "name": "Filnavn",
-          "description": "Navnet på filen, for eksempel Bruksanvisning oppvaskmaskin.pdf."
-        },
-        "sha256": {
-          "name": "SHA-256-kontrollsum",
-          "description": "SHA-256-kontrollsummen til filen, som 64 heksadesimale tegn. Lenken godtar da bare en fil med dette innholdet."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Bare lenkedokumenter kan legges til her."
     },
+    "media_not_local": {
+      "message": "{media_content_id} er ikke en fil i mediemappene til Home Assistant. Id-en til en slik fil begynner med media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Med media_content_id kan dokumentet bare ha name. Fjern de andre feltene."
+    },
+    "media_not_found": {
+      "message": "Home Assistant fant ingen fil for {media_content_id}. Kontroller at filen finnes, og at navnet slutter med en kjent type, for eksempel .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} fører til en fil utenfor mediemappene. Kopier filen til en mediemappe."
+    },
     "unknown_document": {
       "message": "Ukjent dokument: {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Ukjent reservedel eller ingen vedlagt fil."
-    },
-    "upload_link_invalid": {
-      "message": "Denne opplastingslenken virker ikke. En lenke virker 1 gang i {minutes} minutter. Lag en ny lenke med home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "Reservedelen {part_id} har allerede en fil. Fjern den først med home_keeper.remove_part_file for å laste opp en ny."
-    },
-    "upload_filename_empty": {
-      "message": "Filnavnet er tomt."
-    },
-    "upload_hash_mismatch": {
-      "message": "Filen stemmer ikke med SHA-256-kontrollsummen til opplastingslenken, så den ble ikke lagret."
-    },
-    "too_many_upload_links": {
-      "message": "{count} opplastingslenker er åpne, og det er det høyeste antallet. Bruk en av dem, eller prøv igjen om {minutes} minutter."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

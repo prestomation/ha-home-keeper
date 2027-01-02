@@ -10,10 +10,11 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[Document upload link](https://prestomation.github.io/ha-home-keeper/docs/guide/services#upload-a-document-from-a-script-or-an-ai-agent).**
-  Your AI agent or a script can now add a PDF or an image to an appliance or a part. Call
-  `home_keeper.sign_document_upload_url` as an admin to get a link. The link works 1 time, for
-  10 minutes. (Fixes #585) (Thanks @mdarocha!)
+- **[Documents from media files](https://prestomation.github.io/ha-home-keeper/docs/guide/services#upload-a-document-from-a-script-or-an-ai-agent).**
+  Your AI agent or a script can now add a PDF or an image to an appliance with the
+  `home_keeper.add_asset_document` service. Put the file in a media folder of Home Assistant and
+  give its media id. The guide also shows how to upload a file with an access token.
+  (Fixes #585) (Thanks @mdarocha!)
   Docs: docs/guide/automation/services.md, docs/guide/appliances/appliances.md
 
 ## [0.41.0b1] - 2027-01-01

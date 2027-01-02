@@ -5,12 +5,14 @@ services, and the file-document HTTP view round-trip (multipart upload → authe
 download → removal deletes the stored copy), plus the upload allowlist.
 """
 
-import hashlib
+import json
+import subprocess
 import time
 import uuid
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+import pytest
 import requests
 from conftest import HA_URL, call_service
 from hk_const import MAX_DOCUMENT_BYTES
@@ -514,76 +516,83 @@ def test_sign_document_url_downloads_without_auth_header(ha):
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 
-def _upload_link(ha, **data):
-    resp = call_service(
-        ha, "home_keeper", "sign_document_upload_url", data, return_response=True
-    )
-    reply = resp.get("service_response", resp)
-    parsed = urlsplit(reply["url"])
-    # The host is the address of the container, as in the download test above.
-    return urlunsplit(urlsplit(HA_URL)[:2] + parsed[2:]), reply
+BOILER = Path(__file__).parent / "media" / "manuals" / "boiler.pdf"
 
 
-def test_585_an_upload_link_stores_1_document_with_no_login(ha):
-    """The example of the guide: a service call, then 1 PUT with no auth header.
-
-    The body is over the 16 MB limit that Home Assistant sets for a request, so this
-    also proves that the limit does not apply to the stream.
-    """
-    asset = _provision(ha, f"Upload link probe {uuid.uuid4().hex[:8]}")
-    body = PDF_BYTES + b"0" * (17 * 1024 * 1024)
-    url, reply = _upload_link(
+def test_585_a_service_call_adds_a_file_of_the_media_folders(ha):
+    """The first example of the guide, for a tool that can only call services."""
+    asset = _provision(ha, f"Boiler {uuid.uuid4().hex[:8]}")
+    call_service(
         ha,
-        asset_id=asset["name"],
-        filename="Dishwasher manual.pdf",
-        sha256=hashlib.sha256(body).hexdigest(),
+        "home_keeper",
+        "add_asset_document",
+        {
+            "asset_id": asset["name"],
+            "document": {"name": "Boiler manual"},
+            "media_content_id": "media-source://media_source/local/manuals/boiler.pdf",
+        },
     )
-    assert reply["method"] == "PUT"
-    assert reply["expires_in"] == 600
-    assert reply["max_bytes"] == MAX_DOCUMENT_BYTES
-
-    put = requests.put(url, data=body, timeout=60)
-    assert put.status_code == 200, put.text
-    stored = put.json()
-    assert set(stored) == {"document_id", "content_type", "size"}
-    assert stored["size"] == len(body)
-
-    after = next(a for a in _assets(ha) if a["id"] == asset["id"])
-    [document] = after["documents"]
-    assert document["id"] == stored["document_id"]
-    assert document["name"] == "Dishwasher manual.pdf"
+    [document] = next(a for a in _assets(ha) if a["id"] == asset["id"])["documents"]
+    assert document["kind"] == "file"
+    assert document["name"] == "Boiler manual"
+    assert document["content_type"] == "application/pdf"
     served = ha.get(f"{HA_URL}/api/home_keeper/document/{asset['id']}/{document['id']}")
-    assert served.content == body
-
-    # The link is used, so it gets the answer of a link that never was.
-    again = requests.put(url, data=PDF_BYTES, timeout=30)
-    wrong = requests.put(url.split("token=")[0] + "token=x", data=b"", timeout=30)
-    assert again.status_code == wrong.status_code == 404
-    assert again.text == wrong.text
+    assert served.content == BOILER.read_bytes()
     assert _incoming_temps() == []
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 
-def test_585_an_upload_link_keeps_the_file_of_a_part(ha):
-    asset = _provision(ha, f"Upload link part {uuid.uuid4().hex[:8]}")
-    call_service(
-        ha,
-        "home_keeper",
-        "update_asset",
-        {"asset_id": asset["id"], "parts": [{"name": "Filter"}]},
+@pytest.mark.parametrize("name", ["link.pdf", "missing.pdf", "../../etc/passwd.pdf"])
+def test_585_a_media_id_with_no_usable_file_adds_nothing(ha, name):
+    """``link.pdf`` is a symlink to ``/config/configuration.yaml``."""
+    asset = _provision(ha, f"Boiler {uuid.uuid4().hex[:8]}")
+    response = ha.post(
+        f"{HA_URL}/api/services/home_keeper/add_asset_document",
+        json={
+            "asset_id": asset["id"],
+            "document": {"name": "Boiler manual"},
+            "media_content_id": f"media-source://media_source/local/manuals/{name}",
+        },
     )
-    first, _ = _upload_link(
-        ha, asset_id=asset["id"], part_id="Filter", filename="first.pdf"
-    )
-    second, _ = _upload_link(
-        ha, asset_id=asset["id"], part_id="Filter", filename="second.pdf"
-    )
-    assert requests.put(first, data=PDF_BYTES, timeout=30).status_code == 200
-    refused = requests.put(second, data=PDF_BYTES, timeout=30)
-    assert refused.status_code == 409, refused.text
-    assert "remove_part_file" in refused.json()["message"]
+    assert response.status_code >= 400
     after = next(a for a in _assets(ha) if a["id"] == asset["id"])
-    assert after["parts"][0]["file_name"] == "first.pdf"
+    assert after.get("documents", []) == []
+    assert _incoming_temps() == []
+    call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
+
+
+def _curl(ha, *args):
+    """Run ``curl`` as the guide shows it."""
+    command = ["curl", "--silent", "--show-error", "--fail-with-body"]
+    command += ["-H", f"Authorization: {ha.headers['Authorization']}", *args]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return json.loads(done.stdout)
+
+
+def test_585_the_curl_example_of_the_guide_uploads_a_file(ha):
+    """The second example of the guide, for a document and for the file of a part."""
+    name = f"Boiler {uuid.uuid4().hex[:8]}"
+    call_service(
+        ha, "home_keeper", "add_asset", {"name": name, "parts": [{"name": "Filter"}]}
+    )
+    reply = _curl(
+        ha,
+        *("-X", "POST", "-H", "Content-Type: application/json", "-d", "{}"),
+        f"{HA_URL}/api/services/home_keeper/list_assets?return_response",
+    )
+    assets = reply["service_response"]["assets"]
+    asset = next(a for a in assets if a["name"] == name)
+    file = ("-F", f"file=@{BOILER}")
+    base = f"{HA_URL}/api/home_keeper"
+    url = f"{base}/document/{asset['id']}/new"
+    reply = _curl(ha, "-F", "name=Boiler manual", *file, url)
+    uuid.UUID(reply["document"]["id"])
+    assert reply["document"]["name"] == "Boiler manual"
+    assert reply["asset"]["documents"] == [reply["document"]]
+    part_id = asset["parts"][0]["id"]
+    reply = _curl(ha, *file, f"{base}/part_document/{asset['id']}/{part_id}")
+    assert reply["part"]["file_name"] == "boiler.pdf"
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 

@@ -34,80 +34,87 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 - `add_asset`, `update_asset`, `delete_asset`, and `list_assets` manage appliances.
 - `adjust_part_stock` changes the stock of a part.
 - `add_asset_document`, `update_asset_document`, and `remove_asset_document` manage links to
-  manuals, warranties, and receipts.
-- `sign_document_upload_url` returns a link that uploads 1 document. See
-  [Upload a document](#upload-a-document-from-a-script-or-an-ai-agent). You can also upload in
-  the panel.
+  manuals, warranties, and receipts. `add_asset_document` also adds a file. See
+  [Upload a document](#upload-a-document-from-a-script-or-an-ai-agent).
 - `export_appliance_report` returns the appliance report.
 
 `list_assets` and `export_appliance_report` return a response.
 
 ## Upload a document from a script or an AI agent
 
-A script or an AI agent can add a PDF or an image to an appliance or to a part. It needs HTTP
-access to Home Assistant and a
-[long-lived access token](https://developers.home-assistant.io/docs/auth_api/)
-of an admin. An automation can also call the service.
+You can add a PDF or an image to an appliance from a script or an AI agent. Use the first way
+for a tool that calls services, such as an agent over MCP. The second way is for a script that
+sends HTTP requests.
 
-1. Call `home_keeper.sign_document_upload_url`. Set `asset_id` to the name or id of the
-   appliance. Set `filename` to the name of the file.
+Each file can be a PDF, PNG, JPEG, WebP, or GIF of 100 MB or less. Each appliance can have 50
+documents or fewer. If you get an error, its message gives the cause.
+
+### A file in Home Assistant media
+
+1. Put the file into a media folder of Home Assistant. On Home Assistant OS and in a container
+   install, the folder is `/media`. In other installs, it is the folder `media` in the
+   configuration folder. To copy a PDF, use a file share such as the Samba app, or use the
+   Terminal app. The upload button of the Media page takes images, video, and audio of 20 MB
+   or less.
+2. As an admin, call `home_keeper.add_asset_document`. Give the name or id of the appliance in
+   `asset_id`, and give the document a `name`:
+
+   ```yaml
+   action: home_keeper.add_asset_document
+   data:
+     asset_id: Boiler
+     document:
+       name: Boiler manual
+     media_content_id: media-source://media_source/local/manuals/boiler.pdf
+   ```
+
+In `media_content_id`, `local` is the name of the default media folder, and `manuals/boiler.pdf`
+is the path in it. For a folder that you set with `media_dirs` in `configuration.yaml`, use its
+name in place of `local`. The file itself must be inside a media folder. A symlink to a file
+outside the media folders gives an error.
+
+Home Keeper copies the file and keeps the original. You can then delete the original.
+
+### An upload with an access token
+
+1. Get a
+   [long-lived access token](https://developers.home-assistant.io/docs/auth_api/)
+   of an admin. You make it on your profile page, on the **Security** tab.
+2. Set the address of Home Assistant and the token:
 
    ```bash
-   curl -X POST \
-     -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-     -d '{"asset_id": "Dishwasher", "filename": "Dishwasher manual.pdf"}' \
-     "$HA_URL/api/services/home_keeper/sign_document_upload_url?return_response"
+   HA_URL="http://homeassistant.local:8123"
+   TOKEN="your-long-lived-access-token"
    ```
 
-   The reply holds the link in `service_response`:
-
-   ```json
-   {"service_response": {"url": "...", "expires_in": 600, "method": "PUT",
-                         "max_bytes": 104857600}}
-   ```
-
-2. Send the document as the body of a `PUT` request to `url`, with no token and no form. Put
-   quotation marks around the URL.
+3. Get the id of the appliance:
 
    ```bash
-   curl -T "manual.pdf" "$url"
+   curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{}' "$HA_URL/api/services/home_keeper/list_assets?return_response"
    ```
 
-3. Read the reply. Status 200 shows that Home Keeper stored the document:
+   The reply has `service_response.assets`, and each appliance there has an `id` and a `name`.
+4. Upload the file:
 
-   ```json
-   {"document_id": "...", "content_type": "application/pdf", "size": 482113}
+   ```bash
+   ASSET_ID="the-id-of-the-appliance"
+   curl -H "Authorization: Bearer $TOKEN" \
+     -F "name=Boiler manual" -F "file=@boiler.pdf" \
+     "$HA_URL/api/home_keeper/document/$ASSET_ID/new"
    ```
 
-To give the file to a part, add `part_id` with the name or id of the part in step 1. The reply
-then has `part_id` in place of `document_id`.
+   Keep `new` at the end of the address, and Home Keeper gives the document an id. The reply
+   has `asset` and `document`, and `document.id` is that id.
 
-The link works 1 time, for 10 minutes, for 1 document. Keep it secret like a password, because
-any person who has it can upload 1 document. A maximum of 10 links can be open at one time. A
-restart of Home Assistant closes all open links.
+A part can have 1 file. To upload it, take the id of the part from `parts` in the list from
+step 3. An upload replaces the file that the part has:
 
-You can upload PDF, PNG, JPEG, WebP, and GIF documents of 100 MB or less. Each appliance holds
-a maximum of 50 documents.
-
-To make sure that the link accepts only 1 specific file, add its checksum as `sha256` in step 1.
-`sha256sum "manual.pdf"` prints the 64 characters.
-
-If the upload fails, the reply has a `message`. A failed upload also uses the link, so make a new
-link before you try again.
-
-| Status | Cause | What to do |
-| --- | --- | --- |
-| 400 | Wrong type, wrong checksum, or full appliance | Correct the cause in `message`. |
-| 400 | Damaged or compressed upload | Send the file with no `Content-Encoding` header. |
-| 404 | Link used, expired, or wrong, or appliance or part deleted | Make a new link. |
-| 409 | The part has a file | Remove it with `home_keeper.remove_part_file`. |
-| 413 | Document too large | Send a smaller document. |
-| 500 | Home Assistant cannot write the file | Make sure that the disk has free space. |
-
-If the part has a file when you call the service, you get an error. Remove that file first.
-
-[`sign_document_url`](https://prestomation.github.io/ha-home-keeper/developer/api#actions) gives
-the matching download link for a document. Use `sign_part_file_url` for the file of a part.
+```bash
+PART_ID="the-id-of-the-part"
+curl -H "Authorization: Bearer $TOKEN" -F "file=@filter.pdf" \
+  "$HA_URL/api/home_keeper/part_document/$ASSET_ID/$PART_ID"
+```
 
 ## Import and export
 

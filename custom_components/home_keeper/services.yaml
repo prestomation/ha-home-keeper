@@ -1391,8 +1391,8 @@ remove_part_file:
 add_asset_document:
   name: Add appliance document
   description: >-
-    Attach a link document (manual / warranty / receipt) to an appliance. Upload
-    file documents from the panel. This service handles links only.
+    Add a document (manual / warranty / receipt) to an appliance. Give a link, or a
+    PDF or image in the media folders of Home Assistant. Home Keeper copies that file.
   fields:
     asset_id:
       name: Appliance name or ID
@@ -1403,11 +1403,20 @@ add_asset_document:
     document:
       name: Document
       description: >-
-        The document to add is an object with name and url (kind defaults to link).
+        The document to add is an object with name and url. With a media file, give the
+        name only.
       required: true
       example: '{"name": "Manual", "url": "https://example.com/manual.pdf"}'
       selector:
         object:
+    media_content_id:
+      name: Media file
+      description: >-
+        The media id of a PDF or image in the media folders of Home Assistant. Use this
+        in place of a url.
+      example: media-source://media_source/local/manuals/boiler.pdf
+      selector:
+        text:
 
 remove_asset_document:
   name: Remove appliance document
@@ -1491,37 +1500,6 @@ sign_part_file_url:
       name: Part name or ID
       description: The id of the part whose attached file to sign a URL for. Its name works too. The panel shows the id.
       required: true
-      selector:
-        text:
-
-sign_document_upload_url:
-  name: Sign document upload URL
-  description: >-
-    Make a link that uploads 1 PDF or image to an appliance or to 1 of its parts,
-    with no login. The link works 1 time, for 10 minutes. Send the file as the body
-    of a PUT request. Only admins can use this service.
-  fields:
-    asset_id:
-      name: Appliance name or ID
-      description: The id of the appliance that gets the document. Its name works too. The panel shows the id.
-      required: true
-      selector:
-        text:
-    part_id:
-      name: Part name or ID
-      description: The id of the part that gets the file. Its name works too. The part must have no file yet. Leave this out to add a document to the appliance.
-      selector:
-        text:
-    filename:
-      name: File name
-      description: The name of the file, such as Dishwasher manual.pdf.
-      required: true
-      example: "Dishwasher manual.pdf"
-      selector:
-        text:
-    sha256:
-      name: SHA-256 checksum
-      description: The SHA-256 checksum of the file, as 64 hex characters. The link then accepts only a file with this content.
       selector:
         text:
 

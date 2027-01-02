@@ -42,7 +42,6 @@ from . import (
     declarative_companion_sync,
     deprecations,
     devices,
-    documents,
     manuals,
     notifications,
     notifier,
@@ -64,7 +63,6 @@ from .const import (
     COMPLETION_ENTRY_FIELDS,
     DOMAIN,
     DUE_TIME_MODES,
-    MAX_DOCUMENT_BYTES,
     MAX_ONE_OFF_RETENTION_DAYS,
     MAX_SEASON_WINDOWS,
     MAX_SNOOZE_HOURS,
@@ -136,12 +134,6 @@ from .transfer_runner import (
     async_cleanup_runs,
     async_export,
     async_import_document,
-)
-from .upload_links import (
-    LINK_LIFETIME_S,
-    MAX_OPEN_LINKS,
-    TooManyLinksError,
-    UploadTarget,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -619,12 +611,13 @@ UPDATE_MANAGED_ASSET_SCHEMA = vol.Schema(
     }
 )
 
-# Add a link document to an existing asset (a file goes through an HTTP view, see
-# ``sign_document_upload_url``).
+# Add a document to an existing asset: a link, or with ``media_content_id`` a copy of a
+# file in the media folders of Home Assistant. An upload goes through the HTTP view.
 ADD_ASSET_DOCUMENT_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Required("document"): _DOCUMENT_SCHEMA,
+        vol.Optional("media_content_id"): cv.string,
     }
 )
 REMOVE_ASSET_DOCUMENT_SCHEMA = vol.Schema(
@@ -678,18 +671,6 @@ SIGN_PART_FILE_URL_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Required("part_id"): cv.string,
-    }
-)
-# Open an upload link: the write counterpart of SIGN_DOCUMENT_URL_SCHEMA. ``filename``
-# is here and not in the upload, so a link can store only what its admin named.
-SIGN_DOCUMENT_UPLOAD_URL_SCHEMA = vol.Schema(
-    {
-        vol.Required("asset_id"): cv.string,
-        vol.Optional("part_id"): cv.string,
-        vol.Required("filename"): cv.string,
-        vol.Optional("sha256"): vol.All(
-            cv.string, vol.Match(r"^[0-9a-fA-F]{64}\Z"), vol.Lower
-        ),
     }
 )
 # Task photos (#399). Upload is HTTP-only, like a document; these need no bytes.
@@ -1796,7 +1777,15 @@ def _register_services(hass: HomeAssistant) -> None:
         coord = _coordinator()
         asset_id = _asset_ref(coord, call.data["asset_id"])
         document = dict(call.data["document"])
-        # Files are uploaded through the HTTP view; the service only adds links.
+        if "media_content_id" in call.data:
+            try:
+                await manuals.async_attach_media_document(
+                    hass, coord, asset_id, call.data["media_content_id"], document
+                )
+            except manuals.AttachError as err:
+                raise service_error(err.key, **err.placeholders) from err
+            return
+        # Without a media file, the service only adds links.
         if document.get("kind", "link") != "link":
             raise service_error("link_documents_only")
         document["kind"] = "link"
@@ -1881,51 +1870,6 @@ def _register_services(hass: HomeAssistant) -> None:
         return {
             "url": f"{_instance_base_url(hass)}{signed}",
             "expires_in": int(manuals.SERVICE_DOCUMENT_URL_TTL.total_seconds()),
-        }
-
-    async def handle_sign_document_upload_url(call: ServiceCall) -> dict[str, Any]:
-        """Open a link that stores 1 document or 1 part file, with no login.
-
-        Admin-only, unlike ``sign_document_url``: this link writes to an appliance.
-        """
-        await _verify_admin(call)
-        coord = _coordinator()
-        asset_id = _asset_ref(coord, call.data["asset_id"])
-        asset = _require_asset(coord, asset_id)
-        part_id = None
-        if "part_id" in call.data:
-            part_id = _part_ref(coord, asset_id, call.data["part_id"])
-        if refusal := assets.upload_refusal(asset, asset_id, part_id, adds_only=True):
-            key, placeholders = refusal
-            raise service_error(key, **placeholders)
-        filename = documents.display_filename(call.data["filename"])
-        if not filename:
-            raise service_error("upload_filename_empty")
-        # First, so a call that cannot give a full URL opens no link.
-        base_url = _instance_base_url(hass)
-        try:
-            path = manuals.async_open_upload_link(
-                hass,
-                UploadTarget(
-                    asset_id=asset_id,
-                    part_id=part_id,
-                    filename=filename,
-                    sha256=call.data.get("sha256"),
-                    user_id=call.context.user_id,
-                    context_id=call.context.id,
-                ),
-            )
-        except TooManyLinksError as err:
-            raise service_error(
-                "too_many_upload_links",
-                count=str(MAX_OPEN_LINKS),
-                minutes=str(LINK_LIFETIME_S // 60),
-            ) from err
-        return {
-            "url": f"{base_url}{path}",
-            "expires_in": LINK_LIFETIME_S,
-            "method": "PUT",
-            "max_bytes": MAX_DOCUMENT_BYTES,
         }
 
     # The task photo services are open, like ``update_task``: a photo is task data.
@@ -2159,13 +2103,6 @@ def _register_services(hass: HomeAssistant) -> None:
         "sign_part_file_url",
         handle_sign_part_file_url,
         SIGN_PART_FILE_URL_SCHEMA,
-        supports_response=SupportsResponse.ONLY,
-    )
-    services.async_register(
-        DOMAIN,
-        "sign_document_upload_url",
-        handle_sign_document_upload_url,
-        SIGN_DOCUMENT_UPLOAD_URL_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     services.async_register(

@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "Lisää laitteen asiakirja",
-      "description": "Liittää linkkiasiakirjan (opas/takuu/kuitti) laitteeseen. Lataa tiedostot paneelista; tämä palvelu käsittelee vain linkkejä.",
+      "description": "Lisää laitteeseen asiakirjan (opas/takuu/kuitti). Anna linkki tai Home Assistantin mediakansioissa oleva PDF-tiedosto tai kuva. Home Keeper kopioi tiedoston.",
       "fields": {
         "asset_id": {
           "name": "Kohteen nimi tai tunnus",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "Asiakirja",
-          "description": "Lisättävä asiakirja: objekti, jossa on nimi ja url."
+          "description": "Lisättävä asiakirja: objekti, jossa on name ja url. Mediatiedoston kanssa anna vain name."
+        },
+        "media_content_id": {
+          "name": "Mediatiedosto",
+          "description": "Home Assistantin mediakansioissa olevan PDF-tiedoston tai kuvan mediatunnus, esimerkiksi media-source://media_source/local/manuals/boiler.pdf. Käytä tätä url-osoitteen sijaan."
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "Varaosan nimi tai tunnus",
           "description": "Sen varaosan tunnus, jonka liitetylle tiedostolle URL allekirjoitetaan. Myös sen nimi käy. Paneeli näyttää tunnuksen."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Allekirjoita asiakirjan lähetys-URL",
-      "description": "Luo linkin, jolla voi lähettää 1 PDF-tiedoston tai kuvan laitteelle tai sen 1 varaosalle ilman kirjautumista. Linkki toimii 1 kerran 10 minuutin ajan. Lähetä tiedosto PUT-pyynnön sisältönä. Vain ylläpitäjät voivat käyttää tätä palvelua.",
-      "fields": {
-        "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
-          "description": "Sen laitteen tunnus, johon asiakirja lisätään. Myös sen nimi käy. Paneeli näyttää tunnuksen."
-        },
-        "part_id": {
-          "name": "Varaosan nimi tai tunnus",
-          "description": "Sen varaosan tunnus, johon tiedosto lisätään. Myös sen nimi käy. Varaosalla ei saa vielä olla tiedostoa. Jätä kenttä pois, jos haluat lisätä asiakirjan laitteelle."
-        },
-        "filename": {
-          "name": "Tiedoston nimi",
-          "description": "Tiedoston nimi, esimerkiksi Astianpesukoneen ohje.pdf."
-        },
-        "sha256": {
-          "name": "SHA-256-tarkistussumma",
-          "description": "Tiedoston SHA-256-tarkistussumma 64 heksadesimaalimerkkinä. Linkki hyväksyy silloin vain tiedoston, jolla on tämä sisältö."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Tähän voi lisätä vain linkkiasiakirjoja."
     },
+    "media_not_local": {
+      "message": "{media_content_id} ei ole tiedosto Home Assistantin mediakansioissa. Tällaisen tiedoston tunnus alkaa merkkijonolla media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Kun käytät kenttää media_content_id, asiakirjassa voi olla vain name. Poista muut kentät."
+    },
+    "media_not_found": {
+      "message": "Home Assistant ei löytänyt tiedostoa tunnukselle {media_content_id}. Varmista, että tiedosto on olemassa ja että sen nimi päättyy tunnettuun tyyppiin, kuten .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} johtaa tiedostoon, joka on mediakansioiden ulkopuolella. Kopioi tiedosto mediakansioon."
+    },
     "unknown_document": {
       "message": "Tuntematon asiakirja: {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Tuntematon varaosa tai ei liitettyä tiedostoa."
-    },
-    "upload_link_invalid": {
-      "message": "Tämä lähetyslinkki ei toimi. Linkki toimii 1 kerran {minutes} minuutin ajan. Luo uusi linkki palvelulla home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "Varaosalla {part_id} on jo tiedosto. Jos haluat lähettää uuden, poista se ensin palvelulla home_keeper.remove_part_file."
-    },
-    "upload_filename_empty": {
-      "message": "Tiedoston nimi on tyhjä."
-    },
-    "upload_hash_mismatch": {
-      "message": "Tiedosto ei vastaa lähetyslinkin SHA-256-tarkistussummaa, joten sitä ei tallennettu."
-    },
-    "too_many_upload_links": {
-      "message": "Avoinna on {count} lähetyslinkkiä, mikä on enimmäismäärä. Käytä jotakin niistä tai yritä uudelleen {minutes} minuutin kuluttua."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "Přidat dokument spotřebiče",
-      "description": "Připojí dokument typu odkaz (manuál/záruka/účtenka) ke spotřebiči. Soubory nahrajte z panelu; tato služba zpracovává pouze odkazy.",
+      "description": "Přidá ke spotřebiči dokument (manuál/záruka/účtenka). Zadejte odkaz, nebo PDF či obrázek ze složek médií aplikace Home Assistant. Home Keeper tento soubor zkopíruje.",
       "fields": {
         "asset_id": {
           "name": "Název nebo ID majetku",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "Dokument",
-          "description": "Dokument k přidání: objekt s názvem a url."
+          "description": "Dokument k přidání: objekt s name a url. U souboru médií zadejte pouze name."
+        },
+        "media_content_id": {
+          "name": "Soubor médií",
+          "description": "ID média souboru PDF nebo obrázku ve složkách médií aplikace Home Assistant, například media-source://media_source/local/manuals/boiler.pdf. Použijte ho místo url."
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "Název nebo ID dílu",
           "description": "Id dílu, jehož přiložený soubor se má podepsat. Funguje i jeho název. Panel zobrazuje id."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Podepsat URL pro nahrání dokumentu",
-      "description": "Vytvoří odkaz, který bez přihlášení nahraje 1 PDF nebo obrázek ke spotřebiči nebo k 1 jeho dílu. Odkaz funguje 1krát, po dobu 10 minut. Soubor pošlete jako tělo požadavku PUT. Tuto službu mohou používat jen správci.",
-      "fields": {
-        "asset_id": {
-          "name": "Název nebo ID majetku",
-          "description": "ID spotřebiče, ke kterému se dokument přidá. Funguje i jeho název. Panel zobrazuje id."
-        },
-        "part_id": {
-          "name": "Název nebo ID dílu",
-          "description": "ID dílu, ke kterému se soubor přidá. Funguje i jeho název. Díl zatím nesmí mít žádný soubor. Chcete-li přidat dokument ke spotřebiči, pole vynechte."
-        },
-        "filename": {
-          "name": "Název souboru",
-          "description": "Název souboru, například Návod k myčce.pdf."
-        },
-        "sha256": {
-          "name": "Kontrolní součet SHA-256",
-          "description": "Kontrolní součet SHA-256 souboru, 64 hexadecimálních znaků. Odkaz pak přijme jen soubor s tímto obsahem."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Zde lze přidat pouze dokumenty typu odkaz."
     },
+    "media_not_local": {
+      "message": "{media_content_id} není soubor ve složkách médií aplikace Home Assistant. ID takového souboru začíná na media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "S media_content_id může mít dokument pouze name. Ostatní pole odstraňte."
+    },
+    "media_not_found": {
+      "message": "Home Assistant nenašel pro {media_content_id} žádný soubor. Ujistěte se, že soubor existuje a že jeho název končí známým typem, například .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} vede k souboru mimo složky médií. Zkopírujte soubor do složky médií."
+    },
     "unknown_document": {
       "message": "Neznámý dokument: {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Neznámý díl nebo bez přiloženého souboru."
-    },
-    "upload_link_invalid": {
-      "message": "Tento odkaz pro nahrání nefunguje. Odkaz funguje 1krát, po dobu {minutes} minut. Vytvořte nový odkaz pomocí home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "Díl {part_id} už má soubor. Chcete-li nahrát nový, nejprve ho odeberte pomocí home_keeper.remove_part_file."
-    },
-    "upload_filename_empty": {
-      "message": "Název souboru je prázdný."
-    },
-    "upload_hash_mismatch": {
-      "message": "Soubor neodpovídá kontrolnímu součtu SHA-256 odkazu pro nahrání, proto nebyl uložen."
-    },
-    "too_many_upload_links": {
-      "message": "Počet otevřených odkazů pro nahrání je {count}, což je maximum. Použijte některý z nich, nebo to zkuste znovu za {minutes} minut."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

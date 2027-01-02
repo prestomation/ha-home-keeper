@@ -3,6 +3,7 @@
   "name": "Home Keeper",
   "after_dependencies": [
     "lovelace",
+    "media_source",
     "tag"
   ],
   "codeowners": [

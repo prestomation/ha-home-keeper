@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "Afegeix un document a l'electrodomèstic",
-      "description": "Adjunta un document d'enllaç (manual/garantia/rebut) a un electrodomèstic. Puja els fitxers des del tauler; aquest servei només gestiona enllaços.",
+      "description": "Afegeix un document (manual/garantia/rebut) a un electrodomèstic. Indica un enllaç, o bé un PDF o una imatge de les carpetes multimèdia de Home Assistant. Home Keeper copia aquest fitxer.",
       "fields": {
         "asset_id": {
           "name": "Nom o ID d'actiu",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "El document a afegir: un objecte amb nom i url."
+          "description": "El document a afegir: un objecte amb name i url. Amb un fitxer multimèdia, indica només name."
+        },
+        "media_content_id": {
+          "name": "Fitxer multimèdia",
+          "description": "L'id multimèdia d'un PDF o d'una imatge de les carpetes multimèdia de Home Assistant, com ara media-source://media_source/local/manuals/boiler.pdf. Fes-lo servir en lloc d'una url."
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "Nom o ID de la peça",
           "description": "L'id de la peça el fitxer adjunt de la qual s'ha de signar. El seu nom també funciona. El tauler mostra l'id."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Signa l'URL de càrrega del document",
-      "description": "Crea un enllaç que puja 1 PDF o imatge a un electrodomèstic o a 1 de les seves peces, sense iniciar sessió. L'enllaç funciona 1 vegada, durant 10 minuts. Envia el fitxer com a cos d'una sol·licitud PUT. Només els administradors poden utilitzar aquest servei.",
-      "fields": {
-        "asset_id": {
-          "name": "Nom o ID d'actiu",
-          "description": "L'id de l'electrodomèstic que rep el document. El seu nom també funciona. El tauler mostra l'id."
-        },
-        "part_id": {
-          "name": "Nom o ID de la peça",
-          "description": "L'id de la peça que rep el fitxer. El seu nom també funciona. La peça encara no ha de tenir cap fitxer. Deixa-ho buit per afegir un document a l'electrodomèstic."
-        },
-        "filename": {
-          "name": "Nom del fitxer",
-          "description": "El nom del fitxer, per exemple Manual del rentaplats.pdf."
-        },
-        "sha256": {
-          "name": "Suma de verificació SHA-256",
-          "description": "La suma de verificació SHA-256 del fitxer, amb 64 caràcters hexadecimals. Llavors l'enllaç només accepta un fitxer amb aquest contingut."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Aquí només es poden afegir documents d'enllaç."
     },
+    "media_not_local": {
+      "message": "{media_content_id} no és un fitxer de les carpetes multimèdia de Home Assistant. L'id d'un fitxer així comença per media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Amb media_content_id, el document només pot tenir name. Elimina els altres camps."
+    },
+    "media_not_found": {
+      "message": "Home Assistant no ha trobat cap fitxer per a {media_content_id}. Comprova que el fitxer existeixi i que el seu nom acabi amb un tipus conegut, com ara .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} porta a un fitxer fora de les carpetes multimèdia. Copia el fitxer a una carpeta multimèdia."
+    },
     "unknown_document": {
       "message": "Document desconegut: {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Peça desconeguda o sense fitxer adjunt."
-    },
-    "upload_link_invalid": {
-      "message": "Aquest enllaç de càrrega no funciona. Un enllaç funciona 1 vegada, durant {minutes} minuts. Crea un enllaç nou amb home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "La peça {part_id} ja té un fitxer. Per pujar-ne un de nou, primer elimina'l amb home_keeper.remove_part_file."
-    },
-    "upload_filename_empty": {
-      "message": "El nom del fitxer és buit."
-    },
-    "upload_hash_mismatch": {
-      "message": "El fitxer no coincideix amb la suma de verificació SHA-256 de l'enllaç de càrrega, per això no s'ha desat."
-    },
-    "too_many_upload_links": {
-      "message": "Hi ha {count} enllaços de càrrega oberts, que és el màxim. Utilitza'n un o torna-ho a provar d'aquí a {minutes} minuts."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

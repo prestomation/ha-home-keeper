@@ -14,6 +14,8 @@ import hk_documents as d
 import pytest
 from asserts import raises_exactly
 from hk_assets import AssetValidationError
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 PDF = b"%PDF-1.7\n..."
 PNG = b"\x89PNG\r\n\x1a\n\x00\x00"
@@ -313,3 +315,111 @@ def test_b06_9_manuals_resolves_paths_only_off_the_event_loop():
 
     visit(ast.parse(source), False, "<module>")
     assert offenders == []
+
+
+# ── files of the media folders (#585) ────────────────────────────────────────
+BOILER = "media-source://media_source/local/manuals/boiler.pdf"
+
+
+@pytest.mark.parametrize(
+    ("media_content_id", "document", "key"),
+    [
+        (BOILER, {"name": "Boiler"}, None),
+        (BOILER, {}, None),
+        (BOILER, {"kind": "file", "name": "Boiler"}, None),
+        (BOILER, {"kind": "link", "name": "Boiler"}, "media_document_fields"),
+        (BOILER, {"url": "https://example.com"}, "media_document_fields"),
+        (BOILER, {"name": "x", "size": 1}, "media_document_fields"),
+        ("media-source://tts/cloud?message=x", {}, "media_not_local"),
+        ("media-source://media_source", {}, "media_not_local"),
+        ("media-source://media_source_2/a.pdf", {}, "media_not_local"),
+        ("https://example.com/a.pdf", {}, "media_not_local"),
+        ("x" + BOILER, {}, "media_not_local"),
+        ("https://example.com/a.pdf", {"url": "x"}, "media_not_local"),
+    ],
+)
+def test_media_document_refusal(media_content_id, document, key):
+    assert d.media_document_refusal(media_content_id, document) == key
+
+
+@pytest.fixture(scope="module")
+def media_tree(tmp_path_factory):
+    """2 media folders and a private folder, with links between them."""
+    base = tmp_path_factory.mktemp("media_tree").resolve()
+    for folder in ("media/sub", "nas", "media2", "private"):
+        (base / folder).mkdir(parents=True)
+        (base / folder / "a.pdf").write_bytes(PDF)
+    (base / "media" / "a.pdf").write_bytes(PDF)
+    for name, target in {
+        "media/out": base / "private",
+        "media/out.pdf": base / "private" / "a.pdf",
+        "media/near": base / "media2",
+        "media/nas": base / "nas",
+        "media/up": base / "media" / "sub" / "..",
+        "media/chain": base / "media" / "out",
+        "media/loop": base / "media" / "loop",
+        "media/gone": base / "media" / "missing",
+        "private/back": base / "media",
+        "root": base / "media",
+    }.items():
+        (base / name).symlink_to(target)
+    return base
+
+
+_NAMES = (
+    "a.pdf sub out out.pdf near nas up chain loop gone back private media media2 .. ."
+)
+_SEGMENTS = st.sampled_from(_NAMES.split())
+
+
+@pytest.mark.property
+@settings(max_examples=500, deadline=None, derandomize=True, database=None)
+@given(st.lists(_SEGMENTS, max_size=6), st.sampled_from(["media", "root"]))
+def test_a_media_file_never_leaves_the_media_folders(media_tree, parts, root):
+    """The oracle is the kernel: it opens the path and reports the file it got."""
+    roots = [str(media_tree / root), str(media_tree / "nas")]
+    path = Path(roots[0], *parts)
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        with pytest.raises(OSError):
+            d.resolve_media_file(path, roots)
+        return
+    try:
+        inside = {(media_tree / name) for name in ("media", "nas")}
+        folders = [
+            folder
+            for base in inside
+            for folder in (base, *base.rglob("*"))
+            if not folder.is_symlink()
+        ]
+        allowed = any(
+            os.path.samestat(os.fstat(fd), os.stat(folder)) for folder in folders
+        )
+    finally:
+        os.close(fd)
+    if allowed:
+        real = d.resolve_media_file(path, roots)
+        assert os.path.samefile(real, path)
+        assert os.path.realpath(real) == str(real)
+    else:
+        with raises_exactly(
+            d.OutsideMediaError, "media path escapes the media folders"
+        ):
+            d.resolve_media_file(path, roots)
+
+
+@pytest.mark.property
+@settings(max_examples=300, deadline=None, derandomize=True, database=None)
+@given(st.text(max_size=300))
+def test_each_file_name_stays_in_the_folder_of_its_appliance(name):
+    """The name of a media file is free text, as the name of an upload is."""
+    content_type, safe = d.validate_upload_stream(name, PDF, len(PDF))
+    assert content_type == "application/pdf"
+    assert safe.endswith(".pdf")
+    assert safe.isascii() and "/" not in safe and not safe.startswith(".")
+    root = Path("/store")
+    path = d.document_path(root, "a1", "d1", safe)
+    assert path == root / "a1" / f"d1__{safe}"
+    shown = d.display_filename(name)
+    assert len(shown) <= 200 and "/" not in shown and shown == shown.strip()

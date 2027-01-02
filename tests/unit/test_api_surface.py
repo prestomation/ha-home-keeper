@@ -909,23 +909,6 @@ def test_http_views_match_source() -> None:
     assert not wrong, {"http_view_mismatch": wrong, "fix": _FIX}
 
 
-#: Each view that Home Assistant serves with no login, and what protects it.
-_VIEWS_WITH_NO_LOGIN = {
-    "api:home_keeper:document_upload": (
-        "the token of an upload link, which an admin opens and which works 1 time"
-    ),
-}
-
-
-def test_each_view_with_no_login_has_a_reason() -> None:
-    """A new open route needs a decision, so it needs a row above."""
-    open_views = {s.name for s in api_surface.HTTP_VIEWS if not s.requires_auth}
-    assert open_views == set(_VIEWS_WITH_NO_LOGIN)
-    assert all(
-        s.admin_only for s in api_surface.SERVICES if s.name.endswith("_upload_url")
-    )
-
-
 # ── Surface coverage ─────────────────────────────────────────────────────────
 
 

@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "Adicionar documento do eletrodoméstico",
-      "description": "Anexa um documento de link (manual/garantia/recibo) a um eletrodoméstico. Envie arquivos pelo painel; este serviço lida apenas com links.",
+      "description": "Adiciona um documento (manual/garantia/recibo) a um eletrodoméstico. Informe um link, ou um PDF ou uma imagem das pastas de mídia do Home Assistant. O Home Keeper copia esse arquivo.",
       "fields": {
         "asset_id": {
           "name": "Nome ou ID do ativo",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "Documento",
-          "description": "O documento a adicionar: um objeto com nome e url."
+          "description": "O documento a adicionar: um objeto com name e url. Com um arquivo de mídia, informe apenas name."
+        },
+        "media_content_id": {
+          "name": "Arquivo de mídia",
+          "description": "O id de mídia de um PDF ou de uma imagem nas pastas de mídia do Home Assistant, como media-source://media_source/local/manuals/boiler.pdf. Use-o no lugar de uma url."
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "Nome ou ID da peça",
           "description": "O id da peça cujo arquivo anexado deve ser assinado. O nome também funciona. O painel mostra o id."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Assinar URL de envio do documento",
-      "description": "Cria um link que envia 1 PDF ou imagem para um eletrodoméstico ou para 1 das suas peças, sem login. O link funciona 1 vez, por 10 minutos. Envie o arquivo como corpo de uma solicitação PUT. Somente administradores podem usar este serviço.",
-      "fields": {
-        "asset_id": {
-          "name": "Nome ou ID do ativo",
-          "description": "O id do eletrodoméstico que recebe o documento. O nome também funciona. O painel mostra o id."
-        },
-        "part_id": {
-          "name": "Nome ou ID da peça",
-          "description": "O id da peça que recebe o arquivo. O nome também funciona. A peça ainda não pode ter um arquivo. Omita este campo para adicionar um documento ao eletrodoméstico."
-        },
-        "filename": {
-          "name": "Nome do arquivo",
-          "description": "O nome do arquivo, por exemplo Manual da lava-louças.pdf."
-        },
-        "sha256": {
-          "name": "Soma de verificação SHA-256",
-          "description": "A soma de verificação SHA-256 do arquivo, com 64 caracteres hexadecimais. O link então aceita somente um arquivo com este conteúdo."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Aqui só é possível adicionar documentos de link."
     },
+    "media_not_local": {
+      "message": "{media_content_id} não é um arquivo das pastas de mídia do Home Assistant. O id de um arquivo desse tipo começa com media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Com media_content_id, o documento pode ter apenas name. Remova os outros campos."
+    },
+    "media_not_found": {
+      "message": "O Home Assistant não encontrou nenhum arquivo para {media_content_id}. Verifique se o arquivo existe e se o nome dele termina com um tipo conhecido, como .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} leva a um arquivo fora das pastas de mídia. Copie o arquivo para uma pasta de mídia."
+    },
     "unknown_document": {
       "message": "Documento desconhecido: {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Peça desconhecida ou sem arquivo anexado."
-    },
-    "upload_link_invalid": {
-      "message": "Este link de envio não funciona. Um link funciona 1 vez, por {minutes} minutos. Crie um novo link com home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "A peça {part_id} já tem um arquivo. Para enviar um novo, primeiro remova-o com home_keeper.remove_part_file."
-    },
-    "upload_filename_empty": {
-      "message": "O nome do arquivo está vazio."
-    },
-    "upload_hash_mismatch": {
-      "message": "O arquivo não corresponde à soma de verificação SHA-256 do link de envio, por isso não foi salvo."
-    },
-    "too_many_upload_links": {
-      "message": "Há {count} links de envio abertos, que é o máximo. Use um deles ou tente novamente em {minutes} minutos."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

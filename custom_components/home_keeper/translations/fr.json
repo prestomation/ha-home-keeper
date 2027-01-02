@@ -828,7 +828,7 @@
     },
     "add_asset_document": {
       "name": "Ajouter un document d'appareil",
-      "description": "Joint un document de type lien (manuel/garantie/reçu) à un appareil. Téléversez les fichiers depuis le panneau ; ce service ne gère que les liens.",
+      "description": "Ajoute un document (manuel/garantie/reçu) à un appareil. Indiquez un lien, ou un PDF ou une image des dossiers média de Home Assistant. Home Keeper copie ce fichier.",
       "fields": {
         "asset_id": {
           "name": "Nom ou ID de l'actif",
@@ -836,7 +836,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "Le document à ajouter : un objet avec nom et url."
+          "description": "Le document à ajouter : un objet avec name et url. Avec un fichier média, indiquez seulement name."
+        },
+        "media_content_id": {
+          "name": "Fichier média",
+          "description": "L'id média d'un PDF ou d'une image des dossiers média de Home Assistant, par exemple media-source://media_source/local/manuals/boiler.pdf. Utilisez-le à la place d'une url."
         }
       }
     },
@@ -1017,28 +1021,6 @@
         "part_id": {
           "name": "Nom ou ID de la pièce",
           "description": "L'identifiant de la pièce dont le fichier joint doit être signé. Son nom fonctionne aussi. Le panneau affiche l'id."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Signer l'URL d'envoi du document",
-      "description": "Crée un lien qui envoie 1 PDF ou image vers un appareil ou vers 1 de ses pièces, sans connexion. Le lien fonctionne 1 fois, pendant 10 minutes. Envoyez le fichier comme corps d'une requête PUT. Seuls les administrateurs peuvent utiliser ce service.",
-      "fields": {
-        "asset_id": {
-          "name": "Nom ou ID de l'actif",
-          "description": "L'id de l'appareil qui reçoit le document. Son nom fonctionne aussi. Le panneau affiche l'id."
-        },
-        "part_id": {
-          "name": "Nom ou ID de la pièce",
-          "description": "L'id de la pièce qui reçoit le fichier. Son nom fonctionne aussi. La pièce ne doit pas encore avoir de fichier. Omettez ce champ pour ajouter un document à l'appareil."
-        },
-        "filename": {
-          "name": "Nom du fichier",
-          "description": "Le nom du fichier, par exemple Notice du lave-vaisselle.pdf."
-        },
-        "sha256": {
-          "name": "Somme de contrôle SHA-256",
-          "description": "La somme de contrôle SHA-256 du fichier, en 64 caractères hexadécimaux. Le lien accepte alors uniquement un fichier avec ce contenu."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Seuls les documents de type lien peuvent être ajoutés ici."
     },
+    "media_not_local": {
+      "message": "{media_content_id} n'est pas un fichier des dossiers média de Home Assistant. L'id d'un tel fichier commence par media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Avec media_content_id, le document ne peut avoir que name. Supprimez les autres champs."
+    },
+    "media_not_found": {
+      "message": "Home Assistant n'a trouvé aucun fichier pour {media_content_id}. Vérifiez que le fichier existe et que son nom se termine par un type connu, par exemple .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} mène à un fichier situé hors des dossiers média. Copiez le fichier dans un dossier média."
+    },
     "unknown_document": {
       "message": "Document inconnu : {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Pièce inconnue ou aucun fichier joint."
-    },
-    "upload_link_invalid": {
-      "message": "Ce lien d'envoi ne fonctionne pas. Un lien fonctionne 1 fois, pendant {minutes} minutes. Créez un nouveau lien avec home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "La pièce {part_id} a déjà un fichier. Pour en envoyer un nouveau, supprimez-le d'abord avec home_keeper.remove_part_file."
-    },
-    "upload_filename_empty": {
-      "message": "Le nom du fichier est vide."
-    },
-    "upload_hash_mismatch": {
-      "message": "Le fichier ne correspond pas à la somme de contrôle SHA-256 du lien d'envoi. Il n'a donc pas été enregistré."
-    },
-    "too_many_upload_links": {
-      "message": "{count} liens d'envoi sont ouverts, ce qui est le maximum. Utilisez l'un d'eux ou réessayez dans {minutes} minutes."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."

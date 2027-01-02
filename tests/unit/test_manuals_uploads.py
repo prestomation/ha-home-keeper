@@ -18,6 +18,7 @@ a fake store and a temp directory. ``tests/integration/test_documents.py`` and
 from __future__ import annotations
 
 import asyncio
+import importlib
 import importlib.util
 import sys
 import types
@@ -92,6 +93,8 @@ class _View:
 
 def _load() -> types.ModuleType:
     install_ha_stubs()
+    # Before the fake ``aiohttp`` below, which a real Home Assistant cannot load with.
+    importlib.import_module("homeassistant.exceptions")
     fakes = {
         "aiohttp": _fake(
             "aiohttp",
@@ -104,6 +107,9 @@ def _load() -> types.ModuleType:
                 Request=object,
                 HTTPRequestEntityTooLarge=_TooLarge,
             ),
+        ),
+        "homeassistant.components": _fake(
+            "homeassistant.components", media_source=types.SimpleNamespace()
         ),
         "homeassistant.components.http": _fake(
             "homeassistant.components.http",

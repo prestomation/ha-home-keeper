@@ -3,9 +3,9 @@
 Asset *documents* (manuals, warranties, receipts) can be either an external link or
 an **uploaded file** kept locally so the manual works offline. The file bytes are too
 large for the JSON store, so each upload is written to disk under the HA config dir and
-streamed back through an authenticated :class:`HomeAssistantView`. An upload comes from
-a signed-in admin, or through a link that an admin opened and that works 1 time
-(``upload_links.py``). Both store the file with the same code. The document
+streamed back through an authenticated :class:`HomeAssistantView`. A file comes from an
+upload to that view, or from the media folders of Home Assistant with the service
+``add_asset_document``. Both store it with the same code. The document
 *metadata* (``filename``/``content_type``/``size``) still funnels through the store
 (``store.add_asset_document``), which fires the ``home_keeper_asset_updated`` event.
 
@@ -23,25 +23,27 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hashlib
+import errno
 import logging
 import os
 import shutil
+import stat
 import tempfile
-import time
-from collections.abc import Callable, Collection, Coroutine
+from collections.abc import Callable, Collection, Coroutine, Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import wraps
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, Concatenate, Protocol
+from typing import Any, BinaryIO, Concatenate
 
 from aiohttp import BodyPartReader, hdrs, web
+from homeassistant.components import media_source
 from homeassistant.components.http import HomeAssistantView, require_admin
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.http import KEY_HASS
 
 from . import caller, documents, task_photos
@@ -57,11 +59,9 @@ from .const import (
     PART_FILE_URL_PREFIX,
     TASK_PHOTO_URL_PREFIX,
     TASK_PHOTOS_SUBDIR,
-    UPLOAD_LINK_URL,
 )
 from .documents import SNIFF_BYTES, validate_upload, validate_upload_stream
 from .models import StoreClosedError, TaskValidationError
-from .upload_links import LINK_LIFETIME_S, UploadLinks, UploadTarget
 
 # Uploads are streamed to a temp file rather than buffered: a 100 MB manual held in
 # memory (twice, counting the bytes() copy) is enough to OOM a small Home Assistant
@@ -95,12 +95,6 @@ DOCUMENT_URL_TTL = timedelta(hours=1)
 # sitting in a model provider's request logs, and unlike the dashboard card it
 # has no "idle page" to outlive.
 SERVICE_DOCUMENT_URL_TTL = timedelta(minutes=15)
-# The open upload links. They are in ``hass.data`` and not on the store, so a link
-# still works after an entry reload.
-_UPLOAD_LINKS_KEY = f"{DOMAIN}_upload_links"
-# The longest time that 1 upload through a link can take. Without a limit, a link
-# holder that sends nothing keeps the connection and the temp file.
-_LINK_UPLOAD_MAX_S = 60 * 60
 # Makes the check, the move and the record of a part file 1 step (see
 # ``_attach_part_file``).
 _PART_FILE_LOCK_KEY = f"{DOMAIN}_part_file_lock"
@@ -111,13 +105,13 @@ _LOGGER = logging.getLogger(__name__)
 __all__ = [
     "DOCUMENT_URL_TTL",
     "SERVICE_DOCUMENT_URL_TTL",
+    "AttachError",
     "HomeKeeperDocumentView",
     "HomeKeeperPartFileView",
     "HomeKeeperTaskPhotoView",
-    "HomeKeeperUploadLinkView",
+    "async_attach_media_document",
     "async_cleanup_temp_uploads",
     "async_delete_part_file",
-    "async_open_upload_link",
     "async_register_http",
     "async_sign_document_url",
     "async_sign_part_file_url",
@@ -181,11 +175,6 @@ def _move(src: Path, dst: Path) -> None:
     # Same filesystem by construction (the temp dir is a sibling of the asset dirs),
     # so this is an atomic rename — a reader never sees a half-written blob.
     os.replace(src, dst)
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as fh:
-        return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
 def _unlink(path: Path) -> None:
@@ -721,26 +710,10 @@ async def _parse_upload(
     return uploaded, filename, display_name
 
 
-class _ChunkReader(Protocol):
-    """What :func:`_stream_to_temp` reads: a multipart part or a raw body."""
-
-    async def read_chunk(self, size: int) -> bytes: ...
-
-
-class _RawBody:
-    """The body of a request as a :class:`_ChunkReader`."""
-
-    def __init__(self, request: web.Request) -> None:
-        self._content = request.content
-
-    async def read_chunk(self, size: int) -> bytes:
-        return await self._content.read(size)
-
-
 async def _stream_to_temp(
-    hass: HomeAssistant, part: _ChunkReader, max_bytes: int = MAX_DOCUMENT_BYTES
+    hass: HomeAssistant, part: BodyPartReader, max_bytes: int = MAX_DOCUMENT_BYTES
 ) -> UploadedFile | None:
-    """Write one body to a temp file. Returns None if it exceeds the ceiling.
+    """Write one body part to a temp file. Returns None if it exceeds the ceiling.
 
     Chunks are buffered only up to ``_FLUSH_BYTES`` before being handed to the
     executor, which keeps both memory bounded and the number of executor round-trips
@@ -826,39 +799,34 @@ async def _serve_signed_file(
     return web.FileResponse(path, headers={hdrs.CONTENT_DISPOSITION: disposition})
 
 
-_REFUSAL_STATUS = {
-    "part_has_file": HTTPStatus.CONFLICT,
-    "invalid_asset": HTTPStatus.BAD_REQUEST,
-}
+class AttachError(Exception):
+    """A file cannot be stored.
 
-
-def _refused_response(
-    hass: HomeAssistant,
-    view: HomeAssistantView,
-    coord: Any,
-    asset_id: str,
-    part_id: str | None,
-    *,
-    adds_only: bool = False,
-) -> web.Response | None:
-    """The error for a target that cannot get a file, before the body is read.
-
-    The panel and an upload link both use it. ``assets.upload_refusal`` has the rules.
+    *key* and *placeholders* name an error text in ``strings.json``. A view answers
+    with *status*. A service call and a websocket command have no status.
     """
-    lang = hass.config.language
-    if coord is None:
-        message = resolve_exception(lang, "integration_not_loaded")
-        return view.json_message(message, HTTPStatus.NOT_FOUND)
-    refusal = upload_refusal(
-        coord.store.get_asset(asset_id), asset_id, part_id, adds_only=adds_only
-    )
+
+    def __init__(
+        self, key: str, status: HTTPStatus = HTTPStatus.BAD_REQUEST, **placeholders: str
+    ) -> None:
+        super().__init__(key)
+        self.key = key
+        self.status = status
+        self.placeholders = placeholders
+
+    def response(self, hass: HomeAssistant, view: HomeAssistantView) -> web.Response:
+        text = resolve_exception(hass.config.language, self.key, **self.placeholders)
+        return view.json_message(text, self.status)
+
+
+def _require_target(coord: Any, asset_id: str, part_id: str | None = None) -> None:
+    """Refuse a target that cannot get a file, before the file is read."""
+    refusal = upload_refusal(coord.store.get_asset(asset_id), asset_id, part_id)
     if refusal is None:
-        return None
+        return
     key, placeholders = refusal
-    return view.json_message(
-        resolve_exception(lang, key, **placeholders),
-        _REFUSAL_STATUS.get(key, HTTPStatus.NOT_FOUND),
-    )
+    status = HTTPStatus.BAD_REQUEST if key == "invalid_asset" else HTTPStatus.NOT_FOUND
+    raise AttachError(key, status, **placeholders)
 
 
 async def _begin_upload(
@@ -886,8 +854,13 @@ async def _begin_upload(
         message = resolve_exception(lang, "upload_requires_user")
         return view.json_message(message, HTTPStatus.UNAUTHORIZED)
     coord = _coordinator(hass)
-    if refused := _refused_response(hass, view, coord, asset_id, part_id):
-        return refused
+    if coord is None:
+        message = resolve_exception(lang, "integration_not_loaded")
+        return view.json_message(message, HTTPStatus.NOT_FOUND)
+    try:
+        _require_target(coord, asset_id, part_id)
+    except AttachError as err:
+        return err.response(hass, view)
     return coord
 
 
@@ -919,9 +892,21 @@ async def _async_drop_gone_asset_dir(
         await async_delete_asset_documents(hass, asset_id)
 
 
+def _stop_if_replaced(hass: HomeAssistant, coord: Any) -> None:
+    """Stop if the entry reloaded while the file came in.
+
+    See ``_replaced_response``.
+    """
+    if _coordinator(hass) is not coord:
+        raise AttachError("integration_not_loaded", HTTPStatus.NOT_FOUND)
+
+
+def _store_failed() -> AttachError:
+    return AttachError("failed_to_store_file", HTTPStatus.INTERNAL_SERVER_ERROR)
+
+
 async def _attach_document(
     hass: HomeAssistant,
-    view: HomeAssistantView,
     coord: Any,
     asset_id: str,
     uploaded: UploadedFile,
@@ -929,22 +914,20 @@ async def _attach_document(
     filename: str,
     document_id: str = "",
     display_name: str = "",
-) -> dict[str, Any] | web.Response:
+) -> dict[str, Any]:
     """Store a received upload as a document of the appliance.
 
-    Each upload path ends here, so each one gets the same checks. Returns the document,
-    or the error response. The caller discards *uploaded* in both cases.
+    An upload and a file from the media folders both end here, so both get the same
+    checks. Returns the document, or raises ``AttachError``. The caller discards
+    *uploaded* in both cases.
     """
-    lang = hass.config.language
     try:
         content_type, safe_name = validate_upload_stream(
             filename, uploaded.header, uploaded.size
         )
     except AssetValidationError as err:
-        message = resolve_exception(lang, "invalid_asset", error=str(err))
-        return view.json_message(message, HTTPStatus.BAD_REQUEST)
-    if replaced := _replaced_response(hass, view, coord, lang):
-        return replaced
+        raise AttachError("invalid_asset", error=str(err)) from err
+    _stop_if_replaced(hass, coord)
 
     # Put the blob in place BEFORE persisting metadata (which fires
     # ``home_keeper_asset_updated``). Otherwise a reader — or an automation
@@ -962,8 +945,7 @@ async def _attach_document(
         await async_store_document(hass, asset_id, document_id, safe_name, uploaded)
     except OSError as err:
         _LOGGER.error("Failed to write document for asset %s: %s", asset_id, err)
-        message = resolve_exception(lang, "failed_to_store_file")
-        return view.json_message(message, HTTPStatus.INTERNAL_SERVER_ERROR)
+        raise _store_failed() from err
 
     try:
         entry: dict[str, Any] = await coord.store.add_asset_document(
@@ -984,11 +966,9 @@ async def _attach_document(
         # blob behind.
         await async_delete_document(hass, asset_id, document_id, safe_name)
         if isinstance(err, StoreClosedError):
-            message = resolve_exception(lang, "integration_not_loaded")
-            return view.json_message(message, HTTPStatus.NOT_FOUND)
+            raise AttachError("integration_not_loaded", HTTPStatus.NOT_FOUND) from err
         await _async_drop_gone_asset_dir(hass, coord, asset_id)
-        message = resolve_exception(lang, "invalid_asset", error=str(err))
-        return view.json_message(message, HTTPStatus.BAD_REQUEST)
+        raise AttachError("invalid_asset", error=str(err)) from err
 
     # The store regenerates a colliding id (a re-used ``document_id``); in that
     # (rare) case move the blob so the served path matches the stored id.
@@ -1001,8 +981,7 @@ async def _attach_document(
             _LOGGER.error("Failed to write document for asset %s: %s", asset_id, err)
             await coord.store.remove_asset_document(asset_id, entry["id"])
             await async_delete_document(hass, asset_id, document_id, safe_name)
-            message = resolve_exception(lang, "failed_to_store_file")
-            return view.json_message(message, HTTPStatus.INTERNAL_SERVER_ERROR)
+            raise _store_failed() from err
 
     # Documents touch neither the device registry nor any entity/task, so
     # there's no device reconcile or entry reload to do — the store already
@@ -1018,41 +997,33 @@ def part_file_lock(hass: HomeAssistant) -> asyncio.Lock:
 
 async def _attach_part_file(
     hass: HomeAssistant,
-    view: HomeAssistantView,
     coord: Any,
     asset_id: str,
     part_id: str,
     uploaded: UploadedFile,
     *,
     filename: str,
-    replace: bool = True,
-) -> dict[str, Any] | web.Response:
+) -> dict[str, Any]:
     """Store a received upload as the file of a part.
 
-    The counterpart of :func:`_attach_document`. With *replace* off, a part that has a
-    file keeps it and the reply is a 409. The lock covers the check, the move and the
-    record, so 2 uploads to 1 part cannot both find it empty.
+    The counterpart of :func:`_attach_document`. The lock covers the check, the move and
+    the record. Without it, 2 uploads to 1 part both find it empty, and the file of the
+    first one stays on disk with no record.
     """
-    lang = hass.config.language
     try:
         content_type, safe_name = validate_upload_stream(
             filename, uploaded.header, uploaded.size
         )
     except AssetValidationError as err:
-        message = resolve_exception(lang, "invalid_asset", error=str(err))
-        return view.json_message(message, HTTPStatus.BAD_REQUEST)
+        raise AttachError("invalid_asset", error=str(err)) from err
     async with part_file_lock(hass):
-        if replaced := _replaced_response(hass, view, coord, lang):
-            return replaced
+        _stop_if_replaced(hass, coord)
 
         # A re-upload replaces the existing file (only one slot per part) —
         # remember the old filename so its blob can be cleaned up once the new
         # one lands.
         old_part = _part_with_file(coord.store.get_asset(asset_id), part_id)
         old_filename = old_part["file_name"] if old_part else None
-        if old_filename and not replace:
-            message = resolve_exception(lang, "part_has_file", part_id=part_id)
-            return view.json_message(message, HTTPStatus.CONFLICT)
 
         # Put the blob in place BEFORE persisting metadata (which fires
         # ``home_keeper_asset_updated``), same as ``_attach_document`` —
@@ -1062,8 +1033,7 @@ async def _attach_part_file(
             await async_store_part_file(hass, asset_id, part_id, safe_name, uploaded)
         except OSError as err:
             _LOGGER.error("Failed to write file for part %s: %s", part_id, err)
-            message = resolve_exception(lang, "failed_to_store_file")
-            return view.json_message(message, HTTPStatus.INTERNAL_SERVER_ERROR)
+            raise _store_failed() from err
 
         try:
             updated_part: dict[str, Any] = await coord.store.set_part_file(
@@ -1081,8 +1051,7 @@ async def _attach_part_file(
             # re-upload: the move already replaced the old file (B06-10).
             await async_delete_part_file(hass, asset_id, part_id, safe_name)
             await _async_drop_gone_asset_dir(hass, coord, asset_id)
-            message = resolve_exception(lang, "invalid_asset", error=str(err))
-            return view.json_message(message, HTTPStatus.BAD_REQUEST)
+            raise AttachError("invalid_asset", error=str(err)) from err
         except (AssetValidationError, StoreClosedError) as err:
             # Metadata was rejected, or the entry unloaded. Don't leave an orphaned
             # blob behind, unless it shares the old file's exact path (a same-name
@@ -1091,14 +1060,128 @@ async def _attach_part_file(
             if safe_name != old_filename:
                 await async_delete_part_file(hass, asset_id, part_id, safe_name)
             if isinstance(err, StoreClosedError):
-                message = resolve_exception(lang, "integration_not_loaded")
-                return view.json_message(message, HTTPStatus.NOT_FOUND)
-            message = resolve_exception(lang, "invalid_asset", error=str(err))
-            return view.json_message(message, HTTPStatus.BAD_REQUEST)
+                raise AttachError(
+                    "integration_not_loaded", HTTPStatus.NOT_FOUND
+                ) from err
+            raise AttachError("invalid_asset", error=str(err)) from err
 
         if old_filename and old_filename != safe_name:
             await async_delete_part_file(hass, asset_id, part_id, old_filename)
         return updated_part
+
+
+# ── a file from the media folders ────────────────────────────────────────────
+def _open_media(path: Path, roots: Iterable[str]) -> BinaryIO:
+    """Open a file of the media folders to read it. Blocking.
+
+    ``O_NOFOLLOW`` refuses a link that someone puts there after the check, and
+    ``O_NONBLOCK`` lets a pipe fail and not wait for a writer.
+    """
+    real = documents.resolve_media_file(path, roots)
+    fd = os.open(real, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise FileNotFoundError(errno.ENOENT, "not a regular file")
+    return os.fdopen(fd, "rb")
+
+
+def _copy_to_temp(source: BinaryIO, tmp_root: Path) -> UploadedFile | None:
+    """Copy *source* to a temp file in parts. Returns None if it is over the ceiling.
+
+    The counterpart of :func:`_stream_to_temp`. Blocking.
+    """
+    tmp = _make_temp(tmp_root)
+    size = 0
+    header = b""
+    try:
+        with tmp.open("wb") as target:
+            while chunk := source.read(_FLUSH_BYTES):
+                size += len(chunk)
+                if size > MAX_DOCUMENT_BYTES:
+                    _unlink(tmp)
+                    return None
+                header = header or chunk[:SNIFF_BYTES]
+                target.write(chunk)
+    except BaseException:
+        _unlink(tmp)
+        raise
+    return UploadedFile(path=tmp, size=size, header=header)
+
+
+async def _async_media_path(hass: HomeAssistant, media_content_id: str) -> Path:
+    """The local path that Home Assistant gives for a file of its media folders."""
+    not_found = AttachError("media_not_found", media_content_id=media_content_id)
+    try:
+        media = await media_source.async_resolve_media(hass, media_content_id, None)
+    except (HomeAssistantError, AssertionError) as err:
+        # The ``AssertionError`` is for a file name with an unknown extension.
+        raise not_found from err
+    if media.path is None:
+        raise not_found
+    return media.path
+
+
+async def async_attach_media_document(
+    hass: HomeAssistant,
+    coord: Any,
+    asset_id: str,
+    media_content_id: str,
+    document: dict[str, Any],
+) -> dict[str, Any]:
+    """Copy a file of the media folders into an appliance; return the document.
+
+    The caller checks that the user is an admin. The file in the media folder stays.
+    Raises ``AttachError``.
+    """
+    if key := documents.media_document_refusal(media_content_id, document):
+        raise AttachError(key, media_content_id=media_content_id)
+    _require_target(coord, asset_id)
+    path = await _async_media_path(hass, media_content_id)
+    roots = list(hass.config.media_dirs.values())
+    tmp_root = _tmp_root(hass)
+
+    def _job() -> UploadedFile | None:
+        try:
+            source = _open_media(path, roots)
+        except documents.OutsideMediaError as err:
+            raise AttachError(
+                "media_outside_folders", media_content_id=media_content_id
+            ) from err
+        except (OSError, ValueError) as err:
+            raise AttachError(
+                "media_not_found", media_content_id=media_content_id
+            ) from err
+        with source:
+            if os.fstat(source.fileno()).st_size > MAX_DOCUMENT_BYTES:
+                return None
+            return _copy_to_temp(source, tmp_root)
+
+    async def _copy_and_attach() -> dict[str, Any]:
+        try:
+            uploaded = await hass.async_add_executor_job(_job)
+        except OSError as err:
+            _LOGGER.error("Failed to copy a media file for asset %s: %s", asset_id, err)
+            raise _store_failed() from err
+        if uploaded is None:
+            raise AttachError(
+                "file_too_large", mb=str(MAX_DOCUMENT_BYTES // (1024 * 1024))
+            )
+        try:
+            return await _attach_document(
+                hass,
+                coord,
+                asset_id,
+                uploaded,
+                filename=path.name,
+                display_name=str(document.get("name") or "").strip(),
+            )
+        finally:
+            await async_discard_upload(hass, uploaded)
+
+    # A task of its own: a script that stops must not leave a file with no record.
+    return await asyncio.shield(
+        hass.async_create_task(_copy_and_attach(), "home_keeper media document")
+    )
 
 
 class HomeKeeperDocumentView(HomeAssistantView):
@@ -1149,7 +1232,6 @@ class HomeKeeperDocumentView(HomeAssistantView):
         try:
             entry = await _attach_document(
                 hass,
-                self,
                 coord,
                 asset_id,
                 uploaded,
@@ -1157,11 +1239,11 @@ class HomeKeeperDocumentView(HomeAssistantView):
                 document_id=document_id,
                 display_name=display_name,
             )
-            if isinstance(entry, web.Response):
-                return entry
             return self.json(
                 {"asset": coord.store.get_asset(asset_id), "document": entry}
             )
+        except AttachError as err:
+            return err.response(hass, self)
         finally:
             await async_discard_upload(hass, uploaded)
 
@@ -1211,13 +1293,13 @@ class HomeKeeperPartFileView(HomeAssistantView):
         uploaded, filename, _display_name = parsed
         try:
             updated_part = await _attach_part_file(
-                hass, self, coord, asset_id, part_id, uploaded, filename=filename
+                hass, coord, asset_id, part_id, uploaded, filename=filename
             )
-            if isinstance(updated_part, web.Response):
-                return updated_part
             return self.json(
                 {"asset": coord.store.get_asset(asset_id), "part": updated_part}
             )
+        except AttachError as err:
+            return err.response(hass, self)
         finally:
             await async_discard_upload(hass, uploaded)
 
@@ -1401,160 +1483,6 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
         return self.json({"task": coord.store.get_task(task_id), "photo": entry})
 
 
-def _upload_links(hass: HomeAssistant) -> UploadLinks:
-    links: UploadLinks = hass.data.setdefault(_UPLOAD_LINKS_KEY, UploadLinks())
-    return links
-
-
-def async_open_upload_link(hass: HomeAssistant, target: UploadTarget) -> str:
-    """Open an upload link to *target* and return its path with the token.
-
-    The caller checks that the user is an admin. Raises ``TooManyLinksError``.
-    """
-    token = _upload_links(hass).open(target, time.monotonic())
-    return f"{UPLOAD_LINK_URL}?token={token}"
-
-
-async def _opener_is_admin(hass: HomeAssistant, target: UploadTarget) -> bool:
-    """Whether the user who opened the link is still an active admin."""
-    if target.user_id is None:
-        return True  # An automation, which Home Assistant trusts.
-    user = await hass.auth.async_get_user(target.user_id)
-    return user is not None and user.is_active and user.is_admin
-
-
-class HomeKeeperUploadLinkView(HomeAssistantView):
-    """Store the body of 1 ``PUT`` through a link of ``sign_document_upload_url``.
-
-    There is no login: the token in the query is the permission (``upload_links.py``).
-    Never log the query, and never raise ``HTTPUnauthorized`` here, because Home
-    Assistant logs the full URL of a failed login.
-    """
-
-    url = UPLOAD_LINK_URL
-    name = "api:home_keeper:document_upload"
-    requires_auth = False
-
-    async def put(self, request: web.Request) -> web.Response:
-        hass = request.app[KEY_HASS]
-        lang = hass.config.language
-        target = _upload_links(hass).take(
-            request.query.get("token", ""), time.monotonic()
-        )
-        if target is None or not await _opener_is_admin(hass, target):
-            return self._dead_link(hass)
-        coord = await _coordinator_after_reload(hass)
-        if refused := _refused_response(
-            hass, self, coord, target.asset_id, target.part_id, adds_only=True
-        ):
-            return refused
-        encoding = request.headers.get(hdrs.CONTENT_ENCODING, "identity")
-        if encoding.lower() != "identity":
-            # The HTTP server unpacks such a body, and does not report one that ends
-            # too early.
-            message = resolve_exception(lang, "failed_to_store_file")
-            return self.json_message(message, HTTPStatus.BAD_REQUEST)
-
-        try:
-            async with asyncio.timeout(_LINK_UPLOAD_MAX_S):
-                uploaded = await _stream_to_temp(hass, _RawBody(request))
-        except TimeoutError:
-            return self._dead_link(hass)
-        except OSError as err:
-            # Only the number of the error goes in the log, because its text has paths.
-            _LOGGER.error("Failed to write an upload of a link: errno %s", err.errno)
-            return self.json_message(
-                resolve_exception(lang, "failed_to_store_file"),
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-            )
-        if uploaded is None:
-            message = resolve_exception(
-                lang, "file_too_large", mb=MAX_DOCUMENT_BYTES // (1024 * 1024)
-            )
-            return self.json_message(message, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
-        # A task of its own, which a client that hangs up does not cancel. A cancel
-        # between the move and the record would leave a file that no record names.
-        # The events name the admin who opened the link.
-        context = Context(user_id=target.user_id, parent_id=target.context_id)
-        with caller.caller(context):
-            store = hass.async_create_task(
-                self._store(hass, coord, target, uploaded), "home_keeper upload link"
-            )
-        return await asyncio.shield(store)
-
-    def _dead_link(self, hass: HomeAssistant) -> web.Response:
-        """1 answer for a used, an expired and a wrong link.
-
-        So a caller cannot find out which links exist.
-        """
-        message = resolve_exception(
-            hass.config.language, "upload_link_invalid", minutes=LINK_LIFETIME_S // 60
-        )
-        return self.json_message(message, HTTPStatus.NOT_FOUND)
-
-    async def _store(
-        self,
-        hass: HomeAssistant,
-        coord: Any,
-        target: UploadTarget,
-        uploaded: UploadedFile,
-    ) -> web.Response:
-        """Store the received file. The reply holds no other data of the appliance."""
-        try:
-            # Again, because the body can take a long time.
-            if not await _opener_is_admin(hass, target):
-                return self._dead_link(hass)
-            if (
-                target.sha256 is not None
-                and await hass.async_add_executor_job(_sha256, uploaded.path)
-                != target.sha256
-            ):
-                message = resolve_exception(
-                    hass.config.language, "upload_hash_mismatch"
-                )
-                return self.json_message(message, HTTPStatus.BAD_REQUEST)
-            stored: dict[str, Any] | web.Response
-            if target.part_id is None:
-                stored = await _attach_document(
-                    hass,
-                    self,
-                    coord,
-                    target.asset_id,
-                    uploaded,
-                    filename=target.filename,
-                )
-                if isinstance(stored, web.Response):
-                    return stored
-                return self.json(
-                    {
-                        "document_id": stored["id"],
-                        "content_type": stored["content_type"],
-                        "size": stored["size"],
-                    }
-                )
-            stored = await _attach_part_file(
-                hass,
-                self,
-                coord,
-                target.asset_id,
-                target.part_id,
-                uploaded,
-                filename=target.filename,
-                replace=False,
-            )
-            if isinstance(stored, web.Response):
-                return stored
-            return self.json(
-                {
-                    "part_id": stored["id"],
-                    "content_type": stored["file_content_type"],
-                    "size": stored["file_size"],
-                }
-            )
-        finally:
-            await async_discard_upload(hass, uploaded)
-
-
 def async_register_http(hass: HomeAssistant) -> None:
     """Register the document HTTP views (idempotent across entry reloads)."""
     if hass.data.get(f"{DOMAIN}_document_view"):
@@ -1562,5 +1490,4 @@ def async_register_http(hass: HomeAssistant) -> None:
     hass.http.register_view(HomeKeeperDocumentView())
     hass.http.register_view(HomeKeeperPartFileView())
     hass.http.register_view(HomeKeeperTaskPhotoView())
-    hass.http.register_view(HomeKeeperUploadLinkView())
     hass.data[f"{DOMAIN}_document_view"] = True

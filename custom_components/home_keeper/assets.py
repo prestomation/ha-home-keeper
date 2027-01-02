@@ -988,28 +988,22 @@ def find_part(asset: dict[str, Any], part_id: str) -> dict[str, Any] | None:
 def upload_refusal(
     asset: dict[str, Any] | None,
     asset_id: str,
-    part_id: str | None,
-    *,
-    adds_only: bool = False,
+    part_id: str | None = None,
 ) -> tuple[str, dict[str, str]] | None:
     """Why an upload to this target cannot work, or None if it can.
 
     *part_id* is the part that gets the file, or None for a document of the appliance.
-    The answer is the key of an error text and its placeholders. With *adds_only*, for
-    an upload link, a part that has a file and an appliance that is full are also
-    refused, so a client does not send a large file for nothing.
+    The answer is the key of an error text and its placeholders. An appliance that is
+    full is refused here, so a client does not send a large file for nothing.
     """
     if asset is None:
         return "asset_not_found", {"asset_id": asset_id}
     if part_id is None:
-        if adds_only and len(asset.get("documents") or []) >= _MAX_DOCUMENTS:
+        if len(asset.get("documents") or []) >= _MAX_DOCUMENTS:
             return "invalid_asset", {"error": _TOO_MANY_DOCUMENTS}
         return None
-    part = find_part(asset, part_id)
-    if part is None:
+    if find_part(asset, part_id) is None:
         return "unknown_part", {"asset_id": asset_id, "part_id": part_id}
-    if adds_only and part.get("file_name"):
-        return "part_has_file", {"part_id": part_id}
     return None
 
 

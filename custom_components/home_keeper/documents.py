@@ -187,6 +187,40 @@ def purge_stale_temps(tmp_root: Path, max_age_s: float) -> None:
             continue
 
 
+#: The ids of files in the media folders of Home Assistant. Another source can fetch or
+#: make its media when it is asked for it, so only this one is accepted.
+LOCAL_MEDIA_PREFIX = "media-source://media_source/"
+
+
+class OutsideMediaError(AssetValidationError):
+    """A path of a media file leads out of the media folders."""
+
+
+def media_document_refusal(media_content_id: str, document: dict) -> str | None:
+    """Why a media file cannot become this *document*, as an error key, or None.
+
+    Home Keeper reads the type, the size and the file name from the file, so the
+    caller gives a name only.
+    """
+    if not media_content_id.startswith(LOCAL_MEDIA_PREFIX):
+        return "media_not_local"
+    if document.get("kind", "file") != "file" or document.keys() - {"kind", "name"}:
+        return "media_document_fields"
+    return None
+
+
+def resolve_media_file(path: Path, roots: Iterable[str]) -> Path:
+    """Follow the links in *path* and assert that it stays in 1 of the media folders.
+
+    Home Assistant checks the text of the path only, so a link in a media folder can
+    lead to a file such as ``secrets.yaml``. Raises ``OSError`` if there is no file.
+    """
+    real = path.resolve(strict=True)
+    if not any(real.is_relative_to(Path(root).resolve()) for root in roots):
+        raise OutsideMediaError("media path escapes the media folders")
+    return real
+
+
 def safe_segment(value: str) -> str:
     """Reduce an id/filename to a single safe path segment (defense in depth)."""
     seg = re.sub(r"[^A-Za-z0-9._-]", "_", PurePath(str(value)).name).lstrip(".")

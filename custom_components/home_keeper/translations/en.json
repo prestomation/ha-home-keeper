@@ -723,7 +723,7 @@
     },
     "add_asset_document": {
       "name": "Add appliance document",
-      "description": "Attach a link document (manual/warranty/receipt) to an appliance. Upload files from the panel. This service handles links only.",
+      "description": "Add a document (manual/warranty/receipt) to an appliance. Give a link, or a PDF or image in the media folders of Home Assistant. Home Keeper copies that file.",
       "fields": {
         "asset_id": {
           "name": "Appliance name or ID",
@@ -731,7 +731,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "The document to add is an object with name and url."
+          "description": "The document to add is an object with name and url. With a media file, give the name only."
+        },
+        "media_content_id": {
+          "name": "Media file",
+          "description": "The media id of a PDF or image in the media folders of Home Assistant, such as media-source://media_source/local/manuals/boiler.pdf. Use this in place of a url."
         }
       }
     },
@@ -792,28 +796,6 @@
         "part_id": {
           "name": "Part name or ID",
           "description": "The id of the part whose attached file to sign a URL for. Its name works too. The panel shows the id."
-        }
-      }
-    },
-    "sign_document_upload_url": {
-      "name": "Sign document upload URL",
-      "description": "Make a link that uploads 1 PDF or image to an appliance or to 1 of its parts, with no login. The link works 1 time, for 10 minutes. Send the file as the body of a PUT request. Only admins can use this service.",
-      "fields": {
-        "asset_id": {
-          "name": "Appliance name or ID",
-          "description": "The id of the appliance that gets the document. Its name works too. The panel shows the id."
-        },
-        "part_id": {
-          "name": "Part name or ID",
-          "description": "The id of the part that gets the file. Its name works too. The part must have no file yet. Leave this out to add a document to the appliance."
-        },
-        "filename": {
-          "name": "File name",
-          "description": "The name of the file, such as Dishwasher manual.pdf."
-        },
-        "sha256": {
-          "name": "SHA-256 checksum",
-          "description": "The SHA-256 checksum of the file, as 64 hex characters. The link then accepts only a file with this content."
         }
       }
     },
@@ -1467,6 +1449,18 @@
     "link_documents_only": {
       "message": "Only link documents can be added here."
     },
+    "media_not_local": {
+      "message": "{media_content_id} is not a file in the media folders of Home Assistant. The id of such a file starts with media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "With media_content_id, the document can have a name only. Remove the other fields."
+    },
+    "media_not_found": {
+      "message": "Home Assistant found no file for {media_content_id}. Make sure that the file exists and that its name ends with a known type, such as .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} leads to a file outside the media folders. Copy the file into a media folder."
+    },
     "unknown_document": {
       "message": "Unknown document: {document_id}"
     },
@@ -1484,21 +1478,6 @@
     },
     "unknown_part_file": {
       "message": "Unknown part or no attached file."
-    },
-    "upload_link_invalid": {
-      "message": "This upload link does not work. A link works 1 time, for {minutes} minutes. Make a new link with home_keeper.sign_document_upload_url."
-    },
-    "part_has_file": {
-      "message": "Part {part_id} already has a file. To upload a new one, first remove it with home_keeper.remove_part_file."
-    },
-    "upload_filename_empty": {
-      "message": "The file name is empty."
-    },
-    "upload_hash_mismatch": {
-      "message": "The file does not match the SHA-256 checksum of the upload link, so it was not stored."
-    },
-    "too_many_upload_links": {
-      "message": "{count} upload links are open, which is the maximum. Use one of them, or try again in {minutes} minutes."
     },
     "no_instance_url": {
       "message": "Could not determine a URL for this Home Assistant instance to build a signed document/part-file URL. Configure an internal or external URL under Settings > System > Network."
