@@ -679,6 +679,7 @@
   "transfer.importHelp": "Liitä tiedosto tai valitse se. .zip-paketti on valittava. Esikatselu kertoo vain, mikä muuttuisi.",
   "transfer.importOk": "Asiakirja tuotiin.",
   "transfer.importPartial": "Osa asiakirjasta tuotiin ennen virhettä. Korjaa virheet ja tuo asiakirja uudelleen.",
+  "transfer.importIncomplete": "Osa asiakirjasta tuotiin. Varoitukset näyttävät, mitä puuttuu.",
   "transfer.previewFailed": "Asiakirjassa on virheitä, joten mitään ei tuotu.",
   "transfer.previewOk": "Asiakirja on valmis tuotavaksi.",
   "transfer.readFailed": "Paneeli ei voi lukea tiedostoa: {error}",

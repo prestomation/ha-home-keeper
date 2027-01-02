@@ -404,11 +404,18 @@ describe('reportVerdict', () => {
     expect(reportVerdict(report(false, false, false))).toEqual({ type: 'error', key: 'transfer.previewFailed' });
   });
 
-  it('says that an import that failed after its write was partly imported', () => {
+  it('says that an import with an error or a missing file was partly imported', () => {
     expect(reportVerdict(report(false, false, true))).toEqual({
       type: 'warning',
       key: 'transfer.importPartial',
     });
+    expect(reportVerdict(report(true, false, true))).toEqual({
+      type: 'warning',
+      key: 'transfer.importIncomplete',
+    });
+    // A preview writes nothing, so it is not partial.
+    expect(reportVerdict(report(true, true, true)).key).toBe('transfer.previewOk');
+    expect(reportVerdict(report(false, true, true)).key).toBe('transfer.previewFailed');
     // An older backend sends no `partial`.
     expect(reportVerdict({ ...report(false, false, true), partial: undefined }).key).toBe(
       'transfer.previewFailed',

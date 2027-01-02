@@ -289,6 +289,8 @@
     "60i-panel-mobile-transfer-binary.png": {"kind": "evidence"},
     "60j-panel-transfer-partial.png": {"kind": "evidence"},
     "60k-panel-mobile-transfer-partial.png": {"kind": "evidence"},
+    "60l-panel-transfer-incomplete.png": {"kind": "evidence"},
+    "60m-panel-mobile-transfer-incomplete.png": {"kind": "evidence"},
     "61-panel-counted-tasks.png": {"kind": "guide", "capture": "screenshots-counted"},
     "61-panel-fully-managed-task.png": {"kind": "evidence"},
     "613-panel-buy-store-link.png": {"kind": "evidence"},

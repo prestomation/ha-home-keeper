@@ -679,6 +679,7 @@
   "transfer.importHelp": "Füge eine Datei ein oder wähle eine aus. Ein .zip-Paket muss ausgewählt werden. Die Vorschau meldet nur, was sich ändern würde.",
   "transfer.importOk": "Das Dokument wurde importiert.",
   "transfer.importPartial": "Ein Teil des Dokuments wurde vor einem Fehler importiert. Behebe die Fehler und importiere das Dokument erneut.",
+  "transfer.importIncomplete": "Ein Teil des Dokuments wurde importiert. Die Warnungen zeigen, was fehlt.",
   "transfer.previewFailed": "Das Dokument enthält Fehler, es wurde nichts importiert.",
   "transfer.previewOk": "Das Dokument kann importiert werden.",
   "transfer.readFailed": "Das Panel kann die Datei nicht lesen: {error}",

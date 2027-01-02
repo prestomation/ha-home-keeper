@@ -307,14 +307,17 @@ export interface ReportVerdict {
 /**
  * The alert above the preview table. A real import that failed after its write
  * started (`partial`) keeps the data that it wrote, so it does not say that nothing
- * was imported.
+ * was imported. With no error, `partial` tells that a file of a bundle did not arrive.
  */
 export function reportVerdict(report: ImportReport): ReportVerdict {
+  if (!report.dry_run && report.partial === true) {
+    return {
+      type: 'warning',
+      key: report.ok ? 'transfer.importIncomplete' : 'transfer.importPartial',
+    };
+  }
   if (report.ok) {
     return { type: 'success', key: report.dry_run ? 'transfer.previewOk' : 'transfer.importOk' };
-  }
-  if (!report.dry_run && report.partial === true) {
-    return { type: 'warning', key: 'transfer.importPartial' };
   }
   return { type: 'error', key: 'transfer.previewFailed' };
 }

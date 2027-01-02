@@ -667,6 +667,7 @@
   "transfer.importHelp": "粘贴一个文件，或者选择一个。.zip 数据包必须通过选择导入。预览只报告会有哪些改动。",
   "transfer.importOk": "文档已导入。",
   "transfer.importPartial": "文档的一部分在出错前已导入。请修正错误后重新导入文档。",
+  "transfer.importIncomplete": "文档的一部分已导入。警告会显示缺少的内容。",
   "transfer.previewFailed": "文档中有错误，因此没有导入任何内容。",
   "transfer.previewOk": "文档可以导入了。",
   "transfer.readFailed": "面板无法读取该文件：{error}",
