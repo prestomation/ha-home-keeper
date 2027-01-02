@@ -165,6 +165,7 @@ def normalize_profile(raw: Any) -> dict[str, Any]:
         raw.get("id") == SHOPPING_PROFILE_ID
         and isinstance(filt, dict)
         and "buy_tasks" not in filt
+        and not filt.get("exclude_shopping")
     ):
         # An older version saved the profile and dropped the key it does not know.
         filt = {**filt, "buy_tasks": BUY_ONLY}
@@ -290,14 +291,14 @@ def link_shopping_write(
     before: tuple[list[dict[str, Any]], str, str],
     after: tuple[list[dict[str, Any]], str, str],
     *,
-    list_sent: bool,
+    cleared: bool,
 ) -> tuple[list[dict[str, Any]], str, str]:
     """Bring the profile "Shopping" and the 2 options together in a write.
 
     *before* is the linked state, and *after* holds the values of the write: the
     profiles, the list and the text style. A caller can use the profile or the old
     options. The profile wins, unless only the option changed. A write that drops the
-    profile deletes it only if it also sends an empty list (*list_sent*), as the panel
+    profile deletes it only if it also sends an empty list (*cleared*), as the panel
     does. Else the caller can be an automation that does not know the profile, so the
     profile stays.
     """
@@ -305,7 +306,7 @@ def link_shopping_write(
     old = _find_shopping(before[0])
     new = _find_shopping(profiles)
     if new is None:
-        if not entity_id and (old is None or list_sent):
+        if not entity_id and (old is None or cleared):
             return profiles, "", style
         new = _with_list(old or shopping_profile(), entity_id, style)
         return _replaced(profiles, new), entity_id, style
@@ -317,9 +318,15 @@ def link_shopping_write(
     return _replaced(profiles, _with_list(new, entity_id, style)), entity_id, style
 
 
+def clears_shopping_list(updates: Mapping[str, Any]) -> bool:
+    """Whether the write *updates* sends an empty list, and not a wrong entity id."""
+    key = "shopping_list_entity"
+    return key in updates and not str(updates[key] or "").strip()
+
+
 def shopping_kept(before: list[dict[str, Any]], updates: Mapping[str, Any]) -> bool:
     """Whether the write *updates* drops "Shopping" from *before*, but keeps it."""
-    if "profiles" not in updates or "shopping_list_entity" in updates:
+    if "profiles" not in updates or clears_shopping_list(updates):
         return False
     sent = normalize_profiles(updates["profiles"])
     return _find_shopping(before) is not None and _find_shopping(sent) is None

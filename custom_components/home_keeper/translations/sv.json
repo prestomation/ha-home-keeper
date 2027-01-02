@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "En synkroniserad uppgift avslutas först när källintegrationen löser problemet, inte när du trycker på Klar. Påminnelser om den erbjuder Skjut upp i stället för Klar.",
           "one_off_retention_days": "Radera automatiskt en slutförd engångsuppgift så här många dagar efter att den slutförts. 0 behåller slutförda engångsuppgifter för alltid.",
-          "shopping_list_entity": "Uppgiftslistan för profilen ”Shopping” i Home Keeper-panelen. Lämna tomt för att stänga av synkroniseringen.",
-          "shopping_line_style": "Så visas en inköpsuppgift på listan för profilen ”Shopping”. ”Bara produkt” visar reservdelens namn utan verb, till exempel ”Sköljmedel” i stället för ”Köp sköljmedel”.",
+          "shopping_list_entity": "Att-göra-listan för profilen ”Shopping” i Home Keeper-panelen. Lämna tomt för att stänga av synkroniseringen.",
+          "shopping_line_style": "Så visas en köpuppgift på listan för profilen ”Shopping”. ”Bara produkt” visar reservdelens namn utan verb, till exempel ”Sköljmedel” i stället för ”Köp sköljmedel”.",
           "due_time_mode": "När en uppgift som upprepas efter varje utförande förfaller. Med en fast tid förfaller uppgiften vid den tiden på förfallodagen. En uppskjutning slutar också vid den tiden.",
           "due_time": "Den lokala tid då dessa uppgifter förfaller. Används bara med en fast tid."
         }
@@ -776,7 +776,7 @@
         },
         "shopping_list_entity": {
           "name": "Inköpslista",
-          "description": "Utfasad: använd en profil i stället. Uppgiftslistan för profilen ”Shopping”."
+          "description": "Utfasad: använd en profil i stället. Att-göra-listan för profilen ”Shopping”."
         },
         "shopping_line_style": {
           "name": "Text på inköpslistan",

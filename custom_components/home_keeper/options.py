@@ -334,7 +334,7 @@ def _merge(updates: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
         profiles.link_shopping_write(
             _shopping_of(base),
             _shopping_of(merged),
-            list_sent=OPTION_SHOPPING_LIST_ENTITY in updates,
+            cleared=profiles.clears_shopping_list(updates),
         ),
     )
 

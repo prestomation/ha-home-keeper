@@ -285,7 +285,7 @@ def test_a_kept_profile_without_a_list_stays_without_a_list() -> None:
         ({}, {"profiles": []}),
         (SAVED, {"allow_skip": True}),
         (SAVED, {"profiles": _others(), "shopping_list_entity": ""}),
-        (SAVED, {"profiles": _others(), "shopping_list_entity": LIST}),
+        ({}, {"profiles": _others(), "shopping_list_entity": LIST}),
         (SAVED, {"profiles": _read(SAVED)["profiles"]}),
     ],
 )
@@ -297,11 +297,29 @@ def test_a_write_that_drops_nothing_never_warns(
     assert not [r for r in caplog.records if "Shopping" in r.getMessage()]
 
 
-def test_a_list_sent_with_no_profile_keeps_the_profile() -> None:
+@pytest.mark.parametrize("sent", [LIST, OTHER])
+def test_a_list_sent_with_no_profile_keeps_the_profile(caplog: Any, sent: str) -> None:
     """A caller from before the profile sends its profiles and the old options."""
-    updates = {"profiles": SAVED["profiles"], "shopping_list_entity": LIST}
+    deprecations._warned.clear()
+    updates = {"profiles": SAVED["profiles"], "shopping_list_entity": sent}
     answer, _ = _save(SAVED, updates)
-    assert _shopping(answer)["sync"]["entity_id"] == LIST
+    assert _shopping(answer)["sync"]["entity_id"] == sent
+    assert len([r for r in caplog.records if "Shopping" in r.getMessage()]) == 1
+
+
+@pytest.mark.parametrize("empty", ["", "  ", None])
+def test_an_empty_list_deletes_the_profile(empty: Any) -> None:
+    updates = {"profiles": _others(), "shopping_list_entity": empty}
+    answer, _ = _save(SAVED, updates)
+    assert _shopping(answer) is None
+
+
+def test_a_list_that_is_not_an_entity_does_not_delete_the_profile(caplog: Any) -> None:
+    deprecations._warned.clear()
+    updates = {"profiles": _others(), "shopping_list_entity": "shopping_list"}
+    answer, _ = _save(SAVED, updates)
+    assert _shopping(answer)["sync"]["entity_id"] == ""
+    assert len([r for r in caplog.records if "Shopping" in r.getMessage()]) == 1
 
 
 def test_a_new_backup_on_an_empty_install() -> None:
@@ -327,3 +345,10 @@ def test_the_old_filter_key_of_another_profile_keeps_its_meaning() -> None:
     assert profiles.normalize_profile(raw)["filter"]["buy_tasks"] == "include"
     raw = {"id": ID, "filter": {"buy_tasks": "include"}}
     assert profiles.normalize_profile(raw)["filter"]["buy_tasks"] == "include"
+
+
+def test_the_old_filter_key_on_the_shopping_profile_leaves_buy_tasks_out() -> None:
+    raw = {"id": ID, "filter": {"exclude_shopping": True}}
+    assert profiles.normalize_profile(raw)["filter"]["buy_tasks"] == "exclude"
+    raw = {"id": ID, "filter": {"exclude_shopping": False}}
+    assert profiles.normalize_profile(raw)["filter"]["buy_tasks"] == "only"

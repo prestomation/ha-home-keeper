@@ -31,7 +31,7 @@
           "sync_problem_sensors": "Synchronizovaný úkol se uzavře, až když zdrojová integrace problém vyřeší, ne když klepnete na Hotovo. Připomenutí u něj nabízejí Odložit místo Hotovo.",
           "one_off_retention_days": "Automaticky smazat dokončený jednorázový úkol tolik dní po jeho dokončení. Hodnota 0 ponechá dokončené jednorázové úkoly navždy.",
           "shopping_list_entity": "Seznam úkolů profilu „Shopping“ v panelu Home Keeper. Ponechte prázdné pro vypnutí synchronizace.",
-          "shopping_line_style": "Jak se nákupní úkol zobrazí na seznamu profilu „Shopping“. „Jen produkt“ zobrazí název dílu bez slovesa, například „Aviváž“ místo „Koupit aviváž“.",
+          "shopping_line_style": "Jak se úkol k nákupu zobrazí na seznamu profilu „Shopping“. „Jen produkt“ zobrazí název dílu bez slovesa, například „Aviváž“ místo „Koupit aviváž“.",
           "due_time_mode": "Kdy je splatný úkol, který se opakuje po každém dokončení. S pevným časem je úkol splatný v tento čas v den splatnosti. Odložení také končí v tento čas.",
           "due_time": "Místní čas, kdy jsou tyto úkoly splatné. Používá se jen s pevným časem."
         }
