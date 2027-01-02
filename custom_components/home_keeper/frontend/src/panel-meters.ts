@@ -111,9 +111,7 @@ export function metersSection(p: PanelHost, asset: Asset): string {
       canSetMeter(meter, stateOf(p, meter)) ? '' : ' hidden'
     }>${escapeHTML(t('meter.edit'))}</ha-button>`;
     return `
-          <div class="hk-meter-row" data-meter="${key}" data-reading="${
-            meterReading(meter, stateOf(p, meter)) ?? ''
-          }">
+          <div class="hk-meter-row" data-meter="${key}">
             <div class="grow"><div class="hk-name">${escapeHTML(meterName(p, meter))}</div>
               <div class="hk-meta hk-meter-entity">${escapeHTML(entity)}</div>
               <div class="hk-meta">${escapeHTML(
@@ -150,21 +148,38 @@ export function wireMeters(p: PanelHost, root: ParentNode, asset: Asset): void {
   );
 }
 
+/**
+ * Load the tasks when the start of a count can be new (`canMoveStart`). It runs on each
+ * page, because a low value can come and go while the user is on another one. *before* is
+ * the state that the panel had before this push.
+ */
+export function watchStarts(p: PanelHost, before: Hass | undefined): void {
+  const changed = p._tasks.filter(({ sensor }) => {
+    const id = sensor?.entity_id;
+    return id && before?.states?.[id] !== p._hass?.states?.[id];
+  });
+  let moved = false;
+  for (const meter of metersFor(changed, changed)) {
+    const prev =
+      p._lastReadings.get(meter.key) ?? meterReading(meter, before?.states?.[meter.entityId]);
+    const reading = meterReading(meter, stateOf(p, meter));
+    // A gap keeps the last number, because a low report before it still counts.
+    if (reading !== undefined) p._lastReadings.set(meter.key, reading);
+    moved ||= canMoveStart(meter, prev, reading);
+  }
+  // It waits while a form or a dialog is open.
+  if (moved) p._dataChanged();
+}
+
 /** Write the live values into the card, the related tasks below it and the dialog. */
 export function patchMeters(p: PanelHost): void {
   const card = p.shadowRoot?.querySelector('.hk-meters');
   const asset = card && p._assets.find((a) => a.id === p._detail?.id);
   if (!card || !asset) return;
   const meters = assetMeters(p, asset);
-  let moved = false;
   card.querySelectorAll<HTMLElement>('.hk-meter-row').forEach((row) => {
     const meter = meters.find((m) => m.key === row.dataset.meter);
     if (!meter) return;
-    const reading = meterReading(meter, stateOf(p, meter));
-    const prev = row.dataset.reading ? Number(row.dataset.reading) : undefined;
-    // A gap keeps the last number, because a low report before it still counts.
-    if (reading !== undefined) row.dataset.reading = String(reading);
-    moved ||= canMoveStart(meter, prev, reading);
     setText(row.querySelector('.hk-meter-value'), liveText(p, meter));
     row
       .querySelector('.hk-meter-edit')
@@ -187,8 +202,6 @@ export function patchMeters(p: PanelHost): void {
     if (!m.asking && m.seen !== seenNow(p)) askPreview(p);
     paintDialog(p);
   }
-  // It waits while a form or a dialog is open.
-  if (moved) p._dataChanged();
 }
 
 function setText(el: Element | null | undefined, text: string): void {

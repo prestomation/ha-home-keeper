@@ -51,7 +51,13 @@ import {
   wireControls,
 } from './panel-controls';
 import { renderDeclarativeDialog } from './panel-declarative';
-import { emptyMeterDialog, leaveMeterDialog, patchMeters, renderMeterDialog } from './panel-meters';
+import {
+  emptyMeterDialog,
+  leaveMeterDialog,
+  patchMeters,
+  renderMeterDialog,
+  watchStarts,
+} from './panel-meters';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
 import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
@@ -278,6 +284,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     ts: '',
   };
   _meterDialog: MeterDialogState = emptyMeterDialog();
+  readonly _lastReadings = new Map<string, number>();
   _snooze: SnoozeState = emptySnoozeState();
   _skip: SkipState = emptySkipState();
   _actionSheet: ActionSheetState = { task: null };
@@ -487,16 +494,17 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   _liveHassEls: Array<{ hass?: Hass }> = [];
 
   set hass(hass: Hass) {
-    const first = !this._hass;
     // Keep the i18n module pointed at the user's HA language before any render.
     setLanguage(hass.language);
     setTimeZone(hass.config?.time_zone);
+    const before = this._hass;
     this._hass = hass;
     // Keep selectors/pickers current without a disruptive full re-render.
     for (const el of this._liveHassEls) el.hass = hass;
     feedTabsHass(this, hass);
     patchMeters(this);
-    if (first && !this._loaded && !this._refreshing) void this._refresh();
+    watchStarts(this, before);
+    if (!before && !this._loaded && !this._refreshing) void this._refresh();
     else this._liveRefresh(hass);
   }
 

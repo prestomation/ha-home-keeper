@@ -209,6 +209,7 @@ class _Home:
             task = self.task(name)
             cfg = task["sensor"]
             if not task["enabled"]:
+                self.true_since[name] = None
                 continue
             if state == "unavailable":
                 if not task["next_due"]:
@@ -496,6 +497,16 @@ def test_a_hold_that_ends_early_and_one_that_goes_on():
     assert _results(home.set(150), "hold") == ["none"]
     row = home.set(250)["hold"]
     assert (row["result"], row["hold_seconds"]) == ("hold", HOLD)
+
+
+def test_a_hold_goes_on_after_a_reload_and_starts_again_after_a_restart():
+    home = _Home()
+    home.set(200)
+    home.now += timedelta(seconds=99)
+    home.restart(reload=True)
+    assert home.set(200)["hold"]["hold_seconds"] == HOLD - 100
+    home.restart()
+    assert _results(home.set(200), "hold") == ["none"]
 
 
 def test_a_due_task_done_while_the_condition_is_true_waits_for_a_new_crossing():

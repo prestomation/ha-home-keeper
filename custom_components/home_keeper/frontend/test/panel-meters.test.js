@@ -417,8 +417,25 @@ describe('meter dialog', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('loads the start that moved on a second equal low report', async () => {
-    const { panel, hass, push, root } = await setup({ value: 1010 });
+  it.each([
+    ['the meter has no value for a time', ({ push }) => push('unavailable')],
+    [
+      'a render comes in that time',
+      ({ panel, push }) => {
+        push('unavailable');
+        panel._render();
+      },
+    ],
+    [
+      'the user is on another page',
+      async ({ panel }) => {
+        panel.route = { prefix: '/home-keeper', path: '/tasks' };
+        await waitFor(() => !panel.shadowRoot.querySelector('.hk-meters'));
+      },
+    ],
+  ])('loads the start that moved on a second equal low report: %s', async (_name, between) => {
+    const ctx = await setup({ value: 1010 });
+    const { panel, hass, push, root } = ctx;
     const chip = () =>
       root.querySelector('.hk-rel[data-detail-kind="task"] ha-assist-chip').getAttribute('label');
     push(990);
@@ -428,9 +445,11 @@ describe('meter dialog', () => {
     const moved = [usage('t1', 'Oil change', ODO, { baseline: 990 })];
     hass.callWS = async (msg) =>
       msg.type === 'home_keeper/get_tasks' ? { tasks: moved } : base(msg);
-    push('unavailable');
+    await between(ctx);
     push(1010);
-    await waitFor(() => chip() === 'in 80 km');
+    await waitFor(() => !panel._refreshing);
+    panel.route = { prefix: '/home-keeper', path: '/appliances/car/tasks' };
+    await waitFor(() => root.querySelector('.hk-meters') && chip() === 'in 80 km');
     expect(chip()).toBe('in 80 km');
   });
 
