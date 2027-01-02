@@ -79,8 +79,8 @@ _TMP_SUBDIR = ".incoming"
 _TEMP_MAX_AGE_S = 24 * 60 * 60
 # The ``(task_id, photo_id)`` pairs of the photo uploads and the photo removals in
 # flight. Each changes the files at another time than the record, so another upload with
-# the same id would use the same path. The set is in ``hass.data`` and not on the store,
-# so it outlives an entry reload, and the setup sweep skips these files.
+# the same id would use the same path. The list is in ``hass.data`` and not on the
+# store, so it outlives an entry reload, and the setup sweep skips these files.
 _PHOTO_UPLOADS_KEY = f"{DOMAIN}_photo_uploads_in_flight"
 # How long a signed document/part-file URL stays valid for the dashboard card,
 # which pre-signs file documents and embeds the URL as a plain <a href> (so a tap
@@ -211,7 +211,7 @@ async def async_run_to_end[T](
         # Nobody is left to get the error. An error of the input needs no log.
         err = None if done.cancelled() else done.exception()
         if err and not isinstance(err, _INPUT_ERRORS):
-            _LOGGER.error("Failed after the caller stopped (%s): %r", name, err)
+            _LOGGER.error("Failed after the caller stopped: %s", name, exc_info=err)
 
     try:
         # A cancel of ``wait`` does not stop *task*. ``shield`` would log each error.
@@ -387,9 +387,9 @@ async def async_delete_task_photo_dirs(
         await hass.async_add_executor_job(_job)
 
 
-def _photo_uploads(hass: HomeAssistant) -> set[tuple[str, str]]:
+def _photo_uploads(hass: HomeAssistant) -> list[tuple[str, str]]:
     """The ``(task_id, photo_id)`` pairs that an upload or a removal holds."""
-    uploads: set[tuple[str, str]] = hass.data.setdefault(_PHOTO_UPLOADS_KEY, set())
+    uploads: list[tuple[str, str]] = hass.data.setdefault(_PHOTO_UPLOADS_KEY, [])
     return uploads
 
 
@@ -397,17 +397,15 @@ def _photo_uploads(hass: HomeAssistant) -> set[tuple[str, str]]:
 def reserved_photo(hass: HomeAssistant, task_id: str, photo_id: str) -> Iterator[None]:
     """Keep the id of a photo, so that an upload with the same id gets a new one.
 
-    An upload and a removal hold it while the files and the record do not agree.
+    An upload and a removal hold it while the files and the record do not agree. 2 can
+    hold the same id, so the list has an entry for each.
     """
     uploads = _photo_uploads(hass)
-    if (task_id, photo_id) in uploads:
-        yield  # Only the first holder gives the id back.
-        return
-    uploads.add((task_id, photo_id))
+    uploads.append((task_id, photo_id))
     try:
         yield
     finally:
-        uploads.discard((task_id, photo_id))
+        uploads.remove((task_id, photo_id))
 
 
 async def async_sweep_task_photos(

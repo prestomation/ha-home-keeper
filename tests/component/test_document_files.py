@@ -1201,7 +1201,18 @@ async def test_a_second_removal_of_a_photo_does_not_give_its_id_back(
         assert (task["id"], photo_id) in manuals._photo_uploads(hass)
         go.set()
         await removal
-    assert manuals._photo_uploads(hass) == set()
+    assert manuals._photo_uploads(hass) == []
+
+
+async def test_a_photo_id_is_free_after_its_last_holder(hass: HomeAssistant) -> None:
+    """A removal can start in the save of the upload and end after it."""
+    upload, removal = (manuals.reserved_photo(hass, "t", "p") for _ in range(2))
+    upload.__enter__()
+    removal.__enter__()
+    upload.__exit__(None, None, None)
+    assert ("t", "p") in manuals._photo_uploads(hass)
+    removal.__exit__(None, None, None)
+    assert manuals._photo_uploads(hass) == []
 
 
 @pytest.mark.parametrize(
@@ -1229,8 +1240,8 @@ async def test_an_error_after_the_caller_stops_is_in_the_log(
         await run
     go.set()
     await hass.async_block_till_done()
-    bad = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
-    assert [("No space left" in text) for text in bad] == [True] * logged
+    bad = [r.exc_info[1] for r in caplog.records if r.levelno >= logging.ERROR]
+    assert bad == [error] * logged
 
 
 async def test_an_import_that_stops_in_the_extract_leaves_nothing(
@@ -1252,11 +1263,13 @@ async def test_an_import_that_stops_in_the_extract_leaves_nothing(
             )
         )
         await started.wait()
-        run.cancel()
-        await asyncio.sleep(0.05)
+        for _ in range(2):  # Also a second cancel, in the cleanup.
+            run.cancel()
+            await asyncio.sleep(0.05)
         go.set()
         with pytest.raises(asyncio.CancelledError):
             await run
+        await hass.async_block_till_done()
     assert list(transfer_runner.runs_root(hass).iterdir()) == []
 
 

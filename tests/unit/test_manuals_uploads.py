@@ -490,8 +490,8 @@ def test_a_task_photo_upload_with_a_taken_id_gets_a_new_one(hass, tmp_path):
 def test_a_task_photo_upload_with_an_id_in_flight_gets_a_new_one(hass, tmp_path):
     # A double submit: the first upload with this id has not saved its record yet.
     # The second must not write to the same path.
-    uploads = hass.data.setdefault(manuals._PHOTO_UPLOADS_KEY, set())
-    uploads.add(("t1", PHOTO_ID))
+    uploads = hass.data.setdefault(manuals._PHOTO_UPLOADS_KEY, [])
+    uploads.append(("t1", PHOTO_ID))
     store = _TaskStore({"t1": {"id": "t1"}})
     hass.coord = types.SimpleNamespace(store=store)
 
@@ -516,7 +516,7 @@ def test_a_task_photo_upload_holds_its_id_until_the_record_is_saved(hass, tmp_pa
     hass.coord = types.SimpleNamespace(store=_Watching({"t1": {"id": "t1"}}))
     _post_photo(hass, "a.png", _png())
     assert seen == [{("t1", PHOTO_ID)}]
-    assert hass.data[manuals._PHOTO_UPLOADS_KEY] == set()
+    assert hass.data[manuals._PHOTO_UPLOADS_KEY] == []
 
 
 def test_a_task_photo_upload_to_a_full_task_stops_before_the_body(hass, tmp_path):
@@ -558,7 +558,7 @@ def test_a_task_photo_upload_across_an_unload_removes_its_files(hass, tmp_path):
 
     assert result == ("message", "integration_not_loaded", 404)
     assert list(_task_dir(tmp_path).glob("*")) == []
-    assert hass.data[manuals._PHOTO_UPLOADS_KEY] == set()
+    assert hass.data[manuals._PHOTO_UPLOADS_KEY] == []
 
 
 def test_a_task_photo_upload_needs_a_real_user(hass, tmp_path):
@@ -726,7 +726,7 @@ def test_the_sweep_removes_stray_files_of_a_live_task(hass, tmp_path):
     for name in names:
         (folder / name).write_bytes(b"x")
     # An upload with the id "busy" is in flight: its files stay.
-    hass.data[manuals._PHOTO_UPLOADS_KEY] = {("t1", "busy")}
+    hass.data[manuals._PHOTO_UPLOADS_KEY] = [("t1", "busy")]
     task = {"id": "t1", "photos": [{"id": "a", "filename": "gap.jpg"}]}
 
     asyncio.run(manuals.async_sweep_task_photos(hass, {"t1": task}))
@@ -743,7 +743,7 @@ def test_the_sweep_keeps_the_folder_of_an_upload_in_flight(hass, tmp_path):
     folder = _task_dir(tmp_path, "new")
     folder.mkdir(parents=True)
     (folder / "busy__y.jpg").write_bytes(b"x")
-    hass.data[manuals._PHOTO_UPLOADS_KEY] = {("new", "busy")}
+    hass.data[manuals._PHOTO_UPLOADS_KEY] = [("new", "busy")]
 
     asyncio.run(manuals.async_sweep_task_photos(hass, {}))
 

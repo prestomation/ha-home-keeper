@@ -1129,9 +1129,12 @@ async def async_import_bundle(
     except asyncio.CancelledError:
         # Nothing is imported yet, so the import can stop here. The thread does not
         # stop, and it would write again into a folder that is gone.
-        await asyncio.wait({extract})
-        extract.exception()
-        await async_remove_run(hass, run_dir)
+        async def _drop() -> None:
+            await asyncio.wait({extract})
+            extract.exception()
+            await async_remove_run(hass, run_dir)
+
+        await manuals.async_run_to_end(hass, _drop(), "bundle cleanup")
         raise
     try:
         text = extract.result()
