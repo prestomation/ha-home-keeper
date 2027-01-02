@@ -301,3 +301,28 @@ def test_a_new_reading_takes_the_place_of_a_cleared_one():
     entry["reading"] = 26000
     assert st.edit_reading(task, "completions", entry["ts"], old) == 26000
     assert "meter_set" not in entry
+
+
+def test_a_start_by_hand_stops_the_first_reading_after_a_later_done():
+    """Done with no reading, a start by hand, and a second Done with no reading."""
+    task = {**usage_task(baseline=100), "completions": []}
+    for hour, by_hand in ((0, 200), (1, None)):
+        before = {**task, "completions": list(task["completions"])}
+        ts = (NOW + timedelta(hours=hour)).isoformat()
+        task["completions"].append({"ts": ts})
+        st.record_decision(task, "completions", ts, None, before=before)
+        task["sensor"]["baseline"] = by_hand
+    st.set_baseline(task, 300)
+    first, second = task["completions"]
+    assert (first["meter_start"], first["meter_set"]) == (100, None)
+    assert (second["meter_start"], second["meter_set"]) == (200, 300)
+
+
+def test_an_old_entry_is_not_the_reading_before_a_legacy_one():
+    """The legacy entry set the baseline, and the one before it is of another meter."""
+    old = {"ts": NOW.isoformat(), "reading": 1.5, "old_meter": True}
+    task = {**usage_task(), "completions": [old], "last_completed": old["ts"]}
+    removed = {"ts": "x", "reading": 25000}
+    assert st.baseline_after_delete(task, removed, was_latest=True) == (True, None)
+    same = {**old, "reading": 25000}
+    assert st.baseline_after_delete(task, same, was_latest=True) == (False, None)

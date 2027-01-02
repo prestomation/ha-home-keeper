@@ -2023,10 +2023,10 @@ export const DEFAULT_ASSET_TAB: AssetTab = 'parts';
 /**
  * The sub-tabs a task's detail page is divided into, mirroring the appliance page so
  * the two read the same way. `schedule` is the default: what a task is and when it
- * is next due is the page's first question; its notes and its history are the
- * second and third.
+ * is next due is the page's first question. Its steps, its notes and its history come
+ * after it.
  */
-export const TASK_TABS = ['schedule', 'notes', 'history'] as const;
+export const TASK_TABS = ['schedule', 'steps', 'notes', 'history'] as const;
 export type TaskTab = (typeof TASK_TABS)[number];
 export const DEFAULT_TASK_TAB: TaskTab = 'schedule';
 
@@ -2422,7 +2422,7 @@ const TS_HAS_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
  * rule that keeps a skip out of the completion tally and the cadence.
  */
 export function usageIntervalStats(
-  completions?: { ts: string; reading?: number }[],
+  completions?: Pick<Completion, 'ts' | 'reading' | 'old_meter'>[],
 ): UsageIntervalStats {
   // Stryker disable next-line ArrayDeclaration: equivalent — the stand-in entry the
   // mutator puts in the empty fallback has no numeric `reading`, so the filter below
@@ -2437,7 +2437,9 @@ export function usageIntervalStats(
     // viewer's own zone, so the same history would order differently in Berlin and in
     // Seattle, and the backend refuses to compare it against an offset-bearing one at
     // all. Neither is an answer, so both sides drop it.
-    .filter((c) => Number.isFinite(c.reading) && TS_HAS_OFFSET.test(c.ts))
+    //
+    // An entry with `old_meter` is from before the task got its meter.
+    .filter((c) => !c.old_meter && Number.isFinite(c.reading) && TS_HAS_OFFSET.test(c.ts))
     .map((c) => ({ ts: c.ts, at: new Date(c.ts).getTime(), reading: c.reading as number }))
     // The offset test above reads the tail, not the whole stamp, so text that merely
     // ends in one still has to be parsed before it can be ordered.

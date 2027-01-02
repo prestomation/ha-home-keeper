@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 2420761fe35d
+source_hash: 7a8246b398dd
 ---
 
 # Sensor tasks and problem sensors
@@ -127,11 +127,11 @@ a snoozed, true task stays due. With no stored reason, only an edit of a reached
 (`_pass_lock`); the requests during a pass give 1 more pass. `problem_tasks.reconcile_problem_tasks`
 is the pure diff. It returns the new task map, a changed flag and ordered ops (`created`, `deleted`,
 `updated`, `armed`, `cleared`). `None` never arms or clears. `cleared` records a completion with the
-sync origin. `problem_tasks.build_managed_by` locks the name, type, device and area and sets
-`completion_blocked`. `store._reject_synced_problem` refuses complete, skip and trigger from users;
-snooze is allowed. `notes` is editable and kept by entity id in `problem_notes`.
-`problem_tasks.rename_problem_entity` moves a mirror to a renamed id. A created or deleted mirror,
-or a new name or device, waits for the entities (also after an options change).
+sync origin and clears the [steps](task-steps.md). `problem_tasks.build_managed_by` locks the name,
+type, device and area and sets `completion_blocked`. `store._reject_synced_problem` refuses
+complete, skip and trigger from users; snooze is allowed. A user can edit `notes` and `steps`, and
+`problem_tasks.remember` keeps both by entity id. `rename_problem_entity` moves a mirror to a new
+id. A new or deleted mirror, or a new name or device, waits for the entities.
 
 ## Trade-offs
 
@@ -144,7 +144,7 @@ or a new name or device, waits for the entities (also after an options change).
 
 ## One-way doors
 
-- The `sensor` block keys and mode names, `source.problem_sensor.entity_id` and `problem_notes`.
+- The `sensor` block keys and modes, `source.problem_sensor`, `problem_notes` and `problem_steps`.
 - The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
   template variable names, which saved templates use.
 - `reading`, `meter_start` and `meter_set` on log entries, and the task key `due_cause`.

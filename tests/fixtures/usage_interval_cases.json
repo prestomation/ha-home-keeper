@@ -227,6 +227,51 @@
         "shortest": 1,
         "longest": 2
       }
+    },
+    {
+      "name": "an entry of an earlier meter is out of the count",
+      "input": [
+        {
+          "ts": "2026-01-01T00:00:00+00:00",
+          "reading": 1.5,
+          "old_meter": true
+        },
+        {
+          "ts": "2026-02-01T00:00:00+00:00",
+          "reading": 3,
+          "old_meter": true
+        },
+        {
+          "ts": "2026-03-01T00:00:00+00:00",
+          "reading": 150000
+        },
+        {
+          "ts": "2026-04-01T00:00:00+00:00",
+          "reading": 150100
+        }
+      ],
+      "expected": {
+        "last": 100,
+        "average": 100,
+        "shortest": 100,
+        "longest": 100
+      }
+    },
+    {
+      "name": "only entries of an earlier meter give nothing",
+      "input": [
+        {
+          "ts": "2026-01-01T00:00:00+00:00",
+          "reading": 1,
+          "old_meter": true
+        },
+        {
+          "ts": "2026-02-01T00:00:00+00:00",
+          "reading": 2,
+          "old_meter": true
+        }
+      ],
+      "expected": {}
     }
   ]
 }

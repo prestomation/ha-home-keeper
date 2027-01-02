@@ -7,6 +7,7 @@ compares the crossing with the events of the real store.
 
 from __future__ import annotations
 
+import copy
 import os
 from datetime import datetime
 from typing import Any
@@ -22,6 +23,8 @@ LOW = "home_keeper_part_low_stock"
 OUT = "home_keeper_part_out_of_stock"
 RESTOCKED = "home_keeper_part_restocked"
 STOCK_EVENTS = {LOW, OUT, RESTOCKED}
+
+_STOCK_KEYS = ("last_replaced_before", "stock_drawn", "stock_added", "buy_level")
 
 _COUNTS = st.integers(min_value=0, max_value=6)
 
@@ -137,12 +140,45 @@ class StockEvents(RuleBasedStateMachine):
     def done(self):
         self.home.complete(self.home.task_id)
 
+    def _repeat(self, task_id, entry):
+        """A second Done at the instant of *entry* changes nothing on the part."""
+        before = copy.deepcopy(self.home.part)
+        when = datetime.fromisoformat(entry["ts"])
+        self.home.do(self.home.store.complete_task(task_id, when))
+        assert self.home.part == before
+        # It takes the place of the first Done, so an undo gives back the same.
+        [now] = [
+            e
+            for e in self.home.store._tasks[task_id]["completions"]
+            if e["ts"] == entry["ts"]
+        ]
+        assert {k: now.get(k) for k in _STOCK_KEYS} == {
+            k: entry.get(k) for k in _STOCK_KEYS
+        }
+
+    @rule(data=st.data())
+    def done_again_at_the_same_instant(self, data):
+        entries = self.home.store._tasks[self.home.task_id]["completions"]
+        if entries:
+            self._repeat(self.home.task_id, data.draw(st.sampled_from(entries)))
+
+    @rule()
+    def buy_again_at_the_same_instant(self):
+        for task in self.home.reminders:
+            if task["completions"]:
+                self._repeat(task["id"], task["completions"][-1])
+
     @rule(data=st.data())
     def undo(self, data):
         entries = self.home.store._tasks[self.home.task_id]["completions"]
         if entries:
-            ts = data.draw(st.sampled_from(entries))["ts"]
-            self.home.do(self.home.store.delete_completion(self.home.task_id, ts))
+            entry = data.draw(st.sampled_from(entries))
+            drawn = sum(r["quantity"] for r in entry.get("stock_drawn", []))
+            stock = self.home.part["stock"]
+            self.home.do(
+                self.home.store.delete_completion(self.home.task_id, entry["ts"])
+            )
+            assert self.home.part["stock"] == stock + drawn
 
     @rule()
     def buy_and_maybe_use_more(self):
@@ -258,3 +294,13 @@ def test_a_settle_with_no_change_saves_nothing():
     saves = home.store._store.saves
     assert _run(home.store.reconcile_buy_tasks()) is False
     assert home.store._store.saves == saves
+
+
+def test_a_second_done_at_the_same_instant_takes_the_part_1_time(home):
+    first = home.tick()
+    for _ in range(2):
+        home.do(home.store.complete_task(home.task_id, first))
+    assert home.part["stock"] == 3
+    home.do(home.store.delete_completion(home.task_id, first.isoformat()))
+    assert home.part["stock"] == 4
+    assert home.part["last_replaced"] is None

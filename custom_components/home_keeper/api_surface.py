@@ -207,6 +207,7 @@ SERVICES: tuple[ServiceSpec, ...] = (
     ServiceSpec("set_task_meter"),
     ServiceSpec("snooze_task"),
     ServiceSpec("skip_task"),
+    ServiceSpec("check_step"),
     ServiceSpec("set_due_today"),
     ServiceSpec("move_occurrence"),
     ServiceSpec("update_skip"),
@@ -516,6 +517,24 @@ EVENTS: tuple[EventSpec, ...] = (
         "the skip itself is logged, and a usage task's meter is reset",
         extra=(
             Field("ts", "str", "the skip's timestamp, its identity in the skip log"),
+            Field("origin", "str | None", "the marker the caller passed"),
+        ),
+    ),
+    EventSpec(
+        const.EVENT_TASK_STEP_CHECKED,
+        "EVENT_TASK_STEP_CHECKED",
+        "fired",
+        "task",
+        "a step of a task is checked off, or its check is cleared; Done and Skip clear "
+        "all steps with only their own event",
+        extra=(
+            Field("step_id", "str"),
+            Field("step_text", "str"),
+            Field("done", "bool", "the new value of the step"),
+            Field("steps_done", "int", "how many of the steps that count are now done"),
+            Field(
+                "steps_total", "int", "how many steps count: those with no sub-steps"
+            ),
             Field("origin", "str | None", "the marker the caller passed"),
         ),
     ),
@@ -908,6 +927,8 @@ ENTITY_PLATFORMS: tuple[EntityPlatformSpec, ...] = (
 # ── Internal surfaces (modelled and tested, not published) ───────────────────
 
 WEBSOCKET_COMMANDS: tuple[WebsocketSpec, ...] = (
+    # Read-only: a message with no data after each change, so an open page loads again.
+    WebsocketSpec("home_keeper/subscribe"),
     WebsocketSpec("home_keeper/get_tasks", service="list_tasks"),
     WebsocketSpec("home_keeper/add_task", service="add_task"),
     WebsocketSpec("home_keeper/update_task", service="update_task"),
@@ -924,6 +945,7 @@ WEBSOCKET_COMMANDS: tuple[WebsocketSpec, ...] = (
     WebsocketSpec("home_keeper/delete_completion", service="delete_completion"),
     WebsocketSpec("home_keeper/snooze_task", service="snooze_task"),
     WebsocketSpec("home_keeper/skip_task", service="skip_task"),
+    WebsocketSpec("home_keeper/check_step", service="check_step"),
     WebsocketSpec("home_keeper/set_due_today", service="set_due_today"),
     WebsocketSpec("home_keeper/move_occurrence", service="move_occurrence"),
     # Read-only: the next dates of a stored or draft fixed schedule, for the form

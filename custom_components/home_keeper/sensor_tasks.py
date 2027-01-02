@@ -74,6 +74,15 @@ from .const import (
 METER_SET = "meter_set"
 # The bookkeeping of a log entry for its meter.
 METER_KEYS = ("meter_start", METER_SET)
+# The key of a log entry from before the task got the meter that it reads now. Its
+# reading is of a different quantity, so it stays out of the count. An export has it.
+OLD_METER = "old_meter"
+
+
+def meter_record(entry: dict[str, Any]) -> dict[str, Any]:
+    """The :data:`OLD_METER` mark of a log *entry*, or ``{}`` if it has none."""
+    return {OLD_METER: True} if entry.get(OLD_METER) is True else {}
+
 
 ACTION_ARM = "arm"  # set next_due = now and fire EVENT_TASK_TRIGGERED
 ACTION_REBASELINE = "rebaseline"  # persist a new usage baseline (silent bookkeeping)
@@ -194,6 +203,17 @@ def latest_decision_ts(task: dict[str, Any]) -> str | None:
     return max(parsed)[1] if parsed else None
 
 
+def is_latest_decision(task: dict[str, Any], when: datetime) -> bool:
+    """Whether a Done or a Skip at *when* is the latest decision about *task*.
+
+    *task* is the task before that decision. A second decision at the same instant is
+    the latest one too. Only the latest decision resets the meter and clears the steps.
+    An older one fills in the log.
+    """
+    latest = recurrence._parse(latest_decision_ts(task))
+    return latest is None or when >= latest
+
+
 def backstop_due(
     task: dict[str, Any], cfg: dict[str, Any], *, tz: tzinfo | None = None
 ) -> datetime | None:
@@ -298,10 +318,10 @@ def baseline_after_delete(
         start = removed["meter_start"]
         older = value is None and METER_SET not in removed and start is not None
         return (True, start) if value == baseline or older else (False, None)
-    if value is None or value != baseline:
+    if value is None or value != baseline or OLD_METER in removed:
         return (False, None)
-    latest = _entry_at(task, "completions", task.get("last_completed") or "")
-    return (True, (latest or {}).get("reading"))
+    latest = _entry_at(task, "completions", task.get("last_completed") or "") or {}
+    return (True, None if OLD_METER in latest else latest.get("reading"))
 
 
 def set_baseline(task: dict[str, Any], baseline: float) -> None:
@@ -355,8 +375,7 @@ def record_decision(
             edit_reading(task, log, ts, first)
             return
     else:
-        latest = recurrence._parse(latest_decision_ts(before))
-        if latest is not None and datetime.fromisoformat(ts) < latest:
+        if not is_latest_decision(before, datetime.fromisoformat(ts)):
             return
         entry["meter_start"] = cfg.get("baseline")
     if reading is None:
@@ -381,7 +400,7 @@ def edit_reading(
     """
     cfg = _usage_config(task)
     entry = _entry_at(task, log, ts)
-    if cfg is None or entry is None:
+    if cfg is None or entry is None or OLD_METER in entry:
         return None
     was, reading = _meter_value(old), entry.get("reading")
     if reading is None:
@@ -409,6 +428,26 @@ def edit_reading(
         return None
     cfg["baseline"] = reading
     return float(reading)
+
+
+def keep_meter(task: dict[str, Any], log: str, ts: str, stored: dict[str, Any]) -> None:
+    """Keep the meter bookkeeping of *stored*, which an import replaced at *ts*.
+
+    A different reading in the document corrects the entry, as :func:`edit_reading`
+    does. But the document has a baseline of its own. So the baseline of the task moves
+    only if it is still the reading that the import replaced.
+    """
+    entry = _entry_at(task, log, ts)
+    if entry is None:
+        return
+    entry.update({k: stored[k] for k in (*METER_KEYS, OLD_METER) if k in stored})
+    cfg = _usage_config(task)
+    if cfg is None or "meter_start" not in entry:
+        return
+    baseline = cfg.get("baseline")
+    edit_reading(task, log, ts, stored)
+    if baseline != _meter_value(stored):
+        cfg["baseline"] = baseline
 
 
 def delete_decision(
@@ -450,15 +489,16 @@ def move_decision(
 
 
 def forget_meter(task: dict[str, Any]) -> None:
-    """Remove the meter starts from the logs of *task*, which reads a new meter now.
+    """Mark each log entry of *task* as :data:`OLD_METER`. The task has a new meter now.
 
-    They are values of the old meter. An undo of an old entry must not put one of them
+    The meter starts go away, because an undo of an old entry must not put one of them
     on the new meter. The logs are new lists, so the caller's original does not change.
     """
     for log in ("completions", "skips"):
-        if any(key in e for e in task.get(log) or [] for key in METER_KEYS):
+        if task.get(log):
             task[log] = [
-                {k: v for k, v in e.items() if k not in METER_KEYS} for e in task[log]
+                {**{k: v for k, v in e.items() if k not in METER_KEYS}, OLD_METER: True}
+                for e in task[log]
             ]
 
 
@@ -530,14 +570,17 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
     insertion order, so a back-dated completion sits at the end of the list, and a
     store that has seen a timezone change can hold mixed offsets.
 
-    A negative difference is dropped, because the meter was reset or replaced between
-    the two completions (see :func:`evaluate_usage`) and there is no usage figure to
-    report. A zero difference is kept: two completions at the same reading are 0 units
+    An entry with :data:`OLD_METER` is left out, because its reading is of a different
+    meter. A negative difference is dropped, because the meter was reset or replaced
+    between the two completions (see :func:`evaluate_usage`) and there is no usage
+    figure to report. A zero difference is kept: two completions at the same reading are 0 units
     apart, which is a real answer.
     """
     dated: list[tuple[datetime, float]] = []
     for entry in task.get("completions", []):
         raw_reading = entry.get("reading")
+        if OLD_METER in entry:
+            continue
         if isinstance(raw_reading, bool) or not isinstance(raw_reading, (int, float)):
             continue
         reading = float(raw_reading)

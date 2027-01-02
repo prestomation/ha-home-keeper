@@ -40,7 +40,15 @@ from functools import lru_cache
 from typing import Any
 
 from . import assets as assets_model
-from . import models, reconcile, recurrence, resolve, sensor_tasks, task_photos
+from . import (
+    models,
+    reconcile,
+    recurrence,
+    resolve,
+    sensor_tasks,
+    steps,
+    task_photos,
+)
 from .const import (
     ASSET_KIND_EXISTING,
     COMPLETION_ENTRY_FIELDS,
@@ -162,6 +170,7 @@ EXCLUDED_STORE_KEYS: tuple[tuple[str, str], ...] = (
         "problem_notes",
         "keyed by a live entity_id, which names nothing on another install",
     ),
+    ("problem_steps", "the same"),
     (
         "shopping_items",
         "bookkeeping for a mirror on someone else's to-do list, rebuilt by the sync",
@@ -388,7 +397,8 @@ def _entry_out(
         value = entry.get(key)
         if value not in (None, ""):
             out[key] = value
-    return out
+    # Written by Home Keeper at the Done or the Skip, and read by an undo (#658).
+    return {**out, **steps.log_record(entry), **sensor_tasks.meter_record(entry)}
 
 
 def _task_out(
@@ -953,6 +963,10 @@ def apply_history(
     occurrence was passed over then, and running its schedule math against today's
     clock would invent a date nobody ever saw.
 
+    The replay does not clear the steps of the task. A new task has them as the file has
+    them, and a stored task keeps its own checks (``steps.for_import``). Each entry
+    keeps the step record that the file gives it.
+
     No event is fired for any of this, by design. Backfilling a decade is not a
     decade of completions happening now, and firing one per entry would replay
     through notifications and to-do sync as if it were.
@@ -970,16 +984,22 @@ def apply_history(
         metadata = models.normalize_completion_metadata(
             {k: v for k, v in entry.items() if k != "completed_at"},
         )
+        metadata.update(steps.log_record(entry))
+        metadata.update(sensor_tasks.meter_record(entry))
         events.append((when, True, metadata))
     for entry in skips:
         when = _iso(entry["skipped_at"], tz=now.tzinfo)
         metadata = models.normalize_completion_metadata(
             {k: v for k, v in entry.items() if k != "skipped_at"},
         )
+        metadata.update(steps.log_record(entry))
+        metadata.update(sensor_tasks.meter_record(entry))
         events.append((when, False, metadata))
     # Sort on the timestamp alone (never on the metadata dict, which is unorderable);
     # a completion and a skip at the same instant keep their relative document order.
     events.sort(key=lambda item: item[0])
+    done = {when.isoformat() for when, is_completion, _meta in events if is_completion}
+    skipped = {when.isoformat() for when, is_done, _meta in events if not is_done}
     for when, is_completion, metadata in events:
         if is_completion:
             recurrence.apply_completion(task, when, now=now, metadata=metadata)
@@ -1005,6 +1025,15 @@ def apply_history(
     # A task stored by an older release can have no ``skips`` key at all.
     task["completions"] = _merge_log(stored_completions, task.get("completions") or [])
     task["skips"] = _merge_log(stored_skips, task.get("skips") or [])
+    if isinstance(task.get("sensor"), dict):
+        task["sensor"] = dict(task["sensor"])
+    for log, entries, replayed in (
+        ("completions", stored_completions, done),
+        ("skips", stored_skips, skipped),
+    ):
+        for entry in sorted(entries, key=lambda e: datetime.fromisoformat(e["ts"])):
+            if entry["ts"] in replayed:
+                sensor_tasks.keep_meter(task, log, entry["ts"], entry)
     replayed_last = task.get("last_completed")
     if stored_last and (
         not replayed_last
@@ -1021,20 +1050,16 @@ def _merge_log(
     """One ``ts``-keyed log from a stored one and a replayed one, oldest first.
 
     An entry at the same ``ts`` as a stored one replaces it, as a live completion at
-    that instant does (``recurrence._record_entry``). It keeps the meter start of the
-    stored one if the reading is the same, so an undo after the import still works. The
-    cap keeps the newest entries by date.
+    that instant does (``recurrence._record_entry``). The cap keeps the newest
+    entries by date. The entries are copies, because the caller changes their meter
+    starts (``sensor_tasks.keep_meter``) and a preview must not change the stored task.
     """
     by_ts = {entry["ts"]: entry for entry in stored}
-    for entry in replayed:
-        old = by_ts.get(entry["ts"], {})
-        if old.get("reading") == entry.get("reading"):
-            entry.update({k: old[k] for k in sensor_tasks.METER_KEYS if k in old})
     by_ts.update((entry["ts"], entry) for entry in replayed)
     merged = sorted(
         by_ts.values(), key=lambda entry: datetime.fromisoformat(entry["ts"])
     )
-    return merged[-MAX_COMPLETION_HISTORY:]
+    return [dict(entry) for entry in merged[-MAX_COMPLETION_HISTORY:]]
 
 
 _PROBE_NOW = datetime(2026, 1, 1, tzinfo=None).replace(
@@ -1976,6 +2001,9 @@ def _plan_task(
     try:
         if matched is not None:
             matcher.claimed.add(matched)
+            if "steps" in payload:
+                sent = steps.for_import(payload["steps"], stored[matched])
+                payload = {**payload, "steps": sent}
             merged = models.merge_update(stored[matched], payload, now=now)
             counted = apply_history(merged, history, skip_entries, now=now)
             return (
@@ -2215,7 +2243,8 @@ def _entries(
                 )
             )
             continue
-        for unknown in sorted(set(entry) - {when_key} - set(allowed)):
+        known = {when_key, *steps.LOG_KEYS, sensor_tasks.OLD_METER, *allowed}
+        for unknown in sorted(set(entry) - known):
             problems.append(
                 Problem(
                     section=section,

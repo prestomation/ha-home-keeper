@@ -89,6 +89,8 @@ def _load_store() -> types.ModuleType:
 
 
 store_mod = _load_store()
+# Each save sends a signal, and the real dispatcher needs more than a fake ``hass``.
+store_mod.async_dispatcher_send = lambda *args: None
 TaskValidationError = sys.modules["hk.models"].TaskValidationError
 AssetValidationError = assets_model.AssetValidationError
 

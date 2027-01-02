@@ -5,7 +5,9 @@ decisions made along the way — which stored record an incoming one *is*, what 
 when that is ambiguous, and the things the document deliberately will not carry.
 """
 
-from datetime import datetime, timedelta, timezone
+import copy
+from datetime import UTC, datetime, timedelta, timezone
+from itertools import pairwise
 
 import hk_transfer as tr
 import pytest
@@ -201,26 +203,101 @@ def test_history_carries_its_metadata():
     assert entry["who"] == "person.chris"
 
 
+def _metered(baseline, *readings):
+    """A usage task where each completion set the meter to the next of *readings*."""
+    return {
+        "recurrence_type": "sensor",
+        "sensor": {"mode": "usage", "entity_id": "sensor.km", "baseline": baseline},
+        "completions": [
+            {
+                "ts": f"2026-03-0{day}T00:00:00+00:00",
+                "reading": value,
+                "meter_start": start,
+            }
+            for day, (start, value) in enumerate(pairwise(readings), start=1)
+        ],
+        "skips": [],
+    }
+
+
+def _import_over(task, *entries):
+    """Import completions as ``(day, fields)`` over *task*, as the plan does."""
+    history = [{"completed_at": f"2026-03-0{d}", **fields} for d, fields in entries]
+    merged = dict(task)
+    tr.apply_history(merged, history, [], now=datetime(2026, 3, 9, tzinfo=UTC))
+    return merged
+
+
+def _starts(task):
+    return [e.get("meter_start") for e in task["completions"]]
+
+
 def test_an_import_over_the_log_keeps_the_start_of_the_meter():
-    """An undo after the import must still give the value from before the entry."""
-    stored = [
-        {"ts": "2026-03-01T00:00:00+00:00", "reading": 200.0, "meter_start": 100.0},
-        {"ts": "2026-03-02T00:00:00+00:00", "meter_start": 200.0, "meter_set": 300.0},
-        {"ts": "2026-03-03T00:00:00+00:00", "reading": 400.0, "meter_start": 300.0},
-        {"ts": "2026-03-04T00:00:00+00:00", "reading": 500.0},
-    ]
-    replayed = [
-        {"ts": stored[0]["ts"], "reading": 200.0, "note": "new"},
-        {"ts": stored[1]["ts"]},
-        {"ts": stored[2]["ts"], "reading": 401.0},
-        {"ts": stored[3]["ts"], "reading": 500.0},
-        {"ts": "2026-03-05T00:00:00+00:00"},
-    ]
-    merged = tr._merge_log(stored, [dict(entry) for entry in replayed])
-    assert merged[0] == {**replayed[0], "meter_start": 100.0}
-    assert merged[1] == stored[1]
-    # A different reading is a different entry of the chain.
-    assert merged[2:] == replayed[2:]
+    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
+    merged = _import_over(stored, (1, {"reading": 100.0, "note": "new"}), (4, {}))
+    assert _starts(merged) == [0.0, 100.0, 200.0, None]
+    assert merged["completions"][0]["note"] == "new"
+    assert merged["sensor"]["baseline"] == 300.0
+
+
+@pytest.mark.parametrize(
+    ("day", "reading", "starts", "baseline"),
+    [
+        # The next entry starts from the new number, so an undo of it gives 250.
+        (2, 250.0, [0.0, 100.0, 250.0], 300.0),
+        (3, 350.0, [0.0, 100.0, 200.0], 350.0),
+        (2, 0.0, [0.0, 100.0, 0.0], 300.0),
+    ],
+)
+def test_an_import_that_corrects_a_reading_corrects_the_meter(
+    day, reading, starts, baseline
+):
+    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
+    before = copy.deepcopy(stored)
+    merged = _import_over(stored, (day, {"reading": reading}))
+    assert _starts(merged) == starts
+    assert merged["sensor"]["baseline"] == baseline
+    # A preview must not change the stored task.
+    assert stored == before
+
+
+def test_an_import_keeps_the_meter_start_of_the_document():
+    stored = _metered(700.0, 0.0, 100.0, 200.0)
+    merged = _import_over(stored, (2, {"reading": 250.0}))
+    assert merged["sensor"]["baseline"] == 700.0
+
+
+def test_an_import_with_no_reading_keeps_the_number_for_the_undo():
+    merged = _import_over(_metered(200.0, 0.0, 100.0, 200.0), (1, {}))
+    assert merged["completions"][0]["meter_set"] == 100.0
+    assert _starts(merged) == [0.0, 100.0]
+
+
+def test_an_import_keeps_the_mark_of_an_earlier_meter():
+    """In a stored log, and in an export."""
+    old = {"ts": "2026-03-01T00:00:00+00:00", "reading": 1.5, "old_meter": True}
+    stored = {**_metered(5000.0), "completions": [old]}
+    merged = _import_over(stored, (1, {"reading": 2.5}))
+    assert merged["completions"] == [{**old, "reading": 2.5}]
+    assert merged["sensor"]["baseline"] == 5000.0
+
+    out = tr._entry_out(old, when_key="completed_at", allowed=["reading"])
+    assert out == {"completed_at": old["ts"], "reading": 1.5, "old_meter": True}
+    plan = _plan(
+        _doc(
+            tasks=[
+                {
+                    "name": "T",
+                    "history": [out],
+                    "skips": [{"skipped_at": "2026-03-02", "old_meter": True}],
+                }
+            ]
+        )
+    )
+    payload = plan.records[0].payload
+    assert payload["completions"][0]["old_meter"] is True
+    assert payload["skips"][0]["old_meter"] is True
+    assert not plan.problems
 
 
 def test_over_the_cap_the_newest_history_is_what_survives():

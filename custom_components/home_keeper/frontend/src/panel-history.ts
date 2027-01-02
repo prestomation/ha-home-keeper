@@ -16,6 +16,7 @@ import { confirmDestructive, openCompletionEdit, openMoveCompletion } from './pa
 import type { PanelHost } from './panel-host';
 import { MDI_DELETE, MDI_EDIT, MDI_MOVE_DATE } from './panel-icons';
 import type { HistoryGroup } from './panel-types';
+import { stepCountText } from './steps';
 import type { Completion, Skip } from './types';
 import {
   completionStats,
@@ -222,7 +223,9 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
       const skip = kind === 'skip';
       // What the delete confirmation says about this entry besides its date: the task,
       // the reading and note, and the person.
-      const detail = historyEntryDetail(c, unit, p._lang());
+      // A reading of an earlier meter is in a different unit, and nothing says which.
+      const entryUnit = c.old_meter ? '' : unit;
+      const detail = historyEntryDetail(c, entryUnit, p._lang());
       const entryAttrs =
         `data-detail="${escapeHTML(detail)}" data-task="${escapeHTML(group.name)}" ` +
         `data-who="${escapeHTML(c.who ? personName(p._hass, c.who) : '')}"`;
@@ -255,7 +258,7 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
             <span class="when">${escapeHTML(relativeDay(d))}</span>
             <span class="hk-hist-actions">${moveBtn}${editBtn}${delBtn}</span>
           </div>
-          ${completionMeta(p, c, unit, p._lang(), skip ? undefined : usage?.byTs.get(c.ts))}
+          ${completionMeta(p, c, entryUnit, p._lang(), skip ? undefined : usage?.byTs.get(c.ts))}
         </li>`;
     })
     .join('');
@@ -327,6 +330,11 @@ function completionMeta(
       `<span class="hk-hist-delta">${escapeHTML(
         t('completion.usageInterval', { value: formatReading(interval, unit, lang) }),
       )}</span>`,
+    );
+  // What was done of the checklist when the task was completed or skipped.
+  if (c.steps_total)
+    bits.push(
+      escapeHTML(stepCountText({ done: c.steps_checked?.length ?? 0, total: c.steps_total })),
     );
   if (c.cost != null) bits.push(escapeHTML(formatCost(p._hass, c.cost)));
   if (c.who) bits.push(escapeHTML(t('completion.by', { who: personName(p._hass, c.who) })));

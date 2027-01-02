@@ -90,6 +90,24 @@ def occurrence_moved_extra(
     }
 
 
+def step_checked_extra(
+    step: dict[str, Any], counts: dict[str, int], *, origin: str | None
+) -> dict[str, Any]:
+    """The keys ``home_keeper_task_step_checked`` adds to the task spine.
+
+    ``done`` is the new value of the step. *counts* are the counts of the task after the
+    change, so an automation can compare ``steps_done`` with ``steps_total``.
+    """
+    return {
+        "step_id": step.get("id"),
+        "step_text": step.get("text"),
+        "done": step.get("done") is True,
+        "steps_done": counts["done"],
+        "steps_total": counts["total"],
+        "origin": origin,
+    }
+
+
 def completion_event_data(
     task: dict[str, Any],
     when: Any,

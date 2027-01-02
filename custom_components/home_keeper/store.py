@@ -33,6 +33,7 @@ from . import (
     schedule_edit,
     sensor_tasks,
     sensor_watcher,
+    steps,
     tags,
     task_photos,
     undo_chain,
@@ -63,6 +64,7 @@ from .const import (
     EVENT_TASK_SKIP_UPDATED,
     EVENT_TASK_SKIPPED,
     EVENT_TASK_SNOOZED,
+    EVENT_TASK_STEP_CHECKED,
     EVENT_TASK_TRIGGERED,
     EVENT_TASK_UNCOMPLETED,
     EVENT_TASK_UPDATED,
@@ -70,6 +72,7 @@ from .const import (
     ORIGIN_PROBLEM_SENSOR_SYNC,
     ORIGIN_SENSOR_RECOVER,
     SENSOR_MODE_TEMPLATE,
+    SIGNAL_DATA_CHANGED,
     SIGNAL_DECLARATIVE_SPECS_CHANGED,
     SKIP_ENTRY_FIELDS,
     STORAGE_KEY,
@@ -87,6 +90,7 @@ from .models import StoreClosedError
 from .problem_tasks import problem_sensor_entity_id as _problem_entity
 from .problem_tasks import problem_source as _problem_source
 from .problem_tasks import reconcile_problem_tasks as _reconcile_problem_tasks
+from .problem_tasks import remember as _remember_problem_task
 from .problem_tasks import rename_problem_entity as _rename_problem_entity
 from .reconcile import BUY_LEVEL
 from .reconcile import adopt_part_tags as _adopt_part_tags
@@ -123,7 +127,7 @@ _LOGGER = logging.getLogger(__name__)
 
 # Completion entry key: the part's ``last_replaced`` before this completion stamped
 # it. Store bookkeeping like ``stock_drawn``, not metadata (B01-3).
-LAST_REPLACED_BEFORE: Final = "last_replaced_before"
+LAST_REPLACED_BEFORE: Final = recurrence.LAST_REPLACED_BEFORE
 
 # The most consumable links 1 task takes (#493). A real job takes a few parts. The
 # cap keeps a script error from writing a list without end into the task.
@@ -255,6 +259,11 @@ def _refuse_moves(data: dict[str, Any]) -> None:
         )
 
 
+def _log_entry(task: dict[str, Any], log: str, ts: str) -> dict[str, Any] | None:
+    """The entry of *task* at *ts* in *log* (``completions`` or ``skips``), or None."""
+    return next((e for e in task.get(log) or [] if e.get("ts") == ts), None)
+
+
 def _reject_synced_problem(task: dict[str, Any], origin: str | None) -> None:
     """Raise unless *origin* authorizes mutating a problem-sensor-synced task.
 
@@ -379,11 +388,6 @@ def _reject_scan_required(task: dict[str, Any], origin: str | None) -> None:
     )
 
 
-def _log_entry(task: dict[str, Any], log: str, ts: str) -> dict[str, Any] | None:
-    """The entry at *ts* in *log* (``completions`` or ``skips``) of *task*."""
-    return next((e for e in task.get(log) or [] if e.get("ts") == ts), None)
-
-
 def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     """Top-level keys whose value differs between *before* and *after*.
 
@@ -430,6 +434,7 @@ class HomeKeeperStore:
         # temporarily excluded — and re-hydrates onto the fresh task the next time the
         # same problem fires. See ``reconcile_problem_sensor_tasks`` / ``update_task``.
         self._problem_notes: dict[str, str] = {}
+        self._problem_steps: dict[str, list[dict[str, Any]]] = {}
         # Which item on which external to-do list mirrors which auto-buy reminder
         # (``"<asset_id>:<part_id>" -> {entity_id, summary, uid}``). Bookkeeping for
         # ``shopping_sync.py``, kept out of the task so it survives the reminder
@@ -495,7 +500,7 @@ class HomeKeeperStore:
     async def load(self) -> None:
         """Load tasks and assets from disk (no-op safe on first run).
 
-        The ``assets``, ``problem_notes``, ``shopping_items`` and
+        The ``assets``, ``problem_notes``, ``problem_steps``, ``shopping_items`` and
         ``declarative_companions`` keys are additive — documents written before
         they existed simply lack them, so we default to empty without a storage
         ``todo_list_items`` keys are additive — documents written before they
@@ -516,6 +521,10 @@ class HomeKeeperStore:
             self._problem_notes = data["problem_notes"]
         else:
             self._problem_notes = {}
+        if data and isinstance(data.get("problem_steps"), dict):
+            self._problem_steps = data["problem_steps"]
+        else:
+            self._problem_steps = {}
         if data and isinstance(data.get("shopping_items"), dict):
             self._shopping_items = data["shopping_items"]
         else:
@@ -559,6 +568,9 @@ class HomeKeeperStore:
         # ``interval``. Convert it to the rule it means, once.
         zone = dt_util.get_default_time_zone()
         for task_id, task in self._tasks.items():
+            # An earlier build stored a check on a step that has sub-steps.
+            if steps.settle_stored(task):
+                changed = True
             # A device_id or area_id that is not text stops platform setup, so it
             # goes before any reader sees it.
             for key in models.drop_malformed_link_ids(task):
@@ -672,11 +684,13 @@ class HomeKeeperStore:
                 "tasks": self._tasks,
                 "assets": self._assets,
                 "problem_notes": self._problem_notes,
+                "problem_steps": self._problem_steps,
                 "shopping_items": self._shopping_items,
                 "declarative_companions": self._declarative_companions,
                 "todo_list_items": self._todo_list_items,
             }
         )
+        async_dispatcher_send(self._hass, SIGNAL_DATA_CHANGED)
         # Delete the photo folders of the tasks this save dropped. After the save,
         # so a failed save never leaves a task that names deleted files.
         gone = self._photo_task_ids - self._tasks.keys()
@@ -701,6 +715,7 @@ class HomeKeeperStore:
         self._tasks = {}
         self._assets = {}
         self._problem_notes = {}
+        self._problem_steps = {}
         self._shopping_items = {}
         self._declarative_companions = {}
         self._todo_list_items = {}
@@ -787,6 +802,7 @@ class HomeKeeperStore:
                     "own task reconcilers and cannot be set via add_task"
                 )
         _refuse_moves(data)
+        models.refuse_step_checks(data)
         await self._warm_rule(data)
         task = models.build_task(data, now=dt_util.now(), due_time=self._due_time)
         self._check_template_syntax(task)
@@ -839,6 +855,7 @@ class HomeKeeperStore:
         if existing is None:
             raise KeyError(task_id)
         _refuse_moves(updates)
+        models.refuse_step_checks(updates)
         # The reconciler writes a wear part task's tag from its part, so a change
         # made here would be undone on the next pass without a message.
         if _is_part_owned_tag_update(existing, updates):
@@ -875,20 +892,15 @@ class HomeKeeperStore:
             merged["source"] = source
         if "sensor" in updates:
             self._check_template_syntax(merged)
-        # Mirror a problem-sensor task's note into the durable, entity-keyed side-store
-        # so it outlives the task (the mirror is deleted/recreated as the sensor is
-        # excluded or the sync is toggled). Locked fields keep name/schedule owned by
-        # the sync, but ``notes`` is intentionally user-editable on these tasks.
-        notes_before = dict(self._problem_notes)
-        entity_id = _problem_entity(merged)
-        if entity_id is not None:
-            note = merged.get("notes") or ""
-            if note:
-                self._problem_notes[entity_id] = note
-            else:
-                self._problem_notes.pop(entity_id, None)
+        # Mirror the note and the steps of a problem-sensor task into the durable,
+        # entity-keyed side-stores, so they outlive the task (the mirror is
+        # deleted/recreated as the sensor is excluded or the sync is toggled). Locked
+        # fields keep name/schedule owned by the sync, but a user can edit these 2.
+        remembered = _remember_problem_task(
+            merged, self._problem_notes, self._problem_steps
+        )
         self._settle_definition(existing, merged)
-        if merged == existing and self._problem_notes == notes_before:
+        if merged == existing and not remembered:
             # An edit that changes no field writes nothing and announces nothing.
             # Each save writes the whole document (#467 audit, S3).
             return existing
@@ -1376,6 +1388,9 @@ class HomeKeeperStore:
         sensor_tasks.record_decision(
             updated, "skips", now.isoformat(), reading, before=existing
         )
+        steps.clear_for_next_time(
+            updated, now.isoformat(), before=existing, log="skips"
+        )
         self._tasks[task_id] = updated
         await self._save()
         _LOGGER.debug("Skipped task %s; next due %s", task_id, updated.get("next_due"))
@@ -1385,6 +1400,36 @@ class HomeKeeperStore:
                 updated, extra={"ts": now.isoformat(), "origin": origin}
             ),
         )
+        return updated
+
+    async def check_step(
+        self, task_id: str, step_id: str, done: bool, *, origin: str | None = None
+    ) -> dict[str, Any]:
+        """Set 1 step of a task to *done* or not done (#658). Return the task.
+
+        For a step with sub-steps, the call sets each sub-step, in 1 save with 1 event.
+        The call never sends the list, so 2 people can check off steps of 1 task at the
+        same time. There is no ``await`` between the read and the write. A call that
+        changes nothing saves nothing and fires nothing.
+
+        Any user can check off a step, as any user can complete a task. The last step
+        does not complete the task. Raises ``KeyError`` for an unknown task or step.
+        """
+        existing = self._tasks.get(task_id)
+        if existing is None:
+            raise KeyError(task_id)
+        updated = dict(existing)
+        if not steps.check(updated, step_id, done):
+            return existing
+        self._tasks[task_id] = updated
+        # Built before the save, so that the counts are those of this change.
+        extra = events.step_checked_extra(
+            steps.find_step(updated, step_id) or {},
+            steps.step_counts(updated),
+            origin=origin,
+        )
+        await self._save()
+        self._fire(EVENT_TASK_STEP_CHECKED, self._task_event_data(updated, extra=extra))
         return updated
 
     async def set_sensor_baseline(
@@ -2644,7 +2689,10 @@ class HomeKeeperStore:
         :func:`problem_tasks.rename_problem_entity`; returns whether a mirror moved.
         """
         if not _rename_problem_entity(
-            self._tasks, self._problem_notes, old_entity_id, new_entity_id
+            self._tasks,
+            (self._problem_notes, self._problem_steps),
+            old_entity_id,
+            new_entity_id,
         ):
             return False
         await self._save()
@@ -2677,6 +2725,7 @@ class HomeKeeperStore:
             config_entry_id=config_entry_id,
             now=now,
             notes_by_entity=self._problem_notes,
+            steps_by_entity=self._problem_steps,
             lang=self._hass.config.language,
         )
         if not changed:
@@ -3068,13 +3117,25 @@ class HomeKeeperStore:
         sensor_tasks.record_decision(
             updated, "completions", when.isoformat(), reading, before=existing
         )
+        # The checks of the steps are for the job that comes next, so a Done that only
+        # fills in the log leaves them (#658).
+        steps.clear_for_next_time(
+            updated,
+            when.isoformat(),
+            before=existing,
+            latest=sensor_tasks.is_latest_decision(existing, when),
+        )
         self._tasks[task_id] = updated
         # A task carries at most one reserved source, so exactly one stock side-effect
         # applies: a part-linked completion *consumes* spares, a buy reminder
         # *restocks*. Branch (rather than call both self-guarding helpers) so a
         # malformed both-sources task can never both consume and restock on one
         # completion — a part link wins, mirroring add_task's reserved-key guard.
-        if _stock_links(updated):
+        # A second Done at the same instant takes the place of the first one, and
+        # ``apply_completion`` keeps what the first one did to the stock.
+        if _log_entry(existing, "completions", when.isoformat()) is not None:
+            pass
+        elif _stock_links(updated):
             self._stamp_part_replacement(updated, when)
         elif _buy_source(updated):
             self._stamp_buy_restock(updated, when)
@@ -3173,9 +3234,7 @@ class HomeKeeperStore:
         # A synced problem task's history is owned by the sync (arm/clear), not the
         # user; don't let the panel/websocket rewrite it.
         _reject_synced_problem(existing, None)
-        removed_entry = next(
-            (e for e in existing.get("completions", []) if e.get("ts") == ts), None
-        )
+        removed_entry = _log_entry(existing, "completions", ts)
         if removed_entry is None:
             # Copy for the same reason the removal path does: this method's contract is
             # "returns the task", and handing back the live stored dict would make the
@@ -3198,6 +3257,9 @@ class HomeKeeperStore:
             start=self._wear_start(existing),
         )
         sensor_tasks.delete_decision(updated, removed_entry, before=existing)
+        # Only the latest Done or Skip cleared the steps of the job that is open now.
+        if ts == sensor_tasks.latest_decision_ts(existing):
+            steps.restore(updated, removed_entry)
         # Auto-clear completes a due task with a normal reading, so an undo that made
         # this task due again would only write the same completion once more.
         if (
@@ -3348,9 +3410,7 @@ class HomeKeeperStore:
         if existing is None:
             raise KeyError(task_id)
         _reject_synced_problem(existing, None)
-        removed_entry = next(
-            (e for e in existing.get("skips", []) if e.get("ts") == ts), None
-        )
+        removed_entry = _log_entry(existing, "skips", ts)
         if removed_entry is None:
             # Copy for the same reason delete_completion's no-op branch does: the
             # contract is "returns the task", and handing back the live stored dict
@@ -3358,6 +3418,9 @@ class HomeKeeperStore:
             return dict(existing)
         updated = recurrence.remove_skip(dict(existing), ts)
         sensor_tasks.delete_decision(updated, removed_entry, before=existing)
+        # Only the latest Done or Skip cleared the steps of the job that is open now.
+        if ts == sensor_tasks.latest_decision_ts(existing):
+            steps.restore(updated, removed_entry)
         self._tasks[task_id] = updated
         await self._save()
         self._fire(

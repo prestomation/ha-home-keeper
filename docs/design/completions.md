@@ -9,8 +9,8 @@ implements:
   - custom_components/home_keeper/tag_listener.py
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
-related: [recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: ad7a33693b33
+related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
+source_hash: ebefd5e6c655
 ---
 
 # Completions
@@ -21,7 +21,8 @@ user can edit, re-date or delete an entry. An NFC/RFID tag scan also completes a
 
 ## Goals
 
-- **G1. One-tap Done stays fast.** A task with no detail mode completes in 1 tap with Undo.
+- **G1. One-tap Done stays fast.** A task with no detail mode and no open step completes in 1 tap
+  with Undo.
 - **G2. Optional detail per task.** The task owner picks if Done asks for detail.
 - **G3. A correctable log.** A user can fix an entry's detail or date, or delete it, and
   the schedule stays correct.
@@ -49,6 +50,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
 | `reading` | float | user, or the live sensor of a usage or threshold task |
+| `steps_checked`, `steps_total`, `steps_groups_checked` | ids, count, ids | the [steps](task-steps.md) that Done cleared |
 | `prior_due`, `pruned_moves`, `meter_start`, `meter_set` | internal | store bookkeeping |
 
 `models.normalize_completion_metadata` cleans the user fields. It trims strings, drops blanks,
@@ -70,11 +72,11 @@ no migration. `reading` is never required. `models.stored_reading_unit` picks th
 
 ### Completion dialog and one-tap Done
 
-`_complete` in `panel.ts` refuses a scan-only task with a toast. For `optional` or `required` it
-calls `openCompletionDialog`. Otherwise it calls `api.completeTask`, and the toast's Undo deletes
-the entry that Done added (`utils.addedCompletion`), or says that the task is gone. On a one-tap
-task, the Done with photo or note item of the Done menu opens the dialog (`defer.deferVerbs`). The
-card has no dialog, so a `required` task goes to the panel.
+`_complete` in `panel.ts` refuses a scan-only task with a toast. A task with open
+[steps](task-steps.md) asks first. For `optional` or `required` it calls `openCompletionDialog`.
+Otherwise it calls `api.completeTask`, and the toast's Undo deletes the entry that Done added
+(`utils.addedCompletion`), or says that the task is gone. On a one-tap task, Done with photo or note
+opens the dialog (`defer.deferVerbs`). On the card, a `required` task goes to the panel.
 
 `renderCompletionDialog` in `panel-dialogs.ts` builds one `ha-form` for both uses. To log a
 completion it shows the task cover ([task-photos](task-photos.md)), Completed at, note, cost, who
@@ -136,8 +138,7 @@ tag-scan origin. A refusal on one task is logged at debug level and the rest con
   stays usable by automations that have no person to ask.
 - **Photo stored as a URL** over bytes: the single JSON store stays small.
 - **Move as uncompleted plus completed events** over a new event type: listeners know both.
-- **Origin markers trusted as given** over authentication: the scan gate is household
-  accountability, not a security boundary.
+- **Origin markers trusted as given** over authentication: the scan gate is no security boundary.
 
 ## One-way doors
 

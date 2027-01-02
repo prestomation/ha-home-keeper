@@ -37,6 +37,7 @@ The task's history shows each completion's:
 - photo
 - who
 - a meter reading
+- count of checked [steps](task-steps.md), such as **7 of 20 steps**
 
 A past entry can be edited there without a change to the schedule. The details of
 the most recent completion are also attributes of the task's **next due** sensor.

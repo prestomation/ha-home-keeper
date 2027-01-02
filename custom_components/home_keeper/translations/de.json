@@ -103,6 +103,10 @@
           "name": "Kartenlinks",
           "description": "Gerätelinks, die in der Dashboard-Kartenzeile dieser Aufgabe angezeigt werden – eine Liste von (asset_id, entry_id)-Objekten, die auf die Dokument- oder Metadatenlinks eines Geräts verweisen. Wird normalerweise über den Aufgabeneditor des Panels gesetzt."
         },
+        "steps": {
+          "name": "Schritte",
+          "description": "Die Schritte der Aufgabe in Reihenfolge, jeder mit einem Text und optional einer id und indent. Bei einem neuen Schritt die id weglassen. Setze indent auf 1, um einen Schritt unter den darüberliegenden zu stellen."
+        },
         "task_chips": {
           "name": "Aufgaben-Chips",
           "description": "Von der Integration bereitgestellte Metadaten-Chips, die in der Aufgabenliste und der Dashboard-Karte angezeigt werden – eine Liste von (label, icon?, url?)-Objekten. Im Panel nicht bearbeitbar."
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "Kartenlinks",
           "description": "Gerätelinks, die in der Dashboard-Kartenzeile dieser Aufgabe angezeigt werden (ersetzt die aktuelle Auswahl) – eine Liste von (asset_id, entry_id)-Objekten. Wird normalerweise über den Aufgabeneditor des Panels gesetzt."
+        },
+        "steps": {
+          "name": "Schritte",
+          "description": "Ersetzt die Schritte der Aufgabe durch diese Liste, in Reihenfolge. Sende die id eines gespeicherten Schritts mit, damit sein Häkchen und seine Einrückung bleiben. Setze indent auf 1 oder 0, um die Einrückung zu ändern."
         },
         "task_chips": {
           "name": "Aufgaben-Chips",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "Ursprung",
           "description": "Optionale Freiform-Markierung, die im Ereignis home_keeper_task_skipped zurückgegeben wird, damit eine beitragende Integration die von ihr ausgelöste Überspringung erkennen und ignorieren kann (Schleifenvermeidung). Home Keeper wertet sie nicht aus."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Schritt abhaken",
+      "description": "Hakt 1 Schritt einer Aufgabe ab oder entfernt das Häkchen. Bei einem Schritt mit Unterschritten gilt dies für alle seine Unterschritte. Die Aufgabe bleibt offen, bis du sie abschließt.",
+      "fields": {
+        "task_id": {
+          "name": "Aufgabenname oder -ID",
+          "description": "Die ID oder der Name der Aufgabe."
+        },
+        "step_id": {
+          "name": "Schritttext oder -ID",
+          "description": "Der Text oder die ID des Schritts. Verwende die ID, wenn 2 Schritte denselben Text haben."
+        },
+        "done": {
+          "name": "Erledigt",
+          "description": "Ein hakt den Schritt ab. Aus entfernt das Häkchen."
+        },
+        "origin": {
+          "name": "Ursprung",
+          "description": "Eine Markierung, die das Ereignis home_keeper_task_step_checked wiederholt. Eine Integration nutzt sie, um ihre eigenen Änderungen zu ignorieren."
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "Aufgabe ausgelöst",
               "task_snoozed": "Aufgabe zurückgestellt",
               "task_skipped": "Aufgabe übersprungen",
+              "task_step_checked": "Aufgabenschritt abgehakt",
               "task_due_today_set": "Aufgabe auf heute gesetzt",
               "task_skip_updated": "Überspringen aktualisiert",
               "task_skip_removed": "Überspringen entfernt",
@@ -1317,6 +1348,10 @@
     "task_skipped": {
       "name": "Aufgabe übersprungen",
       "description": "Löst aus, wenn eine Aufgabe übersprungen wird."
+    },
+    "task_step_checked": {
+      "name": "Aufgabenschritt abgehakt",
+      "description": "Löst aus, wenn ein Schritt einer Aufgabe abgehakt oder sein Häkchen entfernt wird."
     },
     "task_due_today_set": {
       "name": "Aufgabe auf heute gesetzt",
@@ -1500,6 +1535,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Mehrere Schritte der Aufgabe haben den Text {name}. Verwende stattdessen eine ID: {ids}"
+    },
+    "unknown_step": {
+      "message": "Die Aufgabe hat keinen Schritt {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

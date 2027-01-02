@@ -110,6 +110,19 @@ describe('history — the usage between completions', () => {
     expect(stripFigures(await history(meterTask({ completions: exact })))[1][1]).toBe('100 km');
   });
 
+  it('leaves the entries of an earlier meter out of the count, with no unit', async () => {
+    const old = [
+      { ts: '2021-03-12T09:00:00Z', reading: 1.5, old_meter: true },
+      { ts: '2022-03-12T09:00:00Z', reading: 1.25, old_meter: true },
+    ];
+    const root = await history(meterTask({ completions: [...old, ...COMPLETIONS] }));
+    expect(stripFigures(root)[0]).toEqual(['Last interval', '13,700 km']);
+    expect(stripFigures(root)[3]).toEqual(['Longest interval', '15,400 km']);
+    const chips = [...root.querySelectorAll('.hk-hist-chips')].map((el) => el.textContent.trim());
+    expect(chips.slice(-3)).toEqual(['at 120,000 km', 'at 1.25', 'at 1.5']);
+    expect(root.querySelector('[data-detail="at 1.5"]')).not.toBeNull();
+  });
+
   it('shows the last interval alone when there is only one', async () => {
     // The average, the shortest and the longest of a single number are all that same
     // number, and printing it four times says less than printing it once.

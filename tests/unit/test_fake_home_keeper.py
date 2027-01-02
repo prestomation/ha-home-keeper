@@ -185,3 +185,81 @@ def test_a_user_cannot_complete_a_blocked_task(hk):
     task_id = _add(hk, managed_by=_managed(completion_blocked=True))
     assert _refusal(lambda: hk.fire_user_completion(task_id))[1] == "invalid_task"
     assert hk.tasks[task_id]["completions"] == []
+
+
+# ── check_step ───────────────────────────────────────────────────────────────
+
+EVENT_TASK_STEP_CHECKED = "home_keeper_task_step_checked"
+
+
+def _checked(hk, task_id: str) -> list[str]:
+    return [s["id"] for s in hk.tasks[task_id]["steps"] if s["done"]]
+
+
+def _add_prep(hk) -> str:
+    steps = [{"id": "a", "text": "Drain"}, {"id": "b", "text": "Cover"}]
+    return _add(hk, steps=steps)
+
+
+def test_check_step_takes_an_id_or_a_text_and_fires_1_event(hk):
+    task_id = _add_prep(hk)
+    _call(hk, "check_step", task_id=task_id, step_id="Cover", done=True, origin="x")
+    _call(hk, "check_step", task_id=task_id, step_id="b", done=True)
+    assert _checked(hk, task_id) == ["b"]
+    (data,) = hk.hass.bus.of(EVENT_TASK_STEP_CHECKED)
+    assert data["task_id"] == task_id
+    assert (data["step_id"], data["steps_done"], data["steps_total"]) == ("b", 1, 2)
+    assert data["origin"] == "x"
+
+
+def test_a_check_of_a_group_sets_its_sub_steps(hk):
+    sub = [{"id": i, "text": i, "indent": 1} for i in ("a", "b")]
+    steps = [{"id": "p", "text": "P"}, *sub, {"id": "r", "text": "R"}]
+    task_id = _add(hk, steps=steps)
+    _call(hk, "check_step", task_id=task_id, step_id="p", done=True)
+    assert _checked(hk, task_id) == ["p", "a", "b"]
+    (data,) = hk.hass.bus.of(EVENT_TASK_STEP_CHECKED)
+    assert (data["step_id"], data["steps_done"], data["steps_total"]) == ("p", 2, 3)
+    _call(hk, "check_step", task_id=task_id, step_id="a", done=False)
+    assert _checked(hk, task_id) == ["b"]
+    _call(hk, "complete_task", task_id=task_id)
+    (entry,) = hk.tasks[task_id]["completions"]
+    assert (entry["steps_checked"], entry["steps_total"]) == (["b"], 3)
+
+
+def test_a_second_done_at_the_same_instant_clears_the_steps_too(hk):
+    task_id = _add_prep(hk)
+    when = "2026-09-01T09:00:00+00:00"
+    for step_id in ("a", "b"):
+        _call(hk, "check_step", task_id=task_id, step_id=step_id, done=True)
+        _call(hk, "complete_task", task_id=task_id, completed_at=when)
+        assert _checked(hk, task_id) == []
+    (entry,) = hk.tasks[task_id]["completions"]
+    assert entry["steps_checked"] == ["a", "b"]
+
+
+def test_a_check_in_an_add_or_an_edit_is_refused(hk):
+    steps = [{"text": "Drain", "done": True}]
+    refused = sys.modules["hk.models"].TaskValidationError
+    with pytest.raises(refused):
+        _add(hk, steps=steps)
+    task_id = _add_prep(hk)
+    with pytest.raises(refused):
+        _call(hk, "update_task", task_id=task_id, steps=steps)
+
+
+def test_a_done_clears_the_steps_and_an_undo_checks_them_again(hk):
+    task_id = _add_prep(hk)
+    _call(hk, "check_step", task_id=task_id, step_id="a", done=True)
+    _call(hk, "complete_task", task_id=task_id)
+    (entry,) = hk.tasks[task_id]["completions"]
+    assert (entry["steps_checked"], entry["steps_total"]) == (["a"], 2)
+    assert _checked(hk, task_id) == []
+
+    _call(hk, "check_step", task_id=task_id, step_id="b", done=True)
+    earlier = "2020-01-01T09:00:00+00:00"
+    _call(hk, "complete_task", task_id=task_id, completed_at=earlier)
+    assert _checked(hk, task_id) == ["b"]
+    for ts, left in ((earlier, ["b"]), (entry["ts"], ["a", "b"])):
+        _call(hk, "delete_completion", task_id=task_id, ts=ts)
+        assert _checked(hk, task_id) == left

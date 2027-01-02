@@ -101,6 +101,27 @@
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::readingUnit",
       "cases": "tests/fixtures/reading_unit_cases.json",
       "min_cases": 14
+    },
+    {
+      "id": "step_counts",
+      "python": "custom_components/home_keeper/steps.py::step_counts",
+      "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepCounts",
+      "cases": "tests/fixtures/step_counts_cases.json",
+      "min_cases": 16
+    },
+    {
+      "id": "step_checks",
+      "python": "custom_components/home_keeper/steps.py::settled",
+      "typescript": "custom_components/home_keeper/frontend/src/steps.ts::settled",
+      "cases": "tests/fixtures/step_checks_cases.json",
+      "min_cases": 11
+    },
+    {
+      "id": "step_targets",
+      "python": "custom_components/home_keeper/steps.py::step_targets",
+      "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepTargets",
+      "cases": "tests/fixtures/step_targets_cases.json",
+      "min_cases": 6
     }
   ]
 }

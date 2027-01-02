@@ -107,6 +107,7 @@ A record also takes these fields:
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
 | `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`, `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`, and can add `note`, `who`, `reading`. |
+| `steps` | tasks | The [checklist](../tasks/task-steps.md), in order. Each step needs `text`, and can add `id`, `done` and `indent`. The import calculates the check of a step with sub-steps from them. History entries keep `steps_checked`, `steps_total` and `steps_groups_checked`. |
 | `parent_asset_id` | appliances | The appliance this one sits under, by `external_id`, name, or id. List a parent before its children. An appliance cannot sit under itself, through one link or a chain of them. |
 | `archived` | appliances | `true` for an archived appliance. On an update, `false` restores an archived appliance. |
 
@@ -150,7 +151,8 @@ value they have.
 An update adds the `history` and `skips` of the file to the entries the task has, in
 date order. When the task was done after the last date in the file, the task keeps
 its last completion and its due date. So an import of the same file again does not
-move a task back.
+move a task back. The task also keeps the checks of its [steps](../tasks/task-steps.md). Only a
+new task takes the checks of the file.
 
 When 2 appliances have the same name, an `appliance` or `parent_asset_id` that
 gives this name is an error. Use the `external_id` or the id of the appliance. An

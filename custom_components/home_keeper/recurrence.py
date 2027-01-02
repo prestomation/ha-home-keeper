@@ -65,6 +65,14 @@ it back when the completion is undone. It does not travel in an export, because
 ``next_due`` does not travel either.
 """
 
+LAST_REPLACED_BEFORE = "last_replaced_before"
+STOCK_KEYS = (LAST_REPLACED_BEFORE, "stock_drawn", "stock_added", "buy_level")
+"""Keys on a completion entry: what the Done did to the parts of the task.
+
+The store writes them, and its undo reads them. A second Done at the same instant takes
+the place of the first one, so it keeps them and does nothing to the parts.
+"""
+
 PRUNED_MOVES = "pruned_moves"
 """Completion entry key: the ``moved_occurrences`` rows that the completion pruned.
 
@@ -1235,6 +1243,7 @@ def apply_completion(
     first: dict = next(
         (e for e in task.get("completions", []) if e.get("ts") == ts_iso), {}
     )
+    entry.update({key: first[key] for key in STOCK_KEYS if key in first})
     if PRIOR_DUE in first:
         # A second Done at the same instant takes the place of the first one. So an
         # undo must give the due date from before both.
