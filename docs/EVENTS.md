@@ -52,19 +52,17 @@ A snooze, a due-today, and a skip all re-arm the overdue and due-soon events for
 `move_occurrence` moves 1 date of a fixed task and fires `home_keeper_task_occurrence_moved`
 with `occurrence` (the rule date), `to` and `previous_to`. An undo sets `to` to `occurrence`.
 
-Home Keeper records a skip in a `skips` list, next to the `completions` list. A skip
-never sets `last_completed`, and nothing that uses the completion log counts it.
-`home_keeper_task_skipped` includes the `ts` of the new entry. `update_skip`,
-`move_skip`, and `delete_skip` use `ts` to find the entry, and the `_skip_updated` and
-`_skip_removed` events include it.
+Home Keeper records a skip in a `skips` list, next to the `completions` list. A skip never sets
+`last_completed`, and nothing that uses the completion log counts it. `home_keeper_task_skipped`
+includes the `ts` of the new entry. `update_skip`, `move_skip`, and `delete_skip` use `ts` to find
+the entry, and the `_skip_updated` and `_skip_removed` events include it.
 
-A skip on a **usage** task resets its meter, as a completion does. The next interval
-starts from the reading at the skip. The time backstop, `also_every`, starts from the
-same point. The default `combinator` is `"any"`, so the meter or the backstop can re-arm
-the task. If the backstop stays at its old point, it can re-arm the task soon after a
-skip. When a user edits the `reading` on the completion or skip that anchors the meter,
-Home Keeper re-anchors the meter, and the `_completion_updated` and `_skip_updated`
-events can add a `meter_baseline`.
+A skip on a **usage** task resets its meter, as a completion does. The next interval starts from the
+reading at the skip. The time backstop, `also_every`, starts from the same point. The default
+`combinator` is `"any"`, so the meter or the backstop can re-arm the task. If the backstop stays at
+its old point, it can re-arm the task soon after a skip. When a user edits the `reading` on the
+completion or skip that anchors the meter, Home Keeper re-anchors the meter, and the
+`_completion_updated` and `_skip_updated` events can add a `meter_baseline`.
 
 ### Completion origins
 
@@ -82,52 +80,55 @@ Many paths complete a task through the ordinary `home_keeper_task_completed` eve
 To complete a task whose **Require tag scan** toggle blocks every UI surface, an
 automation can pass `origin: home_keeper_tag_scan` to `complete_task`.
 
-**Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered`
-when a bound entity meets the condition of the task. A usage meter that passes its target
-is one case. A `state` entity that enters its state is another. The task then becomes
-`home_keeper_task_overdue` as any due task does. A user completion clears it and resets
-the baseline of a usage meter. A usage meter with a **time backstop** (`also_every` in its
+**Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered` when a
+bound entity meets the condition of the task, such as a usage meter that passes its target. It then
+becomes `home_keeper_task_overdue`. A completion clears it and resets the baseline of a meter. If
+an edit ends the condition, Home Keeper fires `home_keeper_task_updated` with `next_due` in
+`changed_fields`, and no completion. A usage meter with a **time backstop** (`also_every` in its
 `sensor` block) arms on the first half that is due, also while the entity is unavailable.
 
 With `clear_on_recover`, the task completes itself. A task that a declarative companion with
-`clear_on_recover` made cannot be completed by hand: `home_keeper.complete_task` refuses it,
-and its device page has no Mark done button. If the task is linked to a consumable, the
-auto-completion uses 1 spare. It can then fire `home_keeper_part_low_stock` or
-`home_keeper_part_out_of_stock`. An `unavailable` or `unknown` entity is not a recovery. It
-counts as no reading and fires no event. A device that goes off the network never completes
-a task.
+`clear_on_recover` made cannot be completed by hand: `home_keeper.complete_task` refuses it, and its
+device page has no Mark done button. If the task is linked to a consumable, the auto-completion uses
+1 spare. It can then fire `home_keeper_part_low_stock` or `home_keeper_part_out_of_stock`. An
+`unavailable` or `unknown` entity is not a recovery. It counts as no reading and fires no event. A
+device that goes off the network never completes a task.
 
-The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a meter
-reset) fires **no event**, because it is internal state. A baseline that a user moves
-with the `set_task_meter` service fires `home_keeper_task_updated` with
-`changed_fields: ["sensor"]`.
+The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a meter reset) fires
+**no event**, because it is internal state. A baseline that a user moves with the `set_task_meter`
+service fires `home_keeper_task_updated` with `changed_fields: ["sensor"]`.
 
-**Task photos.** A photo change is a task change. When a user adds a photo, removes a
-photo or makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with
-`changed_fields: ["photos"]`. There is no separate photo event.
+**No longer due.** An edit or a correction can put a due task below its limit. Home Keeper then
+fires `home_keeper_task_updated` with no completion event. `changed_fields` lists `next_due`, and
+also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_overdue_resolved`.
+
+**Task photos.** A photo change is a task change. When a user adds a photo, removes a photo or
+makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `changed_fields:
+["photos"]`. There is no separate photo event.
 
 **New appliance device.** If an appliance gets a new device, each moved task and appliance fires
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.
 
-**Shopping list.** When a profile syncs buy tasks to a to-do list, each automatic
-"Buy {part}" reminder that the profile selects goes on it. The completion has
-`source: {"buy": {"asset_id": …, "part_id": …}}`. It restocks the part by its restock
-quantity, which usually fires `home_keeper_part_restocked`. Home Keeper then deletes the
-reminder with `home_keeper_task_deleted`.
+**Wear tasks.** Home Keeper disables the task of a wear part that needs no task now, and enables it
+later. `home_keeper_task_updated` then has `enabled` in `changed_fields`, and `next_due` if a new
+limit is not reached. A removed part or appliance fires `home_keeper_task_deleted`.
 
-**To-do sync.** When a Profile in *Settings → Profiles* names an external to-do list, its
-tasks go on that list while they qualify. An item that disappears from a list whose
-provider removes completed items also completes the task, while the *treat removed items
-as completed* toggle is on. A completion in Home Keeper ticks off the synced item and
-keeps it as the record. When a recurring task is due again, a new item goes next to it.
+**Shopping list.** When a profile syncs buy tasks to a to-do list, each automatic "Buy {part}"
+reminder that the profile selects goes on it. The completion has `source: {"buy": {"asset_id": …,
+"part_id": …}}`. It restocks the part by its restock quantity, which usually fires
+`home_keeper_part_restocked`. Home Keeper then deletes the reminder with `home_keeper_task_deleted`.
 
-**Problem sensors.** When *Sync problem sensors* is on, Home Keeper creates a task for
-each `device_class: problem` sensor. The task is `triggered` when the sensor reports a
-problem and `completed` when it clears. The completion has
-`source: {"problem_sensor": {"entity_id": …}}`. A user cannot complete these tasks by
-hand.
+**To-do sync.** When a Profile in *Settings → Profiles* names an external to-do list, its tasks go
+on that list while they qualify. An item that disappears from a list whose provider removes
+completed items also completes the task, while the *treat removed items as completed* toggle is on.
+A completion in Home Keeper ticks off the synced item and keeps it as the record. When a recurring
+task is due again, a new item goes next to it.
 
-The bookkeeping of each sync (which list item stands for which task) fires **no event**.
+**Problem sensors.** When *Sync problem sensors* is on, Home Keeper creates a task for each
+`device_class: problem` sensor. The task is `triggered` when the sensor reports a problem and
+`completed` when it clears. The completion has `source: {"problem_sensor": {"entity_id": …}}`. A
+user cannot complete these tasks by hand. The bookkeeping of each sync (which list item stands for
+which task) fires **no event**.
 
 ### Time-based transitions (edge-triggered)
 
@@ -137,25 +138,24 @@ finds these on its 5-minute refresh. Each fires **at most once per `next_due` va
 or a new date re-arms the next event. An undo that puts back a date fires only `overdue` again, with
 no notification. `home_keeper_task_overdue_resolved` fires once when a task that fired `overdue`
 stops being overdue: its new date is in the future, or it is dormant or disabled. A deleted task
-fires only `home_keeper_task_deleted`. The context is that of the change that ended the period.
-
-**Restart.** At startup Home Keeper records the current state with no events, so a restart
-never replays "overdue". The per-task overdue `binary_sensor` always shows the current state.
+fires only `home_keeper_task_deleted`. The context is that of the change that ended the period. At
+startup Home Keeper records the current state with no events, so a restart never replays
+"overdue". The per-task overdue `binary_sensor` always shows the current state.
 
 ### Stock transitions (edge-triggered)
 
 When spare stock falls to **≤ `reorder_at`**, `home_keeper_part_low_stock` fires. At
-**0**, `home_keeper_part_out_of_stock` fires instead. When stock goes back above the
-threshold, `home_keeper_part_restocked` fires.
+**0**, `home_keeper_part_out_of_stock` fires instead. Back above it, `home_keeper_part_restocked`.
 
 Each crossing fires 1 event, not 1 for each step while the part is low. A part that tracks
 `stock` fires **`out_of_stock`** at 0; **`low_stock`** and **`restocked`** need `reorder_at`
-too. A low part that goes to 0 fires only **`out_of_stock`**. Each part fires its own.
+too. A low part that goes to 0 fires only **`out_of_stock`**. A changed `reorder_at` can cross
+too. An edit of the appliance fires them as `adjust_part_stock` does. An import fires none.
 
-Stock goes down, and these events fire, when a user completes a task **linked to that
-part**. This includes an automatic wear-part replacement task and a task linked by hand
-with `home_keeper.set_task_consumable`. Each completion removes the **Used per
-completion** amount of the part (1 spare if unset). With `0.33`, a bottle lasts 3 refills.
+Stock goes down when a user completes a task **linked to that part**, such as a wear-part
+replacement task or one linked with `home_keeper.set_task_consumable`. Each completion removes
+the **Used per completion** amount of the part (1 spare if unset). With `0.33`, a bottle lasts
+3 refills.
 
 A deleted completion gives the stock back. The completion records the amount that it
 really took: if it found 1 of the 2 spares it needed, it gives back 1. The return fires
@@ -165,8 +165,8 @@ With **Auto-create buy task** on, a part that crosses the reorder threshold gets
 one-off *"Buy {part}"* task (`home_keeper_task_created`). A restock removes the task
 (`home_keeper_task_deleted`). A completion of the buy task restocks the part by its
 `restock_quantity` and fires `home_keeper_part_restocked`. A deleted completion takes the
-restock back and fires `home_keeper_part_low_stock` or `home_keeper_part_out_of_stock`
-if the count crosses the threshold again.
+restock back and fires `home_keeper_part_low_stock` or `home_keeper_part_out_of_stock` if the
+count crosses again. A new task replaces a completed one if a part that stayed low gets lower.
 
 ### Asset (appliance) lifecycle
 

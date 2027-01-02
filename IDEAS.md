@@ -33,7 +33,7 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   its own season. `test_r4b` pins the defect as a strict xfail. Decide which side is
   wrong, and check other `MM-DD` boundaries (see `docs/design/recurrence.md`).
 - **Fixed season that never meets its grid.** When the grid does not meet the season in
-  `MAX_EXPAND_ITERATIONS`, `_clamp_season` returns a date outside the season.
+  `MAX_EXPAND_ITERATIONS`, `clamp_season` returns a date outside the season.
 - **`set_due_today` on an overdue task.** The service does not refuse an overdue task.
   A call moves the due date later and clears the overdue state. The panel and the card
   hide the action, so only a service call can do this.
@@ -182,10 +182,10 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   `part_id` and `quantity` from `home_keeper.set_task_consumable` and its websocket
   command, and make `parts` required (#493). Remove the
   `deprecations.SERVICE_SINGLE_CONSUMABLE_LINK` and `WS_SINGLE_CONSUMABLE_LINK` entries.
-- **Remove the old buy key of a profile filter.** About 2 months after 0.40.0, stop the output
+- **Remove the old buy key of a profile filter.** About 2 months after 0.41.0, stop the output
   of `exclude_shopping` and refuse it in `set_options`; `buy_tasks` replaces it. Keep reading it
   from storage and backups. Remove the `deprecations.FILTER_EXCLUDE_SHOPPING` entry.
-- **Remove the 2 shopping options.** About 2 months after 0.40.0, refuse `shopping_list_entity`
+- **Remove the 2 shopping options.** About 2 months after 0.41.0, refuse `shopping_list_entity`
   and `shopping_line_style` in `set_options` and take them out of the options flow. The list of the
   profile "Shopping" is saved in them, so first move it into the profile
   (`profiles.unlink_shopping`). Then a `profiles` list without "Shopping" deletes

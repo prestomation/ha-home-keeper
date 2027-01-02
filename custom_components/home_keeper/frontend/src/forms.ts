@@ -2551,18 +2551,14 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   // below it never appeared and the form looked broken. Nothing is leaked to storage
   // by keeping it, because `assets._normalize_part` writes `replace_unit` only when
   // `replace_interval` is set, whatever the payload says.
-  // Counting is what gives these 3 a meaning, so switching the unit back to a time
-  // unit clears them rather than leaving a stale noun on a part that counts nothing.
-  // Mirrors the backend, which clears `replace_also_every` for the same reason.
+  // The backstop is one half of a counted interval, so it goes when the unit goes back
+  // to a time unit, as in the backend. The words of the user (`use_noun` and
+  // `use_task_name`) stay: nothing shows them until the part counts uses again.
   //
-  // Each guarded on the key already being there. Assigning unconditionally would
-  // *introduce* `use_noun: ''` onto every consumable that has never seen this form,
-  // and a merge whose contract is "one form, its own fields" must not grow a part it
-  // was not asked to touch — the store would then read a changed record for an edit
-  // that changed nothing.
+  // Guarded on the key already being there. A merge whose contract is "one form, its
+  // own fields" must not grow a part it was not asked to touch — the store would then
+  // read a changed record for an edit that changed nothing.
   if (!partCountsUses(next)) {
-    if (next.use_noun) next.use_noun = '';
-    if (next.use_task_name) next.use_task_name = '';
     if (next.replace_also_every) next.replace_also_every = null;
   } else if (next.replace_interval != null) {
     next.replace_interval = Math.min(next.replace_interval, MAX_USE_TARGET);

@@ -27,7 +27,7 @@ import hk_models as models
 import hk_problem_tasks as pt
 import hk_profiles as profiles
 import hk_reconcile as rc
-import hk_recurrence as recurrence
+import hk_schedule_edit as schedule_edit
 import hk_shopping as sh
 import hk_todo_list as tm
 import property_strategies as ps
@@ -613,15 +613,22 @@ def test_part_and_buy_reconcilers_settle_together(data):
     tasks=st.lists(ps.floating_tasks(now=_now(-4)), min_size=1, max_size=3),
     due_time=st.one_of(st.none(), st.times()),
     days=st.integers(-3, 10),
+    was_set=st.booleans(),
 )
-def test_snap_future_floating_settles(tasks, due_time, days):
+def test_retime_floating_settles(tasks, due_time, days, was_set):
     now = _now(-4)
     by_id = {}
     for task in tasks:
-        task["next_due"] = (now + timedelta(days=days, hours=3)).isoformat()
+        shown = now + timedelta(days=days, hours=3)
+        task["next_due"] = shown.isoformat()
+        # The due date must come from the interval, or it reads as a snooze.
+        task["unit"] = "days"
+        last = shown - timedelta(days=task["interval"])
+        task["last_completed"] = last.isoformat()
         by_id[task["id"]] = task
-    recurrence.snap_future_floating(by_id, due_time, now=now)
-    assert recurrence.snap_future_floating(by_id, due_time, now=now) == []
+    schedule_edit.retime_floating(by_id, due_time, now=now, was_set=was_set)
+    again = schedule_edit.retime_floating(by_id, due_time, now=now, was_set=was_set)
+    assert again == []
 
 
 # ── card resource ─────────────────────────────────────────────────────────────

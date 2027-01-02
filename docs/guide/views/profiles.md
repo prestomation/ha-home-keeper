@@ -174,6 +174,9 @@ Profile has a state of `overdue` plus `due_soon`.
 The counts refresh every 5 minutes, the same as the per-task **Overdue** sensor. A
 count can be a few minutes behind.
 
+To use these attributes in a dashboard visibility condition, see
+[Show the card only when a task is due](./dashboard-card.md#show-the-card-only-when-a-task-is-due).
+
 #### Put the overdue count on a badge
 
 Add a badge to a dashboard and select `sensor.home_keeper_tasks`. To show the count of

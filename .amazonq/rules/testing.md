@@ -197,4 +197,4 @@ and `frontend/test/i18n.test.js` enforce:
   per-locale `COGNATE_IDENTICAL` list of reviewed cognates;
 - for the frontend, that every `t()` and `tn()` key exists, and each plural base has its CLDR forms.
 
-`unused-keys-baseline.json` can only shrink. `ci/i18n-coverage.py` only reports coverage.
+`unused-keys-baseline.json` can only shrink. A Sonnet subagent reviews each new translation.

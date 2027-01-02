@@ -62,6 +62,23 @@ def test_apply_completion_mode_moves_nothing(store):
     assert store._store.saves == saves
 
 
+def test_the_return_to_completion_mode_gives_the_old_time_back(store):
+    task = _floating(store, last_completed=at(2026, 6, 1, 22, 42).isoformat())
+    _run(store.async_apply_due_time(EIGHT))
+    _run(store.async_apply_due_time(None))
+    assert store._tasks[task["id"]]["next_due"] == at(2026, 8, 30, 22, 42).isoformat()
+    changed = [e["changed_fields"] for e in store._hass.bus.of(UPDATED)]
+    assert changed == [["next_due"], ["next_due"]]
+
+
+def test_a_snooze_does_not_end_early_at_the_set_time(store):
+    task = _floating(store, last_completed=at(2026, 6, 1, 22, 42).isoformat())
+    until = at(2026, 6, 20, 18)
+    _run(store.snooze_task(task["id"], until))
+    _run(store.async_apply_due_time(EIGHT))
+    assert store._tasks[task["id"]]["next_due"] == until.isoformat()
+
+
 def test_new_task_is_due_now_and_a_seeded_task_snaps(store):
     _run(store.async_apply_due_time(EIGHT))
     assert _floating(store)["next_due"] == NOW.isoformat()
