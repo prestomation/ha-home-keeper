@@ -5,8 +5,8 @@ description: Review a pull request with Sonnet subagents before it is merged, fo
 
 # Review before a merge
 
-Each pull request gets this review before its merge, in Home Keeper and in each repository around
-it. The reviewers are Sonnet subagents. They read and report. They change no file in the
+Each pull request gets this review before its merge, in Home Keeper and in each repository in the
+"Scope" section of the [coordinator skill](../coordinator/SKILL.md). The reviewers are Sonnet subagents. They read and report. They change no file in the
 repository and post nothing on GitHub.
 
 ## Steps
@@ -21,8 +21,12 @@ repository and post nothing on GitHub.
 5. The builder of the pull request corrects each finding that blocks, with a test that fails
    without the correction. After a change of the logic, a reviewer reads that change.
 6. Put the findings and their result in the PR body, section "Review before the merge". A finding
-   that can follow gets a backlog item.
-7. Merge only when no blocking finding is open and each check is green.
+   that can follow stays there, and the coordinator adds it to the backlog.
+7. Write the SHA of the reviewed head in the PR body. If the head is different at the merge, a
+   reviewer first reads the new commits.
+8. This review gives no approval. The merge needs what
+   [pr-workflow.md](../../../.amazonq/rules/pr-workflow.md#branches-checks-and-merges) requires,
+   and no open finding that blocks.
 
 ## Topics
 
@@ -31,9 +35,9 @@ repository and post nothing on GitHub.
    unload, empty and very large input, time zones and old stored data.
 2. **Shift left.** Each business rule is in the pure core, where a fast test finds a break of it.
    - Name each rule in the Home Assistant layer or the frontend that could be pure.
-   - Each state machine has a model test (Hypothesis stateful, or fast-check commands). It runs the
-     real transition functions against a simple model and checks the rules after each step. Name
-     the exact transition, event or rule that is missing.
+   - Each state machine has the model tests that
+     [testing.md](../../../.amazonq/rules/testing.md#property-based-tests) requires. Name the exact
+     transition, event or rule that is missing.
    - Find tests that cannot fail, and rules that always hold but have no property test.
    - Make 3 to 5 small breaks of the most important rules in a copy. Report each break that no test
      finds.
@@ -49,6 +53,7 @@ repository and post nothing on GitHub.
 
 Each finding has the topic, the file and line, a concrete example, the proof and the smallest
 repair. It **blocks the merge** if a user can lose data, see a wrong result or get around a
-permission, or if an important rule has no test that can fail. Else it **can follow**. Report at
+permission, if an important rule has no test that can fail, or if the change adds a copy of code
+that must stay the same and no test compares the copies. Else it **can follow**. Report at
 most 12, the worst first. A topic with no finding says what the reviewer checked. Style is no
 finding.
