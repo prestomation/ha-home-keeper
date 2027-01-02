@@ -55,9 +55,9 @@ again for each request, so a change on the Expose page applies at once.
 ### Match a name
 
 `words` makes lowercase words with no accents. It keeps the marks of Japanese, Hindi and Thai,
-because they make a different word, and drops the vowel points of Hebrew and Arabic. `has_all` needs each word of the search in the name of the
-task or of its appliance. A word of a language with no spaces, such as Chinese, matches inside a
-name.
+because they make a different word, and drops the vowel points of Hebrew and Arabic. `has_all`
+needs each word of the search in the name of the task or of its appliance. A word of a language
+with no spaces, such as Chinese, matches inside a name.
 
 - 1 match: the write happens.
 - 2 or more matches: the reply has `ask_user` and up to 5 `choices` with their ids. This is
