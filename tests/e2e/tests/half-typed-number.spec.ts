@@ -105,6 +105,20 @@ test.describe('A half-typed number (#553)', () => {
     expect(await stock()).toEqual([0, 8]);
   });
 
+  test('the click that leaves the box works, also if a load waits to show', async ({ page }) => {
+    await page.goto(`/home-keeper/appliances/${assetId}/parts`, { waitUntil: 'domcontentloaded' });
+    const panel = page.locator('home-keeper-panel').first();
+    const box = panel.locator('.hk-stock-input').first();
+    await expect(box).toBeVisible({ timeout: 45_000 });
+    await startLoad(page);
+    await box.click();
+    await endLoad(page);
+    await expect(box).toBeFocused();
+    // A person holds the button for some time between mouse down and mouse up.
+    await panel.locator('.hk-stock-inc').nth(1).click({ delay: 60 });
+    await expect.poll(stock).toEqual([5, 9]);
+  });
+
   test('the days of the one-off setting are saved only when the user is done', async ({ page }) => {
     const days = async () =>
       (

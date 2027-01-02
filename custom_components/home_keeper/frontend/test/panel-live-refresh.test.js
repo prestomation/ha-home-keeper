@@ -199,6 +199,21 @@ describe('live refresh: a change during a load', () => {
       expect(typed.value).toBe('12');
     });
 
+    it('leaves the page alone until the click that left the box is complete', async () => {
+      const { panel, box, answer, type } = await open();
+      void panel._refresh(true);
+      type('p1', '12');
+      await answer();
+      const inc = panel.shadowRoot.querySelectorAll('.hk-stock-inc')[1];
+      // The mouse goes down on a button, and the box loses the keyboard. A render before
+      // the mouse goes up would remove the button, and the browser then sends no click.
+      box('p1').value = '5';
+      box('p1').blur();
+      await new Promise((r) => setTimeout(r, 150));
+      expect(inc.isConnected).toBe(true);
+      expect(await waitFor(() => !inc.isConnected), 'the render comes later').toBeTruthy();
+    });
+
     it('waits again if the user goes to another box and types there', async () => {
       const { panel, box, answer, type } = await open();
       void panel._refresh(true);
