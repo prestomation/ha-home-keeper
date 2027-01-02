@@ -45,7 +45,7 @@ from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers.http import KEY_HASS
 
 from . import caller, documents, task_photos
-from .assets import AssetValidationError, find_part
+from .assets import AssetValidationError, find_part, upload_refusal
 from .backend_i18n import resolve_exception
 from .const import (
     DOCUMENT_URL_PREFIX,
@@ -826,15 +826,54 @@ async def _serve_signed_file(
     return web.FileResponse(path, headers={hdrs.CONTENT_DISPOSITION: disposition})
 
 
+_REFUSAL_STATUS = {
+    "part_has_file": HTTPStatus.CONFLICT,
+    "invalid_asset": HTTPStatus.BAD_REQUEST,
+}
+
+
+def _refused_response(
+    hass: HomeAssistant,
+    view: HomeAssistantView,
+    coord: Any,
+    asset_id: str,
+    part_id: str | None,
+    *,
+    adds_only: bool = False,
+) -> web.Response | None:
+    """The error for a target that cannot get a file, before the body is read.
+
+    The panel and an upload link both use it. ``assets.upload_refusal`` has the rules.
+    """
+    lang = hass.config.language
+    if coord is None:
+        message = resolve_exception(lang, "integration_not_loaded")
+        return view.json_message(message, HTTPStatus.NOT_FOUND)
+    refusal = upload_refusal(
+        coord.store.get_asset(asset_id), asset_id, part_id, adds_only=adds_only
+    )
+    if refusal is None:
+        return None
+    key, placeholders = refusal
+    return view.json_message(
+        resolve_exception(lang, key, **placeholders),
+        _REFUSAL_STATUS.get(key, HTTPStatus.NOT_FOUND),
+    )
+
+
 async def _begin_upload(
-    hass: HomeAssistant, view: HomeAssistantView, request: web.Request, asset_id: str
-) -> tuple[Any, dict[str, Any], str] | web.Response:
+    hass: HomeAssistant,
+    view: HomeAssistantView,
+    request: web.Request,
+    asset_id: str,
+    part_id: str | None = None,
+) -> Any:
     """Admit an upload request, or hand back the error response to return.
 
     Shared by both views' ``post``: raise this request's body cap, then check the
     three things an upload needs before a byte is read — a real user behind it, a
-    loaded integration, and an asset to hang the file off. Returns
-    ``(coordinator, asset, language)`` on success.
+    loaded integration, and an asset (and part) to hang the file off. Returns the
+    coordinator on success.
     """
     # Raise this request's body cap to our document ceiling. HA's global app limit
     # (`MAX_CLIENT_SIZE`, 16 MB) is *smaller* than MAX_DOCUMENT_BYTES, so without
@@ -847,14 +886,9 @@ async def _begin_upload(
         message = resolve_exception(lang, "upload_requires_user")
         return view.json_message(message, HTTPStatus.UNAUTHORIZED)
     coord = _coordinator(hass)
-    if coord is None:
-        message = resolve_exception(lang, "integration_not_loaded")
-        return view.json_message(message, HTTPStatus.NOT_FOUND)
-    asset = coord.store.get_asset(asset_id)
-    if asset is None:
-        message = resolve_exception(lang, "asset_not_found", asset_id=asset_id)
-        return view.json_message(message, HTTPStatus.NOT_FOUND)
-    return coord, asset, lang
+    if refused := _refused_response(hass, view, coord, asset_id, part_id):
+        return refused
+    return coord
 
 
 def _replaced_response(
@@ -1102,10 +1136,9 @@ class HomeKeeperDocumentView(HomeAssistantView):
         self, request: web.Request, asset_id: str, document_id: str
     ) -> web.Response:
         hass = request.app[KEY_HASS]
-        admitted = await _begin_upload(hass, self, request, asset_id)
-        if isinstance(admitted, web.Response):
-            return admitted
-        coord, _asset, _lang = admitted
+        coord = await _begin_upload(hass, self, request, asset_id)
+        if isinstance(coord, web.Response):
+            return coord
 
         parsed = await _parse_upload(hass, self, request, want_name=True)
         if isinstance(parsed, web.Response):
@@ -1168,15 +1201,9 @@ class HomeKeeperPartFileView(HomeAssistantView):
         self, request: web.Request, asset_id: str, part_id: str
     ) -> web.Response:
         hass = request.app[KEY_HASS]
-        admitted = await _begin_upload(hass, self, request, asset_id)
-        if isinstance(admitted, web.Response):
-            return admitted
-        coord, asset, lang = admitted
-        if find_part(asset, part_id) is None:
-            message = resolve_exception(
-                lang, "unknown_part", asset_id=asset_id, part_id=part_id
-            )
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
+        coord = await _begin_upload(hass, self, request, asset_id, part_id)
+        if isinstance(coord, web.Response):
+            return coord
 
         parsed = await _parse_upload(hass, self, request)
         if isinstance(parsed, web.Response):
@@ -1417,7 +1444,9 @@ class HomeKeeperUploadLinkView(HomeAssistantView):
         if target is None or not await _opener_is_admin(hass, target):
             return self._dead_link(hass)
         coord = await _coordinator_after_reload(hass)
-        if refused := self._refuse(hass, coord, target):
+        if refused := _refused_response(
+            hass, self, coord, target.asset_id, target.part_id, adds_only=True
+        ):
             return refused
         encoding = request.headers.get(hdrs.CONTENT_ENCODING, "identity")
         if encoding.lower() != "identity":
@@ -1462,32 +1491,6 @@ class HomeKeeperUploadLinkView(HomeAssistantView):
             hass.config.language, "upload_link_invalid", minutes=LINK_LIFETIME_S // 60
         )
         return self.json_message(message, HTTPStatus.NOT_FOUND)
-
-    def _refuse(
-        self, hass: HomeAssistant, coord: Any, target: UploadTarget
-    ) -> web.Response | None:
-        """The error for a target that cannot get a file, before the body is read."""
-        lang = hass.config.language
-        if coord is None:
-            message = resolve_exception(lang, "integration_not_loaded")
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
-        asset = coord.store.get_asset(target.asset_id)
-        if asset is None:
-            message = resolve_exception(
-                lang, "asset_not_found", asset_id=target.asset_id
-            )
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
-        if target.part_id is None:
-            return None
-        if find_part(asset, target.part_id) is None:
-            message = resolve_exception(
-                lang, "unknown_part", asset_id=target.asset_id, part_id=target.part_id
-            )
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
-        if _part_with_file(asset, target.part_id):
-            message = resolve_exception(lang, "part_has_file", part_id=target.part_id)
-            return self.json_message(message, HTTPStatus.CONFLICT)
-        return None
 
     async def _store(
         self,

@@ -49,7 +49,8 @@ a failed upload also uses it. At most `MAX_OPEN_LINKS` (10) are open, each for `
 ### The service
 
 `sign_document_upload_url` is admin-only. It refuses an unknown appliance or part, a part that
-has a file, and an empty file name, before it opens a link. The reply has `url` and `expires_in`,
+has a file, a full appliance and an empty file name, before it opens a link. The pure
+`assets.upload_refusal` holds these rules, for the service, the route and the panel views. The reply has `url` and `expires_in`,
 as the reply of `sign_document_url`, and also `method` and `max_bytes`.
 
 ### The route
@@ -59,8 +60,7 @@ document as the raw body. The steps:
 
 1. Take the link. A used, an expired and a wrong link get the same 404. So does the link of a
    user who is no longer an active admin.
-2. Refuse a target that is gone, a part that has a file and a compressed body, before the body is
-   read.
+2. Ask `assets.upload_refusal` again, and refuse a compressed body, before the body is read.
 3. Stream the body to a temp file with `manuals._stream_to_temp`. An upload of more than 1 hour
    stops.
 4. Check again that the user is an admin. Compare the SHA-256 checksum, if the service call
@@ -70,9 +70,9 @@ document as the raw body. The steps:
    no record.
 
 `manuals._attach_part_file` holds `manuals.part_file_lock` for the check, the move and the
-record, so 2 uploads to 1 part cannot both find it empty. An import holds it too, and
-skips a part that got a file after its plan. An import that the entry reload interrupts puts no
-more files in place.
+record, so 2 uploads to 1 part cannot both find it empty. An import and
+`store.remove_part_file` hold it too. An import skips a part that got a file after its plan, and
+puts no more files in place after a reload of the entry.
 
 The event `home_keeper_asset_updated` names the admin who opened the link, and its parent is the
 context of the service call. The reply has the id, the type and the size of the new document, and

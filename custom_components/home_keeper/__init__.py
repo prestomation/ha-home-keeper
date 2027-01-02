@@ -1680,7 +1680,10 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_list_profiles(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
         return {
-            "profiles": options.current_options(coord.entry).get(OPTION_PROFILES, [])
+            "profiles": profiles.with_built_in(
+                options.current_options(coord.entry)[OPTION_PROFILES],
+                coord.store.todo_entity_id,
+            )
         }
 
     async def handle_add_asset(call: ServiceCall) -> None:
@@ -1892,11 +1895,9 @@ def _register_services(hass: HomeAssistant) -> None:
         part_id = None
         if "part_id" in call.data:
             part_id = _part_ref(coord, asset_id, call.data["part_id"])
-            part = assets.find_part(asset, part_id)
-            if part is None:
-                raise service_error("unknown_part", asset_id=asset_id, part_id=part_id)
-            if part.get("file_name"):
-                raise service_error("part_has_file", part_id=part_id)
+        if refusal := assets.upload_refusal(asset, asset_id, part_id, adds_only=True):
+            key, placeholders = refusal
+            raise service_error(key, **placeholders)
         filename = documents.display_filename(call.data["filename"])
         if not filename:
             raise service_error("upload_filename_empty")

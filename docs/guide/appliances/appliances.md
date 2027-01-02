@@ -164,7 +164,8 @@ For example, an automation can complete the use task each time your washing mach
 finishes a cycle.
 
 The **Tasks** tab has a **Counted** filter for use tasks, and each one shows its count,
-such as **17 of 25 wears**.
+such as **17 of 25 wears**. To add use tasks to a [Profile](../views/profiles.md#use-tasks),
+turn on **Include use tasks**.
 
 These fields are optional:
 

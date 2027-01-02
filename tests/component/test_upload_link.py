@@ -14,7 +14,8 @@ import hashlib
 import logging
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -380,12 +381,45 @@ async def test_a_file_over_the_limit_is_refused(hass: HomeAssistant, client) -> 
     assert _files(hass) == []
 
 
+@contextmanager
+def _body_must_stay_unread() -> Iterator[None]:
+    """A client with a large file gets the error at once."""
+    with patch.object(manuals, "_stream_to_temp") as read:
+        yield
+    read.assert_not_called()
+
+
 async def test_a_full_appliance_takes_no_document(hass: HomeAssistant, client) -> None:
-    _asset(hass)["documents"] = [
+    documents = [
         {"id": str(i), "kind": "link", "name": "n", "url": "https://e.com"}
         for i in range(50)
     ]
-    response = await client.put(_path(await _sign(hass)), data=PDF)
+    _asset(hass)["documents"] = documents[:49]
+    url = _path(await _sign(hass))
+    _asset(hass)["documents"] = documents
+    with _body_must_stay_unread():
+        response = await client.put(url, data=PDF)
+    assert response.status == 400
+    assert "50 documents" in (await response.json())["message"]
+    with pytest.raises(ServiceValidationError) as err:
+        await _sign(hass)
+    assert err.value.translation_key == "invalid_asset"
+    assert len(_asset(hass)["documents"]) == 50
+    # The limit is for the documents of the appliance, not for the file of a part.
+    url = _path(await _sign(hass, part_id=_asset(hass)["parts"][0]["id"]))
+    assert (await client.put(url, data=PDF)).status == 200
+
+
+async def test_an_appliance_that_fills_up_during_the_upload(
+    hass: HomeAssistant, client
+) -> None:
+    async def _fill() -> None:
+        _asset(hass)["documents"] = [
+            {"id": str(i), "kind": "link", "name": "n", "url": "https://e.com"}
+            for i in range(50)
+        ]
+
+    response = await _put_and_pause(client, _path(await _sign(hass)), _fill)
     assert response.status == 400
     assert len(_asset(hass)["documents"]) == 50
     assert _files(hass) == []
@@ -470,7 +504,8 @@ async def test_a_part_with_a_file_keeps_it(hass: HomeAssistant, client) -> None:
     first = _path(await _sign(hass, part_id=part["id"], filename="first.pdf"))
     second = _path(await _sign(hass, part_id=part["id"], filename="second.pdf"))
     assert (await client.put(first, data=PDF)).status == 200
-    response = await client.put(second, data=PDF + b"2")
+    with _body_must_stay_unread():
+        response = await client.put(second, data=PDF + b"2")
     assert response.status == 409
     assert "remove_part_file" in (await response.json())["message"]
     with pytest.raises(ServiceValidationError) as err:
@@ -503,13 +538,55 @@ async def test_2_links_to_1_part_store_1_file(hass: HomeAssistant, client) -> No
     for event in ready:
         await event.wait()
     await asyncio.sleep(0.05)
-    go.set()
-    statuses = [response.status for response in await asyncio.gather(*uploads)]
+    real = manuals.async_store_part_file
+
+    async def _slow_store(*args: Any) -> None:
+        # Time for the other upload to find the part empty, if no lock stops it.
+        await asyncio.sleep(0.2)
+        await real(*args)
+
+    with patch.object(manuals, "async_store_part_file", _slow_store):
+        go.set()
+        statuses = [response.status for response in await asyncio.gather(*uploads)]
     assert sorted(statuses) == [200, 409]
     winner = f"{statuses.index(200)}.pdf"
     assert _asset(hass)["parts"][0]["file_name"] == winner
     [stored] = _files(hass)
     assert stored.endswith(winner)
+
+
+async def test_an_upload_waits_for_the_delete_of_the_old_file(
+    hass: HomeAssistant, client
+) -> None:
+    """The delete of a file must not take a new file with the same name."""
+    part_id = _asset(hass)["parts"][0]["id"]
+    url = _path(await _sign(hass, part_id=part_id, filename="a.pdf"))
+    assert (await client.put(url, data=PDF)).status == 200
+    deleting = asyncio.Event()
+    real = manuals.async_delete_part_file
+
+    async def _slow_delete(*args: Any) -> None:
+        deleting.set()
+        await asyncio.sleep(0.2)
+        await real(*args)
+
+    with patch.object(manuals, "async_delete_part_file", _slow_delete):
+        delete = asyncio.ensure_future(
+            hass.services.async_call(
+                DOMAIN,
+                "remove_part_file",
+                {"asset_id": _asset(hass)["id"], "part_id": part_id},
+                blocking=True,
+            )
+        )
+        await deleting.wait()
+        url = _path(await _sign(hass, part_id=part_id, filename="a.pdf"))
+        response = await client.put(url, data=PDF + b"new")
+        await delete
+    assert response.status == 200
+    assert _asset(hass)["parts"][0]["file_name"] == "a.pdf"
+    [path] = _files_under(Path(hass.config.path(manuals.MANUALS_SUBDIR)))
+    assert await hass.async_add_executor_job(path.read_bytes) == PDF + b"new"
 
 
 @pytest.mark.parametrize("gone", ["appliance", "part"])

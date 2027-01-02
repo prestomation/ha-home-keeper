@@ -1974,10 +1974,9 @@ class HomeKeeperStore:
         Otherwise fires ``home_keeper_asset_updated`` with
         ``changed_fields=["parts"]``.
         """
+        from . import manuals  # lazy: manuals -> devices would cycle at load
 
         async def detach(asset: dict[str, Any]) -> Any:
-            from . import manuals  # lazy: manuals -> devices would cycle at load
-
             if assets.find_part(asset, part_id) is None:
                 raise KeyError(part_id)
             removed = assets.clear_part_file(asset, part_id)
@@ -1989,7 +1988,9 @@ class HomeKeeperStore:
                 )
             return asset
 
-        return await self._mutate_asset(asset_id, detach, changed_field="parts")
+        # An upload between the two steps would lose its new file of the same name.
+        async with manuals.part_file_lock(self._hass):
+            return await self._mutate_asset(asset_id, detach, changed_field="parts")
 
     async def _delete_dropped_part_files(
         self, asset_id: str, before: Any, after: Any
