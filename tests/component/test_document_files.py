@@ -550,17 +550,24 @@ async def test_a_link_out_of_the_media_folders_is_refused(
     assert _asset(hass)["documents"][0]["filename"] == "inside.pdf"
 
 
+@pytest.mark.parametrize("what", ["file", "folder"])
 async def test_a_link_that_comes_after_the_check_is_refused(
-    hass: HomeAssistant, media: Path, tmp_path: Path
+    hass: HomeAssistant, media: Path, tmp_path: Path, what: str
 ) -> None:
-    """The file changes to a link between the check and the open."""
+    """The file, or its folder, changes to a link between the check and the open."""
     real = manuals.documents.resolve_media_file
 
     def _swap(path: Path, roots: Any) -> Path:
         checked = real(path, roots)
-        (tmp_path / "private.pdf").write_bytes(PDF)
-        checked.unlink()
-        checked.symlink_to(tmp_path / "private.pdf")
+        private = tmp_path / "private"
+        private.mkdir()
+        (private / "boiler.pdf").write_bytes(PDF)
+        if what == "file":
+            checked.unlink()
+            checked.symlink_to(private / "boiler.pdf")
+        else:
+            checked.parent.rename(tmp_path / "old")
+            checked.parent.symlink_to(private)
         return checked
 
     with patch.object(manuals.documents, "resolve_media_file", _swap):

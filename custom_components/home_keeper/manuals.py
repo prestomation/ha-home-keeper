@@ -95,6 +95,9 @@ DOCUMENT_URL_TTL = timedelta(hours=1)
 # sitting in a model provider's request logs, and unlike the dashboard card it
 # has no "idle page" to outlive.
 SERVICE_DOCUMENT_URL_TTL = timedelta(minutes=15)
+# How ``_open_media`` opens a folder. ``O_PATH`` needs no right to list it. Only Linux
+# has it.
+_FOLDER_FLAGS = os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_PATH", 0)
 # Makes the check, the move and the record of a part file 1 step (see
 # ``_attach_part_file``).
 _PART_FILE_LOCK_KEY = f"{DOMAIN}_part_file_lock"
@@ -1074,11 +1077,21 @@ async def _attach_part_file(
 def _open_media(path: Path, roots: Iterable[str]) -> BinaryIO:
     """Open a file of the media folders to read it. Blocking.
 
-    ``O_NOFOLLOW`` refuses a link that someone puts there after the check, and
+    The checked path has no link in it. So each folder is opened from the one before it
+    with ``O_NOFOLLOW``, which refuses a link that someone puts there after the check.
     ``O_NONBLOCK`` lets a pipe fail and not wait for a writer.
     """
     real = documents.resolve_media_file(path, roots)
-    fd = os.open(real, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    folder = os.open(real.anchor, _FOLDER_FLAGS)
+    try:
+        for name in real.parts[1:-1]:
+            inner = os.open(name, _FOLDER_FLAGS, dir_fd=folder)
+            os.close(folder)
+            folder = inner
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        fd = os.open(real.name, flags, dir_fd=folder)
+    finally:
+        os.close(folder)
     if not stat.S_ISREG(os.fstat(fd).st_mode):
         os.close(fd)
         raise FileNotFoundError(errno.ENOENT, "not a regular file")
