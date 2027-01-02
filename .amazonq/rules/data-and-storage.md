@@ -92,6 +92,8 @@ Details are in [completions](../../docs/design/completions.md).
   `person` entity id). `ts` is its identity. Clean input with
   `models.normalize_completion_metadata`.
 - **Editing the log never rewinds or re-arms a task**, except the usage baseline rule above.
+- **A completion of a skipped date keeps the next date of a fixed task.** Ask only
+  `recurrence._on_skipped_date`, so that Done, undo and a move of an entry agree.
 - **An edit of a limit clears a task that only the old limit made due**, with no completion. A
   task that a person made due stays due (`due_cause`, `clear_unreached_limits`).
 - `COMPLETION_METADATA_FIELDS` is what a user types and what a task can require.

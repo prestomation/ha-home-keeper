@@ -73,6 +73,17 @@ Skips appear in the task history, listed apart from completions, so they do not 
 completion count or the average interval. Each one can have a note and the person who
 decided to skip.
 
+If you skip a date of a task with a fixed schedule and do the work anyway, select **Done** with
+the date of the work. The next due date stays for the first completion after the skip, until the
+end of the due day or of the day of the skip, whichever is later. For example, you skip Monday in
+the morning and do the work on Monday evening. The task is still due next Monday.
+
+If you record the work some days later, select **Done** and enter the date of the work. Do not
+change the date of an existing entry, because that changes only the history. If the task is due
+again on the day of the work, as with 2 dates a day or after **Due today**, **Done** moves the due
+date as usual. If you skip a daily task in the morning, **Done** counts for that day. To record the
+work of the day before, enter its time.
+
 <img src="../../images/53-panel-skip-in-history.png" alt="A task's history with a skipped occurrence marked as skipped, sitting between two completions" width="820">
 
 ## Automations

@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { createTask, daysFromNow, deleteTask, openPanel, trackPanelErrors } from './helpers';
+import {
+  callService,
+  createTask,
+  daysFromNow,
+  deleteTask,
+  openPanel,
+  trackPanelErrors,
+} from './helpers';
 import { TASK } from '../fixture-ids';
 
 /** Deep-link straight to a panel destination and wait for the element to attach. */
@@ -196,6 +203,51 @@ test.describe('Home Keeper panel — snooze and skip', { tag: '@responsive' }, (
     });
 
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
+  });
+
+  test('the date of each history row stays on 1 line', async ({ page }) => {
+    // On a phone the chip of a skipped row left the date so little room that it wrapped
+    // onto 3 lines. The age of an old entry is long, so the entries are 100 days old.
+    const id = await createTask({ name: 'E2E history row probe', interval: 7, unit: 'days' });
+    try {
+      await callService('home_keeper', 'skip_task', { task_id: id });
+      const panel = await gotoPanel(page, `/tasks/${id}/history`);
+      const ts = await panel.locator('.hk-hist-skip-del').getAttribute('data-ts');
+      await callService('home_keeper', 'move_skip', {
+        task_id: id,
+        old_ts: ts,
+        new_ts: daysFromNow(-100),
+      });
+      await callService('home_keeper', 'complete_task', {
+        task_id: id,
+        completed_at: daysFromNow(-101),
+      });
+      const rows = panel.locator('.hk-hist-list .hk-hist-row');
+      await expect(rows).toHaveCount(2, { timeout: 15_000 });
+      await expect(rows.first().locator('.when')).toContainText('100 days ago');
+
+      // The width of the project, and for the phone also a narrow one.
+      const size = page.viewportSize()!;
+      for (const width of size.width < 700 ? [size.width, 360] : [size.width]) {
+        await page.setViewportSize({ width, height: size.height });
+        for (const row of await rows.all()) {
+          const lines = await row.locator('.date').evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+          });
+          expect(lines, `lines of the date at ${width}px`).toBe(1);
+          // The buttons stay beside the text and inside the row.
+          const box = (await row.boundingBox())!;
+          const actions = (await row.locator('.hk-hist-actions').boundingBox())!;
+          const when = (await row.locator('.when').boundingBox())!;
+          expect(when.x + when.width).toBeLessThanOrEqual(actions.x);
+          expect(actions.x + actions.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        }
+      }
+    } finally {
+      await deleteTask(id);
+    }
   });
 
   test('a problem-sensor task offers snooze but not skip', async ({ page }) => {
