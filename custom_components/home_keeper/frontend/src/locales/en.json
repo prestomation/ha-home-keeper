@@ -465,7 +465,7 @@
   "todo_sync.two_way": "Two-way sync",
   "todo_sync.two_way_help": "If someone checks off an item on the to-do list, Home Keeper completes its task.",
   "todo_sync.vanish_as_completed": "Completion on removal",
-  "todo_sync.vanish_as_completed_help": "If someone removes an item from the to-do list, Home Keeper completes its task.",
+  "todo_sync.vanish_help": "If someone removes an item from the to-do list, Home Keeper completes its task. For a list that hides completed items. On a list that shows completed items, this has no effect: a removed item is added again.",
   "note.add": "Add a note",
   "note.edit": "Edit note",
   "note.placeholder": "Notes to remember next time this problem fires, e.g. the fix, a part number, where the shut-off is…",

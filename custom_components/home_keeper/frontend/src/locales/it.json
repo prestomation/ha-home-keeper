@@ -478,7 +478,7 @@
   "todo_sync.two_way": "Sincronizzazione bidirezionale",
   "todo_sync.two_way_help": "Se qualcuno spunta una voce della lista attività, Home Keeper completa la relativa attività.",
   "todo_sync.vanish_as_completed": "Completamento alla rimozione",
-  "todo_sync.vanish_as_completed_help": "Se qualcuno rimuove una voce dalla lista attività, Home Keeper completa la relativa attività.",
+  "todo_sync.vanish_help": "Se qualcuno rimuove una voce dalla lista attività, Home Keeper completa la relativa attività. Per una lista che nasconde le voci completate. In una lista che mostra le voci completate non ha effetto: una voce rimossa viene aggiunta di nuovo.",
   "note.add": "Aggiungi una nota",
   "note.edit": "Modifica nota",
   "note.placeholder": "Note da ricordare la prossima volta che si presenta questo problema, ad es. la soluzione, un codice ricambio, dove si trova la valvola di arresto…",

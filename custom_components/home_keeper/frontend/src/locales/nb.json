@@ -465,7 +465,7 @@
   "todo_sync.two_way": "Toveis synkronisering",
   "todo_sync.two_way_help": "Hvis noen krysser av et element på oppgavelisten, fullfører Home Keeper den tilhørende oppgaven.",
   "todo_sync.vanish_as_completed": "Fullføring ved fjerning",
-  "todo_sync.vanish_as_completed_help": "Hvis noen fjerner et element fra oppgavelisten, fullfører Home Keeper den tilhørende oppgaven.",
+  "todo_sync.vanish_help": "Hvis noen fjerner et element fra oppgavelisten, fullfører Home Keeper den tilhørende oppgaven. For en liste som skjuler fullførte elementer. På en liste som viser fullførte elementer, har dette ingen virkning: et fjernet element legges til igjen.",
   "note.add": "Legg til et notat",
   "note.edit": "Rediger notat",
   "note.placeholder": "Notater å huske til neste gang dette problemet oppstår – f.eks. løsningen, et delenummer, hvor stoppekranen er …",

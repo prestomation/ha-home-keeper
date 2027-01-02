@@ -465,7 +465,7 @@
   "todo_sync.two_way": "Kaksisuuntainen synkronointi",
   "todo_sync.two_way_help": "Jos joku merkitsee tehtävälistan kohteen tehdyksi, Home Keeper merkitsee sitä vastaavan tehtävän valmiiksi.",
   "todo_sync.vanish_as_completed": "Suoritus poistettaessa",
-  "todo_sync.vanish_as_completed_help": "Jos joku poistaa kohteen tehtävälistalta, Home Keeper merkitsee sitä vastaavan tehtävän valmiiksi.",
+  "todo_sync.vanish_help": "Jos joku poistaa kohteen tehtävälistalta, Home Keeper merkitsee sitä vastaavan tehtävän valmiiksi. Tarkoitettu listalle, joka piilottaa valmiit kohteet. Listalla, joka näyttää valmiit kohteet, tällä ei ole vaikutusta: poistettu kohde lisätään uudelleen.",
   "note.add": "Lisää muistiinpano",
   "note.edit": "Muokkaa muistiinpanoa",
   "note.placeholder": "Muistiinpanoja seuraavaa kertaa varten, kun tämä ongelma ilmenee – esim. ratkaisu, osanumero, missä sulkuventtiili on …",

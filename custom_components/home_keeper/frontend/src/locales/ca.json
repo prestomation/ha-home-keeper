@@ -478,7 +478,7 @@
   "todo_sync.two_way": "Sincronització bidireccional",
   "todo_sync.two_way_help": "Si algú marca un element de la llista de tasques, Home Keeper en completa la tasca.",
   "todo_sync.vanish_as_completed": "Compleció en eliminar",
-  "todo_sync.vanish_as_completed_help": "Si algú elimina un element de la llista de tasques, Home Keeper en completa la tasca.",
+  "todo_sync.vanish_help": "Si algú elimina un element de la llista de tasques, Home Keeper en completa la tasca. Per a una llista que amaga els elements completats. En una llista que mostra els elements completats, això no té cap efecte: un element eliminat es torna a afegir.",
   "note.add": "Afegeix una nota",
   "note.edit": "Edita la nota",
   "note.placeholder": "Notes per recordar la propera vegada que es produeixi aquest problema — p. ex. la solució, un número de peça, on és la clau de pas…",

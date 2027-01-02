@@ -491,7 +491,7 @@
   "todo_sync.two_way": "Synchronizacja dwukierunkowa",
   "todo_sync.two_way_help": "Gdy ktoś odhaczy pozycję na liście zadań, Home Keeper ukończy jej zadanie.",
   "todo_sync.vanish_as_completed": "Ukończenie po usunięciu",
-  "todo_sync.vanish_as_completed_help": "Gdy ktoś usunie pozycję z listy zadań, Home Keeper ukończy jej zadanie.",
+  "todo_sync.vanish_help": "Gdy ktoś usunie pozycję z listy zadań, Home Keeper ukończy jej zadanie. Dla listy, która ukrywa ukończone pozycje. Na liście, która pokazuje ukończone pozycje, nie ma to wpływu: usunięta pozycja zostaje ponownie dodana.",
   "note.add": "Dodaj notatkę",
   "note.edit": "Edytuj notatkę",
   "note.placeholder": "Notatki do zapamiętania na następny raz, gdy pojawi się ten problem — np. rozwiązanie, numer części, gdzie jest zawór odcinający…",

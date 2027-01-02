@@ -1520,9 +1520,7 @@ function profileSyncGroup(
             computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : ''),
             computeHelper: (s) => {
               if (s.name === 'two_way') return t('todo_sync.two_way_help');
-              if (s.name === 'vanish_as_completed') {
-                return t('todo_sync.vanish_as_completed_help');
-              }
+              if (s.name === 'vanish_as_completed') return t('todo_sync.vanish_help');
               return '';
             },
           },

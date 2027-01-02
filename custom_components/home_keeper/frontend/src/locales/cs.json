@@ -491,7 +491,7 @@
   "todo_sync.two_way": "Obousměrná synchronizace",
   "todo_sync.two_way_help": "Když někdo odškrtne položku v seznamu úkolů, Home Keeper dokončí její úkol.",
   "todo_sync.vanish_as_completed": "Dokončení při odebrání",
-  "todo_sync.vanish_as_completed_help": "Když někdo odebere položku ze seznamu úkolů, Home Keeper dokončí její úkol.",
+  "todo_sync.vanish_help": "Když někdo odebere položku ze seznamu úkolů, Home Keeper dokončí její úkol. Pro seznam, který skrývá dokončené položky. Na seznamu, který dokončené položky zobrazuje, to nemá žádný účinek: odebraná položka se znovu přidá.",
   "note.add": "Přidat poznámku",
   "note.edit": "Upravit poznámku",
   "note.placeholder": "Poznámky, které si zapamatujete pro příště, až tento problém nastane – např. řešení, číslo dílu, kde je uzavírací ventil…",

@@ -213,6 +213,12 @@ test.describe('Home Keeper — tasks synced onto a household to-do list', () => 
         timeout: 30_000,
       })
       .toBe(true);
+    // The option for lists that hide completed items says when it has no effect.
+    await expect
+      .poll(() => openThen(() => group.getByText('this has no effect').isVisible()), {
+        timeout: 30_000,
+      })
+      .toBe(true);
   });
 
   test('ticking the line off on the card completes the task in Home Keeper', async ({

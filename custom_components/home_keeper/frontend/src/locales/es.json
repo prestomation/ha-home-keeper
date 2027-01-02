@@ -478,7 +478,7 @@
   "todo_sync.two_way": "Sincronización bidireccional",
   "todo_sync.two_way_help": "Si alguien marca un elemento de la lista de tareas, Home Keeper completa su tarea.",
   "todo_sync.vanish_as_completed": "Finalización al eliminar",
-  "todo_sync.vanish_as_completed_help": "Si alguien elimina un elemento de la lista de tareas, Home Keeper completa su tarea.",
+  "todo_sync.vanish_help": "Si alguien elimina un elemento de la lista de tareas, Home Keeper completa su tarea. Para una lista que oculta los elementos completados. En una lista que muestra los elementos completados, esto no tiene efecto: un elemento eliminado se vuelve a añadir.",
   "note.add": "Añadir una nota",
   "note.edit": "Editar nota",
   "note.placeholder": "Notas para recordar la próxima vez que ocurra este problema: p. ej. la solución, un número de pieza, dónde está la llave de paso…",

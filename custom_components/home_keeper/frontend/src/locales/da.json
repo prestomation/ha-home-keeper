@@ -465,7 +465,7 @@
   "todo_sync.two_way": "Tovejssynkronisering",
   "todo_sync.two_way_help": "Hvis nogen krydser et punkt af på opgavelisten, fuldfører Home Keeper den tilhørende opgave.",
   "todo_sync.vanish_as_completed": "Fuldførelse ved fjernelse",
-  "todo_sync.vanish_as_completed_help": "Hvis nogen fjerner et punkt fra opgavelisten, fuldfører Home Keeper den tilhørende opgave.",
+  "todo_sync.vanish_help": "Hvis nogen fjerner et punkt fra opgavelisten, fuldfører Home Keeper den tilhørende opgave. Til en liste, der skjuler fuldførte punkter. På en liste, der viser fuldførte punkter, har dette ingen virkning: et fjernet punkt tilføjes igen.",
   "note.add": "Tilføj en note",
   "note.edit": "Rediger note",
   "note.placeholder": "Noter, du skal huske næste gang dette problem opstår – f.eks. løsningen, et reservedelsnummer, hvor stophanen sidder …",

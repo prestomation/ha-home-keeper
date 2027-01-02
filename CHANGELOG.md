@@ -15,6 +15,19 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   **Automatic completion**.
   The service field keys and your saved settings stay the same, so automations still work.
 
+## [0.41.0b3] - 2027-01-02
+
+### Fixed
+
+- **False task completions.** A synced to-do list that is empty for a moment no longer
+  completes your tasks, and Home Keeper asks an admin if 2 or more tasks are all gone at once.
+  A check-off in Todoist now completes the task after 5 to 10 minutes.
+
+### Changed
+
+- **Removed to-do items.** If a synced list shows completed items, as a Local To-do list does, a
+  task that you delete from the list now comes back. Before, this completed the task.
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

@@ -62,7 +62,8 @@ each item an ID, as Local To-do does. If you rename an item that Home Keeper add
 Keeper keeps your name.
 
 Some tasks cannot be completed from a to-do list. If you check off one of these, it comes
-back at the next sync:
+back at the next sync. On a list that hides completed items, it comes back after 5 to 10
+minutes. These are the tasks:
 
 - A task that requires an [NFC tag](../tasks/nfc-tags.md) scan.
 - A [synced problem sensor](../tasks/triggered-tasks.md#sync-problem-binary-sensors-as-tasks),
@@ -77,9 +78,31 @@ There are 2 options under the list picker, and both are on by default.
 - **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
   then ignores check-offs and date changes on the list.
 - **Completion on removal**: some services, such as Todoist, hide completed
-  items from Home Assistant. With this on, an item that disappears from the list counts as
-  completed. If your list keeps completed items, as a Local To-do list does, turn it off.
-  A removed item is then added again at the next sync.
+  items from Home Assistant. With this on, an item that stays off such a list for 5 minutes
+  counts as completed, so a check-off there completes the task after 5 to 10 minutes. The
+  completion gets the time when the item was first missing. An item that you delete, or
+  move to another project, also counts as completed.
+
+  This option has no effect on a list that shows completed items, as a Local To-do list
+  does. This applies after a completed item was on the list for 5 minutes.
+
+If the option is off or has no effect, a removed item is added again after 5 to 10 minutes.
+
+#### When 2 or more tasks are gone from a list
+
+If 2 or more tasks are gone from a list, and none of the items that it showed before are
+left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets the question
+**Tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
+
+- **Complete them**: you checked off all of them.
+- **Put them back**: the list lost them. Home Keeper adds them again.
+
+If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
+again. The question goes away when each task is completed or back on the list.
+
+You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
+Other check-offs on this list also wait until you answer the question. If you ignore the question in
+Repairs, it comes back when another task goes from the list or when Home Assistant restarts.
 
 #### CalDAV and Nextcloud
 

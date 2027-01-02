@@ -465,7 +465,7 @@
   "todo_sync.two_way": "Tvåvägssynkronisering",
   "todo_sync.two_way_help": "Om någon bockar av en post på att-göra-listan slutför Home Keeper tillhörande uppgift.",
   "todo_sync.vanish_as_completed": "Slutförande vid borttagning",
-  "todo_sync.vanish_as_completed_help": "Om någon tar bort en post från att-göra-listan slutför Home Keeper tillhörande uppgift.",
+  "todo_sync.vanish_help": "Om någon tar bort en post från att-göra-listan slutför Home Keeper tillhörande uppgift. För en lista som döljer slutförda poster. På en lista som visar slutförda poster har detta ingen effekt: en borttagen post läggs till igen.",
   "note.add": "Lägg till en anteckning",
   "note.edit": "Redigera anteckning",
   "note.placeholder": "Anteckningar att komma ihåg nästa gång det här problemet uppstår – t.ex. lösningen, ett artikelnummer, var avstängningsventilen sitter …",

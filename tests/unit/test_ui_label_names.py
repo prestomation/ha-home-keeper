@@ -305,8 +305,14 @@ KEY_GROUPS: tuple[tuple[str, str], ...] = (
     ("transfer.*", NAME),
 )
 
-# The names of strings.json, by the path of the key.
-STRINGS_NAMES = ("*.step.*.title", "*.step.*.data.*", "services.*.fields.*.name")
+# The names of strings.json, by the path of the key. A repair issue is a dialog.
+STRINGS_NAMES = (
+    "config.step.*.title",
+    "config.step.*.data.*",
+    "options.step.*.title",
+    "options.step.*.data.*",
+    "services.*.fields.*.name",
+)
 
 # Names that the screen had before. The scan finds each one, and the user docs do not
 # use them.

@@ -465,7 +465,7 @@
   "todo_sync.two_way": "双向同步",
   "todo_sync.two_way_help": "如果有人勾选待办清单上的条目，Home Keeper 会完成对应的任务。",
   "todo_sync.vanish_as_completed": "移除即完成",
-  "todo_sync.vanish_as_completed_help": "如果有人从待办清单中移除条目，Home Keeper 会完成对应的任务。",
+  "todo_sync.vanish_help": "如果有人从待办清单中移除条目，Home Keeper 会完成对应的任务。适用于隐藏已完成条目的清单。对于显示已完成条目的清单，此选项不起作用：被移除的条目会重新添加。",
   "note.add": "添加备注",
   "note.edit": "编辑备注",
   "note.placeholder": "记录下次此问题出现时要记住的内容 — 例如解决方法、零件编号、总阀门的位置……",
