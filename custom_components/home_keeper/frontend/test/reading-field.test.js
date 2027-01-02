@@ -87,10 +87,16 @@ describe('appendReadingField', () => {
     expect(render({ task: METER }).form().computeHelper()).toBe('usual');
   });
 
+  it('shows no unit for a reading of a different meter', () => {
+    const { form } = render({ task: METER, otherMeter: true, value: 71000 });
+    expect(form().schema[0].selector).toEqual({ number: { mode: 'box', step: 'any' } });
+    expect(form().computeHelper()).toBe(t('help.readingTyped'));
+  });
+
   it('opens the box in the place of the link and moves the focus to it', async () => {
     const { body, spec, form } = render();
     const link = body.querySelector('ha-button.hk-add-reading');
-    expect(link.textContent).toBe(t('completion.addReading'));
+    expect(link.textContent).toBe(t('field.reading'));
     expect(link.getAttribute('appearance')).toBe('plain');
     expect(link.style.alignSelf).toBe('flex-start');
     expect(form()).toBeNull();
@@ -196,16 +202,54 @@ describe('the Done dialog and the history editor', () => {
     await waitFor(() => d.sent.length);
     expect(d.sent[0]).toMatchObject({ ts: TS, note: 'new', reading: 0 });
   });
+
+  it('has no unit in the editor of a reading of a different meter', async () => {
+    const other = { ts: TS, reading: 71000, old_meter: '' };
+    const now = { ts: '2026-09-02T10:00:00+00:00', reading: 5 };
+    const task = { ...METER, completions: [other, now] };
+    const unitOf = async (entry) => {
+      document.body.innerHTML = '';
+      const d = await open(task, entry);
+      return d.find('ha-form.hk-reading-form').schema[0].selector.number.unit_of_measurement;
+    };
+    expect(await unitOf(other)).toBeUndefined();
+    expect(await unitOf(now)).toBe('h');
+    expect(await unitOf(undefined)).toBe('h');
+  });
 });
 
 describe('the skip dialog', () => {
-  it('takes a reading through the link and keeps the note', async () => {
+  const open = (state) => {
     const hass = { callWS: vi.fn().mockResolvedValue({}) };
     const host = { hass: () => hass, lang: () => 'en', makeForm, rerender() {}, refresh() {} };
-    const state = { task: PLAIN, data: {} };
     const mount = document.createElement('div');
     document.body.appendChild(mount);
     renderSkipDialog(host, state, mount, () => {});
+    return { hass, host, mount };
+  };
+
+  it('has no link for a new skip, and the box only for a task with readings', () => {
+    const plain = open({ task: PLAIN, data: {} }).mount;
+    expect(plain.querySelector('.hk-add-reading, .hk-reading-form')).toBeNull();
+    const unit = open({ task: { ...PLAIN, reading_unit: 'km' }, data: {} }).mount;
+    expect(unit.querySelector('.hk-reading-form')).not.toBeNull();
+  });
+
+  it('has no unit in the editor of a reading of a different meter', () => {
+    const skips = [
+      { ts: TS, reading: 71000, old_meter: 'sensor.km' },
+      { ts: 'b', reading: 5 },
+    ];
+    const unitOf = (ts) =>
+      open({ task: { ...METER, skips }, ts, data: {} }).mount.querySelector('.hk-reading-form')
+        .schema[0].selector.number.unit_of_measurement;
+    expect(unitOf(TS)).toBeUndefined();
+    expect(unitOf('b')).toBe('h');
+  });
+
+  it('takes a reading through the link of the editor and keeps the note', async () => {
+    const state = { task: PLAIN, ts: TS, data: {} };
+    const { hass, host, mount } = open(state);
     mount.querySelector('.hk-add-reading').click();
     expect(state.readingOpen).toBe(true);
     emitChange(mount.querySelector('ha-form.hk-reading-form'), { skipReading: 12 });
@@ -213,7 +257,7 @@ describe('the skip dialog', () => {
     expect(state.data).toEqual({ note: 'away', who: undefined, reading: 12 });
     await submitSkip(host, state, () => {});
     expect(hass.callWS).toHaveBeenCalledWith(
-      expect.objectContaining({ task_id: 'A', metadata: { note: 'away', reading: 12 } }),
+      expect.objectContaining({ task_id: 'A', ts: TS, metadata: expect.objectContaining({ note: 'away', reading: 12 }) }),
     );
   });
 });
@@ -221,9 +265,7 @@ describe('the skip dialog', () => {
 describe('the Reading unit field of the task form', () => {
   const sensorTask = (mode) => ({ recurrence_type: 'sensor', sensor: { mode } });
 
-  it('is there when Done asks for details, or the task has a unit or a reading', () => {
-    expect(offersReadingUnit({ completion_detail: 'optional' })).toBe(true);
-    expect(offersReadingUnit({ completion_detail: 'required' })).toBe(true);
+  it('is there when the task has a unit or a reading', () => {
     expect(offersReadingUnit({ reading_unit: 'km' })).toBe(true);
     expect(offersReadingUnit({ completions: [{ ts: TS, reading: 1 }] })).toBe(true);
     // The user cleared the box to type a new unit.
@@ -232,6 +274,7 @@ describe('the Reading unit field of the task form', () => {
 
   it('is not there for each other task', () => {
     expect(offersReadingUnit({})).toBe(false);
+    expect(offersReadingUnit({ completion_detail: 'required' })).toBe(false);
     expect(offersReadingUnit({ completion_detail: 'none', reading_unit: null })).toBe(false);
   });
 
@@ -247,15 +290,15 @@ describe('the Reading unit field of the task form', () => {
 
   it('is not there when the owner of the task locked it', () => {
     const managed_by = { locked_fields: ['reading_unit'] };
-    expect(offersReadingUnit({ completion_detail: 'optional', managed_by })).toBe(false);
+    expect(offersReadingUnit({ reading_unit: 'km', managed_by })).toBe(false);
     expect(
-      offersReadingUnit({ completion_detail: 'optional', managed_by: { locked_fields: [] } }),
+      offersReadingUnit({ reading_unit: 'km', managed_by: { locked_fields: [] } }),
     ).toBe(true);
   });
 
   it('is a text field in the form', () => {
     const field = (task) => taskSchema(task).find((f) => f.name === 'reading_unit');
-    const task = { recurrence_type: 'floating', completion_detail: 'optional' };
+    const task = { recurrence_type: 'floating', reading_unit: 'km' };
     expect(field(task)).toEqual({ name: 'reading_unit', selector: { text: {} } });
     expect(field({ recurrence_type: 'floating' })).toBeUndefined();
   });
@@ -280,7 +323,7 @@ describe('the Reading unit field of the task form', () => {
 
   it('round-trips the unit through the form, the payload and a copy', () => {
     expect(taskFormData({})).not.toHaveProperty('reading_unit');
-    expect(taskFormData({ completion_detail: 'optional' }).reading_unit).toBe('');
+    expect(taskFormData({ completions: [{ ts: TS, reading: 1 }] }).reading_unit).toBe('');
     expect(taskFormData({ reading_unit: 'km' }).reading_unit).toBe('km');
     const payload = (reading_unit, recurrence_type = 'floating') =>
       buildTaskPayload({ name: 'X', recurrence_type, reading_unit }).reading_unit;

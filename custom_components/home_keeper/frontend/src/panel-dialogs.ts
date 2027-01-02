@@ -406,6 +406,7 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
     task: c.task,
     hass: p._hass,
     value: c.data.reading ?? live,
+    otherMeter: c.task.completions?.some((e) => e.ts === c.ts && e.old_meter != null),
     open: c.readingOpen,
     onOpen: () => {
       p._completion.readingOpen = true;

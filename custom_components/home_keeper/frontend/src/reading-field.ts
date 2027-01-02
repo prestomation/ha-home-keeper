@@ -16,6 +16,10 @@ export interface ReadingFieldSpec {
   task: Task;
   hass?: Hass;
   value?: number;
+  /** The reading is of a different meter than the one of now (`old_meter`). */
+  otherMeter?: boolean;
+  /** With no link, a task that does not use readings has no box. */
+  noLink?: boolean;
   /** The user opened the box before this render. */
   open?: boolean;
   onOpen(): void;
@@ -40,7 +44,8 @@ export function typedReading(value: unknown): number | undefined {
  * negative, so the box has no minimum.
  */
 function readingForm(spec: ReadingFieldSpec): HaFormElement {
-  const unit = readingUnit(spec.task, spec.hass);
+  // As in the history: nothing says which unit a reading of a different meter has.
+  const unit = spec.otherMeter ? '' : readingUnit(spec.task, spec.hass);
   const form = spec.makeForm(
     [
       {
@@ -55,7 +60,7 @@ function readingForm(spec: ReadingFieldSpec): HaFormElement {
   );
   form.classList.add('hk-reading-form');
   // The usual helper says that Home Keeper reads the sensor. Here the user types.
-  if (!taskRecordsReading(spec.task)) form.computeHelper = () => t('help.readingTyped');
+  if (spec.otherMeter || !taskRecordsReading(spec.task)) form.computeHelper = () => t('help.readingTyped');
   return form;
 }
 
@@ -87,12 +92,13 @@ export function appendReadingField(body: HTMLElement, spec: ReadingFieldSpec): v
     body.appendChild(readingForm(spec));
     return;
   }
+  if (spec.noLink) return;
   const link = document.createElement('ha-button');
   link.className = 'hk-add-reading';
   setBtnWeight(link, 'tertiary');
   // The dialog body stretches each child. The link is as wide as its text.
   link.style.alignSelf = 'flex-start';
-  link.textContent = t('completion.addReading');
+  link.textContent = t('field.reading');
   link.addEventListener('click', () => {
     spec.onOpen();
     const form = readingForm(spec);

@@ -664,6 +664,8 @@ export function renderSkipDialog(
     task: s.task,
     hass: host.hass(),
     value: s.data.reading,
+    otherMeter: s.task.skips?.some((e) => e.ts === s.ts && e.old_meter != null),
+    noLink: !editing,
     open: s.readingOpen,
     onOpen: () => {
       s.readingOpen = true;

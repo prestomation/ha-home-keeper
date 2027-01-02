@@ -635,11 +635,11 @@ describe('taskFormSchemaKey', () => {
     );
   });
 
-  it('moves when On completion shows the reading unit (#598)', () => {
+  it('moves when the reading unit shows (#598)', () => {
     const task = { recurrence_type: 'floating' };
     const key = taskFormSchemaKey({ ...task, completion_detail: 'none' });
-    expect(taskFormSchemaKey({ ...task, completion_detail: 'optional' })).not.toBe(key);
-    expect(taskFormSchemaKey({ ...task, completion_detail: 'none', reading_unit: 'km' })).not.toBe(key);
+    const unit = { ...task, completion_detail: 'none', reading_unit: 'km' };
+    expect(taskFormSchemaKey(unit)).not.toBe(key);
   });
 
   it('moves when the recurrence type changes', () => {

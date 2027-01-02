@@ -642,9 +642,9 @@ function consumableFields(
 }
 
 /**
- * Whether the task form has the **Reading unit** field. It is there when it is useful:
- * Done asks for details, or the task has a unit or a reading. A task that reads its
- * meter from a sensor has the unit of that sensor.
+ * Whether the task form has the **Reading unit** field. It is there after the first
+ * reading, or when the task has a unit. A task that reads its meter from a sensor has
+ * the unit of that sensor.
  */
 export function offersReadingUnit(task: Partial<Task>): boolean {
   if (task.managed_by?.locked_fields?.includes('reading_unit')) return false;
@@ -655,7 +655,7 @@ export function offersReadingUnit(task: Partial<Task>): boolean {
   // A stored task with no unit has `null` or no key. A form that the user cleared has the
   // key with no text, and the field must not go away while the user types a new unit.
   const inForm = 'reading_unit' in task && task.reading_unit !== null;
-  return (task.completion_detail ?? 'none') !== 'none' || inForm || showsReadingBox(task);
+  return inForm || showsReadingBox(task);
 }
 
 export function taskSchemaSections(

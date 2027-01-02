@@ -110,7 +110,6 @@
   "companions.showTab": "Mostrar la pestaña {title}",
   "companions.suggested": "Sugerido",
   "completion.by": "por {who}",
-  "completion.addReading": "Añadir una lectura del contador",
   "completion.edit": "Editar finalización",
   "completion.markDone": "Marcar como hecho",
   "completion.moveDate": "Mover fecha de finalización",

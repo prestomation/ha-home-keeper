@@ -105,7 +105,6 @@
   "companions.showTab": "Tab {title} anzeigen",
   "companions.suggested": "Vorgeschlagen",
   "completion.by": "von {who}",
-  "completion.addReading": "Zählerstand hinzufügen",
   "completion.edit": "Erledigung bearbeiten",
   "completion.markDone": "Als erledigt markieren",
   "completion.moveDate": "Erledigungsdatum verschieben",

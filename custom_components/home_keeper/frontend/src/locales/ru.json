@@ -115,7 +115,6 @@
   "companions.showTab": "Показывать вкладку «{title}»",
   "companions.suggested": "Предложено",
   "completion.by": "выполнил {who}",
-  "completion.addReading": "Добавить показание счётчика",
   "completion.edit": "Изменить выполнение",
   "completion.markDone": "Отметить как выполненное",
   "completion.moveDate": "Перенести дату выполнения",

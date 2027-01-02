@@ -56,7 +56,7 @@ test.describe('Meter reading on a completion', { tag: '@responsive' }, () => {
     const dialog = await openMenuItem(panel, '.hk-defer-details');
     const box = dialog.locator('.hk-reading-form input');
     await expect(box).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Add a meter reading' }).click();
+    await dialog.getByRole('button', { name: 'Meter reading' }).click();
     await expect(box).toBeVisible();
     await expect(dialog.locator('.hk-add-reading')).toHaveCount(0);
     // The link is gone, so the keyboard must be in the box.
@@ -106,12 +106,20 @@ test.describe('Meter reading on a completion', { tag: '@responsive' }, () => {
   test('a skip takes a reading', async ({ page }) => {
     const panel = await openTask(page, id);
     const dialog = await openMenuItem(panel, '.hk-defer-skip');
-    await dialog.getByRole('button', { name: 'Add a meter reading' }).click();
-    await dialog.locator('.hk-reading-form input').fill('0');
+    // A new skip has no link, and the editor of a skip has it.
+    await expect(dialog.locator('.hk-add-reading, .hk-reading-form')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Skip' }).click();
     await expect(dialog).toHaveCount(0, { timeout: 10_000 });
-    expect((await stored(id))?.skips.at(-1).reading).toBe(0);
     await openTaskTab(panel, 'history');
+    await panel.locator('.hk-hist-list li .hk-hist-skip-edit').first().click();
+    await dialog.getByRole('button', { name: 'Meter reading' }).click();
+    await dialog.locator('.hk-reading-form input').fill('0');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 10_000 });
+    expect((await stored(id))?.skips.at(-1).reading).toBe(0);
     await expect(panel.locator('.hk-hist-list')).toContainText('at 0');
+    // The next skip shows the box at once.
+    await openMenuItem(panel, '.hk-defer-skip');
+    await expect(dialog.locator('.hk-reading-form input')).toBeVisible();
   });
 });

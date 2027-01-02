@@ -94,15 +94,15 @@ You can record a meter reading when you complete or skip a task. A meter reading
 such as the value on an odometer. For example, record 71,271 km at the service inspection of a
 car. The due date of the task comes from its schedule.
 
-To record a reading in the **Done** or skip dialog, select **Add a meter reading** and type the
-number. If the task has a reading unit or an earlier reading, the dialog shows the box at once.
+To record a reading in the **Done** dialog, select **Meter reading** and type the number. If the
+task has a reading unit or an earlier reading, the Done and skip dialogs show the box at once.
 For a one-tap task, select the arrow beside **Done**, then **Done with photo or note…**.
 
 ![The completion dialog with the meter reading box](../../images/110-panel-reading-dialog.png)
 
 To show a unit beside each reading, edit the task and set **Reading unit** under **Completion**.
-A unit, such as km, has 16 characters at most. The form shows this field if **On completion**
-asks for details. It also shows the field if the task already has a unit or a reading.
+A unit, such as km, has 16 characters at most. The form shows this field after the first
+reading.
 
 ![The Reading unit field in the task form](../../images/110b-panel-reading-unit.png)
 

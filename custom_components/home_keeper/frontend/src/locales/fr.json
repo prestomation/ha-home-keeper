@@ -110,7 +110,6 @@
   "companions.showTab": "Afficher l'onglet {title}",
   "companions.suggested": "Suggéré",
   "completion.by": "par {who}",
-  "completion.addReading": "Ajouter un relevé du compteur",
   "completion.edit": "Modifier l'achèvement",
   "completion.markDone": "Marquer comme fait",
   "completion.moveDate": "Déplacer la date d'achèvement",
