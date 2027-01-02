@@ -26,12 +26,15 @@ from . import steps as step_model
 from .const import (
     REC_FLOATING,
     REC_ONE_OFF,
+    REC_SENSOR,
+    REC_TRIGGERED,
     REC_USE,
     UNIT_DAYS,
     UNIT_MONTHS,
     UNIT_WEEKS,
 )
 from .recurrence import is_overdue, stored_moment
+from .todo_items import is_listed
 
 Record = dict[str, Any]
 
@@ -50,6 +53,8 @@ MAX_DAYS = 3650
 REPEAT_WINDOW = timedelta(minutes=10)
 #: The requests that :class:`Gate` remembers.
 MAX_REQUESTS = 100
+#: The most writes in 1 request. A person can name this many jobs in 1 sentence.
+MAX_WRITES = 5
 #: A shorter word is not searched for inside a longer word.
 _MIN_INSIDE = 4
 #: The part of the words that 2 names share when they are "very similar".
@@ -87,15 +92,45 @@ WAIT = Reply(
 )
 
 
+#: The reply to a write after :data:`MAX_WRITES` writes in the same request.
+LIMIT = Reply(
+    {
+        "done": False,
+        "error": f"Nothing changed. {MAX_WRITES} changes in 1 request is the limit. "
+        "Tell the user what you changed, and ask if you must go on.",
+    },
+    error=True,
+)
+
+
+@dataclass(slots=True)
+class _Request:
+    """What the gate knows of 1 request."""
+
+    writes: int = 0
+    closed: Reply | None = None
+
+
 class Gate:
-    """The requests in which no write can follow, with the reply to each write.
+    """Decides if a write tool can write, for each request.
 
     Home Assistant gives all tool calls of 1 request the same context. An agent that
-    answers the question itself does so in the same request, before the user can speak.
+    answers a question itself does so in the same request, before the user can speak.
+    Words in a note can also tell an agent to complete each task. So a request can write
+    nothing after a question, and at most :data:`MAX_WRITES` times.
+
+    The caller runs 1 write at a time: it calls :meth:`decide`, and then does the write
+    of the reply before the next call.
     """
 
     def __init__(self) -> None:
-        self._closed: OrderedDict[str, Reply] = OrderedDict()
+        self._requests: OrderedDict[str, _Request] = OrderedDict()
+
+    def _known(self, request: str) -> _Request:
+        known = self._requests.setdefault(request, _Request())
+        while len(self._requests) > MAX_REQUESTS:
+            self._requests.popitem(last=False)
+        return known
 
     def close(self, request: str | None, reply: Reply) -> None:
         """Give *reply* to each later write of *request*. The first reply stays.
@@ -104,13 +139,22 @@ class Gate:
         """
         if request is None:
             return
-        self._closed.setdefault(request, reply)
-        while len(self._closed) > MAX_REQUESTS:
-            self._closed.popitem(last=False)
+        known = self._known(request)
+        known.closed = known.closed or reply
 
-    def refusal(self, request: str | None) -> Reply | None:
-        """The reply to a write of *request*, or None if the write can go on."""
-        return None if request is None else self._closed.get(request)
+    def decide(self, request: str | None, rule: Callable[[], Reply]) -> Reply:
+        """The reply of *rule*, or a refusal if *request* can write nothing more."""
+        known = _Request() if request is None else self._known(request)
+        if known.closed:
+            return known.closed
+        reply = rule()
+        if reply.asked:
+            known.closed = WAIT
+        if reply.write is not None:
+            known.writes += 1
+            if known.writes == MAX_WRITES:
+                known.closed = LIMIT
+        return reply
 
 
 # ── Names ────────────────────────────────────────────────────────────────────
@@ -126,12 +170,17 @@ def _no_spaces(char: str) -> bool:
 
 
 def words(text: str | None) -> list[str]:
-    """The words of *text*, with no case, accents or punctuation."""
+    """The words of *text*, with no case, accents or punctuation.
+
+    Only the accents of Latin, Greek and Cyrillic letters go. In Japanese, Hindi and
+    Thai a mark makes a different word: ガス is gas and カス is waste. The selector that
+    makes an emoji colored is a mark too, but it is in no word.
+    """
     folded = unicodedata.normalize("NFKD", (text or "").casefold())
     kept = [
-        char if char.isalnum() or unicodedata.category(char) == "Mc" else " "
+        char if char.isalnum() or unicodedata.category(char) in ("Mc", "Mn") else " "
         for char in folded
-        if unicodedata.category(char) != "Mn"
+        if not ("\u0300" <= char <= "\u036f" or "\ufe00" <= char <= "\ufe0f")
     ]
     return "".join(kept).split()
 
@@ -262,13 +311,6 @@ def _every(interval: int, unit: str) -> str:
 
 def _enabled(task: Record) -> bool:
     return bool(task.get("enabled", True))
-
-
-def _is_open(task: Record) -> bool:
-    """Whether the to-do list shows *task*, so a user can complete it."""
-    return _enabled(task) and (
-        task.get("next_due") is not None or task.get("recurrence_type") == REC_USE
-    )
 
 
 def _progress(task: Record) -> Record:
@@ -471,7 +513,7 @@ def find_appliances(home: Home, *, search: str | None = None) -> Reply:
         tasks = [
             task
             for task in asset_model.tasks_for_asset(asset, list(home.tasks.values()))
-            if _is_open(task)
+            if is_listed(task)
         ]
         row: Record = {"appliance": asset["name"]}
         if brand := asset.get("manufacturer"):
@@ -493,9 +535,6 @@ def find_appliances(home: Home, *, search: str | None = None) -> Reply:
         }
         if note := _note(asset.get("notes")):
             rows[0]["note"] = note
-        rows[0]["documents"] = [
-            document["name"] for document in asset.get("documents", [])
-        ][:MAX_ROWS]
     return _with_similar(
         {
             "today": home.today.isoformat(),
@@ -539,13 +578,26 @@ def _wrong(message: str) -> Reply:
 
 
 def _just_done(home: Home, task: Record) -> bool:
-    """Whether a completion now is the same one again. Each use of a use task counts."""
+    """Whether a completion now is the same one again.
+
+    Each use of a use task counts. A task that is due again since the last completion
+    has new work: a condition is true again, or the user moved the date to today.
+    """
     last = stored_moment(task.get("last_completed"))
+    kind = task.get("recurrence_type")
+    armed = kind in (REC_TRIGGERED, REC_SENSOR) and is_listed(task)
     return (
         last is not None
-        and task.get("recurrence_type") != REC_USE
+        and kind != REC_USE
+        and not armed
+        and not home.overdue(task)
         and timedelta(0) <= home.now - last < REPEAT_WINDOW
     )
+
+
+def _is_full(said: str | None, task: Record, home: Home) -> bool:
+    """Whether *said* is the full name of *task*, with or without its appliance."""
+    return is_name(said, task["name"]) or is_name(said, home.label(task))
 
 
 def complete_task(
@@ -561,7 +613,8 @@ def complete_task(
     device or an automation has nobody who can answer. The reply names them, and an undo
     in the panel puts the checks back.
     """
-    pool = [item for item in home.tasks.values() if _is_open(item)]
+    pool = [item for item in home.tasks.values() if is_listed(item)]
+    others = [item for item in home.tasks.values() if not is_listed(item)]
 
     def choices(items: Iterable[Record]) -> list[Record]:
         return [{"task_id": item["id"], **home.row(item)} for item in items]
@@ -574,16 +627,27 @@ def complete_task(
     # still means that task, also if a part of its words fits an open task.
     done = [
         item
-        for item in home.tasks.values()
+        for item in others
         if _enabled(item)
-        and not _is_open(item)
         and _just_done(home, item)
         and (item["id"] == task_id or has_all(task, home.label(item)))
     ]
-    named = [item for item in done if is_name(task, item["name"])]
+    named = [item for item in done if _is_full(task, item, home)]
+    full = [item for item in hits if _is_full(task, item, home)]
     if named and not task_id:
         # An open task with the same full name gives a question.
-        hits = named[:1] + [item for item in hits if is_name(task, item["name"])]
+        hits = named[:1] + full
+    elif (
+        hits
+        and not task_id
+        and not full
+        and any(_is_full(task, item, home) for item in others)
+    ):
+        # "Clean gutters" is done or disabled, and only "Clean gutters on the shed" is
+        # open. The words are the full name of the first one, so the user must choose.
+        return _ask(
+            "The task with this name is not open. Is it one of these?", choices(hits)
+        )
     if len(hits) > 1:
         return _ask("Which task is done?", choices(hits))
     if not hits:
@@ -627,15 +691,14 @@ def check_step(
 
     A group of steps is a step too, and a check of it sets each of its sub-steps.
     """
-    pool = [
-        hit
+    fits = [
+        item
         for item in home.tasks.values()
-        if _enabled(item)
-        and not _finished(item)
-        and (not task_id or item["id"] == task_id)
+        if (not task_id or item["id"] == task_id)
         and (not task or has_all(task, home.label(item)))
-        for hit in _step_hits(item)
     ]
+    closed = [item for item in fits if not _enabled(item) or _finished(item)]
+    pool = [hit for item in fits if item not in closed for hit in _step_hits(item)]
 
     def label(hit: Record) -> str:
         """The step, its group and its task, because a user can name all 3."""
@@ -669,6 +732,21 @@ def check_step(
             )
     if len(hits) > 1:
         return _ask("Which step is it?", choices(hits))
+    if hits and not step_id and not task_id:
+        # As in complete_task: the words are the full name of a task or a step that is
+        # not open, and only a longer name is open.
+        found = hits[0]["of"]
+        old = [hit for item in closed for hit in _step_hits(item)]
+        if (
+            any(_is_full(task, item, home) for item in closed)
+            and not _is_full(task, found, home)
+        ) or (
+            any(is_name(step, hit["step"]["text"]) for hit in old)
+            and not is_name(step, hits[0]["step"]["text"])
+        ):
+            return _ask(
+                "The step with this name is not open. Is it this one?", choices(hits)
+            )
     if not hits:
         return _wrong("No step fits. Nothing changed.")
     found = hits[0]["of"]

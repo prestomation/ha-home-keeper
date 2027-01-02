@@ -437,3 +437,13 @@ def test_case_and_accents_do_not_change_the_order_of_names(before, name, after):
     # Each id is in the reverse order, so only the name can give this result.
     rows = [(day, after, "1"), (day, name, "2"), (day, before, "3")]
     assert _in_order(*rows) == ["3", "2", "1"]
+
+
+def test_the_list_shows_each_task_that_a_user_can_complete():
+    due = "2026-12-31T12:00:00+00:00"
+    for kind in ("floating", "fixed", "one-off", "triggered", "sensor", "use"):
+        task = {"recurrence_type": kind, "next_due": due}
+        assert ti.is_listed(task) is True
+        assert ti.is_listed(task | {"enabled": False}) is False
+        waits = kind in ("one-off", "triggered", "sensor")
+        assert ti.is_listed(task | {"next_due": None}) is not waits

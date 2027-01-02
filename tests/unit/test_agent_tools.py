@@ -84,6 +84,25 @@ def test_a_search_needs_each_word(search: str, name: str, fits: bool) -> None:
     assert tools.has_all(search, name) is fits
 
 
+@pytest.mark.parametrize(
+    ("search", "name"),
+    [
+        ("ガス点検", "カス点検"),
+        ("はし", "ばし"),
+        ("मल साफ", "मूल साफ"),
+        ("ไม", "ไม้"),
+    ],
+)
+def test_a_mark_makes_a_different_word(search: str, name: str) -> None:
+    assert not tools.is_name(search, name)
+    assert tools.is_name(search, search)
+    assert not tools.has_all(name, search)
+
+
+def test_an_emoji_is_no_word() -> None:
+    assert tools.is_name("clean filter", "Clean filter ⚙️")
+
+
 def test_a_mark_is_a_part_of_its_word() -> None:
     assert tools.words("फ़िल्टर बदलें") == tools.words("फ़िल्टर") + tools.words("बदलें")
     assert len(tools.words("फ़िल्टर")) == 1
@@ -360,7 +379,6 @@ def test_1_appliance_gives_its_parts_dates_and_note() -> None:
                 "parts": [filter_row, {"part": "Seal"}],
                 "dates": {"Warranty until": "2028-05-01"},
                 "note": "Filter is at the bottom.",
-                "documents": ["Manual"],
             }
         ],
     }
@@ -471,6 +489,7 @@ def test_a_second_completion_soon_after_changes_nothing(
 ) -> None:
     task = _task("Wash", last=None)
     task["last_completed"] = (NOW - timedelta(minutes=minutes)).isoformat()
+    task["next_due"] = _ago(-30)
     home = _home(task)
     reply = tools.complete_task(home, task="wash")
     if again:
@@ -662,15 +681,23 @@ def test_2_appliances_can_have_equal_tasks() -> None:
 # ── The 1 question in each request ───────────────────────────────────────────
 
 
-def test_the_gate_holds_the_last_requests() -> None:
+_WRITE = tools.Reply({"done": True}, write={"task_id": "1"})
+
+
+def test_the_gate_forgets_the_oldest_request() -> None:
     gate = tools.Gate()
-    gate.close(None, tools.WAIT)
-    assert gate.refusal(None) is None
     for i in range(tools.MAX_REQUESTS + 1):
         gate.close(str(i), tools.WAIT)
-    assert gate.refusal("0") is None
-    assert gate.refusal("1") is tools.WAIT
-    assert gate.refusal(str(tools.MAX_REQUESTS)) is tools.WAIT
+    assert gate.decide(str(tools.MAX_REQUESTS), lambda: _WRITE) is tools.WAIT
+    assert gate.decide("1", lambda: _WRITE) is tools.WAIT
+    assert gate.decide("0", lambda: _WRITE) is _WRITE
+
+
+def test_a_caller_with_no_context_is_not_held() -> None:
+    gate = tools.Gate()
+    gate.close(None, tools.WAIT)
+    for _ in range(tools.MAX_WRITES + 1):
+        assert gate.decide(None, lambda: _WRITE) is _WRITE
 
 
 def test_the_first_reply_of_the_gate_stays() -> None:
@@ -679,8 +706,22 @@ def test_the_first_reply_of_the_gate_stays() -> None:
     gate.close("a", tools.WAIT)
     gate.close("a", other)
     gate.close("b", other)
-    assert gate.refusal("a") is tools.WAIT
-    assert gate.refusal("b") is other
+    assert gate.decide("a", lambda: _WRITE) is tools.WAIT
+    assert gate.decide("b", lambda: _WRITE) is other
+
+
+def test_a_request_has_a_limit_of_writes() -> None:
+    """Words in a note can tell an agent to complete each task."""
+    gate = tools.Gate()
+    nothing = tools.Reply({"done": True, "already_done": True})
+    for _ in range(tools.MAX_WRITES):
+        assert gate.decide("a", lambda: nothing) is nothing
+        assert gate.decide("a", lambda: _WRITE) is _WRITE
+    assert gate.decide("a", lambda: _WRITE) is tools.LIMIT
+    assert gate.decide("b", lambda: _WRITE) is _WRITE
+    assert tools.LIMIT.error
+    assert tools.LIMIT.data["done"] is False
+    assert tools.LIMIT.data["error"].startswith("Nothing changed. 5 changes")
 
 
 def test_the_wait_reply_says_that_nothing_changed() -> None:
@@ -942,6 +983,81 @@ def test_a_second_done_of_a_one_off_task_is_the_same_one() -> None:
     assert tools.complete_task(_home(old, other), task="roof gutter").asked
     off = done | {"enabled": False}
     assert tools.complete_task(_home(off), task="roof gutter").error
+
+
+@pytest.mark.parametrize("closed", ["done", "disabled"])
+def test_the_full_name_of_a_closed_task_is_not_a_longer_open_name(closed: str) -> None:
+    gutters = _once("Clean gutters", -2, device_id="device-House")
+    gutters |= (
+        {"next_due": None, "last_completed": _ago(2)}
+        if closed == "done"
+        else {"enabled": False}
+    )
+    shed = _once("Clean gutters on the shed", 1)
+    home = _home(_asset("House"), gutters, shed)
+    for said in ("clean gutters", "gutters clean"):
+        reply = tools.complete_task(home, task=said)
+        assert reply.asked and reply.write is None
+        assert [row["task_id"] for row in reply.data["choices"]] == [shed["id"]]
+        assert reply.data["ask_user"].startswith("The task with this name is not open.")
+    # These words are not the full name, and the answer to the question is an id.
+    assert tools.complete_task(home, task="gutters").write == {"task_id": shed["id"]}
+    for call in ({"task_id": shed["id"]}, {"task": "clean gutters on the shed"}):
+        assert tools.complete_task(home, **call).write == {"task_id": shed["id"]}
+
+
+def test_the_appliance_is_a_part_of_the_full_name() -> None:
+    off = _once("Clean filter", 1, device_id="device-Dryer") | {"enabled": False}
+    lint = _once("Clean lint filter", 1, device_id="device-Dryer")
+    home = _home(_asset("Dryer"), off, lint)
+    assert tools.complete_task(home, task="clean dryer filter").asked
+
+
+@pytest.mark.parametrize("call", [{"step": "hose"}, {"step": "drain hose"}])
+def test_a_step_of_a_closed_task_is_not_a_longer_open_one(call: dict[str, str]) -> None:
+    old = _once("Prep", -2, steps=[{"text": "Drain hose"}])
+    old |= {"next_due": None, "last_completed": _ago(200)}
+    new = _once("Prep for spring", 1, steps=[{"text": "Drain hose of the pump"}])
+    home = _home(old, new)
+    full = call["step"] == "drain hose"
+    assert tools.check_step(home, **call).asked is full
+    assert tools.check_step(home, step="hose", task="prep").asked
+    (step,) = new["steps"]
+    for known in (
+        {"step": "hose", "task": "prep for spring"},
+        {"step": "drain hose", "task_id": new["id"]},
+        {"step_id": step["id"]},
+        {"step": "drain hose of the pump"},
+    ):
+        reply = tools.check_step(home, **known)
+        assert reply.write and reply.write["task_id"] == new["id"]
+
+
+def test_a_completed_task_does_not_answer_for_another_one() -> None:
+    done = _once("Clean oven", 1)
+    done |= {"next_due": None, "last_completed": _ago(0.001)}
+    other = _once("Mow lawn", 1)
+    home = _home(done, other)
+    for call in ({"task": "mow lawn"}, {"task_id": other["id"]}, {"task": "lawn"}):
+        assert tools.complete_task(home, **call).write == {"task_id": other["id"]}
+
+
+@pytest.mark.parametrize("kind", ["triggered", "sensor"])
+def test_a_task_that_is_due_again_has_new_work(kind: str) -> None:
+    task = _task("Empty bin") | {"recurrence_type": kind, "last_completed": _ago(0.005)}
+    waits = task | {"next_due": None}
+    assert tools.complete_task(_home(waits), task="bin").data["already_done"] is True
+    for due in (_ago(0.001), _ago(-1)):
+        again = task | {"next_due": due}
+        assert tools.complete_task(_home(again), task="bin").write
+
+
+def test_a_task_that_the_user_moved_to_today_has_new_work() -> None:
+    task = _task("Mow lawn") | {"last_completed": _ago(0.005)}
+    later = task | {"next_due": _ago(-30)}
+    assert tools.complete_task(_home(later), task="lawn").data["already_done"] is True
+    today = task | {"next_due": _ago(0.001)}
+    assert tools.complete_task(_home(today), task="lawn").write
 
 
 def test_a_second_done_of_a_triggered_task_is_the_same_one() -> None:

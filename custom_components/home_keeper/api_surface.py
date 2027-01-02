@@ -283,7 +283,6 @@ AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
             "parts",
             "dates",
             "note",
-            "documents",
             *_AGENT_PART,
         ),
     ),
