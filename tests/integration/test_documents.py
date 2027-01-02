@@ -595,11 +595,14 @@ def downloader(ha):
 
 @pytest.fixture
 def web():
-    """A web server with pages that a test can change. Another path gives a 404."""
+    """A web server with pages that a test can change. Another path gives a 404, and
+    ``/slow.pdf`` gives it after 4 seconds."""
     pages = {}
 
     class _Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path == "/slow.pdf":
+                time.sleep(4)
             body = pages.get(self.path)
             self.send_response(404 if body is None else 200)
             self.end_headers()
@@ -615,7 +618,7 @@ def web():
     server.server_close()
 
 
-def _run_guide_script(ha, asset_id, url, file):
+def _run_guide_script(ha, asset_id, url, file, timeout="00:05:00"):
     """Run the script of the guide with another address, and return the reply."""
     blocks = re.findall(r"```yaml\n(.*?)```", GUIDE.read_text(encoding="utf-8"), re.S)
     [block] = [b for b in blocks if "downloader.download_file" in b]
@@ -623,8 +626,9 @@ def _run_guide_script(ha, asset_id, url, file):
         block.replace("https://example.com/boiler.pdf", url)
         .replace("file: boiler.pdf", f"file: {file}")
         .replace("asset_id: Boiler\n", f"asset_id: {asset_id}\n")
+        .replace('timeout: "00:05:00"', f'timeout: "{timeout}"')
     )
-    assert all(text in script for text in (url, file, asset_id))
+    assert all(text in script for text in (url, file, asset_id, timeout))
     address = HA_URL.replace("http://", "ws://") + "/api/websocket"
     with websockets.sync.client.connect(address) as ws:
         ws.recv()
@@ -647,6 +651,7 @@ def test_585_the_download_script_of_the_guide_adds_a_file_from_the_web(ha, web):
         pages["/a.pdf"] = body
         reply = _run_guide_script(ha, asset["id"], f"{base}/a.pdf", file)
         assert reply["success"], reply
+        assert reply["result"]["response"] is None
         found = next(a for a in _assets(ha) if a["id"] == asset["id"])["documents"]
         document = found[-1]
         assert document["name"] == "Boiler manual"
@@ -656,7 +661,15 @@ def test_585_the_download_script_of_the_guide_adds_a_file_from_the_web(ha, web):
         assert served.content == body
     assert len(found) == 2
     # The file of the last download is still there, and the script must not add it.
-    _run_guide_script(ha, asset["id"], f"{base}/missing.pdf", file)
+    # The caller gets the failure: a 404, a refused connection, and a timeout.
+    for url, timeout in (
+        (f"{base}/missing.pdf", "00:00:30"),
+        ("http://host.docker.internal:9/a.pdf", "00:00:30"),
+        (f"{base}/slow.pdf", "00:00:01"),
+    ):
+        reply = _run_guide_script(ha, asset["id"], url, file, timeout)
+        assert reply["success"], (url, reply)
+        assert reply["result"]["response"] == {"error": "The download failed."}, url
     after = next(a for a in _assets(ha) if a["id"] == asset["id"])["documents"]
     assert after == found
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})

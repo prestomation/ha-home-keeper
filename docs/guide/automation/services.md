@@ -107,11 +107,15 @@ sequence:
                 event_data:
                   url: "{{ url }}"
             timeout: "00:05:00"
-            continue_on_timeout: false
-          - if: "{{ wait.trigger.event.event_type == 'downloader_download_failed' }}"
+          - if: >-
+              {{ wait.trigger is none
+                 or wait.trigger.event.event_type == 'downloader_download_failed' }}
             then:
+              - variables:
+                  result:
+                    error: The download failed.
               - stop: The download failed.
-                error: true
+                response_variable: result
           - action: home_keeper.add_asset_document
             data:
               asset_id: Boiler
@@ -125,6 +129,9 @@ sequence:
           overwrite: true
 ```
 
+- If the download fails or takes more than 5 minutes, the script adds nothing and gives the response
+  `error: The download failed.` A caller must ask for the response of the script to see it. Home
+  Assistant does this for an AI agent that runs the script as a tool.
 - Keep the wait and the download in `parallel`, because some versions of Home Assistant send the
   event before `download_file` returns.
 - Keep `overwrite: true`. If it is off and the name is there already, Downloader saves the file
