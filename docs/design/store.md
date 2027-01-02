@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: 1971f3ba19c6
+source_hash: ddc641e5046f
 ---
 
 # Store
@@ -48,7 +48,7 @@ version and no migrate function. `HomeKeeperStore._save` writes these top-level 
 |---|---|
 | `tasks` | task id to task dict |
 | `assets` | appliance id to appliance dict, with parts, documents and archived history |
-| `problem_notes` | problem sensor `entity_id` to the note of its mirror task |
+| `problem_notes`, `problem_steps` | problem sensor `entity_id` to the note and the steps of its mirror |
 | `shopping_items` | `asset_id:part_id` to the to-do item that mirrors a buy reminder |
 | `declarative_companions` | spec id to a declarative companion spec |
 | `todo_list_items` | profile and task key to the item on a synced to-do list |
@@ -89,8 +89,8 @@ bookkeeping setters (which also skip an unchanged save), `set_sensor_baseline` w
 
 ### Responsibilities
 
-- **Tasks:** add, update, delete, trigger, snooze, due today, skip, `move_occurrence` and
-  meter baseline. `lifecycle.ALLOWED` gates each action by recurrence type and phase. A delete
+- **Tasks:** add, update, delete, trigger, snooze, due today, skip, `move_occurrence`, `check_step`
+  and meter baseline. `lifecycle.ALLOWED` gates each action by recurrence type and phase. A delete
   calls `_archive_task_history`. The due time (`async_apply_due_time`) goes to each recurrence call.
 - **History:** `complete_task` and the edit, move and delete methods for completions and skips. They
   re-anchor the schedule and meter, draw or return part stock and correct `last_replaced`.

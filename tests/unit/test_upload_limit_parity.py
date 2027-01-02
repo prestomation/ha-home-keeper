@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 _ROOT = Path(__file__).resolve().parents[2]
 _COMPONENT = _ROOT / "custom_components" / "home_keeper"
 _CONST_PY = _COMPONENT / "const.py"
@@ -154,3 +156,11 @@ def test_b19_1_every_write_path_names_the_retention_ceiling() -> None:
         "\n    shopping", 1
     )[0]
     assert f"max: {ceiling}" in block
+
+
+# ── The limits of a checklist (#658) ─────────────────────────────────────────
+
+
+@pytest.mark.parametrize("name", ["MAX_TASK_STEPS", "MAX_STEP_TEXT_LEN"])
+def test_the_step_editor_stops_where_the_backend_refuses(name: str) -> None:
+    assert _typescript_limit(name) == _python_limit(name)

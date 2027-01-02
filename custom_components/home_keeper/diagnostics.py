@@ -4,8 +4,9 @@ Provides a downloadable snapshot (from a device or the config entry) of the task
 and assets Home Keeper manages, to make support/debugging easier. Diagnostics are
 routinely attached to public GitHub issues, so potentially personal fields are
 redacted: appliance serial numbers, costs, vendors, part numbers, links, custom
-fields, the task ``notes``, every completion or skip ``note``, and the
-per-completion ``who`` (a person entity id) / ``photo`` (an image reference).
+fields, the task ``notes`` and the text of its steps, every completion or skip
+``note``, and the per-completion ``who`` (a person entity id) / ``photo`` (an image
+reference).
 Schedules and structural data are kept so the dump is still useful for debugging.
 """
 
@@ -37,6 +38,8 @@ TO_REDACT = {
     # A task's own photos (#399): their names are what a person typed or the
     # file was called on their phone.
     "photos",
+    # The text of a step (#658). Its id and its check stay in the dump.
+    "text",
     # The appliance record: the same fields the card's narrowed view withholds.
     "serial_number",
     "cost",
