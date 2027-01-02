@@ -37,6 +37,7 @@ import enum
 import sys
 import types
 import typing
+import uuid
 from datetime import UTC, datetime
 
 __all__ = ["install_ha_stubs", "real_ha_present"]
@@ -223,12 +224,16 @@ def _install_config_entries() -> None:
 
 
 def _install_const() -> None:
-    """``homeassistant.const`` — the two state strings the sync drivers compare."""
+    """``homeassistant.const`` — the strings the sync drivers use."""
     const = _mod("homeassistant.const")
-    if not hasattr(const, "STATE_UNAVAILABLE"):
-        const.STATE_UNAVAILABLE = "unavailable"
-    if not hasattr(const, "STATE_UNKNOWN"):
-        const.STATE_UNKNOWN = "unknown"
+    for name, value in (
+        ("ATTR_ENTITY_ID", "entity_id"),
+        ("EVENT_CALL_SERVICE", "call_service"),
+        ("STATE_UNAVAILABLE", "unavailable"),
+        ("STATE_UNKNOWN", "unknown"),
+    ):
+        if not hasattr(const, name):
+            setattr(const, name, value)
 
 
 def _install_core() -> None:
@@ -251,7 +256,8 @@ def _install_core() -> None:
             def __init__(self, user_id=None, parent_id=None, id=None) -> None:
                 self.user_id = user_id
                 self.parent_id = parent_id
-                self.id = id
+                # Each real context has an id of its own.
+                self.id = id or uuid.uuid4().hex
 
         core.Context = Context
     if not hasattr(core, "CALLBACK_TYPE"):

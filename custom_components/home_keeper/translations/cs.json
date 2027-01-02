@@ -123,6 +123,10 @@
           "name": "Délka odložení",
           "description": "Počet hodin, o které Odložit posune tento úkol. Dialog Odložit začne na této délce a tlačítko Odložit v oznámení ji použije. Nechte prázdné pro obvyklé délky."
         },
+        "completion_action": {
+          "name": "Akce po dokončení",
+          "description": "Co Home Keeper udělá 10 sekund po Hotovo: stiskne tlačítko, vypne přepínacího pomocníka, vynuluje počítadlo nebo spustí skript. Zadejte mapu s 1 entity_id. Nastavit nebo změnit to může jen správce."
+        },
         "source": {
           "name": "Zdroj",
           "description": "Neprůhledný údaj o původu vlastněný integrací, která úkol vytvořila. Home Keeper jej ukládá a vrací doslovně a nikdy jej nezkoumá. Viz docs/INTEGRATING.md."
@@ -228,6 +232,10 @@
         "snooze_hours": {
           "name": "Délka odložení",
           "description": "Počet hodin, o které Odložit posune tento úkol. Pošlete prázdnou hodnotu pro návrat k obvyklým délkám."
+        },
+        "completion_action": {
+          "name": "Akce po dokončení",
+          "description": "Co Home Keeper udělá 10 sekund po Hotovo: stiskne tlačítko, vypne přepínacího pomocníka, vynuluje počítadlo nebo spustí skript. Zadejte mapu s 1 entity_id. Nastavit nebo změnit to může jen správce. Pro odebrání pošlete prázdnou hodnotu."
         },
         "source": {
           "name": "Zdroj",
@@ -1266,6 +1274,7 @@
               "task_skip_updated": "Přeskočení upraveno",
               "task_skip_removed": "Přeskočení odebráno",
               "task_occurrence_moved": "Výskyt úkolu přesunut",
+              "task_action_finished": "Akce po dokončení skončila",
               "task_overdue": "Úkol se stal po termínu",
               "task_due_soon": "Úkol brzy splatný",
               "task_overdue_resolved": "Úkol už není po termínu",
@@ -1352,6 +1361,10 @@
     "task_occurrence_moved": {
       "name": "Výskyt úkolu přesunut",
       "description": "Spustí se, když se posune datum pevného úkolu."
+    },
+    "task_action_finished": {
+      "name": "Akce po dokončení skončila",
+      "description": "Spustí se, když akce po dokončení úkolu skončí, ať úspěšně, nebo ne."
     },
     "task_skip_updated": {
       "name": "Přeskočení upraveno",
@@ -1557,6 +1570,28 @@
     },
     "invalid_preset_rows": {
       "message": "Předvolby nebyly registrovány: {error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}: chybějící entita",
+      "description": "Úkol [{task}]({task_url}) používá po Hotovo `{entity}`, ale Home Assistant tuto entitu nemá. Úkol můžete dál dokončit, ale Home Keeper tento krok nemůže provést.\n\nOprava: otevřete úkol a vyberte jinou entitu, nebo entitu znovu přidejte.\n\nToto upozornění zmizí, jakmile je problém opraven."
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}: neplatný skript",
+      "description": "Úkol [{task}]({task_url}) spouští po Hotovo `{entity}`, ale Home Assistant tento skript nemůže načíst. Úkol můžete dál dokončit, ale skript se nespustí.\n\nOprava: [otevřete skript]({script_url}) a opravte ho, nebo otevřete úkol a vyberte jinou entitu.\n\nToto upozornění zmizí, jakmile je problém opraven."
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}: neznámá akce ve skriptu",
+      "description": "Úkol [{task}]({task_url}) spouští po Hotovo `{entity}`. Krok tohoto skriptu, nebo skriptu, který spouští, používá akci `{action}`. Home Assistant tuto akci nemá, takže se skript v tomto kroku zastaví.\n\nOprava: [otevřete skript]({script_url}) a změňte tento krok, nebo nainstalujte integraci, která akci má.\n\nToto upozornění zmizí, jakmile je problém opraven."
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}: neznámá akce v entitě",
+      "description": "Úkol [{task}]({task_url}) používá po Hotovo `{entity}`. Tato entita používá akci `{action}`, ale Home Assistant tuto akci nemá, takže tento krok selže. Úkol můžete dál dokončit.\n\nOprava: opravte entitu, nainstalujte integraci, která akci má, nebo otevřete úkol a vyberte jinou entitu.\n\nToto upozornění zmizí, jakmile Home Assistant akci má, nebo po dalším úspěšném spuštění."
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}: chybějící akce",
+      "description": "Úkol [{task}]({task_url}) používá po Hotovo `{entity}` s akcí `{action}`, ale Home Assistant tuto akci nemá. Úkol můžete dál dokončit, ale Home Keeper tento krok nemůže provést.\n\nOprava: otevřete úkol a vyberte jinou entitu.\n\nToto upozornění zmizí, jakmile je problém opraven."
     }
   }
 }

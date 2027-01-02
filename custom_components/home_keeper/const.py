@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.41.0b2"
+PANEL_VERSION = "0.41.0b13"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -204,6 +204,10 @@ EVENT_TASK_DUE_TODAY_SET = f"{DOMAIN}_task_due_today_set"
 # ``previous_to``. Driven by the move_occurrence service and the calendar entity.
 # See docs/EVENTS.md.
 EVENT_TASK_OCCURRENCE_MOVED = f"{DOMAIN}_task_occurrence_moved"
+# The completion action (``task["completion_action"]``) ended, with success or not.
+# Adds ``completed_at``, ``action_entity_id``, ``result``, ``error`` and ``message``.
+# See docs/EVENTS.md.
+EVENT_TASK_ACTION_FINISHED = f"{DOMAIN}_task_action_finished"
 # Time-based transitions — fired (edge-triggered) from the coordinator. A task is
 # announced at most once per ``next_due`` value while HA is running; see
 # transitions.detect_transitions and coordinator._async_update_data.

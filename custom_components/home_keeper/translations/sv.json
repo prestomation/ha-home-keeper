@@ -123,6 +123,10 @@
           "name": "Uppskjutningslängd",
           "description": "Timmar som Skjut upp flyttar den här uppgiften. Dialogen Skjut upp börjar på den här längden, och knappen Skjut upp i en avisering använder den. Lämna tomt för de vanliga längderna."
         },
+        "completion_action": {
+          "name": "Åtgärd vid slutförande",
+          "description": "Det Home Keeper gör 10 sekunder efter Klar: trycker på en knapp, stänger av en brytarhjälpare, nollställer en räknare eller kör ett skript. Ange en mappning med 1 entity_id. Bara en administratör kan ange eller ändra det."
+        },
         "source": {
           "name": "Källa",
           "description": "Ogenomskinlig härkomst som ägs av integrationen som skapade uppgiften. Home Keeper lagrar och återger den ordagrant och inspekterar den aldrig. Se docs/INTEGRATING.md."
@@ -228,6 +232,10 @@
         "snooze_hours": {
           "name": "Uppskjutningslängd",
           "description": "Timmar som Skjut upp flyttar den här uppgiften. Skicka ett tomt värde för att använda de vanliga längderna igen."
+        },
+        "completion_action": {
+          "name": "Åtgärd vid slutförande",
+          "description": "Det Home Keeper gör 10 sekunder efter Klar: trycker på en knapp, stänger av en brytarhjälpare, nollställer en räknare eller kör ett skript. Ange en mappning med 1 entity_id. Bara en administratör kan ange eller ändra det. Skicka ett tomt värde för att ta bort det."
         },
         "source": {
           "name": "Källa",
@@ -1266,6 +1274,7 @@
               "task_skip_updated": "Överhoppning uppdaterad",
               "task_skip_removed": "Överhoppning borttagen",
               "task_occurrence_moved": "Uppgiftstillfälle flyttat",
+              "task_action_finished": "Åtgärd vid slutförande avslutad",
               "task_overdue": "Uppgift blev försenad",
               "task_due_soon": "Uppgift förfaller snart",
               "task_overdue_resolved": "Uppgift inte längre försenad",
@@ -1352,6 +1361,10 @@
     "task_occurrence_moved": {
       "name": "Uppgiftstillfälle flyttat",
       "description": "Utlöses när ett datum för en fast uppgift flyttas."
+    },
+    "task_action_finished": {
+      "name": "Åtgärd vid slutförande avslutad",
+      "description": "Utlöses när åtgärden vid slutförande av en uppgift avslutas, lyckad eller inte."
     },
     "task_skip_updated": {
       "name": "Överhoppning uppdaterad",
@@ -1557,6 +1570,28 @@
     },
     "invalid_preset_rows": {
       "message": "Förinställningarna registrerades inte: {error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}: entitet saknas",
+      "description": "Uppgiften [{task}]({task_url}) använder `{entity}` efter Klar, men Home Assistant har inte den här entiteten. Du kan fortfarande slutföra uppgiften, men Home Keeper kan inte göra det här steget.\n\nÅtgärda det genom att öppna uppgiften och välja en annan entitet, eller lägg till entiteten igen.\n\nDet här meddelandet försvinner när problemet är löst."
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}: ogiltigt skript",
+      "description": "Uppgiften [{task}]({task_url}) kör `{entity}` efter Klar, men Home Assistant kan inte ladda det här skriptet. Du kan fortfarande slutföra uppgiften, men skriptet körs inte.\n\nÅtgärda det genom att [öppna skriptet]({script_url}) och rätta det, eller öppna uppgiften och välj en annan entitet.\n\nDet här meddelandet försvinner när problemet är löst."
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}: okänd åtgärd i skript",
+      "description": "Uppgiften [{task}]({task_url}) kör `{entity}` efter Klar. Ett steg i skriptet, eller i ett skript som det kör, använder åtgärden `{action}`. Home Assistant har inte den här åtgärden, så skriptet stannar vid det steget.\n\nÅtgärda det genom att [öppna skriptet]({script_url}) och ändra det steget, eller installera integrationen som har åtgärden.\n\nDet här meddelandet försvinner när problemet är löst."
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}: okänd åtgärd i entitet",
+      "description": "Uppgiften [{task}]({task_url}) använder `{entity}` efter Klar. Den här entiteten använder åtgärden `{action}`, men Home Assistant har inte den här åtgärden, så det här steget misslyckas. Du kan fortfarande slutföra uppgiften.\n\nÅtgärda det genom att rätta entiteten, installera integrationen som har åtgärden, eller öppna uppgiften och välja en annan entitet.\n\nDet här meddelandet försvinner när Home Assistant har åtgärden, eller efter nästa körning som lyckas."
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}: åtgärd saknas",
+      "description": "Uppgiften [{task}]({task_url}) använder `{entity}` efter Klar med åtgärden `{action}`, men Home Assistant har inte den här åtgärden. Du kan fortfarande slutföra uppgiften, men Home Keeper kan inte göra det här steget.\n\nÅtgärda det genom att öppna uppgiften och välja en annan entitet.\n\nDet här meddelandet försvinner när problemet är löst."
     }
   }
 }

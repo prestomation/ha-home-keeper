@@ -55,6 +55,7 @@
     "custom_components/home_keeper/frontend/src/refresh-machine.ts",
     "custom_components/home_keeper/frontend/src/overlay-state.ts",
     "custom_components/home_keeper/frontend/src/stock-stepper.ts",
+    "custom_components/home_keeper/frontend/src/completion-action.ts",
     "custom_components/home_keeper/frontend/src/steps.ts"
   ],
   "thresholds": {

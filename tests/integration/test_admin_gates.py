@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 import requests
-from conftest import HA_URL, _login, call_service, list_states
+from conftest import HA_URL, _login, call_service, list_states, poll_state
 from ha_registry import ws_send
 
 NON_ADMIN_USERNAME = "housemate"
@@ -968,3 +968,84 @@ def test_accepted_exception_a_non_admin_sets_part_stock_with_the_number_entity(
         assert stored_asset()["parts"][0]["stock"] == 5
     finally:
         call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
+
+
+# ── the completion action (#660) ─────────────────────────────────────────────
+#
+# The action runs without the permissions of the person who completes the task. So
+# only an admin can set, change or remove it, on both surfaces.
+_ACTION = {"completion_action": {"entity_id": "input_boolean.hk_action_flag"}}
+_OTHER_ACTION = {"completion_action": {"entity_id": "counter.hk_action_counter"}}
+
+
+def _ws_call(token, command, **data):
+    return ws_send(token, {"type": f"home_keeper/{command}", **data})
+
+
+@pytest.fixture
+def action_task(ha):
+    """A task with an action that the admin set."""
+    data = {"name": f"Gate {uuid.uuid4().hex[:6]}", "interval": 30, "unit": "days"}
+    resp = call_service(
+        ha, "home_keeper", "add_task", {**data, **_ACTION}, return_response=True
+    )
+    task_id = resp.get("service_response", resp)["task_id"]
+    yield task_id
+    call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
+
+
+def _stored_action(ha, task_id):
+    resp = call_service(ha, "home_keeper", "list_tasks", {}, return_response=True)
+    tasks = resp.get("service_response", resp)["tasks"]
+    return next(t for t in tasks if t["id"] == task_id)["completion_action"]
+
+
+def test_non_admin_cannot_add_a_task_with_an_action(ha, non_admin, non_admin_token):
+    """Also the way that a copy of a task in the panel goes."""
+    task = {"name": "Gate copy", "interval": 30, "unit": "days", **_ACTION}
+    assert _call(non_admin, "add_task", task).status_code in (401, 403)
+    reply = _ws_call(non_admin_token, "add_task", task=task)
+    assert reply["error"]["code"] == "unauthorized"
+    resp = call_service(ha, "home_keeper", "list_tasks", {}, return_response=True)
+    names = [t["name"] for t in resp.get("service_response", resp)["tasks"]]
+    assert "Gate copy" not in names
+
+
+@pytest.mark.parametrize("change", [_OTHER_ACTION, {"completion_action": None}])
+def test_non_admin_cannot_change_or_remove_an_action(
+    ha, non_admin, non_admin_token, action_task, change
+):
+    data = {"task_id": action_task, **change}
+    assert _call(non_admin, "update_task", data).status_code in (401, 403)
+    reply = _ws_call(
+        non_admin_token, "update_task", task_id=action_task, updates=change
+    )
+    assert reply["error"]["code"] == "unauthorized"
+    assert _stored_action(ha, action_task) == _ACTION["completion_action"]
+
+
+def test_non_admin_can_edit_the_rest_of_the_task(
+    ha, non_admin, non_admin_token, action_task
+):
+    """Also with the stored action in the payload, as an older panel sends it."""
+    data = {"task_id": action_task, "notes": "by the housemate", **_ACTION}
+    assert _call(non_admin, "update_task", data).status_code == 200
+    reply = _ws_call(
+        non_admin_token, "update_task", task_id=action_task, updates={"notes": "again"}
+    )
+    assert reply["success"], reply
+    assert _stored_action(ha, action_task) == _ACTION["completion_action"]
+
+
+def test_non_admin_done_starts_the_action(ha, non_admin, action_task):
+    call_service(
+        ha, "input_boolean", "turn_on", {"entity_id": "input_boolean.hk_action_flag"}
+    )
+    done = _call(non_admin, "complete_task", {"task_id": action_task})
+    assert done.status_code == 200
+    poll_state(
+        ha,
+        "input_boolean.hk_action_flag",
+        lambda s: s == "off",
+        timeout=40,
+    )

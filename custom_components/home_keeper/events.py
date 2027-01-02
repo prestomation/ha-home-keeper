@@ -12,7 +12,9 @@ from collections.abc import Mapping
 from datetime import UTC, date, datetime, tzinfo
 from typing import Any
 
+from .completion_actions import DONE, domain_of
 from .const import (
+    EVENT_TASK_ACTION_FINISHED,
     EVENT_TASK_COMPLETED,
     EVENT_TASK_DUE_SOON,
     EVENT_TASK_DUE_TODAY_SET,
@@ -87,6 +89,22 @@ def occurrence_moved_extra(
         "to": to,
         "previous_to": previous_to,
         "origin": origin,
+    }
+
+
+def action_finished_extra(
+    result: Mapping[str, Any], completed_at: str
+) -> dict[str, Any]:
+    """The keys ``home_keeper_task_action_finished`` adds to the task spine.
+
+    *result* is the ``action_result`` of the completion at *completed_at*.
+    """
+    return {
+        "completed_at": completed_at,
+        "action_entity_id": result.get("entity_id"),
+        "result": result.get("state"),
+        "error": result.get("error"),
+        "message": result.get("message"),
     }
 
 
@@ -279,6 +297,7 @@ LOGBOOK_ICONS: dict[str, str] = {
     EVENT_TASK_TRIGGERED: "mdi:bell-ring-outline",
     EVENT_TASK_DUE_TODAY_SET: "mdi:calendar-today",
     EVENT_TASK_OCCURRENCE_MOVED: "mdi:calendar-arrow-right",
+    EVENT_TASK_ACTION_FINISHED: "mdi:play-circle-outline",
 }
 LOGBOOK_EVENTS: tuple[str, ...] = tuple(LOGBOOK_ICONS)
 
@@ -327,6 +346,19 @@ def _completed_message(data: Mapping[str, Any], on_day: str) -> str:
     return message
 
 
+#: What the completion action did, for the domain of its entity.
+_ACTION_VERBS = {"input_boolean": "turned off", "counter": "reset", "script": "ran"}
+
+
+def _action_message(data: Mapping[str, Any]) -> str:
+    entity_id = str(data.get("action_entity_id"))
+    if data.get("result") == DONE:
+        verb = _ACTION_VERBS.get(domain_of(entity_id), "pressed")
+        return f"{verb} {entity_id} after Done"
+    reason = data.get("message") or data.get("error")
+    return f"could not use {entity_id} after Done: {reason}"
+
+
 def logbook_message(
     event_type: str,
     data: Mapping[str, Any],
@@ -370,4 +402,6 @@ def logbook_message(
         if occurrence == to:
             return f"has its occurrence on {occurrence} back on its date"
         return f"has its occurrence on {occurrence} moved to {to}"
+    if event_type == EVENT_TASK_ACTION_FINISHED:
+        return _action_message(data)
     return event_type

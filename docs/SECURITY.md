@@ -19,12 +19,8 @@ Assistant also restricts the changes that its own `config/*` commands make,
 such as changes to the device registry and the entity registry, and to config
 entries, to admins. Home Keeper follows the same rule.
 
-The risks are small. A guest account must not:
-
-- delete or change appliance records
-- redirect notifications away from you
-- read data through Home Keeper that Home Assistant hides from it, such as the
-  entities of an integration
+A guest account must not change appliance records or the target of a notification. It must not
+read data that Home Assistant hides from it, such as the entities of an integration.
 
 Home Keeper data is household data. Any signed-in user can read all appliance data,
 which includes purchase prices, serial numbers and warranty dates. The settings are
@@ -46,6 +42,7 @@ panel uses, and the matching `home_keeper.*` service.
 | --- | --- |
 | Create, edit, delete, archive and restore appliances | `add_asset`, `update_asset`, `update_managed_asset`, `delete_asset`, `archive_asset`, `restore_asset` |
 | Appliance documents and part files | `add_asset_document`, `update_asset_document`, `remove_asset_document`, `remove_part_file`, and a file upload (`POST`) to `/api/home_keeper/document/…` or `/api/home_keeper/part_document/…` |
+| Set, change or remove the [completion action](#completion-actions) of a task | the `completion_action` field of `add_task` and `update_task` |
 | Delete an archived completion from an appliance's history | `delete_archived_completion` |
 | Delete every orphaned task (a task whose managing integration is not loaded) | `delete_orphaned_tasks` |
 | Spare-part stock adjustments, with 2 [open exceptions](#open-stock-writes) | `adjust_part_stock` |
@@ -93,7 +90,8 @@ Any signed-in user can use these surfaces:
 - The to-do list, the calendar, and the per-task device-page entities.
 - The dashboard task card, with its document and product links.
 - The Home Keeper panel: the Tasks tab, and a read view of the appliances.
-- Create, edit, delete, complete, snooze and skip tasks.
+- Create, edit, delete, complete, snooze and skip tasks. Only the completion action of a task
+  is admin-only.
 - Add, remove and reorder the photos of a task, from the panel or the card. A photo is
   task data, so it follows the task.
 - Check off, add, change and remove the steps of a task (`home_keeper.check_step`).
@@ -114,6 +112,22 @@ task can also need to correct the stock of a part. For this reason, these 2 writ
   of that task then removes stock from the linked parts.
 
 `tests/integration/test_admin_gates.py` asserts both exceptions.
+
+## Completion actions
+
+The completion action uses 1 entity (a button, a helper or a script). Each signed-in
+user can start this action with a completion. Only an admin can choose the entity:
+
+- A call that sets, changes or removes `completion_action` needs an admin. A call that sends the
+  stored value again does not.
+- A copy of a task that a non-admin user makes has no action.
+- Home Keeper uses the entity with no user, so the permissions of the person who completes the
+  task have no effect. Choose only an entity that each user of the home can use.
+- Home Keeper accepts only `button`, `input_button`, `input_boolean`, `counter` and `script`
+  entities, and none of its own.
+- An import is admin-only. Its dry run names each action that the file adds or changes.
+
+`tests/integration/test_admin_gates.py` asserts this gate on the services and the websocket.
 
 ## Notifications
 

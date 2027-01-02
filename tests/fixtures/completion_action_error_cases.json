@@ -1,0 +1,98 @@
+{
+  "_comment": "Shared cases for the error codes of a completion action. Python (completion_actions.ERRORS) writes them and TypeScript (completion-action.resultLine) shows them. expected says if the panel has a text for the code. An unknown code falls back to the general text, so it is false. The case 'every code' has the sorted list of all codes.",
+  "cases": [
+    {
+      "name": "missing",
+      "input": {
+        "error": "missing"
+      },
+      "expected": true
+    },
+    {
+      "name": "unavailable",
+      "input": {
+        "error": "unavailable"
+      },
+      "expected": true
+    },
+    {
+      "name": "own_entity",
+      "input": {
+        "error": "own_entity"
+      },
+      "expected": true
+    },
+    {
+      "name": "unknown_action",
+      "input": {
+        "error": "unknown_action"
+      },
+      "expected": true
+    },
+    {
+      "name": "not_started",
+      "input": {
+        "error": "not_started"
+      },
+      "expected": true
+    },
+    {
+      "name": "stopped",
+      "input": {
+        "error": "stopped"
+      },
+      "expected": true
+    },
+    {
+      "name": "no_change",
+      "input": {
+        "error": "no_change"
+      },
+      "expected": true
+    },
+    {
+      "name": "timeout",
+      "input": {
+        "error": "timeout"
+      },
+      "expected": true
+    },
+    {
+      "name": "interrupted",
+      "input": {
+        "error": "interrupted"
+      },
+      "expected": true
+    },
+    {
+      "name": "error",
+      "input": {
+        "error": "error"
+      },
+      "expected": true
+    },
+    {
+      "name": "a code that does not exist",
+      "input": {
+        "error": "no_such_code"
+      },
+      "expected": false
+    },
+    {
+      "name": "every code",
+      "input": {},
+      "expected": [
+        "error",
+        "interrupted",
+        "missing",
+        "no_change",
+        "not_started",
+        "own_entity",
+        "stopped",
+        "timeout",
+        "unavailable",
+        "unknown_action"
+      ]
+    }
+  ]
+}

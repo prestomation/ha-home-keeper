@@ -8,15 +8,15 @@ implements:
   - custom_components/home_keeper/tag_listener.py
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
-related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: ebefd5e6c655
+related: [completion-actions, recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
+source_hash: 01f3682c3b07
 ---
 
 # Completions
 
 A completion is one dated entry in a task's `completions` list. It records done work, and it can
-carry a note, a cost, a photo, the person who did it, and a meter reading. In the panel history, a
-user can edit, re-date or delete an entry. An NFC/RFID tag scan also completes a task.
+carry a note, a cost, a photo, a person and a meter reading. A user can edit, re-date or delete
+an entry in the panel history. An NFC/RFID tag scan also completes a task.
 
 ## Goals
 
@@ -49,6 +49,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
 | `reading` | float | sensor, editable |
+| `action_result` | dict | the [completion action](completion-actions.md) |
 | `steps_checked`, `steps_total`, `steps_groups_checked` | ids, count, ids | the [steps](task-steps.md) that Done cleared |
 | `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
 
@@ -142,8 +143,7 @@ tag-scan origin. A refusal on one task is logged at debug level and the rest con
 
 - Entry keys `ts`, `note`, `cost`, `photo`, `who`, `reading` in storage, in the export,
   in event payloads and in `last_completion_*` attributes.
-- Task fields `completion_detail`, `completion_required_fields`, `tag_id`,
-  `require_tag_scan`.
+- Task fields `completion_detail`, `completion_required_fields`, `tag_id`, `require_tag_scan`.
 - Services `complete_task`, `update_completion`, `move_completion`, `delete_completion`,
   `delete_archived_completion`, and the `ts` that identifies an entry in each.
 - The appliance `task_history` entry shape: `task_id`, `task_name`, `part_id`,

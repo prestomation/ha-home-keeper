@@ -43,15 +43,22 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from collections import deque
 from collections.abc import Callable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from homeassistant.components.todo import TodoListEntityFeature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    EVENT_CALL_SERVICE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import (
     CALLBACK_TYPE,
+    Context,
     Event,
     EventStateChangedData,
     HomeAssistant,
@@ -72,6 +79,7 @@ if TYPE_CHECKING:
     from .coordinator import HomeKeeperCoordinator
 
 _TODO_SERVICE_DOMAIN = "todo"
+_READ_SERVICE = "get_items"
 
 # How long to wait, in seconds, before the 1 follow-up run after a run that used all
 # its passes. It is long enough for a burst of changes to end. It is short because a
@@ -108,6 +116,10 @@ class TodoSyncDriver(ABC):
     # what guarantees the loop ends whatever the lists do.
     _MAX_PASSES: ClassVar[int] = 4
 
+    # The contexts of the last writes of both drivers, which can share a list. Such a
+    # write is the cause of no tick (``_cause``).
+    _written: ClassVar[deque[str]] = deque(maxlen=100)
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -132,6 +144,10 @@ class TodoSyncDriver(ABC):
         # stops the watch. An options change moves the watch with no reload (#467).
         self._watched: tuple[str, ...] = ()
         self._unwatch: CALLBACK_TYPE | None = None
+        # The context of the last change of each list since the last read, and of the
+        # change that the last read saw (``_cause``).
+        self._changes: dict[str, Context] = {}
+        self._causes: dict[str, Context | None] = {}
 
     # ── lifecycle ────────────────────────────────────────────────────────────
     async def async_initial_sync(self) -> None:
@@ -178,6 +194,33 @@ class TodoSyncDriver(ABC):
             self._unwatch = None
         self._watched = ()
 
+    @callback
+    def _follow_calls(self) -> None:
+        """Learn the context of each ``todo`` action before it changes a list.
+
+        A list can show a tick some time before its state event, because it saves its
+        file first. A pass in that time must know who made the tick (``_cause``).
+        """
+        self._entry.async_on_unload(
+            self._hass.bus.async_listen(EVENT_CALL_SERVICE, self._handle_call)
+        )
+
+    @callback
+    def _handle_call(self, event: Event[Any]) -> None:
+        if event.data["domain"] != _TODO_SERVICE_DOMAIN:
+            return
+        if event.data["service"] == _READ_SERVICE:
+            return
+        targets = event.data["service_data"].get(ATTR_ENTITY_ID) or []
+        for entity_id in [targets] if isinstance(targets, str) else targets:
+            if entity_id in self._watched:
+                self._record_change(entity_id, event.context)
+
+    @callback
+    def _record_change(self, entity_id: str, context: Context) -> None:
+        if context.id not in self._written:
+            self._changes[entity_id] = context
+
     @abstractmethod
     def _rewatch_lists(self) -> None:
         """Call ``_watch_lists`` with the driver's own tracker."""
@@ -199,6 +242,7 @@ class TodoSyncDriver(ABC):
         # only see Home Keeper's own side. Hence the forced pass. Our own writes
         # echo back too; a settled pass emits nothing, and the re-entrancy guard
         # folds the burst into one run.
+        self._record_change(event.data["entity_id"], event.context)
         self._hass.async_create_task(self.async_sync(force=True))
 
     # ── the pass ─────────────────────────────────────────────────────────────
@@ -308,10 +352,11 @@ class TodoSyncDriver(ABC):
             if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 self._logger.debug(self._unavailable_list_debug, entity_id)
                 continue
+            change = self._changes.get(entity_id)
             try:
                 response = await self._hass.services.async_call(
                     _TODO_SERVICE_DOMAIN,
-                    "get_items",
+                    _READ_SERVICE,
                     {
                         "entity_id": entity_id,
                         "status": [STATUS_NEEDS_ACTION, STATUS_COMPLETED],
@@ -322,12 +367,26 @@ class TodoSyncDriver(ABC):
             except Exception as err:  # someone else's integration, someone else's bugs
                 self._logger.debug("Could not read to-do list %s: %s", entity_id, err)
                 continue
+            # A change during the read can be too late for it. So it does not replace
+            # an earlier change, and it stays for the next read.
+            latest = self._changes.get(entity_id)
+            self._causes[entity_id] = change or latest
+            if latest is change:
+                self._changes.pop(entity_id, None)
             items = normalize_items(response, entity_id)
             if items is None:
                 self._logger.debug("To-do list %s returned nothing readable", entity_id)
                 continue
             snapshots[entity_id] = items
         return snapshots
+
+    def _cause(self, entity_id: str | None) -> Context | None:
+        """Who changed the list before the last read of it, or None if not known.
+
+        A completion for a ticked item has this caller. So the event names the user,
+        and a tick by the script of a completion action starts no second action.
+        """
+        return self._causes.get(entity_id or "")
 
     def _gone_lists(self, entity_ids: list[str]) -> frozenset[str]:
         """The lists in *entity_ids* that do not exist at all any more.
@@ -360,9 +419,11 @@ class TodoSyncDriver(ABC):
                 service,
             )
             return False
+        context = Context()
+        self._written.append(context.id)
         try:
             await self._hass.services.async_call(
-                _TODO_SERVICE_DOMAIN, service, data, blocking=True
+                _TODO_SERVICE_DOMAIN, service, data, blocking=True, context=context
             )
         except Exception as err:  # never break the mutation that triggered us
             self._logger.debug("todo.%s on %s failed: %s", service, entity_id, err)

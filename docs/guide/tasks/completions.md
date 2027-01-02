@@ -90,3 +90,6 @@ The **move date** button on a history row changes the date of that entry. The
 
 After a one-tap **Done** in the panel, a message names the task. Select **Undo** in
 the message to remove that completion. The task then has its previous due date again.
+
+A completion can also press a button, turn off a helper or run a script. See
+[Completion actions](completion-actions.md).

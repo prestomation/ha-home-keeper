@@ -474,6 +474,31 @@
         "unavailable_flips",
         "entry_reloads"
       ]
+    },
+    "action_helper_changes": {
+      "budget": {
+        "logbook_rows": 0,
+        "unavailable_flips": 0,
+        "events": 0,
+        "storage_writes": 0,
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "logbook_rows",
+        "unavailable_flips",
+        "events",
+        "storage_writes",
+        "entry_reloads"
+      ]
+    },
+    "complete_task_with_action": {
+      "budget": {
+        "logbook_rows": 7,
+        "unavailable_flips": 0,
+        "events": 3,
+        "storage_writes": 3,
+        "entry_reloads": 0
+      }
     }
   }
 }

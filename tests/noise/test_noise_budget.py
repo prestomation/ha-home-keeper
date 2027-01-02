@@ -203,6 +203,29 @@ def test_delete_task(ha: HomeAssistantClient, baseline: Baseline, shared: dict) 
     _run(ha, baseline, "delete_task", lambda: ha.call(HK, "delete_task", data))
 
 
+def test_completion_action(ha: HomeAssistantClient, baseline: Baseline) -> None:
+    # The completion action (#660) listens to its entity and to the services. So a
+    # helper that changes must write nothing, and 1 Done must give 1 action.
+    helper = {"entity_id": "input_boolean.hk_action_flag"}
+    task_id = _add(ha, "Noise action", completion_action=helper)
+    ha.settle()
+
+    def flip() -> None:
+        for _ in range(5):
+            ha.call("input_boolean", "toggle", helper)
+
+    _run(ha, baseline, "action_helper_changes", flip)
+
+    def done() -> None:
+        ha.call("input_boolean", "turn_on", helper)
+        ha.call(HK, "complete_task", {"task_id": task_id})
+        time.sleep(12)
+
+    _run(ha, baseline, "complete_task_with_action", done)
+    ha.call(HK, "delete_task", {"task_id": task_id})
+    ha.settle()
+
+
 def test_complete_short_interval_task(
     ha: HomeAssistantClient, baseline: Baseline
 ) -> None:

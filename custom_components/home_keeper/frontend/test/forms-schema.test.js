@@ -151,7 +151,7 @@ describe('taskSchemaSections is exactly taskSchema, grouped', () => {
       'require_tag_scan',
       'labels',
     ]);
-    expect(byKey.completion).toEqual(['completion_detail', 'snooze_hours']);
+    expect(byKey.completion).toEqual(['completion_detail', 'snooze_hours', 'completion_action']);
   });
 
   it('keeps a triggered task to the two sections it can actually edit', () => {
@@ -262,6 +262,7 @@ describe('taskSchema by recurrence type', () => {
       'labels',
       'completion_detail',
       'snooze_hours',
+      'completion_action',
     ]);
   });
 
@@ -284,6 +285,7 @@ describe('taskSchema by recurrence type', () => {
       'labels',
       'completion_detail',
       'snooze_hours',
+      'completion_action',
     ]);
   });
 
@@ -302,6 +304,7 @@ describe('taskSchema by recurrence type', () => {
       'labels',
       'completion_detail',
       'snooze_hours',
+      'completion_action',
     ]);
   });
 
@@ -2709,6 +2712,7 @@ describe('a locked sensor binding', () => {
       'labels',
       'completion_detail',
       'snooze_hours',
+      'completion_action',
     ]);
   });
 });

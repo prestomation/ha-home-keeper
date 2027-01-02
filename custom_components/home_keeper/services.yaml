@@ -208,6 +208,15 @@ add_task:
           max: 8760
           unit_of_measurement: h
           mode: box
+    completion_action:
+      name: Completion action
+      description: >-
+        What Home Keeper does 10 seconds after Done. It can press a button or run a
+        script. It can also turn off a toggle helper or reset a counter. Give a map
+        with 1 entity_id. Only an admin can set or change it.
+      example: '{"entity_id": "input_boolean.filter_dirty"}'
+      selector:
+        object:
     active_season:
       name: Active season
       description: >-
@@ -421,6 +430,16 @@ update_task:
           max: 8760
           unit_of_measurement: h
           mode: box
+    completion_action:
+      name: Completion action
+      description: >-
+        What Home Keeper does 10 seconds after Done. It can press a button or run a
+        script. It can also turn off a toggle helper or reset a counter. Give a map
+        with 1 entity_id. Only an admin can set or change it. Send an empty value to
+        remove it.
+      example: '{"entity_id": "input_boolean.filter_dirty"}'
+      selector:
+        object:
     active_season:
       name: Active season
       description: >-

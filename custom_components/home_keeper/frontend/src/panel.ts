@@ -1652,7 +1652,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    */
   _openDuplicate(task: Task): void {
     this._rememberDrawerOpener();
-    this._setEdit({ open: true, task: duplicateTaskSeed(task) });
+    const seed = duplicateTaskSeed(task);
+    if (this._readOnly()) delete seed.completion_action;
+    this._setEdit({ open: true, task: seed });
     this._render();
   }
 
@@ -1722,6 +1724,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       return;
     }
     const payload = buildTaskPayload(task);
+    // Only an admin can change the completion action, so nobody else sends it. An
+    // action that an admin changed while this form was open then stays.
+    if (this._readOnly()) delete payload.completion_action;
     // The form can close, and a new one can open, before the server answers. Each
     // answer below counts only while this draft is the open one. A stale answer still
     // finishes the save it belongs to, but it never touches the draft that is open now.

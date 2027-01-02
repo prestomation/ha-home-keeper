@@ -123,6 +123,10 @@
           "name": "Udsættelseslængde",
           "description": "Timer, som Udsæt flytter denne opgave. Udsæt-dialogen starter på denne længde, og Udsæt-knappen i en notifikation bruger den. Lad feltet være tomt for at bruge de sædvanlige længder."
         },
+        "completion_action": {
+          "name": "Handling ved udførelse",
+          "description": "Det, Home Keeper gør 10 sekunder efter Færdig: trykker på en knap, slukker en kontakthjælper, nulstiller en tæller eller kører et script. Angiv et map med 1 entity_id. Kun en administrator kan angive eller ændre det."
+        },
         "source": {
           "name": "Kilde",
           "description": "Uigennemsigtig oprindelse ejet af den integration, der oprettede opgaven. Home Keeper gemmer og gengiver den ordret og inspicerer den aldrig. Se docs/INTEGRATING.md."
@@ -228,6 +232,10 @@
         "snooze_hours": {
           "name": "Udsættelseslængde",
           "description": "Timer, som Udsæt flytter denne opgave. Send en tom værdi for at bruge de sædvanlige længder igen."
+        },
+        "completion_action": {
+          "name": "Handling ved udførelse",
+          "description": "Det, Home Keeper gør 10 sekunder efter Færdig: trykker på en knap, slukker en kontakthjælper, nulstiller en tæller eller kører et script. Angiv et map med 1 entity_id. Kun en administrator kan angive eller ændre det. Send en tom værdi for at fjerne det."
         },
         "source": {
           "name": "Kilde",
@@ -1266,6 +1274,7 @@
               "task_skip_updated": "Overspringning opdateret",
               "task_skip_removed": "Overspringning fjernet",
               "task_occurrence_moved": "Opgaveforekomst flyttet",
+              "task_action_finished": "Handling ved udførelse afsluttet",
               "task_overdue": "Opgave blev forsinket",
               "task_due_soon": "Opgave forfalder snart",
               "task_overdue_resolved": "Opgave ikke længere forsinket",
@@ -1352,6 +1361,10 @@
     "task_occurrence_moved": {
       "name": "Opgaveforekomst flyttet",
       "description": "Udløses, når en dato for en fast opgave flyttes."
+    },
+    "task_action_finished": {
+      "name": "Handling ved udførelse afsluttet",
+      "description": "Udløses, når handlingen ved udførelse af en opgave slutter, med eller uden succes."
     },
     "task_skip_updated": {
       "name": "Overspringning opdateret",
@@ -1557,6 +1570,28 @@
     },
     "invalid_preset_rows": {
       "message": "Forudindstillingerne blev ikke registreret: {error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}: manglende entitet",
+      "description": "Opgaven [{task}]({task_url}) bruger `{entity}` efter Færdig, men Home Assistant har ikke denne entitet. Du kan stadig fuldføre opgaven, men Home Keeper kan ikke udføre dette trin.\n\nRet det ved at åbne opgaven og vælge en anden entitet, eller tilføj entiteten igen.\n\nDenne besked forsvinder, når problemet er løst."
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}: ugyldigt script",
+      "description": "Opgaven [{task}]({task_url}) kører `{entity}` efter Færdig, men Home Assistant kan ikke indlæse dette script. Du kan stadig fuldføre opgaven, men scriptet kører ikke.\n\nRet det ved at [åbne scriptet]({script_url}) og rette det, eller åbn opgaven og vælg en anden entitet.\n\nDenne besked forsvinder, når problemet er løst."
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}: ukendt handling i script",
+      "description": "Opgaven [{task}]({task_url}) kører `{entity}` efter Færdig. Et trin i dette script, eller i et script som det kører, bruger handlingen `{action}`. Home Assistant har ikke denne handling, så scriptet stopper ved det trin.\n\nRet det ved at [åbne scriptet]({script_url}) og ændre det trin, eller installer den integration, der har handlingen.\n\nDenne besked forsvinder, når problemet er løst."
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}: ukendt handling i entitet",
+      "description": "Opgaven [{task}]({task_url}) bruger `{entity}` efter Færdig. Denne entitet bruger handlingen `{action}`, men Home Assistant har ikke denne handling, så dette trin mislykkes. Du kan stadig fuldføre opgaven.\n\nRet det ved at rette entiteten, installere den integration, der har handlingen, eller åbne opgaven og vælge en anden entitet.\n\nDenne besked forsvinder, når Home Assistant har handlingen, eller efter den næste kørsel, der lykkes."
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}: manglende handling",
+      "description": "Opgaven [{task}]({task_url}) bruger `{entity}` efter Færdig med handlingen `{action}`, men Home Assistant har ikke denne handling. Du kan stadig fuldføre opgaven, men Home Keeper kan ikke udføre dette trin.\n\nRet det ved at åbne opgaven og vælge en anden entitet.\n\nDenne besked forsvinder, når problemet er løst."
     }
   }
 }

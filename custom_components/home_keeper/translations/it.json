@@ -123,6 +123,10 @@
           "name": "Durata del rinvio",
           "description": "Ore di cui Rinvia sposta questa attività. La finestra Rinvia parte da questa durata e il pulsante Rinvia di una notifica la usa. Lascia vuoto per usare le durate abituali."
         },
+        "completion_action": {
+          "name": "Azione di completamento",
+          "description": "Ciò che Home Keeper fa 10 secondi dopo Fatto: preme un pulsante, spegne un aiutante interruttore, azzera un contatore o esegue uno script. Indica una mappa con 1 entity_id. Solo un amministratore può impostarlo o cambiarlo."
+        },
         "source": {
           "name": "Origine",
           "description": "Provenienza opaca di proprietà dell'integrazione che ha creato l'attività. Home Keeper la memorizza e la restituisce testualmente e non la ispeziona mai. Vedi docs/INTEGRATING.md."
@@ -228,6 +232,10 @@
         "snooze_hours": {
           "name": "Durata del rinvio",
           "description": "Ore di cui Rinvia sposta questa attività. Invia un valore vuoto per tornare alle durate abituali."
+        },
+        "completion_action": {
+          "name": "Azione di completamento",
+          "description": "Ciò che Home Keeper fa 10 secondi dopo Fatto: preme un pulsante, spegne un aiutante interruttore, azzera un contatore o esegue uno script. Indica una mappa con 1 entity_id. Solo un amministratore può impostarlo o cambiarlo. Invia un valore vuoto per rimuoverlo."
         },
         "source": {
           "name": "Origine",
@@ -1266,6 +1274,7 @@
               "task_skip_updated": "Salto aggiornato",
               "task_skip_removed": "Salto rimosso",
               "task_occurrence_moved": "Occorrenza dell'attività spostata",
+              "task_action_finished": "Azione di completamento terminata",
               "task_overdue": "Attività diventata scaduta",
               "task_due_soon": "Attività in scadenza",
               "task_overdue_resolved": "Attività non più scaduta",
@@ -1352,6 +1361,10 @@
     "task_occurrence_moved": {
       "name": "Occorrenza dell'attività spostata",
       "description": "Si attiva quando una data di un'attività fissa viene spostata."
+    },
+    "task_action_finished": {
+      "name": "Azione di completamento terminata",
+      "description": "Si attiva quando l'azione di completamento di un'attività termina, con o senza successo."
     },
     "task_skip_updated": {
       "name": "Salto aggiornato",
@@ -1557,6 +1570,28 @@
     },
     "invalid_preset_rows": {
       "message": "Le preimpostazioni non sono state registrate: {error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}: entità mancante",
+      "description": "L'attività [{task}]({task_url}) usa `{entity}` dopo Fatto, ma Home Assistant non ha questa entità. Puoi ancora completare l'attività, ma Home Keeper non può eseguire questo passo.\n\nPer riparare, apri l'attività e scegli un'altra entità, oppure aggiungi di nuovo l'entità.\n\nQuesto avviso scompare quando il problema è risolto."
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}: script non valido",
+      "description": "L'attività [{task}]({task_url}) esegue `{entity}` dopo Fatto, ma Home Assistant non può caricare questo script. Puoi ancora completare l'attività, ma lo script non viene eseguito.\n\nPer riparare, [apri lo script]({script_url}) e correggilo, oppure apri l'attività e scegli un'altra entità.\n\nQuesto avviso scompare quando il problema è risolto."
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}: azione sconosciuta nello script",
+      "description": "L'attività [{task}]({task_url}) esegue `{entity}` dopo Fatto. Un passo di questo script, o di uno script che esso esegue, usa l'azione `{action}`. Home Assistant non ha questa azione, quindi lo script si ferma a quel passo.\n\nPer riparare, [apri lo script]({script_url}) e cambia quel passo, oppure installa l'integrazione che ha l'azione.\n\nQuesto avviso scompare quando il problema è risolto."
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}: azione sconosciuta nell'entità",
+      "description": "L'attività [{task}]({task_url}) usa `{entity}` dopo Fatto. Questa entità usa l'azione `{action}`, ma Home Assistant non ha questa azione, quindi questo passo non riesce. Puoi ancora completare l'attività.\n\nPer riparare, correggi l'entità, installa l'integrazione che ha l'azione, oppure apri l'attività e scegli un'altra entità.\n\nQuesto avviso scompare quando Home Assistant ha l'azione, o dopo la prossima esecuzione riuscita."
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}: azione mancante",
+      "description": "L'attività [{task}]({task_url}) usa `{entity}` dopo Fatto con l'azione `{action}`, ma Home Assistant non ha questa azione. Puoi ancora completare l'attività, ma Home Keeper non può eseguire questo passo.\n\nPer riparare, apri l'attività e scegli un'altra entità.\n\nQuesto avviso scompare quando il problema è risolto."
     }
   }
 }

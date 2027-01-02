@@ -570,6 +570,25 @@ EVENTS: tuple[EventSpec, ...] = (
         ),
     ),
     EventSpec(
+        const.EVENT_TASK_ACTION_FINISHED,
+        "EVENT_TASK_ACTION_FINISHED",
+        "fired",
+        "task",
+        "the completion action ends, with success or not; an undo before the action "
+        "starts means no event",
+        extra=(
+            Field("completed_at", "str", "the timestamp of the completion, ISO"),
+            Field("action_entity_id", "str", "the entity that the action used"),
+            Field("result", "str", '"done" or "failed"'),
+            Field("error", "str | None", "why it failed, or null"),
+            Field(
+                "message",
+                "str | None",
+                "the error text of Home Assistant, or the action that does not exist",
+            ),
+        ),
+    ),
+    EventSpec(
         const.EVENT_TASK_SKIP_UPDATED,
         "EVENT_TASK_SKIP_UPDATED",
         "fired",
@@ -1296,9 +1315,9 @@ SURFACE_KINDS: tuple[SurfaceKind, ...] = (
     ),
     SurfaceKind(
         "Repairs",
-        "deferred",
-        "No repair issues are raised yet; problems surface as localized exceptions "
-        "and log entries.",
+        "published",
+        "One notice for each task whose completion action cannot work. Home Keeper "
+        "deletes it when the cause is gone.",
     ),
     SurfaceKind(
         "Conversation",

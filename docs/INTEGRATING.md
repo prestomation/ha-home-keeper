@@ -62,8 +62,7 @@ next reconcile makes a duplicate.
 
 ## 2. Reacting to a completion
 
-Home Keeper fires `home_keeper_task_completed` on every completion, from every surface. These
-include the to-do checkbox and the device button, the panel and the `complete_task` service.
+Home Keeper fires `home_keeper_task_completed` on every completion, from every surface.
 
 ```python
 @callback
@@ -174,6 +173,7 @@ each `update_completion`, which clears a key that you omit.
 Each chip has `label` (required), `icon` (an `mdi:` name) and `url` (`http(s)://`).
 `update_task` changes the chips only when the call sends `task_chips`. Users cannot edit
 chips. Do not send a chip for a linked part, because Home Keeper draws that chip (§8).
+To reset your device, listen to the event (§2). Leave `completion_action` to the user.
 
 ## 8. Managing an appliance
 

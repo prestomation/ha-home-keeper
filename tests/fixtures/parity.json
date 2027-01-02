@@ -89,6 +89,20 @@
       "min_cases": 8
     },
     {
+      "id": "completion_action_kinds",
+      "python": "custom_components/home_keeper/completion_actions.py::SERVICES",
+      "typescript": "custom_components/home_keeper/frontend/src/completion-action.ts::KINDS",
+      "cases": "tests/fixtures/completion_action_kind_cases.json",
+      "min_cases": 8
+    },
+    {
+      "id": "completion_action_errors",
+      "python": "custom_components/home_keeper/completion_actions.py::ERRORS",
+      "typescript": "custom_components/home_keeper/frontend/src/completion-action.ts::ERRORS",
+      "cases": "tests/fixtures/completion_action_error_cases.json",
+      "min_cases": 12
+    },
+    {
       "id": "step_counts",
       "python": "custom_components/home_keeper/steps.py::step_counts",
       "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepCounts",

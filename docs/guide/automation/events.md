@@ -5,7 +5,7 @@ them:
 
 | Object | Events |
 | --- | --- |
-| Task | created, updated, completed, uncompleted, completion edited, deleted, armed, snoozed, due today set, skipped, step checked, overdue, no longer overdue, due soon |
+| Task | created, updated, completed, uncompleted, completion edited, deleted, armed, snoozed, due today set, skipped, step checked, overdue, no longer overdue, due soon, completion action ended |
 | Part | low stock, out of stock, restocked |
 | Appliance | created, updated, deleted, archived, restored |
 | Companion | connected, suggested |
@@ -148,6 +148,7 @@ The logbook gets a row for each of these task events:
 | Completed | was completed by Ann |
 | Completed on an earlier day | was completed by Ann on 2026-10-20 |
 | Completed by a sensor | was completed by its sensor |
+| Completion action ended | turned off input_boolean.filter_dirty after Done |
 | Completion removed | had a completion removed |
 | Completion of an earlier day removed | had its completion on 2026-10-20 removed |
 | Skipped | was skipped |
@@ -178,6 +179,7 @@ Each row also shows who made the change:
 | --- | --- |
 | A user in the panel or on the to-do list | That user |
 | The **Complete** button or a tag scan | The user who pressed or scanned |
+| A tick on a synced to-do list or the shopping list | The user who ticked, if Home Assistant knows it |
 | An action that a user calls | That user |
 | An automation or a script | That automation or script |
 | Home Keeper on its own, such as **became overdue** | No user |

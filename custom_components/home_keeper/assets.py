@@ -43,6 +43,7 @@ from typing import Any
 from babel import Locale, UnknownLocaleError
 from babel.numbers import get_decimal_symbol
 
+from . import completion_actions
 from .const import (
     ASSET_IDENTIFIER_PREFIX,
     ASSET_KIND_VIRTUAL,
@@ -1922,7 +1923,9 @@ def build_archived_history(task: dict, *, archived_at: str) -> dict:
         "task_id": task.get("id"),
         "task_name": task.get("name"),
         "part_id": part_id,
-        "completions": list(task.get("completions", [])),
+        "completions": completion_actions.without_open_results(
+            task.get("completions", [])
+        ),
         "archived_at": archived_at,
     }
 

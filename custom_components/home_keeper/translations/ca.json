@@ -123,6 +123,10 @@
           "name": "Durada de Posposa",
           "description": "Hores que Posposa mou aquesta tasca. El diàleg de Posposa comença amb aquesta durada, i el botó Posposa d'una notificació la fa servir. Deixa-ho buit per fer servir les durades habituals."
         },
+        "completion_action": {
+          "name": "Acció de finalització",
+          "description": "El que fa Home Keeper 10 segons després de Fet: prem un botó, apaga un ajudant d'interruptor, reinicia un comptador o executa un script. Dona un mapa amb 1 entity_id. Només un administrador ho pot definir o canviar."
+        },
         "source": {
           "name": "Origen",
           "description": "Procedència opaca propietat de la integració que ha creat la tasca. Home Keeper l'emmagatzema i la retorna literalment i mai la inspecciona. Vegeu docs/INTEGRATING.md."
@@ -228,6 +232,10 @@
         "snooze_hours": {
           "name": "Durada de Posposa",
           "description": "Hores que Posposa mou aquesta tasca. Envia un valor buit per tornar a les durades habituals."
+        },
+        "completion_action": {
+          "name": "Acció de finalització",
+          "description": "El que fa Home Keeper 10 segons després de Fet: prem un botó, apaga un ajudant d'interruptor, reinicia un comptador o executa un script. Dona un mapa amb 1 entity_id. Només un administrador ho pot definir o canviar. Envia un valor buit per treure-ho."
         },
         "source": {
           "name": "Origen",
@@ -1266,6 +1274,7 @@
               "task_skip_updated": "Omissió actualitzada",
               "task_skip_removed": "Omissió eliminada",
               "task_occurrence_moved": "Ocurrència de tasca moguda",
+              "task_action_finished": "Acció de finalització acabada",
               "task_overdue": "La tasca ha quedat endarrerida",
               "task_due_soon": "La tasca venç aviat",
               "task_overdue_resolved": "La tasca ja no està endarrerida",
@@ -1352,6 +1361,10 @@
     "task_occurrence_moved": {
       "name": "Ocurrència de tasca moguda",
       "description": "S'activa quan es mou una data d'una tasca fixa."
+    },
+    "task_action_finished": {
+      "name": "Acció de finalització acabada",
+      "description": "S'activa quan acaba l'acció de finalització d'una tasca, amb èxit o no."
     },
     "task_skip_updated": {
       "name": "Omissió actualitzada",
@@ -1557,6 +1570,28 @@
     },
     "invalid_preset_rows": {
       "message": "No s'han registrat els predefinits: {error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}: entitat inexistent",
+      "description": "La tasca [{task}]({task_url}) fa servir `{entity}` després de Fet, però Home Assistant no té aquesta entitat. Encara pots completar la tasca, però Home Keeper no pot fer aquest pas.\n\nPer arreglar-ho, obre la tasca i tria una altra entitat, o torna a afegir l'entitat.\n\nAquest avís desapareix quan el problema està arreglat."
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}: script no vàlid",
+      "description": "La tasca [{task}]({task_url}) executa `{entity}` després de Fet, però Home Assistant no pot carregar aquest script. Encara pots completar la tasca, però l'script no s'executa.\n\nPer arreglar-ho, [obre l'script]({script_url}) i corregeix-lo, o obre la tasca i tria una altra entitat.\n\nAquest avís desapareix quan el problema està arreglat."
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}: acció desconeguda a l'script",
+      "description": "La tasca [{task}]({task_url}) executa `{entity}` després de Fet. Un pas d'aquest script, o d'un script que aquest executa, fa servir l'acció `{action}`. Home Assistant no té aquesta acció, de manera que l'script s'atura en aquell pas.\n\nPer arreglar-ho, [obre l'script]({script_url}) i canvia aquell pas, o instal·la la integració que té l'acció.\n\nAquest avís desapareix quan el problema està arreglat."
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}: acció desconeguda a l'entitat",
+      "description": "La tasca [{task}]({task_url}) fa servir `{entity}` després de Fet. Aquesta entitat fa servir l'acció `{action}`, però Home Assistant no té aquesta acció, de manera que aquest pas falla. Encara pots completar la tasca.\n\nPer arreglar-ho, corregeix l'entitat, instal·la la integració que té l'acció, o obre la tasca i tria una altra entitat.\n\nAquest avís desapareix quan Home Assistant té l'acció, o després de la propera execució correcta."
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}: acció inexistent",
+      "description": "La tasca [{task}]({task_url}) fa servir `{entity}` després de Fet amb l'acció `{action}`, però Home Assistant no té aquesta acció. Encara pots completar la tasca, però Home Keeper no pot fer aquest pas.\n\nPer arreglar-ho, obre la tasca i tria una altra entitat.\n\nAquest avís desapareix quan el problema està arreglat."
     }
   }
 }

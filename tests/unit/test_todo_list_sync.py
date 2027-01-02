@@ -319,17 +319,6 @@ class _FakeCoordinator(FakeSyncCoordinator):
         self.store.log.append("settle")
 
 
-class _FakeBus:
-    """Private: only this driver subscribes to task events."""
-
-    def __init__(self):
-        self.listeners: list[tuple[str, object]] = []
-
-    def async_listen(self, event_type, handler):
-        self.listeners.append((event_type, handler))
-        return lambda: None
-
-
 class _FakeHass(FakeTodoHass):
     """The shared to-do hass, plus an event bus and per-list feature sets.
 
@@ -343,7 +332,6 @@ class _FakeHass(FakeTodoHass):
         by_entity = (
             features if isinstance(features, dict) else dict.fromkeys(lists, features)
         )
-        self.bus = _FakeBus()
         self._states = {
             entity_id: types.SimpleNamespace(
                 state="unavailable" if entity_id in unavailable else "0",
@@ -973,10 +961,11 @@ def test_start_listeners_watches_every_list_and_every_task_event(monkeypatch):
     sync.async_start_listeners()
 
     assert watched == [[OTHER, LIST]]  # sorted, distinct, the off switch skipped
-    assert [name for name, _ in hass.bus.listeners] == list(todo_list_sync._TASK_EVENTS)
+    names = ["call_service", *todo_list_sync._TASK_EVENTS]
+    assert [name for name, _ in hass.bus.listeners] == names
     # Everything the entry has to tear down: the stop flag, the state listener, and
-    # one subscription per task event.
-    assert len(unloads) == 2 + len(todo_list_sync._TASK_EVENTS)
+    # each subscription.
+    assert len(unloads) == 2 + len(names)
 
 
 def test_no_configured_list_means_no_state_listener(monkeypatch):
@@ -1091,9 +1080,67 @@ def test_a_list_edit_forces_a_pass_while_a_task_event_does_not():
 
     sync.async_sync = _record
     hass.async_create_task = asyncio.run
-    sync._handle_state_change(None)
+    context = types.SimpleNamespace(id="tick")
+    event = types.SimpleNamespace(data={"entity_id": LIST}, context=context)
+    sync._handle_state_change(event)
     sync._handle_task_event(None)
     assert forced == [True, False]
+
+
+def _call_event(run: str, targets, *, domain="todo", service="update_item"):
+    data = {"entity_id": targets} if targets is not None else {}
+    return types.SimpleNamespace(
+        data={"domain": domain, "service": service, "service_data": data},
+        context=types.SimpleNamespace(id=run),
+    )
+
+
+def _read_cause(sync) -> str | None:
+    asyncio.run(sync._read_lists([LIST], targets={LIST}))
+    cause = sync._cause(LIST)
+    return cause and cause.id
+
+
+@pytest.mark.parametrize(
+    ("event", "cause"),
+    [
+        (_call_event("run", LIST), "run"),
+        # A script gives its target as a list.
+        (_call_event("run", [OTHER, LIST]), "run"),
+        (_call_event("run", OTHER), None),
+        (_call_event("run", "all"), None),
+        (_call_event("run", None), None),
+        (_call_event("run", []), None),
+        (_call_event("run", LIST, service="get_items"), None),
+        (_call_event("run", LIST, domain="light"), None),
+    ],
+)
+def test_an_action_on_a_watched_list_is_the_cause_of_the_next_read(event, cause):
+    sync, _ = _build(_FakeHass({LIST: []}), _FakeStore())
+    sync._watched = (LIST,)
+    sync._handle_call(event)
+    assert _read_cause(sync) == cause
+    assert _read_cause(sync) is None
+
+
+@pytest.mark.parametrize("before", [True, False])
+def test_a_change_during_a_read_stays_for_the_next_read(before):
+    """It does not replace the person who ticked before the read."""
+    hass = _FakeHass({LIST: []})
+    sync, _ = _build(hass, _FakeStore())
+    sync._watched = (LIST,)
+    if before:
+        sync._handle_call(_call_event("person", LIST))
+    read = hass.services.async_call
+
+    async def _change_during_read(*args, **kwargs):
+        hass.services.async_call = read
+        sync._handle_call(_call_event("run", LIST))
+        return await read(*args, **kwargs)
+
+    hass.services.async_call = _change_during_read
+    causes = [_read_cause(sync) for _ in range(3)]
+    assert causes == ["person" if before else "run", "run", None]
 
 
 def test_b10_8_no_pass_runs_before_home_assistant_has_started():

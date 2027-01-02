@@ -123,6 +123,10 @@
           "name": "延后时长",
           "description": "延后此任务的小时数。延后对话框从此时长开始，通知上的延后按钮也使用它。留空则使用常用时长。"
         },
+        "completion_action": {
+          "name": "完成后动作",
+          "description": "Home Keeper 在点按“完成”10 秒后执行的操作：按下按钮、关闭开关辅助元素、重置计数器或运行脚本。提供包含 1 个 entity_id 的映射。只有管理员可以设置或更改。"
+        },
         "source": {
           "name": "来源",
           "description": "由创建该任务的集成拥有的不透明来源信息。Home Keeper 会原样存储并回显，且从不检查它。参见 docs/INTEGRATING.md。"
@@ -228,6 +232,10 @@
         "snooze_hours": {
           "name": "延后时长",
           "description": "延后此任务的小时数。发送空值可恢复常用时长。"
+        },
+        "completion_action": {
+          "name": "完成后动作",
+          "description": "Home Keeper 在点按“完成”10 秒后执行的操作：按下按钮、关闭开关辅助元素、重置计数器或运行脚本。提供包含 1 个 entity_id 的映射。只有管理员可以设置或更改。发送空值可将其移除。"
         },
         "source": {
           "name": "来源",
@@ -1266,6 +1274,7 @@
               "task_skip_updated": "跳过记录已更新",
               "task_skip_removed": "跳过记录已删除",
               "task_occurrence_moved": "任务时间已移动",
+              "task_action_finished": "完成后动作已结束",
               "task_overdue": "任务已逾期",
               "task_due_soon": "任务即将到期",
               "task_overdue_resolved": "任务不再逾期",
@@ -1352,6 +1361,10 @@
     "task_occurrence_moved": {
       "name": "任务时间已移动",
       "description": "在固定任务的某个日期移动时触发。"
+    },
+    "task_action_finished": {
+      "name": "完成后动作已结束",
+      "description": "在任务的完成后动作结束时触发，无论成功与否。"
     },
     "task_skip_updated": {
       "name": "跳过记录已更新",
@@ -1557,6 +1570,28 @@
     },
     "invalid_preset_rows": {
       "message": "未注册预设：{error}"
+    }
+  },
+  "issues": {
+    "completion_action_missing": {
+      "title": "{task_name}：实体缺失",
+      "description": "任务 [{task}]({task_url}) 在完成后使用 `{entity}`，但 Home Assistant 没有此实体。你仍然可以完成任务，但 Home Keeper 无法执行这一步。\n\n要修复此问题，请打开任务并选择其他实体，或重新添加该实体。\n\n问题修复后，此通知会自动消失。"
+    },
+    "completion_action_script_invalid": {
+      "title": "{task_name}：脚本无效",
+      "description": "任务 [{task}]({task_url}) 在完成后运行 `{entity}`，但 Home Assistant 无法加载此脚本。你仍然可以完成任务，但脚本不会运行。\n\n要修复此问题，请[打开脚本]({script_url})并更正，或打开任务并选择其他实体。\n\n问题修复后，此通知会自动消失。"
+    },
+    "completion_action_unknown_action": {
+      "title": "{task_name}：脚本中有未知动作",
+      "description": "任务 [{task}]({task_url}) 在完成后运行 `{entity}`。此脚本或它运行的脚本中有一步使用动作 `{action}`。Home Assistant 没有此动作，因此脚本会停在这一步。\n\n要修复此问题，请[打开脚本]({script_url})并更改这一步，或安装提供该动作的集成。\n\n问题修复后，此通知会自动消失。"
+    },
+    "completion_action_entity_action": {
+      "title": "{task_name}：实体中有未知动作",
+      "description": "任务 [{task}]({task_url}) 在完成后使用 `{entity}`。此实体使用动作 `{action}`，但 Home Assistant 没有此动作，因此这一步会失败。你仍然可以完成任务。\n\n要修复此问题，请更正该实体、安装提供该动作的集成，或打开任务并选择其他实体。\n\n当 Home Assistant 有此动作时，或下一次成功运行后，此通知会自动消失。"
+    },
+    "completion_action_no_service": {
+      "title": "{task_name}：动作缺失",
+      "description": "任务 [{task}]({task_url}) 在完成后通过动作 `{action}` 使用 `{entity}`，但 Home Assistant 没有此动作。你仍然可以完成任务，但 Home Keeper 无法执行这一步。\n\n要修复此问题，请打开任务并选择其他实体。\n\n问题修复后，此通知会自动消失。"
     }
   }
 }

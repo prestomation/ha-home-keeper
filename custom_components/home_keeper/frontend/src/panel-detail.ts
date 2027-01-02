@@ -16,6 +16,7 @@
 
 import * as api from './api';
 import { openDocument, openPartFile, documentIcon, documentLabel, signedFileKey } from './documents';
+import { actionEntity, actionText, failureText, openFailure } from './completion-action';
 import { t, tn } from './i18n';
 import { markdownBlock } from './markdown';
 import {
@@ -510,6 +511,7 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${row(t('detail.nextDue'), due)}
         ${row(t('field.consumable_links'), consumableLinkLabel(p, task), true)}
         ${row(t('field.store'), storeLinkLabel(p, task), true)}
+        ${row(t('afterDone.label'), actionRow(p, task), true)}
         ${idRow(task.id)}
       </div></ha-card>`,
     steps: stepsSection(p, task),
@@ -543,13 +545,25 @@ function taskDetail(p: PanelHost, task: Task): string {
           )}</ha-button>
         </ha-alert>`
       : '';
+  const failed = openFailure(task, p._hass);
+  const failure = failed && failureText(task, failed, p._hass, p._lang());
+  const failureAlert = failure
+    ? `<ha-alert alert-type="error" class="hk-action-failed" title="${escapeHTML(
+        failure.title,
+      )}">${escapeHTML(failure.body)}</ha-alert>`
+    : '';
+  const failureChip = failure
+    ? `<ha-assist-chip class="hk-overdue hk-action-chip" label="${escapeHTML(
+        failure.chip,
+      )}"></ha-assist-chip>`
+    : '';
   return `
       ${disabledBanner}
       <ha-card class="hk-detail-card hk-asset-head"><div class="hk-detail-inner${cover ? ' hk-head-with-cover' : ''}">
         ${cover}
         <div class="hk-head-main">
         <div class="hk-detail-title">${escapeHTML(task.name)}</div>
-        <div class="hk-chips">${statusChip}${stepsChip(p, task)}${dev}${area}${tag}${consumable}${taskChips}${managed}</div>
+        <div class="hk-chips">${statusChip}${failureChip}${stepsChip(p, task)}${dev}${area}${tag}${consumable}${taskChips}${managed}</div>
         <div class="hk-detail-actions">
           ${doneSplit}
           ${manage}
@@ -559,7 +573,17 @@ function taskDetail(p: PanelHost, task: Task): string {
       </div>
       <nav class="hk-subtabs" aria-label="${escapeHTML(task.name)}">${taskSubtabs(p, task, tab)}</nav>
       </ha-card>
+      ${failureAlert}
       <div class="hk-subtab-body">${bodies[tab]}</div>`;
+}
+
+/** The "Completion action" row: what the action does, as a button that opens its entity. */
+function actionRow(p: PanelHost, task: Task): string {
+  const entity = actionEntity(task);
+  if (!entity) return '';
+  return `<button class="hk-entity-link d-action-entity" data-entity="${escapeHTML(
+    entity,
+  )}">${escapeHTML(actionText(entity, p._hass))}</button>`;
 }
 
 /** The task detail's sub-tab strip: Schedule, Steps with how many are done, Notes, and
@@ -1355,6 +1379,17 @@ function wireDetailActions(p: PanelHost, root: ShadowRoot): void {
       .querySelector('.d-enable')
       ?.addEventListener('click', () => void p._enableTask(task));
     root.querySelector('.d-edit')?.addEventListener('click', () => p._openEdit(task));
+    root.querySelector<HTMLElement>('.d-action-entity')?.addEventListener('click', (ev) => {
+      // Home Assistant opens its dialog for the entity on this event.
+      const button = ev.currentTarget as HTMLElement;
+      button.dispatchEvent(
+        new CustomEvent('hass-more-info', {
+          bubbles: true,
+          composed: true,
+          detail: { entityId: button.dataset.entity },
+        }),
+      );
+    });
     root.querySelector('.d-dup')?.addEventListener('click', () => p._openDuplicate(task));
     // A greyed Duplicate is a span carrying the tap (a disabled button swallows
     // clicks), so keyboard activation has to be wired by hand — a `role="button"`

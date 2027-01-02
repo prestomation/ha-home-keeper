@@ -41,7 +41,9 @@ jobs:
     name: Python
     if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-mutation') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A change of `transfer.py` and of the completion actions took 33 minutes on 1 runner
+    # and more than 45 on a slower one.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:

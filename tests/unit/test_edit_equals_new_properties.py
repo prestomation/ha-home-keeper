@@ -50,6 +50,7 @@ FIELDS = {
     "recurrence_type": DECISION,
     "moved_occurrences": DECISION,
     "snooze_hours": NO_EFFECT,
+    "completion_action": NO_EFFECT,
     "name": NO_EFFECT,
     "notes": NO_EFFECT,
     "steps": NO_EFFECT,

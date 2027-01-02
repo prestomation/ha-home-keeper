@@ -32,7 +32,7 @@ from homeassistant.core import Event, callback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import notifier, profiles, todo_list
+from . import caller, notifier, profiles, todo_list
 from .const import (
     EVENT_TASK_COMPLETED,
     EVENT_TASK_CREATED,
@@ -102,6 +102,7 @@ class TodoListSync(TodoSyncDriver):
         self._entry.async_on_unload(self._async_stop)
         self._entry.async_on_unload(self._unwatch_lists)
         self._rewatch_lists()
+        self._follow_calls()
         for event_name in _TASK_EVENTS:
             self._entry.async_on_unload(
                 self._hass.bus.async_listen(event_name, self._handle_task_event)
@@ -212,7 +213,7 @@ class TodoListSync(TodoSyncDriver):
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
-        completed = await self._complete_tasks(plan)
+        completed = await self._complete_tasks(plan, before=tracked)
         rescheduled = await self._reschedule_tasks(plan, now=now)
         # Persist before settling: the settle below reconciles and refreshes, and
         # everything that wakes off it — the task events it fires, the sweep on the
@@ -231,8 +232,13 @@ class TodoListSync(TodoSyncDriver):
         await self._coordinator.async_settle_buy_tasks()
         return True
 
-    async def _complete_tasks(self, plan: todo_list.TodoListPlan) -> bool:
+    async def _complete_tasks(
+        self, plan: todo_list.TodoListPlan, *, before: dict[str, dict[str, Any]]
+    ) -> bool:
         """Complete the tasks whose items the household ticked off.
+
+        *before* names the list of each item, so the completion has the caller that
+        changed that list.
 
         Nothing is restored to the bookkeeping here, and both failure paths mean
         it. A task deleted between plan and apply is gone, and the item somebody
@@ -246,7 +252,8 @@ class TodoListSync(TodoSyncDriver):
         completed = False
         for op in plan.complete:
             try:
-                await store.complete_task(op.task_id, origin=ORIGIN_TODO_SYNC)
+                with caller.caller(self._cause(before[op.key].get("entity_id"))):
+                    await store.complete_task(op.task_id, origin=ORIGIN_TODO_SYNC)
             except KeyError:
                 # Deleted while the pass was in flight; its item is somebody else's
                 # record now and there is nothing left to sync.

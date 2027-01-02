@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 47cff2e76304
+source_hash: 6a209e1661d7
 ---
 
 # Import and export
@@ -106,11 +106,11 @@ a severity: an `error` blocks, a `warning` is applied. Appliances come first:
 2. `transfer._Matcher` matches by `id`, then `external_id`, then name. 2 hits are an error.
 3. An update merges (`models.merge_update`, `assets.merge_update`); a create builds.
 4. `transfer.apply_history` folds `history` and `skips` onto it. A stored task keeps its checks.
+   `transfer._check_action` names each [completion action](completion-actions.md) that changes.
 5. `transfer._colliding_external_ids` and `transfer._looping_parents` refuse clashes and loops.
 
 A stated `area_id` or `device_id` that exists wins, else the name. A task's `appliance` resolves in
-the document, then in the store; a planned one gets a `hk-planned-asset:` placeholder.
-`transfer._claim_id` keeps a free uuid. History replays through `recurrence.apply_completion`.
+the document, then the store; a planned one gets a placeholder. `transfer._claim_id` keeps a uuid.
 
 The settings plan (`transfer_bundle.plan_settings`) runs only with `include_settings`. It upserts
 profiles and notifications by id, then name, and a notification follows its profile's kept id. It
@@ -130,8 +130,8 @@ the prefix `<domain>.`. A dry run or an error returns the report. Else the runne
 3. applies the settings with `options.async_set_options`;
 4. calls each companion's `import_data` for real, in registration order.
 
-A failure after step 1 is a warning or a companion error, never a rollback, with `partial: true`.
-The store fires 1 event per record, and the runner `home_keeper_data_exported` and `_imported`.
+A failure after step 1 is a warning or a companion error, with `partial: true` and no rollback. The
+store fires 1 event per record, and the runner `home_keeper_data_exported` and `_imported`.
 
 ## Trade-offs
 

@@ -9,7 +9,8 @@ all services and their fields.
 
 - `home_keeper.add_task`, `update_task`, `delete_task`, and `list_tasks` create, change,
   delete, and list tasks. `list_tasks` returns a response. `add_task` and `update_task`
-  take a `steps` list.
+  take a `steps` list. Only an admin can change `completion_action`. See
+  [Completion actions](../tasks/completion-actions.md).
 - `check_step` checks off 1 [task step](../tasks/task-steps.md), or clears its check.
 - `complete_task` completes a task. To record it for an earlier time, set `completed_at`. You
   can also give `note`, `cost`, `photo`, and `who`.

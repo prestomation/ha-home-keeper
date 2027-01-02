@@ -173,6 +173,27 @@ def test_only_template_context_builds_a_template() -> None:
     )
 
 
+def _callers(attr: str) -> set[tuple[str, str]]:
+    found: set[tuple[str, str]] = set()
+    for path in _modules():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        owner = _functions(tree)
+        found |= {(path.name, owner[call]) for call in _calls(tree, attr)}
+    return found
+
+
+def test_only_done_starts_a_completion_action() -> None:
+    """1 place records a run, and 1 place makes the call (#660).
+
+    So an import, an undo, a move, a skip or a sync cannot start the action of a task.
+    """
+    assert _callers("new_result") == {("store.py", "_stamp_action")}
+    assert _callers("_stamp_action") == {("store.py", "complete_task")}
+    assert _callers("async_start_action") == {("action_runner.py", "_async_run")}
+    assert _callers("_async_call") == {("action_runner.py", "_async_run")}
+    assert _callers("_async_run") == {("action_runner.py", "_handle_due")}
+
+
 def test_each_completion_path_clears_the_steps() -> None:
     clears: set[tuple[str, str]] = set()
     completes: set[tuple[str, str]] = set()

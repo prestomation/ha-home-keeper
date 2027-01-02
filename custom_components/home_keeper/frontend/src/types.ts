@@ -104,12 +104,26 @@ export interface Completion {
    *  history row; on a usage task, editing it on the latest completion re-anchors
    *  the meter. Absent on non-sensor tasks and on history predating the feature. */
   reading?: number;
+  /** What the completion action did. Absent if the completion started none. */
+  action_result?: ActionResult;
   /** The ids of the steps that were checked, and how many steps counted. A step with
    *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];
   steps_total?: number;
   /** The ids of the steps with sub-steps that were checked. */
   steps_groups_checked?: string[];
+}
+
+/** The run of the completion action (#660). See `completion_actions.py`. */
+export interface ActionResult {
+  entity_id: string;
+  state: 'waiting' | 'started' | 'done' | 'failed';
+  /** The time of the run while it waits, then the time of the last change. */
+  at: string;
+  context_id?: string;
+  error?: string;
+  /** The error text of Home Assistant, or the action that does not exist. */
+  message?: string;
 }
 
 /**
@@ -204,6 +218,9 @@ export interface Task {
   // How long Snooze moves this task, in whole hours. The snooze dialog opens on it
   // and a notification's Snooze button uses it. Null/absent = the usual lengths.
   snooze_hours?: number | null;
+  // What Home Keeper uses 10 seconds after Done. A map, so that it can grow. The form
+  // keeps the entity id alone (see `actionEntity`). Null/absent = nothing.
+  completion_action?: { entity_id: string } | null;
   active_season?: Array<{ start: string; end: string }> | { start: string; end: string } | null;
   // Which metadata fields a `required` task makes mandatory. The panel gates a
   // required completion by reading this list (not a hard-coded field), so a future

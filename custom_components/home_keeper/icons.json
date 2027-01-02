@@ -36,6 +36,9 @@
     "task_occurrence_moved": {
       "trigger": "mdi:calendar-arrow-right"
     },
+    "task_action_finished": {
+      "trigger": "mdi:play-circle-outline"
+    },
     "task_skip_updated": {
       "trigger": "mdi:skip-next-circle-outline"
     },

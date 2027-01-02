@@ -1,0 +1,65 @@
+{
+  "_comment": "Shared cases for the domains of a completion action and the verb of each. Python (completion_actions.SERVICES) gives the service that runs, or 'run' for a script, which runs through its own service. TypeScript (completion-action.KINDS) gives the same verb from the text key that the panel shows. expected is null for a domain that no side offers. The case 'every domain' has the sorted list of all domains.",
+  "cases": [
+    {
+      "name": "button",
+      "input": {
+        "domain": "button"
+      },
+      "expected": "press"
+    },
+    {
+      "name": "input_button",
+      "input": {
+        "domain": "input_button"
+      },
+      "expected": "press"
+    },
+    {
+      "name": "input_boolean",
+      "input": {
+        "domain": "input_boolean"
+      },
+      "expected": "turn_off"
+    },
+    {
+      "name": "counter",
+      "input": {
+        "domain": "counter"
+      },
+      "expected": "reset"
+    },
+    {
+      "name": "script",
+      "input": {
+        "domain": "script"
+      },
+      "expected": "run"
+    },
+    {
+      "name": "switch",
+      "input": {
+        "domain": "switch"
+      },
+      "expected": null
+    },
+    {
+      "name": "light",
+      "input": {
+        "domain": "light"
+      },
+      "expected": null
+    },
+    {
+      "name": "every domain",
+      "input": {},
+      "expected": [
+        "button",
+        "counter",
+        "input_boolean",
+        "input_button",
+        "script"
+      ]
+    }
+  ]
+}

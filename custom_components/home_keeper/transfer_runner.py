@@ -46,6 +46,7 @@ from . import (
     transfer,
     transfer_bundle,
 )
+from .action_runner import own_entities
 from .assets import AssetValidationError
 from .const import (
     BUNDLE_FILES_DIR,
@@ -957,6 +958,7 @@ async def async_import_document(
             assets=assets_seen,
             area_ids=dict(area_ids),
             device_ids=_known_device_ids(device_ids, hk_document, assets_seen),
+            own_entities=own_entities(hass),
             match=match,
             now=dt_util.now(),
         )

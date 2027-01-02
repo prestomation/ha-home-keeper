@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { auditOutlines } from '../outline-audit';
 import { ASSET, PART, TASK } from '../fixture-ids';
-import { openListFilters, setTaskLayout } from './helpers';
+import { createTask, deleteTask, openListFilters, setTaskLayout } from './helpers';
 
 /**
  * Every outline is whole (#554).
@@ -74,6 +74,9 @@ const SETTINGS = [
   'companions',
   'transfer',
 ];
+
+/** The task that the action view makes, so that `after` can delete it. */
+let actionTaskId: string | undefined;
 
 const VIEWS: View[] = [
   // Tasks
@@ -208,6 +211,24 @@ const VIEWS: View[] = [
     before: async (page) => {
       await panel(page).locator('.d-edit').click();
       await expect(panel(page).locator('#hk-form')).toBeVisible();
+    },
+  },
+  {
+    name: 'Edit task form, offer of the completion action',
+    url: '/home-keeper',
+    before: async (page) => {
+      actionTaskId = await createTask({
+        name: 'Outline audit action',
+        recurrence_type: 'sensor',
+        sensor: { entity_id: 'input_boolean.hk_action_flag', mode: 'state', state: 'on' },
+      });
+      await page.goto(`/home-keeper/tasks/${actionTaskId}`, { waitUntil: 'domcontentloaded' });
+      await panel(page).locator('.d-edit').click();
+      await expect(panel(page).locator('#hk-action-suggest')).toBeVisible();
+    },
+    after: async () => {
+      await deleteTask(actionTaskId);
+      actionTaskId = undefined;
     },
   },
   // Appliances and parts
