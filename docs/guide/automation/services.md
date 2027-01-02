@@ -17,6 +17,8 @@ all services and their fields.
 - `move_completion` changes the time of the completion that you name in `old_ts`.
 - `snooze_task` moves the due date by `hours`, `skip_task` moves on to the next occurrence,
   and `set_due_today` moves the due date to today. None of these counts as a completion.
+  For a call without `hours` or `until`, see
+  [Default snooze length](../tasks/snooze-and-skip.md#default-snooze-length).
 - `move_occurrence` moves 1 date of a fixed schedule. See
   [Fixed schedules](../tasks/fixed-schedules.md#move-one-date).
 - `trigger_task` makes a triggered task due.

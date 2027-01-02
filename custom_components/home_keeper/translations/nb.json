@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Utsettelseslengde",
-          "description": "Timer som Utsett flytter denne oppgaven. Utsett-dialogen starter på denne lengden, og Utsett-knappen i et varsel bruker den. La feltet stå tomt for å bruke de vanlige lengdene."
+          "description": "Timer som Utsett flytter denne oppgaven. Utsett-dialogen starter på denne lengden, og Utsett-knappen i et varsel bruker den. La feltet stå tomt for å bruke standard utsettelseslengde."
         },
         "source": {
           "name": "Kilde",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Utsettelseslengde",
-          "description": "Timer som Utsett flytter denne oppgaven. Send en tom verdi for å bruke de vanlige lengdene igjen."
+          "description": "Timer som Utsett flytter denne oppgaven. Send en tom verdi for å bruke standard utsettelseslengde igjen."
         },
         "source": {
           "name": "Kilde",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Timer",
-          "description": "Hvor mange timer oppgaven skal utsettes (standard 24). Ikke angi både Timer og Til i samme kall."
+          "description": "Hvor mange timer oppgaven skal utsettes. Hvis feltet er tomt og en standard utsettelseslengde er angitt, brukes lengden til oppgaven, ellers standardlengden. Uten en standard utsettelseslengde er en tom verdi alltid 24 timer, også for en oppgave med sin egen lengde. Ikke angi både Timer og Til i samme kall."
         },
         "until": {
           "name": "Til",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Fast forfallstid",
           "description": "Det lokale klokkeslettet (TT:MM) for set_time. Standard er 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standard utsettelseslengde",
+          "description": "Utsettelseslengde i timer når oppgaven og varselet ikke har sin egen lengde. Send en tom verdi for å fjerne den."
         },
         "dismissed_companions": {
           "name": "Avviste følgesvenner",

@@ -38,6 +38,7 @@ import type {
   Companion,
   DeclarativeCompanion,
   Hass,
+  HomeKeeperOptions,
   MetadataEntry,
   Notification,
   NotifyAction,
@@ -468,16 +469,44 @@ function seasonWindowFields(task: Partial<Task>, i: number): FormField[] {
   ];
 }
 
+/** The select value of "no length here". */
+export const NO_SNOOZE_LENGTH = 'default';
+
+/** The select value of a stored snooze length. */
+function snoozeChoice(hours: unknown): string {
+  return String(snoozeHoursFromForm(hours) ?? NO_SNOOZE_LENGTH);
+}
+
 /**
- * The choices for a task's own snooze length.
+ * *value* with each cleared snooze length set to the choice that means "no length here".
  *
- * The first choice is empty: no length of its own, so the dialog opens on its usual
- * preset and a notification uses its own length. Then one choice per fixed preset,
- * valued in hours. A length that no preset has (set through the service) gets a
- * choice of its own, so the form shows it and a save does not drop it.
+ * The clear button of a select sends `undefined`, and the field would then be blank.
+ * Returns *value* itself when nothing was cleared.
  */
-export function snoozeHoursOptions(current?: unknown): { value: string; label: string }[] {
-  const options = [{ value: '', label: t('opt.snooze_hours.default') }];
+export function fillSnoozeChoice(value: Record<string, unknown>): Record<string, unknown> {
+  const cleared = ['snooze_hours', 'default_snooze_hours'].filter(
+    (name) => name in value && (value[name] == null || value[name] === ''),
+  );
+  if (!cleared.length) return value;
+  return { ...value, ...Object.fromEntries(cleared.map((name) => [name, NO_SNOOZE_LENGTH])) };
+}
+
+/**
+ * The choices for a snooze length: of a task, of a notification, or the default of
+ * both in Settings.
+ *
+ * The first choice means no length here, so the next one in the order applies
+ * (`dialogSnoozeHours`, and `notifications.snooze_hours_for` in the backend). *empty* is
+ * its label. Its value is a real one, because a select shows no label for an empty value.
+ * `snoozeHoursFromForm` reads it as `null`. Then one choice per fixed preset, valued in hours. A length that no preset
+ * has (set through the service) gets a choice of its own, so the form shows it and a save
+ * does not drop it.
+ */
+export function snoozeHoursOptions(
+  current?: unknown,
+  empty: string = t('opt.snooze_hours.default'),
+): { value: string; label: string }[] {
+  const options = [{ value: NO_SNOOZE_LENGTH, label: empty }];
   for (const p of SNOOZE_PRESETS) {
     const hours = snoozePresetHours(p.id);
     if (hours != null) options.push({ value: String(hours), label: t('defer.preset.' + p.id) });
@@ -1299,8 +1328,7 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     // than pre-selecting a blank option.
     tag_id: task.tag_id ?? undefined,
     require_tag_scan: task.require_tag_scan ?? false,
-    // The select holds strings; '' is "no length of its own".
-    snooze_hours: String(snoozeHoursFromForm(task.snooze_hours) ?? ''),
+    snooze_hours: snoozeChoice(task.snooze_hours),
     season_on: seasonEnabled(task),
     // How many windows the form shows. Every window's four values are flattened
     // alongside it (`season_1_start_month`, …) and assembled back in buildTaskPayload.
@@ -1946,7 +1974,8 @@ export function problemSyncToggleSchema(): FormField[] {
 
 /**
  * The three switches deciding whether Home Keeper offers Snooze, Skip and Pull
- * forward on a task.
+ * forward on a task, and the default snooze length under the snooze switch (#664). The
+ * length shows only while that switch is on.
  *
  * Snooze and Skip govern what this panel shows *and* what a notification's button
  * set may carry. Pull forward only governs the panel and the dashboard card — it
@@ -1956,12 +1985,32 @@ export function problemSyncToggleSchema(): FormField[] {
  * services stay callable either way, so turning one off never breaks an
  * automation someone already wrote.
  */
-export function skipSnoozeSchema(): FormField[] {
+export function skipSnoozeSchema(
+  options: { allow_snooze?: unknown; default_snooze_hours?: unknown } = {},
+): FormField[] {
+  const lengths = snoozeHoursOptions(options.default_snooze_hours, t('opt.snooze_hours.none'));
   return [
     { name: 'allow_snooze', selector: selBool() },
+    ...(skipSnoozeFlags(options).allowSnooze
+      ? [{ name: 'default_snooze_hours', selector: selSelect(lengths) } as FormField]
+      : []),
     { name: 'allow_skip', selector: selBool() },
     { name: 'allow_due_today', selector: selBool() },
   ];
+}
+
+/** The card's form data. The select holds a string, and the option holds a number. */
+export function skipSnoozeFormData(options: HomeKeeperOptions): HomeKeeperOptions {
+  const default_snooze_hours = snoozeChoice(options.default_snooze_hours);
+  return { ...options, default_snooze_hours } as unknown as HomeKeeperOptions;
+}
+
+/** Clean the card's form value to the stored shape. A key the form did not send stays
+ *  out, so the save does not change it. A cleared select sends `undefined`. */
+export function coerceSkipSnooze(raw: Record<string, unknown>): Record<string, unknown> {
+  const own = pickFormData(raw, skipSnoozeSchema());
+  if (!('default_snooze_hours' in raw)) return own;
+  return { ...own, default_snooze_hours: snoozeHoursFromForm(raw.default_snooze_hours) };
 }
 
 /**
@@ -3099,10 +3148,14 @@ export function profileScopeKey(filter: NotifyFilter | undefined): string {
  * automatic triggers get their own heading at the end. This composed schema stays the
  * single statement of the whole field set.
  */
-export function notificationSchema(targets: string[], profiles: Profile[]): FormField[] {
+export function notificationSchema(
+  targets: string[],
+  profiles: Profile[],
+  snoozeHours?: unknown,
+): FormField[] {
   return [
     ...notificationProfileSchema(profiles),
-    ...notificationDeliverySchema(targets),
+    ...notificationDeliverySchema(targets, snoozeHours),
     ...notificationTriggerSchema(),
   ];
 }
@@ -3119,8 +3172,12 @@ export function notificationProfileSchema(profiles: Profile[]): FormField[] {
   ];
 }
 
-/** Where the notification goes and how it lands on the phone. */
-export function notificationDeliverySchema(targets: string[]): FormField[] {
+/** Where the notification goes and how it lands on the phone. *snoozeHours* is its
+ *  stored length, so a length with no preset stays a choice. */
+export function notificationDeliverySchema(
+  targets: string[],
+  snoozeHours?: unknown,
+): FormField[] {
   return [
     {
       name: 'targets',
@@ -3138,7 +3195,7 @@ export function notificationDeliverySchema(targets: string[]): FormField[] {
     // once it exists and these two are not — they are the cheap thing to change.
     { name: 'icon', selector: selIcon() },
     { name: 'color', selector: selColorRgb() },
-    { name: 'snooze_hours', selector: selNumber(1) },
+    { name: 'snooze_hours', selector: selSelect(snoozeHoursOptions(snoozeHours)) },
   ];
 }
 
@@ -3168,7 +3225,7 @@ export function notifyFormData(n: Notification): Record<string, unknown> {
     urgency: n.urgency,
     icon: n.icon,
     color: hexToRgb(n.color),
-    snooze_hours: n.snooze_hours,
+    snooze_hours: snoozeChoice(n.snooze_hours),
     auto_overdue: n.auto.overdue,
     auto_due_soon: n.auto.due_soon,
   };
@@ -3190,7 +3247,9 @@ export function notifyFormToNotification(
     urgency: (data.urgency as NotifyUrgency) ?? 'normal',
     icon: normalizeIcon(data.icon),
     color: rgbToHex(data.color),
-    snooze_hours: Number(data.snooze_hours ?? 24) || 24,
+    // Empty means the default of the options. A missing key reads as 24, as in the
+    // backend (`notifications.normalize_notification`).
+    snooze_hours: 'snooze_hours' in data ? snoozeHoursFromForm(data.snooze_hours) : 24,
     auto: { overdue: !!data.auto_overdue, due_soon: !!data.auto_due_soon },
   };
 }

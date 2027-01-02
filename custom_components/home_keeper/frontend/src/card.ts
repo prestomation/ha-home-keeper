@@ -530,6 +530,7 @@ export class HomeKeeperCard extends HTMLElement {
   private _options: {
     allow_snooze?: unknown;
     allow_skip?: unknown;
+    default_snooze_hours?: unknown;
     due_time_mode?: unknown;
     due_time?: unknown;
   } = {};
@@ -1737,7 +1738,7 @@ export class HomeKeeperCard extends HTMLElement {
       });
     };
     wireAction('.hk-defer-snooze', MDI_CLOCK, 'btn.snooze', 'defer.snoozeHint', (task) => {
-      this._snooze = snoozeStateFor(task, undefined, setDueTime(this._options));
+      this._snooze = snoozeStateFor(task, undefined, setDueTime(this._options), this._options);
       this._openOverlay('snooze');
       this._render();
     });

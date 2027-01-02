@@ -22,7 +22,8 @@ The tab has these sections:
 - **Notifications**: set up [notifications](./notifications.md).
 - **Problem sensor sync**: turn problem sensors into tasks. You can exclude entities,
   devices, areas, and labels.
-- **Snooze, skip and due today**: turn each of these actions on or off. See
+- **Snooze, skip and due today**: turn each of these actions on or off, and set the
+  [default snooze length](../tasks/snooze-and-skip.md#default-snooze-length). See
   [Snooze, skip and due today](../tasks/snooze-and-skip.md).
 - **Companions**: see the integrations that work with Home Keeper.
 - **Import and export**: save your data to a file, or load it from one. You can also

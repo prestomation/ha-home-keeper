@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Duración de Posponer",
-          "description": "Horas que Posponer mueve esta tarea. El diálogo Posponer empieza con esta duración y el botón Posponer de una notificación la usa. Déjalo vacío para usar las duraciones habituales."
+          "description": "Horas que Posponer mueve esta tarea. El diálogo Posponer empieza con esta duración y el botón Posponer de una notificación la usa. Déjalo vacío para usar la duración predeterminada de Posponer."
         },
         "source": {
           "name": "Fuente",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Duración de Posponer",
-          "description": "Horas que Posponer mueve esta tarea. Envía un valor vacío para volver a las duraciones habituales."
+          "description": "Horas que Posponer mueve esta tarea. Envía un valor vacío para volver a la duración predeterminada de Posponer."
         },
         "source": {
           "name": "Fuente",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Horas",
-          "description": "Cuántas horas posponer la tarea (24 por defecto). No indiques Horas y Hasta en la misma llamada."
+          "description": "Cuántas horas posponer la tarea. Si lo dejas vacío y hay una duración predeterminada de Posponer, se usa la duración de la tarea o, si no la tiene, la predeterminada. Sin duración predeterminada de Posponer, un valor vacío siempre son 24 horas, también para una tarea con su propia duración. No indiques Horas y Hasta en la misma llamada."
         },
         "until": {
           "name": "Hasta",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Hora de vencimiento fija",
           "description": "La hora local (HH:MM) para set_time. El valor predeterminado es 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Duración predeterminada de Posponer",
+          "description": "Duración de Posponer en horas cuando la tarea y la notificación no tienen una duración propia. Envía un valor vacío para borrarla."
         },
         "dismissed_companions": {
           "name": "Companions descartados",

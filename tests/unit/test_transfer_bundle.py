@@ -16,6 +16,7 @@ from pathlib import Path
 import hk_transfer as tr
 import hk_transfer_bundle as tb
 import pytest
+import yaml
 
 PDF = b"%PDF-1.4\n" + b"x" * 64
 READY = {"dogs": tr.COMPANION_READY}
@@ -821,3 +822,46 @@ def test_the_built_in_profile_in_a_file_is_not_imported():
     ]
     assert plan.counts["profiles"] == {"created": 1, "updated": 0}
     assert plan.updates["notifications"][0]["profile_id"] == "home_keeper_all_tasks"
+
+
+# ── The default snooze length (#664) ─────────────────────────────────────────
+
+
+def _import_settings(document, current):
+    plan = tb.plan_settings(
+        document,
+        current=current,
+        option_keys=tb.options.ALL_OPTIONS,
+        notify_services=set(),
+        entity_ids=set(),
+    )
+    assert plan.problems == ()
+    return tb.options._normalize(plan.updates, current)
+
+
+@pytest.mark.parametrize("default", [72, None])
+@pytest.mark.parametrize("own", [24, 6, None])
+def test_the_snooze_lengths_round_trip_through_a_settings_export(default, own):
+    empty = tb.options._empty_options()
+    source = tb.options._normalize(
+        {
+            "default_snooze_hours": default,
+            "notifications": [{"id": "n1", "name": "Walk", "snooze_hours": own}],
+        },
+        empty,
+    )
+    text = yaml.safe_dump(tb.settings_sections(source))
+    # The install that reads the file has another default, so the file must win.
+    target = {**empty, "default_snooze_hours": 4}
+
+    result = _import_settings(yaml.safe_load(text), target)
+
+    assert result["default_snooze_hours"] == default
+    assert result["notifications"][0]["snooze_hours"] == own
+
+
+def test_an_old_settings_file_keeps_the_default_and_reads_a_missing_length_as_24():
+    current = {**tb.options._empty_options(), "default_snooze_hours": 72}
+    result = _import_settings({"options": {}, "notifications": [{"id": "n1"}]}, current)
+    assert result["default_snooze_hours"] == 72
+    assert result["notifications"][0]["snooze_hours"] == 24

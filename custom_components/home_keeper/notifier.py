@@ -28,6 +28,7 @@ from .const import (
     MAX_SNOOZE_HOURS,
     OPTION_ALLOW_SKIP,
     OPTION_ALLOW_SNOOZE,
+    OPTION_DEFAULT_SNOOZE_HOURS,
     OPTION_NOTIFICATIONS,
     OPTION_PROFILES,
     ORIGIN_NOTIFICATION_ACTION,
@@ -187,6 +188,7 @@ async def _build_payload(
     lang: str,
     allow_snooze: bool = True,
     allow_skip: bool = True,
+    default_snooze_hours: int | None = None,
 ) -> tuple[dict[str, Any], str | None]:
     """Build the ``notify`` payload for *queue*, off the event loop.
 
@@ -229,6 +231,7 @@ async def _build_payload(
             lang=lang,
             allow_snooze=allow_snooze,
             allow_skip=allow_skip,
+            default_snooze_hours=default_snooze_hours,
         )
     )
     return payload, head["id"]
@@ -300,6 +303,7 @@ async def _send(
         lang=lang,
         allow_snooze=bool(opts[OPTION_ALLOW_SNOOZE]),
         allow_skip=bool(opts[OPTION_ALLOW_SKIP]),
+        default_snooze_hours=opts[OPTION_DEFAULT_SNOOZE_HOURS],
     )
     if not await _send_payload(hass, notification["targets"], payload):
         # No target accepted the card, so no task was sent (B16-9).
@@ -470,7 +474,12 @@ async def async_run_notify(
     }
 
     # Delivery = the saved notification's, with an optional per-call target override.
-    notif_raw: dict[str, Any] = {"name": "ad-hoc", **(base_notif or {})}
+    # A send with no saved notification has no snooze length of its own.
+    notif_raw: dict[str, Any] = {
+        "name": "ad-hoc",
+        "snooze_hours": None,
+        **(base_notif or {}),
+    }
     if "target" in data:
         # An explicit override that names an unsupported service fails loudly rather
         # than being silently filtered: the caller asked for a specific destination,
@@ -615,11 +624,13 @@ def async_setup_notifications(hass: HomeAssistant) -> CALLBACK_TYPE:
                     coord, notifications.ACTION_SNOOZE
                 ) and not notifications.is_completion_blocked(task):
                     return
-                # The task's own snooze length wins over the notification's.
+                # The task's own length, the notification's, then the default option.
                 # An older version stored any length, so cut it to the longest one.
                 hours = min(
                     notifications.snooze_hours_for(
-                        coord.store.get_task(task_id), notification
+                        task,
+                        notification,
+                        current_options(entry)[OPTION_DEFAULT_SNOOZE_HOURS],
                     ),
                     MAX_SNOOZE_HOURS,
                 )

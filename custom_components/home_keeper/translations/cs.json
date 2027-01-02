@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Délka odložení",
-          "description": "Počet hodin, o které Odložit posune tento úkol. Dialog Odložit začne na této délce a tlačítko Odložit v oznámení ji použije. Nechte prázdné pro obvyklé délky."
+          "description": "Počet hodin, o které Odložit posune tento úkol. Dialog Odložit začne na této délce a tlačítko Odložit v oznámení ji použije. Nechte prázdné pro výchozí délku odložení."
         },
         "source": {
           "name": "Zdroj",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Délka odložení",
-          "description": "Počet hodin, o které Odložit posune tento úkol. Pošlete prázdnou hodnotu pro návrat k obvyklým délkám."
+          "description": "Počet hodin, o které Odložit posune tento úkol. Pošlete prázdnou hodnotu pro návrat k výchozí délce odložení."
         },
         "source": {
           "name": "Zdroj",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Hodiny",
-          "description": "O kolik hodin úkol odložit (výchozí 24). Nezadávejte Hodiny a Do kdy ve stejném volání."
+          "description": "O kolik hodin úkol odložit. Pokud pole necháte prázdné a je nastavena výchozí délka odložení, použije se délka úkolu, jinak výchozí délka. Bez výchozí délky odložení znamená prázdná hodnota vždy 24 hodin, i u úkolu s vlastní délkou. Nezadávejte Hodiny a Do kdy ve stejném volání."
         },
         "until": {
           "name": "Do kdy",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Pevný čas splatnosti",
           "description": "Místní čas (HH:MM) pro set_time. Výchozí je 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Výchozí délka odložení",
+          "description": "Délka odložení v hodinách, když úkol ani oznámení nemají vlastní délku. Odesláním prázdné hodnoty ji vymažete."
         },
         "dismissed_companions": {
           "name": "Zamítnutí společníci",

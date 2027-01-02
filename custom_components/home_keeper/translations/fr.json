@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Durée du report",
-          "description": "Heures dont Reporter décale cette tâche. La boîte Reporter s'ouvre sur cette durée, et le bouton Reporter d'une notification l'utilise. Laissez vide pour les durées habituelles."
+          "description": "Heures dont Reporter décale cette tâche. La boîte Reporter s'ouvre sur cette durée, et le bouton Reporter d'une notification l'utilise. Laissez vide pour la durée du report par défaut."
         },
         "source": {
           "name": "Source",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Durée du report",
-          "description": "Heures dont Reporter décale cette tâche. Envoyez une valeur vide pour revenir aux durées habituelles."
+          "description": "Heures dont Reporter décale cette tâche. Envoyez une valeur vide pour revenir à la durée du report par défaut."
         },
         "source": {
           "name": "Source",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Heures",
-          "description": "De combien d'heures reporter la tâche (24 par défaut). Ne renseignez pas Heures et Jusqu'à dans le même appel."
+          "description": "De combien d'heures reporter la tâche. Si le champ est vide et qu'une durée du report par défaut est définie, la durée de la tâche s'applique, sinon la durée par défaut. Sans durée du report par défaut, une valeur vide vaut toujours 24 heures, même pour une tâche qui a sa propre durée. Ne renseignez pas Heures et Jusqu'à dans le même appel."
         },
         "until": {
           "name": "Jusqu'à",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Heure d'échéance fixe",
           "description": "L'heure locale (HH:MM) pour set_time. La valeur par défaut est 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Durée du report par défaut",
+          "description": "Durée du report en heures quand la tâche et la notification n'ont pas leur propre durée. Envoyez une valeur vide pour l'effacer."
         },
         "dismissed_companions": {
           "name": "Companions ignorés",

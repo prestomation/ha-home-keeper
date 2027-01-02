@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -296,6 +297,20 @@ def normalize_color(value: Any) -> str:
     return color if _HEX_COLOR.match(color) else ""
 
 
+def _notification_snooze_hours(value: Any) -> int | None:
+    """The stored snooze length of a notification; ``None`` uses the default option."""
+    if value is None or value == "":
+        return None
+    try:
+        hours = int(value)
+    except (TypeError, ValueError):
+        return DEFAULT_SNOOZE_HOURS
+    if hours < 1:
+        return DEFAULT_SNOOZE_HOURS
+    # A longer snooze overflows the date math, so cut it to the longest one.
+    return min(hours, MAX_SNOOZE_HOURS)
+
+
 def normalize_notification(raw: Any, *, warn: bool = True) -> dict[str, Any]:
     """Coerce one raw notification to its stored, fully-defaulted shape.
 
@@ -307,6 +322,11 @@ def normalize_notification(raw: Any, *, warn: bool = True) -> dict[str, Any]:
     ``urgency`` (clamped to :data:`URGENCIES`) — and how it looks: ``icon`` and
     ``color``, each clamped to ``""`` when unusable.
 
+    An explicit empty ``snooze_hours`` (``None`` or ``""``) is stored as ``None``: the
+    notification uses the ``default_snooze_hours`` option (#664). A missing key and an
+    unusable value still read as :data:`DEFAULT_SNOOZE_HOURS`, as they did before that
+    option, so no notification that exists changes its length.
+
     *warn* logs a warning for each target the allowlist drops. A read of the stored
     options sets it to ``False``, because a read runs on each refresh and the same
     warning then fills the log (B16-11).
@@ -317,14 +337,9 @@ def normalize_notification(raw: Any, *, warn: bool = True) -> dict[str, Any]:
         if a in ACTIONS and a not in actions:
             actions.append(a)
     auto = raw.get("auto") if isinstance(raw.get("auto"), dict) else {}
-    try:
-        snooze_hours = int(raw.get("snooze_hours", DEFAULT_SNOOZE_HOURS))
-    except (TypeError, ValueError):
-        snooze_hours = DEFAULT_SNOOZE_HOURS
-    if snooze_hours < 1:
-        snooze_hours = DEFAULT_SNOOZE_HOURS
-    # A longer snooze overflows the date math, so cut it to the longest one.
-    snooze_hours = min(snooze_hours, MAX_SNOOZE_HOURS)
+    snooze_hours = _notification_snooze_hours(
+        raw.get("snooze_hours", DEFAULT_SNOOZE_HOURS)
+    )
     style = raw.get("style")
     urgency = raw.get("urgency")
     targets, rejected = split_targets(raw.get("targets"))
@@ -448,6 +463,7 @@ def resolve_tap_notification(
                 "name": "ad-hoc",
                 "profile_id": profile_id or None,
                 "targets": targets,
+                "snooze_hours": None,
             }
         )
     found = resolve_notification(saved, base)
@@ -752,25 +768,56 @@ def _overdue_phrase(
     return _tn(lang, "due_in", days, days=days)
 
 
+# parity: snooze_order
+def first_snooze_hours(lengths: Iterable[Any]) -> int | None:
+    """The first usable length in *lengths*, or ``None`` when none is usable.
+
+    A usable length is a whole number of hours of 1 or more. A stored value that is
+    not one is passed over.
+    """
+    for hours in lengths:
+        if isinstance(hours, int) and not isinstance(hours, bool) and hours >= 1:
+            return hours
+    return None
+
+
 # parity: snooze_hours
 def snooze_hours_for(
-    task: dict[str, Any] | None, notification: dict[str, Any] | None
+    task: dict[str, Any] | None,
+    notification: dict[str, Any] | None,
+    default_hours: int | None = None,
 ) -> int:
     """How many hours a notification's Snooze moves *task*.
 
     The task's own ``snooze_hours`` wins when it has one: a task that wants a 1-hour
-    snooze wants it on every surface, not only in the panel. Otherwise the
-    notification's ``snooze_hours`` applies, and :data:`DEFAULT_SNOOZE_HOURS` when the
-    notification is gone too (a tap on a card whose notification was deleted since).
-    A stored value that is not a whole number of hours of 1 or more is ignored rather
-    than trusted, the same way :func:`normalize_notification` treats its own.
+    snooze wants it on every surface, not only in the panel. Then the notification's
+    ``snooze_hours`` applies, then *default_hours*, which is the
+    ``default_snooze_hours`` option, then :data:`DEFAULT_SNOOZE_HOURS`. The notification
+    is ``None`` for a tap on a card whose notification was deleted since.
     """
-    own = (task or {}).get("snooze_hours")
-    if isinstance(own, int) and not isinstance(own, bool) and own >= 1:
-        return own
-    if notification:
-        return int(notification["snooze_hours"])
-    return DEFAULT_SNOOZE_HOURS
+    lengths = (
+        (task or {}).get("snooze_hours"),
+        (notification or {}).get("snooze_hours"),
+        default_hours,
+    )
+    return first_snooze_hours(lengths) or DEFAULT_SNOOZE_HOURS
+
+
+def service_snooze_hours(
+    hours: int | None, task: dict[str, Any] | None, default_hours: int | None
+) -> int:
+    """How many hours ``home_keeper.snooze_task`` moves *task* with no ``until``.
+
+    The ``hours`` of the call win. With a ``default_snooze_hours`` option, the order is
+    then the same as that of a notification with no length. With no default it is
+    :data:`DEFAULT_SNOOZE_HOURS`, also for a task with its own length, so an automation
+    from before the option keeps its result. An older version stored any length, so the
+    result is cut to :data:`MAX_SNOOZE_HOURS`.
+    """
+    own = first_snooze_hours((hours,))
+    if own is None and first_snooze_hours((default_hours,)) is not None:
+        own = snooze_hours_for(task, None, default_hours)
+    return min(own or DEFAULT_SNOOZE_HOURS, MAX_SNOOZE_HOURS)
 
 
 def _open_uri(task: dict[str, Any]) -> str:
@@ -783,6 +830,7 @@ def _action_button(
     notification: dict[str, Any],
     *,
     lang: str = _DEFAULT_LANG,
+    default_snooze_hours: int | None = None,
 ) -> dict[str, Any]:
     """Build one mobile-app action button for *verb* on *task*."""
     if verb == ACTION_OPEN:
@@ -796,7 +844,8 @@ def _action_button(
     if verb == ACTION_COMPLETE:
         return {"action": action_id, "title": _t(lang, "action_complete")}
     if verb == ACTION_SNOOZE:
-        title = _t(lang, "action_snooze", hours=snooze_hours_for(task, notification))
+        hours = snooze_hours_for(task, notification, default_snooze_hours)
+        title = _t(lang, "action_snooze", hours=hours)
         return {"action": action_id, "title": title}
     return {"action": action_id, "title": _t(lang, "action_skip")}
 
@@ -809,16 +858,24 @@ def build_notification(
     lang: str = _DEFAULT_LANG,
     allow_snooze: bool = True,
     allow_skip: bool = True,
+    default_snooze_hours: int | None = None,
     window: timedelta = DUE_SOON_WINDOW,
 ) -> dict[str, Any]:
     """Build the ``notify`` service data for a single task in a *walk* notification.
 
     *allow_snooze* / *allow_skip* are the integration-wide switches; they default to
     on so a caller that does not care about them (every test that builds one payload)
-    need not thread them through. See :func:`actions_for`.
+    need not thread them through. See :func:`actions_for`. *default_snooze_hours* is
+    the option of that name, for the text of the Snooze button.
     """
     actions = [
-        _action_button(v, task, notification, lang=lang)
+        _action_button(
+            v,
+            task,
+            notification,
+            lang=lang,
+            default_snooze_hours=default_snooze_hours,
+        )
         for v in actions_for(
             task,
             notification["actions"],

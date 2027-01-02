@@ -18,6 +18,7 @@ import types
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from notifier_harness import NOW, FakeHass, load_notifier, overdue_task
 
 notifier = load_notifier()
@@ -534,3 +535,26 @@ def test_a_snooze_tap_with_a_stored_length_over_the_limit_moves_1_year():
 
     assert coord.store.calls == [("snooze", "t1")]
     assert task["next_due"] == (NOW + timedelta(hours=8760)).isoformat()
+
+
+@pytest.mark.parametrize(
+    ("own", "notification", "default", "hours"),
+    [
+        (1, None, 72, 1),
+        (None, 6, 72, 6),
+        (None, None, 72, 72),
+        (None, None, None, 24),
+    ],
+)
+def test_a_snooze_tap_uses_the_order_of_the_lengths(own, notification, default, hours):
+    """The task, then the notification, then the default option, then 24 (#664)."""
+    task = {**overdue_task("t1", days=3), "snooze_hours": own}
+    options = {
+        **_options(snooze_hours=notification),
+        "default_snooze_hours": default,
+    }
+    hass, _coord = _setup({"t1": task}, options)
+
+    _tap(hass, _action("snooze", task))
+
+    assert task["next_due"] == (NOW + timedelta(hours=hours)).isoformat()

@@ -94,7 +94,7 @@ Take the first answer that fits.
 | A global to-do list that syncs | A built-in profile, with an automatic move of the old setting. | 1, 7 |
 | A tap on a to-do item | Opens the task for everyone. No option. | 8 |
 | Days for "due soon" (#615) | A percentage and a minimum on each profile, because homes differ. | 8 |
-| Snooze length (#367) | The dialog remembers the last choice of the task. No new field in the form. | 8 |
+| Snooze length (#367, #664) | A task and a notification can each have a length, because they differ. Settings has 1 default for the others, and the field shows only when Snooze is on. | 7, 8 |
 | Vehicle maintenance (#599) | The Car Keeper companion. | 3 |
 | An outside integration adds manuals (#644) | Yes, in its own code, through general document fields. | 2 |
 | A mass entry of old completions (#308) | Import and export, not more clicks in the panel. | 6 |

@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Udsættelseslængde",
-          "description": "Timer, som Udsæt flytter denne opgave. Udsæt-dialogen starter på denne længde, og Udsæt-knappen i en notifikation bruger den. Lad feltet være tomt for at bruge de sædvanlige længder."
+          "description": "Timer, som Udsæt flytter denne opgave. Udsæt-dialogen starter på denne længde, og Udsæt-knappen i en notifikation bruger den. Lad feltet være tomt for at bruge standardlængden for udsættelse."
         },
         "source": {
           "name": "Kilde",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Udsættelseslængde",
-          "description": "Timer, som Udsæt flytter denne opgave. Send en tom værdi for at bruge de sædvanlige længder igen."
+          "description": "Timer, som Udsæt flytter denne opgave. Send en tom værdi for at bruge standardlængden for udsættelse igen."
         },
         "source": {
           "name": "Kilde",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Timer",
-          "description": "Hvor mange timer opgaven skal udsættes (standard 24). Angiv ikke både Timer og Indtil i samme kald."
+          "description": "Hvor mange timer opgaven skal udsættes. Hvis feltet er tomt, og der er angivet en standardlængde for udsættelse, bruges opgavens længde, ellers standardlængden. Uden en standardlængde for udsættelse er en tom værdi altid 24 timer, også for en opgave med sin egen længde. Angiv ikke både Timer og Indtil i samme kald."
         },
         "until": {
           "name": "Indtil",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Fast forfaldstid",
           "description": "Det lokale tidspunkt (TT:MM) for set_time. Standard er 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standardlængde for udsættelse",
+          "description": "Udsættelseslængde i timer, når opgaven og notifikationen ikke har deres egen længde. Send en tom værdi for at rydde den."
         },
         "dismissed_companions": {
           "name": "Afviste ledsagere",

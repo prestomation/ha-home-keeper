@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Lykkäyksen pituus",
-          "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lykkää-ikkuna alkaa tästä pituudesta, ja ilmoituksen Lykkää-painike käyttää sitä. Jätä tyhjäksi, niin tavalliset pituudet ovat käytössä."
+          "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lykkää-ikkuna alkaa tästä pituudesta, ja ilmoituksen Lykkää-painike käyttää sitä. Jätä tyhjäksi, niin käytössä on lykkäyksen oletuspituus."
         },
         "source": {
           "name": "Lähde",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Lykkäyksen pituus",
-          "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lähetä tyhjä arvo palataksesi tavallisiin pituuksiin."
+          "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lähetä tyhjä arvo palataksesi lykkäyksen oletuspituuteen."
         },
         "source": {
           "name": "Lähde",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Tunnit",
-          "description": "Kuinka monta tuntia tehtävää lykätään (oletus 24). Älä aseta Tunnit- ja Mihin asti -kenttää samassa kutsussa."
+          "description": "Kuinka monta tuntia tehtävää lykätään. Jos jätät kentän tyhjäksi ja lykkäyksen oletuspituus on asetettu, käytetään tehtävän pituutta, muuten oletuspituutta. Ilman lykkäyksen oletuspituutta tyhjä arvo on aina 24 tuntia, myös tehtävälle, jolla on oma pituus. Älä aseta Tunnit- ja Mihin asti -kenttää samassa kutsussa."
         },
         "until": {
           "name": "Mihin asti",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Kiinteä erääntymisaika",
           "description": "Paikallinen kellonaika (HH:MM) asetukselle set_time. Oletus on 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Lykkäyksen oletuspituus",
+          "description": "Lykkäyksen pituus tunteina, kun tehtävällä ja ilmoituksella ei ole omaa pituutta. Tyhjennä lähettämällä tyhjä arvo."
         },
         "dismissed_companions": {
           "name": "Hylätyt kumppanit",

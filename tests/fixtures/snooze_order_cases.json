@@ -1,0 +1,116 @@
+{
+  "_comment": "Shared cases for the order of the snooze lengths: the first usable one wins. Python (notifications.first_snooze_hours) is the base of the notification button and of snooze_task; TypeScript (utils.firstSnoozeHours) is the base of the snooze dialog. null means that no length is usable, so the surface uses its fixed length.",
+  "cases": [
+    {
+      "name": "no lengths",
+      "input": [],
+      "expected": null
+    },
+    {
+      "name": "no usable length",
+      "input": [
+        null,
+        null
+      ],
+      "expected": null
+    },
+    {
+      "name": "the first length wins",
+      "input": [
+        1,
+        72
+      ],
+      "expected": 1
+    },
+    {
+      "name": "the second length is next",
+      "input": [
+        null,
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "the third length is next",
+      "input": [
+        null,
+        null,
+        168
+      ],
+      "expected": 168
+    },
+    {
+      "name": "a shorter later length does not win",
+      "input": [
+        720,
+        1
+      ],
+      "expected": 720
+    },
+    {
+      "name": "0 is passed over",
+      "input": [
+        0,
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "a negative length is passed over",
+      "input": [
+        -4,
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "a fraction is passed over",
+      "input": [
+        1.5,
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "text is passed over",
+      "input": [
+        "4",
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "empty text is passed over",
+      "input": [
+        "",
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "a boolean is passed over",
+      "input": [
+        true,
+        72
+      ],
+      "expected": 72
+    },
+    {
+      "name": "1 hour is the smallest length",
+      "input": [
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "name": "a list is passed over",
+      "input": [
+        [
+          4
+        ],
+        72
+      ],
+      "expected": 72
+    }
+  ]
+}

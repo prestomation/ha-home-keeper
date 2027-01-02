@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Snooze length",
-          "description": "Hours that Snooze moves this task. The snooze dialog starts on this length, and the Snooze button on a notification uses it. Leave empty to use the usual lengths."
+          "description": "Hours that Snooze moves this task. The snooze dialog starts on this length, and the Snooze button on a notification uses it. Leave empty to use the default snooze length."
         },
         "source": {
           "name": "Source",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Snooze length",
-          "description": "Hours that Snooze moves this task. Send an empty value to use the usual lengths again."
+          "description": "Hours that Snooze moves this task. Send an empty value to use the default snooze length again."
         },
         "source": {
           "name": "Source",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Hours",
-          "description": "How many hours to defer the task (defaults to 24). Do not set Hours and Until in the same call."
+          "description": "How many hours to defer the task. With a default snooze length in the options, an empty value uses the length of the task. A task with no length uses the default. With no default, an empty value is 24 hours. Do not set Hours and Until in the same call."
         },
         "until": {
           "name": "Until",
@@ -953,6 +953,10 @@
         "due_time": {
           "name": "Set due time",
           "description": "The local time of day (HH:MM) for set_time. The default is 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Default snooze length",
+          "description": "Snooze length in hours when the task and the notification have no length of their own. Send an empty value to clear it."
         },
         "dismissed_companions": {
           "name": "Dismissed companions",

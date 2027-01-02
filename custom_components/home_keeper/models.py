@@ -646,8 +646,9 @@ def normalize_snooze_hours(value: Any) -> int | None:
     """Normalize a task's ``snooze_hours`` — how long Snooze moves this task.
 
     ``None`` or an empty string means "no length of its own": the snooze dialog opens
-    on its usual preset and a notification's Snooze button uses the notification's
-    own ``snooze_hours``. Anything else must be a whole number of hours, 1 or more.
+    on the ``default_snooze_hours`` option, and a notification's Snooze button uses the
+    notification's own ``snooze_hours`` first. Anything else must be a whole number of
+    hours, 1 or more.
     A boolean is refused, because ``True`` is an ``int`` in Python and would store as
     a 1-hour snooze.
     """
@@ -1540,7 +1541,7 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         # way to complete it (a physical presence check: you have to be at the thing).
         "tag_id": tag_id,
         "require_tag_scan": require_tag_scan,
-        # How long Snooze moves this task, in hours, or None for the usual lengths.
+        # How long Snooze moves this task, in hours, or None for the default length.
         "snooze_hours": normalize_snooze_hours(data.get("snooze_hours")),
         **fields,
     }

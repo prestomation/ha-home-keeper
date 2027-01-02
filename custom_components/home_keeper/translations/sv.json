@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Uppskjutningslängd",
-          "description": "Timmar som Skjut upp flyttar den här uppgiften. Dialogen Skjut upp börjar på den här längden, och knappen Skjut upp i en avisering använder den. Lämna tomt för de vanliga längderna."
+          "description": "Timmar som Skjut upp flyttar den här uppgiften. Dialogen Skjut upp börjar på den här längden, och knappen Skjut upp i en avisering använder den. Lämna tomt för standardlängden för uppskjutning."
         },
         "source": {
           "name": "Källa",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Uppskjutningslängd",
-          "description": "Timmar som Skjut upp flyttar den här uppgiften. Skicka ett tomt värde för att använda de vanliga längderna igen."
+          "description": "Timmar som Skjut upp flyttar den här uppgiften. Skicka ett tomt värde för att använda standardlängden för uppskjutning igen."
         },
         "source": {
           "name": "Källa",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Timmar",
-          "description": "Hur många timmar uppgiften ska skjutas upp (standard 24). Ange inte både Timmar och Till i samma anrop."
+          "description": "Hur många timmar uppgiften ska skjutas upp. Om fältet är tomt och en standardlängd för uppskjutning är angiven används uppgiftens längd, annars standardlängden. Utan en standardlängd för uppskjutning är ett tomt värde alltid 24 timmar, även för en uppgift med en egen längd. Ange inte både Timmar och Till i samma anrop."
         },
         "until": {
           "name": "Till",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Fast förfallotid",
           "description": "Den lokala tiden (HH:MM) för set_time. Standard är 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standardlängd för uppskjutning",
+          "description": "Uppskjutningslängd i timmar när uppgiften och aviseringen inte har en egen längd. Skicka ett tomt värde för att rensa den."
         },
         "dismissed_companions": {
           "name": "Avfärdade kompanjoner",

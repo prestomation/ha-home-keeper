@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Durata del rinvio",
-          "description": "Ore di cui Rinvia sposta questa attività. La finestra Rinvia parte da questa durata e il pulsante Rinvia di una notifica la usa. Lascia vuoto per usare le durate abituali."
+          "description": "Ore di cui Rinvia sposta questa attività. La finestra Rinvia parte da questa durata e il pulsante Rinvia di una notifica la usa. Lascia vuoto per usare la durata predefinita del rinvio."
         },
         "source": {
           "name": "Origine",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Durata del rinvio",
-          "description": "Ore di cui Rinvia sposta questa attività. Invia un valore vuoto per tornare alle durate abituali."
+          "description": "Ore di cui Rinvia sposta questa attività. Invia un valore vuoto per tornare alla durata predefinita del rinvio."
         },
         "source": {
           "name": "Origine",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Ore",
-          "description": "Di quante ore rinviare l'attività (24 come predefinito). Non impostare Ore e Fino a nella stessa chiamata."
+          "description": "Di quante ore rinviare l'attività. Se il campo è vuoto ed è impostata una durata predefinita del rinvio, vale la durata dell'attività, altrimenti quella predefinita. Senza una durata predefinita del rinvio, un valore vuoto è sempre di 24 ore, anche per un'attività con una durata propria. Non impostare Ore e Fino a nella stessa chiamata."
         },
         "until": {
           "name": "Fino a",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Ora di scadenza fissa",
           "description": "L'ora locale (HH:MM) per set_time. Il valore predefinito è 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Durata predefinita del rinvio",
+          "description": "Durata del rinvio in ore quando l'attività e la notifica non hanno una durata propria. Invia un valore vuoto per cancellarla."
         },
         "dismissed_companions": {
           "name": "Companion ignorati",

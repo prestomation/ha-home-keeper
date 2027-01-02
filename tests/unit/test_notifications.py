@@ -1128,3 +1128,100 @@ def test_notification_tag_for_a_long_id_is_a_prefix_and_32_hex_digits():
     tag = n.notification_tag("x" * 100)
     assert len(tag) == len("home_keeper_") + 32
     assert all(c in "0123456789abcdef" for c in tag[len("home_keeper_") :])
+
+
+# ── the default snooze length (#664) ─────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("raw", "stored"),
+    [
+        # A missing key: an old file, or a service call written before the option.
+        ({}, 24),
+        # An explicit empty value: the notification uses the default option.
+        ({"snooze_hours": None}, None),
+        ({"snooze_hours": ""}, None),
+        # A stored number stays, also 24.
+        ({"snooze_hours": 24}, 24),
+        ({"snooze_hours": 72}, 72),
+        ({"snooze_hours": "6"}, 6),
+        # An unusable value reads as before. An older panel sent 24 for these.
+        ({"snooze_hours": 0}, 24),
+        ({"snooze_hours": "nope"}, 24),
+        ({"snooze_hours": [1]}, 24),
+    ],
+)
+def test_notification_snooze_hours_missing_empty_and_stored(raw, stored):
+    notification = n.normalize_notification(raw)
+    assert notification["snooze_hours"] == stored
+    # A read of what a write stored gives the same value again.
+    assert n.normalize_notification(notification)["snooze_hours"] == stored
+
+
+@pytest.mark.parametrize(
+    ("own", "notification", "default", "expected"),
+    [
+        (1, 6, 72, 1),
+        (1, 6, None, 1),
+        (1, None, 72, 1),
+        (1, None, None, 1),
+        (None, 6, 72, 6),
+        (None, 6, None, 6),
+        (None, None, 72, 72),
+        (None, None, None, 24),
+    ],
+)
+def test_snooze_order_of_a_notification(own, notification, default, expected):
+    task_ = {"id": "t1", "snooze_hours": own}
+    stored = {"snooze_hours": notification}
+    assert n.snooze_hours_for(task_, stored, default) == expected
+    if notification is None:
+        assert n.snooze_hours_for(task_, None, default) == expected
+
+
+def test_a_notification_that_stores_24_does_not_use_the_default():
+    assert n.snooze_hours_for({}, {"snooze_hours": 24}, 72) == 24
+
+
+@pytest.mark.parametrize(
+    ("hours", "own", "default", "expected"),
+    [
+        (4, 1, 72, 4),
+        (4, 1, None, 4),
+        (4, None, 72, 4),
+        (4, None, None, 4),
+        (None, 1, 72, 1),
+        # No default: the length of the task does not count, as before the option.
+        (None, 1, None, 24),
+        (None, None, 72, 72),
+        (None, None, None, 24),
+    ],
+)
+def test_snooze_order_of_the_service(hours, own, default, expected):
+    task_ = {"id": "t1", "snooze_hours": own}
+    assert n.service_snooze_hours(hours, task_, default) == expected
+
+
+def test_the_service_cuts_a_length_that_an_older_version_stored():
+    assert n.service_snooze_hours(None, {"snooze_hours": 9999}, 72) == 8760
+    assert n.service_snooze_hours(None, None, 72) == 72
+
+
+@pytest.mark.parametrize(("default", "hours"), [(72, "72"), (None, "24")])
+def test_the_snooze_button_names_the_default_length(default, hours):
+    notification = n.normalize_notification(
+        {"id": "n1", "actions": ["snooze"], "snooze_hours": None}
+    )
+    payload = n.build_notification(
+        task("t1", "Mop", dt(2026, 6, 13)),
+        notification=notification,
+        now=dt(2026, 6, 14),
+        default_snooze_hours=default,
+    )
+    (button,) = payload["data"]["actions"]
+    assert hours in button["title"]
+
+
+def test_a_tap_on_a_card_with_no_saved_notification_has_no_length_of_its_own():
+    route = n.route_id(n.adhoc_base(None), ["mobile_app_phone"])
+    assert n.resolve_tap_notification([], route)["snooze_hours"] is None

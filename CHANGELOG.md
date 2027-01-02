@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b3] - 2027-01-02
+
+### Added
+
+- **[Default snooze length](https://prestomation.github.io/ha-home-keeper/docs/guide/snooze-and-skip).**
+  Set 1 snooze length in Settings for all tasks and notifications that have no length of their own.
+  Your existing notifications keep their length until you choose **Default length** in them.
+  (Fixes #664) (Thanks @amundsf84!)
+  Docs: docs/guide/tasks/snooze-and-skip.md, docs/guide/views/notifications.md, docs/guide/views/settings.md
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

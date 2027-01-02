@@ -25,6 +25,7 @@ import * as api from './api';
 import { BUILT_IN_ALL_TASKS_ID, profileHasAnyTask, profileLabel } from './card-filter';
 import {
   coerceCost,
+  coerceSkipSnooze,
   companionOptions,
   costSchema,
   costWindows,
@@ -46,6 +47,7 @@ import {
   profileSyncSchema,
   shoppingSchema,
   skipSnoozeFlags,
+  skipSnoozeFormData,
   skipSnoozeSchema,
   toProfileSync,
   type FormField,
@@ -388,16 +390,7 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
   );
   // Skip, snooze & pull forward — whether the three deferral verbs are offered at
   // all.
-  host.appendChild(
-    settingsCard(
-      p,
-      'hk-settings-skipsnooze',
-      'settings.skipsnooze_heading',
-      'settings.skipsnooze_help',
-      skipSnoozeSchema(),
-      opts,
-    ),
-  );
+  host.appendChild(skipSnoozeCard(p, opts));
 }
 
 /** How one Settings card saves, beyond its schema. */
@@ -604,6 +597,42 @@ function settingsSummary(p: PanelHost, id: string, opts: HomeKeeperOptions): str
 /** A to-do entity's name as Home Assistant shows it, or its id. */
 function listName(p: PanelHost, entity: string): string {
   return String(p._hass?.states?.[entity]?.attributes?.friendly_name || entity);
+}
+
+/**
+ * The Snooze, skip and due today card. The default snooze length shows only while the
+ * snooze switch is on. A change cannot re-render the card, so the change handler shows or
+ * hides the field in place, as in `dueTimeCard`. A hidden length keeps its value.
+ */
+function skipSnoozeCard(p: PanelHost, opts: HomeKeeperOptions): HTMLElement {
+  let form: HaFormElement | null = null;
+  let current = opts;
+  const card = settingsCard(
+    p,
+    'hk-settings-skipsnooze',
+    'settings.skipsnooze_heading',
+    'settings.skipsnooze_help',
+    skipSnoozeSchema(opts),
+    skipSnoozeFormData(opts),
+    {
+      coerce: (raw) => {
+        const value = coerceSkipSnooze(raw);
+        const before = skipSnoozeFlags(current).allowSnooze;
+        current = { ...current, ...value } as HomeKeeperOptions;
+        if (form && skipSnoozeFlags(current).allowSnooze !== before) {
+          const schema = skipSnoozeSchema(current);
+          form.schema = schema;
+          form.data = pickFormData(
+            skipSnoozeFormData(current) as unknown as Record<string, unknown>,
+            schema,
+          );
+        }
+        return value;
+      },
+    },
+  );
+  form = card.querySelector('ha-form') as HaFormElement | null;
+  return card;
 }
 
 /**
@@ -1692,7 +1721,7 @@ function notificationEditor(
       // form keeps the other two halves in a closure, so whichever fires last still
       // writes the whole notification — the same arrangement `profileEditor` uses.
       const profileSchema = notificationProfileSchema(profiles);
-      const deliverySchema = notificationDeliverySchema(p._notifyTargets);
+      const deliverySchema = notificationDeliverySchema(p._notifyTargets, notification.snooze_hours);
       const triggerSchema = notificationTriggerSchema();
       const seed = notifyFormData(notification);
       let profileData = pickFormData(seed, profileSchema);
@@ -1730,6 +1759,7 @@ function notificationEditor(
           if (s.name === 'color') return t('notify.color_help');
           if (s.name === 'channel') return t('notify.channel_help');
           if (s.name === 'urgency') return t('notify.urgency_help');
+          if (s.name === 'snooze_hours') return t('notify.snooze_hours_help');
           return '';
         },
       };
@@ -1958,7 +1988,7 @@ function addNotification(p: PanelHost): Promise<void> {
     profile_id: first?.id ?? BUILT_IN_ALL_TASKS_ID,
     targets: p._notifyTargets.length ? [p._notifyTargets[0]] : [],
     actions: ['complete', 'snooze', 'open'],
-    snooze_hours: 24,
+    snooze_hours: null,
     style: 'walk',
     channel: '',
     urgency: 'normal',

@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Durada de Posposa",
-          "description": "Hores que Posposa mou aquesta tasca. El diàleg de Posposa comença amb aquesta durada, i el botó Posposa d'una notificació la fa servir. Deixa-ho buit per fer servir les durades habituals."
+          "description": "Hores que Posposa mou aquesta tasca. El diàleg de Posposa comença amb aquesta durada, i el botó Posposa d'una notificació la fa servir. Deixa-ho buit per fer servir la durada per defecte de Posposa."
         },
         "source": {
           "name": "Origen",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Durada de Posposa",
-          "description": "Hores que Posposa mou aquesta tasca. Envia un valor buit per tornar a les durades habituals."
+          "description": "Hores que Posposa mou aquesta tasca. Envia un valor buit per tornar a la durada per defecte de Posposa."
         },
         "source": {
           "name": "Origen",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Hores",
-          "description": "Quantes hores s'ha d'ajornar la tasca (per defecte 24). No indiqueu Hores i Fins a en la mateixa crida."
+          "description": "Quantes hores s'ha d'ajornar la tasca. Si ho deixeu buit i hi ha una durada per defecte de Posposa, s'aplica la durada de la tasca, o si no la durada per defecte. Sense durada per defecte de Posposa, un valor buit sempre és 24 hores, també per a una tasca amb una durada pròpia. No indiqueu Hores i Fins a en la mateixa crida."
         },
         "until": {
           "name": "Fins a",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Hora de venciment fixa",
           "description": "L'hora local (HH:MM) per a set_time. El valor per defecte és 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Durada per defecte de Posposa",
+          "description": "Durada de Posposa en hores quan la tasca i la notificació no tenen una durada pròpia. Envieu un valor buit per esborrar-la."
         },
         "dismissed_companions": {
           "name": "Companys descartats",

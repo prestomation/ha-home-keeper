@@ -121,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Verschiebedauer",
-          "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Der Dialog Verschieben startet mit dieser Dauer, und die Schaltfläche Verschieben einer Benachrichtigung verwendet sie. Leer lassen für die üblichen Dauern."
+          "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Der Dialog Verschieben startet mit dieser Dauer, und die Schaltfläche Verschieben einer Benachrichtigung verwendet sie. Leer lassen für die Standard-Verschiebedauer."
         },
         "source": {
           "name": "Quelle",
@@ -227,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Verschiebedauer",
-          "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Einen leeren Wert senden, um wieder die üblichen Dauern zu verwenden."
+          "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Einen leeren Wert senden, um wieder die Standard-Verschiebedauer zu verwenden."
         },
         "source": {
           "name": "Quelle",
@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Stunden",
-          "description": "Um wie viele Stunden die Aufgabe verschoben wird (Standard 24). Setzen Sie Stunden und Bis nicht im selben Aufruf."
+          "description": "Um wie viele Stunden die Aufgabe verschoben wird. Wenn das Feld leer ist und eine Standard-Verschiebedauer festgelegt ist, gilt die Dauer der Aufgabe, sonst die Standard-Verschiebedauer. Ohne Standard-Verschiebedauer bedeutet ein leerer Wert immer 24 Stunden, auch bei einer Aufgabe mit eigener Dauer. Setzen Sie Stunden und Bis nicht im selben Aufruf."
         },
         "until": {
           "name": "Bis",
@@ -819,6 +819,10 @@
         "due_time": {
           "name": "Feste Fälligkeitszeit",
           "description": "Die lokale Uhrzeit (HH:MM) für set_time. Standard ist 08:00."
+        },
+        "default_snooze_hours": {
+          "name": "Standard-Verschiebedauer",
+          "description": "Verschiebedauer in Stunden, wenn weder die Aufgabe noch die Benachrichtigung eine eigene Dauer hat. Zum Löschen einen leeren Wert senden."
         },
         "dismissed_companions": {
           "name": "Ausgeblendete Companions",

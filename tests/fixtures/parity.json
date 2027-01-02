@@ -61,6 +61,13 @@
       "min_cases": 10
     },
     {
+      "id": "snooze_order",
+      "python": "custom_components/home_keeper/notifications.py::first_snooze_hours",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::firstSnoozeHours",
+      "cases": "tests/fixtures/snooze_order_cases.json",
+      "min_cases": 10
+    },
+    {
       "id": "buy_task",
       "python": "custom_components/home_keeper/reconcile.py::buy_source",
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::isBuyTask",

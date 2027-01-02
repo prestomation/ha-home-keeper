@@ -199,8 +199,8 @@ add_task:
       name: Snooze length
       description: >-
         Hours that Snooze moves this task. The snooze dialog starts on this length,
-        and the Snooze button on a notification uses it. Leave empty to use the usual
-        lengths.
+        and the Snooze button on a notification uses it. Leave empty to use the default
+        snooze length.
       example: 1
       selector:
         number:
@@ -412,8 +412,8 @@ update_task:
     snooze_hours:
       name: Snooze length
       description: >-
-        Hours that Snooze moves this task. Send an empty value to use the usual
-        lengths again.
+        Hours that Snooze moves this task. Send an empty value to use the default
+        snooze length again.
       example: 1
       selector:
         number:
@@ -755,7 +755,9 @@ snooze_task:
     hours:
       name: Hours
       description: >-
-        How many hours to defer the task (defaults to 24). Do not set Hours and Until
+        How many hours to defer the task. With a default snooze length in the options,
+        an empty value uses the length of the task. A task with no length uses the
+        default. With no default, an empty value is 24 hours. Do not set Hours and Until
         in the same call.
       selector:
         number:
@@ -1681,6 +1683,18 @@ set_options:
         The local time of day (HH:MM) for set_time. The default is 08:00.
       selector:
         time:
+    default_snooze_hours:
+      name: Default snooze length
+      description: >-
+        Snooze length in hours when the task and the notification have no length of
+        their own. Send an empty value to clear it.
+      example: 72
+      selector:
+        number:
+          min: 1
+          max: 8760
+          unit_of_measurement: h
+          mode: box
     problem_sensor_exclude_entities:
       name: Excluded sensors
       description: Problem binary sensors to leave out of syncing.

@@ -2266,8 +2266,8 @@ export const SNOOZE_PRESETS = [
 
 export type SnoozePresetId = (typeof SNOOZE_PRESETS)[number]['id'];
 
-/** The preset the dialog opens on. A week is the middle of the range and the one a
- *  "not this time" deferral most often means. */
+/** The preset the dialog opens on when no setting gives a length. A week is the middle
+ *  of the range and the one a "not this time" deferral most often means. */
 export const DEFAULT_SNOOZE_PRESET: SnoozePresetId = '1w';
 
 /**
@@ -2297,11 +2297,32 @@ export function snoozePresetForHours(hours: number): SnoozePresetId | null {
  * A task's own snooze length in whole hours, or `null` when it has none.
  *
  * The backend stores an integer of 1 or more, or null. Anything else (a task from an
- * older version has no key at all) means "use the usual length".
+ * older version has no key at all) means "use the default".
  */
 export function taskSnoozeHours(task: { snooze_hours?: unknown } | null | undefined): number | null {
   const hours = task?.snooze_hours;
   return typeof hours === 'number' && Number.isInteger(hours) && hours >= 1 ? hours : null;
+}
+
+// parity: snooze_order
+/** The first usable length in *lengths* (whole hours of 1 or more), or `null`. */
+export function firstSnoozeHours(lengths: readonly unknown[]): number | null {
+  for (const snooze_hours of lengths) {
+    const hours = taskSnoozeHours({ snooze_hours });
+    if (hours != null) return hours;
+  }
+  return null;
+}
+
+/**
+ * The length the snooze dialog opens on: the task's own, then the
+ * `default_snooze_hours` option. `null` means `DEFAULT_SNOOZE_PRESET`.
+ */
+export function dialogSnoozeHours(
+  task: { snooze_hours?: unknown } | null | undefined,
+  options: { default_snooze_hours?: unknown } | null | undefined,
+): number | null {
+  return firstSnoozeHours([task?.snooze_hours, options?.default_snooze_hours]);
 }
 
 /**
