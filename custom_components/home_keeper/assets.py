@@ -1198,6 +1198,7 @@ def clear_part_file(asset: dict, part_id: str) -> dict | None:
 # never uses the stock of a third part.
 
 
+# parity: stock_holder
 def stock_owner(
     assets_by_id: dict[str, dict], asset: dict, part: dict
 ) -> tuple[dict, dict]:

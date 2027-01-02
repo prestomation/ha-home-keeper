@@ -65,6 +65,12 @@ def _usage(case: dict[str, Any], _data: dict[str, Any]) -> dict[str, float]:
     return sensor_tasks.usage_interval_stats(task)
 
 
+def _holder(case: dict[str, Any], data: dict[str, Any]) -> list[str]:
+    by_id = {asset["id"]: asset for asset in data["assets"]}
+    part = {**by_id["tap"]["parts"][0], "stock_source": case["input"]}
+    return [held["id"] for held in assets.stock_owner(by_id, by_id["tap"], part)]
+
+
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
@@ -80,6 +86,7 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "effective_area": lambda c, _d: companions.effective_area_id(
         c["input"]["own"], c["input"]["device"]
     ),
+    "stock_holder": _holder,
     "step_counts": lambda c, _d: steps.step_counts(c["input"]),
     "step_targets": lambda c, _d: steps.step_targets(c["steps"], c["input"]),
     "step_checks": lambda c, _d: [

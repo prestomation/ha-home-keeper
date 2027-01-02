@@ -2607,7 +2607,9 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
     next.stock_unit = '';
     next.area_id = null;
     next.where = '';
-  } else if (next.stock == null) {
+  } else if (next.stock == null && prev.stock != null) {
+    // The count is removed, so the amount goes too. A part that stops to share has had no
+    // count yet, so it keeps its amount.
     next.consume_quantity = null;
   }
   if (next.reorder_at == null) next.create_buy_task = false;

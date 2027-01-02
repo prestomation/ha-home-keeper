@@ -914,15 +914,18 @@ function partBox(
   drawPreview(part);
   const draft = (): Asset[] => draftAssets(p);
   let sharedNow = Boolean(part.stock_source);
-  const merge = (value: Record<string, unknown>): void => {
+  const merge = (sent: Record<string, unknown>): void => {
     const before = p._assetEdit.asset?.parts?.[i] ?? part;
-    const from = value.stock_from;
+    const from = sent.stock_from;
     // Its own place, as text. An appliance with no area adds nothing to it.
     const spot = partPlace(before, { id: '' } as Asset, undefined, p._hass?.areas)?.text;
     const source = stockSourceFrom(from);
     const unitNow = stockUnitOf(draft(), before);
     // An amount in ml must not become the same number of bottles.
     const amount = before.consume_quantity;
+    // A part that stops to share keeps its amount, so it also gets the unit of the amount.
+    const leaves = before.stock_source && 'stock_from' in sent && !source && amount != null;
+    const value = leaves ? { ...sent, stock_unit: unitNow } : sent;
     const clears =
       source != null &&
       amount != null &&

@@ -5,7 +5,7 @@
 // holds no rule of its own.
 import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
-import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
+import { isLowPart, isUncountedPart, stockHolder } from '../src/parts-overview.ts';
 import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
   decimalMark,
@@ -32,6 +32,12 @@ const usage = (completions) => {
   return out;
 };
 
+const holder = (c, { assets }) => {
+  const tap = assets.find((a) => a.id === 'tap');
+  const held = stockHolder(assets, tap, { ...tap.parts[0], stock_source: c.input });
+  return [held.asset.id, held.part.id];
+};
+
 export const ADAPTERS = {
   // Empty registries: a case task carries its effective ids, as the backend enriches
   // a task before it calls the pure matcher.
@@ -49,6 +55,7 @@ export const ADAPTERS = {
   usage_intervals: (c) => usage(c.input),
   effective_area: ({ input: { own, device } }) =>
     effectiveAreaId({ area_id: own, device_id: 'd' }, { d: { area_id: device } }) ?? null,
+  stock_holder: holder,
   step_counts: (c) => stepCounts(c.input),
   step_targets: (c) => stepTargets(c.steps, c.input),
   step_checks: (c) => settled(c.input).map((s) => s.done === true),

@@ -155,7 +155,10 @@ describe('the form rules', () => {
       consume_quantity: 3,
     });
     const back = mergePartForm(CARTRIDGE, { stock_from: 'own' });
-    expect([back.stock_source, back.consume_quantity]).toEqual([null, null]);
+    expect([back.stock_source, back.consume_quantity]).toEqual([null, 2]);
+    const counted = mergePartForm(back, { stock: 5 });
+    expect([counted.stock, counted.consume_quantity]).toEqual([5, 2]);
+    expect(mergePartForm(counted, { stock: '' }).consume_quantity).toBeNull();
   });
 
   it('asks for the amount, and says that the stock is shared', () => {
@@ -345,6 +348,18 @@ describe('the appliance form', () => {
     expect(draft(panel, 1)).toMatchObject({ consume_quantity: 2, stock_source: LINK });
     const [first] = await saved(panel, calls);
     expect(first.stock_unit).toBeUndefined();
+  });
+
+  it('keeps the amount and its unit when a part stops to share', async () => {
+    const calls = [];
+    const linked = { ...FUEL, stock: null, stock_unit: '', stock_source: { asset_id: 'a1', part_id: 'p7' } };
+    const panel = await edit('/appliances/a2', { assets: shed([linked]), calls });
+    emitChange(form(panel, 0), { stock_from: 'own' });
+    expect(form(panel, 0).data).toMatchObject({ stock_unit: 'bottles' });
+    emitChange(form(panel, 0), { stock: 900 });
+    expect(await saved(panel, calls)).toMatchObject([
+      { stock_source: null, stock: 900, stock_unit: 'bottles', consume_quantity: 250 },
+    ]);
   });
 
   it('keeps the amount for a stock in the same unit', async () => {

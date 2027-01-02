@@ -115,6 +115,13 @@
       "typescript": "custom_components/home_keeper/frontend/src/utils.ts::effectiveAreaId",
       "cases": "tests/fixtures/effective_area_cases.json",
       "min_cases": 5
+    },
+    {
+      "id": "stock_holder",
+      "python": "custom_components/home_keeper/assets.py::stock_owner",
+      "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::stockHolder",
+      "cases": "tests/fixtures/stock_holder_cases.json",
+      "min_cases": 7
     }
   ]
 }

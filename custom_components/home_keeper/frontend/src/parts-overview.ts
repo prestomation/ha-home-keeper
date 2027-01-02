@@ -77,6 +77,7 @@ export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1): T[
   return moved;
 }
 
+// parity: stock_holder
 /** The part that holds the stock of *part*: itself, or the part that it names. A link to
  *  a part that is gone reads as no link, as in the backend (`assets.stock_owner`). */
 export function stockHolder(assets: readonly Asset[], asset: Asset, part: Part): PartOn {
