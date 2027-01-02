@@ -427,6 +427,10 @@ To add one, open **Manuals & documents** on the appliance and add a link or sele
 **Upload file**. You can add links while you create an appliance, but you must save the
 appliance before you can upload files.
 
+[Notice Facile](https://github.com/noticefacile/ha-notice-facile), a custom integration from a
+different project, can add manual links automatically. Install it, select **Configure** on the
+integration and turn on **Add the manual link in Home Keeper**.
+
 Uploaded files are stored in your Home Assistant configuration folder. Each file opens
 through a link that works for a short time. If you remove a document or delete the
 appliance, the file is deleted too.
