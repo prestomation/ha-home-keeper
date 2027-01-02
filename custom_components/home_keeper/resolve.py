@@ -64,6 +64,20 @@ def _folds_to(value: Any, wanted: str) -> bool:
     return isinstance(value, str) and _norm(value) == wanted
 
 
+def _hits(
+    candidates: Iterable[tuple[str, Any]], key: str, field: str, *, exact: bool
+) -> list[str]:
+    """The ids whose *field* equals *key*: as it is, or folded when not *exact*."""
+    if not isinstance(key, str) or not key.strip():
+        return []
+    wanted = _norm(key)
+    return [
+        obj_id
+        for obj_id, obj in candidates
+        if (obj.get(field) == key if exact else _folds_to(obj.get(field), wanted))
+    ]
+
+
 def _by_name(candidates: Sequence[tuple[str, Any]], key: str, field: str) -> str | None:
     """The single id whose *field* equals *key*, exactly then case-folded.
 
@@ -73,23 +87,12 @@ def _by_name(candidates: Sequence[tuple[str, Any]], key: str, field: str) -> str
     tasks named "Filter" and "filter" are told apart by the exact pass and only
     collide if the caller types neither exactly.
     """
-    if not isinstance(key, str) or not key.strip():
-        return None
-    wanted = _norm(key)
-    for match_exact in (True, False):
-        hits = [
-            obj_id
-            for obj_id, obj in candidates
-            if (
-                (obj.get(field) == key)
-                if match_exact
-                else _folds_to(obj.get(field), wanted)
-            )
-        ]
-        if hits:
-            if len(hits) == 1:
-                return hits[0]
+    for exact in (True, False):
+        hits = _hits(candidates, key, field, exact=exact)
+        if len(hits) > 1:
             raise AmbiguousName(key, hits)
+        if hits:
+            return hits[0]
     return None
 
 
@@ -131,20 +134,24 @@ def resolve_task_ref(
     "(Appliance)", and an automation can still hold that text. *old_names* gives every
     made task by id, with the name from that time. It is called only for a name.
 
-    * The name that a task has now comes before an old name of another task.
-    * If the task that has it now is a made task that always had it, the other tasks
-      with that old name count too. The call was ambiguous then, and it still is.
+    * An exact match comes before one that ignores the case, for an old name too.
+    * In each of these 2 steps, a present name comes before an old one. But if the task
+      that has it now is a made task that always had it, the other tasks with that old
+      name count too. The call was ambiguous then, and it still is.
     """
     if key in tasks:
         return key
-    try:
-        found = resolve_task_id(tasks, key)
-    except NotFound:
-        return resolve_task_id(old_names(), key)
     old = old_names()
-    if found in old and old[found].get("name") == tasks[found].get("name"):
-        return resolve_task_id(old, key)
-    return found
+    for exact in (True, False):
+        hits = set(_hits(tasks.items(), key, "name", exact=exact))
+        had_it = set(_hits(old.items(), key, "name", exact=exact))
+        if not hits or hits & had_it:
+            hits |= had_it
+        if len(hits) > 1:
+            raise AmbiguousName(key, hits)
+        if hits:
+            return hits.pop()
+    raise NotFound(key)
 
 
 def resolve_asset_id(assets: Mapping[str, Any], key: str) -> str:

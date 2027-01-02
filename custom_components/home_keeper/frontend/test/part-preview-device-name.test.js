@@ -21,7 +21,7 @@ async function preview(asset) {
     replace_unit: 'uses',
   };
   const hass = makeHass({ assets: [{ id: 'a1', kind: 'existing', parts: [part], ...asset }] });
-  hass.devices = { d1: { name: 'Linea Mini', name_by_user: 'Espresso' } };
+  hass.devices = { d1: { name: 'Linea Mini', name_by_user: 'Espresso' }, d2: {} };
   const { panel } = await mountPanel('/appliances/a1/parts', hass);
   const edit = await waitFor(() => panel.shadowRoot.querySelector('#part-edit-0'));
   edit.click();
@@ -39,6 +39,16 @@ describe('the part preview of an appliance with no name of its own', () => {
   it('uses the name of the appliance first', async () => {
     const text = await preview({ name: 'Coffee machine', device_id: 'd1' });
     expect(text).toContain('Replace Descaler (Coffee machine)');
+  });
+
+  it('uses the last name of a missing device', async () => {
+    const text = await preview({ name: '', device_id: 'gone', device_name: 'Linea Micra' });
+    expect(text).toContain('Replace Descaler (Linea Micra)');
+  });
+
+  it('uses the fallback for a device with no name, not its last name', async () => {
+    const text = await preview({ name: '', device_id: 'd2', device_name: 'Linea Micra' });
+    expect(text).toContain('Replace Descaler (Appliance)');
   });
 
   it('uses the fallback when the device is missing', async () => {

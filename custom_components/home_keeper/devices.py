@@ -138,8 +138,9 @@ def async_track_device_names(
     appliance always has a name, so no pass that starts here renames such a device.
     """
 
-    async def _rename_tasks() -> None:
-        if await store.reconcile_part_tasks():
+    async def _rename_tasks(came_back: bool) -> None:
+        # A device that comes back has no entities, also when its name is the same.
+        if await store.reconcile_part_tasks() or came_back:
             await entry.runtime_data.async_refresh_entities()
 
     @callback
@@ -147,7 +148,8 @@ def async_track_device_names(
         event: Event[dr.EventDeviceRegistryUpdatedData],
     ) -> None:
         if store.names_tasks_by_device(event.data):
-            entry.async_create_task(hass, _rename_tasks())
+            came_back = event.data["action"] == "create"
+            entry.async_create_task(hass, _rename_tasks(came_back))
 
     return hass.bus.async_listen(
         dr.EVENT_DEVICE_REGISTRY_UPDATED, _handle_device_update

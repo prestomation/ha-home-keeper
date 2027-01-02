@@ -112,6 +112,7 @@ EXCLUDED_ASSET_KEYS: tuple[tuple[str, str], ...] = (
         "another one; provisioning rebuilds it",
     ),
     ("connections", "the same registry snapshot"),
+    ("device_name", "the last name in the same registry snapshot"),
     (
         "device_id",
         "re-resolved on import — restated readably as `appliance`/`area` "

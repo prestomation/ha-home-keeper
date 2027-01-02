@@ -49,6 +49,11 @@ def _only(tasks):
         ({"name": "", "device_id": "d1"}, {"d2": "Boiler"}, ""),
         ({"name": "", "device_id": None}, {"d1": "Boiler"}, ""),
         ({"name": ""}, {"d1": "Boiler"}, ""),
+        ({"name": "", "device_id": "d1", "device_name": "Old"}, {}, "Old"),
+        ({"name": "", "device_id": "d1", "device_name": "Old"}, {"d1": ""}, ""),
+        ({"name": "", "device_id": "d1", "device_name": "Old"}, None, ""),
+        ({"name": "", "device_id": None, "device_name": "Old"}, {}, ""),
+        ({"name": "Heater", "device_id": "d1"}, None, "Heater"),
     ],
 )
 def test_appliance_name(asset, device_names, expected):
@@ -1199,47 +1204,88 @@ def test_device_event_names_tasks(event, expected):
     assert rc.device_event_names_tasks({"device_id": "d2", **event}, {"d1"}) is False
 
 
-def _named_by_device(names, part=None, tasks=None, **kw):
-    asset = _asset(name="", device_id="d1", parts=[part or _wear_part()])
-    return rc.reconcile_part_tasks(
-        {"a1": asset}, tasks or {}, device_names=names, now=NOW, **kw
-    )[0]
+def _named_by_device(names, part=None, tasks=None, asset=None, **kw):
+    fields = {"name": "", "device_id": "d1", "device_name": "Boiler", **(asset or {})}
+    asset = _asset(parts=[part or _wear_part()], **fields)
+    return _only(
+        rc.reconcile_part_tasks(
+            {"a1": asset}, tasks or {}, device_names=names, now=NOW, **kw
+        )[0]
+    )
 
 
-def test_a_missing_device_keeps_the_name():
-    tasks = _named_by_device({"d1": "Boiler"})
-    assert _only(_named_by_device({}, tasks=tasks))["name"] == "Replace Anode (Boiler)"
+@pytest.mark.parametrize(
+    ("part", "asset", "kw", "expected"),
+    [
+        ({}, {}, {}, "Replace Anode (Boiler)"),
+        # What a user changes while the device is missing.
+        ({"name": "Filter"}, {}, {}, "Replace Filter (Boiler)"),
+        ({"name": "Anode"}, {"name": "Heater"}, {}, "Replace Anode (Heater)"),
+        ({}, {}, {"name_template": "Wymień {part} ({asset})"}, "Wymień Anode (Boiler)"),
+        # No name was ever stored, or the appliance has no device.
+        ({}, {"device_name": None}, {}, "Replace Anode (Appliance)"),
+        ({}, {"device_id": None}, {}, "Replace Anode (Appliance)"),
+    ],
+)
+def test_a_missing_device_gives_its_last_name(part, asset, kw, expected):
+    assert _named_by_device({}, _wear_part(**part), None, asset, **kw)["name"] == (
+        expected
+    )
 
 
 def test_a_device_with_no_name_is_not_missing():
-    tasks = _named_by_device({"d1": "Boiler"})
-    after = _named_by_device({"d1": ""}, tasks=tasks)
-    assert _only(after)["name"] == "Replace Anode (Appliance)"
+    assert _named_by_device({"d1": ""})["name"] == "Replace Anode (Appliance)"
 
 
-@pytest.mark.parametrize("old", ["Replace Anode ()", "Replace Anode (", "", None])
-def test_a_broken_name_is_not_kept_for_a_missing_device(old):
-    tasks = _named_by_device({"d1": "Boiler"})
-    _only(tasks)["name"] = old
-    after = _named_by_device({}, tasks=tasks)
-    assert _only(after)["name"] == "Replace Anode (Appliance)"
+def test_device_names_to_store():
+    assets = {
+        "new": {"name": "", "device_id": "d1"},
+        "old": {"name": "", "device_id": "d1", "device_name": "Old"},
+        "same": {"name": "", "device_id": "d1", "device_name": "Boiler"},
+        "nameless": {"name": "", "device_id": "d2", "device_name": "Old"},
+        "named": {"name": "Heater", "device_id": "d1", "device_name": "Old"},
+        "missing": {"name": "", "device_id": "gone", "device_name": "Old"},
+        "virtual": {"name": "", "device_id": None},
+    }
+    names = {"d1": "Boiler", "d2": ""}
+    assert rc.device_names_to_store(assets, names) == {
+        "new": "Boiler",
+        "old": "Boiler",
+        "nameless": "",
+    }
 
 
-def test_a_renamed_part_gets_its_new_name_while_the_device_is_missing():
-    tasks = _named_by_device({"d1": "Boiler"})
-    after = _named_by_device({}, _wear_part(name="Filter"), tasks)
-    assert _only(after)["name"] == "Replace Filter (Appliance)"
-
-
-def test_a_new_language_renames_the_task_of_a_missing_device():
-    tasks = _named_by_device({"d1": "Boiler"})
-    after = _named_by_device({}, tasks=tasks, name_template="Wymień {part} ({asset})")
-    assert _only(after)["name"] == "Wymień Anode (Appliance)"
+@pytest.mark.parametrize(
+    ("role", "over", "asset", "expected"),
+    [
+        ("replace", {}, {}, True),
+        ("use", {}, {}, True),
+        ("use", {"use_task_name": "Wear jacket (Boiler)"}, {}, False),
+        ("replace", {"use_task_name": "Wear jacket (Boiler)"}, {}, True),
+        ("replace", {}, {"name": "Heater"}, False),
+    ],
+)
+def test_is_named_by_device(role, over, asset, expected):
+    parts = [
+        _wear_part("other", use_task_name="Other"),
+        _wear_part(unit="uses", **over),
+    ]
+    asset = _asset(**{"name": "", "device_id": "d1", "parts": parts[1:], **asset})
+    tasks, _ = rc.reconcile_part_tasks({"a1": asset}, {}, now=NOW)
+    [task] = [t for t in tasks.values() if rc.part_role(t) == role]
+    asset["parts"] = parts
+    assert rc.is_named_by_device(task, {"a1": asset}) is expected
+    assert rc.is_named_by_device(task, {}) is False
+    linked = {**task, "source": {"part": {**task["source"]["part"], "manual": True}}}
+    assert rc.is_named_by_device(linked, {"a1": asset}) is False
+    assert rc.is_named_by_device({"id": "mine", "source": {}}, {"a1": asset}) is False
 
 
 def test_old_made_task_names_leaves_other_tasks_out():
     asset = _asset(name="", device_id="d1", parts=[_wear_part()])
-    made = _named_by_device({"d1": "Boiler"})
+    made, _ = rc.reconcile_part_tasks(
+        {"a1": asset}, {}, device_names={"d1": "Boiler"}, now=NOW
+    )
     mine = {"id": "mine", "name": "Mine", "source": {}}
     linked = {
         "id": "linked",

@@ -145,6 +145,10 @@ def test_resolve_device_answers_none_for_an_absent_reference_without_asking():
         (None, "Linea Mini", "Linea Mini"),
         ("", "Linea Mini", "Linea Mini"),
         (None, None, ""),
+        # Spaces at the ends would change a task name on each pass.
+        (" Espresso ", "Linea Mini", "Espresso"),
+        ("  ", " Linea Mini ", "Linea Mini"),
+        (None, "  ", ""),
     ],
 )
 def test_device_name_puts_the_name_of_the_user_first(name_by_user, name, expected):

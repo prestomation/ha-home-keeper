@@ -1778,16 +1778,20 @@ export function deviceName(
 }
 
 /**
- * The title an appliance shows: its name, else its device's name, else the generic
- * fallback. An appliance on an existing device can have no name of its own, so every
+ * The title an appliance shows: its name, else its device's name, else the last name of
+ * a device that is missing, else the generic fallback. An appliance on an existing device can have no name of its own, so every
  * surface that shows or sorts by the title must use this, not `asset.name`
  * (F07-6, F07-11).
  */
 export function assetTitle(
-  asset: { name?: string; device_id?: string | null },
+  asset: { name?: string; device_id?: string | null; device_name?: string | null },
   devices: Record<string, { name?: string; name_by_user?: string | null }> | undefined,
 ): string {
-  return asset.name || deviceName(devices, asset.device_id) || t('appliance.fallbackName');
+  const device = asset.device_id ? devices?.[asset.device_id] : undefined;
+  const last = device ? '' : asset.device_name;
+  return (
+    asset.name || deviceName(devices, asset.device_id) || last || t('appliance.fallbackName')
+  );
 }
 
 /**

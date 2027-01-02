@@ -97,8 +97,6 @@ def is_generated_buy_name(name: str) -> bool:
     return False
 
 
-# Stands for the appliance in a name pattern. No user can type it.
-_ANY_APPLIANCE = "\0"
 _DEFAULT_APPLIANCE_FALLBACK = APPLIANCE_FALLBACK_NAMES[DEFAULT_LANGUAGE]
 _DEFAULT_USE_NAME_TEMPLATE = USE_TASK_NAME_TEMPLATES[DEFAULT_LANGUAGE]
 
@@ -745,14 +743,22 @@ def is_part_owned_name_update(task: dict[str, Any], updates: dict[str, Any]) -> 
     return str(updates["name"]).strip() != task.get("name")
 
 
-def appliance_name(asset: Mapping[str, Any], device_names: Mapping[str, str]) -> str:
+def appliance_name(
+    asset: Mapping[str, Any], device_names: Mapping[str, str] | None
+) -> str:
     """The name of *asset*: its own, else the name of its device, else ``""``.
 
-    ``device_names`` maps a device id to its name. An appliance on an existing device
-    can have no name of its own. The panel shows the same name (``assetTitle`` in
-    ``utils.ts``).
+    ``device_names`` maps the id of each device that exists to its name. For a missing
+    device it is the last name that the appliance stored. ``None`` is the rule from
+    before 0.41.0, when a device gave no name. The panel shows the same name
+    (``assetTitle`` in ``utils.ts``).
     """
-    return asset.get("name") or device_names.get(asset.get("device_id") or "") or ""
+    if asset.get("name"):
+        return asset["name"]
+    device_id = asset.get("device_id")
+    if device_names is None or not device_id:
+        return ""
+    return device_names.get(device_id, asset.get("device_name")) or ""
 
 
 def device_event_names_tasks(
@@ -775,15 +781,42 @@ def device_event_names_tasks(
     )
 
 
-def _names_same_part(name: Any, pattern: str) -> bool:
-    """Whether *name* is *pattern* with some text in place of ``_ANY_APPLIANCE``."""
-    head, mark, tail = pattern.partition(_ANY_APPLIANCE)
-    return (
-        bool(mark)
-        and isinstance(name, str)
-        and len(name) > len(head) + len(tail)
-        and name.startswith(head)
-        and name.endswith(tail)
+def device_names_to_store(
+    assets: Mapping[str, Mapping[str, Any]], device_names: Mapping[str, str]
+) -> dict[str, str]:
+    """The ``device_name`` that each appliance must get, by asset id.
+
+    An appliance with no name of its own stores the last name of its device, so its
+    tasks keep that name while the device is missing. *device_names* holds only the
+    devices that exist.
+    """
+    return {
+        asset_id: device_names[asset["device_id"]]
+        for asset_id, asset in assets.items()
+        if not asset.get("name")
+        and asset.get("device_id") in device_names
+        and asset.get("device_name") != device_names[asset["device_id"]]
+    }
+
+
+def is_named_by_device(
+    task: dict[str, Any], assets: Mapping[str, Mapping[str, Any]]
+) -> bool:
+    """Whether the device of an appliance gives the name in *task*.
+
+    It is a made task of an appliance with no name of its own. A use task whose name
+    the user wrote in the part is not one.
+    """
+    source = part_source(task)
+    if source is None or is_manual_part_link(task):
+        return False
+    asset = assets.get(source["asset_id"])
+    if asset is None or asset.get("name"):
+        return False
+    return part_role(task) != PART_ROLE_USE or not any(
+        part.get("use_task_name")
+        for part in asset.get("parts") or []
+        if part.get("id") == source["part_id"]
     )
 
 
@@ -885,9 +918,8 @@ def reconcile_part_tasks(
     recomputed here on every pass, a language change is picked up as ordinary name
     drift — the existing ``before.get("name") != name`` branch rewrites it.
 
-    ``device_names`` holds each device that exists, with ``""`` for one with no name. A
-    device that is not in it is missing, and its tasks keep their present name until it
-    comes back. ``None`` means that the caller wants the names without any device.
+    ``device_names`` holds each device that exists, with ``""`` for one with no name
+    (:func:`appliance_name`).
 
     ``name_template`` covers the ``replace`` action only, which is what every wear part
     used before actions existed. The other 6 actions resolve from *language* through
@@ -915,15 +947,9 @@ def reconcile_part_tasks(
             for role in part_task_roles(part):
                 desired[(asset["id"], part["id"], role)] = (asset, part)
 
-    def task_name(
-        asset: dict[str, Any],
-        part: dict[str, Any],
-        role: str,
-        asset_name: str | None = None,
-    ) -> str:
+    def task_name(asset: dict[str, Any], part: dict[str, Any], role: str) -> str:
         """The localized name of the *role* task of *part*."""
-        if asset_name is None:
-            asset_name = appliance_name(asset, device_names or {}) or appliance_fallback
+        asset_name = appliance_name(asset, device_names) or appliance_fallback
         if role == PART_ROLE_USE:
             # A part may name its use task outright ("Wear rain jacket"); otherwise it
             # gets the localized "Use {asset}". The part is not named either way — the
@@ -936,27 +962,13 @@ def reconcile_part_tasks(
             part=part["name"], asset=asset_name
         )
 
-    def device_is_missing(asset: dict[str, Any]) -> bool:
-        """Whether the device that names *asset* is not there now."""
-        return (
-            device_names is not None
-            and not asset.get("name")
-            and bool(asset.get("device_id"))
-            and asset["device_id"] not in device_names
-        )
-
     def drift(
         before: dict[str, Any], asset: dict[str, Any], part: dict[str, Any], role: str
     ) -> dict[str, Any]:
         """The fields that the part owns on its task and that differ from *before*."""
         updates: dict[str, Any] = {}
         name = task_name(asset, part, role)
-        if before.get("name") != name and not (
-            device_is_missing(asset)
-            and _names_same_part(
-                before.get("name"), task_name(asset, part, role, _ANY_APPLIANCE)
-            )
-        ):
+        if before.get("name") != name:
             updates["name"] = name
         if before.get("device_id") != asset.get("device_id"):
             updates["device_id"] = asset.get("device_id")

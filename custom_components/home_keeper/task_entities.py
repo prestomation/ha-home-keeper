@@ -33,6 +33,11 @@ from .tags import completion_allowed
 _TRIM = " \t:-\u2013\u2014,"
 
 
+# How the name templates in ``const`` add the appliance after the part. Chinese has its
+# own parentheses.
+_ADDED_DEVICE = ("({})", "（{}）")  # noqa: RUF001
+
+
 def companion_name(task: dict[str, Any]) -> str | None:
     """The name of the declarative companion that owns *task*, else ``None``.
 
@@ -104,7 +109,8 @@ def entity_name_prefix(
     if not name or not device_name or not device_name.strip():
         return name
     if named_by_device:
-        name = name.removesuffix(f"({device_name})").strip()
+        for added in _ADDED_DEVICE:
+            name = name.removesuffix(added.format(device_name.strip())).strip()
     return _strip_device_name(name, device_name) or name
 
 

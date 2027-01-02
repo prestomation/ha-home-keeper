@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: ac3f1cd4ad0c
+source_hash: 7c532e5122a1
 ---
 
 # Appliances and parts
@@ -101,8 +101,8 @@ and a part it drops stays if the part tracks stock.
 
 `reconcile.reconcile_part_tasks` keys tasks by `source.part`. A part that needs no task now keeps it
 disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
-An unnamed appliance takes its device name (`device_event_names_tasks`) and keeps that of a missing
-device. `resolve.resolve_task_ref` also finds the task by its name before 0.41.0.
+An unnamed appliance takes its device name, and stores it as `device_name` for a missing device
+(`reconcile.appliance_name`). `resolve.resolve_task_ref` also finds the task by its old name.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and

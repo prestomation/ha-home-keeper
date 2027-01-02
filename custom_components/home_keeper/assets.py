@@ -1662,6 +1662,9 @@ def build_asset(data: dict, *, now: datetime) -> dict:
         "device_id": fields.pop("device_id", None),
         "identifiers": [],
         "connections": [],
+        # The last name of the device. Only an appliance with no name of its own stores
+        # it, for its tasks while the device is missing (``reconcile.appliance_name``).
+        "device_name": None,
         # An author-chosen stable key for import/export. Normalized here rather than
         # in ``normalize_fields`` so an update can only set it when actually sent.
         "external_id": normalize_external_id(data.get("external_id")),
@@ -1752,6 +1755,9 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
     # (re-)chosen target. Either way the kind and virtual identifier are immutable.
     merged.update(fields)
     merged["kind"] = existing.get("kind", ASSET_KIND_VIRTUAL)
+    # The stored name belongs to the old device.
+    if merged.get("device_id") != existing.get("device_id"):
+        merged["device_name"] = None
     # Only rewrite the import/export key when the caller actually sent it, so an
     # import that updates an appliance without restating the key leaves it in place.
     if "external_id" in updates:

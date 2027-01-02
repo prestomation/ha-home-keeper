@@ -78,7 +78,7 @@ device.
 
 In a `home_keeper` action, the name from before version 0.41.0, such as
 `Replace Descaler (Appliance)`, also finds the task. To get that old text back everywhere, give
-the appliance the name "Appliance".
+the appliance the name in the parentheses, here "Appliance".
 
 If you clear the interval, Home Keeper turns the task off. The task keeps its notes, photos,
 snooze and history. It leaves your lists and reminders, and you can still find it on the

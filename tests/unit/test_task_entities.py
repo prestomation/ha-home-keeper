@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import hk_const as const
 import hk_task_entities as te
 import pytest
 
@@ -370,6 +371,9 @@ def test_switched_disabled_by(
     [
         ("Replace Descaler (Linea Mini)", True, "Replace Descaler"),
         ("Use Linea Mini", True, "Use"),
+        ("更换 Descaler（Linea Mini）", True, "更换 Descaler"),  # noqa: RUF001
+        # Only the end is what Home Keeper added.
+        ("Replace A (Linea Mini) B (Linea Mini)", True, "Replace A (Linea Mini) B"),
         # The device has a new name, and the task gets it a moment later.
         ("Replace Descaler (Old name)", True, "Replace Descaler (Old name)"),
         # The user wrote this text, so it stays as it was before 0.41.0.
@@ -383,3 +387,19 @@ def test_the_device_name_that_home_keeper_added_is_cut_off(
         _task(name), "Linea Mini", named_by_device=named_by_device
     )
     assert prefix == expected
+
+
+def _templates() -> list[str]:
+    actions = const.ACTION_TASK_NAME_TEMPLATES.values()
+    wear = [t for by_language in actions for t in by_language.values()]
+    return [*wear, *const.WEAR_TASK_NAME_TEMPLATES.values()]
+
+
+@pytest.mark.parametrize("template", _templates())
+def test_no_language_repeats_the_device(template: str) -> None:
+    """A new language with parentheses of its own fails here."""
+    name = template.format(part="Descaler", asset="Linea Mini")
+    prefix = te.entity_name_prefix(_task(name), " Linea Mini ", named_by_device=True)
+    assert "Descaler" in prefix
+    assert "Linea Mini" not in prefix
+    assert prefix == prefix.strip("()（） ")  # noqa: RUF001

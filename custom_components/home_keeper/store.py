@@ -101,7 +101,9 @@ from .reconcile import buy_level as _buy_level
 from .reconcile import buy_source as _buy_source
 from .reconcile import clear_unreached_limits as _clear_unreached_limits
 from .reconcile import device_event_names_tasks as _device_event_names_tasks
+from .reconcile import device_names_to_store as _device_names_to_store
 from .reconcile import is_manual_part_link as _is_manual_part_link
+from .reconcile import is_named_by_device as _is_named_by_device
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_paused_part_task as _is_paused_part_task
@@ -2581,11 +2583,7 @@ class HomeKeeperStore:
 
     def task_has_device_name(self, task: dict[str, Any]) -> bool:
         """Whether the name of *task* comes from the device of its appliance."""
-        source = _part_source(task)
-        if source is None or _is_manual_part_link(task):
-            return False
-        asset = self._assets.get(source["asset_id"])
-        return asset is not None and not asset.get("name")
+        return _is_named_by_device(task, self._assets)
 
     def _unnamed_appliance_device_names(self) -> dict[str, str]:
         """The names of the devices of the unnamed appliances, by device id.
@@ -2633,10 +2631,14 @@ class HomeKeeperStore:
         one immediately).
         """
         old_tasks = self._tasks
+        device_names = self._unnamed_appliance_device_names()
+        last_names = _device_names_to_store(self._assets, device_names)
+        for asset_id, name in last_names.items():
+            self._assets[asset_id] = {**self._assets[asset_id], "device_name": name}
         new_tasks, changed = _reconcile_part_tasks(
             self._assets,
             old_tasks,
-            device_names=self._unnamed_appliance_device_names(),
+            device_names=device_names,
             now=dt_util.now(),
             **self._task_naming(),
         )
@@ -2682,6 +2684,8 @@ class HomeKeeperStore:
                         EVENT_TASK_UPDATED,
                         self._task_event_data(task, extra={"changed_fields": fields}),
                     )
+        elif last_names:
+            await self._save()
         return changed
 
     async def reconcile_buy_tasks(self) -> bool:

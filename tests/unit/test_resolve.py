@@ -357,6 +357,37 @@ def test_a_device_that_gives_the_old_text_of_another_task_comes_first():
     assert _ref(now, tasks(("a", OLD), ("b", "Something else"))) == "b"
 
 
+def test_an_exact_old_name_comes_before_a_present_name_in_another_case():
+    now = tasks(("a", "Replace Descaler (Linea)"), ("mine", OLD.lower()))
+    assert _ref(now, tasks(("a", OLD))) == "a"
+
+
+def test_a_device_named_as_the_old_text_in_another_case_stays_ambiguous():
+    now = tasks(("a", "Replace Descaler (Linea)"), ("b", OLD.lower()))
+    with pytest.raises(r.AmbiguousName):
+        _ref(now, tasks(("a", OLD), ("b", OLD)))
+
+
+def test_an_old_name_in_another_case_finds_the_task():
+    now = tasks(("a", "Replace Descaler (Linea)"))
+    assert _ref(now, tasks(("a", OLD.upper()))) == "a"
+
+
+def test_2_present_tasks_with_the_name_are_ambiguous():
+    with pytest.raises(r.AmbiguousName) as err:
+        _ref(tasks(("x", OLD), ("y", OLD)), {})
+    assert err.value.ids == ["x", "y"]
+    assert err.value.key == OLD
+
+
+@pytest.mark.parametrize("key", ["", " ", None, 3])
+def test_a_blank_or_bad_reference_finds_no_old_name(key):
+    with pytest.raises(r.NotFound):
+        r.resolve_task_ref(
+            tasks(("a", "")), key, lambda: tasks(("a", key), ("b", None))
+        )
+
+
 def test_an_id_needs_no_old_names():
     def no_call():
         raise AssertionError("the old names are not needed")

@@ -33,7 +33,7 @@ pytestmark = pytest.mark.property
 _NOW = datetime(2026, 3, 1, 12, tzinfo=UTC)
 _OLD = "Replace Descaler (Appliance)"
 _DEVICES = st.sampled_from(["d1", "d2"])
-_NAMES = st.sampled_from([None, "Linea", "Micra", "Appliance"])
+_NAMES = st.sampled_from([None, " ", "Linea ", "Micra", "appliance"])
 
 
 def _asset(number: str) -> dict[str, Any]:
@@ -63,18 +63,21 @@ class DeviceNames(RuleBasedStateMachine):
             "d2": SimpleNamespace(name=second, name_by_user=None),
         }
         # The model: the name that each device gave last.
-        self.last = {"d1": first or "Appliance", "d2": second or "Appliance"}
+        self.last: dict[str, str] = {}
+        self._remember("d1")
+        self._remember("d2")
         self.tasks: dict[str, dict] = {}
         self._pass()
         self.first = dict(self.tasks)
 
-    def _pass(self) -> None:
-        self.tasks, _ = rc.reconcile_part_tasks(
-            self.assets,
-            self.tasks,
-            device_names={i: compat.device_name(d) for i, d in self.devices.items()},
-            now=_NOW,
+    def _pass(self) -> bool:
+        names = {i: compat.device_name(d) for i, d in self.devices.items()}
+        for asset_id, name in rc.device_names_to_store(self.assets, names).items():
+            self.assets[asset_id]["device_name"] = name
+        self.tasks, changed = rc.reconcile_part_tasks(
+            self.assets, self.tasks, device_names=names, now=_NOW
         )
+        return changed
 
     def _event(self, action: str, device_id: str, **changes: Any) -> None:
         """What ``devices.async_track_device_names`` does with an event."""
@@ -86,7 +89,8 @@ class DeviceNames(RuleBasedStateMachine):
 
     def _remember(self, device_id: str) -> None:
         device = self.devices[device_id]
-        self.last[device_id] = device.name_by_user or device.name or "Appliance"
+        names = [(n or "").strip() for n in (device.name_by_user, device.name)]
+        self.last[device_id] = names[0] or names[1] or "Appliance"
 
     @rule(
         device_id=_DEVICES, field=st.sampled_from(["name", "name_by_user"]), new=_NAMES
@@ -115,7 +119,7 @@ class DeviceNames(RuleBasedStateMachine):
 
     @rule()
     def restart(self) -> None:
-        self._pass()
+        assert self._pass() is False
 
     @invariant()
     def each_task_has_the_last_name_of_its_device(self) -> None:

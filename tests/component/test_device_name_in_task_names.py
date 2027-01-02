@@ -291,14 +291,19 @@ async def test_a_missing_device_keeps_its_name_until_it_comes_back(
     await hass.async_block_till_done()
     assert _names(hass) == {"Replace Descaler (Linea Mini)"}
     assert await _items(hass) == items
-    back = devices.async_get_or_create(
-        config_entry_id=device.config_entry_id,
-        identifiers={("coffee", "1")},
-        name="Linea Micra",
-    )
-    await hass.async_block_till_done()
-    assert back.id == device.id
-    assert _names(hass) == {"Replace Descaler (Linea Micra)"}
+    for name in ("Linea Mini", "Linea Micra"):
+        back = devices.async_get_or_create(
+            config_entry_id=device.config_entry_id,
+            identifiers={("coffee", "1")},
+            name=name,
+        )
+        await hass.async_block_till_done()
+        assert back.id == device.id
+        assert _names(hass) == {f"Replace Descaler ({name})"}
+        # The entities are on the device again at once, also with the same name.
+        registry = er.async_get(hass)
+        entities = er.async_entries_for_device(registry, device.id)
+        assert len([e for e in entities if hass.states.get(e.entity_id)]) == 3
 
 
 async def test_the_integration_renames_a_device_that_the_user_did_not(
