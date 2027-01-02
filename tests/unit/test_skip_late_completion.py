@@ -318,6 +318,14 @@ def test_a_move_out_of_the_season_does_not_bring_back_an_early_done_date(moved, 
     assert _due(task) == due
 
 
+def test_a_move_out_of_the_season_of_its_last_date_gives_the_next_season():
+    task = _mondays(at(13))
+    task["active_season"] = {"start": "01-10", "end": "01-20"}
+    assert _due(task) == at(19)
+    r.move_occurrence(task, at(19), at(21), now=at(13))
+    assert _due(task) == datetime(2027, 1, 11, 9, tzinfo=NY)
+
+
 # ── undo ─────────────────────────────────────────────────────────────────────
 
 
