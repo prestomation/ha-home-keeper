@@ -58,9 +58,9 @@ Details are in [sensor-tasks](../../docs/design/sensor-tasks.md).
   evaluator, never in `interval`, `unit` or `rrule`. Anchor a time dimension to
   `last_completed`, then `created`, never to the meter baseline. A dimension that does not
   need the reading is evaluated also when the entity is unavailable.
-- **A usage meter's `baseline` is the reading on its latest completion.** Correcting that
-  reading re-anchors it. Deleting or moving a completion does not. The watcher fills a
-  baseline only when there is none, so a user-set start survives.
+- **The start of a usage meter is calculated** (`meter_log.py`): the value of the latest
+  entry with a reading, or of a later `count_start`. Never use the stored `baseline` or
+  `meter_start` in a rule. They are output for the API and for older versions.
 - The reconciler owns every key of a managed `sensor` block except `baseline`.
 
 ## Declarative companions

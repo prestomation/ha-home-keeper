@@ -128,7 +128,8 @@ earlier, set **Completed at** and type the reading from that date.
 
 **Start the count again without a completion.** Use the `home_keeper.set_task_meter`
 service, for example for work done before the task existed or after you replace a meter.
-Leave out `baseline` to count from the current reading.
+Leave out `baseline` to count from the current reading. This start stays until the next
+completion or skip, also when you edit or delete an older one.
 
 ![Creating a usage/meter sensor task: pick the sensor and a target; no clock cadence](../../images/30-panel-create-sensor-task.png)
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import sys
+from unittest.mock import MagicMock
 
 import pytest
 from asserts import raises_exactly
@@ -166,38 +167,43 @@ def test_598_an_edit_corrects_adds_and_clears_a_reading(
 
 @pytest.mark.parametrize("method", ["update_completion", "update_skip"])
 @pytest.mark.parametrize(
-    ("start", "reading", "baseline"),
+    ("by_hand", "reading", "start"),
     [
-        ({"meter_start": 10.0}, 55.0, 70.0),
-        ({"meter_start": 10.0}, 60.0, 60.0),
-        ({"meter_start": 10.0}, None, 70.0),
-        # The reading is from before the task had this meter.
-        ({}, 60.0, 70.0),
+        # The reading is 55. A start by hand is later than it, so it stays.
+        (None, 55.0, 55.0),
+        (None, 60.0, 60.0),
+        (None, None, 55.0),
+        (70.0, 55.0, 70.0),
+        (70.0, 60.0, 70.0),
+        (70.0, None, 70.0),
     ],
 )
-def test_598_only_a_changed_reading_moves_the_meter_start(
+def test_598_an_edit_of_the_latest_reading_moves_the_meter_start(
     store,  # noqa: F811
     method,
-    start,
+    by_hand,
     reading,
-    baseline,
+    start,
 ):
-    # The meter start (70) was set after the entry, for example by set_task_meter. The
-    # form sends the old reading back with a new note, and that must not undo it.
     task = _with_history(
-        store, recurrence_type="sensor", sensor={**METER, "baseline": 70}
+        store, recurrence_type="sensor", sensor={**METER, "baseline": 10}
     )
     if method == "update_skip":
         task["completions"] = []
     else:
         task["skips"] = []
     task["last_completed"] = TS if method == "update_completion" else None
-    [entry] = [*task["completions"], *task["skips"]]
-    entry.update(start)
+    if by_hand is not None:
+        _run(store.set_sensor_baseline(task["id"], by_hand, silent=False))
+    store._fire = MagicMock()
     updated = _run(
         getattr(store, method)(task["id"], TS, {"note": "new", "reading": reading})
     )
-    assert updated["sensor"]["baseline"] == baseline
+    assert updated["sensor"]["baseline"] == start
+    # The event names the new start only if the edit moved it.
+    event = store._fire.call_args.args[1]
+    moved = by_hand is None and reading == 60.0
+    assert event.get("meter_baseline") == (60.0 if moved else None)
 
 
 # ── B09-5: a rename of a part-owned task is refused, not reverted later ──────

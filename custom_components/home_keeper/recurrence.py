@@ -60,7 +60,7 @@ from .const import (
 PRIOR_DUE = "prior_due"
 """Completion entry key: the ``next_due`` of a fixed task before that completion.
 
-Store bookkeeping like ``meter_start``, not metadata. :func:`remove_completion` puts
+Store bookkeeping like ``meter_set``, not metadata. :func:`remove_completion` puts
 it back when the completion is undone. It does not travel in an export, because
 ``next_due`` does not travel either.
 """
@@ -1706,9 +1706,8 @@ def remove_skip(task: dict, ts: str) -> dict:
     Undoes a skip. Unlike :func:`remove_completion` there is nothing to re-derive:
     skips never set ``last_completed``, and ``next_due`` was advanced by the skip at
     the time rather than computed from the log, so re-deriving it here would be
-    guesswork about a schedule the user may have since moved on from. Restoring a
-    usage meter's baseline *is* real state and is the store's job (it holds the
-    ``meter_start`` the skip recorded). A no-op when *ts* is not present.
+    guesswork about a schedule the user may have since moved on from. The start of a
+    usage meter comes from the log (``meter_log``). A no-op when *ts* is not present.
 
     A one-off is the exception. Its due date is known, and a skip sends it dormant
     with no completion. So when the last skip of a one-off that has no completion is

@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, recurrence, schedule_edit, sensor_tasks
+from . import due_cause, meter_log, recurrence, schedule_edit
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -1537,6 +1537,8 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         "reading_unit": normalize_reading_unit(data.get("reading_unit")),
         **fields,
     }
+    if (usage := meter_log.usage_binding(task)) is not None:
+        task[meter_log.COUNT_START] = {"value": usage.get("baseline")}
     seed = data.get("last_completed")
     if seed not in (None, ""):
         # Recording the seed as a completion both stamps last_completed and lets the
@@ -1712,31 +1714,13 @@ def merge_update(
         merged.pop("rrule", None)
         merged.pop("moved_occurrences", None)
 
-    # Preserve a usage meter's accumulated baseline across edits. The panel's edit
-    # payload rebuilds the ``sensor`` binding from form fields and sends ``baseline``
-    # only when the user changed the box, so without this a plain rename or target
-    # tweak would drop it and the watcher would re-anchor to the current reading —
-    # silently resetting "12,000 of 15,000" to zero. Carry the old baseline forward
-    # only when the binding still points at the same entity in usage mode and the
-    # update didn't set one explicitly; changing the entity (a genuinely new meter)
-    # re-baselines.
-    #
-    # The old binding must be a usage binding of a sensor task that reads the same
-    # quantity: the same entity and the same attribute. A different attribute is a
-    # different meter, and a sensor block kept from before a type change is stale
-    # (B08-5).
-    new_sensor = merged.get("sensor")
-    old_sensor = existing.get("sensor")
-    if (
-        isinstance(new_sensor, dict)
-        and isinstance(old_sensor, dict)
-        and sensor_tasks.meter_id(existing)
-        and sensor_tasks.meter_id(existing) == sensor_tasks.meter_id(merged)
-        and "baseline" not in new_sensor
-        and old_sensor.get("baseline") is not None
-    ):
-        new_sensor["baseline"] = old_sensor["baseline"]
-    sensor_tasks.change_meter(merged, existing)
+    # The panel's edit payload rebuilds the ``sensor`` binding from form fields and
+    # sends ``baseline`` only when the user changed the box. So with no baseline in it,
+    # a plain rename or target tweak keeps the start of the count: "12,000 of 15,000"
+    # must not go back to zero. A different entity or attribute is a different meter,
+    # and a sensor block kept from before a type change is stale (B08-5).
+    meter_log.change_meter(merged, existing, now)
+    new_sensor, old_sensor = merged.get("sensor"), existing.get("sensor")
     if type_changed:
         # The reason a task is due belongs to its type.
         merged.pop(due_cause.DUE_CAUSE, None)

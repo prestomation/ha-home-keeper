@@ -41,11 +41,11 @@ from typing import Any
 
 from . import assets as assets_model
 from . import (
+    meter_log,
     models,
     reconcile,
     recurrence,
     resolve,
-    sensor_tasks,
     steps,
     task_photos,
 )
@@ -90,6 +90,11 @@ EXCLUDED_TASK_KEYS: tuple[tuple[str, str], ...] = (
         "not travel",
     ),
     ("last_completed", "derived from the history, restated by replaying it"),
+    (
+        "count_start",
+        "the value that the log of a usage meter starts from; the file has the start "
+        "of the count as `sensor.baseline`",
+    ),
     ("completions", "re-shaped as `history`, keyed like the complete_task service"),
     ("skips", "re-shaped as `skips`, keyed like the completion entries"),
     (
@@ -398,7 +403,7 @@ def _entry_out(
         if value not in (None, ""):
             out[key] = value
     # Written by Home Keeper at the Done or the Skip, and read by an undo (#658).
-    return {**out, **steps.log_record(entry), **sensor_tasks.meter_record(entry)}
+    return {**out, **steps.log_record(entry), **meter_log.transfer_record(entry)}
 
 
 def _task_out(
@@ -935,6 +940,7 @@ def apply_history(
     skips: list[dict[str, Any]],
     *,
     now: datetime,
+    meter_start: float | None = None,
 ) -> tuple[int, int]:
     """Fold a record's past onto *task*, a freshly built one or a stored one.
 
@@ -967,6 +973,9 @@ def apply_history(
     them, and a stored task keeps its own checks (``steps.for_import``). Each entry
     keeps the step record that the file gives it.
 
+    *meter_start* is the start of a usage meter that the file gives. With none, the
+    start comes from the merged log.
+
     No event is fired for any of this, by design. Backfilling a decade is not a
     decade of completions happening now, and firing one per entry would replay
     through notifications and to-do sync as if it were.
@@ -985,7 +994,7 @@ def apply_history(
             {k: v for k, v in entry.items() if k != "completed_at"},
         )
         metadata.update(steps.log_record(entry))
-        metadata.update(sensor_tasks.meter_record(entry))
+        metadata.update(meter_log.transfer_record(entry))
         events.append((when, True, metadata))
     for entry in skips:
         when = _iso(entry["skipped_at"], tz=now.tzinfo)
@@ -993,7 +1002,7 @@ def apply_history(
             {k: v for k, v in entry.items() if k != "skipped_at"},
         )
         metadata.update(steps.log_record(entry))
-        metadata.update(sensor_tasks.meter_record(entry))
+        metadata.update(meter_log.transfer_record(entry))
         events.append((when, False, metadata))
     # Sort on the timestamp alone (never on the metadata dict, which is unorderable);
     # a completion and a skip at the same instant keep their relative document order.
@@ -1025,12 +1034,11 @@ def apply_history(
     # A task stored by an older release can have no ``skips`` key at all.
     task["completions"] = _merge_log(stored_completions, task.get("completions") or [])
     task["skips"] = _merge_log(stored_skips, task.get("skips") or [])
-    if isinstance(task.get("sensor"), dict):
-        task["sensor"] = dict(task["sensor"])
-    sensor_tasks.keep_meter(
+    meter_log.after_import(
         task,
         [("completions", e) for e in stored_completions if e["ts"] in done]
         + [("skips", e) for e in stored_skips if e["ts"] in skipped],
+        meter_start,
     )
     replayed_last = task.get("last_completed")
     if stored_last and (
@@ -1042,6 +1050,13 @@ def apply_history(
     return len(history), len(skips)
 
 
+def _sent_start(task: dict[str, Any], payload: dict[str, Any]) -> float | None:
+    """The start of the meter of *task* if the *payload* of the file gives one."""
+    if (payload.get("sensor") or {}).get("baseline") in (None, ""):
+        return None
+    return (meter_log.usage_binding(task) or {}).get("baseline")
+
+
 def _merge_log(
     stored: list[dict[str, Any]], replayed: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -1050,7 +1065,7 @@ def _merge_log(
     An entry at the same ``ts`` as a stored one replaces it, as a live completion at
     that instant does (``recurrence._record_entry``). The cap keeps the newest
     entries by date. The entries are copies, because the caller changes their meter
-    starts (``sensor_tasks.keep_meter``) and a preview must not change the stored task.
+    marks (``meter_log.after_import``) and a preview must not change the stored task.
     """
     by_ts = {entry["ts"]: entry for entry in stored}
     by_ts.update((entry["ts"], entry) for entry in replayed)
@@ -2003,7 +2018,13 @@ def _plan_task(
                 sent = steps.for_import(payload["steps"], stored[matched])
                 payload = {**payload, "steps": sent}
             merged = models.merge_update(stored[matched], payload, now=now)
-            counted = apply_history(merged, history, skip_entries, now=now)
+            counted = apply_history(
+                merged,
+                history,
+                skip_entries,
+                now=now,
+                meter_start=_sent_start(merged, payload),
+            )
             return (
                 PlannedRecord(
                     "tasks",
@@ -2018,7 +2039,13 @@ def _plan_task(
                 counted,
             )
         built = models.build_task(payload, now=now)
-        counted = apply_history(built, history, skip_entries, now=now)
+        counted = apply_history(
+            built,
+            history,
+            skip_entries,
+            now=now,
+            meter_start=_sent_start(built, payload),
+        )
     except (models.TaskValidationError, ValueError, OverflowError) as err:
         problems.append(Problem("tasks", index, path, str(err)))
         return None, (0, 0)
@@ -2241,7 +2268,7 @@ def _entries(
                 )
             )
             continue
-        known = {when_key, *steps.LOG_KEYS, sensor_tasks.OLD_METER, *allowed}
+        known = {when_key, *steps.LOG_KEYS, meter_log.OLD_METER, *allowed}
         for unknown in sorted(set(entry) - known):
             problems.append(
                 Problem(

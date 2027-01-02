@@ -51,7 +51,7 @@ from datetime import UTC, datetime, timedelta, tzinfo
 from itertools import pairwise
 from typing import Any
 
-from . import due_cause, recurrence, undo_chain
+from . import due_cause, meter_log, recurrence
 from .const import (
     REC_SENSOR,
     SENSOR_CMP_EQ,
@@ -67,24 +67,6 @@ from .const import (
     SENSOR_MODE_THRESHOLD,
     SENSOR_MODE_USAGE,
 )
-
-# The key of a log entry that has no reading and still set a baseline: the user cleared
-# the reading, or the sensor was unavailable and the next reading set the baseline.
-# Bookkeeping of the store like ``meter_start``, not a field of the user.
-METER_SET = "meter_set"
-# The bookkeeping of a log entry for its meter.
-METER_KEYS = ("meter_start", METER_SET)
-# The key of a log entry with a reading of a different meter than the one that the task
-# reads now. Its value names that meter (see :func:`meter_id`), so the key goes away
-# again when the task gets that meter back. The entry stays out of the count.
-OLD_METER = "old_meter"
-
-
-def meter_record(entry: dict[str, Any]) -> dict[str, Any]:
-    """The :data:`OLD_METER` key of a log *entry*, or ``{}`` if it has none."""
-    meter = entry.get(OLD_METER)
-    return {OLD_METER: meter} if isinstance(meter, str) else {}
-
 
 # Decision actions returned by the evaluators (the store/watcher dispatches on these):
 ACTION_ARM = "arm"  # set next_due = now and fire EVENT_TASK_TRIGGERED
@@ -223,7 +205,7 @@ def is_latest_entry(task: dict[str, Any], log: str, ts: str) -> bool:
     At 1 instant, a skip is before a completion. An undo of the latest entry puts back
     what that entry reset: the meter and the steps.
     """
-    after = log == "skips" and _entry_at(task, "completions", ts) is not None
+    after = log == "skips" and meter_log.entry_at(task, "completions", ts) is not None
     return ts == latest_decision_ts(task) and not after
 
 
@@ -263,364 +245,6 @@ def backstop_due(
         return None
 
 
-# ── The start of a usage meter, and the log entries that set it ──────────────────
-#
-# A completion or a skip of a usage task starts the count again from its reading. The
-# entry keeps ``meter_start``: the baseline from before it, so that an undo can put it
-# back. An entry with no ``meter_start`` never set this meter. Such an entry is from
-# before the key existed, from a different type of task, or from a late Done that only
-# filled in the log. So its reading can be a different quantity, and it does not move
-# the baseline unless the baseline is that same reading.
-
-
-def _usage_config(task: dict[str, Any]) -> dict[str, Any] | None:
-    """The sensor binding of *task* if it counts the use of a meter, else ``None``."""
-    cfg = sensor_config(task)
-    return cfg if cfg and cfg.get("mode") == SENSOR_MODE_USAGE else None
-
-
-def _entry_at(task: dict[str, Any], log: str, ts: str) -> dict[str, Any] | None:
-    """The entry of *log* (``completions`` or ``skips``) at *ts*."""
-    return next((e for e in task.get(log) or [] if e.get("ts") == ts), None)
-
-
-def _meter_value(entry: dict[str, Any]) -> Any:
-    """The baseline that *entry* set: its reading, or the reading it had at first."""
-    reading = entry.get("reading")
-    return entry.get(METER_SET) if reading is None else reading
-
-
-def _order(log: str, entry: dict[str, Any]) -> tuple[datetime, bool]:
-    """The place of *entry* in time. At 1 instant, a skip is before a completion."""
-    return (datetime.fromisoformat(entry["ts"]), log == "completions")
-
-
-def _sets_baseline(task: dict[str, Any], log: str, entry: dict[str, Any]) -> bool:
-    """Whether the baseline of *task* comes from *entry*, by the order of the log.
-
-    That is the latest entry that reset the meter. A late Done only fills in the log,
-    so it does not take this role from an older entry.
-    """
-    if "meter_start" not in entry:
-        return is_latest_entry(task, log, entry["ts"])
-    at = _order(log, entry)
-    return all(link.at <= at for _entry, link in _meter_links(task))
-
-
-def baseline_after_delete(
-    task: dict[str, Any],
-    removed: dict[str, Any],
-    *,
-    was_latest: bool,
-) -> tuple[bool, float | None]:
-    """Decide the baseline after the completion or skip *removed* left *task*.
-
-    Returns ``(should_set, new_baseline)``. *was_latest* says that the baseline came
-    from *removed* by the order of the log. Then the undo puts back ``meter_start``, so
-    the progress of the user (3,000 of 10,000 miles) comes back. A baseline that is not
-    the reading of *removed* is one that the user or a meter reset set later, and it
-    stays. An entry with no reading and no ``METER_SET`` is from before that key
-    existed, so its undo always puts the old baseline back if it knows one.
-
-    An entry from before ``meter_start`` existed has only its reading. If the baseline
-    is that reading, the reading of the latest completion that stays is the one from
-    before it. With no such reading the baseline is ``None``, and the watcher starts
-    again from its next valid reading.
-    """
-    cfg = _usage_config(task)
-    if cfg is None or not was_latest:
-        return (False, None)
-    value = _meter_value(removed)
-    baseline = cfg.get("baseline")
-    if "meter_start" in removed:
-        start = removed["meter_start"]
-        older = value is None and METER_SET not in removed and start is not None
-        return (True, start) if value == baseline or older else (False, None)
-    if value is None or value != baseline or OLD_METER in removed:
-        return (False, None)
-    latest = _entry_at(task, "completions", task.get("last_completed") or "") or {}
-    return (True, None if OLD_METER in latest else latest.get("reading"))
-
-
-def set_baseline(task: dict[str, Any], baseline: float) -> None:
-    """Start the count of *task* from *baseline*, a reading that the watcher took.
-
-    With no baseline now, the sensor was not available at the latest completions and
-    skips. Then *baseline* is the first reading after them, so it is also the value
-    that they set. An undo of 1 of them then knows which number to take away.
-    """
-    cfg = _usage_config(task)
-    if cfg is None:
-        return
-    if cfg.get("baseline") is None:
-        linked = sorted(_meter_links(task), key=lambda pair: pair[1].at, reverse=True)
-        for entry, link in linked:
-            if link.after is not None:
-                break
-            entry[METER_SET] = baseline
-            if link.before is not None:
-                break
-            entry["meter_start"] = baseline
-    cfg["baseline"] = baseline
-
-
-def record_decision(
-    task: dict[str, Any],
-    log: str,
-    ts: str,
-    reading: float | None,
-    *,
-    before: dict[str, Any],
-) -> None:
-    """Reset the meter of *task* to *reading* for the new entry at *ts* in *log*.
-
-    *before* is the task without the new entry. An entry older than the latest
-    completion or skip only fills in the log, and the baseline stays where the later
-    decision set it (B07-3). ``None`` as *reading* clears the baseline, so the watcher
-    starts from the first valid reading after the completion and not from a stale one.
-
-    A second entry at the same instant takes the place of the first one. So it keeps
-    the ``meter_start`` of the first, and an undo gives the state from before both.
-    """
-    cfg = _usage_config(task)
-    entry = _entry_at(task, log, ts)
-    if cfg is None or entry is None:
-        return
-    first = _entry_at(before, log, ts)
-    if first is not None and "meter_start" in first:
-        entry["meter_start"] = first["meter_start"]
-        if not _sets_baseline(task, log, entry):
-            edit_reading(task, log, ts, first)
-            return
-    else:
-        if not is_latest_decision(before, datetime.fromisoformat(ts)):
-            return
-        if log == "skips" and _entry_at(before, "completions", ts):
-            return
-        entry["meter_start"] = cfg.get("baseline")
-    if reading is None:
-        # :func:`set_baseline` writes the first reading after this entry here.
-        entry[METER_SET] = None
-    cfg["baseline"] = reading
-
-
-def edit_reading(
-    task: dict[str, Any], log: str, ts: str, old: dict[str, Any]
-) -> float | None:
-    """Move the meter after an edit of the entry at *ts*, and return the new baseline.
-
-    *old* is the entry from before the edit. Returns ``None`` when the baseline stays.
-
-    Only the entry that the baseline comes from moves it. An edit of an older one
-    corrects the ``meter_start`` of the next entry, so a later undo gives the corrected
-    reading. An edit form sends each field back, so the same reading moves nothing: a
-    note edit must not undo ``set_task_meter``. A cleared reading moves nothing too,
-    because the user removed a number and gave no new one. The entry then keeps the
-    number in ``METER_SET``, so the log stays a chain.
-    """
-    cfg = _usage_config(task)
-    entry = _entry_at(task, log, ts)
-    if cfg is None or entry is None or OLD_METER in entry:
-        return None
-    was, reading = _meter_value(old), entry.get("reading")
-    if reading is None:
-        if was is not None or METER_SET in old:
-            entry[METER_SET] = was
-        return None
-    entry.pop(METER_SET, None)
-    if reading == was:
-        return None
-    baseline = cfg.get("baseline")
-    if not _sets_baseline(task, log, entry):
-        if "meter_start" in entry:
-            at = _order(log, entry)
-            linked = _meter_links(task)
-            undo_chain.correct([link for _e, link in linked], at, was, reading)
-            _store_meter_links(linked)
-        return None
-    if "meter_start" not in entry:
-        if was is None:
-            # The user gives this meter a reading now, so the entry sets it from here.
-            entry["meter_start"] = baseline
-        elif was != baseline:
-            return None
-    if reading == baseline:
-        return None
-    cfg["baseline"] = reading
-    return float(reading)
-
-
-def keep_meter(
-    task: dict[str, Any], replaced: list[tuple[str, dict[str, Any]]]
-) -> None:
-    """Keep the meter bookkeeping of the entries that an import replaced in *task*.
-
-    *replaced* is the log name and the stored entry for each one. A different reading in
-    the document corrects the chain, as :func:`edit_reading` does. But the document has
-    a baseline of its own. So the baseline of the task moves only if it is still the
-    reading that the import replaced.
-    """
-    # Each entry gets its stored start first, because a correction changes the start of
-    # the next entry, which can be in the document too.
-    for log, stored in replaced:
-        entry = _entry_at(task, log, stored["ts"])
-        if entry is not None:
-            entry.pop(OLD_METER, None)
-            keys = (*METER_KEYS, OLD_METER)
-            entry.update({key: stored[key] for key in keys if key in stored})
-    cfg = _usage_config(task)
-    if cfg is None:
-        return
-    for log, stored in sorted(replaced, key=lambda pair: _order(*pair)):
-        if "meter_start" not in stored:
-            continue
-        baseline = cfg.get("baseline")
-        edit_reading(task, log, stored["ts"], stored)
-        if baseline != _meter_value(stored):
-            cfg["baseline"] = baseline
-
-
-def delete_decision(
-    task: dict[str, Any], log: str, removed: dict[str, Any], *, before: dict[str, Any]
-) -> None:
-    """Undo what *removed* did to the meter of *task*. *before* still has the entry."""
-    was_latest = _sets_baseline(before, log, removed)
-    unlink_meter_start(task, log, removed)
-    should_set, baseline = baseline_after_delete(task, removed, was_latest=was_latest)
-    cfg = _usage_config(task)
-    if should_set and cfg is not None:
-        cfg["baseline"] = baseline
-
-
-def move_decision(
-    task: dict[str, Any],
-    log: str,
-    old: dict[str, Any],
-    new_ts: str,
-    *,
-    before: dict[str, Any],
-) -> None:
-    """Move the meter with the entry *old*, which is at *new_ts* in *task* now.
-
-    *before* is the task from before the move. An entry that was at *new_ts* already is
-    gone, so this undoes that one first.
-    """
-    replaced = _entry_at(before, log, new_ts)
-    if replaced is not None and replaced.get("ts") != old.get("ts"):
-        # The moved entry stands at its old place while the other one goes.
-        old = dict(old)
-        others = [e for e in task.get(log) or [] if e.get("ts") != new_ts]
-        between = {**task, log: [*others, old]}
-        delete_decision(between, log, replaced, before=before)
-        moved = _entry_at(task, log, new_ts)
-        if moved is not None and "meter_start" in old:
-            moved["meter_start"] = old["meter_start"]
-    move_meter_start(task, log, old, new_ts)
-
-
-def meter_id(task: dict[str, Any]) -> str:
-    """Which meter a usage *task* reads: its entity and attribute, else ``""``."""
-    cfg = _usage_config(task)
-    if cfg is None:
-        return ""
-    return ":".join(filter(None, (cfg.get("entity_id"), cfg.get("attribute"))))
-
-
-def rename_meter(task: dict[str, Any], old_id: str, new_id: str) -> bool:
-    """Follow a renamed entity in the :data:`OLD_METER` names of *task*.
-
-    Returns whether a name changed.
-    """
-    changed = False
-    for log in ("completions", "skips"):
-        for entry in task.get(log) or []:
-            entity, colon, attribute = str(entry.get(OLD_METER, "")).partition(":")
-            if entity == old_id:
-                entry[OLD_METER] = f"{new_id}{colon}{attribute}"
-                changed = True
-    return changed
-
-
-def change_meter(task: dict[str, Any], before: dict[str, Any]) -> None:
-    """Sort the log of *task* after a change of its meter. *before* is the old task.
-
-    The entries of the old meter get :data:`OLD_METER`. The entries of the new one, from
-    an earlier time, lose it. The meter starts go away, because an undo of an old entry
-    must not put one of them on the new meter. The logs are new lists, so *before* does
-    not change.
-    """
-    old, new = meter_id(before), meter_id(task)
-    if old == new:
-        return
-    for log in ("completions", "skips"):
-        entries = []
-        for entry in task.get(log) or []:
-            meter = entry.get(OLD_METER, old)
-            entry = {k: v for k, v in entry.items() if k not in METER_KEYS}
-            entry.pop(OLD_METER, None)
-            entries.append(entry if meter == new else {**entry, OLD_METER: meter})
-        if entries:
-            task[log] = entries
-
-
-def _meter_links(
-    task: dict[str, Any],
-) -> list[tuple[dict[str, Any], undo_chain.Link]]:
-    """Each completion and skip of *task* that reset the meter, with its link."""
-    return [
-        (entry, meter_link(log, entry))
-        for log in ("completions", "skips")
-        for entry in task.get(log) or []
-        if "meter_start" in entry
-    ]
-
-
-def meter_link(log: str, entry: dict[str, Any]) -> undo_chain.Link:
-    """The meter start that *entry* replaced, and the baseline that it set."""
-    return undo_chain.Link(
-        at=_order(log, entry),
-        before=entry["meter_start"],
-        after=_meter_value(entry),
-    )
-
-
-def _store_meter_links(
-    linked: list[tuple[dict[str, Any], undo_chain.Link]],
-) -> None:
-    for entry, link in linked:
-        entry["meter_start"] = link.before
-
-
-def unlink_meter_start(task: dict[str, Any], log: str, removed: dict[str, Any]) -> None:
-    """Close the chain of meter starts after *removed* left the log of *task*."""
-    if "meter_start" not in removed:
-        return
-    linked = _meter_links(task)
-    undo_chain.remove([link for _entry, link in linked], meter_link(log, removed))
-    _store_meter_links(linked)
-
-
-def move_meter_start(
-    task: dict[str, Any], log: str, old: dict[str, Any], new_ts: str
-) -> None:
-    """Close the chain of meter starts after the entry *old* moved to *new_ts*.
-
-    *task* holds the moved entry. The baseline of the meter moves too, when the entry
-    was the latest one or is the latest one now.
-    """
-    cfg = _usage_config(task)
-    if cfg is None or "meter_start" not in old:
-        return
-    linked = _meter_links(task)
-    target = _entry_at(task, log, new_ts)
-    moved = next(link for entry, link in linked if entry is target)
-    others = [link for _entry, link in linked if link is not moved]
-    cfg["baseline"] = undo_chain.move(
-        others, meter_link(log, old), moved, cfg.get("baseline")
-    )
-    _store_meter_links(linked)
-
-
 def usage_intervals(task: dict[str, Any]) -> list[float]:
     """The usage recorded between consecutive completions of *task*, oldest first.
 
@@ -638,18 +262,18 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
     insertion order, so a back-dated completion sits at the end of the list, and a
     store that has seen a timezone change can hold mixed offsets.
 
-    An entry with :data:`OLD_METER` has no reading of this meter. There is no interval
-    across it, because the meter did not see all of the use. A negative difference is
-    dropped, because the meter was reset or replaced between the two completions (see
-    :func:`evaluate_usage`) and there is no usage figure to report. A zero difference
-    is kept: two completions at the same reading are 0 units apart, which is a real
-    answer.
+    An entry with :data:`meter_log.OLD_METER` has no reading of this meter. There is no
+    interval across it, because the meter did not see all of the use. A negative
+    difference is dropped, because the meter was reset or replaced between the two
+    completions (see :func:`evaluate_usage`) and there is no usage figure to report. A
+    zero difference is kept: two completions at the same reading are 0 units apart,
+    which is a real answer.
     """
     dated: list[tuple[datetime, float | None]] = []
     for entry in task.get("completions", []):
         raw_reading = entry.get("reading")
         reading: float | None = None
-        if OLD_METER not in entry:
+        if meter_log.OLD_METER not in entry:
             if isinstance(raw_reading, bool) or not isinstance(
                 raw_reading, (int, float)
             ):
@@ -746,9 +370,7 @@ def evaluate_usage(
     a year still needs its annual service). With no reading, the meter half simply can't
     be met and the baseline is left alone.
     """
-    cfg = sensor_config(task)
-    assert cfg is not None
-    raw_baseline = cfg.get("baseline")
+    raw_baseline = meter_log.baseline(task)
     if reading is not None:
         if raw_baseline is None:
             return {
@@ -795,7 +417,7 @@ def usage_condition(
     """
     cfg = sensor_config(task)
     assert cfg is not None
-    baseline = cfg.get("baseline")
+    baseline = meter_log.baseline(task)
     usage_met: bool | None = None
     if reading is not None:
         usage_met = baseline is not None and reading - float(baseline) >= float(

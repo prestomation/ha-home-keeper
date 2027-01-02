@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: cb22b5ea60fc
+source_hash: 3d70d8e22622
 ---
 
 # Completions
@@ -82,7 +82,7 @@ opens the dialog (`defer.deferVerbs`). On the card, a `required` task goes to th
 completion it shows the task cover ([task-photos](task-photos.md)), Completed at, note, cost, who
 (person picker) and the reading. In edit mode it hides Completed at, because an edit never moves
 `ts`. `reading-field.ts` draws the reading here and in the skip dialog: a box if
-`utils.showsReadingBox` (a sensor reading, a unit or an earlier reading), else a link that opens it.
+`utils.showsReadingBox` (a sensor reading, a unit or an earlier reading), else a link (Done, edits).
 `loadPictureUpload` mounts a hidden media selector, so that HA loads the photo field. With no load
 in 8 seconds there is no photo field. In `optional` mode, Skip details completes with no detail. A
 required field that is empty blocks Mark done. `guardWrite` stops a double click.
@@ -94,7 +94,7 @@ the latest as backfill: it moves neither `last_completed` nor a floating or fixe
 
 - **Edit.** `store.update_completion` calls `recurrence.update_completion`, which sets or clears
   each field (an omitted `reading` too), not `ts` or the schedule. A changed `reading` on the latest
-  decision of a usage task moves the meter baseline. Event: `home_keeper_task_completion_updated`.
+  entry of a usage task moves the start of the meter. Event: `home_keeper_task_completion_updated`.
 - **Move.** `store.move_completion` calls `recurrence.move_completion`, which re-inserts the whole
   entry at the new `ts` and derives `last_completed` once from the final list. Only a floating task
   recomputes `next_due`, and only if the latest entry changed. It fires
@@ -104,8 +104,8 @@ the latest as backfill: it moves neither `last_completed` nor a floating or fixe
   reading. Stock returns. Event: `home_keeper_task_uncompleted` with the `ts`.
 
 **Undo equals never done.** A delete or a move leaves the part date and the usage meter as if no
-entry had been at the old `ts`. `undo_chain` corrects the earlier value that the next entry keeps,
-and a value that the user set between 2 entries stays. Skips share the meter chain.
+entry had been at the old `ts`. For the part date, `undo_chain` corrects the earlier value that the
+next entry keeps. The meter needs none ([sensor-tasks](sensor-tasks.md#usage-meters)).
 
 `panel-history.ts` wires these 3 row buttons. A sync-owned problem-sensor task refuses all 3.
 A delete asks first (`confirmDestructive`), naming the entry by date, reading, note and person.

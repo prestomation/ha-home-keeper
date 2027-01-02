@@ -113,8 +113,8 @@ A record also takes these fields:
 
 Each task takes a `reading` on an entry. To show a unit beside each reading, such as km, add
 `reading_unit` to the task record. An export also writes `old_meter` on an entry with a
-reading from a different sensor than the one of today, and the import keeps it. Preview names any entry field it does not read, then
-ignores it.
+reading from a different sensor than the one of today, and the import keeps it. Preview names
+any entry field it does not read, then ignores it.
 
 Dates can be a plain `2026-03-04` or a full timestamp. History is read in date order,
 whatever order you write it in.

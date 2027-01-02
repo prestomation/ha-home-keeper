@@ -9,6 +9,7 @@ import copy
 from datetime import UTC, datetime, timedelta, timezone
 from itertools import pairwise
 
+import hk_meter_log as meter_log
 import hk_transfer as tr
 import pytest
 
@@ -205,7 +206,7 @@ def test_history_carries_its_metadata():
 
 def _metered(baseline, *readings):
     """A usage task where each completion set the meter to the next of *readings*."""
-    return {
+    task = {
         "recurrence_type": "sensor",
         "sensor": {"mode": "usage", "entity_id": "sensor.km", "baseline": baseline},
         "completions": [
@@ -218,97 +219,78 @@ def _metered(baseline, *readings):
         ],
         "skips": [],
     }
+    meter_log.convert(task)
+    for entry in task["completions"]:
+        del entry["meter_start"]
+    return task
 
 
-def _import_over(task, *entries):
+def _import_over(task, *entries, start=None):
     """Import completions as ``(day, fields)`` over *task*, as the plan does."""
     history = [{"completed_at": f"2026-03-0{d}", **fields} for d, fields in entries]
-    merged = dict(task)
-    tr.apply_history(merged, history, [], now=datetime(2026, 3, 9, tzinfo=UTC))
+    now, merged = datetime(2026, 3, 9, tzinfo=UTC), dict(task)
+    tr.apply_history(merged, history, [], now=now, meter_start=start)
     return merged
-
-
-def _starts(task):
-    return [e.get("meter_start") for e in task["completions"]]
 
 
 def test_an_import_over_the_log_keeps_the_start_of_the_meter():
     stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
     merged = _import_over(stored, (1, {"reading": 100.0, "note": "new"}), (4, {}))
-    assert _starts(merged) == [0.0, 100.0, 200.0, None]
     assert merged["completions"][0]["note"] == "new"
-    assert merged["sensor"]["baseline"] == 300.0
+    assert meter_log.baseline(merged) == 300.0
 
 
 @pytest.mark.parametrize(
-    ("day", "reading", "starts", "baseline"),
-    [
-        # The next entry starts from the new number, so an undo of it gives 250.
-        (2, 250.0, [0.0, 100.0, 250.0], 300.0),
-        (3, 350.0, [0.0, 100.0, 200.0], 350.0),
-        (2, 0.0, [0.0, 100.0, 0.0], 300.0),
-    ],
+    ("day", "reading", "start", "before_the_latest"),
+    [(2, 250.0, 300.0, 250.0), (3, 350.0, 350.0, 200.0), (2, 0.0, 300.0, 0.0)],
 )
 def test_an_import_that_corrects_a_reading_corrects_the_meter(
-    day, reading, starts, baseline
+    day, reading, start, before_the_latest
 ):
     stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
     before = copy.deepcopy(stored)
     merged = _import_over(stored, (day, {"reading": reading}))
-    assert _starts(merged) == starts
-    assert merged["sensor"]["baseline"] == baseline
+    assert meter_log.baseline(merged) == start
     # A preview must not change the stored task.
     assert stored == before
+    merged["completions"].pop()
+    assert meter_log.baseline(merged) == before_the_latest
 
 
-def test_an_import_of_the_full_log_corrects_the_next_entry_too():
-    """The usual way: export, correct 1 number and import. The next entry is a skip."""
-    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
-    stored["skips"] = [stored["completions"].pop()]
-    history = [
-        {"completed_at": "2026-03-01", "reading": 100.0},
-        {"completed_at": "2026-03-02", "reading": 250.0},
-    ]
-    skips = [{"skipped_at": "2026-03-03", "reading": 300.0}]
-    merged = dict(stored)
-    tr.apply_history(merged, history, skips, now=datetime(2026, 3, 9, tzinfo=UTC))
-    assert _starts(merged) == [0.0, 100.0]
-    assert merged["skips"][0]["meter_start"] == 250.0
-
-    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
-    full = [(1, {"reading": 150.0}), (2, {"reading": 250.0}), (3, {"reading": 350.0})]
-    merged = _import_over(stored, *full)
-    assert _starts(merged) == [0.0, 150.0, 250.0]
-    assert merged["sensor"]["baseline"] == 350.0
+def test_an_import_keeps_the_start_of_the_file():
+    """Also of an export from a version with no ``count_start``."""
+    stored = _metered(200.0, 0.0, 100.0, 200.0)
+    merged = _import_over(stored, (2, {"reading": 250.0}), start=700.0)
+    assert meter_log.baseline(merged) == 700.0
+    same = _import_over(stored, (2, {"reading": 250.0}), start=250.0)
+    assert same["count_start"] == stored["count_start"]
 
 
-def test_an_import_corrects_an_entry_after_one_that_only_fills_in_the_log():
-    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
-    del stored["completions"][0]["meter_start"]
-    full = [(1, {"reading": 100.0}), (2, {"reading": 250.0}), (3, {"reading": 300.0})]
-    merged = _import_over(stored, *full)
-    assert merged["completions"][2]["meter_start"] == 250.0
-
-
-def test_an_import_keeps_the_baseline_of_the_document():
-    stored = _metered(700.0, 0.0, 100.0, 200.0)
-    merged = _import_over(stored, (2, {"reading": 250.0}))
-    assert merged["sensor"]["baseline"] == 700.0
+def test_an_import_into_a_new_task_has_the_start_of_the_file():
+    task = {
+        "name": "T",
+        "recurrence_type": "sensor",
+        "sensor": {"mode": "usage", "entity_id": "sensor.km", "target": 5},
+        "history": [{"completed_at": "2026-03-01", "reading": 100}],
+    }
+    for sent, start in (({}, 100.0), ({"baseline": ""}, 100.0), ({"baseline": 7}, 7.0)):
+        sensor = {**task["sensor"], **sent}
+        plan = _plan(_doc(tasks=[{**task, "sensor": sensor}]))
+        assert meter_log.baseline(plan.records[0].payload) == start
 
 
 def test_an_import_with_no_reading_keeps_the_number_for_the_undo():
     merged = _import_over(_metered(200.0, 0.0, 100.0, 200.0), (1, {}))
     assert merged["completions"][0]["meter_set"] == 100.0
-    assert _starts(merged) == [0.0, 100.0]
 
 
 def test_an_import_keeps_the_mark_of_an_earlier_meter():
     """In a stored log, and in an export."""
     old = {"ts": "2026-03-01T00:00:00+00:00", "reading": 1.5, "old_meter": "sensor.old"}
-    stored = {**_metered(5000.0), "completions": [old]}
+    stored = {**_metered(5000.0, 0.0), "completions": [old]}
     merged = _import_over(stored, (1, {"reading": 2.5}))
     assert merged["completions"] == [{**old, "reading": 2.5}]
-    assert merged["sensor"]["baseline"] == 5000.0
+    assert meter_log.baseline(merged) == 5000.0
 
     # The stored entry knows best. A backup can be from the time of a wrong sensor.
     stored = _metered(100.0, 0.0, 100.0)

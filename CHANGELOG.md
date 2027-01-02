@@ -16,10 +16,13 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   (Fixes #598) (Thanks @Tomblarom!)
   Docs: docs/guide/tasks/completions.md, docs/guide/tasks/snooze-and-skip.md, docs/guide/automation/import-export.md
 
+### Changed
+
+- **Meter start by hand.** A start that you set for a usage meter now stays when you edit or delete a
+  completion or skip from before it. Until now, such an edit or delete could replace your start.
+
 ### Fixed
 
-- **Meter start after edits.** An edit of only the note of a completion or skip no longer moves the
-  start of a usage meter that you set after it.
 - **Corrected readings after undo.** When you correct a meter reading and then delete the completion
   or skip after it, the usage meter now starts from the corrected reading. The same is true when an
   import corrects the reading.

@@ -5,6 +5,7 @@ Each test names the finding it pins.
 
 from datetime import datetime, timedelta, timezone
 
+import hk_meter_log as meter_log
 import hk_models as m
 import pytest
 from asserts import raises_exactly
@@ -73,7 +74,7 @@ def _usage_task(**sensor):
         },
         now=NOW,
     )
-    task["sensor"]["baseline"] = 1200.0
+    meter_log.watcher_start(task, 1200.0)
     return task
 
 
