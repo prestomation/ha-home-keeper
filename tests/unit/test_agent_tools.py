@@ -1009,6 +1009,16 @@ def test_the_full_name_of_a_closed_task_is_not_a_longer_open_name(closed: str) -
         assert tools.complete_task(home, **call).write == {"task_id": shed["id"]}
 
 
+def test_a_longer_name_that_was_just_done_does_not_answer() -> None:
+    off = _once("Winterize", 1) | {"enabled": False}
+    boat = _once("Winterize boat", -2)
+    boat |= {"next_due": None, "last_completed": _ago(0.001)}
+    reply = tools.complete_task(_home(off, boat), task="winterize")
+    assert reply.error and reply.write is None
+    assert "already_done" not in reply.data
+    assert tools.complete_task(_home(off, boat), task="boat").data["already_done"]
+
+
 def test_a_step_of_a_task_with_a_longer_name_is_a_question() -> None:
     plain = _once("Winterize", 1, steps=[{"text": "Cover grill"}])
     boat = _once("Winterize boat", 1, steps=[{"text": "Drain hose"}])
