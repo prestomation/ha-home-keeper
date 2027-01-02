@@ -1,4 +1,4 @@
-"""The 2 autouse checks of the component tier work, and every opt-out has a reason.
+"""The checks and the store of the component tier work, and each opt-out has a reason.
 
 A check that cannot fail checks nothing, so the first 2 tests make each one fire.
 The last test lists each test that opts out of a check: a new opt-out is a change of
@@ -14,8 +14,9 @@ import time
 from pathlib import Path
 
 import pytest
+from homeassistant.core import HomeAssistant
 
-from .conftest import LOOP_STEP_BUDGET, LoopSteps
+from .conftest import LOOP_STEP_BUDGET, LoopSteps, coordinator
 
 HERE = Path(__file__).parent
 
@@ -63,6 +64,13 @@ async def test_the_log_check_sees_an_allowed_warning(
 ) -> None:
     logging.getLogger("custom_components.home_keeper.test").warning("on purpose")
     assert "on purpose" in caplog.text
+
+
+async def test_the_store_of_the_tests_has_completions(hass: HomeAssistant, hk) -> None:
+    """Completions under a key that the store does not read would be lost."""
+    tasks = coordinator(hass).store.list_tasks()
+    assert [len(task["completions"]) for task in tasks] == [3] * 6
+    assert all(t["last_completed"] == t["completions"][-1]["ts"] for t in tasks)
 
 
 def _marked(marker: str) -> set[str]:
