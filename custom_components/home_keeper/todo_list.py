@@ -259,7 +259,9 @@ class TodoListPlan:
     (see ``todo_items.hold_absent``). ``shown`` is the proof of :class:`_Missing`
     for each missing line, and ``read`` is what each list showed in its last good read.
     The next pass needs them too. ``ask`` holds the keys of the marked
-    entries that were away for the whole time, so the driver must ask the user.
+    entries that were away for the whole time, so the driver must ask the user. ``left``
+    holds those on a list that their profile does not use any more. No answer can do
+    something there (:func:`_means_done`), so the driver asks nothing about them.
 
     ``tracked`` is the bookkeeping map as it will read **once every operation has
     succeeded**. Each op carries the ``key`` it belongs to so the driver can put
@@ -278,6 +280,7 @@ class TodoListPlan:
     shown: dict[str, set[str]] = field(default_factory=dict)
     read: dict[str, set[str]] = field(default_factory=dict)
     ask: set[str] = field(default_factory=set)
+    left: set[str] = field(default_factory=set)
 
 
 def completed_since(snapshot: str | None, last_completed: str | None) -> bool:
@@ -449,7 +452,8 @@ class _Missing:
     *gone_at* marks the entry for that question. The mark is set in the first read and
     is stored, so that a restart, or a person who completes 1 of the tasks in Home
     Keeper, does not turn 2 missing lines into 1. A marked line never completes its task
-    with no answer, also when other lines come back.
+    with no answer, also when other lines come back. The mark stays until the line is
+    back or the entry goes, because an option can go off and on again.
     """
 
     key: str
@@ -509,6 +513,7 @@ def plan_sync(
     read: Mapping[str, set[str]] | None = None,
     keeps_completed: Collection[str] = (),
     answers: Mapping[str, bool] | None = None,
+    also_gone: Mapping[str, int] | None = None,
 ) -> TodoListPlan:
     """Decide what every sync wants done this pass.
 
@@ -537,6 +542,7 @@ def plan_sync(
     *shown* and *read* are those of the last plan. *keeps_completed* names the lists
     that show completed lines, so a missing line there never completes a task. *answers*
     says, for each key that the question of the user showed, if they completed the task.
+    *also_gone* is how many lines of buy tasks are gone from each list.
 
     A task completes at most once per pass, however many profiles hold it: two
     ticks in one snapshot are one household telling Home Keeper one thing (B10-3).
@@ -607,7 +613,7 @@ def plan_sync(
 
     missing: dict[str, list[_Missing]] = {}
     # How many lines are gone from each list, also those that complete nothing.
-    gone_lines: Counter[str] = Counter()
+    gone_lines: Counter[str] = Counter(also_gone)
 
     for key in sorted(tracked):
         marked = tracked[key]
@@ -626,13 +632,16 @@ def plan_sync(
             # is added below.
             continue
 
+        if profile is None or _target(profile) != entity_id:
+            plan.left.add(key)
+
         if profile is None or not _target(profile):
             # The profile was deleted, or its list was cleared. Turning a sync
             # off clears what it wrote — leaving the chores behind would strand
             # them somewhere nothing updates them any more.
             if items is None:
                 if entity_id not in gone:
-                    plan.tracked[key] = dict(entry)
+                    plan.tracked[key] = dict(marked)
                 continue
             item = resolve_tracked(
                 items,
@@ -646,7 +655,7 @@ def plan_sync(
             if item is None:
                 gone_lines[entity_id] += 1
                 prove(key, entity_id)
-                held(key, entry)
+                held(key, marked)
                 continue
             claimed.add((entity_id, item_identity(item)))
             if item_is_open(item) and not entry.get("adopted"):
@@ -660,7 +669,7 @@ def plan_sync(
         done = entity_id not in keeps_completed and _means_done(entry, profile, want)
         if items is None:
             if entity_id == target or entity_id not in gone:
-                plan.tracked[key] = dict(marked if done else entry)
+                plan.tracked[key] = dict(marked)
             continue
 
         item = resolve_tracked(
@@ -690,7 +699,7 @@ def plan_sync(
                     _Missing(key, task_id, entry, marked.get(GONE_AT))
                 )
             else:
-                held(key, entry, target=target)
+                held(key, marked, target=target)
             continue
 
         identity = item_identity(item)

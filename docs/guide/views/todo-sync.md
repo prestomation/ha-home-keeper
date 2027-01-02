@@ -97,8 +97,12 @@ left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets t
 - **Complete them**: you checked off all of them.
 - **Put them back**: the list lost them. Home Keeper adds them again.
 
+Buy tasks from the shopping list setting count too, so the question can show only 1 task. It
+does not show the buy tasks, and **Put them back** does not add them again.
+
 If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
-again. The question goes away when each task is completed or back on the list.
+again. The question goes away when each task is completed or back on the list, or when you
+select another list for the profile.
 
 You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
 Other check-offs on this list also wait until you answer the question. If you ignore the question in

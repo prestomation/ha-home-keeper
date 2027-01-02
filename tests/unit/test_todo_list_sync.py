@@ -768,6 +768,43 @@ def test_the_question_stays_in_an_outage_and_goes_when_the_lines_are_back(monkey
     assert world.store.completed == []
 
 
+@pytest.mark.parametrize("moved", [True, False])
+def test_no_question_about_a_list_that_the_profile_left(monkeypatch, moved):
+    world = _all_gone(monkeypatch)
+    moved_to = [_synced_profile(entity_id="todo.other")] if moved else []
+    world.sync._entry.options = {"profiles": moved_to}
+    world.read([], 0)
+    world.read([], 0)
+    assert world.issues.open == {}
+    world.read([])
+    world.read([])
+    assert (world.store.completed, world.issues.open) == ([], {})
+
+
+@pytest.mark.parametrize("moved", [True, False])
+def test_no_question_about_a_list_that_the_profile_left_in_an_outage(
+    monkeypatch, moved
+):
+    """An answer can do nothing there. The marks stay, so it asks again later."""
+    world = _all_gone(monkeypatch)
+    services = world.hass.services
+    services.get_items_error = RuntimeError("no internet")
+    options = world.sync._entry.options
+    kept, other = options["profiles"], "todo.other"
+    moved_to = [_synced_profile(entity_id=other)] if moved else []
+    world.sync._entry.options = {**options, "profiles": moved_to}
+    world.read([])
+    assert world.issues.open == {}
+    marks = world.store._todo_list_items.values()
+    assert [tm.GONE_AT in entry for entry in marks] == [True, True]
+    world.sync._entry.options = {**options, "profiles": kept}
+    services.get_items_error = None
+    world.read([])
+    world.read([])
+    assert world.store.completed == []
+    assert ISSUE in world.issues.open
+
+
 @pytest.mark.parametrize("completed", [True, False])
 def test_the_answer_of_the_user_closes_the_question(monkeypatch, completed):
     world = _all_gone(monkeypatch)

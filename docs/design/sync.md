@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 2f1042394037
+source_hash: 72417a43bc00
 ---
 
 # To-do, calendar and list sync
@@ -107,10 +107,11 @@ item is ticked off. When the task is due again, a new item goes next to it. Adds
   then allows it, the task completes, at the time of the first read. Else the item is added again,
   and the old one goes if it comes back (`replaces`). An absent item never completes a task on a
   list that shows completed items (`completed_shown`).
-- **All gone.** If 2 or more items are absent and no item of the last read with them is left, they
-  get `gone_at`. While absent, only an answer to a repair issue completes them (`_Missing`).
-- **Rename.** An item with a `uid` whose summary is neither the last written name nor the
-  new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
+- **All gone.** If 2 or more items (buy lines too, `lines_gone`) are absent and no item of the last
+  read with them is left, they get `gone_at`. While absent, only an answer to a repair issue
+  completes them (`_Missing`). The issue has no item whose profile left the list (`left`).
+- **Rename.** An item with a `uid` whose summary is not ours (by `same_text`) gets `user_named`, and
+  the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
   gives a `RescheduleOp`. `todo_list._live_date` reads a datetime in the local zone, except a
   midnight. `store.snooze_task` then changes only `next_due`, at the same local time of day. A
@@ -123,16 +124,15 @@ The `shopping_list_entity` option names the list. `shopping.buy_tasks_by_part` k
 `shopping.part_key`, because each low episode makes a new reminder. The `shopping_line_style` option
 sets the title: the reminder name or the part name. `shopping.line_for` puts the amount in the
 description, or in brackets after the title. A tick completes the reminder with
-`ORIGIN_SHOPPING_LIST`. A deleted line stays deleted, and a note that a person wrote is kept
-(`user_described`). `coordinator.async_settle_buy_tasks` runs the mirror before and after the
-reconcile. `shopping-preview.ts` is the panel copy of both functions, for the Settings preview.
+`ORIGIN_SHOPPING_LIST`. A deleted line stays deleted, and is `dismissed` after `ABSENT_GRACE`. A
+note that a person wrote is kept (`user_described`). `coordinator.async_settle_buy_tasks` runs the
+mirror before and after the reconcile. `shopping-preview.ts` is the panel copy of both functions.
 
 ### When a pass runs
 
 The first pass waits for Home Assistant to start. After a task event or a settle, a pass reads the
 lists only if `needs_pass` finds drift. A list state change and the 5-minute sweep force a read;
-only the sweep sees a task fall due or a hold end. If a burst uses the budget, 1 follow-up run
-starts after `FOLLOW_UP_DELAY`. An options change moves the watch (`_watch_lists`).
+only the sweep sees a task fall due or a hold end. If a burst uses the budget, 1 more run follows.
 
 ## Trade-offs
 
