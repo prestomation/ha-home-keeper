@@ -924,6 +924,11 @@ def test_a_move_keeps_the_order_of_the_entries_and_the_start():
     hand["completions"].append(at(9, 90))
     assert _move(copy.deepcopy(hand), 9, 4) == 90
     assert _move(copy.deepcopy(hand), 9, 2) == 50
+    # A Done that goes past an entry from after the start leaves the start alone.
+    hand["completions"].append(at(12))
+    moved = copy.deepcopy(hand)
+    assert _move(moved, 1, 10) == 10
+    assert moved["count_start"] == hand["count_start"]
 
 
 def test_a_move_of_the_latest_entry_leaves_the_state_of_the_meter():
@@ -933,6 +938,8 @@ def test_a_move_of_the_latest_entry_leaves_the_state_of_the_meter():
     assert task["completions"] == [at(1, 10, meter_set=2), at(0, 30)]
     # Back at the end, the entry sets the start as a new one.
     assert _move(task, 0, 4) == 30
+    # A value from before a later Done goes away when the entry is the latest again.
+    assert _move(_plain(0, [at(1, 10, meter_set=2), at(3, 30)]), 1, 4) == 10
     hand = _plain(0, [at(1, 10), at(3, 30, meter_set=2)])
     hand["count_start"] = {"value": 5, "ts": at(2)["ts"]}
     assert _move(hand, 3, 0) == 2
@@ -969,6 +976,10 @@ def test_an_import_from_before_the_log_has_a_time_before_the_start():
         ml.date_start(task, later)
         # With no entry that set the meter, no entry up to now moves the start.
         assert task["count_start"]["ts"] == (ts if log else later.isoformat())
+    dated = _plain(1, [at(8, 5)])
+    dated["count_start"]["ts"] = at(7)["ts"]
+    ml.date_start(dated, now)
+    assert dated["count_start"]["ts"] == at(7)["ts"]
     # A start set at the time of a Done stays after that Done.
     hand = _plain(0, [at(1, 10)])
     ml.set_start(hand, 5, START + timedelta(hours=1))
@@ -981,7 +992,7 @@ def test_an_import_from_before_the_log_has_a_time_before_the_start():
 
 def test_a_late_done_after_a_downgrade_with_an_entry_of_no_meter():
     """The older version types a start. The latest entry is from a floating time."""
-    task = _plain(0, [at(1, 10), at(5, old_meter="")])
+    task = _plain(0, [at(1, 10), at(2, 20), at(5, old_meter="")])
     ml.set_start(task, 40, START + timedelta(hours=6))
     ml.write_output(task)
     task["sensor"]["baseline"] = 500
