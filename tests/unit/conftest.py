@@ -24,8 +24,9 @@ tests run want different things:
 ``mutmut``
     Inside the mutation gate. Shrinking is off. A mutant only has to make the test
     *fail*; spending unbounded time reducing that failure to a minimal example buys
-    nothing and is the one way these tests could threaten the 45-minute budget. This
-    is the setting that makes it safe to score property tests rather than skip them.
+    nothing and is the one way these tests could threaten the time limit of that job.
+    This is the setting that makes it safe to score property tests rather than skip
+    them.
 
 **The database is off in ``ci`` and ``mutmut``, and that matters more than the seed.**
 mutmut forks concurrent children that each ``cd`` into ``mutants/``, so a directory

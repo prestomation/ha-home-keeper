@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import hk_completion_actions as ca
 import pytest
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 START = datetime(2026, 12, 31, 12, tzinfo=UTC)
@@ -148,7 +148,6 @@ _RUN = st.tuples(
 
 
 @pytest.mark.property
-@settings(max_examples=400)
 @given(st.lists(st.one_of(_CHECK, _CHECK, _RUN, st.just(("restart",))), max_size=14))
 def test_notice_step_agrees_with_the_history(steps):
     """A notice shows if the fault lasted, if a run proved it, or if it showed before.

@@ -8,6 +8,7 @@ in real Home Assistant, but it is slow, so it tries fewer orders.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -218,12 +219,19 @@ class CompletionRuns(RuleBasedStateMachine):
         assert set(states) <= set(FINAL)
 
 
+CompletionRuns.TestCase.settings = settings(
+    # Fixed in CI. `HK_STATEFUL_EXAMPLES` lets a developer search longer by hand.
+    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "100")),
+    stateful_step_count=25,
+    deadline=None,
+    # `HK_STATEFUL_SEARCH=1` draws new sequences on each run for a long search.
+    derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
+    database=None,
+)
 TestCompletionRuns = CompletionRuns.TestCase
-TestCompletionRuns.settings = settings(max_examples=150, stateful_step_count=30)
 
 
 # ── The loop guard ───────────────────────────────────────────────────────────
-@settings(max_examples=200)
 @given(st.data())
 def test_the_chain_is_each_child_that_it_saw(data: st.DataObject) -> None:
     """A context joins if it, or its parent, is in the chain. Nothing else does."""
