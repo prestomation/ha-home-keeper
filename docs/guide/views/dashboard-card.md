@@ -51,6 +51,39 @@ Assistant sends the instant update only to admins.
 
 ![Home Keeper card grouped by status, with Buy Anode rod under Overdue as Out of stock and Buy Descaling solution under Shopping as Low stock](../../images/553-card-empty-part-overdue.png)
 
+#### Show the card only when a task is due
+
+On the Home Keeper Tasks card, set **Filter** to **Due by today (incl. overdue)**, and turn on
+**Hide card when empty**. In YAML:
+
+```yaml
+type: custom:home-keeper-card
+filter: today
+hide_when_empty: true
+```
+
+On any other card, such as the Home Assistant To-do list card, add a visibility condition
+that reads the [count sensor](./profiles.md#attributes). The `due_today` attribute counts the
+tasks with today as the due date. The `overdue` attribute is a separate count of the tasks at
+or past their due date. This example shows the card if 1 of the 2 counts is more than 0. The
+`attribute` key in a visibility condition needs Home Assistant 2026.5 or later.
+
+```yaml
+type: todo-list
+entity: todo.home_keeper_tasks
+visibility:
+  - condition: or
+    conditions:
+      - condition: numeric_state
+        entity: sensor.home_keeper_tasks
+        attribute: due_today
+        above: 0
+      - condition: numeric_state
+        entity: sensor.home_keeper_tasks
+        attribute: overdue
+        above: 0
+```
+
 #### Open a task from the card
 
 To see the history of a task or edit it, select its name on the card. You can also select the
