@@ -1517,5 +1517,22 @@
     "invalid_preset_rows": {
       "message": "Ustawienia wstępne nie zostały zarejestrowane: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Zadania zniknęły z listy {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Zadania zniknęły z listy {list}",
+            "description": "Tych zadań nie ma już na liście zadań {list}:\n\n{tasks}\n\nCzy zostały ukończone?\n\nMożesz też ukończyć zadania w Home Keeper lub ponownie dodać pozycje do listy. Wtedy to pytanie zniknie.",
+            "menu_options": {
+              "complete": "Oznacz jako ukończone",
+              "put_back": "Przywróć na listę"
+            }
+          }
+        }
+      }
+    }
   }
 }

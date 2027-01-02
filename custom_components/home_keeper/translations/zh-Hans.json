@@ -1517,5 +1517,22 @@
     "invalid_preset_rows": {
       "message": "未注册预设：{error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "{list} 中有任务不见了",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{list} 中有任务不见了",
+            "description": "以下任务已不在待办清单 {list} 中：\n\n{tasks}\n\n你已完成这些任务吗？\n\n你也可以在 Home Keeper 中完成这些任务，或将条目重新添加到清单。此问题随后会消失。",
+            "menu_options": {
+              "complete": "标记为已完成",
+              "put_back": "放回清单"
+            }
+          }
+        }
+      }
+    }
   }
 }

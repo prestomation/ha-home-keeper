@@ -45,6 +45,8 @@ from .todo_items import (
     item_identity,
     item_is_open,
     resolve_tracked,
+    uids_held,
+    uids_reading,
 )
 from .todo_items import same_text as _same_text
 
@@ -346,6 +348,7 @@ def plan_sync(
     # not completed it yet) but the shopper already ticked the item off, and
     # putting a second copy on the list would undo exactly what they just did.
     settled: set[str] = set()
+    uids = uids_held(tracked)
 
     for key in sorted(set(tracked) | set(desired)):
         entry = tracked.get(key)
@@ -367,6 +370,8 @@ def plan_sync(
             uid=entry.get("uid"),
             summary=summary,
             claimed=claimed,
+            older=entry.get("older"),
+            taken=uids.get(entity_id, ()),
         )
         if item is None:
             # Someone deleted our item off the list. Take that as "not this one,
@@ -534,6 +539,8 @@ def plan_sync(
         }
         if description:
             added["description"] = description
+        if older := uids_reading(items, name):
+            added["older"] = older
         plan.tracked[key] = added
     return plan
 

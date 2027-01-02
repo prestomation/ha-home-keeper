@@ -462,6 +462,7 @@
   "todo_sync.group_help": "Syncs the tasks of this profile to an existing to-do list. If you clear the list, the sync turns off.",
   "todo_sync.two_way": "Two-way sync (check off to complete)",
   "todo_sync.vanish_as_completed": "Treat removed items as completed",
+  "todo_sync.vanish_help": "For a list that hides completed items. On a list that shows completed items, this has no effect: a removed item is added again.",
   "note.add": "Add a note",
   "note.edit": "Edit note",
   "note.placeholder": "Notes to remember next time this problem fires, e.g. the fix, a part number, where the shut-off is…",

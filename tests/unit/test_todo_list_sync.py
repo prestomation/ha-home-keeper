@@ -26,7 +26,13 @@ from pathlib import Path
 
 import hk_todo_list as tm
 import pytest
-from fakes import FakeCallLater, FakeSyncCoordinator, FakeSyncStore, FakeTodoHass
+from fakes import (
+    FakeCallLater,
+    FakeIssues,
+    FakeSyncCoordinator,
+    FakeSyncStore,
+    FakeTodoHass,
+)
 from ha_stubs import install_ha_stubs
 
 _COMPONENT_DIR = (
@@ -145,6 +151,7 @@ def _load_module() -> types.ModuleType:
     # shared stub tree keeps no clock of its own (its ``now()`` raises), so this is
     # where the suite says what time it is.
     module.dt_util = types.SimpleNamespace(now=lambda: NOW)
+    module.ir = FakeIssues()
     return module
 
 
@@ -292,6 +299,7 @@ class _FakeStore(FakeSyncStore):
 
     def __init__(self, tasks=None, items=None):
         super().__init__(tasks)
+        self._todo_lists: dict = {}
         self._todo_list_items = items or {}
         # Ordered trace of the two things that must not swap places: persisting
         # the bookkeeping, and the settle that re-enters the driver.
@@ -300,11 +308,14 @@ class _FakeStore(FakeSyncStore):
     def get_todo_list_items(self):
         return self._todo_list_items
 
-    async def async_set_todo_list_items(self, items):
+    def get_todo_lists(self):
+        return self._todo_lists
+
+    async def async_set_todo_list_items(self, items, lists):
         self.log.append("persist")
-        if items == self._todo_list_items:
+        if items == self._todo_list_items and lists == self._todo_lists:
             return False
-        self._todo_list_items = items
+        self._todo_list_items, self._todo_lists = items, lists
         self.writes += 1
         return True
 
@@ -348,6 +359,8 @@ class _FakeHass(FakeTodoHass):
                 attributes={
                     "supported_features": by_entity.get(entity_id, ALL_FEATURES)
                 },
+                last_reported=0,
+                name=entity_id.partition(".")[2].capitalize(),
             )
             for entity_id in lists
             if entity_id not in missing
@@ -537,6 +550,359 @@ def test_a_failed_remove_keeps_the_entry_so_the_next_pass_retries():
     _sync(hass, store)
     assert _services(hass, "remove_item") == [{"entity_id": LIST, "item": ["i1"]}]
     assert store.get_todo_list_items() == before
+
+
+def _clock(monkeypatch) -> list[float]:
+    """The clock of the absence, which the test moves."""
+    uptime = [1000.0]
+    clock = types.SimpleNamespace(monotonic=lambda: uptime[0])
+    monkeypatch.setattr(todo_list_sync, "time", clock)
+    return uptime
+
+
+def test_1_empty_read_completes_nothing_and_a_line_that_stays_away_is_done(
+    monkeypatch,
+):
+    uptime = _clock(monkeypatch)
+    lists = {LIST: [_item()]}
+    store = _FakeStore({T1: _task()}, _tracked())
+    sync, _ = _build(_FakeHass(lists), store)
+
+    def read(items, seconds):
+        uptime[0] += seconds
+        lists[LIST] = items
+        asyncio.run(sync.async_sync(force=True))
+
+    read([], 0)
+    read([_item()], 300)
+    read([], 300)
+    read([], 299)
+    assert store.completed == []
+    read([], 1)
+    assert store.completed == [(T1, ORIGIN)]
+
+
+def test_a_restart_starts_the_time_of_a_missing_line_again(monkeypatch):
+    uptime = _clock(monkeypatch)
+    store = _FakeStore({T1: _task()}, _tracked())
+    for _ in range(2):
+        _sync(_FakeHass({LIST: []}), store)
+        uptime[0] += 3600
+    assert store.completed == []
+
+
+def _absent_twice(monkeypatch, *, tracked=None, on_refresh=None, **hass_args):
+    """2 reads without the line, 5 minutes apart. Gives the store and the services."""
+    uptime = _clock(monkeypatch)
+    store = _FakeStore({T1: _task()}, _tracked() if tracked is None else tracked)
+    hass = _FakeHass(**({"lists": {LIST: []}} | hass_args))
+    if on_refresh is not None:
+        hass.services.on_refresh = lambda entity_id: on_refresh(hass, entity_id)
+    sync, _ = _build(hass, store)
+    for _ in range(2):
+        asyncio.run(sync.async_sync(force=True))
+        uptime[0] += 300
+    return store, hass.services
+
+
+def test_the_read_that_confirms_gets_a_new_answer(monkeypatch):
+    store, services = _absent_twice(monkeypatch)
+    assert services.refreshes == [LIST] * 4
+    assert store.completed == [(T1, ORIGIN)]
+
+
+def _shows_the_line(hass, _entity_id):
+    hass.services._lists[LIST] = [_item()]
+    return True
+
+
+def test_an_old_answer_in_memory_completes_nothing(monkeypatch):
+    """The list asks its server each 30 minutes, and the last answer was empty."""
+    store, _ = _absent_twice(
+        monkeypatch,
+        on_refresh=_shows_the_line,
+    )
+    assert store.completed == []
+    assert store.get_todo_list_items() == _tracked()
+
+
+def _raises(_hass, _entity_id):
+    raise RuntimeError("the server is down")
+
+
+def _goes_unavailable(hass, entity_id):
+    hass._states[entity_id].state = "unavailable"
+    return True
+
+
+def _goes_away(hass, entity_id):
+    hass._states[entity_id].last_reported += 1
+    del hass._states[entity_id]
+    return False
+
+
+def _last_one_fails(hass, _entity_id):
+    return len(hass.services.refreshes) < 4
+
+
+@pytest.mark.parametrize(
+    "refresh",
+    [lambda *_: False, _raises, _goes_unavailable, _goes_away, _last_one_fails],
+)
+def test_a_refresh_that_fails_completes_nothing(monkeypatch, refresh):
+    store, _ = _absent_twice(monkeypatch, on_refresh=refresh)
+    assert store.completed == []
+    assert store.get_todo_list_items() == _tracked()
+
+
+def test_a_refresh_that_never_ends_completes_nothing(monkeypatch):
+    monkeypatch.setattr(sys.modules["hk.todo_sync_driver"], "REFRESH_TIMEOUT", 0.01)
+    hass = _FakeHass({LIST: []})
+    call = hass.services.async_call
+
+    async def _hangs(domain, service, data, **kwargs):
+        if service == "update_entity":
+            await asyncio.sleep(30)
+        return await call(domain, service, data, **kwargs)
+
+    hass.services.async_call = _hangs
+    sync, _ = _build(hass, _FakeStore({T1: _task()}, _tracked()))
+    assert asyncio.run(sync._refresh(LIST)) is False
+
+
+def test_the_time_of_a_check_off_is_the_first_read_without_the_line(monkeypatch):
+    """A check-off at 23:57 must not count for the next day."""
+    store, _ = _absent_twice(monkeypatch)
+    assert store.completed_at == NOW - timedelta(minutes=5)
+
+
+def test_a_line_that_is_gone_from_the_old_list_completes_nothing(monkeypatch):
+    """A person who leaves a broken list for another one completed nothing."""
+    store, services = _absent_twice(
+        monkeypatch,
+        tracked=_tracked(_entry(entity_id=OTHER)),
+        lists={OTHER: [], LIST: []},
+    )
+    assert store.completed == []
+    assert [data["entity_id"] for _, data in services.calls] == [LIST]
+
+
+def _all_gone(monkeypatch, **hass_args):
+    """2 tasks whose lines are both gone for 5 minutes, and what the user sees then."""
+    uptime = _clock(monkeypatch)
+    issues = FakeIssues()
+    monkeypatch.setattr(todo_list_sync, "ir", issues)
+    key = tm.sync_key(M1, "t2")
+    store = _FakeStore(
+        {T1: _task(), "t2": _task("t2", "Sweep the chimney")},
+        {**_tracked(), **_tracked(_entry(uid="i2", summary="Sweep the chimney"), key)},
+    )
+    hass = _FakeHass(**({"lists": {LIST: []}} | hass_args))
+    sync, coordinator = _build(hass, store)
+
+    def read(items, seconds=300):
+        uptime[0] += seconds
+        hass.services._lists[LIST] = items
+        asyncio.run(sync.async_sync(force=True))
+
+    read([])
+    assert issues.open == {}
+    read([])
+    return types.SimpleNamespace(
+        issues=issues, store=store, sync=sync, hass=hass, read=read, settled=coordinator
+    )
+
+
+ISSUE = f"todo_list_tasks_gone_{LIST}"
+
+
+def test_2_lines_that_are_gone_ask_the_user(monkeypatch):
+    world = _all_gone(monkeypatch)
+    assert world.store.completed == []
+    assert world.issues.open == {
+        ISSUE: {
+            "data": {"entity_id": LIST},
+            "is_fixable": True,
+            "severity": "warning",
+            "translation_key": "todo_list_tasks_gone",
+            "translation_placeholders": {
+                "list": "Family",
+                "tasks": f"- {NAME}\n- Sweep the chimney",
+            },
+        }
+    }
+    # The user decides now, so the list is not asked for a new answer again.
+    refreshes = len(world.hass.services.refreshes)
+    world.read([], 3600)
+    assert len(world.hass.services.refreshes) == refreshes
+    assert world.store.completed == []
+
+
+def test_the_question_stays_in_an_outage_and_goes_when_the_lines_are_back(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.hass.services.get_items_error = RuntimeError("no internet")
+    world.read([])
+    assert ISSUE in world.issues.open
+    world.hass.services.get_items_error = None
+    world.read([_item(), _item("Sweep the chimney", uid="i2")])
+    assert world.issues.open == {}
+    world.read([_item(), _item("Sweep the chimney", uid="i2")])
+    assert world.store.completed == []
+
+
+@pytest.mark.parametrize("completed", [True, False])
+def test_the_answer_of_the_user_closes_the_question(monkeypatch, completed):
+    world = _all_gone(monkeypatch)
+    asyncio.run(world.sync.async_answer(LIST, completed=completed))
+    assert world.issues.open == {}
+    done = [(T1, ORIGIN), ("t2", ORIGIN)] if completed else []
+    assert world.store.completed == done
+    added = [data["item"] for data in _services(world.hass, "add_item")]
+    assert added == ([] if completed else [NAME, "Sweep the chimney"])
+    # An answer counts 1 time.
+    assert world.sync._answers == {}
+
+
+def test_the_answer_is_for_the_lines_that_are_still_gone(monkeypatch):
+    """The list works again, but its entity still has the empty answer in memory."""
+    world = _all_gone(monkeypatch)
+    services = world.hass.services
+    back = [_item(), _item("Sweep the chimney", uid="i2")]
+    services.on_refresh = lambda _: services._lists.update({LIST: back}) or True
+    asyncio.run(world.sync.async_answer(LIST, completed=True))
+    assert world.store.completed == []
+    assert world.issues.open == {}
+
+
+def test_old_lines_go_when_the_first_try_to_put_them_back_failed(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.hass.services.fail = {"add_item"}
+    asyncio.run(world.sync.async_answer(LIST, completed=False))
+    world.hass.services.fail = set()
+    tried = len(_services(world.hass, "add_item"))
+    world.read([])
+    assert len(_services(world.hass, "add_item")) == tried + 2
+    assert world.store.completed == []
+    names = {"i1": NAME, "i2": "Sweep the chimney"}
+    new = [_item(name, uid=f"new {uid}") for uid, name in names.items()]
+    world.read(new + [_item(name, uid=uid) for uid, name in names.items()])
+    removed = [data["item"] for data in _services(world.hass, "remove_item")]
+    assert sorted(removed) == [["i1"], ["i2"]]
+
+
+def test_an_answer_waits_for_a_list_that_cannot_be_read(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.hass.services.get_items_error = RuntimeError("offline")
+    asyncio.run(world.sync.async_answer(LIST, completed=True))
+    assert world.store.completed == []
+    # The user answered, so the question does not come again.
+    assert world.issues.open == {}
+    world.hass.services.get_items_error = None
+    world.read([])
+    assert world.store.completed == [(T1, ORIGIN), ("t2", ORIGIN)]
+
+
+def test_a_name_in_the_question_shows_as_it_is():
+    assert todo_list_sync._plain("Fix [A](b) *now*\n# 2") == (
+        r"Fix \[A\](b) \*now\* \# 2"
+    )
+
+
+def test_an_unload_takes_the_question_back(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.sync._take_back_questions()
+    assert world.issues.open == {}
+
+
+def test_the_sync_learns_which_lists_show_completed_items(monkeypatch):
+    uptime = _clock(monkeypatch)
+    hass = _FakeHass({LIST: [_item(), _item("Milk", "m", tm.STATUS_COMPLETED)]})
+    store = _FakeStore({T1: _task()}, _tracked())
+    store._todo_lists = {"todo.not_synced_now": {"shows_completed": True}}
+    sync, _ = _build(hass, store)
+    asyncio.run(sync.async_sync(force=True))
+    assert store.get_todo_lists() == {}
+    uptime[0] += 300
+    asyncio.run(sync.async_sync(force=True))
+    assert store.get_todo_lists() == {LIST: {"shows_completed": True}}
+    # After a restart the fact is still there, so a removed line comes back.
+    hass.services._lists[LIST] = []
+    sync, _ = _build(hass, store)
+    for _ in range(2):
+        asyncio.run(sync.async_sync(force=True))
+        uptime[0] += 300
+    assert store.completed == []
+    assert len(_services(hass, "add_item")) == 1
+    assert store.get_todo_lists() == {LIST: {"shows_completed": True}}
+
+
+def test_the_next_line_waits_until_the_old_one_is_ticked_off():
+    hass = _FakeHass({LIST: [_item()]})
+    hass.services.fail.add("update_item")
+    done = _task(last_completed="2026-06-15T08:00:00-04:00")
+    store = _FakeStore({T1: done}, _tracked())
+    _sync(hass, store)
+    assert _services(hass, "add_item") == []
+    assert store.get_todo_list_items() == _tracked()
+    hass.services.fail.clear()
+    _sync(hass, store)
+    assert len(_services(hass, "add_item")) == 1
+
+
+def _moved(store, features=ALL_FEATURES, *, fail=()):
+    """1 pass after the profile moved from OTHER to LIST. Gives the hass."""
+    hass = _FakeHass(
+        {OTHER: [_item()], LIST: []}, features={OTHER: features, LIST: ALL_FEATURES}
+    )
+    hass.services.fail.update(fail)
+    _sync(hass, store)
+    return hass
+
+
+def test_a_task_waits_for_its_new_list_until_the_old_line_is_off():
+    store = _FakeStore({T1: _task()}, _tracked(_entry(entity_id=OTHER)))
+    hass = _moved(store, fail={"remove_item"})
+    assert _services(hass, "add_item") == []
+    assert store.get_todo_list_items() == _tracked(_entry(entity_id=OTHER))
+    assert len(_services(_moved(store), "add_item")) == 1
+
+
+def test_a_task_reaches_its_new_list_when_the_old_one_removes_nothing():
+    store = _FakeStore({T1: _task()}, _tracked(_entry(entity_id=OTHER)))
+    hass = _moved(store, ALL_FEATURES & ~DELETE)
+    assert [add["entity_id"] for add in _services(hass, "add_item")] == [LIST]
+    assert store.get_todo_list_items()[KEY]["entity_id"] == LIST
+
+
+def test_a_list_that_goes_away_during_the_pass_is_not_one_with_no_support(caplog):
+    """It has no state, so nothing says what it supports. The entry must stay."""
+    store = _FakeStore({T1: _task()}, _tracked(_entry(entity_id=OTHER)))
+    hass = _FakeHass(
+        {OTHER: [_item()], LIST: []},
+        features=dict.fromkeys((OTHER, LIST), ALL_FEATURES),
+    )
+    read = hass.services.async_call
+
+    async def _read_then_lose(domain, service, data, **kwargs):
+        answer = await read(domain, service, data, **kwargs)
+        if data["entity_id"] == OTHER:
+            hass._states.pop(OTHER, None)
+        return answer
+
+    hass.services.async_call = _read_then_lose
+    _sync(hass, store)
+    assert _services(hass, "add_item") == []
+    assert store.get_todo_list_items() == _tracked(_entry(entity_id=OTHER))
+    assert "does not support" not in caplog.text
+
+
+def test_the_next_line_does_not_wait_for_a_list_that_cannot_tick():
+    hass = _FakeHass({LIST: [_item()]}, features=ALL_FEATURES & ~UPDATE)
+    done = _task(last_completed="2026-06-15T08:00:00-04:00")
+    store = _FakeStore({T1: done}, _tracked())
+    _sync(hass, store)
+    assert len(_services(hass, "add_item")) == 1
+    assert store.get_todo_list_items()[KEY]["uid"] is None
 
 
 def test_a_failed_update_keeps_the_entry_it_was_going_to_replace():
@@ -974,7 +1340,7 @@ def test_start_listeners_watches_every_list_and_every_task_event(monkeypatch):
     assert [name for name, _ in hass.bus.listeners] == list(todo_list_sync._TASK_EVENTS)
     # Everything the entry has to tear down: the stop flag, the state listener, and
     # one subscription per task event.
-    assert len(unloads) == 2 + len(todo_list_sync._TASK_EVENTS)
+    assert len(unloads) == 3 + len(todo_list_sync._TASK_EVENTS)
 
 
 def test_no_configured_list_means_no_state_listener(monkeypatch):

@@ -462,6 +462,7 @@
   "todo_sync.group_help": "把此配置文件的任务同步到现有的待办清单。清空清单即可关闭同步。",
   "todo_sync.two_way": "双向同步（勾选即完成）",
   "todo_sync.vanish_as_completed": "将移除的条目视为已完成",
+  "todo_sync.vanish_help": "适用于隐藏已完成条目的清单。对于显示已完成条目的清单，此选项不起作用：被移除的条目会重新添加。",
   "note.add": "添加备注",
   "note.edit": "编辑备注",
   "note.placeholder": "记录下次此问题出现时要记住的内容 — 例如解决方法、零件编号、总阀门的位置……",

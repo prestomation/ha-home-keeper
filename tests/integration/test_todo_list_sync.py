@@ -409,8 +409,8 @@ def test_b10_1_deleting_the_line_beside_its_ticked_record_completes_nothing(
     occurrence goes on beside it with the same text. When the household deletes
     that new line, the uid Home Keeper bound is gone. The old ticked line reads the
     same, but it is not the line Home Keeper bound, so it must not be read as a
-    second tick: the task keeps its one completion, and the chore goes back on the
-    list (the switch that reads a removed item as done is off here).
+    second tick: the task keeps its one completion. Home Keeper waits 5 minutes
+    before it puts the chore back (``tests/component/test_todo_sync_burst.py``).
     """
     task_id = _add_probe(ha, "F")
     name = f"{PROBE} F"
@@ -442,17 +442,9 @@ def test_b10_1_deleting_the_line_beside_its_ticked_record_completes_nothing(
         ha, "todo", "remove_item", {"entity_id": SYNC_LIST, "item": [fresh["uid"]]}
     )
 
-    again = _poll(
-        lambda: next(
-            (
-                i
-                for i in _items(ha, ["needs_action"])
-                if i["summary"] == name and i["uid"] != fresh["uid"]
-            ),
-            None,
-        )
-    )
-    assert again, "a deleted line should go back on the list"
+    # Let the passes run that the deletion starts.
+    time.sleep(5)
+    assert _find(ha, name, ["needs_action"]) is None
     task = _get_task(ha, task_id)
     assert len(task["completions"]) == 1, "deleting a line must not complete the task"
 
