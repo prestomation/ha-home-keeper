@@ -1039,6 +1039,7 @@ def apply_history(
         [("completions", e) for e in stored_completions if e["ts"] in done]
         + [("skips", e) for e in stored_skips if e["ts"] in skipped],
         meter_start,
+        now,
     )
     replayed_last = task.get("last_completed")
     if stored_last and (
@@ -2046,6 +2047,10 @@ def _plan_task(
             now=now,
             meter_start=_sent_start(built, payload),
         )
+        sent = payload.get("sensor") or {}
+        if "baseline" in sent and sent["baseline"] is None:
+            # The meter waited for the next value of its sensor.
+            meter_log.set_start(built, None, now)
     except (models.TaskValidationError, ValueError, OverflowError) as err:
         problems.append(Problem("tasks", index, path, str(err)))
         return None, (0, 0)

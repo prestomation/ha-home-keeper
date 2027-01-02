@@ -124,18 +124,20 @@ def baseline(task: dict[str, Any]) -> Any:
 # ── the changes ──────────────────────────────────────────────────────────────
 
 
-def set_start(
-    task: dict[str, Any], value: float | None, now: datetime | None = None
-) -> None:
+def set_start(task: dict[str, Any], value: float | None, now: datetime) -> None:
     """Count from *value*. It is later than each entry that the log has now.
 
-    The time is *now*, or directly after the latest entry.
+    The time is *now*, or directly after an entry at that time. An entry with a date in
+    the future gets the value too. So the value counts at once, and it stays when the
+    user corrects that date.
     """
-    entries = _entries(task)
-    if entries:
-        after = entries[-1][0] + timedelta(microseconds=1)
-        now = max(now, after) if now else after
-    task[COUNT_START] = {"value": value, **({"ts": now.isoformat()} if now else {})}
+    since = now
+    for when, _done, _log, entry in _entries(task):
+        if when == now:
+            since = now + timedelta(microseconds=1)
+        elif when > now and _says(entry):
+            entry[METER_SET] = value
+    task[COUNT_START] = {"value": value, "ts": since.isoformat()}
 
 
 def watcher_start(task: dict[str, Any], value: float) -> None:
@@ -194,14 +196,13 @@ def after_edit(task: dict[str, Any], entry: Entry, old: Entry) -> None:
 
 
 def after_import(
-    task: dict[str, Any], replaced: list[tuple[str, Entry]], sent: Any
+    task: dict[str, Any], replaced: list[tuple[str, Entry]], sent: Any, now: datetime
 ) -> None:
     """Follow an import of a log into *task*.
 
     *replaced* has the stored entries that an entry of the file took the place of.
     *sent* is the start that the file gives, or ``None``. The file has no
-    ``count_start``, so a start that the log does not give is set after the latest
-    entry.
+    ``count_start``, so a start that the log does not give is set at *now*.
     """
     for log, stored in replaced:
         entry = entry_at(task, log, stored["ts"])
@@ -213,7 +214,7 @@ def after_import(
                 entry[key] = stored[key]
         after_edit(task, entry, stored)
     if usage_binding(task) is not None and sent is not None and baseline(task) != sent:
-        set_start(task, sent)
+        set_start(task, sent, now)
 
 
 def change_meter(task: dict[str, Any], before: dict[str, Any], now: datetime) -> None:
@@ -227,10 +228,10 @@ def change_meter(task: dict[str, Any], before: dict[str, Any], now: datetime) ->
     old, new = meter_id(before), meter_id(task)
     cfg = usage_binding(task)
     sent = (cfg or {}).get("baseline")
+    for log in LOGS:
+        if task.get(log):
+            task[log] = [_marked(entry, old, new) for entry in task[log]]
     if old != new:
-        for log in LOGS:
-            if task.get(log):
-                task[log] = [_marked(entry, old, new) for entry in task[log]]
         task.pop(COUNT_START, None)
         if cfg is not None:
             set_start(task, sent, now)
@@ -243,13 +244,14 @@ def change_meter(task: dict[str, Any], before: dict[str, Any], now: datetime) ->
 
 
 def _marked(entry: Entry, old: str, new: str) -> Entry:
-    """A copy of *entry* with the mark that it has after a change of the meter."""
+    """A copy of *entry* with the mark for a task that read *old* and reads *new*."""
+    if old == new:
+        return {**entry}
     meter = entry.get(OLD_METER, old)
     entry = {key: value for key, value in entry.items() if key != OLD_METER}
     if _value(entry) is None:
         # It waited for the sensor of that time, which gives no value now.
         entry.pop(METER_SET, None)
-        return entry
     return entry if meter == new else {**entry, OLD_METER: meter}
 
 
@@ -314,13 +316,19 @@ def convert(task: dict[str, Any]) -> bool:
         return False
     entries = [item for item in _entries(task) if OLD_METER not in item[3]]
     for place, (_when, _done, _log, entry) in reversed(list(enumerate(entries))):
-        older = _older_undo(entry, [e for _w, done, _l, e in entries[:place] if done])
         reading = entry.get("reading")
+        latest = place == len(entries) - 1
+        if METER_START in entry or latest or reading == value:
+            done = [e for _w, is_done, _l, e in entries[:place] if is_done]
+            older = _older_undo(entry, done)
+        else:
+            # A completion that the user added later with an earlier date. It never set
+            # the meter, so the start from before it is the one from after it.
+            older = value
         entry.pop(METER_SET, None)
         if reading is None:
             # An entry with ``meter_start`` set the meter, also with no reading. And
             # the latest entry holds the start.
-            latest = place == len(entries) - 1
             marked = METER_START in entry or latest or older != value
         else:
             marked = reading != value

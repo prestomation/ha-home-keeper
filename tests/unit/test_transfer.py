@@ -279,6 +279,17 @@ def test_an_import_into_a_new_task_has_the_start_of_the_file():
         assert meter_log.baseline(plan.records[0].payload) == start
 
 
+def test_a_meter_that_waits_for_its_sensor_waits_after_an_import():
+    """The export has ``null``, and not the older reading of the log."""
+    task = {**_metered(None, 0.0, 100.0), "count_start": {"value": 0.0}}
+    task["sensor"]["target"] = 5
+    task["completions"].append({"ts": "2026-03-09T00:00:00+00:00", "meter_set": None})
+    meter_log.write_output(task)
+    assert task["sensor"]["baseline"] is None
+    plan = _plan(tr.build_document([{**task, "id": "t", "name": "T"}], [], now=NOW))
+    assert meter_log.baseline(plan.records[0].payload) is None
+
+
 def test_an_import_with_no_reading_keeps_the_number_for_the_undo():
     merged = _import_over(_metered(200.0, 0.0, 100.0, 200.0), (1, {}))
     assert merged["completions"][0]["meter_set"] == 100.0

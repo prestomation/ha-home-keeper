@@ -88,6 +88,8 @@ class Conversion(RuleBasedStateMachine):
     def add(self, start, legacy):
         """*legacy* entries are from before ``meter_start`` existed."""
         self.now, self.count = START, 1000.0
+        # Each start comes from a Done or a skip of now.
+        self.plain = not legacy
         # A task of a version from before ``meter_start`` has the last reading as start.
         log = [at(hour - 9, 100.0 + hour) for hour in range(legacy)]
         self.task = usage(log[-1]["reading"] if log else start, log)
@@ -124,6 +126,7 @@ class Conversion(RuleBasedStateMachine):
     @has_log
     @rule(data=st.data(), known=st.booleans())
     def edit(self, data, known):
+        self.plain = False
         log, entry = data.draw(st.sampled_from(self._all()))
         old.edit(self.task, log, entry["ts"], self._value(known))
 
@@ -136,6 +139,7 @@ class Conversion(RuleBasedStateMachine):
     @has_log
     @rule(data=st.data(), back=st.integers(0, 120))
     def move(self, data, back):
+        self.plain = False
         log, entry = data.draw(st.sampled_from(self._all()))
         self._value()
         when = self._tick() - timedelta(minutes=back, seconds=self.count % 60)
@@ -143,20 +147,35 @@ class Conversion(RuleBasedStateMachine):
 
     @rule()
     def start_by_hand(self):
+        self.plain = False
         self.task["sensor"]["baseline"] = self._value()
 
     @rule()
     def meter_replacement(self):
         """The watcher starts again from a lower value."""
+        self.plain = False
         self._value()
         self.task["sensor"]["baseline"] = self.count / 1000
 
     @precondition(lambda self: self.task["sensor"]["baseline"] is None)
     @rule()
     def the_watcher_reads_the_meter_again(self):
+        self.plain = False
         self.task["sensor"]["baseline"] = self._value()
 
     # ── the comparison ──
+
+    @staticmethod
+    def _undo_order(entries):
+        """*entries* from the latest back, up to a Done with no ``meter_start``.
+
+        Version 0.40.0 then lost the start: it used the reading of the Done before, or
+        none. The start stays now (``test_an_undo_down_to_a_late_done``).
+        """
+        for place, (log, entry) in enumerate(reversed(entries)):
+            if place and "meter_start" not in entry:
+                return
+            yield log, entry
 
     def _same(self, was, new, why):
         """The start and the due state are the same in both versions."""
@@ -188,10 +207,25 @@ class Conversion(RuleBasedStateMachine):
             delete(now, log, entry["ts"], self.now)
             self._same(was, now, "undo of 1 entry")
         was, now = copy.deepcopy(self.task), copy.deepcopy(new)
-        for log, entry in reversed(entries):
+        for log, entry in self._undo_order(entries):
             old.delete(was, log, entry["ts"], self.now)
             delete(now, log, entry["ts"], self.now)
             self._same(was, now, "undo from the latest entry back")
+
+    @precondition(lambda self: self.plain)
+    @invariant()
+    def an_undo_of_an_older_entry_and_then_the_latest_is_the_same(self):
+        """Also when the older one is a Done that the user added with an old date."""
+        entries = self._all()
+        for index, older in enumerate(entries[:-1]):
+            was, now = copy.deepcopy(self.task), converted(self.task)
+            rest = entries[:index] + entries[index + 1 :]
+            if any("meter_start" not in entry for _log, entry in rest):
+                continue
+            for log, entry in [older, *self._undo_order(rest)]:
+                old.delete(was, log, entry["ts"], self.now)
+                delete(now, log, entry["ts"], self.now)
+                self._same(was, now, "undo of an older entry, then from the latest")
 
     @invariant()
     def the_next_action_has_the_same_effect(self):
@@ -222,7 +256,7 @@ class Conversion(RuleBasedStateMachine):
         new = converted(self.task)
         assert new["sensor"]["baseline"] == self.task["sensor"]["baseline"]
         was = copy.deepcopy(self.task)
-        for log, entry in reversed(self._all()):
+        for log, entry in self._undo_order(self._all()):
             old.delete(was, log, entry["ts"], self.now)
             old.delete(new, log, entry["ts"], self.now)
             assert new["sensor"]["baseline"] == was["sensor"]["baseline"]
@@ -306,7 +340,7 @@ def test_only_a_usage_task_has_a_start():
 
 def test_a_start_by_hand_is_later_than_each_entry():
     task = _plain(0, [at(5, 100)])
-    ml.set_start(task, 40, START)
+    ml.set_start(task, 40, START + timedelta(hours=5))
     after = START + timedelta(hours=5, microseconds=1)
     assert task["count_start"] == {"value": 40, "ts": after.isoformat()}
     # An edit, a delete and a late Done of an older entry leave it.
@@ -320,9 +354,18 @@ def test_a_start_by_hand_is_later_than_each_entry():
 
     ml.set_start(task, 60, START + timedelta(hours=9))
     assert task["count_start"]["ts"] == at(9)["ts"]
-    empty = _plain()
-    ml.set_start(empty, 3)
-    assert empty["count_start"] == {"value": 3}
+
+
+def test_a_start_by_hand_stays_when_a_date_in_the_future_is_corrected():
+    """A Done with the wrong month does not hold the start until that month."""
+    task = _plain(0, [at(900, 500), at(901)])
+    ml.set_start(task, 600, START)
+    assert task["completions"] == [at(900, 500, meter_set=600), at(901)]
+    assert ml.baseline(task) == 600
+    delete(task, "completions", at(900)["ts"])
+    assert ml.baseline(task) == 600
+    task["completions"].append(at(1, 700))
+    assert ml.baseline(task) == 700
 
 
 def test_a_start_by_the_watcher_goes_away_with_the_entry():
@@ -422,7 +465,7 @@ def test_a_reading_that_is_typed_later_counts_in_the_figures():
     floating["completions"] = [at(1), at(2)]
     task = {**floating, "recurrence_type": "sensor", "sensor": usage(900)["sensor"]}
     ml.change_meter(task, floating, START + timedelta(hours=3))
-    assert task["completions"] == [at(1), at(2)]
+    assert task["completions"] == [at(1, old_meter=""), at(2, old_meter="")]
     edit(task, "completions", at(1)["ts"], 40_000)
     edit(task, "completions", at(2)["ts"], 50_000)
     assert sensor_tasks.usage_intervals(task) == [10_000]
@@ -437,7 +480,11 @@ def test_each_reading_keeps_the_meter_that_it_is_from():
     before = copy.deepcopy(first)
     ml.change_meter(trip, first, START)
     assert first == before
-    assert trip["completions"] == [at(1, 10, old_meter="sensor.km"), at(2), at(3)]
+    assert trip["completions"] == [
+        at(1, 10, old_meter="sensor.km"),
+        at(2, old_meter="sensor.km"),
+        at(3, old_meter="sensor.km"),
+    ]
     assert trip["skips"] == [at(4, 20, old_meter="sensor.km")]
     assert ml.baseline(trip) == 3
 
@@ -446,7 +493,7 @@ def test_each_reading_keeps_the_meter_that_it_is_from():
     assert ml.baseline(trip) == 3
     trip["completions"].append(at(8, 5))
     back = {**trip, "sensor": {**first["sensor"], "baseline": None}}
-    ml.change_meter(back, trip, START)
+    ml.change_meter(back, trip, START + timedelta(hours=10))
     assert back["completions"] == [
         at(1, 10),
         at(2),
@@ -482,7 +529,7 @@ def test_an_edit_with_the_same_meter_changes_only_a_different_start():
     task = _plain(7, [at(1, 10)])
     for sent, start in ((None, 10), (10, 10), (4, 4), (0, 0)):
         after = {**task, "sensor": {**task["sensor"], "baseline": sent}}
-        ml.change_meter(after, task, START)
+        ml.change_meter(after, task, START + timedelta(hours=2))
         assert ml.baseline(after) == after["sensor"]["baseline"] == start
         assert ("ts" in after["count_start"]) is (start != 10)
         assert after["completions"] == task["completions"]
@@ -541,6 +588,19 @@ def test_the_conversion_keeps_a_start_that_is_not_the_reading():
     assert [e.get("meter_set") for e in task["completions"]] == [None, 100, None, 250]
     assert task["count_start"] == {"value": 5}
     assert ml.convert(task) is False
+
+
+def test_an_undo_down_to_a_late_done():
+    """The late Done never set the meter, in any order of the undos."""
+    skips = [at(1, 200, meter_start=0)]
+    done = [at(9, 300, meter_start=200), at(5, 250)]
+    task = converted(usage(300, done, skips))
+    assert "meter_set" not in task["skips"][0]
+    for order in ((9, 5), (5, 9)):
+        now = copy.deepcopy(task)
+        for hour in order:
+            delete(now, "completions", at(hour)["ts"])
+            assert ml.baseline(now) == (300 if order == (5, 9) and hour == 5 else 200)
 
 
 def test_the_conversion_of_a_log_from_before_meter_start():

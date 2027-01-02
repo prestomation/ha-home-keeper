@@ -646,10 +646,15 @@ class MeterLog(RuleBasedStateMachine):
         self.meters[key] = self.meter
 
     def _model_start(self, value: float) -> None:
-        """The user sets the start. It is later than each entry."""
-        keys = self._keys()
-        after = [self._order(keys[-1])[0] + timedelta(microseconds=1)] if keys else []
-        self.start, self.since = value, max([self.now, *after])
+        """The user sets the start. Each entry after now gets the value too."""
+        times = {key: self._order(key)[0] for key in self._keys()}
+        self.start, self.since = value, self.now
+        if self.now in times.values():
+            self.since += timedelta(microseconds=1)
+        for key, when in times.items():
+            of_this_meter = key in self.values and self.meters[key] == self.meter
+            if when > self.now and of_this_meter:
+                self.values[key] = value
 
     # ── the store ──
 
@@ -706,6 +711,12 @@ class MeterLog(RuleBasedStateMachine):
         self._tick()
         ts = (self.now - timedelta(minutes=back)).isoformat()
         self._done(ts, self._reading(known))
+
+    @rule(ahead=st.integers(1, 30), known=_KNOWN)
+    def done_with_a_date_in_the_future(self, ahead, known):
+        ts = (self.now + timedelta(minutes=ahead)).isoformat()
+        if ("completions", ts) not in self.meters:
+            self._done(ts, self._reading(known))
 
     @precondition(lambda self: self.task["completions"])
     @rule(data=st.data(), known=_KNOWN)
@@ -819,8 +830,7 @@ class MeterLog(RuleBasedStateMachine):
         assert self.task == before
         self.task = merged
         if start is not None:
-            after = self._order(self._keys()[-1])[0] + timedelta(microseconds=1)
-            self.start, self.since = start, after
+            self._model_start(start)
 
     @rule()
     def change_the_type_and_back(self):
@@ -855,14 +865,11 @@ class MeterLog(RuleBasedStateMachine):
         start = self._value()
         usage = {"recurrence_type": "sensor", "sensor": self._binding(start)}
         self.task = models.merge_update(self.task, usage, now=self.now)
-        self._model_start(start)
         for key in self._keys():
-            # An entry with no value says nothing, so it has no meter.
-            if self.values.get(key) is None and "reading" not in meter_log.entry_at(
-                self.task, *key
-            ):
-                self.meters[key] = self.meter
+            # An entry with no value waited for the sensor of that time.
+            if self.values.get(key) is None:
                 self.values.pop(key, None)
+        self._model_start(start)
 
     # ── the rules ──
 

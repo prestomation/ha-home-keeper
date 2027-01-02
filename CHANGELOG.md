@@ -18,8 +18,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Changed
 
-- **Meter start by hand.** A start that you set for a usage meter now stays when you edit or delete a
-  completion or skip from before it. Until now, such an edit or delete could replace your start.
+- **Meter start by hand.** A start that you set for a usage meter after this update stays when you
+  edit or delete a completion or skip from before it. Until now, such an edit or delete could replace
+  your start.
 
 ### Fixed
 

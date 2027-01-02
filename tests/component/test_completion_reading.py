@@ -200,3 +200,19 @@ async def test_an_undo_of_a_done_with_no_reading(
     assert entry["meter_set"] == (None if by_hand else 500)
     await _call(hass, "delete_completion", task_id=task_id, ts=entry["ts"])
     assert _task(hass, task_id)["sensor"]["baseline"] == after_undo
+
+
+@pytest.mark.usefixtures("hk")
+async def test_a_done_from_before_a_start_by_hand_does_not_move_it(
+    hass: HomeAssistant,
+) -> None:
+    """The start has the time when the user set it."""
+    task_id = await _add(
+        hass, recurrence_type="sensor", sensor={**USAGE, "baseline": 100}
+    )
+    await _call(hass, "set_task_meter", task_id=task_id, baseline=500)
+    earlier = (dt_util.now() - timedelta(hours=1)).isoformat()
+    await _call(
+        hass, "complete_task", task_id=task_id, completed_at=earlier, reading=300
+    )
+    assert _task(hass, task_id)["sensor"]["baseline"] == 500
