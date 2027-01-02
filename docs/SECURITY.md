@@ -127,8 +127,8 @@ Only an admin can change that.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
   write in the same request. This rule and the limit of 5 writes do not work over MCP, where
   Home Keeper cannot see when the user sends a new message.
-- **Documents are off at first** because of private data in receipts. The option `ai_read_documents`
-  is for an admin only. Off means no search and no link for all agents, also over MCP.
+- **Documents are off at first** because of private data in receipts. Only an admin can change the
+  option `ai_read_documents`. Off means no search and no link for all agents, also over MCP.
 - **Instructions in a document are a risk.** The tool descriptions say that the text is information
   only, but an agent does not always obey that. The write tools of Home Keeper refuse each write in
   a request that got a passage. They write again after the next message of the user, and this rule
@@ -138,7 +138,8 @@ Only an admin can change that.
 - **A document link is a secret for 15 minutes.** It opens 1 file with no login. Only an app over
   MCP gets it, because a voice agent cannot open a link.
 - **A hostile PDF cannot stop Home Assistant.** A separate process reads each file, with limits on
-  memory, CPU time, pages and text. On macOS, the system can refuse the limit on memory.
+  memory, CPU time, pages and text. On macOS, the system can refuse the limit on memory, but the
+  other limits stay.
 - **The text of a PDF stays beside the file.** A delete of the file also deletes its text.
 
 ## Open stock writes
