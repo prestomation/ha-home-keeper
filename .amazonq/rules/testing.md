@@ -58,8 +58,8 @@ summary: Which test tier covers what, how to write a test that can fail, and the
 - A property holds for every input it can draw. If not, scope its generator. Pin a real defect with
   `xfail(strict=True)` and an `@example` reproducer. Never widen an assertion to swallow a failure.
 - `HK_HYPOTHESIS_PROFILE` picks `dev` (default), `ci` (derandomized) or `mutmut` (no shrink). The
-  runner scripts export it. Never cache `.hypothesis/` in CI. A `test_*_stateful.py` machine runs
-  600 fixed examples. `HK_STATEFUL_EXAMPLES` and `HK_STATEFUL_SEARCH=1` give a long search.
+  runner scripts export it. Never cache `.hypothesis/` in CI. A `test_*_stateful.py` machine is
+  fixed on a PR; `HK_STATEFUL_SEARCH=1` and `HK_STATEFUL_EXAMPLES` make `ha-beta.yml` search it.
 - The mutation gate scores property tests. Each one names the mutant it kills; prove it by mutating
   the line and watching the test go red.
 - **A frontend state machine is a pure step module with a `fast-check` model test** (`fc.commands`),
