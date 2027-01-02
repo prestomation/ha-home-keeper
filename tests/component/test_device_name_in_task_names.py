@@ -388,3 +388,23 @@ async def test_the_stored_device_name_is_not_in_the_update_event(
     assert [event.data["changed_fields"] for event in seen] == [["name"]]
     [asset] = coordinator(hass).store.list_assets()
     assert asset["device_name"] is None
+
+
+@pytest.mark.allowed_log(
+    r"references (missing device|unknown device_id)",
+    reason="the test removes the device",
+)
+async def test_the_device_name_is_saved_when_no_task_changes(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _call(hass, "add_asset", kind="existing", device_id=device.id)
+    store = coordinator(hass).store
+    assert store.get_tasks() == {}
+    # Only the saved file has the name for the new setup, because the device is gone.
+    dr.async_get(hass).async_remove_device(device.id)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(coordinator(hass).entry.entry_id)
+    await hass.async_block_till_done()
+    assert coordinator(hass).store is not store
+    [asset] = coordinator(hass).store.list_assets()
+    assert asset["device_name"] == "Linea Mini"
