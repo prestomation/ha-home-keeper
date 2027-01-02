@@ -1566,5 +1566,22 @@
     "invalid_preset_rows": {
       "message": "No s'han registrat els predefinits: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Han desaparegut tasques de {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Han desaparegut tasques de {list}",
+            "description": "Aquestes tasques ja no són a la llista de tasques {list}:\n\n{tasks}\n\nLes has completat?\n\nTambé pots completar les tasques a Home Keeper o tornar a afegir els elements a la llista. Llavors aquesta pregunta desapareix.",
+            "menu_options": {
+              "complete": "Marca-les com a completades",
+              "put_back": "Torna-les a posar a la llista"
+            }
+          }
+        }
+      }
+    }
   }
 }

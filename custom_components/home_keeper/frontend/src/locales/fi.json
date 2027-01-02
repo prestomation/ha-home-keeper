@@ -464,6 +464,7 @@
   "todo_sync.group_help": "Synkronoi tämän profiilin tehtävät olemassa olevalle tehtävälistalle. Tyhjennä lista, niin synkronointi kytkeytyy pois.",
   "todo_sync.two_way": "Kaksisuuntainen synkronointi (merkitseminen kuittaa)",
   "todo_sync.vanish_as_completed": "Käsittele poistetut kohteet valmiina",
+  "todo_sync.vanish_help": "Tarkoitettu listalle, joka piilottaa valmiit kohteet. Listalla, joka näyttää valmiit kohteet, tällä ei ole vaikutusta: poistettu kohde lisätään uudelleen.",
   "note.add": "Lisää muistiinpano",
   "note.edit": "Muokkaa muistiinpanoa",
   "note.placeholder": "Muistiinpanoja seuraavaa kertaa varten, kun tämä ongelma ilmenee – esim. ratkaisu, osanumero, missä sulkuventtiili on …",

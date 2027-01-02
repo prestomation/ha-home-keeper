@@ -490,6 +490,7 @@
   "todo_sync.group_help": "Synchronizuje úkoly tohoto profilu do existujícího seznamu úkolů. Vymazáním seznamu synchronizaci vypnete.",
   "todo_sync.two_way": "Obousměrná synchronizace (odškrtnutím dokončíte)",
   "todo_sync.vanish_as_completed": "Odebrané položky považovat za dokončené",
+  "todo_sync.vanish_help": "Pro seznam, který skrývá dokončené položky. Na seznamu, který dokončené položky zobrazuje, to nemá žádný účinek: odebraná položka se znovu přidá.",
   "note.add": "Přidat poznámku",
   "note.edit": "Upravit poznámku",
   "note.placeholder": "Poznámky, které si zapamatujete pro příště, až tento problém nastane – např. řešení, číslo dílu, kde je uzavírací ventil…",

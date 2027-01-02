@@ -1566,5 +1566,22 @@
     "invalid_preset_rows": {
       "message": "The presets were not registered: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Tasks are gone from {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Tasks are gone from {list}",
+            "description": "These tasks are no longer on the to-do list {list}:\n\n{tasks}\n\nDid you complete them?\n\nYou can also complete the tasks in Home Keeper, or add the items to the list again. This question then goes away.",
+            "menu_options": {
+              "complete": "Complete them",
+              "put_back": "Put them back"
+            }
+          }
+        }
+      }
+    }
   }
 }

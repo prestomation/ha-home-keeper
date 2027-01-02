@@ -1516,7 +1516,11 @@ function profileSyncGroup(
           // Clearing the picker emits `undefined`, which JSON drops on the way to the
           // backend; normalizing to '' is what makes "switch the sync off" stick.
           (value) => onChange(toProfileSync(value)),
-          { computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : '') },
+          {
+            computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : ''),
+            computeHelper: (s) =>
+              s.name === 'vanish_as_completed' ? t('todo_sync.vanish_help') : '',
+          },
         ),
       );
     },

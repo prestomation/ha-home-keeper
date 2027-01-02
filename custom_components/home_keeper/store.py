@@ -500,6 +500,8 @@ class HomeKeeperStore:
         # it matters most is after the task — or the sync — is deleted, since that
         # is when the item has to come off the list. See ``get_todo_list_items``.
         self._todo_list_items: dict[str, dict[str, Any]] = {}
+        # What the sync learned about each synced list. See ``get_todo_lists``.
+        self._todo_lists: dict[str, dict[str, Any]] = {}
         # The set due time for floating tasks (#438), or ``None`` in the
         # ``completion`` mode. Setup sets it from the options with
         # ``async_apply_due_time``, and every recurrence call below passes it on.
@@ -543,8 +545,8 @@ class HomeKeeperStore:
         The ``assets``, ``problem_notes``, ``problem_steps``, ``shopping_items`` and
         ``declarative_companions`` keys are additive — documents written before
         they existed simply lack them, so we default to empty without a storage
-        ``todo_list_items`` keys are additive — documents written before they
-        existed simply lack them, so we default to empty without a storage
+        ``todo_list_items`` and ``todo_lists`` keys are additive — documents written
+        before they existed simply lack them, so we default to empty without a storage
         migration.
         """
         data = await self._store.async_load()
@@ -593,6 +595,10 @@ class HomeKeeperStore:
             self._todo_list_items = data["todo_list_items"]
         else:
             self._todo_list_items = {}
+        if data and isinstance(data.get("todo_lists"), dict):
+            self._todo_lists = data["todo_lists"]
+        else:
+            self._todo_lists = {}
         # Additive migrations (no storage-version bump): fold a legacy
         # ``part_numbers`` string into structured ``parts`` and drop links to
         # assets that no longer exist.
@@ -733,6 +739,7 @@ class HomeKeeperStore:
                 "shopping_items": self._shopping_items,
                 "declarative_companions": self._declarative_companions,
                 "todo_list_items": self._todo_list_items,
+                "todo_lists": self._todo_lists,
             }
         )
         async_dispatcher_send(self._hass, SIGNAL_DATA_CHANGED)
@@ -764,6 +771,7 @@ class HomeKeeperStore:
         self._shopping_items = {}
         self._declarative_companions = {}
         self._todo_list_items = {}
+        self._todo_lists = {}
 
     # ── reads ────────────────────────────────────────────────────────────────
     def get_tasks(self) -> dict[str, dict[str, Any]]:
@@ -797,7 +805,18 @@ class HomeKeeperStore:
         """The to-do list syncs' bookkeeping (see ``todo_list_sync.py``)."""
         return self._todo_list_items
 
-    async def async_set_todo_list_items(self, items: dict[str, dict[str, Any]]) -> bool:
+    def get_todo_lists(self) -> dict[str, dict[str, Any]]:
+        """What the sync learned about each synced list, by entity id.
+
+        ``shows_completed`` is true for a list that keeps showing completed items.
+        """
+        return self._todo_lists
+
+    async def async_set_todo_list_items(
+        self,
+        items: dict[str, dict[str, Any]],
+        lists: dict[str, dict[str, Any]] | None = None,
+    ) -> bool:
         """Replace the todo-list-sync bookkeeping; persists only on a real change.
 
         Fires no event, for the same reason as ``async_set_shopping_items``: this
@@ -809,9 +828,10 @@ class HomeKeeperStore:
         mutation and every edit to a synced list, and most of them settle to
         exactly what was already stored.
         """
-        if items == self._todo_list_items:
+        lists = self._todo_lists if lists is None else lists
+        if items == self._todo_list_items and lists == self._todo_lists:
             return False
-        self._todo_list_items = items
+        self._todo_list_items, self._todo_lists = items, lists
         await self._save()
         return True
 

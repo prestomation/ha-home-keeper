@@ -181,6 +181,7 @@ EXCLUDED_STORE_KEYS: tuple[tuple[str, str], ...] = (
         "bookkeeping for a mirror on someone else's to-do list, rebuilt by the sync",
     ),
     ("todo_list_items", "the same — a mirror's bookkeeping, rebuilt by the sync"),
+    ("todo_lists", "the same — the sync learns it again from the lists"),
     (
         "declarative_companions",
         "deferred to a later `declarative_companions:` section rather than "

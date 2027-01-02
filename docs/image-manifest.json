@@ -211,6 +211,8 @@
     "47b-panel-part-measured-chips.png": {"kind": "guide", "capture": "screenshots"},
     "47c-panel-part-stepper.png": {"kind": "guide", "capture": "screenshots"},
     "47d-panel-part-edit-from-tab.png": {"kind": "evidence"},
+    "47e-panel-profile-sync-help.png": {"kind": "evidence"},
+    "47f-panel-mobile-profile-sync-help.png": {"kind": "evidence"},
     "48-panel-history-meter-reading.png": {"kind": "evidence"},
     "48-todo-sync-synced-task.png": {"kind": "guide", "capture": "screenshots"},
     "48b-panel-history-edit-reading.png": {"kind": "evidence"},

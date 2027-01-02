@@ -464,6 +464,7 @@
   "todo_sync.group_help": "Synchroniseert de taken van dit profiel met een bestaande takenlijst. Wis de lijst om de synchronisatie uit te zetten.",
   "todo_sync.two_way": "Tweerichtingssynchronisatie (afvinken voltooit)",
   "todo_sync.vanish_as_completed": "Verwijderde items als voltooid beschouwen",
+  "todo_sync.vanish_help": "Voor een lijst die voltooide items verbergt. Bij een lijst die voltooide items toont, heeft dit geen effect: een verwijderd item wordt opnieuw toegevoegd.",
   "note.add": "Notitie toevoegen",
   "note.edit": "Notitie bewerken",
   "note.placeholder": "Notities om te onthouden voor de volgende keer dat dit probleem optreedt — bijv. de oplossing, een onderdeelnummer, waar de afsluiter zit…",
