@@ -1,13 +1,14 @@
 /**
  * The meters of an appliance: which entities its usage tasks read, whether a user can
- * set one, which values Home Assistant accepts, and what a new value does to each task.
+ * set one, which values the dialog accepts, and what a new value does to each task.
  *
  * The panel sets a meter through Home Assistant's own `set_value` action, so Home
  * Assistant stays the authority on the permission and on the limits. The checks here
- * only tell the user first. The result of a value follows `sensor_tasks.evaluate_usage`
+ * only tell the user first. They also refuse a value between 2 steps, which Home Assistant
+ * checks for a `counter` only. The result of a value follows `sensor_tasks.evaluate_usage`
  * and `sensor_tasks.evaluate_threshold`, which decide it for real.
  *
- * Pure: no DOM, no clock and no text for the user.
+ * Pure: no DOM and no text for the user. The caller gives the time.
  */
 
 import type { HassEntity, Task } from './types';
@@ -16,7 +17,7 @@ import { taskRecordsReading } from './utils';
 /** The domains whose `set_value` action takes `value`. */
 export const SETTABLE_DOMAINS: readonly string[] = ['input_number', 'number', 'counter'];
 
-/** One meter: an entity (or one attribute of it) and every task that reads it. */
+/** One meter: an entity (or one attribute of it) and its usage and threshold tasks. */
 export interface Meter {
   readonly key: string;
   readonly entityId: string;
@@ -73,7 +74,7 @@ function toNumber(raw: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** The values that Home Assistant accepts, from the attributes of the entity. */
+/** The limits and the step of a value, from the attributes of the entity. */
 export interface MeterLimits {
   readonly min?: number;
   readonly max?: number;
@@ -136,7 +137,22 @@ export function meterDecimals(limits: MeterLimits): number {
   return Math.max(decimals(limits.step), decimals(limits.base));
 }
 
-function decimals(n: number): number {
+/** Whether the watcher gives a task of *meter* a new start on a report of *next* after
+ *  *prev*. That changes no due date, so Home Assistant tells the panel nothing. */
+export function startsCountAgain(
+  meter: Meter,
+  prev: number | undefined,
+  next: number | undefined,
+): boolean {
+  if (next === undefined || next === prev) return false;
+  return meter.tasks.some(({ enabled, sensor }) => {
+    if (enabled === false || (sensor?.mode ?? 'usage') !== 'usage') return false;
+    const start = sensor?.baseline;
+    return start == null || (next < start && prev !== undefined && prev < start);
+  });
+}
+
+export function decimals(n: number): number {
   for (let d = 0; d < 6; d++) if (Number(n.toFixed(d)) === n) return d;
   return 6;
 }
@@ -145,34 +161,86 @@ function decimals(n: number): number {
 export type MeterEffect =
   /** The task keeps its state: it is due already, is switched off, or waits as before. */
   | { readonly kind: 'same' }
-  /** The task becomes due, at once or after its hold of `hold` seconds. */
-  | { readonly kind: 'due'; readonly hold: number }
+  /** The task becomes due, at once or after its hold of `hold` seconds. `unsure` is set
+   *  when the meter has no value now: the watcher can know an older one, or none. */
+  | { readonly kind: 'due'; readonly hold: number; readonly unsure?: true }
   /** The task completes itself, because its condition ended. */
   | { readonly kind: 'cleared' }
+  /** The task waits again with no completion, because an edit changed its limit and this
+   *  is the first value after the edit. */
+  | { readonly kind: 'released' }
   /** A usage task counts on. `timed` is true when only its time limit still waits. */
   | { readonly kind: 'used'; readonly used: number; readonly target: number; readonly timed: boolean }
   /** The value is below `start`, the reading where the count of the task started.
-   *  `restarts` is true when the count starts again from the new value. */
+   *  `restarts` is true when the count starts again from the new value. A task that is
+   *  due already (`armed`) stays due, and its next completion sets a new start. */
   | {
       readonly kind: 'below';
       readonly start: number;
       readonly target: number;
       readonly restarts: boolean;
+      readonly armed: boolean;
     };
 
+/** The reason of the present due date, or undefined if it is not known. */
+function dueCause(task: Task): Task['due_cause'] | undefined {
+  const cause = task.due_cause;
+  return cause && cause.next_due === task.next_due ? cause : undefined;
+}
+
+/** Whether the time limit of a usage task has passed at *at*, in ms. It counts from the
+ *  last completion or skip, or else from the day the task was made. */
+function timePassed(task: Task, at: number): boolean {
+  const every = task.sensor?.also_every;
+  if (!every) return false;
+  const stamps = [task.last_completed, ...(task.skips ?? []).map((skip) => skip.ts)]
+    .map((raw) => Date.parse(raw ?? ''))
+    .filter((ms) => !Number.isNaN(ms));
+  const from = stamps.length ? Math.max(...stamps) : Date.parse(task.created ?? '');
+  if (Number.isNaN(from)) return false;
+  const end = new Date(from);
+  if (every.unit === 'months') {
+    // 31 January and 1 month is the last day of February.
+    const day = end.getDate();
+    end.setMonth(end.getMonth() + every.interval);
+    if (end.getDate() !== day) end.setDate(0);
+  } else {
+    end.setDate(end.getDate() + every.interval * (every.unit === 'weeks' ? 7 : 1));
+  }
+  return at >= end.getTime();
+}
+
 // parity: meter_effect
-/** What the change from *now* to *next* does to *task*. */
-export function meterEffect(task: Task, now: number | undefined, next: number): MeterEffect {
+/** What the change from *now* to *next* does to *task*. *at* is the time in ms. */
+export function meterEffect(
+  task: Task,
+  now: number | undefined,
+  next: number,
+  at: number,
+): MeterEffect {
   const s = task.sensor;
   if (!s || task.enabled === false) return { kind: 'same' };
   const armed = Boolean(task.next_due);
+  const cause = dueCause(task);
+  // An edit of the limit with no reading leaves the decision to the next value.
+  const unchecked = armed && cause?.kind === 'limit' && Boolean(cause.check);
   if (s.mode === 'threshold') {
     const met = compare(next, s.comparison, Number(s.value));
-    if (armed) return !met && s.clear_on_recover ? { kind: 'cleared' } : { kind: 'same' };
-    // Only a change from "not met" to "met" makes the task due. Without a value now,
-    // the first value is the one that the watcher compares the next ones with.
-    const wasMet = now === undefined || compare(now, s.comparison, Number(s.value));
-    return met && !wasMet ? { kind: 'due', hold: s.for_seconds ?? 0 } : { kind: 'same' };
+    if (armed) {
+      if (met) return { kind: 'same' };
+      if (unchecked) return { kind: 'released' };
+      // A task that a person triggered is due without the condition, so only a
+      // condition that was true can end.
+      const wasTrue = now !== undefined && compare(now, s.comparison, Number(s.value));
+      const ends = s.clear_on_recover && (wasTrue || cause?.kind !== 'request');
+      return { kind: ends ? 'cleared' : 'same' };
+    }
+    // Only a change from "not met" to "met" makes the task due. Without a value now, the
+    // watcher compares with the last one that it saw, which the panel does not know.
+    if (!met) return { kind: 'same' };
+    const hold = s.for_seconds ?? 0;
+    if (now === undefined) return { kind: 'due', hold, unsure: true };
+    return compare(now, s.comparison, Number(s.value)) ? { kind: 'same' } : { kind: 'due', hold };
   }
   const target = Number(s.target) || 0;
   // A task with no start yet takes the first value as its start.
@@ -181,12 +249,14 @@ export function meterEffect(task: Task, now: number | undefined, next: number): 
     // The watcher waits for a second report below the start before it starts the count
     // again, because 1 low report can be a fault. A meter that is below it now has
     // given the first one.
-    return { kind: 'below', start, target, restarts: now !== undefined && now < start };
+    return { kind: 'below', start, target, restarts: now !== undefined && now < start, armed };
   }
-  if (armed) return { kind: 'same' };
   const used = next - start;
-  if (used < target) return { kind: 'used', used, target, timed: false };
-  if (s.also_every && s.combinator === 'all') return { kind: 'used', used, target, timed: true };
+  const passed = timePassed(task, at);
+  const timed = used >= target && Boolean(s.also_every) && s.combinator === 'all' && !passed;
+  const reached = (used >= target && !timed) || (passed && s.combinator !== 'all');
+  if (armed && (reached || !unchecked)) return { kind: 'same' };
+  if (!reached) return { kind: 'used', used, target, timed };
   return { kind: 'due', hold: 0 };
 }
 
@@ -212,6 +282,8 @@ function compare(reading: number, comparison: string | undefined, value: number)
 /** Whether the effect asks for a second tap before the value is sent. */
 export function isRisky(effect: MeterEffect): boolean {
   return (
-    effect.kind === 'due' || effect.kind === 'below' || (effect.kind === 'used' && effect.timed)
+    effect.kind === 'due' ||
+    (effect.kind === 'below' && !effect.armed) ||
+    (effect.kind === 'used' && effect.timed)
   );
 }

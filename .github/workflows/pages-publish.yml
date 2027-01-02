@@ -1,0 +1,118 @@
+name: GitHub Pages — publish
+
+# Puts the gh-pages branch online: the live docs site, next/ and the previews of the
+# open PRs. GitHub's own publish of a branch cancels a running publish at each push. When
+# PRs push often, no publish finishes. Here a running publish always finishes. Only the
+# newest run waits, and it publishes the tip of the branch, so no push is lost.
+#
+# Each job that runs ci/publish-gh-pages.sh starts this workflow, because a push with the
+# workflow token starts no run. The jobs publish only when the repository setting
+# Settings → Pages → Source is "GitHub Actions". With the setting "Deploy from a branch",
+# a run shows a notice and stops, and GitHub publishes the branch as before.
+#
+# A PR that changes this file gets a rehearsal: `collect` runs and nothing is published.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/pages-publish.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-publish-${{ github.event.pull_request.number || 'gh-pages' }}
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+      pull-requests: read
+    outputs:
+      ready: ${{ steps.setting.outputs.ready }}
+    steps:
+      - name: Read the Pages setting
+        id: setting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)"
+          echo "The Pages source is '$source'."
+          if [ "$source" = workflow ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub publishes the gh-pages branch itself, so this run publishes nothing. To use this workflow, set Settings → Pages → Source to GitHub Actions."
+          fi
+
+      # The folders of closed PRs stay on the branch, but they are not published. The
+      # site has a limit of 1 GB, and they are much larger.
+      - name: List the folders to publish
+        id: folders
+        if: steps.setting.outputs.ready == 'true' || github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          numbers="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[].number')"
+          {
+            echo "patterns<<END"
+            printf '%s\n' '/*' '!/pr-preview/*' '!/pr-preview-media/*'
+            for n in $numbers; do
+              printf '%s\n' "/pr-preview/pr-$n/" "/pr-preview-media/pr-$n/"
+            done
+            echo "END"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Get the site
+        if: steps.folders.outputs.patterns != ''
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: _site
+          sparse-checkout: ${{ steps.folders.outputs.patterns }}
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Check the site
+        if: steps.folders.outputs.patterns != ''
+        run: |
+          # The upload follows a link, so a link could publish a file of the runner.
+          find _site -type l -not -path '_site/.git/*' -print -delete
+          for page in index.html next/index.html; do
+            if [ ! -s "_site/$page" ]; then
+              echo "::error::The site has no $page, so nothing is published."
+              exit 1
+            fi
+          done
+          size="$(du -sm --exclude=.git _site | cut -f1)"
+          echo "The site has $size MB."
+          du -sm _site/pr-preview _site/pr-preview-media 2> /dev/null || true
+          if [ "$size" -gt 900 ]; then
+            echo "::warning::The site has $size MB. The limit of GitHub Pages is 1 GB."
+          fi
+
+      - name: Upload the site
+        if: steps.setting.outputs.ready == 'true' && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: collect
+    if: >-
+      needs.collect.outputs.ready == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

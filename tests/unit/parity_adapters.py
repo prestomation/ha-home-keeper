@@ -76,19 +76,22 @@ def _meter_effect(case: dict[str, Any], _data: dict[str, Any]) -> str | None:
     if cfg["mode"] == "usage":
         # The watcher has seen the reading of now, so a low one is a first report.
         low = before is not None and before < cfg["baseline"]
-        return sensor_tasks.evaluate_usage(
+        action = sensor_tasks.evaluate_usage(
             task, reading=after, reset_candidate=before if low else None, now=now
         )["action"]
+        return None if action == sensor_tasks.ACTION_KEEP else action
     met = before is not None and sensor_tasks.compare(
         before, cfg["comparison"], cfg["value"]
     )
-    return sensor_tasks.evaluate_threshold(
+    action = sensor_tasks.evaluate_threshold(
         task,
         reading=after,
         condition_met_prev=None if before is None else met,
         crossed_at=None,
         now=now,
     )["action"]
+    # A kept task and a task with no action look the same in the dialog.
+    return None if action == sensor_tasks.ACTION_KEEP else action
 
 
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {

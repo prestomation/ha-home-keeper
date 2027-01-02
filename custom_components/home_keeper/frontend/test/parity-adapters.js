@@ -32,9 +32,15 @@ const usage = (completions) => {
 };
 
 const meterAction = ({ task, now, next }) => {
-  const effect = meterEffect(task, now ?? undefined, next);
+  const at = Date.parse('2026-06-01T12:00:00Z');
+  const effect = meterEffect({ created: '2026-06-01T12:00:00Z', ...task }, now ?? undefined, next, at);
+  // The cases have a watcher that never saw a value before the first one.
+  if (effect.unsure) return null;
   if (effect.kind === 'due') return 'arm';
   if (effect.kind === 'cleared') return 'clear';
+  // A usage task that waits again shows its count, so the adapter asks for the check.
+  const waits = effect.kind === 'released' || (task.next_due && effect.kind === 'used');
+  if (waits) return 'release';
   return effect.kind === 'below' && effect.restarts ? 'rebaseline' : null;
 };
 

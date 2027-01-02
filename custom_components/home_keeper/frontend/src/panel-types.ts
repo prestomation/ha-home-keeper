@@ -161,6 +161,8 @@ export interface MeterDialogState {
   /** The user pressed the button once for a value that needs a second press. */
   confirmed?: boolean;
   error?: string;
+  /** The count of a task started again while the dialog was open, so its close loads. */
+  stale?: boolean;
 }
 /** One task's completion list within a history dialog (live or archived). */
 export interface HistoryGroup {

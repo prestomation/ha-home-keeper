@@ -2,8 +2,10 @@ name: Walkthrough video — PR preview
 
 # Capture the panel video walkthrough in CI as a *build artifact* (never committed)
 # and surface it on the PR as a sticky comment. The gif/mp4 are published to the
-# gh-pages branch under the `pr-preview-media/pr-<n>/` umbrella (served by GitHub
-# Pages), so they embed in the comment without bloating the repo's git history. The
+# gh-pages branch under the `pr-preview-media/pr-<n>/` umbrella, so they embed in the
+# comment without bloating the repo's git history. The gif comes from the branch itself
+# (raw.githubusercontent.com), so it shows before the next Pages publish. The mp4 comes
+# from GitHub Pages, because a browser only downloads an mp4 from the raw host. The
 # preview is re-published on each push and removed when the PR closes.
 #
 # The tour runs on every PR, because a change to the test installs can break it too. The
@@ -202,6 +204,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       !cancelled()
     permissions:
+      actions: write # starts pages-publish.yml
       contents: write
       pull-requests: write
     timeout-minutes: 20
@@ -254,6 +257,16 @@ jobs:
           fi
           echo "published=true" >> "$GITHUB_OUTPUT"
 
+      # Not red when it fails: the next publish of any job puts this one online too.
+      - name: Start the Pages publish
+        if: steps.deploy.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          gh workflow run pages-publish.yml --repo "$GITHUB_REPOSITORY" --ref "$MAIN" ||
+            echo "::warning::The Pages publish did not start. The next one publishes this change too."
+
       - name: Sticky comment with the walkthrough
         # `!cancelled()` rather than `always()`: this job's concurrency group cancels
         # in-progress runs, so two pushes a few minutes apart cancel the first one
@@ -272,6 +285,7 @@ jobs:
           HAS_PHONE: ${{ needs.walkthrough.outputs.walkthrough_phone }}
           EVENT_ACTION: ${{ github.event.action }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
             const marker = '<!-- walkthrough-preview -->';
@@ -285,9 +299,12 @@ jobs:
 
             // GitHub Pages serves the project site at <owner>.github.io/<repo>/ (owner lowercased).
             const base = `https://${owner.toLowerCase()}.github.io/${repo}/pr-preview-media/pr-${n}`;
-            const gif = `${base}/walkthrough.gif`;
+            // A new query for each commit, so that a browser does not show the old gif.
+            const raw = `https://raw.githubusercontent.com/${owner}/${repo}/gh-pages/pr-preview-media/pr-${n}`;
+            const query = `?v=${process.env.HEAD_SHA}`;
+            const gif = `${raw}/walkthrough.gif${query}`;
             const mp4 = `${base}/walkthrough.mp4`;
-            const gifPhone = `${base}/walkthrough-phone.gif`;
+            const gifPhone = `${raw}/walkthrough-phone.gif${query}`;
             const mp4Phone = `${base}/walkthrough-phone.mp4`;
 
             let body;
@@ -331,6 +348,10 @@ jobs:
                   '',
                 );
               }
+              lines.push(
+                'An MP4 link works after the next GitHub Pages publish, which can take some minutes.',
+                '',
+              );
               lines.push(
                 'Auto-generated from this PR\'s HEAD by `walkthrough-preview.yml` — updated on every push, removed when the PR closes. (A committed `<video>` tag is stripped by GitHub\'s sanitizer, so the gif is a sped-up preview and the mp4 is linked.)',
               );

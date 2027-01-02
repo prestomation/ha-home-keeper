@@ -196,6 +196,17 @@ test.describe('Home Keeper panel — meters of an appliance', { tag: '@responsiv
     await again.locator('.hk-meter-set').click();
     await again.locator('.hk-meter-set').click();
     await expect.poll(start).toBe(44600);
+
+    // The panel knows the new start too, so the next dialog counts from it.
+    const panel = page.locator('home-keeper-panel').first();
+    await expect(
+      panel.locator(`.hk-rel[data-detail-id="${car.taskIds['Oil change']}"] ha-assist-chip`),
+    ).toHaveAttribute('label', 'in 10000 km');
+    await meterRow(panel, ODOMETER).locator('.hk-meter-edit').click();
+    await page.locator('home-keeper-panel ha-dialog ha-form input').fill('54600');
+    await expect(
+      page.locator('home-keeper-panel .hk-meter-alerts ha-alert').first(),
+    ).toContainText('Oil change');
   });
 
   test('shows the message of a refused call and keeps the value', async ({ page }) => {

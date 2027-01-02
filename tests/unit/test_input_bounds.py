@@ -122,8 +122,10 @@ def test_a_rule_with_no_date_is_probed_once_and_still_refused(monkeypatch):
     assert len(seen) == 1
 
 
-def test_a_rule_that_fails_to_expand_is_still_a_syntax_error(monkeypatch):
+def test_a_rule_that_fails_to_expand_is_still_a_syntax_error(monkeypatch, request):
     _count_expansions(monkeypatch)
+    # The cache keeps the false answer, and a later test can use the same rule.
+    request.addfinalizer(recurrence._probe_rule.cache_clear)
 
     def _broken(text, *, dtstart):
         raise ValueError("bad part")

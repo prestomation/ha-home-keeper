@@ -10,22 +10,24 @@
  */
 
 import * as api from './api';
+import { makeDialog } from './dialogs';
 import { t } from './i18n';
 import {
   canSetMeter,
   checkMeterValue,
+  decimals,
   isRisky,
   meterDecimals,
   meterEffect,
   meterLimits,
   meterReading,
   metersFor,
+  startsCountAgain,
   type Meter,
   type MeterEffect,
   type MeterLimits,
   type MeterProblem,
 } from './meters';
-import { makeDialog } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
 import type { MeterDialogState } from './panel-types';
 import type { Asset, HassEntity, Task } from './types';
@@ -66,18 +68,26 @@ function limitsOf(p: PanelHost, meter: Meter): MeterLimits {
 }
 
 /** *value* in the language of the user, with the decimals of the meter's step. */
-function show(p: PanelHost, value: number, limits: MeterLimits, unit = ''): string {
+function show(
+  p: PanelHost,
+  value: number,
+  limits: MeterLimits,
+  unit = '',
+  digits = meterDecimals(limits),
+): string {
   const text = new Intl.NumberFormat(p._lang() || undefined, {
-    maximumFractionDigits: meterDecimals(limits),
+    maximumFractionDigits: digits,
   }).format(value);
   return unit ? `${text} ${unit}` : text;
 }
 
 function liveText(p: PanelHost, meter: Meter): string {
   const reading = meterReading(meter, stateOf(p, meter));
-  return reading === undefined
-    ? t('meter.noValue')
-    : show(p, reading, limitsOf(p, meter), meterUnit(p, meter));
+  if (reading === undefined) return t('meter.noValue');
+  const limits = limitsOf(p, meter);
+  // A value between 2 steps shows as it is. With no step, a sensor can have float noise.
+  const digits = Math.max(meterDecimals(limits), limits.step ? decimals(reading) : 0);
+  return show(p, reading, limits, meterUnit(p, meter), digits);
 }
 
 function assetMeters(p: PanelHost, asset: Asset): Meter[] {
@@ -97,7 +107,9 @@ export function metersSection(p: PanelHost, asset: Asset): string {
       canSetMeter(meter, stateOf(p, meter)) ? '' : ' hidden'
     }>${escapeHTML(t('meter.edit'))}</ha-button>`;
     return `
-          <div class="hk-meter-row" data-meter="${key}">
+          <div class="hk-meter-row" data-meter="${key}" data-reading="${
+            meterReading(meter, stateOf(p, meter)) ?? ''
+          }">
             <div class="grow"><div class="hk-name">${escapeHTML(meterName(p, meter))}</div>
               <div class="hk-meta hk-meter-entity">${escapeHTML(entity)}</div>
               <div class="hk-meta">${escapeHTML(
@@ -140,9 +152,14 @@ export function patchMeters(p: PanelHost): void {
   const asset = card && p._assets.find((a) => a.id === p._detail?.id);
   if (!card || !asset) return;
   const meters = assetMeters(p, asset);
+  let restarted = false;
   card.querySelectorAll<HTMLElement>('.hk-meter-row').forEach((row) => {
     const meter = meters.find((m) => m.key === row.dataset.meter);
     if (!meter) return;
+    const reading = meterReading(meter, stateOf(p, meter));
+    const prev = row.dataset.reading ? Number(row.dataset.reading) : undefined;
+    row.dataset.reading = String(reading ?? '');
+    restarted ||= startsCountAgain(meter, prev, reading);
     setText(row.querySelector('.hk-meter-value'), liveText(p, meter));
     row
       .querySelector('.hk-meter-edit')
@@ -157,7 +174,11 @@ export function patchMeters(p: PanelHost): void {
       chips.innerHTML = relatedTaskChip(p, task);
     }
   });
-  if (p._isOpen('meter')) paintDialog(p);
+  if (p._isOpen('meter')) {
+    // A load now would replace the field that the user types in.
+    if (restarted) p._meterDialog.stale = true;
+    paintDialog(p);
+  } else if (restarted) void p._refresh();
 }
 
 function setText(el: Element | null | undefined, text: string): void {
@@ -177,9 +198,11 @@ function openMeterDialog(p: PanelHost, meter: Meter, opener: HTMLElement): void 
 }
 
 function closeMeterDialog(p: PanelHost): void {
+  const { stale } = p._meterDialog;
   p._meterDialog = emptyMeterDialog();
   p._closeOverlay('meter');
   p._render();
+  if (stale) void p._refresh();
 }
 
 /** What the dialog says about the value in its field. */
@@ -204,7 +227,7 @@ function checkDialog(p: PanelHost, m: MeterDialogState, meter: Meter): MeterChec
   return {
     problem: '',
     canSet: next !== now,
-    effects: meter.tasks.map((task) => ({ task, effect: meterEffect(task, now, next) })),
+    effects: meter.tasks.map((task) => ({ task, effect: meterEffect(task, now, next, Date.now()) })),
   };
 }
 
@@ -225,11 +248,15 @@ function effectText(p: PanelHost, task: Task, effect: MeterEffect, limits: Meter
   const unit = readingUnit(task, p._hass);
   switch (effect.kind) {
     case 'due':
+      if (effect.unsure) return statusText(task, p._hass);
       return effect.hold ? t('due.in_units', { value: `${effect.hold} s` }) : t('meter.dueNow');
+    case 'released':
+      return statusText({ ...task, next_due: undefined }, p._hass);
     case 'cleared':
       return t('due.completed');
     case 'used':
     case 'below':
+      if (effect.kind === 'below' && effect.armed) return statusText(task, p._hass);
       return t('meter.used', {
         used: show(p, effect.kind === 'used' ? effect.used : 0, limits),
         target: show(p, effect.target, { base: 0 }, unit),
@@ -242,8 +269,17 @@ function effectText(p: PanelHost, task: Task, effect: MeterEffect, limits: Meter
 /** The warnings above the buttons. Each one names its tasks. */
 function warnings(p: PanelHost, check: MeterCheck, limits: MeterLimits): string[] {
   const lines: string[] = [];
-  const due = check.effects.filter((e) => e.effect.kind === 'due').map((e) => e.task);
-  if (due.length) lines.push(t('meter.warnDue', { tasks: taskNames(due) }));
+  const dueTasks = (unsure: boolean): Task[] =>
+    check.effects
+      .filter((e) => e.effect.kind === 'due' && Boolean(e.effect.unsure) === unsure)
+      .map((e) => e.task);
+  const due = dueTasks(false);
+  const unsure = dueTasks(true);
+  const clears = due.filter((task) => task.sensor?.clear_on_recover);
+  const stays = due.filter((task) => !task.sensor?.clear_on_recover);
+  if (stays.length) lines.push(t('meter.warnDue', { tasks: taskNames(stays) }));
+  if (clears.length) lines.push(t('meter.warnDueClears', { tasks: taskNames(clears) }));
+  if (unsure.length) lines.push(t('meter.warnUnsure', { tasks: taskNames(unsure) }));
   for (const { task, effect } of check.effects) {
     if (effect.kind === 'used' && effect.timed && task.sensor?.also_every) {
       const { interval, unit } = task.sensor.also_every;
@@ -253,7 +289,7 @@ function warnings(p: PanelHost, check: MeterCheck, limits: MeterLimits): string[
   }
   for (const restarts of [false, true]) {
     const below = check.effects.flatMap(({ task, effect }) =>
-      effect.kind === 'below' && effect.restarts === restarts
+      effect.kind === 'below' && !effect.armed && effect.restarts === restarts
         ? [`${task.name} (${show(p, effect.start, limits, readingUnit(task, p._hass))})`]
         : [],
     );

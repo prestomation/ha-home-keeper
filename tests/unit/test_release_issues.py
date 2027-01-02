@@ -16,10 +16,12 @@ import json
 import re
 import subprocess
 import textwrap
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import ClassVar
 
 import pytest
+import yaml
 
 _ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = _ROOT / "ci" / "release-issues.py"
@@ -33,9 +35,9 @@ found { print }
 """
 
 
-def _load():
+def _load(script: Path = _SCRIPT):
     # The filename has a hyphen, so it is not importable as a module name.
-    spec = importlib.util.spec_from_file_location("release_issues", _SCRIPT)
+    spec = importlib.util.spec_from_file_location(script.stem, script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -632,6 +634,7 @@ _KNOWN_ISSUES = frozenset(
         699,
         701,
         702,
+        746,
     }
 )
 
@@ -648,3 +651,223 @@ def test_real_changelog_never_yields_a_pull_request_number():
     """No PR number, and no soft reference, may be read as something to close."""
     # 189/219/222 appear as "(#N)" in the same prose; 161 is "(Related to #161)".
     assert _KNOWN_ISSUES.isdisjoint({161, 189, 219, 222})
+
+
+# --- ci/companion_issues.py: issues that a companion release fixed ---
+
+_companion = _load(_ROOT / "ci" / "companion_issues.py")
+_BATTERY = "ha-home-keeper-battery-notes"
+_NOW = datetime(2026, 12, 31, tzinfo=UTC)
+_HK = "prestomation/ha-home-keeper"
+
+
+def _rel(tag: str, days: int = 7, **extra) -> dict:
+    published = (_NOW - timedelta(days=days)).isoformat()
+    base = {"tag_name": tag, "draft": False, "prerelease": False}
+    return {**base, "published_at": published, **extra}
+
+
+def _fix(version: str = "0.5.0", days: int = 7, text: str = "**Lead.**"):
+    log = f"## [{version}]\n\n- {text} (Fixes {_HK}#570)\n"
+    return _companion.find_fixes(_BATTERY, [_rel(f"v{version}", days)], log)[0]
+
+
+def _told(tag: str, login: str = "github-actions[bot]", repo: str = _BATTERY) -> dict:
+    body = f"<!-- home-keeper-companion-release {repo} {tag} -->\ntext"
+    return {"user": {"login": login}, "body": body}
+
+
+def _action(fix, state="open", comments=(), reopened_days=None, **issue) -> str:
+    events = [{"event": "labeled", "created_at": _NOW.isoformat()}]
+    if reopened_days is not None:
+        at = (_NOW - timedelta(days=reopened_days)).isoformat()
+        events.append({"event": "reopened", "created_at": at})
+    issue = {"state": state, **issue}
+    return _companion.decide(fix, issue, list(comments), events, _NOW)[0]
+
+
+class TestCompanionFixes:
+    def _found(self, log: str, *releases: dict) -> dict[int, str]:
+        fixes = _companion.find_fixes(_BATTERY, list(releases), log)
+        return {fix.number: fix.version for fix in fixes}
+
+    def test_only_a_closing_word_with_this_repository_counts(self):
+        log = (
+            f"## [1.0.0]\n- A (Fixes {_HK}#1)\n- B (closes {_HK}#2)\n- C (Fixes #3)\n"
+            f"- D (Related to {_HK}#4)\n- E ({_HK}#5)\n- F (Fixes {_HK}-library#6)\n"
+            f"- G (Fixes other/ha-home-keeper#7)\n```\n- H (Fixes {_HK}#8)\n```\n"
+        )
+        assert self._found(log, _rel("v1.0.0")) == {1: "1.0.0", 2: "1.0.0"}
+
+    def test_only_a_published_version_counts(self):
+        log = "".join(
+            f"## [{version}]\n- A (Fixes {_HK}#{number})\n"
+            for number, version in enumerate(["Unreleased", "4.0.0", "3.0.0", "2.0.0"])
+        )
+        draft = _rel("v3.0.0", draft=True)
+        not_full = _rel("v2.0.0", prerelease=True)
+        assert self._found(log, draft, not_full, _rel("nightly")) == {}
+
+    def test_a_stable_wins_over_a_beta_that_names_the_same_issue(self):
+        log = "".join(
+            f"## [{version}]\n- A (Fixes {_HK}#1)\n"
+            for version in ["0.6.0b1", "0.5.0", "0.5.0b1"]
+        )
+        beta = _rel("v0.6.0b1", prerelease=True)
+        old_beta = _rel("v0.5.0b1", prerelease=True)
+        assert self._found(log, beta, _rel("v0.5.0"), old_beta) == {1: "0.5.0"}
+        assert self._found(log, old_beta, beta) == {1: "0.6.0b1"}
+
+
+class TestCompanionDecision:
+    def test_a_stable_closes_and_a_beta_only_comments(self):
+        assert _action(_fix()) == "close"
+        assert _action(_fix("0.5.0b1")) == "comment"
+
+    def test_an_old_version_counts_only_for_an_open_issue(self):
+        assert _action(_fix(days=90)) == "close"
+        assert _action(_fix(days=31), state="closed") == "skip"
+        assert _action(_fix(days=29), state="closed") == "comment"
+        assert _action(_fix("0.5.0b1", days=1), state="closed") == "skip"
+
+    def test_an_issue_that_was_opened_again_is_never_closed(self):
+        assert _action(_fix(days=7), reopened_days=3) == "skip"
+        assert _action(_fix(days=7), reopened_days=10) == "comment"
+
+    def test_a_marker_stops_a_second_comment(self):
+        assert _action(_fix(), comments=[_told("v0.5.0")]) == "skip"
+        # A stable that was announced ends the subject for an older one and for a beta.
+        assert _action(_fix(), comments=[_told("v0.6.0")]) == "skip"
+        assert _action(_fix("0.6.0b1"), comments=[_told("v0.5.0")]) == "skip"
+        # A beta does not stop the stable.
+        assert _action(_fix(), comments=[_told("v0.5.0b4")]) == "close"
+
+    def test_only_the_marker_of_the_bot_for_this_companion_counts(self):
+        others = [
+            _told("v0.5.0", login="someone"),
+            _told("v0.5.0", repo="pawsistant"),
+            {"user": None, "body": None},
+        ]
+        assert _action(_fix(), comments=others) == "close"
+
+    def test_a_pull_request_is_skipped(self):
+        assert _action(_fix(), pull_request={"url": "x"}) == "skip"
+
+
+class TestCompanionText:
+    @pytest.mark.parametrize(
+        ("text", "safe"),
+        [
+            ("ask @user or a@b.example", "ask @\u200buser or a@\u200bb.example"),
+            ("&#64;user", "&\u200b#64;user"),
+            ("<img src=x> <!-- y -->", "<\u200bimg src=x> <\u200b!-- y -->"),
+            ("[a](https://github.com/o/r#x).", "[a](https://github.com/o/r#x)."),
+            ("[a](https://evil.example/x)", "a"),
+            ("![a](https://evil.example/x.png)", "!a"),
+            ("[a](//evil.example) [b](page.md)", "a b"),
+            ("[a](https://github.com@evil.example)", "a"),
+            ("[a](https://github.com.evil.example)", "a"),
+            ("[a](http://github.com)", "a"),
+            ("[[a](x)](&#47;/evil.example)", "[a]\u200b(&\u200b#47;/evil.example)"),
+            ("[a](<//evil.example>)", "a"),
+            ("see https://evil.example/a, now", "see (link removed), now"),
+            (
+                "_https://evil.example www.evil.example",
+                "_(link removed) (link removed)",
+            ),
+            (
+                "https://prestomation.github.io/x/.",
+                "https://prestomation.github.io/x/.",
+            ),
+            ("`a[0]` (Fixes o/r#1)", "`a[0]` (Fixes o/r#1)"),
+        ],
+    )
+    def test_text_of_another_repository_is_made_safe(self, text, safe):
+        assert _companion.safe_text(text) == safe
+
+    def test_a_long_bullet_is_cut(self):
+        assert len(_companion.safe_text("a" * 9000)) == _companion.MAX_QUOTE + 1
+
+    def test_the_comment_names_the_companion_and_quotes_only_the_bullet(self):
+        fix = _fix(text="**Lead.** Text. (Thanks @someone!)")
+        url = f"https://github.com/prestomation/{_BATTERY}/releases/tag/v0.5.0"
+        assert _companion.comment_body(fix, "close") == (
+            f"<!-- home-keeper-companion-release {_BATTERY} v0.5.0 -->\n"
+            "**Shipped in Home Keeper — Battery Notes v0.5.0.** "
+            "Update in Home Assistant Marketplace to get it.\n"
+            f"\n> **Lead.** Text. (Fixes {_HK}#570)\n"
+            "\nClosing this out. If you still run into it after updating, reopen the "
+            "issue or leave a comment and it'll be picked back up.\n\n"
+            f"[Release notes]({url})"
+        )
+        open_body = _companion.comment_body(fix, "comment")
+        assert "Closing this out" not in open_body
+        assert "so it stays open" in open_body
+        beta = _companion.comment_body(_fix("0.5.0b1"), "comment")
+        assert "open Home Keeper — Battery Notes in Home Assistant Marketplace" in beta
+
+
+class TestCompanionRun:
+    @pytest.fixture
+    def calls(self, monkeypatch) -> list[tuple[str, dict]]:
+        """12 open issues that 1 release fixes. Returns each write."""
+        writes: list[tuple[str, dict]] = []
+        log = "## [0.5.0]\n" + "".join(
+            f"- A (Fixes {_HK}#{number})\n" for number in range(1, 13)
+        )
+
+        def api(path, *args, payload=None):
+            if payload is not None:
+                writes.append((path, payload))
+                return "{}"
+            if "/releases?" in path:
+                here = _BATTERY in path and path.endswith("&page=1")
+                return json.dumps([_rel("v0.5.0")] if here else [])
+            if path.endswith("CHANGELOG.md"):
+                return log
+            return "[]" if "?" in path else json.dumps({"state": "open"})
+
+        monkeypatch.setattr(_companion, "api", api)
+        return writes
+
+    def test_a_dry_run_writes_nothing(self, calls):
+        lines, ok = _companion.run(False, _NOW)
+        assert ok
+        assert calls == []
+        assert sum("would comment and close" in line for line in lines) == 10
+
+    def test_a_run_writes_to_10_issues_of_this_repository(self, calls):
+        lines, ok = _companion.run(True, _NOW)
+        assert ok
+        root = f"repos/{_HK}/issues"
+        assert [path for path, _ in calls] == [
+            path
+            for number in range(1, 11)
+            for path in (f"{root}/{number}/comments", f"{root}/{number}")
+        ]
+        assert calls[1][1] == {"state": "closed", "state_reason": "completed"}
+        assert sum("waits for the next run" in line for line in lines) == 2
+
+    def test_a_failed_close_makes_the_run_red(self, calls, monkeypatch):
+        good = _companion.api
+
+        def api(path, *args, payload=None):
+            if payload and "state" in payload:
+                raise subprocess.CalledProcessError(1, "gh")
+            return good(path, *args, payload=payload)
+
+        monkeypatch.setattr(_companion, "api", api)
+        lines, ok = _companion.run(True, _NOW)
+        assert not ok
+        assert "close it by hand" in lines[0]
+
+    def test_only_the_job_on_main_can_write(self):
+        path = _ROOT / ".github" / "workflows" / "companion-issues.yml"
+        jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+        writers = [
+            n for n, job in jobs.items() if "write" in job["permissions"].values()
+        ]
+        assert writers == ["notify"]
+        assert "github.event_name != 'pull_request'" in jobs["notify"]["if"]
+        assert "github.ref == 'refs/heads/main'" in jobs["notify"]["if"]
+        assert "--post" not in str(jobs["rehearse"])

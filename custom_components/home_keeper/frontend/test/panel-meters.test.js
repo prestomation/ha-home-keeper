@@ -158,6 +158,96 @@ describe('meter dialog', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('says what a later correction does to each kind of due task', async () => {
+    const limit = (id, name, extra) =>
+      usage(id, name, ODO, { mode: 'threshold', comparison: '>=', value: 1100, ...extra });
+    const { root, open, type } = await setup({
+      tasks: [
+        usage('t1', 'Oil change', ODO),
+        limit('t2', 'Salt', { clear_on_recover: true }),
+        limit('t3', 'Belt', {}),
+      ],
+    });
+    open();
+    type(1100);
+    const alerts = [...root.querySelectorAll('.hk-meter-alerts ha-alert')].map(
+      (el) => el.textContent,
+    );
+    expect(alerts).toEqual([
+      'Due after this change: Oil change, Belt. A task stays due even if you correct the value later.',
+      'Due after this change: Salt. If you correct the value later, Home Keeper completes the task.',
+    ]);
+  });
+
+  it('shows that a task waits when the first value after an edit is below its new limit', async () => {
+    const due = '2026-01-01T00:00:00+00:00';
+    const { open, type, button, text } = await setup({
+      value: 'unknown',
+      tasks: [
+        usage('t1', 'Oil change', ODO),
+        {
+          ...usage('t2', 'Salt', ODO, { mode: 'threshold', comparison: '>=', value: 1100 }),
+          next_due: due,
+          due_cause: { kind: 'limit', next_due: due, check: 'condition' },
+        },
+      ],
+    });
+    open();
+    type(1050);
+    expect(text('.hk-meter-effects')).toContain('Salt');
+    expect(text('.hk-meter-effects')).not.toMatch(/Due now|Completed|overdue/i);
+    button().click();
+    expect(button().textContent).not.toBe('Set value anyway');
+  });
+
+  it('shows that a due task stays due below the start of its count', async () => {
+    const due = { ...usage('t1', 'Oil change', ODO), next_due: '2026-01-01T00:00:00Z' };
+    const { root, calls, open, type, button, text } = await setup({ value: 1200, tasks: [due] });
+    open();
+    type(990);
+    expect(text('.hk-meter-effects')).not.toContain('0 of');
+    expect(root.querySelector('.hk-meter-alerts ha-alert')).toBeNull();
+    button().click();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('is not sure about a threshold task when the meter has no value', async () => {
+    const limit = { mode: 'threshold', comparison: '>=', value: 1100 };
+    const { calls, open, type, button, text } = await setup({
+      value: 'unknown',
+      tasks: [usage('t1', 'Oil change', ODO, { target: 500 }), usage('t2', 'Salt', ODO, limit)],
+    });
+    open();
+    type(1100);
+    expect(text('.hk-meter-alerts')).toBe(
+      'The meter has no value now, so this change can make these tasks due: Salt.',
+    );
+    expect(text('.hk-meter-effects')).not.toContain('Due now');
+    button().click();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('closes when the user goes back to another page', async () => {
+    const { panel, root, open } = await setup();
+    open();
+    expect(root.querySelector('#hk-dialog-host .hk-meter-set')).not.toBeNull();
+    panel.route = { prefix: '/home-keeper', path: '/tasks' };
+    await waitFor(() => !root.querySelector('#hk-dialog-host .hk-meter-set'));
+    expect(root.querySelector('#hk-dialog-host .hk-meter-set')).toBeNull();
+  });
+
+  it('loads the new start of a count, but not under an open dialog', async () => {
+    const { panel, root, push, open } = await setup({ value: 995 });
+    const load = vi.spyOn(panel, '_refresh');
+    push(996);
+    expect(load).toHaveBeenCalledTimes(1);
+    open();
+    push(997);
+    expect(load).toHaveBeenCalledTimes(1);
+    [...root.querySelectorAll('#hk-dialog-host ha-button')].at(-1).click();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it('takes a double-click as 1 decision', async () => {
     const { calls, open, type, button } = await setup();
     open();

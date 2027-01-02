@@ -177,8 +177,13 @@ export interface Task {
   device_id?: string | null;
   area_id?: string | null;
   enabled?: boolean;
+  /** When the task was made. */
+  created?: string;
   last_completed?: string | null;
   next_due?: string;
+  /** Why the task is due. It counts only while `next_due` is the date that it names.
+   *  `check` waits for the first reading after an edit of the limit. See `due_cause.py`. */
+  due_cause?: { kind: string; next_due: string; check?: string } | null;
   completions?: Completion[];
   skips?: Skip[];
   // Per-task completion-capture mode (default `none` = one-tap done).
@@ -613,6 +618,8 @@ export interface NotifyFilter {
   /** Drop the auto-created "Buy {part}" reminders — by kind, since they carry no
    *  id of their own to exclude. */
   exclude_shopping: boolean;
+  /** Add the use tasks, which have no due date, under each status. */
+  include_use_tasks: boolean;
   status: NotifyStatus;
 }
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "What a change of a meter from now to next does to a task that reads it. Python (sensor_tasks) decides it, and the dialog of the panel that sets a meter shows it first (meters.ts). expected is the action of the watcher: arm, rebaseline, clear or null. The task was made on the day of the change, so a time limit of 12 months has not passed.",
+  "_comment": "What a change of a meter from now to next does to a task that reads it. Python (sensor_tasks) decides it, and the dialog of the panel that sets a meter shows it first (meters.ts). expected is the action of the watcher: arm, rebaseline, clear, release or null. The task was made on the day of the change, so a time limit of 12 months has not passed.",
   "cases": [
     {
       "name": "counts on below the target",
@@ -539,6 +539,479 @@
         "next": 95
       },
       "expected": null
+    },
+    {
+      "name": "a meter that made the task due keeps it due after a correction",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": 56000,
+        "next": 50000
+      },
+      "expected": null
+    },
+    {
+      "name": "the first value after an edit decides that a meter task waits",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": null,
+        "next": 50000
+      },
+      "expected": "release"
+    },
+    {
+      "name": "the first value after an edit keeps a meter task at its target",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": null,
+        "next": 55000
+      },
+      "expected": null
+    },
+    {
+      "name": "a check of an old due date is ignored",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2025-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000
+          }
+        },
+        "now": null,
+        "next": 50000
+      },
+      "expected": null
+    },
+    {
+      "name": "the first value after an edit decides that a threshold task waits",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80
+          }
+        },
+        "now": null,
+        "next": 70
+      },
+      "expected": "release"
+    },
+    {
+      "name": "such a task gets no completion, also if it clears itself",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": null,
+        "next": 70
+      },
+      "expected": "release"
+    },
+    {
+      "name": "the first value after an edit keeps a threshold task at its limit",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80
+          }
+        },
+        "now": null,
+        "next": 80
+      },
+      "expected": null
+    },
+    {
+      "name": "a task that a person triggered stays due with no condition",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "request",
+            "next_due": "2026-01-01T00:00:00+00:00"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": 70,
+        "next": 60
+      },
+      "expected": null
+    },
+    {
+      "name": "a task that a person triggered stays due with no value before",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "request",
+            "next_due": "2026-01-01T00:00:00+00:00"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": null,
+        "next": 60
+      },
+      "expected": null
+    },
+    {
+      "name": "a triggered task completes when a true condition ends",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "request",
+            "next_due": "2026-01-01T00:00:00+00:00"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": 90,
+        "next": 70
+      },
+      "expected": "clear"
+    },
+    {
+      "name": "a reason of an old due date is ignored",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "request",
+            "next_due": "2025-01-01T00:00:00+00:00"
+          },
+          "sensor": {
+            "mode": "threshold",
+            "entity_id": "input_number.level",
+            "comparison": ">=",
+            "value": 80,
+            "clear_on_recover": true
+          }
+        },
+        "now": 70,
+        "next": 60
+      },
+      "expected": "clear"
+    },
+    {
+      "name": "both limits are reached when the time passed before",
+      "input": {
+        "task": {
+          "next_due": null,
+          "created": "2020-01-01T00:00:00Z",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "the last completion starts the time again",
+      "input": {
+        "task": {
+          "next_due": null,
+          "created": "2020-01-01T00:00:00Z",
+          "last_completed": "2025-07-01T12:00:00Z",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": null
+    },
+    {
+      "name": "the last skip starts the time again",
+      "input": {
+        "task": {
+          "next_due": null,
+          "created": "2020-01-01T00:00:00Z",
+          "last_completed": "2021-01-01T00:00:00Z",
+          "skips": [
+            {
+              "ts": "2026-02-01T00:00:00Z"
+            },
+            {
+              "ts": "2022-02-01T00:00:00Z"
+            }
+          ],
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": null
+    },
+    {
+      "name": "a limit in weeks has passed",
+      "input": {
+        "task": {
+          "next_due": null,
+          "created": "2026-05-10T00:00:00Z",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 3,
+              "unit": "weeks"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "a limit in weeks has not passed",
+      "input": {
+        "task": {
+          "next_due": null,
+          "created": "2026-05-20T00:00:00Z",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 3,
+              "unit": "weeks"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": null
+    },
+    {
+      "name": "a limit in days has passed",
+      "input": {
+        "task": {
+          "next_due": null,
+          "created": "2026-05-20T00:00:00Z",
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 10,
+              "unit": "days"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": 48210,
+        "next": 55000
+      },
+      "expected": "arm"
+    },
+    {
+      "name": "a checked task waits while the time has not passed",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": null,
+        "next": 55000
+      },
+      "expected": "release"
+    },
+    {
+      "name": "a checked task stays due when its time passed",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "created": "2020-01-01T00:00:00Z",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "any"
+          }
+        },
+        "now": null,
+        "next": 46000
+      },
+      "expected": null
+    },
+    {
+      "name": "a checked task waits when its time passed but not its use",
+      "input": {
+        "task": {
+          "next_due": "2026-01-01T00:00:00+00:00",
+          "created": "2020-01-01T00:00:00Z",
+          "due_cause": {
+            "kind": "limit",
+            "next_due": "2026-01-01T00:00:00+00:00",
+            "check": "condition"
+          },
+          "sensor": {
+            "mode": "usage",
+            "entity_id": "input_number.odometer",
+            "target": 10000,
+            "baseline": 45000,
+            "also_every": {
+              "interval": 12,
+              "unit": "months"
+            },
+            "combinator": "all"
+          }
+        },
+        "now": null,
+        "next": 46000
+      },
+      "expected": "release"
     }
   ]
 }

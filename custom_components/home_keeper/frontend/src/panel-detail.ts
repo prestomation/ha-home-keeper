@@ -100,6 +100,7 @@ import {
   setDueTime,
   typedStock,
   countedProgress,
+  isPausedPartTask,
   isUseTask,
   statusChipHtml,
   useCountLabel,
@@ -526,8 +527,13 @@ function taskDetail(p: PanelHost, task: Task): string {
   // is happening. Enable is the panel's only half of the switch: turning a task off
   // is a service call, usually from an automation, and this is the way back from one
   // aimed at the wrong task.
-  const disabledBanner =
-    task.enabled === false
+  // The wear task of a part with no interval is off until the part needs it again. The
+  // backend refuses Enable on it, so its banner names the field to set, with no button.
+  const disabledBanner = isPausedPartTask(task, p._assets)
+    ? `<ha-alert alert-type="info" class="hk-disabled-banner hk-paused-part">
+        ${escapeHTML(t('tasks.pausedPartBanner', { field: t('field.replace_interval') }))}
+      </ha-alert>`
+    : task.enabled === false
       ? `<ha-alert alert-type="warning" class="hk-disabled-banner">
           ${escapeHTML(t('tasks.disabledBanner'))}
           <ha-button slot="action" ${btnAttrs('primary')} class="d-enable">${escapeHTML(

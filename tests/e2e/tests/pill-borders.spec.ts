@@ -23,6 +23,8 @@ test.describe('Home Keeper — pill outlines (#554)', () => {
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       const panel = page.locator('home-keeper-panel').first();
       await expect(panel.locator('.hk-wrap')).toBeVisible();
+      // The page shows before its data. `count` does not wait, so wait for the pills here.
+      await expect(panel.locator('.hk-seg').first()).toBeAttached();
       if ((await panel.locator('#hk-filters-btn').count()) > 0) await openListFilters(panel);
       expect(await panel.locator('.hk-seg:visible').count(), 'a page with pills').toBeGreaterThan(0);
 

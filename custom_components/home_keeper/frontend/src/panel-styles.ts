@@ -7,6 +7,7 @@
  */
 
 import { LATER_DATES_STYLES } from './defer-dialogs';
+import { DIALOG_CSS } from './dialogs';
 
 /** How many descriptive chips a list row shows beside the task name before the rest
  *  collapse into a "+n". Two keeps the title line readable at any width; the hidden
@@ -878,7 +879,8 @@ export const STYLES = `
     margin-top: 4px; overflow: hidden;
   }
   .hk-sync-group > .hk-item-header .hk-item-name { font-weight: 400; }
-  .hk-sync-group .hk-settings-intro { margin: 12px 0 0; }
+  .hk-sync-group .hk-settings-intro,
+  .hk-built-in .hk-settings-intro { margin: 12px 0 0; }
   .hk-sync-chip {
     display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto;
     max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1973,6 +1975,7 @@ export const STYLES = `
     padding: 4px 2px 0; line-height: 1.4;
   }
   ${LATER_DATES_STYLES}
+  ${DIALOG_CSS}
   .hk-detail-row {
     display: flex; gap: 12px; padding: 6px 0; align-items: baseline;
     border-bottom: 1px solid var(--divider-color);
