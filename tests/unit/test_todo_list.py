@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import hk_profiles as profiles
+import hk_todo_items as ti
 import hk_todo_list as tm
 import pytest
 
@@ -37,6 +38,10 @@ SOON_ISO = "2026-06-17T09:00:00-04:00"
 FAR_ISO = "2026-09-14T09:00:00-04:00"
 DONE_ISO = "2026-06-15T08:00:00-04:00"
 OLD_ISO = "2026-05-01T08:00:00-04:00"
+
+# The clock of the absence, in seconds: any value, because only a difference counts.
+UPTIME = 5000.0
+GRACE_S = tm.ABSENT_GRACE.total_seconds()
 
 BOTH = frozenset({tm.CAP_DUE_DATE, tm.CAP_DESCRIPTION})
 CAPS = {LIST: BOTH, OTHER: BOTH, GHOST: BOTH}
@@ -139,6 +144,8 @@ def _plan(
     caps=None,
     now=NOW,
     gone=frozenset(),
+    absent=None,
+    uptime=UPTIME,
 ):
     """Run one pass. *items* is LIST's contents (None = unreadable list)."""
     if lists is None:
@@ -150,8 +157,15 @@ def _plan(
         items_by_entity=lists,
         capabilities=CAPS if caps is None else caps,
         now=now,
+        uptime=uptime,
+        absent={} if absent is None else absent,
         gone=gone,
     )
+
+
+def _plan_gone(**kw):
+    """A pass in which each missing line has been off its list for the full grace."""
+    return _plan(absent=dict.fromkeys(kw["tracked"], UPTIME - GRACE_S), **kw)
 
 
 # ── sync_key ────────────────────────────────────────────────────────────────
@@ -515,7 +529,7 @@ def test_an_adopted_item_is_never_rewritten():
 
 def test_an_adopted_item_stays_when_the_task_stops_matching():
     plan = _plan(
-        tracked={KEY: _adopted()}, desired=_desired([]), items=[_item("theirs")]
+        tracked={KEY: _adopted()}, desired=_desired([]), items=[_item(uid="theirs")]
     )
     assert plan.remove == [] and plan.update == []
     assert plan.tracked == {}
@@ -572,7 +586,7 @@ def test_a_ticked_off_lookalike_is_never_adopted():
         items=[_item(uid="old", status=tm.STATUS_COMPLETED)],
     )
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due=DUE)]
-    assert plan.tracked == {KEY: _added()}
+    assert plan.tracked == {KEY: {**_added(), "older": {"old": False}}}
 
 
 # ── keeping a synced chore in step ──────────────────────────────────────────
@@ -712,7 +726,7 @@ def test_a_bounced_tick_does_not_stop_the_walk_before_the_next_task():
     # The blocked key sorts first, so a walk that stopped at it would never see
     # the ordinary tick behind it, or the vanish behind that.
     blocked, ticked, gone = (tm.sync_key(M1, t) for t in ("a", "b", "c"))
-    plan = _plan(
+    plan = _plan_gone(
         tracked={
             blocked: _entry(uid="ia", summary="A"),
             ticked: _entry(uid="ib", summary="B"),
@@ -771,7 +785,8 @@ def test_a_tick_home_keeper_already_knows_about_is_not_sent_back():
     )
     assert plan.complete == [] and plan.update == [] and plan.remove == []
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due="2026-09-14")]
-    assert plan.tracked == {KEY: _added(due="2026-09-14", last_completed=DONE_ISO)}
+    fresh = _added(due="2026-09-14", last_completed=DONE_ISO)
+    assert plan.tracked == {KEY: {**fresh, "older": {"i1": False}}}
 
 
 # ── completed inside Home Keeper ──────────────────────────────────────────────
@@ -806,7 +821,8 @@ def test_completing_the_task_ticks_the_item_off_and_the_next_one_is_fresh():
     assert plan.update == [tm.UpdateOp(KEY, LIST, "i1", status=tm.STATUS_COMPLETED)]
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due="2026-09-14")]
     assert plan.remove == [] and plan.complete == []
-    assert plan.tracked == {KEY: _added(due="2026-09-14", last_completed=DONE_ISO)}
+    fresh = _added(due="2026-09-14", last_completed=DONE_ISO)
+    assert plan.tracked == {KEY: {**fresh, "older": {"i1": True}}}
 
 
 def test_b10_9_a_completion_that_leaves_the_profile_removes_the_item():
@@ -838,7 +854,7 @@ def test_an_undone_completion_reads_as_drift_and_never_as_a_tick():
 def test_a_vanished_item_completes_the_task_when_the_sync_opted_in():
     # Todoist's todo entity drops a completed item rather than reporting it, so
     # for a sync that opted in this is how a tick reaches Home Keeper at all.
-    plan = _plan(tracked=_tracked(), desired=_desired([_want()]), items=[])
+    plan = _plan_gone(tracked=_tracked(), desired=_desired([_want()]), items=[])
     assert plan.complete == [tm.CompleteOp(KEY, T1)]
     assert plan.add == [] and plan.remove == [] and plan.update == []
     assert plan.tracked == {}
@@ -847,7 +863,9 @@ def test_a_vanished_item_completes_the_task_when_the_sync_opted_in():
 def test_a_vanished_completion_blocked_item_is_put_back_rather_than_completed():
     # Todoist drops a ticked item, but only the sensor recovering clears this
     # task (#370), so the vanish is read as a deletion and the item goes back.
-    plan = _plan(tracked=_tracked(), desired=_desired([_want(blocked=True)]), items=[])
+    plan = _plan_gone(
+        tracked=_tracked(), desired=_desired([_want(blocked=True)]), items=[]
+    )
     assert plan.complete == []
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due=DUE)]
 
@@ -870,7 +888,7 @@ def test_an_add_we_have_not_seen_back_yet_is_held_rather_than_repeated():
 def test_an_add_still_missing_when_the_hold_runs_out_is_put_on_again():
     # Waiting longer will not tell us what happened to it, and a chore with no
     # line at all is worse than a second one.
-    plan = _plan(
+    plan = _plan_gone(
         tracked=_tracked(_added(minutes_ago=21)),
         desired=_desired([_want()]),
         items=[],
@@ -893,28 +911,28 @@ def test_an_add_is_still_held_just_short_of_the_hold_running_out():
 
 def test_a_stamp_already_in_the_past_is_the_one_the_hold_keeps_running_on():
     entry = _added(minutes_ago=19)
-    assert tm._added_stamp(entry, now=NOW) == entry["added_at"]
+    assert ti.added_stamp(entry, now=NOW) == entry["added_at"]
 
 
 def test_a_stamp_that_cannot_be_trusted_is_replaced_with_now():
     # Unparsable, absent, and from the future all mean the same thing: there is no
     # deadline here, so start one rather than holding without end.
-    assert tm._added_stamp({"added_at": "whenever"}, now=NOW) == NOW.isoformat()
-    assert tm._added_stamp({"added_at": None}, now=NOW) == NOW.isoformat()
-    assert tm._added_stamp({}, now=NOW) == NOW.isoformat()
-    assert tm._added_stamp(_added(minutes_ago=-1), now=NOW) == NOW.isoformat()
+    assert ti.added_stamp({"added_at": "whenever"}, now=NOW) == NOW.isoformat()
+    assert ti.added_stamp({"added_at": None}, now=NOW) == NOW.isoformat()
+    assert ti.added_stamp({}, now=NOW) == NOW.isoformat()
+    assert ti.added_stamp(_added(minutes_ago=-1), now=NOW) == NOW.isoformat()
 
 
 def test_a_stamp_taken_at_this_very_instant_is_kept_as_it_is():
     entry = _added()
-    assert tm._added_stamp(entry, now=NOW) == entry["added_at"]
+    assert ti.added_stamp(entry, now=NOW) == entry["added_at"]
 
 
 def test_the_hold_runs_out_strictly_after_the_grace_not_at_it():
     # Pins the boundary itself: exactly one grace old is still held.
     entry = _entry(uid=None, added_at=(NOW - tm.UNCONFIRMED_GRACE).isoformat())
-    assert tm._add_unconfirmed(entry, now=NOW) is False
-    assert tm._add_unconfirmed(entry, now=NOW + timedelta(seconds=1)) is True
+    assert ti.add_unconfirmed(entry, now=NOW) is False
+    assert ti.add_unconfirmed(entry, now=NOW + timedelta(seconds=1)) is True
 
 
 def test_an_unconfirmed_add_with_no_stamp_starts_its_hold_now():
@@ -977,7 +995,7 @@ def test_a_held_add_binds_its_uid_once_the_list_can_show_it():
 
 
 def test_a_vanished_item_is_re_added_when_the_sync_reads_deletion_as_deletion():
-    plan = _plan(
+    plan = _plan_gone(
         synced=[_synced_profile(vanish_as_completed=False)],
         tracked=_tracked(),
         desired=_desired([_want()]),
@@ -988,7 +1006,7 @@ def test_a_vanished_item_is_re_added_when_the_sync_reads_deletion_as_deletion():
 
 
 def test_a_vanished_item_is_re_added_when_the_sync_is_one_way():
-    plan = _plan(
+    plan = _plan_gone(
         synced=[_synced_profile(two_way=False)],
         tracked=_tracked(),
         desired=_desired([_want()]),
@@ -1003,7 +1021,7 @@ def test_b10_1_deleting_the_bound_item_beside_an_old_ticked_record_re_adds_it():
     # record. The household deletes this cycle's line "i1". The uid is gone, and
     # the old record reads the same, but it is not our line: with vanish read as
     # deletion, the chore goes back on the list and nothing is completed.
-    plan = _plan(
+    plan = _plan_gone(
         synced=[_synced_profile(vanish_as_completed=False)],
         tracked=_tracked(),
         desired=_desired([_want()]),
@@ -1016,7 +1034,7 @@ def test_b10_1_deleting_the_bound_item_beside_an_old_ticked_record_re_adds_it():
 def test_b10_1_a_one_way_sync_re_adds_a_deleted_item_beside_an_old_record():
     # B10-1: with two-way off the old record froze the entry, so the deleted
     # chore never came back.
-    plan = _plan(
+    plan = _plan_gone(
         synced=[_synced_profile(two_way=False)],
         tracked=_tracked(),
         desired=_desired([_want()]),
@@ -1029,7 +1047,7 @@ def test_b10_1_a_one_way_sync_re_adds_a_deleted_item_beside_an_old_record():
 def test_b10_3_a_vanished_item_completed_in_home_keeper_is_not_completed_again():
     # B10-3: Home Keeper recorded the completion, then the line went. The line
     # going is that completion, not a second one.
-    plan = _plan(
+    plan = _plan_gone(
         tracked=_tracked(_entry(last_completed=OLD_ISO)),
         desired=_desired([_want(last_completed=DONE_ISO)]),
         items=[],
@@ -1041,7 +1059,7 @@ def test_b10_3_a_vanished_item_completed_in_home_keeper_is_not_completed_again()
 def test_b10_3_a_vanished_item_with_no_new_completion_still_completes_the_task():
     # B10-3, the other half: the snapshot and the task agree, so the line going
     # is the household's tick and the task completes.
-    plan = _plan(
+    plan = _plan_gone(
         tracked=_tracked(_entry(last_completed=OLD_ISO)),
         desired=_desired([_want(last_completed=OLD_ISO)]),
         items=[],
@@ -1069,7 +1087,7 @@ def test_b10_3_two_profiles_ticking_one_task_complete_it_once():
 
 def test_b10_3_two_profiles_whose_lines_vanish_together_complete_the_task_once():
     key2 = tm.sync_key(M2, T1)
-    plan = _plan(
+    plan = _plan_gone(
         synced=[_synced_profile(), _synced_profile(mid=M2, entity_id=OTHER)],
         tracked={KEY: _entry(), key2: _entry(entity_id=OTHER, uid="o1")},
         desired={M1: {T1: _want()}, M2: {T1: _want()}},
@@ -1094,9 +1112,127 @@ def test_b10_3_two_tasks_ticked_in_one_pass_still_complete_each():
 
 
 def test_a_vanished_item_whose_task_stopped_matching_is_simply_forgotten():
-    plan = _plan(tracked=_tracked(), desired={M1: {}}, items=[])
+    plan = _plan_gone(tracked=_tracked(), desired={M1: {}}, items=[])
     assert plan.complete == [] and plan.add == [] and plan.remove == []
     assert plan.tracked == {}
+
+
+# ── a line that is missing for a while ────────────────────────────────────────
+
+
+def _pass(since, uptime, *, items=(), want=True, synced=None, entry=None, lists=None):
+    """1 pass at *uptime*, with the line missing since *since* (None = it was there)."""
+    return _plan(
+        synced=synced,
+        tracked=_tracked(entry),
+        desired=_desired([_want()] if want else []),
+        items=list(items),
+        lists=lists,
+        uptime=uptime,
+        absent={} if since is None else {KEY: since},
+    )
+
+
+def test_the_first_read_without_the_line_completes_nothing():
+    # A list can give no items for 1 read: a slow start, an error of its service.
+    plan = _pass(None, 100.0)
+    assert plan.complete == [] and plan.add == []
+    assert plan.tracked == _tracked()
+    assert plan.absent == {KEY: 100.0}
+
+
+def test_the_line_counts_as_gone_at_the_end_of_the_grace_and_not_before():
+    early = _pass(100.0, 100.0 + GRACE_S - 1)
+    assert early.complete == [] and early.add == []
+    # The time keeps running from the first read without the line.
+    assert early.absent == {KEY: 100.0} and early.tracked == _tracked()
+    done = _pass(100.0, 100.0 + GRACE_S)
+    assert done.complete == [tm.CompleteOp(KEY, T1)]
+    assert done.absent == {} and done.tracked == {}
+
+
+def test_a_read_that_shows_the_line_starts_the_time_again():
+    assert _pass(100.0, 200.0, items=[_item()]).absent == {}
+
+
+def test_a_list_that_cannot_be_read_starts_the_time_again():
+    plan = _pass(100.0, 9000.0, lists={})
+    assert plan.complete == [] and plan.absent == {}
+    assert plan.tracked == _tracked()
+
+
+@pytest.mark.parametrize("toggle", ["two_way", "vanish_as_completed"])
+def test_a_missing_line_is_not_added_twice_when_a_deletion_is_a_deletion(toggle):
+    # The line can come back, and then a second copy would stay for good.
+    plan = _pass(None, 100.0, synced=[_synced_profile(**{toggle: False})])
+    assert plan.add == [] and plan.tracked == _tracked()
+
+
+@pytest.mark.parametrize("synced", [None, []])
+def test_a_missing_line_that_nobody_wants_now_is_removed_when_it_comes_back(synced):
+    held = _pass(None, 100.0, want=False, synced=synced)
+    assert held.tracked == _tracked()
+    back = _pass(100.0, 200.0, want=False, synced=synced, items=[_item()])
+    assert back.remove == [tm.RemoveOp(KEY, LIST, "i1")]
+    assert back.tracked == {}
+
+
+def test_a_late_add_that_nobody_wants_now_is_held_until_it_shows():
+    held = _pass(None, 100.0, want=False, entry=_added())
+    assert held.tracked == {KEY: _added()}
+    back = _pass(None, 200.0, want=False, entry=_added(), items=[_item()])
+    assert back.remove == [tm.RemoveOp(KEY, LIST, "i1")]
+
+
+def test_the_record_of_the_last_time_is_never_a_tick_on_the_new_line():
+    # Home Keeper added this line next to the ticked one. Someone deleted or renamed
+    # it before a pass saw it, so only the old record reads the same.
+    tracked = _tracked({**_added(minutes_ago=21), "older": {"old": False}})
+    record = _item(uid="old", status=tm.STATUS_COMPLETED)
+    plan = _plan_gone(tracked=tracked, desired=_desired([_want()]), items=[record])
+    assert plan.complete == []
+    assert plan.add == [tm.AddOp(KEY, LIST, NAME, due=DUE)]
+    # A tick on the new line still counts.
+    ticked = _item(uid="new", status=tm.STATUS_COMPLETED)
+    plan = _plan(tracked=tracked, desired=_desired([_want()]), items=[record, ticked])
+    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+
+
+@pytest.mark.parametrize("was_open", [True, False])
+def test_an_older_line_that_is_open_is_ours_only_if_the_list_reused_it(was_open):
+    # A list can open its ticked item again for the new line. But a line that was
+    # open at the add is the one that the same pass ticked off, shown late.
+    plan = _plan(
+        tracked=_tracked({**_added(), "older": {"old": was_open}}),
+        desired=_desired([_want()]),
+        items=[_item(uid="old")],
+    )
+    assert plan.tracked[KEY]["uid"] == (None if was_open else "old")
+
+
+def test_a_sync_that_is_off_waits_for_its_late_line_beside_the_old_record():
+    entry = {**_added(), "older": {"old": False}}
+    record = _item(uid="old", status=tm.STATUS_COMPLETED)
+    held = _plan(synced=[], tracked=_tracked(entry), items=[record])
+    assert held.tracked == {KEY: entry}
+    shown = _plan(synced=[], tracked=_tracked(entry), items=[record, _item(uid="new")])
+    assert shown.remove == [tm.RemoveOp(KEY, LIST, "new")]
+
+
+@pytest.mark.parametrize("synced", [None, []])
+def test_a_missing_line_does_not_take_the_line_of_a_task_with_the_same_name(synced):
+    # 2 filters with 1 name. The line of the first goes away. If it took the line of
+    # the second, the second task would complete instead.
+    other = tm.sync_key(M1, "t2")
+    plan = _plan(
+        synced=synced,
+        tracked={KEY: _entry(uid="i1"), other: _entry(uid="i2")},
+        desired=_desired([_want(), _want("t2")]),
+        items=[_item(uid="i2")],
+    )
+    assert plan.absent == {KEY: UPTIME}
+    assert plan.tracked[KEY] == _entry(uid="i1")
+    assert plan.complete == []
 
 
 # ── a task that stopped being synced ────────────────────────────────────────
@@ -1165,7 +1301,7 @@ def test_a_deleted_sync_leaves_a_ticked_off_item_as_the_record():
 
 
 def test_a_deleted_sync_forgets_an_item_that_is_already_gone():
-    plan = _plan(synced=[], tracked=_tracked(), desired={}, items=[])
+    plan = _plan_gone(synced=[], tracked=_tracked(), desired={}, items=[])
     assert plan.remove == [] and plan.complete == []
     assert plan.tracked == {}
 
@@ -1183,12 +1319,13 @@ def test_a_deleted_sync_finds_its_line_by_uid_after_someone_renamed_it():
 def test_two_deleted_entries_reading_the_same_never_clear_one_line_twice():
     plan = _plan(
         synced=[],
-        tracked={"m5:a": _entry(uid=None), "m6:a": _entry(uid=None)},
+        tracked={"m5:a": _added(), "m6:a": _added()},
         desired={},
         items=[_item(uid="only")],
     )
     assert plan.remove == [tm.RemoveOp("m5:a", LIST, "only")]
-    assert plan.tracked == {}
+    # The line of the second one can still be on its way, so it is held.
+    assert plan.tracked == {"m6:a": _added()}
 
 
 # ── lists we could not see, and synced we could not plan ─────────────────────
@@ -1664,6 +1801,8 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
         "m9:a": _entry(entity_id=OTHER, uid="i9", summary="Rake up the leaves"),
     }
     plan = tm.plan_sync(
+        uptime=UPTIME,
+        absent=dict.fromkeys(tracked, UPTIME - GRACE_S),
         synced=synced,
         tracked=tracked,
         desired=desired,
@@ -1710,11 +1849,15 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
     ]
     assert plan.tracked == {
         "m1:a": _entry(uid="ia", summary="Descale the kettle"),
-        "m1:d": _added(
-            summary="Change the smoke alarm",
-            due="2026-09-14",
-            last_completed=DONE_ISO,
-        ),
+        "m1:d": {
+            **_added(
+                summary="Change the smoke alarm",
+                due="2026-09-14",
+                last_completed=DONE_ISO,
+            ),
+            # The line that this pass ticks off.
+            "older": {"id": True},
+        },
         "m1:f": _added(summary="Wash the windows"),
         "m1:h": _added(summary="Sweep the chimney"),
         "m1:i": _entry(entity_id=GHOST, uid="ii", summary="Oil the hinges"),

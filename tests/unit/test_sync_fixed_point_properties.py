@@ -260,6 +260,9 @@ def test_todo_list_sync_settles_on_a_list_that_normalizes(
 
     def run(tracked: dict[str, Any], at: datetime) -> Any:
         return tm.plan_sync(
+            uptime=0.0,
+            # Each missing line has been away for the full grace.
+            absent=dict.fromkeys(tracked, -tm.ABSENT_GRACE.total_seconds()),
             synced=synced,
             tracked=tracked,
             desired=desired,
@@ -297,6 +300,8 @@ def test_todo_list_sync_settles_on_a_list_that_cuts_the_title(name):
     ]
     desired = tm.desired_by_sync(synced, [task], now=now)
     first = tm.plan_sync(
+        uptime=0.0,
+        absent={},
         synced=synced,
         tracked={},
         desired=desired,
@@ -306,6 +311,8 @@ def test_todo_list_sync_settles_on_a_list_that_cuts_the_title(name):
     )
     _apply(fake, first)
     second = tm.plan_sync(
+        uptime=0.0,
+        absent=dict.fromkeys(first.tracked, -tm.ABSENT_GRACE.total_seconds()),
         synced=synced,
         tracked=first.tracked,
         desired=desired,
@@ -378,6 +385,8 @@ def test_shopping_sync_settles_on_a_list_that_normalizes(
             desired=desired,
             items_by_entity={LIST: fake.snapshot()},
             now=at,
+            uptime=0.0,
+            absent={},
             capabilities={LIST: caps},
         )
 

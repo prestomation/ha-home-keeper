@@ -108,6 +108,8 @@ class FakeSyncCoordinator:
 
     async def async_settle_buy_tasks(self) -> None:
         self.settles += 1
+        # A store that keeps real completions also loses the reminder that was bought.
+        getattr(self.store, "retire_bought", lambda: None)()
 
     async def async_request_refresh(self) -> None:
         self.refreshes += 1

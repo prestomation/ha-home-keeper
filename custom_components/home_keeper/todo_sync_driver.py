@@ -126,6 +126,10 @@ class TodoSyncDriver(ABC):
         # Set by the first pass after Home Assistant has started. A pass before then
         # reads lists that other integrations have not set up yet (B10-8).
         self._started = False
+        # The lines that the last pass held, and since when, on the clock of
+        # ``time.monotonic`` (``todo_items.hold_absent``). Not stored on purpose: a
+        # restart starts the time again.
+        self._absent: dict[str, float] = {}
         # Reasons already logged at warning level, so a permanently misconfigured
         # target says its piece once instead of on every event that pokes a pass.
         self._warned: set[str] = set()

@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/line-style.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: c60d9e2f49c0
+source_hash: 07a2a5eacc9f
 ---
 
 # To-do, calendar and list sync
@@ -65,9 +65,9 @@ own event.
 `todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds ops plus
 the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op. The base class
 `todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard and the 4-pass budget (`_run_passes`),
-`_read_lists`, `_call` and `_capabilities`. A list that is unavailable
-or does not answer is left out of the snapshot. The planner then keeps its entries, so an unreadable
-list never reads as an empty one. No driver writes to our own list (`own_todo_entity_ids`).
+`_read_lists`, `_call` and `_capabilities`. A list that is unavailable or does not answer is left
+out of the snapshot. The planner then keeps its entries, so an unreadable list never reads as an
+empty one. No driver writes to our own list (`own_todo_entity_ids`).
 
 ### Item matching and the hold
 
@@ -82,10 +82,10 @@ a move. When the item is not needed, the entry goes and the item stays. Due date
 `CAP_DESCRIPTION`), or each pass rewrites them.
 
 The `add_item` service returns no uid, so a new entry has `uid: None` and `added_at`. The CalDAV
-entity shows a new item late. A pass that cannot find the item carries the entry forward verbatim,
-because the summary is its only handle. When `todo_items.add_unconfirmed` is true, after
-`todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll), the item is added
-again. During a hold, a ticked item with the same summary is not a tick.
+entity shows a new item late, so a pass that cannot find the item keeps the entry verbatim. The item
+is added again after `todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll).
+`todo_items.added_stamp` replaces a bad or future stamp, so a hold ends. During a hold, a ticked
+item with the same summary is not a tick, and never if its uid is in `older`.
 
 ### Profile sync
 
@@ -102,26 +102,28 @@ the item is ticked off. When the task is due again, a new item goes next to it.
 - **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
   `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
   completion, gets a new open item.
-- **Vanish.** With both toggles on and a captured `uid`, the task completes. Else it is added again.
+- **Vanish.** `todo_items.hold_absent` holds an absent item until no read shows it for
+  `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Then, with both
+  toggles on and a captured `uid`, the task completes. Otherwise the item is added again.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
   gives a `RescheduleOp`. `todo_list._live_date` reads a datetime in the local zone, except a
-  midnight. The driver calls `store.snooze_task`, which sets any date and changes only `next_due`.
-  `todo_list.reschedule_until` keeps the local time of day. A completion in the same pass wins. If
-  the snooze fails, the next pass writes the task date back.
+  midnight. The driver calls `store.snooze_task`, which changes only `next_due`, at the local time
+  of day from `todo_list.reschedule_until`. A completion in the same pass wins. After a failed
+  snooze, the next pass writes the task date back.
 - **Profile removed.** A deleted or switched-off profile removes its open items from the list.
 
 ### Buy lines
 
-`shopping_sync._buy_lists` gives the lists: 1 for each profile that `profiles.syncs_buy_tasks`,
-"Shopping" first. `shopping.wanted_lines` gives 1 line for each part and list; the first owner of a
-shared list sets its text, `two_way` and vanish rule. In `shopping_items`, the first list of a part
-has the bare part key and each other list has `<part key>@<list>`. `shopping.buy_tasks_by_part` keys
-each reminder by `shopping.part_key`. The line style sets the title: the reminder name or the part
-name. `shopping.line_for` puts the amount in the description, or in the title. A tick completes the
-reminder with `ORIGIN_SHOPPING_LIST`, and a second pass ticks off its other lists before the settle.
-A deleted line stays deleted (`dismissed`), or means "bought" on a profile with both toggles on.
+`shopping.buy_lists` gives the lists: 1 for each profile that `profiles.syncs_buy_tasks`, "Shopping"
+first. `shopping.wanted_lines` gives 1 line for each part and list; the first owner of a shared list
+sets its text, `two_way` and vanish rule. In `shopping_items`, the first list of a part has its
+`part_key` and each other list has `<part key>@<list>`. `shopping.line_for` puts the amount in the
+description or the title. A tick completes the reminder with `ORIGIN_SHOPPING_LIST`, and a second
+pass ticks off its other lists before the settle. Absent lines follow the rules of the profile sync,
+but a deleted line stays deleted (`dismissed`) unless the profile has both toggles on. A tick or an
+absence counts only for the reminder in `task_id`, never for a later one of the same part.
 
 The profile "Shopping" (`profiles.SHOPPING_PROFILE_ID`) replaced the shopping list setting.
 `options.current_options` makes it when `shopping_list_entity` is set and no such profile is saved.
@@ -132,9 +134,8 @@ without it keeps it (`profiles.link_shopping_write`), unless `shopping_list_enti
 
 The first pass waits for Home Assistant to start. After a task event or a settle, a pass reads the
 lists only if `needs_pass` finds drift. A list state change and the 5-minute sweep force a read;
-only the sweep sees a task fall due or a hold end. A burst can use the budget with a change still
-unread, so 1 follow-up run starts after `FOLLOW_UP_DELAY`. Only a follow-up that uses its budget too
-warns. An options change moves the watch (`_watch_lists`).
+only the sweep sees a task fall due or a hold end. If a burst uses the budget, 1 follow-up run
+starts after `FOLLOW_UP_DELAY`, and only that run warns. `_watch_lists` follows the options.
 
 ## Trade-offs
 

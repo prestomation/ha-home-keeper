@@ -57,7 +57,8 @@ def _item(summary="Buy Anode rod", uid="i1", status=sh.STATUS_NEEDS_ACTION):
 
 
 def _tracked(entity_id=TARGET, summary="Buy Anode rod", uid="i1", key=KEY):
-    return {key: {"entity_id": entity_id, "summary": summary, "uid": uid}}
+    line = {"entity_id": entity_id, "summary": summary, "uid": uid, "task_id": "t1"}
+    return {key: line}
 
 
 def _on(desired, target):
@@ -67,8 +68,15 @@ def _on(desired, target):
     return {key: {"entity_id": target, **want} for key, want in desired.items()}
 
 
+def _plan_gone(*, tracked, **kwargs):
+    """1 pass in which a line that is not on its list is absent long enough."""
+    return sh.plan_sync(
+        tracked=tracked, uptime=1000.0, absent=dict.fromkeys(tracked, 0.0), **kwargs
+    )
+
+
 def _plan_sync(*, desired, target, **kwargs):
-    return sh.plan_sync(desired=_on(desired, target), **kwargs)
+    return _plan_gone(desired=_on(desired, target), **kwargs)
 
 
 def _needs_pass(*, desired, target, **kwargs):
@@ -247,6 +255,7 @@ def test_an_open_reminder_is_added_to_the_target_list():
             "entity_id": TARGET,
             "summary": "Buy Anode rod",
             "uid": None,
+            "task_id": "t1",
             "added_at": ADDED,
         }
     }
@@ -272,6 +281,7 @@ def test_an_existing_matching_item_is_adopted_instead_of_duplicated():
             "entity_id": TARGET,
             "summary": "Buy Anode rod",
             "uid": "theirs",
+            "task_id": "t1",
             "adopted": True,
         }
     }
@@ -286,6 +296,7 @@ def _adopted(entity_id=TARGET, summary="Buy Anode rod", uid="theirs"):
             "entity_id": entity_id,
             "summary": summary,
             "uid": uid,
+            "task_id": "t1",
             "adopted": True,
         }
     }
@@ -406,7 +417,12 @@ def test_an_open_reminder_keeps_its_item_and_captures_the_uid():
     )
     assert plan.add == [] and plan.update == [] and plan.remove == []
     assert plan.tracked == {
-        KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "captured"}
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "captured",
+            "task_id": "t1",
+        }
     }
 
 
@@ -420,7 +436,12 @@ def test_a_renamed_reminder_renames_its_item():
     )
     assert plan.update == [sh.UpdateOp(KEY, TARGET, "i1", rename="Anodenstab kaufen")]
     assert plan.tracked == {
-        KEY: {"entity_id": TARGET, "summary": "Anodenstab kaufen", "uid": "i1"}
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Anodenstab kaufen",
+            "uid": "i1",
+            "task_id": "t1",
+        }
     }
     assert plan.remove == [] and plan.add == []
 
@@ -447,7 +468,12 @@ def test_a_line_already_on_the_list_gains_its_amount_in_place(uid):
     ]
     assert plan.add == [] and plan.remove == []
     assert plan.tracked == {
-        KEY: {"entity_id": TARGET, "summary": "Buy Anode rod (500 ml)", "uid": uid}
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod (500 ml)",
+            "uid": uid,
+            "task_id": "t1",
+        }
     }
 
 
@@ -504,7 +530,7 @@ def test_switching_the_target_list_moves_the_item():
         items_by_entity={OTHER: [_item()], TARGET: []},
         target=TARGET,
     )
-    assert plan.remove == [sh.RemoveOp(KEY, OTHER, "i1")]
+    assert plan.remove == [sh.RemoveOp(KEY, OTHER, "i1", moved=True)]
     assert plan.add == []
     assert plan.tracked == {}
     # The next pass, after the remove landed, adds the line to the new list.
@@ -521,6 +547,7 @@ def test_switching_the_target_list_moves_the_item():
             "entity_id": TARGET,
             "summary": "Buy Anode rod",
             "uid": None,
+            "task_id": "t1",
             "added_at": ADDED,
         }
     }
@@ -567,7 +594,7 @@ def test_b11_1_deleting_the_new_line_beside_an_old_ticked_one_buys_nothing():
     tracked = _tracked(uid="new")
     plan = _plan(
         tracked=tracked,
-        desired=sh.buy_tasks_by_part({"t2": _buy_task(tid="t2")}),
+        desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
         items=[_item(uid="old", status=sh.STATUS_COMPLETED)],
     )
     assert plan.complete == [] and plan.add == []
@@ -585,7 +612,7 @@ def test_b09_2_an_unconfirmed_add_is_not_bought_by_an_old_ticked_line():
     # ticked line reads the same. The entry is held, not completed.
     plan = _plan(
         tracked=_unconfirmed(minutes_ago=5),
-        desired=sh.buy_tasks_by_part({"t2": _buy_task(tid="t2")}),
+        desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
         items=[_item(uid="old", status=sh.STATUS_COMPLETED)],
     )
     assert plan.complete == [] and plan.add == []
@@ -596,7 +623,7 @@ def test_b09_2_a_held_add_with_a_stamp_it_cannot_trust_is_stamped_now():
     tracked = {KEY: {**_tracked(uid=None)[KEY], "added_at": "whenever"}}
     plan = _plan(
         tracked=tracked,
-        desired=sh.buy_tasks_by_part({"t2": _buy_task(tid="t2")}),
+        desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
         items=[_item(uid="old", status=sh.STATUS_COMPLETED)],
     )
     assert plan.complete == []
@@ -607,17 +634,17 @@ def test_b09_2_a_tick_after_the_hold_runs_out_is_read_as_bought():
     # The hold is bounded: past the grace the ticked line is the shopper's tick.
     plan = _plan(
         tracked=_unconfirmed(minutes_ago=21),
-        desired=sh.buy_tasks_by_part({"t2": _buy_task(tid="t2")}),
+        desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
         items=[_item(uid="old", status=sh.STATUS_COMPLETED)],
     )
-    assert plan.complete == [sh.CompleteOp(KEY, "t2")]
+    assert plan.complete == [sh.CompleteOp(KEY, "t1")]
 
 
 def test_b09_2_a_held_add_binds_once_the_list_shows_the_new_line():
     # The open line wins over the old record, and the stamp goes.
     plan = _plan(
         tracked=_unconfirmed(minutes_ago=5),
-        desired=sh.buy_tasks_by_part({"t2": _buy_task(tid="t2")}),
+        desired=sh.buy_tasks_by_part({"t1": _buy_task()}),
         items=[
             _item(uid="old", status=sh.STATUS_COMPLETED),
             _item(uid="new"),
@@ -659,18 +686,34 @@ def test_b09_2_b10_2_a_gone_or_held_line_never_stops_the_next_part():
     # add, and a deleted line are each followed by a part that still completes.
     held = (NOW - timedelta(minutes=5)).isoformat()
     tracked = {
-        "a:1gone": {"entity_id": OTHER, "summary": "Buy oil", "uid": "g"},
+        "a:1gone": {
+            "entity_id": OTHER,
+            "summary": "Buy oil",
+            "uid": "g",
+            "task_id": "t1",
+        },
         "a:2held": {
             "entity_id": TARGET,
             "summary": "Buy filter",
             "uid": None,
+            "task_id": "t1",
             "added_at": held,
         },
-        "a:3deleted": {"entity_id": TARGET, "summary": "Buy fuse", "uid": "d"},
-        "a:4ticked": {"entity_id": TARGET, "summary": "Buy bulb", "uid": "t"},
+        "a:3deleted": {
+            "entity_id": TARGET,
+            "summary": "Buy fuse",
+            "uid": "d",
+            "task_id": "t1",
+        },
+        "a:4ticked": {
+            "entity_id": TARGET,
+            "summary": "Buy bulb",
+            "uid": "t",
+            "task_id": "t1",
+        },
     }
     desired = {
-        key: {"task_id": f"t-{key}", "name": entry["summary"], "completed": False}
+        key: {"task_id": "t1", "name": entry["summary"], "completed": False}
         for key, entry in tracked.items()
     }
     plan = _plan_sync(
@@ -686,7 +729,7 @@ def test_b09_2_b10_2_a_gone_or_held_line_never_stops_the_next_part():
         target=TARGET,
         gone=frozenset({OTHER}),
     )
-    assert plan.complete == [sh.CompleteOp("a:4ticked", "t-a:4ticked")]
+    assert plan.complete == [sh.CompleteOp("a:4ticked", "t1")]
     assert plan.add == [sh.AddOp("a:1gone", TARGET, "Buy oil")]
     assert plan.tracked["a:2held"] == tracked["a:2held"]
     deleted = {**tracked["a:3deleted"], "dismissed": True}
@@ -749,16 +792,18 @@ def test_a_deleted_item_stops_being_tracked_once_its_reminder_ends():
 
 def test_lists_to_read_covers_the_target_and_anything_still_held():
     tracked = {
-        "a:1": {"entity_id": OTHER, "summary": "x", "uid": None},
-        "a:2": {"entity_id": TARGET, "summary": "y", "uid": None},
-        "a:3": {"entity_id": "", "summary": "z", "uid": None},
+        "a:1": {"entity_id": OTHER, "summary": "x", "uid": None, "task_id": "t1"},
+        "a:2": {"entity_id": TARGET, "summary": "y", "uid": None, "task_id": "t1"},
+        "a:3": {"entity_id": "", "summary": "z", "uid": None, "task_id": "t1"},
     }
     assert sh.lists_to_read(tracked, targets={TARGET}) == [OTHER, TARGET]
 
 
 def test_lists_to_read_still_names_a_left_behind_list_when_the_mirror_is_off():
     # Turning the mirror off must not blind it to the list it has to tidy up.
-    tracked = {"a:1": {"entity_id": OTHER, "summary": "x", "uid": None}}
+    tracked = {
+        "a:1": {"entity_id": OTHER, "summary": "x", "uid": None, "task_id": "t1"}
+    }
     assert sh.lists_to_read(tracked, targets=set()) == [OTHER]
     assert sh.lists_to_read({}, targets=set()) == []
     assert sh.lists_to_read({}, targets={TARGET}) == [TARGET]
@@ -909,8 +954,18 @@ def test_a_ticked_off_item_is_matched_when_it_is_the_only_one():
 
 def test_two_entries_reading_the_same_never_resolve_to_one_item():
     tracked = {
-        "a1:p1": {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": None},
-        "a2:p2": {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": None},
+        "a1:p1": {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": None,
+            "task_id": "t1",
+        },
+        "a2:p2": {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": None,
+            "task_id": "t1",
+        },
     }
     plan = _plan(tracked=tracked, desired={}, items=[_item(uid="only")])
     assert plan.remove == [sh.RemoveOp("a1:p1", TARGET, "only")]
@@ -962,22 +1017,52 @@ def test_each_part_is_planned_independently_in_one_pass():
     """
     tracked = {
         # Already mirrored and still wanted: left alone.
-        "a:keep": {"entity_id": TARGET, "summary": "Buy filter", "uid": "k"},
+        "a:keep": {
+            "entity_id": TARGET,
+            "summary": "Buy filter",
+            "uid": "k",
+            "task_id": "t1",
+        },
         # Reminder ended unbought: its line comes off.
-        "a:gone": {"entity_id": TARGET, "summary": "Buy belt", "uid": "g"},
+        "a:gone": {
+            "entity_id": TARGET,
+            "summary": "Buy belt",
+            "uid": "g",
+            "task_id": "t1",
+        },
         # Completed in Home Keeper: its line is ticked off.
-        "a:done": {"entity_id": TARGET, "summary": "Buy bulb", "uid": "d"},
+        "a:done": {
+            "entity_id": TARGET,
+            "summary": "Buy bulb",
+            "uid": "d",
+            "task_id": "t1",
+        },
         # Ticked off at the shop: the reminder gets completed.
-        "a:shop": {"entity_id": TARGET, "summary": "Buy fuse", "uid": "s"},
+        "a:shop": {
+            "entity_id": TARGET,
+            "summary": "Buy fuse",
+            "uid": "s",
+            "task_id": "t1",
+        },
         # Renamed (the household switched language).
-        "a:name": {"entity_id": TARGET, "summary": "Buy soap", "uid": "n"},
+        "a:name": {
+            "entity_id": TARGET,
+            "summary": "Buy soap",
+            "uid": "n",
+            "task_id": "t1",
+        },
         # On the list we no longer mirror onto.
-        "a:moved": {"entity_id": OTHER, "summary": "Buy oil", "uid": "m"},
+        "a:moved": {
+            "entity_id": OTHER,
+            "summary": "Buy oil",
+            "uid": "m",
+            "task_id": "t1",
+        },
     }
     desired = {
         "a:keep": {"task_id": "t-keep", "name": "Buy filter", "completed": False},
         "a:done": {"task_id": "t-done", "name": "Buy bulb", "completed": True},
-        "a:shop": {"task_id": "t-shop", "name": "Buy fuse", "completed": False},
+        "a:shop": {"task_id": "t1", "name": "Buy fuse", "completed": False},
         "a:name": {"task_id": "t-name", "name": "Seife kaufen", "completed": False},
         "a:moved": {"task_id": "t-moved", "name": "Buy oil", "completed": False},
         # Brand new: nothing on the list for it yet.
@@ -1003,20 +1088,31 @@ def test_each_part_is_planned_independently_in_one_pass():
     assert plan.add == [sh.AddOp("a:new", TARGET, "Buy anode")]
     assert plan.remove == [
         sh.RemoveOp("a:gone", TARGET, "g"),
-        sh.RemoveOp("a:moved", OTHER, "m"),
+        sh.RemoveOp("a:moved", OTHER, "m", moved=True),
     ]
     assert plan.update == [
         sh.UpdateOp("a:done", TARGET, "d", status=sh.STATUS_COMPLETED),
         sh.UpdateOp("a:name", TARGET, "n", rename="Seife kaufen"),
     ]
-    assert plan.complete == [sh.CompleteOp("a:shop", "t-shop")]
+    assert plan.complete == [sh.CompleteOp("a:shop", "t1")]
     assert plan.tracked == {
-        "a:keep": {"entity_id": TARGET, "summary": "Buy filter", "uid": "k"},
-        "a:name": {"entity_id": TARGET, "summary": "Seife kaufen", "uid": "n"},
+        "a:keep": {
+            "entity_id": TARGET,
+            "summary": "Buy filter",
+            "uid": "k",
+            "task_id": "t-keep",
+        },
+        "a:name": {
+            "entity_id": TARGET,
+            "summary": "Seife kaufen",
+            "uid": "n",
+            "task_id": "t-name",
+        },
         "a:new": {
             "entity_id": TARGET,
             "summary": "Buy anode",
             "uid": None,
+            "task_id": "t-new",
             "added_at": ADDED,
         },
     }
@@ -1152,6 +1248,7 @@ def test_a_new_line_carries_its_amount_as_the_description():
         "entity_id": TARGET,
         "summary": "Buy Anode rod",
         "uid": None,
+        "task_id": "t1",
         "description": "500 ml",
         "added_at": ADDED,
     }
@@ -1185,6 +1282,7 @@ def test_an_old_suffixed_line_moves_its_amount_into_the_description():
         "entity_id": TARGET,
         "summary": "Buy Anode rod",
         "uid": "i1",
+        "task_id": "t1",
         "description": "500 ml",
     }
 
@@ -1246,6 +1344,7 @@ def test_a_line_renamed_on_the_list_keeps_the_new_name():
         "entity_id": TARGET,
         "summary": "Anode rod, magnesium",
         "uid": "i1",
+        "task_id": "t1",
         "user_named": True,
     }
 
@@ -1258,6 +1357,7 @@ def test_a_user_named_line_is_not_renamed_by_a_later_change():
             "entity_id": TARGET,
             "summary": "Anode rod, magnesium",
             "uid": "i1",
+            "task_id": "t1",
             "user_named": True,
         }
     }
@@ -1293,6 +1393,7 @@ def test_needs_pass_ignores_the_title_of_a_user_named_line():
             "entity_id": TARGET,
             "summary": "Anode rod, magnesium",
             "uid": "i1",
+            "task_id": "t1",
             "user_named": True,
         }
     }
@@ -1593,16 +1694,14 @@ def test_no_list_wants_nothing():
 
 def test_an_unreadable_list_does_not_stop_the_next_one():
     wanted = _wanted(sh.BuyList(OTHER), sh.BuyList(TARGET))
-    plan = sh.plan_sync(
-        now=NOW, tracked={}, desired=wanted, items_by_entity={TARGET: []}
-    )
+    plan = _plan_gone(now=NOW, tracked={}, desired=wanted, items_by_entity={TARGET: []})
     assert plan.add == [sh.AddOp(f"{KEY}@{TARGET}", TARGET, "Buy Anode rod")]
 
 
 def test_a_line_never_seen_on_the_list_does_not_count_as_bought():
     wanted = _wanted(sh.BuyList(TARGET, vanish=True))
-    tracked = _tracked(uid=None)
-    plan = sh.plan_sync(
+    tracked = _unconfirmed(minutes_ago=21)
+    plan = _plan_gone(
         now=NOW, tracked=tracked, desired=wanted, items_by_entity={TARGET: []}
     )
     assert plan.complete == []
@@ -1614,14 +1713,14 @@ def test_a_line_never_seen_on_the_list_does_not_count_as_bought():
 )
 def test_a_line_deleted_before_vanish_was_on_does_not_count_as_bought(before):
     """The user took the line off when that meant "not this one"."""
-    plan = sh.plan_sync(
+    plan = _plan_gone(
         now=NOW,
         tracked=_tracked(),
         desired=_wanted(sh.BuyList(TARGET, **before)),
         items_by_entity={TARGET: []},
     )
     assert plan.tracked == {KEY: {**_tracked()[KEY], "dismissed": True}}
-    later = sh.plan_sync(
+    later = _plan_gone(
         now=NOW,
         tracked=plan.tracked,
         desired=_wanted(sh.BuyList(TARGET, vanish=True)),
@@ -1634,14 +1733,14 @@ def test_a_line_deleted_before_vanish_was_on_does_not_count_as_bought(before):
 def test_a_deleted_line_that_comes_back_can_count_as_bought_again():
     wanted = _wanted(sh.BuyList(TARGET, vanish=True))
     tracked = {KEY: {**_tracked()[KEY], "dismissed": True}}
-    back = sh.plan_sync(
+    back = _plan_gone(
         now=NOW,
         tracked=tracked,
         desired=wanted,
         items_by_entity={TARGET: [_item()]},
     )
     assert "dismissed" not in back.tracked[KEY]
-    gone = sh.plan_sync(
+    gone = _plan_gone(
         now=NOW, tracked=back.tracked, desired=wanted, items_by_entity={TARGET: []}
     )
     assert gone.complete == [sh.CompleteOp(KEY, "t1")]
@@ -1649,7 +1748,7 @@ def test_a_deleted_line_that_comes_back_can_count_as_bought_again():
 
 def test_a_line_that_moves_list_does_not_count_as_bought():
     wanted = _wanted(sh.BuyList(TARGET, vanish=True))
-    plan = sh.plan_sync(
+    plan = _plan_gone(
         now=NOW,
         tracked=_tracked(entity_id=OTHER),
         desired=wanted,
@@ -1664,3 +1763,181 @@ def test_needs_pass_reads_the_capabilities_of_each_list():
     quiet = {OTHER: _DESC, TARGET: frozenset()}
     assert not sh.needs_pass(tracked=tracked, desired=wanted, capabilities=quiet)
     assert sh.needs_pass(tracked=tracked, desired=wanted, capabilities={TARGET: _DESC})
+
+
+# ── absent lines and the reminder that a line stands for ──────────────────────
+
+
+def _passes(*reads, tracked=None, wanted=None, minutes=5):
+    """1 pass for each read of the target list, *minutes* apart. Gives the plans."""
+    plans, tracked, absent = [], tracked or _tracked(), {}
+    for number, items in enumerate(reads):
+        plan = sh.plan_sync(
+            now=NOW + timedelta(minutes=minutes * number),
+            tracked=tracked,
+            desired=_wanted(sh.BuyList(TARGET, vanish=True))
+            if wanted is None
+            else wanted,
+            items_by_entity={} if items is None else {TARGET: items},
+            uptime=minutes * number * 60.0,
+            absent=absent,
+        )
+        plans.append(plan)
+        tracked, absent = plan.tracked, plan.absent
+    return plans
+
+
+def test_a_line_counts_as_bought_only_when_it_stays_away():
+    first, second = _passes([], [])
+    assert (first.complete, first.add, first.tracked) == ([], [], _tracked())
+    assert second.complete == [sh.CompleteOp(KEY, "t1")]
+    assert second.tracked == {}
+
+
+@pytest.mark.parametrize("between", [None, [_item()]])
+def test_a_read_that_shows_the_line_or_fails_starts_the_time_again(between):
+    plans = _passes([], between, [])
+    assert [plan.complete for plan in plans] == [[], [], []]
+    assert plans[-1].tracked == _tracked()
+
+
+def test_a_line_that_went_with_an_older_reminder_buys_nothing():
+    """List away, stock back by hand, low again, list back without the line."""
+    wanted = {KEY: {**_wanted(sh.BuyList(TARGET, vanish=True))[KEY], "task_id": "t2"}}
+    first, second = _passes([], [], wanted=wanted)
+    assert (first.complete, first.add) == ([], [])
+    assert second.complete == []
+    assert second.add == [sh.AddOp(KEY, TARGET, "Buy Anode rod")]
+    assert second.tracked[KEY]["task_id"] == "t2"
+
+
+def test_an_open_line_stands_for_the_new_reminder():
+    wanted = {KEY: {**_wanted(sh.BuyList(TARGET))[KEY], "task_id": "t2"}}
+    assert sh.needs_pass(tracked=_tracked(), desired=wanted)
+    (plan,) = _passes([_item()], wanted=wanted)
+    assert (plan.add, plan.remove, plan.update) == ([], [], [])
+    assert plan.tracked[KEY]["task_id"] == "t2"
+
+
+def _of_an_older_version():
+    return {KEY: {k: v for k, v in _tracked()[KEY].items() if k != "task_id"}}
+
+
+def test_an_entry_of_an_older_version_gets_the_reminder_of_now():
+    old = _of_an_older_version()
+    wanted = _wanted(sh.BuyList(TARGET, vanish=True))
+    assert not sh.needs_pass(tracked=old, desired=wanted)
+    (seen,) = _passes([_item()], tracked=old)
+    assert seen.tracked == _tracked()
+    (ticked,) = _passes([_item(status=sh.STATUS_COMPLETED)], tracked=old)
+    assert ticked.complete == [sh.CompleteOp(KEY, "t1")]
+    held, gone = _passes([], [], tracked=old)
+    assert held.tracked == old
+    assert gone.complete == []
+    assert gone.tracked == {KEY: {**_tracked()[KEY], "dismissed": True}}
+
+
+def test_a_deleted_line_does_not_keep_the_reminder_off_another_list():
+    """Delete the line on list A, then select list B."""
+    tracked = {KEY: {**_tracked(entity_id=OTHER)[KEY], "dismissed": True}}
+    plan = sh.plan_sync(
+        now=NOW,
+        tracked=tracked,
+        desired=_wanted(sh.BuyList(TARGET)),
+        items_by_entity={OTHER: [], TARGET: []},
+        uptime=0.0,
+        absent={},
+    )
+    assert plan.add == [sh.AddOp(KEY, TARGET, "Buy Anode rod")]
+    assert plan.tracked[KEY]["entity_id"] == TARGET
+
+
+def test_a_late_line_is_taken_back_when_nothing_wants_it_any_more():
+    """The stock is back before a slow list shows the line."""
+    late = _unconfirmed()
+    first, second, third = _passes([], [], [_item()], tracked=late, wanted={})
+    assert first.tracked == second.tracked == late
+    assert third.remove == [sh.RemoveOp(KEY, TARGET, "i1")]
+    *_, last = _passes([], [], tracked=late, wanted={}, minutes=21)
+    assert last.tracked == {}
+
+
+def test_an_old_ticked_line_never_buys_for_the_new_line():
+    old = _item(uid="old", status=sh.STATUS_COMPLETED)
+    wanted = _wanted(sh.BuyList(TARGET, vanish=True))
+    first = _passes([old], tracked={"x": _tracked()[KEY]}, wanted=wanted)[0]
+    assert first.tracked[KEY]["older"] == {"old": False}
+    later = _passes([old], [old], tracked=first.tracked, minutes=21)
+    assert [plan.complete for plan in later] == [[], []]
+
+
+def test_2_parts_with_the_same_text_do_not_take_the_line_of_the_other():
+    tracked = {**_tracked(), **_tracked(uid="i2", key="b:b")}
+    wanted = {
+        key: {**_wanted(sh.BuyList(TARGET, vanish=True))[KEY], "task_id": "t1"}
+        for key in tracked
+    }
+    (plan,) = _passes([_item(uid="i2")], tracked=tracked, wanted=wanted)
+    assert plan.tracked["b:b"]["uid"] == "i2"
+    assert list(plan.absent) == [KEY]
+
+
+def test_a_tick_on_the_old_list_does_not_keep_the_reminder_off_the_new_one():
+    """The new list has two-way sync off, so the tick buys nothing."""
+    plan = sh.plan_sync(
+        now=NOW,
+        tracked=_tracked(entity_id=OTHER),
+        desired=_wanted(sh.BuyList(TARGET, two_way=False)),
+        items_by_entity={OTHER: [_item(status=sh.STATUS_COMPLETED)], TARGET: []},
+        uptime=0.0,
+        absent={},
+    )
+    assert plan.complete == []
+    assert plan.add == [sh.AddOp(KEY, TARGET, "Buy Anode rod")]
+
+
+# ── what the driver asks between 2 passes ─────────────────────────────────────
+
+
+def test_a_reminder_is_bought_once():
+    op = sh.CompleteOp(KEY, "t1")
+    tasks = {"t1": _buy_task()}
+    assert sh.still_to_buy(op, tasks=tasks, bought=set())
+    assert sh.still_to_buy(op, tasks={}, bought={"t2"})
+    assert not sh.still_to_buy(op, tasks=tasks, bought={"t1"})
+    done = {"t1": _completed(_buy_task())}
+    assert not sh.still_to_buy(op, tasks=done, bought=set())
+
+
+def test_a_bought_reminder_with_a_line_on_another_list_needs_a_second_pass():
+    assert sh.other_lines_to_tick(_tracked(), bought={"t1"})
+    assert not sh.other_lines_to_tick(_tracked(), bought={"t2"})
+    assert not sh.other_lines_to_tick({}, bought={"t1"})
+
+
+def test_a_line_that_left_its_old_list_needs_a_second_pass():
+    plan = sh.SyncPlan(remove=[sh.RemoveOp(KEY, OTHER, "i1", moved=True)])
+    assert sh.lines_to_move(plan, {})
+    assert not sh.lines_to_move(plan, _tracked())
+    gone = sh.SyncPlan(remove=[sh.RemoveOp(KEY, OTHER, "i1")])
+    assert not sh.lines_to_move(gone, {})
+
+
+def test_the_profile_shopping_goes_before_the_other_profiles():
+    sync = {
+        "entity_id": OTHER,
+        "line_style": "product_only",
+        "two_way": False,
+        "vanish_as_completed": True,
+    }
+    owners = [{"id": pid, "sync": sync} for pid in ("p2", "p1", "shop")]
+    lists = sh.buy_lists(
+        owners,
+        first="shop",
+        selects=lambda p: None if p["id"] == "shop" else frozenset({p["id"]}),
+    )
+    assert lists == [
+        sh.BuyList(OTHER, "product_only", False, True, None),
+        sh.BuyList(OTHER, "product_only", False, True, frozenset({"p2"})),
+        sh.BuyList(OTHER, "product_only", False, True, frozenset({"p1"})),
+    ]

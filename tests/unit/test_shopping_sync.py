@@ -193,6 +193,7 @@ def test_a_low_part_puts_an_item_on_the_list_and_is_remembered():
             "entity_id": TARGET,
             "summary": "Buy Anode rod",
             "uid": None,
+            "task_id": "t1",
             "added_at": NOW.isoformat(),
         }
     }
@@ -212,6 +213,7 @@ def test_a_measured_part_puts_its_amount_on_the_line():
             "entity_id": TARGET,
             "summary": "Buy Anode rod (500 ml)",
             "uid": None,
+            "task_id": "t1",
             "added_at": NOW.isoformat(),
         }
     }
@@ -223,7 +225,14 @@ def test_a_settled_mirror_reads_no_lists_at_all():
     hass = _FakeHass({TARGET: [_item()]})
     store = _FakeStore(
         tasks={"t1": _buy_task()},
-        items={KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}},
+        items={
+            KEY: {
+                "entity_id": TARGET,
+                "summary": "Buy Anode rod",
+                "uid": "i1",
+                "task_id": "t1",
+            }
+        },
     )
     _sync(hass, store, force=False)
     assert hass.services.reads == []
@@ -235,7 +244,14 @@ def test_ticking_the_item_off_completes_the_reminder_and_settles():
     hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
     store = _FakeStore(
         tasks={"t1": _buy_task()},
-        items={KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}},
+        items={
+            KEY: {
+                "entity_id": TARGET,
+                "summary": "Buy Anode rod",
+                "uid": "i1",
+                "task_id": "t1",
+            }
+        },
     )
     _, coordinator = _sync(hass, store)
     assert store.completed == [("t1", ORIGIN)]
@@ -249,7 +265,14 @@ def test_ticking_the_item_off_completes_the_reminder_and_settles():
 def test_a_retired_reminder_takes_its_item_off_the_list():
     hass = _FakeHass({TARGET: [_item()]})
     store = _FakeStore(
-        items={KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+        items={
+            KEY: {
+                "entity_id": TARGET,
+                "summary": "Buy Anode rod",
+                "uid": "i1",
+                "task_id": "t1",
+            }
+        }
     )
     _sync(hass, store)
     assert _services(hass, "remove_item") == [{"entity_id": TARGET, "item": ["i1"]}]
@@ -262,7 +285,14 @@ def test_a_retired_reminder_takes_its_item_off_the_list():
 def test_an_unreadable_list_plans_nothing_and_forgets_nothing():
     hass = _FakeHass({TARGET: [_item()]})
     hass.services.get_items_error = RuntimeError("boom")
-    before = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    before = {
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _FakeStore(items=dict(before))
     _sync(hass, store)
     assert hass.services.calls == []
@@ -292,7 +322,14 @@ def test_a_failed_remove_keeps_the_entry_so_the_next_pass_retries():
     # to remember it by.
     hass = _FakeHass({TARGET: [_item()]})
     hass.services.fail.add("remove_item")
-    before = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    before = {
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _FakeStore(items=dict(before))
     _sync(hass, store)
     assert store.get_shopping_items() == before
@@ -301,7 +338,14 @@ def test_a_failed_remove_keeps_the_entry_so_the_next_pass_retries():
 def test_a_list_that_cannot_delete_is_not_asked_to():
     create_only = 1 | 4
     hass = _FakeHass({TARGET: [_item()]}, features=create_only)
-    before = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    before = {
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _FakeStore(items=dict(before))
     _sync(hass, store)
     assert hass.services.calls == []
@@ -316,15 +360,25 @@ def test_a_list_that_cannot_create_is_not_asked_to():
     assert store.get_shopping_items() == {}
 
 
-def test_a_failed_completion_keeps_the_entry_and_does_not_settle():
+def test_a_refused_completion_gets_a_fresh_line_and_does_not_settle():
+    """The same rule as in the profile sync: the tick did not take, so ask again."""
     hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
-    before = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    before = {
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _FakeStore(tasks={"t1": _buy_task()}, items=dict(before))
     store.complete_error = TaskValidationError("nope")
     _, coordinator = _sync(hass, store)
     assert store.completed == []
     assert coordinator.settles == 0
-    assert store.get_shopping_items() == before
+    assert store.get_shopping_items() == {}
+    _sync(hass, store)
+    assert _adds(hass) == [(TARGET, "Buy Anode rod")]
 
 
 def test_a_pass_never_raises_into_whatever_triggered_it():
@@ -425,7 +479,14 @@ def test_the_periodic_sweep_costs_nothing_until_something_is_mirrored():
     )
 
     mirrored = _FakeStore(
-        items={KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+        items={
+            KEY: {
+                "entity_id": TARGET,
+                "summary": "Buy Anode rod",
+                "uid": "i1",
+                "task_id": "t1",
+            }
+        }
     )
     sync2 = shopping_sync.ShoppingListSync(hass, entry, FakeSyncCoordinator(mirrored))
     sync2.async_schedule_sweep()
@@ -485,7 +546,14 @@ def test_a_reminder_still_open_after_a_tick_off_gets_a_fresh_line(caplog):
     hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
     store = _FakeStore(
         tasks={"t1": _buy_task()},
-        items={KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}},
+        items={
+            KEY: {
+                "entity_id": TARGET,
+                "summary": "Buy Anode rod",
+                "uid": "i1",
+                "task_id": "t1",
+            }
+        },
     )
 
     async def _complete(task_id, *, origin=None):
@@ -518,6 +586,7 @@ def test_a_list_with_descriptions_gets_the_amount_there():
             "entity_id": TARGET,
             "summary": "Buy Anode rod",
             "uid": None,
+            "task_id": "t1",
             "added_at": NOW.isoformat(),
             "description": "500 ml",
         }
@@ -536,6 +605,7 @@ def test_a_changed_amount_sends_the_description_on_update():
                 "entity_id": TARGET,
                 "summary": "Buy Anode rod",
                 "uid": "i1",
+                "task_id": "t1",
                 "description": "500 ml",
             }
         },
@@ -573,7 +643,14 @@ _OLD = "todo.groceries"
 
 
 def _moved_store():
-    old = {KEY: {"entity_id": _OLD, "summary": "Buy Anode rod", "uid": "i1"}}
+    old = {
+        KEY: {
+            "entity_id": _OLD,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     return _FakeStore(tasks={"t1": _buy_task()}, items=dict(old)), old
 
 
@@ -588,6 +665,7 @@ def test_b11_4_a_target_switch_removes_then_adds_in_the_next_pass():
             "entity_id": TARGET,
             "summary": "Buy Anode rod",
             "uid": None,
+            "task_id": "t1",
             "added_at": NOW.isoformat(),
         }
     }
@@ -665,6 +743,50 @@ def _profile(entity_id=GROCERIES, *, buy_tasks="include", pid="p1", labels=(), *
     )
 
 
+def _clock(seconds):
+    """Set the clock that does not jump. ``_plain_clock`` takes it back."""
+    shopping_sync.time = types.SimpleNamespace(monotonic=lambda: float(seconds))
+
+
+@pytest.fixture(autouse=True)
+def _plain_clock():
+    original = shopping_sync.time
+    _clock(0)
+    yield
+    shopping_sync.time = original
+
+
+def test_a_line_moves_off_a_list_that_cannot_delete():
+    """The old line stays there, but the new list must get the reminder."""
+    hass = _FakeHass({TARGET: [], GROCERIES: [_item()]}, features=1 | 4)
+    before = {KEY: {**_on_2_lists()[KEY], "entity_id": GROCERIES}}
+    store = _FakeStore(tasks={"t1": _buy_task()}, items=before)
+    _sync(hass, store)
+    assert _adds(hass) == [(TARGET, "Buy Anode rod")]
+    assert store.get_shopping_items()[KEY]["entity_id"] == TARGET
+
+
+def test_a_tick_for_the_last_reminder_buys_nothing_for_the_new_one():
+    """The list was away while the part had stock and got low again."""
+    hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
+    store = _FakeStore(tasks={"t2": _buy_task("t2")}, items={KEY: _on_2_lists()[KEY]})
+    _sync(hass, store)
+    assert store.completed == []
+    assert _adds(hass) == [(TARGET, "Buy Anode rod")]
+    assert store.get_shopping_items()[KEY]["task_id"] == "t2"
+
+
+def test_a_failed_rename_still_gives_the_line_to_the_new_reminder():
+    """Otherwise the next tick counts for the last reminder, and buys nothing."""
+    hass = _FakeHass({TARGET: [_item()]})
+    hass.services.fail.add("update_item")
+    task = _buy_task("t2", "Buy 2 anode rods")
+    store = _FakeStore(tasks={"t2": task}, items={KEY: _on_2_lists()[KEY]})
+    _sync(hass, store)
+    entry = store.get_shopping_items()[KEY]
+    assert (entry["task_id"], entry["summary"]) == ("t2", "Buy Anode rod")
+
+
 def _profile_sync(hass, store, *profiles, target="", force=True):
     """Run 1 ``async_sync`` with *profiles* and the shopping list *target*."""
     entry = types.SimpleNamespace(
@@ -733,7 +855,14 @@ def test_a_list_that_the_shopping_list_and_2_profiles_share_gets_1_line():
 
 def test_2_lists_each_get_a_line_and_the_shopping_list_keeps_its_key():
     hass = _FakeHass({TARGET: [_item()], GROCERIES: []})
-    tracked = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    tracked = {
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _FakeStore(tasks={"t1": _buy_task()}, items=dict(tracked))
     _profile_sync(hass, store, _profile(), target=TARGET)
     assert _adds(hass) == [(GROCERIES, "Buy Anode rod")]
@@ -745,11 +874,17 @@ def test_2_lists_each_get_a_line_and_the_shopping_list_keeps_its_key():
 
 def _on_2_lists():
     return {
-        KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"},
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        },
         f"{KEY}@{GROCERIES}": {
             "entity_id": GROCERIES,
             "summary": "Buy Anode rod",
             "uid": "g1",
+            "task_id": "t1",
         },
     }
 
@@ -760,6 +895,14 @@ class _CompletingStore(_FakeStore):
     async def complete_task(self, task_id, **kwargs):
         await super().complete_task(task_id, **kwargs)
         self._tasks = {**self.get_tasks(), task_id: _buy_task(task_id, completed=True)}
+
+    def retire_bought(self):
+        """The part has stock again, so the reconciler removes the reminder."""
+        self._tasks = {
+            task_id: task
+            for task_id, task in self.get_tasks().items()
+            if not task["last_completed"]
+        }
 
 
 def test_a_tick_on_1_list_buys_once_and_ticks_the_other_list():
@@ -789,7 +932,14 @@ def test_a_tick_on_2_lists_in_1_pass_buys_once():
 
 def test_with_two_way_off_a_tick_buys_nothing_and_adds_no_second_line():
     hass = _FakeHass({GROCERIES: [_item(status=sh.STATUS_COMPLETED)]})
-    tracked = {KEY: {"entity_id": GROCERIES, "summary": "Buy Anode rod", "uid": "i1"}}
+    tracked = {
+        KEY: {
+            "entity_id": GROCERIES,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _FakeStore(tasks={"t1": _buy_task()}, items=dict(tracked))
     _profile_sync(hass, store, _profile(two_way=False))
     assert store.completed == []
@@ -807,9 +957,20 @@ def test_with_two_way_off_a_tick_buys_nothing_and_adds_no_second_line():
 )
 def test_a_line_removed_from_a_profile_list_follows_the_profile(sync, bought):
     hass = _FakeHass({GROCERIES: []})
-    items = {KEY: {"entity_id": GROCERIES, "summary": "Buy Anode rod", "uid": "i1"}}
+    items = {
+        KEY: {
+            "entity_id": GROCERIES,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _CompletingStore(tasks={"t1": _buy_task()}, items=items)
-    _profile_sync(hass, store, _profile(**sync))
+    driver, _ = _profile_sync(hass, store, _profile(**sync))
+    # 1 read without the line is no proof.
+    assert (store.completed, store.get_shopping_items()) == ([], items)
+    _clock(300)
+    asyncio.run(driver.async_sync(force=True))
     assert store.completed == ([("t1", ORIGIN)] if bought else [])
     assert _adds(hass) == []
 
@@ -844,7 +1005,14 @@ def test_the_sweep_looks_for_a_buy_task_that_a_profile_selects_now():
 def test_a_reminder_completed_during_the_pass_restocks_once():
     """Somebody marks the task done in the panel while the lists are read."""
     hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
-    items = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    items = {
+        KEY: {
+            "entity_id": TARGET,
+            "summary": "Buy Anode rod",
+            "uid": "i1",
+            "task_id": "t1",
+        }
+    }
     store = _CompletingStore(tasks={"t1": _buy_task()}, items=items)
     read = hass.services.async_call
 
@@ -884,7 +1052,7 @@ def _shopping(**changes):
 
 def test_the_shopping_profile_keeps_a_disabled_buy_task_on_the_list():
     """The shopping list setting never read the ``enabled`` flag."""
-    line = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    line = {KEY: _on_2_lists()[KEY]}
     hass = _FakeHass({TARGET: [_item()]})
     store = _FakeStore(tasks={"t1": {**_buy_task(), "enabled": False}}, items=line)
     _profile_sync(hass, store, target=TARGET)
