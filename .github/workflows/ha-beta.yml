@@ -306,6 +306,7 @@ jobs:
                   `This is not a Home Assistant beta check. A stateful model test got new ` +
                   `random inputs. The job log shows the failing sequence of steps. Add that ` +
                   `sequence to the test file as a plain test, then fix the defect. ` +
+                  `A part that timed out shows no failing sequence in its log. ` +
                   `A pass on a later night does not close this issue. Close it after the fix.`,
               });
             }
