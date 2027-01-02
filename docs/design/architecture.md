@@ -10,14 +10,13 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: f819fbf77776
+source_hash: 86737bec352a
 ---
 
 # Architecture
 
-Home Keeper is a Home Assistant integration that tracks home maintenance and chores.
-Administrators manage tasks and appliances in a sidebar panel. All household members use
-the tasks through native entities, such as the to-do list and the calendar, and the panel.
+Home Keeper tracks home maintenance and chores. Administrators manage tasks and appliances in
+a sidebar panel. All household members use the tasks through native entities and the panel.
 
 ## Goals
 
@@ -42,13 +41,13 @@ the tasks through native entities, such as the to-do list and the calendar, and 
 
 | Layer | Modules | Rule |
 |---|---|---|
-| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `steps.py`, `trigger_targets.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
+| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `steps.py`, `trigger_targets.py`, `agent_tools.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
 | Boundary | `options.py`, `coordinator.py`, `device_compat.py`, `notifier.py`, `card.py`, `sensor_watcher.py`, `tag_listener.py`, `photo_thumbs.py`, `panel_tabs.py` | Home Assistant imports only under `TYPE_CHECKING`. |
-| Glue | `__init__.py`, `store.py`, `devices.py`, `websocket_api.py`, `panel.py`, `config_flow.py`, `diagnostics.py`, `manuals.py`, `transfer_runner.py`, `transfer_http.py`, `companions.py`, the sync modules | Talks to Home Assistant and calls into the core. |
+| Glue | `__init__.py`, `store.py`, `devices.py`, `websocket_api.py`, `panel.py`, `config_flow.py`, `diagnostics.py`, `manuals.py`, `transfer_runner.py`, `transfer_http.py`, `companions.py`, `llm.py`, the sync modules | Talks to Home Assistant and calls into the core. |
 | Platforms | `todo.py`, `calendar.py`, `button.py`, `sensor.py`, `binary_sensor.py`, `number.py`, `event.py`, `trigger.py`, `device_trigger.py` | `const.PLATFORMS` lists the entity platforms. |
 
 The mutation allowlist (`only_mutate` in `pyproject.toml`) is drawn from the first 2 rows.
-`api_surface.py` declares each surface that an integrator sees ([events-api](events-api.md)).
+`api_surface.py` declares each integrator surface ([events-api](events-api.md)).
 
 ### Administration, usage and privilege
 
@@ -133,6 +132,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 | [frontend](frontend.md) | The panel and the dashboard card |
 | [qr-labels](qr-labels.md) | QR code labels that link to a panel page |
 | [cost-summary](cost-summary.md) | Maintenance spend and appliance purchase totals |
+| [ai-agent-tools](ai-agent-tools.md) | The tools for an AI agent |
 
 ## Trade-offs
 

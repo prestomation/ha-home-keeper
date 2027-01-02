@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.41.0b2"
+PANEL_VERSION = "0.41.0b11"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -481,6 +481,11 @@ ORIGIN_SENSOR_RECOVER = f"{DOMAIN}_sensor_recover"
 # button, notification, panel, bare service) and only accepts a completion carrying
 # a system marker, of which this is the one a real scan produces. See ``tags.py``.
 ORIGIN_TAG_SCAN = f"{DOMAIN}_tag_scan"
+
+# Opaque ``origin`` marker that a tool of ``llm.py`` passes to ``complete_task`` when an
+# AI agent completes a task for the user. Like ``ORIGIN_TODO_SYNC`` it authorizes
+# nothing. An automation can tell it apart from "somebody pressed Done".
+ORIGIN_AI_AGENT = f"{DOMAIN}_ai_agent"
 
 # The bus event Home Assistant core's ``tag`` integration fires when a tag is
 # scanned; its ``tag_id`` field is the scanned tag's id. Named here rather than

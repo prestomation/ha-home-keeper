@@ -103,6 +103,31 @@ Any signed-in user can use these surfaces:
 - Read the spend and purchase totals, from the cost sensors and from
   `home_keeper/get_spend`. They add up the same costs that the 2 reads above give.
 
+- The [AI agent tools](#ai-agent-tools).
+
+## AI agent tools
+
+On Home Assistant 2026.8 and later, an AI agent gets 7 Home Keeper tools. 4 tools read data. The
+other 3 complete a task, check off a step and create a task. They are open. Each person who can talk
+to the agent can use them, and a voice device needs no user. The Home Assistant MCP server gives the
+same tools to each signed-in user. Each user can already do the same in the panel. No tool changes
+appliance data or settings.
+
+An agent gets the tools only while the Home Keeper to-do list is exposed to its assistant.
+Only an admin can change that.
+
+- **The data leaves the home.** Home Assistant sends each answer of a tool to the AI service of
+  the agent. The tools never send costs, serial numbers, persons, photos, links or documents.
+  `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
+- **Text can hold instructions.** Words in a name or a note can make an agent complete a task that
+  the user did not name. 1 request can make 5 writes at most with these tools, and the agent must
+  then wait for the next message of the user. No Home Keeper tool deletes or replaces data.
+- **Home Assistant has its own to-do tools.** An agent can also complete a Home Keeper task with
+  `HassListCompleteItem`, where the 2 rules of Home Keeper for a limit and a question do not apply.
+- **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
+  write in the same request. This rule and the limit of 5 writes do not work over MCP, where
+  Home Keeper cannot see when the user sends a new message.
+
 ## Open stock writes
 
 Home Keeper accepts 2 exceptions to the admin-only rule for parts. A user who can complete a

@@ -46,6 +46,8 @@ _PURE_MODULES = (
     "lifecycle",
     "models",
     "assets",
+    # The rules of the AI agent tools. Imports ``assets``, ``const``, ``recurrence``.
+    "agent_tools",
     "documents",
     # Imports ``documents`` and ``models``, so it comes after both.
     "task_photos",

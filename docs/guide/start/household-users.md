@@ -33,6 +33,9 @@ buttons are there for admins only.
 
 ![An appliance page for a user who is not an admin, with the View only chip and the documents](../../images/80b-panel-viewer-appliance-detail.png)
 
+The user can also ask an [AI agent](../automation/ai-agents.md) about the home, if you have one.
+It can read, complete and add tasks for them.
+
 ## What only an admin can do
 
 - Add, edit, archive and delete appliances, parts and documents.
