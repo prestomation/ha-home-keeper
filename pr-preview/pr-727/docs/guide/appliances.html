@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Appliances | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/docs/guide/appliances"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Appliances | Home Keeper"><meta data-rh="true" name="description" content="You can add your appliances to Home Keeper, such as a fridge, furnace, or water"><meta data-rh="true" property="og:description" content="You can add your appliances to Home Keeper, such as a fridge, furnace, or water"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-727/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/docs/guide/appliances"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/docs/guide/appliances" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/docs/guide/appliances" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appliances","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-727/docs/guide/appliances"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-727/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-727/assets/js/runtime~main.aaf15cee.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-727/assets/js/runtime~main.fdeccc38.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-727/assets/js/main.6c5bc768.js" defer="defer"></script>
 </head>
 <body>
@@ -59,7 +59,7 @@ To see each subdevice under its parent, use the <strong>View</strong> toggle on 
 car odometer. The <strong>Tasks</strong> tab has a <strong>Meters</strong> card above the related tasks. It shows each
 entity that a <a class="" href="/ha-home-keeper/pr-preview/pr-727/docs/guide/sensor-tasks#usage-or-meter">usage task</a> of the appliance reads,
 with its live value.</p>
-<p><img decoding="async" loading="lazy" alt="The Meters card with an odometer that 3 tasks use and a read-only hour meter" src="/ha-home-keeper/pr-preview/pr-727/assets/images/appliance-meters-d991b8c406522273f7111458abd7dca0.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The Meters card with an odometer that 3 tasks use and a read-only hour meter" src="/ha-home-keeper/pr-preview/pr-727/assets/images/appliance-meters-61295b9146c5a09a964d8b1851f9eea5.png" width="1280" height="720" class="img_ev3q"></p>
 <p>The <strong>Edit value</strong> button shows for an <code>input_number</code>, a <code>number</code> or a <code>counter</code> that is
 available. A sensor shows its value only. To set such a meter by hand, make a <strong>Number</strong>
 helper in Home Assistant under <strong>Settings → Devices &amp; services → Helpers</strong>. Then use the
@@ -75,12 +75,16 @@ helper as the <a class="" href="/ha-home-keeper/pr-preview/pr-727/docs/guide/sen
 <p>The value goes to the entity in Home Assistant, so dashboards and automations see it too.
 Any user who can open the page can do this, if Home Assistant lets that user control the
 entity. The dialog shows the message from Home Assistant when a value is not accepted.</p>
-<p><img decoding="async" loading="lazy" alt="The dialog that sets a meter, with the new value and the result for each task" src="/ha-home-keeper/pr-preview/pr-727/assets/images/appliance-meter-dialog-d9b2c9db1c35b0258e169476b7f514a7.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The dialog that sets a meter, with the new value and the result for each task" src="/ha-home-keeper/pr-preview/pr-727/assets/images/appliance-meter-dialog-90216f8670ce33f4b85176d2f739db48.png" width="1280" height="720" class="img_ev3q"></p>
 <p>If the value makes a task due, the dialog shows a warning, and you must select <strong>Set value
 anyway</strong>. The task stays due even if you correct the value later. If <strong>Clear when back to
 normal</strong> is on for the task, Home Keeper completes it when you correct the value.</p>
-<p>The list has the usage and threshold tasks that read the meter. A template or state task on the
-same entity is not in the list, and the new value can change it too.</p>
+<p>You also confirm a value that can make a task due later. Such a task has a
+<a class="" href="/ha-home-keeper/pr-preview/pr-727/docs/guide/sensor-tasks#threshold-state-and-availability">hold</a>, or it reached its use and
+still waits for its time limit.</p>
+<p>If a template or state task also uses the meter, the dialog shows its name. It does not show a
+result for such a task, because only the real change can tell.</p>
+<p>If Home Keeper cannot show the results, you can still set the value with <strong>Set value anyway</strong>.</p>
 <p>The same second step applies to a value below the reading where the count of a task started,
 if the task is not due. That reading is the one at the last completion, or the starting reading
 of the task. The count then shows 0. If the next value is above that reading, the count
