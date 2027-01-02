@@ -21,13 +21,15 @@ export interface CardFacts {
   readonly problem: boolean;
   /** Edit mode, the card editor and the card picker. The user must be able to select the card. */
   readonly preview: boolean;
+  /** A form or a dialog of the card is open. The user must not lose it. */
+  readonly busy: boolean;
   /** The number of tasks that the card shows. */
   readonly rows: number;
 }
 
 /** Whether the card hides itself. */
 export function hidesCard(f: CardFacts): boolean {
-  return f.hideWhenEmpty && f.loaded && !f.problem && !f.preview && f.rows === 0;
+  return f.hideWhenEmpty && f.loaded && !f.problem && !f.preview && !f.busy && f.rows === 0;
 }
 
 /** The new state of a card that is *hidden* now. `notify` is true only for a change, so the
@@ -40,11 +42,19 @@ export function visibilityStep(
   return { hidden: next, notify: next !== hidden };
 }
 
-/** The shortest wait for the next day. A wrong day end must not make a timer that never rests. */
+/** The shortest wait. A wrong day end must not make a timer that never rests. */
 const MIN_WAIT_MS = 1_000;
+/** The longest wait of a hidden card, the same as the update interval of the integration. */
+const HIDDEN_WAIT_MS = 5 * 60_000;
 
-/** The time from *now* to the first instant after *dayEnd*, the last millisecond of a day.
- *  A filter such as `today` can then match other tasks with no change of the data. */
-export function msToNextDay(now: number, dayEnd: number): number {
-  return Math.max(MIN_WAIT_MS, dayEnd - now + 1);
+/**
+ * The time until the card looks at its tasks again with no change of the data.
+ *
+ * The first instant after *dayEnd*, the last millisecond of a day, changes the tasks that are
+ * due today. A filter with a moving window, such as `soon`, can match a task at any time. So a
+ * *hidden* card looks more often, or it comes back too late.
+ */
+export function msToNextCheck(hidden: boolean, now: number, dayEnd: number): number {
+  const nextDay = Math.max(MIN_WAIT_MS, dayEnd - now + 1);
+  return hidden ? Math.min(HIDDEN_WAIT_MS, nextDay) : nextDay;
 }

@@ -59,14 +59,14 @@ today. It comes back on the next day that has a task due. While you edit the das
 stays visible so that you can select it.
 
 You can also add a visibility condition to any card, such as the Home Assistant To-do list card
-or the Home Keeper Tasks card. The condition reads the [count sensor](./profiles.md#attributes).
-In the **Visibility** tab of the card editor, select **Entity numeric state** and set **Above**
-to 0. Do not select **Entity state**, because it compares the count with exact values.
+or the Home Keeper Tasks card. In the **Visibility** tab of the card editor, select **Entity
+numeric state** and not **Entity state**, which compares a count with exact values.
 
-The `due_today` attribute counts the tasks with today as the due date. The `overdue` attribute
-is a separate count of the tasks at or past their due date. This example shows the card if 1 of
-the 2 counts is more than 0. The `attribute` key in a visibility condition needs Home Assistant
-2026.5 or later.
+The state of `sensor.home_keeper_tasks` counts only the overdue tasks. To include the tasks that
+are due today, select **Or** and add 2 **Entity numeric state** conditions to it. Set
+**Attribute** to `due_today` in the first and to `overdue` in the second, and set **Above** to 0
+in both. An attribute in a visibility condition needs Home Assistant 2026.5 or later. The
+[count sensor](./profiles.md#attributes) page lists all attributes. In YAML:
 
 ```yaml
 type: todo-list
