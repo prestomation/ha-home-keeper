@@ -410,7 +410,7 @@ async def test_a_missing_file_and_a_missing_library(hass: HomeAssistant) -> None
     assert await _read(hass, asset_id, "..") == {"error": "unreadable"}
     entry = await _add(hass, "Waschmaschine", "Manual")
     with patch.object(document_text.importlib.util, "find_spec", return_value=None):
-        assert await _read(hass, asset_id, entry["id"]) == {"error": "unreadable"}
+        assert await _read(hass, asset_id, entry["id"]) == {"error": "slow"}
 
 
 # ── A document with instructions ─────────────────────────────────────────────

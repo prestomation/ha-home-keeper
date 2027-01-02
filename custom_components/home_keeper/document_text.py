@@ -173,8 +173,13 @@ async def _read(hass: HomeAssistant, file: StoredFile) -> dict[str, Any]:
                 _LOGGER.warning("Home Keeper cannot read PDF files: %s", err)
                 return {"error": NO_READER}
             stamp = await hass.async_add_executor_job(_stamp, path)
-            library = await hass.async_add_executor_job(_library)
-            text = await _run_reader(path, library)
+            try:
+                library = await hass.async_add_executor_job(_library)
+                text = await _run_reader(path, library)
+            except OSError as err:
+                # The computer could not start the reader. The file can be good.
+                _LOGGER.debug("The reader of PDF files did not start: %s", err)
+                return {"error": SLOW}
         except (OSError, ValueError) as err:
             # 1 bad file must not hide the text of the others.
             _LOGGER.debug("A document was not read: %s", err)

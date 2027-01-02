@@ -48,7 +48,7 @@ MAX_NAME = 200
 MAX_DAYS = 3650
 #: A second completion in this time is the same one: an agent that calls 2 times.
 REPEAT_WINDOW = timedelta(minutes=10)
-#: The requests that :class:`Asked` remembers.
+#: The requests that :class:`Gate` remembers.
 MAX_REQUESTS = 100
 #: A shorter word is not searched for inside a longer word.
 _MIN_INSIDE = 4
@@ -147,6 +147,11 @@ def words(text: str | None) -> list[str]:
     return "".join(kept).split()
 
 
+def is_name(search: str | None, name: str) -> bool:
+    """Whether the words of *search* are the full *name*, in any order."""
+    return sorted(words(search)) == sorted(words(name))
+
+
 def has_all(search: str | None, text: str) -> bool:
     """Whether *text* has each word of *search*. A search with no word fits nothing."""
     have = words(text)
@@ -229,6 +234,11 @@ class Home:
         parsed = stored_moment(moment)
         return parsed.astimezone(self.now.tzinfo).date() if parsed else None
 
+    def overdue(self, task: Record) -> bool:
+        """Whether *task* is overdue. A stored date that is damaged is no date."""
+        due = stored_moment(task.get("next_due"))
+        return due is not None and is_overdue(task, now=self.now)
+
     @property
     def today(self) -> date:
         return self.now.date()
@@ -245,7 +255,7 @@ class Home:
         if due:
             row["due_in_days"] = (due - self.today).days
         # A task that is due today is overdue from its exact time, as in the panel.
-        if is_overdue(task, now=self.now):
+        if self.overdue(task):
             row["overdue"] = True
         last = self.day(task.get("last_completed"))
         row["last_done"] = last.isoformat() if last else None
@@ -480,7 +490,7 @@ def find_appliances(home: Home, *, search: str | None = None) -> Reply:
         if model := asset.get("model"):
             row["model"] = model
         row["task_count"] = len(tasks)
-        row["overdue_count"] = sum(is_overdue(task, now=home.now) for task in tasks)
+        row["overdue_count"] = sum(map(home.overdue, tasks))
         row["part_count"] = len(asset.get("parts", []))
         rows.append(row)
     if len(found) == 1:
@@ -571,18 +581,23 @@ def complete_task(
         hits = [item for item in pool if item["id"] == task_id]
     else:
         hits = [item for item in pool if has_all(task, home.label(item))]
-        if len(hits) > 1:
-            return _ask("Which task is done?", choices(hits))
+    # Some tasks are not open after a completion, such as a one-off task. A second call
+    # still means that task, also if a part of its words fits an open task.
+    done = [
+        item
+        for item in home.tasks.values()
+        if _enabled(item)
+        and not _is_open(item)
+        and _just_done(home, item)
+        and (item["id"] == task_id or has_all(task, home.label(item)))
+    ]
+    named = [item for item in done if is_name(task, item["name"])]
+    if named and not any(is_name(task, item["name"]) for item in hits):
+        hits = named[:1]
+    if len(hits) > 1:
+        return _ask("Which task is done?", choices(hits))
     if not hits:
-        # A completed one-off task is not open. A second call still means this task.
-        hits = [
-            item
-            for item in home.tasks.values()
-            if _enabled(item)
-            and _finished(item)
-            and _just_done(home, item)
-            and (item["id"] == task_id or has_all(task, home.label(item)))
-        ][:1]
+        hits = done[:1]
         if not hits and (close := near(pool, task, home.label)):
             return _ask(
                 "No task has all of these words. Is it one of these?", choices(close)
@@ -652,9 +667,11 @@ def check_step(
     else:
         wide = [hit for hit in pool if has_all(step, label(hit))]
         # The text of the step is first, so the name of a group fits only the group.
-        # If the words also fit a step of another task, the user must choose.
+        # If the words also fit a step of another task, the user must choose, unless
+        # they are the full text of a step.
         hits = [hit for hit in wide if has_all(step, hit["step"]["text"])]
-        if not hits or len({hit["of"]["id"] for hit in wide}) > 1:
+        exact = any(is_name(step, hit["step"]["text"]) for hit in hits)
+        if not hits or (not exact and len({hit["of"]["id"] for hit in wide}) > 1):
             hits += [hit for hit in wide if hit not in hits]
         if not hits and (close := near(pool, step, label)):
             return _ask(

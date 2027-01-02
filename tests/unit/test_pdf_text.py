@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import signal
 import subprocess
 import sys
 import zlib
@@ -20,20 +21,27 @@ _READER = (
 _LIBRARY = str(Path(pypdf.__file__).parent.parent)
 
 
-def _run(tmp_path: Path, data: bytes, limits: str = "") -> Any:
-    """The result of the process, or None if a limit stopped it."""
+def _process(
+    tmp_path: Path, data: bytes, limits: str = ""
+) -> subprocess.CompletedProcess[bytes]:
+    """The process after its end."""
     file = tmp_path / "file.pdf"
     file.write_bytes(data)
     command = [str(_READER)]
     if limits:
         start = f"import sys, runpy; sys.argv = ['r', *sys.argv[1:]]\n{limits}"
         command = ["-c", start]
-    done = subprocess.run(
+    return subprocess.run(
         [sys.executable, "-I", *command, str(file), _LIBRARY],
         capture_output=True,
         timeout=100,
         check=False,
     )
+
+
+def _run(tmp_path: Path, data: bytes, limits: str = "") -> Any:
+    """The result of the process, or None if a limit stopped it."""
+    done = _process(tmp_path, data, limits)
     return json.loads(done.stdout) if done.stdout else None
 
 
@@ -141,7 +149,10 @@ def test_the_limit_on_cpu_time_stops_the_process(tmp_path: Path) -> None:
         "pdf_text.read_pages = endless\n"
         "pdf_text.main(*sys.argv[1:])"
     )
-    assert _run(tmp_path, MANUAL, limits) is None
+    done = _process(tmp_path, MANUAL, limits)
+    assert done.stdout == b""
+    # document_text.py keeps the result for this signal only.
+    assert done.returncode == -signal.SIGXCPU
 
 
 def test_the_limits_of_pages_and_characters(tmp_path: Path) -> None:

@@ -196,7 +196,7 @@ _NOT_READ = {
     document_text.NO_TEXT: "This PDF holds only pictures of pages, such as a scan.",
     document_text.SLOW: "The reading took too long or stopped. Try again later.",
     document_text.READING: "The first reading is not complete. Try again in 1 minute.",
-    document_text.NO_READER: "Home Assistant could not install the PDF reader. It "
+    document_text.NO_READER: "Home Assistant could not install or load the PDF reader. It "
     "needs access to the internet 1 time. Restart Home Assistant to try again.",
 }
 

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/document_text.py
   - custom_components/home_keeper/pdf_text.py
 related: [events-api, store, recurrence, architecture, documents-photos, task-steps]
-source_hash: 4be931f6a748
+source_hash: d40006b9701f
 ---
 
 # AI agent tools
@@ -93,7 +93,8 @@ request. MCP makes a new context for each call, so this check does not work ther
 
 An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
 exists. A completion less than 10 minutes after the last one gives `already_done`, except for
-a usage task, where each use counts. This also finds a completed one-off task.
+a usage task, where each use counts. This also finds a task that is not open after the
+completion, such as a one-off task.
 
 ### Create a task
 
