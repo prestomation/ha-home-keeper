@@ -109,9 +109,9 @@ the item is ticked off. When the task is due again, a new item goes next to it.
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
   gives a `RescheduleOp`. `todo_list._live_date` reads a datetime in the local zone, except a
-  midnight. The driver calls `store.snooze_task`, which changes only `next_due`, at the local time
-  of day from `todo_list.reschedule_until`. A completion in the same pass wins. After a failed
-  snooze, the next pass writes the task date back.
+  midnight. The driver calls `store.snooze_task`, which changes only `next_due`
+  (`todo_list.reschedule_until`). A completion in the same pass wins. The next pass takes a failed
+  move back.
 - **Profile removed.** A deleted or switched-off profile removes its open items from the list.
 
 ### Buy lines
