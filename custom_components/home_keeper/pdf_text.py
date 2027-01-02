@@ -6,7 +6,8 @@ Home Assistant stays up if this process stops. Keep this file free of imports fr
 Keeper and Home Assistant: the process starts with ``python -I`` and loads only pypdf.
 
 The result is 1 line of JSON on stdout: ``{"pages": [...], "total_pages": 12}``, or
-``{"error": "unreadable"}``.
+``{"error": "unreadable"}``. No result means that the process stopped, which says
+nothing about the file, unless the exit code is that of the limit on CPU time.
 """
 
 from __future__ import annotations
@@ -29,7 +30,9 @@ def limit_process() -> None:
     import resource
 
     resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))
-    resource.setrlimit(resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS))
+    # The first number gives SIGXCPU, which differs from a stop by the system. The
+    # second one gives SIGKILL.
+    resource.setrlimit(resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS + 5))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     os.nice(10)
     with contextlib.suppress(OSError):
@@ -52,7 +55,8 @@ def read_pages(path: str) -> dict[str, Any]:
             raise
         except Exception:  # 1 damaged page does not hide the others
             text = ""
-        text = text[:left]
+        # A damaged font can give half of a character, which is not valid in UTF-8.
+        text = text.encode("utf-8", "replace").decode("utf-8")[:left]
         left -= len(text)
         pages.append(text)
         if not left:
@@ -67,6 +71,8 @@ def main(path: str, library: str) -> None:
         sys.path.append(library)
     try:
         result = read_pages(path)
+    except ImportError:
+        result = {"error": "no_reader"}
     except Exception:  # the parser raises many types for a bad file
         result = {"error": "unreadable"}
     json.dump(result, sys.stdout)

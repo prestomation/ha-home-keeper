@@ -60,9 +60,7 @@ PROMPT = (
 class _State:
     """What the tools remember while Home Assistant runs."""
 
-    asked: rules.Asked = field(default_factory=rules.Asked)
-    read: rules.Asked = field(default_factory=rules.Asked)
-    """The requests in which the agent got the text of a document."""
+    gate: rules.Gate = field(default_factory=rules.Gate)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     """1 write at a time, so 2 equal calls cannot both find that no task exists."""
 
@@ -167,13 +165,11 @@ class _WriteTool(_Tool):
         context = llm_context.context
         request = context.id if context else None
         async with state.lock:
-            if request in state.asked:
-                return _result(rules.WAIT.data, error=True)
-            if request in state.read:
-                return _result(rules.CONFIRM.data, error=True)
+            if refusal := state.gate.refusal(request):
+                return _result(refusal.data, error=refusal.error)
             reply = self._rule(_home(hass, coord), **args)
             if reply.asked:
-                state.asked.add(request)
+                state.gate.close(request, rules.WAIT)
             if reply.write is None:
                 return _result(reply.data, error=reply.error)
             create = self._service == "add_task"
@@ -198,7 +194,7 @@ class _WriteTool(_Tool):
 _NOT_READ = {
     document_text.UNREADABLE: "This PDF has a password, is damaged or is too large.",
     document_text.NO_TEXT: "This PDF holds only pictures of pages, such as a scan.",
-    document_text.SLOW: "This PDF takes too long to read.",
+    document_text.SLOW: "The reading took too long or stopped. Try again later.",
     document_text.READING: "The first reading is not complete. Try again in 1 minute.",
     document_text.NO_READER: "Home Assistant could not install the PDF reader. It "
     "needs access to the internet 1 time. Restart Home Assistant to try again.",
@@ -266,7 +262,7 @@ class _SearchTool(_Tool):
         if reasons:
             reply["not_read"] = rules.not_read(reasons)
         if passages and llm_context.context:
-            _state(hass).read.add(llm_context.context.id)
+            _state(hass).gate.close(llm_context.context.id, rules.CONFIRM)
         return _result(reply)
 
 
@@ -427,8 +423,8 @@ def _tools(coord: HomeKeeperCoordinator) -> list[llm_helper.Tool]:
             "find_tasks",
             "Find maintenance tasks",
             "Find maintenance tasks, with the due date and the date of the last "
-            "completion. Leave out search to list all tasks. A negative due_in_days "
-            "is overdue. If 1 task fits, the result also has its steps.",
+            "completion. Leave out search to list all tasks. overdue is true for an "
+            "overdue task. If 1 task fits, the result also has its steps.",
             {
                 vol.Optional("search", description=search): str,
                 vol.Optional(

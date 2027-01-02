@@ -11,6 +11,7 @@ import asyncio
 import importlib.util
 import json
 import logging
+import signal
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,9 +58,11 @@ class StoredFile:
 class _State:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     """1 file at a time, so a question does not fill a small computer."""
-    running: dict[StoredFile, asyncio.Task[dict[str, Any]]] = field(
-        default_factory=dict
+    running: dict[tuple[StoredFile, tuple[int, ...]], asyncio.Task[dict[str, Any]]] = (
+        field(default_factory=dict)
     )
+    """The readings that go on now. The stamp is in the key, so a question about a new
+    file does not get the text of the old one."""
 
 
 _STATE: HassKey[_State] = HassKey(f"{DOMAIN}_document_text")
@@ -69,6 +72,19 @@ def _stamp(path: Path) -> list[int]:
     """What changes when a new file takes the place of the old one."""
     info = path.stat()
     return [_FORMAT, info.st_size, info.st_mtime_ns]
+
+
+def _stamps(hass: HomeAssistant, files: list[StoredFile]) -> list[tuple[int, ...]]:
+    """The stamp of each file. Empty for a file that is not there. Blocking."""
+
+    def stamp(file: StoredFile) -> tuple[int, ...]:
+        try:
+            path = manuals.stored_path(hass, file.asset_id, file.key, file.filename)
+            return tuple(_stamp(path))
+        except (OSError, ValueError):
+            return ()
+
+    return [stamp(file) for file in files]
 
 
 def _load(hass: HomeAssistant, file: StoredFile) -> tuple[Path, dict[str, Any] | None]:
@@ -135,8 +151,10 @@ async def _run_reader(path: Path, library: str) -> dict[str, Any]:
     try:
         result: dict[str, Any] = json.loads(output)
     except ValueError:
-        # A limit stopped the process, so there is no result.
-        return {"error": UNREADABLE}
+        # The limit on CPU time is a fact about the file. Another stop is not: when the
+        # computer has no memory left, the system stops this process first.
+        too_large = process.returncode == -signal.SIGXCPU
+        return {"error": UNREADABLE if too_large else SLOW}
     if "pages" in result and not any(page.strip() for page in result["pages"]):
         return {"error": NO_TEXT}
     return result
@@ -161,8 +179,8 @@ async def _read(hass: HomeAssistant, file: StoredFile) -> dict[str, Any]:
             # 1 bad file must not hide the text of the others.
             _LOGGER.debug("A document was not read: %s", err)
             return {"error": UNREADABLE}
-        # A slow reading can be a busy computer, so the next question tries again.
-        if text.get("error") != SLOW:
+        # Keep only what is true about the file. Else the next question tries again.
+        if text.get("error") in (None, UNREADABLE, NO_TEXT):
             await hass.async_add_executor_job(_save, hass, file, stamp, text)
         return text
 
@@ -182,7 +200,11 @@ async def async_read_files(
     if not files:
         return {}
     running = _state(hass).running
-    tasks = {file: running.get(file) or _start(hass, file) for file in files}
+    stamps = await hass.async_add_executor_job(_stamps, hass, files)
+    tasks = {
+        file: running.get((file, stamp)) or _start(hass, file, stamp)
+        for file, stamp in zip(files, stamps, strict=True)
+    }
     await asyncio.wait(tasks.values(), timeout=ANSWER_TIMEOUT)
     return {
         file: task.result() if task.done() else {"error": READING}
@@ -190,16 +212,18 @@ async def async_read_files(
     }
 
 
-def _start(hass: HomeAssistant, file: StoredFile) -> asyncio.Task[dict[str, Any]]:
+def _start(
+    hass: HomeAssistant, file: StoredFile, stamp: tuple[int, ...]
+) -> asyncio.Task[dict[str, Any]]:
     """Read *file* in a task that goes on if the question ends before it."""
     running = _state(hass).running
     task = hass.async_create_background_task(
         _read(hass, file), f"{DOMAIN}_read_document", eager_start=False
     )
-    running[file] = task
+    running[(file, stamp)] = task
 
     def forget(_task: asyncio.Task[dict[str, Any]]) -> None:
-        running.pop(file, None)
+        running.pop((file, stamp), None)
 
     task.add_done_callback(forget)
     return task

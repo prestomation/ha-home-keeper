@@ -53,6 +53,34 @@ def test_german_letters(tmp_path: Path) -> None:
     assert "Öffnen Sie die Klappe" in _run(tmp_path, ANLEITUNG)["pages"][1]
 
 
+def test_half_of_a_character_does_not_go_out(tmp_path: Path) -> None:
+    """A font can map a glyph to a lone surrogate, which no JSON writer accepts."""
+    plain = tmp_path / "plain.pdf"
+    plain.write_bytes(pdf([["pump X error"]]))
+    writer = pypdf.PdfWriter(clone_from=str(plain))
+    font = writer.pages[0]["/Resources"]["/Font"]["/F1"]
+    table = pypdf.generic.StreamObject()
+    table.set_data(
+        b"1 begincodespacerange <00> <FF> endcodespacerange\n"
+        b"1 beginbfchar <58> <D800> endbfchar"
+    )
+    font[pypdf.generic.NameObject("/ToUnicode")] = writer._add_object(table)
+    writer.write(str(tmp_path / "font.pdf"))
+    (page,) = _run(tmp_path, (tmp_path / "font.pdf").read_bytes())["pages"]
+    assert "pump ? error" in page
+
+
+def test_a_missing_library_is_not_a_bad_file(tmp_path: Path) -> None:
+    file = tmp_path / "file.pdf"
+    file.write_bytes(MANUAL)
+    done = subprocess.run(
+        [sys.executable, "-I", "-S", str(_READER), str(file), str(tmp_path / "gone")],
+        capture_output=True,
+        check=False,
+    )
+    assert json.loads(done.stdout) == {"error": "no_reader"}
+
+
 def test_a_page_with_no_text_is_empty(tmp_path: Path) -> None:
     assert _run(tmp_path, pdf([[], []])) == {"pages": ["", ""], "total_pages": 2}
 

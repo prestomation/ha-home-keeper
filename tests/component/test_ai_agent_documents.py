@@ -315,16 +315,75 @@ async def test_a_slow_file_answers_in_time_and_is_tried_again(
     assert len((await _read(hass, asset_id, entry["id"]))["pages"]) == 4
 
 
-async def test_a_process_that_a_limit_stops_gives_an_error(
-    hass: HomeAssistant, tmp_path: Path
+@pytest.mark.parametrize(
+    ("program", "error", "kept"),
+    [
+        ("os.kill(os.getpid(), signal.SIGKILL)", "slow", False),
+        ("sys.exit(1)", "slow", False),
+        ("""print('{"error": "no_reader"}')""", "no_reader", False),
+        ("os.kill(os.getpid(), signal.SIGXCPU)", "unreadable", True),
+        ("""print('{"error": "unreadable"}')""", "unreadable", True),
+        ("""print('{"pages": [" "], "total_pages": 1}')""", "no_text", True),
+    ],
+)
+async def test_only_a_fact_about_the_file_is_kept(
+    hass: HomeAssistant,
+    documents: Path,
+    tmp_path: Path,
+    program: str,
+    error: str,
+    kept: bool,
 ) -> None:
+    """The system can stop the reader for a reason that is not in the file."""
     asset_id = _asset_id(hass, "Waschmaschine")
     entry = await _add(hass, "Waschmaschine", "Manual")
-    killer = tmp_path / "killer.py"
-    killer.write_text("import os; os.kill(os.getpid(), 9)")
-    with patch.object(document_text.pdf_text, "__file__", str(killer)):
-        text = await _read(hass, asset_id, entry["id"])
-    assert text == {"error": "unreadable"}
+    reader = tmp_path / "reader.py"
+    reader.write_text(f"import os, signal, sys\n{program}")
+    with patch.object(document_text.pdf_text, "__file__", str(reader)):
+        assert await _read(hass, asset_id, entry["id"]) == {"error": error}
+    assert bool(_texts(documents)) is kept
+    again = await _read(hass, asset_id, entry["id"])
+    assert ("error" in again) is kept
+
+
+async def test_a_new_file_during_the_reading(
+    hass: HomeAssistant, documents: Path
+) -> None:
+    """The old text is not kept, and a question about the new file waits for it."""
+    asset_id = _asset_id(hass, "Waschmaschine")
+    entry = await _add(hass, "Waschmaschine", "Manual")
+    real = document_text._run_reader
+    started, go_on = asyncio.Event(), asyncio.Event()
+    active = most = 0
+
+    async def held(path: Path, library: str) -> dict[str, Any]:
+        nonlocal active, most
+        active += 1
+        most = max(most, active)
+        text = await real(path, library)
+        started.set()
+        await go_on.wait()
+        active -= 1
+        return text
+
+    with patch.object(document_text, "_run_reader", side_effect=held) as reader:
+        old = hass.async_create_task(_read(hass, asset_id, entry["id"]))
+        await started.wait()
+        await manuals.async_save_document(
+            hass, asset_id, entry["id"], "file.pdf", ANLEITUNG
+        )
+        new = [
+            hass.async_create_task(_read(hass, asset_id, entry["id"])) for _ in range(2)
+        ]
+        await asyncio.sleep(0.3)
+        go_on.set()
+        assert "Dishwasher" in (await old)["pages"][0]
+        for question in new:
+            assert "Waschmaschine" in (await question)["pages"][0]
+        # 1 reading of each file, and 1 at a time.
+        assert (reader.call_count, most) == (2, 1)
+    (saved,) = _texts(documents)
+    assert "Waschmaschine" in saved.read_text("utf-8")
 
 
 @pytest.mark.allowed_log("cannot read PDF files", reason="The install fails here.")
