@@ -115,6 +115,23 @@ describe('the default state of a new companion', () => {
   });
 });
 
+describe('a change of the trigger mode and back', () => {
+  for (const button of ['.hk-decl-add', '.hk-decl-edit']) {
+    it(`starts from the default state again (${button})`, async () => {
+      const { panel, form, section } = await openDialog(button);
+      emitChange(form, { state: 'ready' });
+      emitChange(form, { mode: 'threshold' });
+      const other = await waitFor(() => section('trigger') !== form && section('trigger'));
+      emitChange(other, { mode: 'state' });
+      const again = await waitFor(() => section('trigger') !== other && section('trigger'));
+      expect(again.data.state).toBe('on');
+      emitChange(again, IS_NOT);
+      expect(again.data.state).toBe('');
+      expect(panel._declDialog.draft.trigger).toMatchObject({ not_state: '' });
+    });
+  }
+});
+
 describe('the states of the matched entities', () => {
   it('are in the list, and a typed name becomes the raw state', async () => {
     const { form, options, trigger } = await openDialog('.hk-decl-add');
@@ -133,6 +150,36 @@ describe('the states of the matched entities', () => {
     expect(form.data.state).toBe('Ready');
     await waitFor(() => options().length === 2, 3000);
     expect(form.data.state).toBe('ready');
+  });
+
+  it('come from the newest preview, also when an older answer comes later', async () => {
+    const { panel, form, options, previews } = await openDialog('.hk-decl-add');
+    await waitFor(() => options().length === 2, 3000);
+    const answers = [];
+    const call = panel._hass.callWS;
+    panel._hass.callWS = (msg) =>
+      msg.type === 'home_keeper/preview_declarative_companion'
+        ? new Promise((resolve) => {
+            answers.push((ids) =>
+              resolve({
+                count: 1,
+                over_cap: false,
+                warnings: [],
+                matched: ids.map((entity_id) => ({ entity_id, rendered_name: entity_id })),
+              }),
+            );
+          })
+        : call(msg);
+    emitChange(form, { for_seconds: 1 });
+    await waitFor(() => answers.length === 1, 3000);
+    emitChange(form, { for_seconds: 2 });
+    await waitFor(() => answers.length === 2, 3000);
+    answers[1](['sensor.copier']);
+    await waitFor(() => options().length === 1);
+    answers[0](['sensor.printer']);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(options().map((o) => o.value)).toEqual(['sleeping']);
+    expect(previews.length).toBeGreaterThan(0);
   });
 
   it('do not change a stored state until the user edits the rule', async () => {

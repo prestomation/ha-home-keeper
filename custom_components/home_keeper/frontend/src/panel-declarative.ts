@@ -684,7 +684,7 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
   const presetBox = preset
     ? presetSummaryBox(preset, draft, () => {
         p._declDialog.draft = resetToPreset(draft, preset.default_spec);
-        p._declDialog.stateTyped = false;
+        p._declDialog.stateFrom = 'default';
         p._render();
       })
     : null;
@@ -1013,6 +1013,8 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     const { comparison, state } = stateRuleValues(trig as Partial<SensorBinding>);
     return { comparison, state: state ?? 'on' };
   };
+  const stateFrom = (): string =>
+    p._declDialog.stateFrom ?? (draft.id ? 'stored' : 'default');
   const setStateRule = (comparison: unknown, state: string): void => {
     delete trig.state;
     delete trig.not_state;
@@ -1042,9 +1044,11 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
         const was = stateRule();
         setStateRule(v.state_comparison, String(v.state ?? ''));
         const now = stateRule();
-        // The state of a stored companion is the user's own, so it is never a default.
-        if (now.state !== was.state || (draft.id && now.comparison !== was.comparison)) {
-          p._declDialog.stateTyped = true;
+        if (
+          now.state !== was.state ||
+          (stateFrom() === 'stored' && now.comparison !== was.comparison)
+        ) {
+          p._declDialog.stateFrom = 'user';
         }
       }
       if ('comparison' in v) trig.comparison = String(v.comparison ?? '>=');
@@ -1067,6 +1071,7 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
       // The mode owns which keys are legal, and the backend rejects the others rather
       // than ignoring them. Rewrite the trigger for the new mode, then rebuild the
       // dialog on the new schema — the draft is edited in place, so the rest survives.
+      p._declDialog.stateFrom = 'default';
       draft.trigger = triggerForMode(trig, next) as unknown as DeclarativeCompanion['trigger'];
       p._render();
     },
@@ -1079,9 +1084,9 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     );
     const { comparison, state } = stateRule();
     let next = state;
-    if (p._declDialog.stateTyped) {
+    if (stateFrom() === 'user') {
       next = rawState(state, known);
-    } else if (!draft.id && (state === 'on' || !state)) {
+    } else if (stateFrom() === 'default' && (state === 'on' || !state)) {
       // `on` is a good start for "is", and for a binary sensor. "Is not on" is true for
       // each state of a printer, so the box is empty there and the user gives the state.
       next = comparison === STATE_IS_NOT && sel.domain !== 'binary_sensor' ? '' : 'on';
@@ -1366,9 +1371,13 @@ async function refreshPreview(
   // A re-render (a mode change) replaces the dialog; the old preview node is gone
   // and the new dialog schedules its own.
   if (!p._hass || !host.isConnected) return;
+  // Only the answer to the newest question counts, in whatever order they come.
+  const turn = String(Number(host.dataset.turn ?? 0) + 1);
+  host.dataset.turn = turn;
+  const late = (): boolean => !host.isConnected || host.dataset.turn !== turn;
   try {
     const result = await api.previewDeclarativeCompanion(p._hass, draft);
-    if (!host.isConnected) return;
+    if (late()) return;
     onMatched(result.matched.map((m) => m.entity_id));
     // The overlap is computed from what the panel already holds, so the preview
     // needs no second round trip to report it.
@@ -1392,6 +1401,7 @@ async function refreshPreview(
       b.addEventListener('click', () => onToggle(b.dataset.toggleEntity ?? '')),
     );
   } catch (err) {
+    if (late()) return;
     host.innerHTML = `<ha-alert alert-type="error">${escapeHTML(errorMessage(err))}</ha-alert>`;
   }
 }

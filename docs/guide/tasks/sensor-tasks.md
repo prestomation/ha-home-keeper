@@ -135,9 +135,9 @@ Leave out `baseline` to count from the current reading.
 Some devices report that they need attention, so there is nothing to measure. Examples are
 a robot vacuum with an empty water tank, a battery sensor that reports
 `battery_almost_empty`, a leak detector, or a filter replacement flag. For these, use
-**State** mode and pick the entity and the state. The **State** box lists the states that
-Home Keeper knows, and you can type a different one. Large and small letters do not matter
-for a state in the list: if you type "Ready" for `ready`, the box changes it to `ready`.
+**State** mode and pick the entity and the state. The **State** box
+lists the known states of the entity, and it accepts other text. If you type "Ready" and the
+state is `ready`, the box changes your text to `ready`.
 
 The task is due when the entity changes to that state, and stays due while it remains
 there. After you complete it, the task is due again once the entity goes back to normal and

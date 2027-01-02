@@ -28,8 +28,9 @@ export interface DeclarativeDialogState {
   kind: 'picker' | 'form';
   draft: DeclarativeCompanion | null;
   error?: string;
-  /** Whether the user set the state of the trigger. Until then it is a default. */
-  stateTyped?: boolean;
+  /** Where the state of the trigger comes from. Unset until an edit: then it is the
+   *  stored one of a companion that exists, and the default of a new one. */
+  stateFrom?: 'default' | 'user';
   /** Whether **More filters** is open. Unset until the user toggles it, so the
    *  default (open when a filter in it is set) applies on the first render. */
   moreOpen?: boolean;
