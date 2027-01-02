@@ -32,6 +32,7 @@ from . import (
     notifier,
     options,
     panel_tabs,
+    profiles,
     recurrence,
 )
 from .assets import AssetValidationError
@@ -1562,7 +1563,9 @@ async def ws_get_options(
     connection.send_result(
         msg["id"],
         {
-            "options": options.current_options(coord.entry),
+            "options": options.with_built_in_profile(
+                options.current_options(coord.entry), coord.store.todo_entity_id
+            ),
             "notify_targets": notifier.available_targets(hass),
             "own_todo_entities": own_todo_entity_ids(hass),
         },
@@ -1627,7 +1630,10 @@ async def ws_set_options(
     could otherwise wipe another user's saved settings.
     """
     merged = await options.async_set_options(hass, coord.entry, msg["options"])
-    connection.send_result(msg["id"], {"options": merged})
+    connection.send_result(
+        msg["id"],
+        {"options": options.with_built_in_profile(merged, coord.store.todo_entity_id)},
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): "home_keeper/get_companions"})
@@ -1687,7 +1693,7 @@ async def ws_get_profiles(
     msg: dict[str, Any],
     coord: HomeKeeperCoordinator,
 ) -> None:
-    """Return the saved profiles (filters) for the dashboard card's profile picker.
+    """Return the profiles (filters) for the dashboard card's profile picker.
 
     A lightweight read so the Lovelace card can resolve a selected profile without
     pulling the whole options object. The panel itself reads profiles from
@@ -1695,7 +1701,12 @@ async def ws_get_profiles(
     """
     connection.send_result(
         msg["id"],
-        {"profiles": options.current_options(coord.entry).get(OPTION_PROFILES, [])},
+        {
+            "profiles": profiles.with_built_in(
+                options.current_options(coord.entry)[OPTION_PROFILES],
+                coord.store.todo_entity_id,
+            )
+        },
     )
 
 

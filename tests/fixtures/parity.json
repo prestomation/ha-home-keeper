@@ -6,7 +6,7 @@
       "python": "custom_components/home_keeper/profiles.py::matches_filter",
       "typescript": "custom_components/home_keeper/frontend/src/card-filter.ts::profileMatches",
       "cases": "tests/fixtures/profile_filter_cases.json",
-      "min_cases": 64,
+      "min_cases": 74,
       "corpus": true
     },
     {

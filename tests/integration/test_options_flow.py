@@ -103,9 +103,10 @@ def panel_options(ha):
         },
     )
     seeded = _options(ha)
-    assert seeded["profiles"], "seeding failed; the assertions below would be vacuous"
+    # The first profile is the built-in one.
+    assert seeded["profiles"][1:], "seeding failed; the asserts below would be vacuous"
     assert seeded["notifications"], "seeding failed"
-    assert seeded["profiles"][0]["sync"]["entity_id"], "seeding failed"
+    assert seeded["profiles"][1]["sync"]["entity_id"], "seeding failed"
     yield seeded
     call_service(
         ha,
@@ -150,7 +151,7 @@ def test_options_flow_save_keeps_the_panel_only_options(ha, panel_options):
     # Spelled out rather than left to the comparison above: the sync block sits one
     # level *inside* a key the form doesn't render, so a merge that kept profiles but
     # re-normalized them past their sync would still satisfy a shallower assertion.
-    assert after["profiles"][0]["sync"] == PROFILE["sync"]
+    assert after["profiles"][1]["sync"] == PROFILE["sync"]
     # ...and the fields the form does own took effect.
     assert after["one_off_retention_days"] == 7
     assert after["shopping_list_entity"] == ""
