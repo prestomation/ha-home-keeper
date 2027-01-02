@@ -5,7 +5,7 @@
 // holds no rule of its own.
 import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
-import { isLowPart, isUncountedPart, stockHolder } from '../src/parts-overview.ts';
+import { isLowPart, isUncountedPart, partsWithNewUnit, sameUnit, stockHolder } from '../src/parts-overview.ts';
 import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
   decimalMark,
@@ -56,6 +56,9 @@ export const ADAPTERS = {
   effective_area: ({ input: { own, device } }) =>
     effectiveAreaId({ area_id: own, device_id: 'd' }, { d: { area_id: device } }) ?? null,
   stock_holder: holder,
+  same_unit: (c) => sameUnit(...c.input),
+  new_unit: ({ input: { before, after } }) =>
+    partsWithNewUnit(before, after).map((x) => [x.asset.id, x.part.id, x.unit]),
   step_counts: (c) => stepCounts(c.input),
   step_targets: (c) => stepTargets(c.steps, c.input),
   step_checks: (c) => settled(c.input).map((s) => s.done === true),

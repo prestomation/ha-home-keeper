@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable, Collection, Container
 from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
@@ -98,6 +98,7 @@ from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_level as _buy_level
 from .reconcile import buy_source as _buy_source
 from .reconcile import clear_unreached_limits as _clear_unreached_limits
+from .reconcile import drop_old_amounts as _drop_old_amounts
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
@@ -1671,6 +1672,10 @@ class HomeKeeperStore:
             updates.get("parts") or [],
             _own_amounts(self._tasks.values()),
         )
+        moved = assets.parts_with_new_unit(self._assets, after)
+        resized = assets.drop_old_amounts(self._assets, after, moved)
+        merged = resized.pop(asset_id, merged)
+        others = self._apply_old_amounts(resized, moved)
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
@@ -1694,7 +1699,32 @@ class HomeKeeperStore:
                 events.asset_event_data(merged, extra={"changed_fields": changed}),
             )
         self._emit_stock_crossings(existing, merged)
+        for event_type, data in others:
+            self._fire(event_type, data)
         return merged
+
+    def _apply_old_amounts(
+        self, resized: dict[str, dict[str, Any]], moved: Container[tuple[str, str]]
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Put in the appliances and the tasks that lose an amount in an old unit.
+
+        *resized* is ``assets.drop_old_amounts``. Returns the events to fire after the
+        save.
+        """
+        self._assets.update(resized)
+        tasks = _drop_old_amounts(self._tasks, moved)
+        self._tasks.update(tasks)
+        pairs = [
+            (
+                EVENT_ASSET_UPDATED,
+                events.asset_event_data(asset, extra={"changed_fields": ["parts"]}),
+            )
+            for asset in resized.values()
+        ]
+        for task in tasks.values():
+            data = self._task_event_data(task, extra={"changed_fields": ["source"]})
+            pairs.append((EVENT_TASK_UPDATED, data))
+        return pairs
 
     def _fire_reanchored(self, reanchored: dict[str, dict[str, Any]]) -> None:
         """Announce each task that an edit of its part's replacement date moved."""
@@ -1768,6 +1798,7 @@ class HomeKeeperStore:
         because a task points at an appliance's device.
         """
         events_to_fire: list[tuple[str, dict[str, Any]]] = []
+        stored = dict(self._assets)
         # (asset_id, parts before, parts after) for each appliance the import merged
         # into, so the files of parts it removed are deleted after the save (B06-3).
         replaced_parts: list[tuple[str, Any, Any]] = []
@@ -1794,6 +1825,12 @@ class HomeKeeperStore:
                         ),
                     )
                 )
+        # The plan settled the amounts of each record in the file. Here are the others.
+        written = {asset_id for asset_id, _record, _new in assets_to_write}
+        moved = assets.parts_with_new_unit(stored, self._assets)
+        resized = assets.drop_old_amounts(stored, self._assets, moved)
+        others = {k: v for k, v in resized.items() if k not in written}
+        events_to_fire.extend(self._apply_old_amounts(others, moved))
         for task_id, record, is_new in tasks_to_write:
             existing = self._tasks.get(task_id)
             if existing is not None:
@@ -2488,9 +2525,15 @@ class HomeKeeperStore:
         if asset is None:
             return None
         cut_off = []
-        for users in assets.stock_users(self._assets, asset_id).values():
+        moved = set()
+        for part_id, users in assets.stock_users(self._assets, asset_id).items():
+            unit = assets.part_stock_unit(assets.find_part(asset, part_id) or {})
             for user, part in users:
                 part["stock_source"] = None
+                if not assets.same_unit(unit, ""):
+                    # The unit goes with the stock, so no amount in it can stay.
+                    part["consume_quantity"] = None
+                    moved.add((user["id"], part["id"]))
                 if user not in cut_off:
                     cut_off.append(user)
         dropped_ids = set()
@@ -2519,6 +2562,7 @@ class HomeKeeperStore:
                 continue
             if not _is_manual_part_link(t):
                 dropped_ids.add(tid)
+        resized = self._apply_old_amounts({}, moved)
         dropped = [self._tasks[tid] for tid in dropped_ids]
         self._tasks = {
             tid: t for tid, t in self._tasks.items() if tid not in dropped_ids
@@ -2536,6 +2580,8 @@ class HomeKeeperStore:
                 EVENT_ASSET_UPDATED,
                 events.asset_event_data(user, extra={"changed_fields": ["parts"]}),
             )
+        for event_type, data in resized:
+            self._fire(event_type, data)
         # The appliance and the wear-part tasks it owned are both gone — announce each.
         for task in dropped:
             self._fire(EVENT_TASK_DELETED, self._task_event_data(task))

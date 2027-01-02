@@ -21,7 +21,9 @@ from test_store_consumable import NOW, _FakeHass, _FakeStore, _run, _task, store
 
 _KEYS = st.sampled_from("ABC")
 _COUNTS = st.integers(min_value=0, max_value=6)
-_UNITS = st.sampled_from(["", "ml"])
+_UNITS = st.sampled_from(["", "ml", "mL", "bottles"])
+#: No new amount, or a number that no part starts with.
+_NEW = st.sampled_from([None, 4, 5])
 _AMOUNTS = {"A": 1, "B": 2, "C": 3}
 
 
@@ -34,6 +36,11 @@ class _Part:
     reorder_at: int = 0
     unit: str = ""
     holder: str | None = None
+    #: "Used per completion", and the unit that it was given in.
+    amount: int | None = None
+    amount_unit: str = ""
+    #: The amount that the task of the part states itself.
+    task_amount: int | None = None
 
     @property
     def level(self) -> str | None:
@@ -73,7 +80,9 @@ class SharedStock(RuleBasedStateMachine):
         part_id = asset["parts"][0]["id"]
         task_id = _task(self.store)["id"]
         _run(self.store.set_task_consumable(task_id, asset["id"], part_id))
-        self.parts[key] = _Part(asset["id"], part_id, task_id, stock, reorder_at, unit)
+        new = _Part(asset["id"], part_id, task_id, stock, reorder_at, unit)
+        new.amount, new.amount_unit = _AMOUNTS[key], unit
+        self.parts[key] = new
         _run(self.store.reconcile_buy_tasks())
 
     def do(self, change: Any, apply: Any = None) -> None:
@@ -114,27 +123,48 @@ class SharedStock(RuleBasedStateMachine):
         }
         if state_unit:
             fields["stock_unit"] = holder.unit or None
-        same_unit = state_unit or self.held(key).unit == holder.unit
+        # An amount gets another unit only when the call says so. Nothing in the call
+        # can say so for the amount of a task.
+        fits = assets_model.same_unit(self.held(key).unit, holder.unit) or (
+            part.task_amount is None and (state_unit or part.amount is None)
+        )
         allowed = part.holder == to or (
-            key != to and holder.holder is None and not self.users(key) and same_unit
+            key != to and holder.holder is None and not self.users(key) and fits
         )
 
         def apply():
             part.holder = to
+            if state_unit:
+                part.amount_unit = holder.unit
 
         self.do(self.edit(key, **fields), apply if allowed else None)
 
-    @rule(key=_KEYS, stock=_COUNTS, reorder_at=_COUNTS, unit=_UNITS)
-    def own_stock(self, key, stock, reorder_at, unit):
-        """Remove the link, or edit the count of a part that holds its own stock."""
-        part = self.parts[key]
+    def lose_old_amounts(self, key: str, old: str, new: str) -> None:
+        if not assets_model.same_unit(old, new):
+            self.parts[key].amount = self.parts[key].task_amount = None
+
+    @rule(key=_KEYS, stock=_COUNTS, reorder_at=_COUNTS, unit=_UNITS, amount=_NEW)
+    def own_stock(self, key, stock, reorder_at, unit, amount=None):
+        """Remove the link, or edit the stock of a part that holds its own, with a new
+        unit, a new spelling of the unit, or the same unit. *amount* is a new amount."""
+        part, old = self.parts[key], self.held(key).unit
+
+        # The old number with a new unit says nothing, so it counts as the old amount.
+        new = amount not in (None, part.amount)
+        new = new or (amount and assets_model.same_unit(old, unit))
 
         def apply():
+            for name in (key, *self.users(key)):
+                self.lose_old_amounts(name, old, unit)
+            if new:
+                part.amount, part.amount_unit = amount, unit
             part.holder = None
             part.stock, part.reorder_at, part.unit = stock, reorder_at, unit
 
         fields = {"stock": stock, "reorder_at": reorder_at, "stock_unit": unit}
         fields |= {"create_buy_task": True, "stock_source": None}
+        if amount:
+            fields["consume_quantity"] = amount
         self.do(self.edit(key, **fields), apply)
 
     @rule(key=_KEYS, force=st.booleans(), stock=_COUNTS)
@@ -151,9 +181,21 @@ class SharedStock(RuleBasedStateMachine):
             # Nobody knows the count of these parts, so they have none.
             (left,) = self.store.get_asset(self.parts[user].asset_id)["parts"]
             assert (left["stock_source"], left["stock"]) == (None, None)
+            self.lose_old_amounts(user, part.unit, "")
             self.parts[user].holder = self.parts[user].stock = None
+            self.parts[user].unit = ""
             self.own_stock(user, stock, 1, "")
         self.add(key, stock, 2, "")
+
+    @rule(key=_KEYS, amount=st.sampled_from([None, 2]))
+    def amount_of_the_task(self, key, amount):
+        part = self.parts[key]
+        ids = (part.task_id, part.asset_id, part.part_id)
+
+        def apply():
+            part.task_amount = amount
+
+        self.do(self.store.set_task_consumable(*ids, quantity=amount), apply)
 
     @rule(key=_KEYS, delta=st.integers(min_value=-3, max_value=3))
     def adjust(self, key, delta):
@@ -167,7 +209,7 @@ class SharedStock(RuleBasedStateMachine):
     @rule(key=_KEYS)
     def done(self, key):
         part, held = self.parts[key], self.held(key)
-        took = min(held.stock, _AMOUNTS[key])
+        took = min(held.stock, part.task_amount or part.amount or 1)
         self.ticks += 1
         when = NOW.replace(microsecond=self.ticks)
 
@@ -229,7 +271,15 @@ class SharedStock(RuleBasedStateMachine):
             )
             found = (stored["stock"], stored["reorder_at"], stored["stock_unit"])
             assert (stored["stock_source"], found) == (source, own)
-            assert stored["consume_quantity"] == _AMOUNTS[key]
+            (link,) = self.store._tasks[part.task_id]["source"]["parts"]
+            amounts = (stored["consume_quantity"], link.get("quantity"))
+            assert amounts == (part.amount, part.task_amount)
+
+    @invariant()
+    def no_amount_is_in_an_old_unit(self):
+        for key, part in self.parts.items():
+            if part.amount is not None:
+                assert assets_model.same_unit(part.amount_unit, self.held(key).unit)
 
     @invariant()
     def only_a_low_part_with_its_own_count_has_a_reminder(self):
@@ -263,3 +313,13 @@ def test_a_link_removes_the_buy_reminder_of_the_part(completed):
     home.own_stock("A", 1, 3, "")
     (new,) = home.reminders()
     assert new["next_due"]
+
+
+def test_a_forced_delete_of_a_holder_with_a_unit_leaves_no_old_amount():
+    home = SharedStock()
+    home.own_stock("A", 4, 2, "ml")
+    home.link("B", "A", True)
+    home.amount_of_the_task("B", 2)
+    home.delete_and_add_again("A", True, 3)
+    assert home.parts["B"].amount is None
+    home.each_part_is_as_in_the_model()

@@ -130,6 +130,19 @@ async def test_an_amount_in_the_old_unit_is_refused(
     assert _part(hass, "Mower")["stock_source"]["asset_id"] == shelf
 
 
+async def test_a_new_unit_removes_the_old_amounts(hass: HomeAssistant, hk: Any) -> None:
+    oil = {"name": "Oil", "stock": 900, "stock_unit": "ml"}
+    await _call(hass, "add_asset", name="Cellar", parts=[oil])
+    fuel = {"name": "Fuel", "consume_quantity": 250, "stock_unit": "ml"}
+    fuel["stock_source"] = {"asset_id": "Cellar", "part_id": "Oil"}
+    await _call(hass, "add_asset", name="Mower", parts=[fuel])
+    oil["id"] = _part(hass, "Cellar")["id"]
+    for unit, amount in (("mL", 250), ("bottles", None)):
+        part = {**oil, "stock_unit": unit}
+        await _call(hass, "update_asset", asset_id="Cellar", parts=[part])
+        assert _part(hass, "Mower")["consume_quantity"] == amount
+
+
 async def test_a_completion_draws_the_shared_stock_and_fires_1_event(
     hass: HomeAssistant, hk: Any
 ) -> None:

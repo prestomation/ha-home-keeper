@@ -1,0 +1,577 @@
+{
+  "_comment": "Shared cases for a stock that gets another unit. Python (assets.parts_with_new_unit) and TypeScript (parts-overview.partsWithNewUnit) name each part whose amount is then in an old unit: the appliance, the part and the old unit.",
+  "cases": [
+    {
+      "name": "nothing changes",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "the unit of a holder changes, so its sharer has a new unit too",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "bottles"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        [
+          "cellar",
+          "oil",
+          "ml"
+        ],
+        [
+          "mower",
+          "fuel",
+          "ml"
+        ]
+      ]
+    },
+    {
+      "name": "a new spelling",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "mL "
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "a first unit",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "bag",
+                "stock_unit": "pieces"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        [
+          "cellar",
+          "bag",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "a part stops to share and gets another unit",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "cans"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        [
+          "mower",
+          "fuel",
+          "ml"
+        ]
+      ]
+    },
+    {
+      "name": "a part stops to share and keeps the unit",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "ml"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "a new link has its own question",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "ml"
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "bottles"
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        [
+          "cellar",
+          "oil",
+          "ml"
+        ]
+      ]
+    },
+    {
+      "name": "a link to another stock has its own question",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "bag"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "the holder is gone",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": "",
+                "stock_source": {
+                  "asset_id": "cellar",
+                  "part_id": "oil"
+                }
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "bag",
+                "stock_unit": ""
+              }
+            ]
+          },
+          {
+            "id": "mower",
+            "parts": [
+              {
+                "id": "fuel",
+                "stock_unit": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        [
+          "mower",
+          "fuel",
+          "ml"
+        ]
+      ]
+    },
+    {
+      "name": "a new part and a new appliance",
+      "input": {
+        "before": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              }
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "cellar",
+            "parts": [
+              {
+                "id": "oil",
+                "stock_unit": "ml"
+              },
+              {
+                "id": "new",
+                "stock_unit": "l"
+              }
+            ]
+          },
+          {
+            "id": "shed",
+            "parts": [
+              {
+                "id": "can",
+                "stock_unit": "l"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": []
+    }
+  ]
+}

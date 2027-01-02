@@ -158,6 +158,12 @@ spool. 2 optional fields on the part set this up:
 The stock fields and the `delta` field of `home_keeper.adjust_part_stock` accept
 decimals.
 
+If you change the unit, such as from `ml` to `bottles`, the amounts in the old unit are no
+longer correct. **Save** asks first, and the dialog names each amount that it removes: those of
+the part, of the parts that [share its stock](#shared-stock), and of their linked tasks. Each
+completion then takes 1, until you enter a new amount. A new spelling, such as `mL`, keeps the
+amounts.
+
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 
 ![The same part on the appliance page, its chips reading "In stock: 750 ml" and "Uses 250 ml per completion"](../../images/47b-panel-part-measured-chips.png)

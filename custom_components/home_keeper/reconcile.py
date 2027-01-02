@@ -13,7 +13,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
@@ -177,6 +177,31 @@ def own_amounts(
                 key = (link["asset_id"], link["part_id"])
                 found.setdefault(key, []).append(task["name"])
     return found
+
+
+def drop_old_amounts(
+    tasks: dict[str, dict[str, Any]], moved: Container[tuple[str, str]]
+) -> dict[str, dict[str, Any]]:
+    """``{task id: new record}``: the tasks that lose their amount of a *moved* part.
+
+    *moved* is :func:`assets.parts_with_new_unit`. The link stays, so a completion takes
+    the amount of the part.
+    """
+    dropped: dict[str, dict[str, Any]] = {}
+    for task_id, task in tasks.items():
+        links = consumable_links(task)
+        kept = [
+            {k: v for k, v in link.items() if k != "quantity"}
+            if (link["asset_id"], link["part_id"]) in moved
+            else link
+            for link in links
+        ]
+        if kept != links:
+            dropped[task_id] = {
+                **task,
+                "source": {**task["source"], TASK_SOURCE_PARTS: kept},
+            }
+    return dropped
 
 
 def stock_links(task: dict[str, Any]) -> list[dict[str, Any]]:

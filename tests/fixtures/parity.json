@@ -122,6 +122,20 @@
       "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::stockHolder",
       "cases": "tests/fixtures/stock_holder_cases.json",
       "min_cases": 7
+    },
+    {
+      "id": "same_unit",
+      "python": "custom_components/home_keeper/assets.py::same_unit",
+      "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::sameUnit",
+      "cases": "tests/fixtures/same_unit_cases.json",
+      "min_cases": 8
+    },
+    {
+      "id": "new_unit",
+      "python": "custom_components/home_keeper/assets.py::parts_with_new_unit",
+      "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::partsWithNewUnit",
+      "cases": "tests/fixtures/new_unit_cases.json",
+      "min_cases": 10
     }
   ]
 }

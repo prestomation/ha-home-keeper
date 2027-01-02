@@ -324,7 +324,7 @@ describe('the appliance form', () => {
   it('sends the unit that the draft gives a stock on the same appliance', async () => {
     for (const unit of ['cans', '']) {
       const calls = [];
-      const own = { ...CARTRIDGE, stock_source: null, stock: 4, stock_unit: 'l' };
+      const own = { ...CARTRIDGE, stock_source: null, stock: 4, stock_unit: 'l', consume_quantity: null };
       const panel = await edit('/appliances/a2', { assets: shed([FUEL, own]), calls });
       emitChange(form(panel, 0), { stock_from: 'a2/p2' });
       buttons().at(-1).click();
@@ -362,8 +362,41 @@ describe('the appliance form', () => {
     ]);
   });
 
+  it('asks before a save that changes the unit of a stock, and names each old amount', async () => {
+    const calls = [];
+    const shared = { ...FUEL, name: 'Diesel', stock: null, stock_unit: '', consume_quantity: 2 };
+    shared.stock_source = { asset_id: 'a1', part_id: 'p7' };
+    const assets = [{ ...FRIDGE, parts: [{ ...OIL, consume_quantity: 3 }] }, { ...TAP, parts: [shared] }];
+    const panel = await edit('/appliances/a1', { assets, calls });
+    const link = (quantity) => ({ parts: [{ asset_id: 'a2', part_id: 'p8', quantity }] });
+    panel._tasks = [{ id: 't1', name: 'Refuel', source: link(4) }, { id: 't2', name: 'Check', source: link() }];
+    const sent = () => calls.filter((c) => c.type === 'home_keeper/update_asset');
+    emitChange(form(panel, 0), { stock_unit: 'ml' });
+    await panel._submitAssetForm();
+    expect(dialog()).toBe(
+      'Save removes each amount in the old unit: Oil (Fridge): 3 bottles, Diesel (Tap): 2 bottles, ' +
+        'Refuel: 4 bottles. Each completion then takes 1, until you enter a new amount in Used per completion.',
+    );
+    buttons()[0].click();
+    expect(sent()).toHaveLength(0);
+    // A new amount for the part itself is not in the old unit.
+    draft(panel, 0).consume_quantity = 250;
+    await panel._submitAssetForm();
+    expect(dialog()).not.toContain('Oil');
+    buttons().at(-1).click();
+    await waitFor(() => sent().length);
+    expect(sent()[0].updates.parts).toMatchObject([{ stock_unit: 'ml', consume_quantity: 250 }]);
+  });
+
+  it('does not ask when only the spelling of the unit changes', async () => {
+    const calls = [];
+    const panel = await edit('/appliances/a2', { assets: shed([FUEL]), calls });
+    emitChange(form(panel, 0), { stock_unit: ' mL' });
+    expect(await saved(panel, calls)).toMatchObject([{ stock_unit: 'mL', consume_quantity: 250 }]);
+  });
+
   it('keeps the amount for a stock in the same unit', async () => {
-    const bottles = { ...FUEL, stock_unit: 'bottles', stock: null, where: 'Shelf 9' };
+    const bottles = { ...FUEL, stock_unit: 'Bottles', stock: null, where: 'Shelf 9' };
     const panel = await edit('/appliances/a2', { assets: shed([bottles]) });
     emitChange(form(panel, 0), { stock_from: 'a1/p7' });
     expect(dialog()).toBe('Save removes the location of this part: Shelf 9.');

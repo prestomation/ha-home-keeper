@@ -61,7 +61,7 @@ from .const import (
     REC_TRIGGERED,
     TASK_SOURCE_PARTS,
 )
-from .reconcile import is_use_task, own_amounts, stock_links
+from .reconcile import drop_old_amounts, is_use_task, own_amounts, stock_links
 from .resolve import resolve_step_id
 from .sensor_tasks import is_latest_decision, latest_decision_ts
 from .service_errors import store_errors
@@ -223,8 +223,17 @@ class FakeHomeKeeper:
             data.get("parts") or [],
             own_amounts(self.tasks.values()),
         )
-        self.assets[asset_id] = merged
-        self._announce_asset(before, merged)
+        moved = assets_model.parts_with_new_unit(self.assets, after)
+        resized = assets_model.drop_old_amounts(self.assets, after, moved)
+        for changed_id, record in {asset_id: merged, **resized}.items():
+            was, self.assets[changed_id] = self.assets[changed_id], record
+            self._announce_asset(was, record)
+        for task_id, task in drop_old_amounts(self.tasks, moved).items():
+            self.tasks[task_id] = task
+            self.hass.bus.async_fire(
+                EVENT_TASK_UPDATED,
+                events.task_event_data(task, extra={"changed_fields": ["source"]}),
+            )
 
     async def _update_managed_asset(self, call: ServiceCall) -> None:
         data = dict(call.data)

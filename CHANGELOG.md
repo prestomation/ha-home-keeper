@@ -16,6 +16,12 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   with 1 low-stock alert for all of them. (Fixes #589) (Thanks @sbelongie!)
   Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md
 
+### Changed
+
+- **New unit of a stock.** If you change the unit of a stock, such as ml to bottles, Home Keeper
+  removes the **Used per completion** amounts in the old unit. The form asks first. Enter new
+  amounts, because each completion takes 1 until then.
+
 ## [0.41.0b17] - 2027-01-01
 
 ### Added

@@ -71,6 +71,16 @@ def _holder(case: dict[str, Any], data: dict[str, Any]) -> list[str]:
     return [held["id"] for held in assets.stock_owner(by_id, by_id["tap"], part)]
 
 
+def _new_unit(case: dict[str, Any], _data: dict[str, Any]) -> list[list[str]]:
+    before, after = (
+        {asset["id"]: asset for asset in case["input"][when]}
+        for when in ("before", "after")
+    )
+    return [
+        [*key, unit] for key, unit in assets.parts_with_new_unit(before, after).items()
+    ]
+
+
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
@@ -87,6 +97,8 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
         c["input"]["own"], c["input"]["device"]
     ),
     "stock_holder": _holder,
+    "same_unit": lambda c, _d: assets.same_unit(*c["input"]),
+    "new_unit": _new_unit,
     "step_counts": lambda c, _d: steps.step_counts(c["input"]),
     "step_targets": lambda c, _d: steps.step_targets(c["steps"], c["input"]),
     "step_checks": lambda c, _d: [

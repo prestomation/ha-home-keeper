@@ -1283,6 +1283,9 @@ def plan_import(
         task_amounts=reconcile.own_amounts(tasks.values()),
         problems=problems,
     )
+    _settle_old_amounts(
+        planned, assets, tasks, document.get("appliances") or [], problems
+    )
 
     planned_tasks, completions, skips = _plan_task_section(
         document,
@@ -2270,6 +2273,54 @@ def _settle_stock_sources(
             path = f"appliances[{record.index}].parts"
             message = f"{err} To keep a part, state its id in the file."
             problems.append(Problem("appliances", record.index, path, message))
+
+
+def _settle_old_amounts(
+    planned_assets: list[PlannedRecord],
+    stored: dict[str, dict[str, Any]],
+    tasks: dict[str, dict[str, Any]],
+    records: list[dict[str, Any]],
+    problems: list[Problem],
+) -> None:
+    """Remove each amount in an old unit from the plan, with a warning for each.
+
+    An amount in the file is in the unit of the file, so it stays. The store removes the
+    amounts of the records that the file does not have, and those of the tasks.
+    """
+    after = {**stored, **{r.record_id: r.payload for r in planned_assets}}
+    index = {r.record_id: r.index for r in planned_assets}
+    given = set()
+    for record in planned_assets:
+        raw = records[record.index].get("parts") or []
+        for part, sent in zip(record.payload["parts"], raw, strict=False):
+            # `_drop_counts_of_shared_stock` can keep the stored amount instead.
+            stated = assets_model.normalize_link_quantity(sent.get("consume_quantity"))
+            if stated == part.get("consume_quantity"):
+                given.add((record.record_id, part["id"]))
+    moved = assets_model.parts_with_new_unit(stored, after)
+    lost: list[tuple[int | None, str]] = []
+    for asset_id, asset in assets_model.drop_old_amounts(
+        stored, after, moved, given
+    ).items():
+        old = after[asset_id]["parts"]
+        for part, left in zip(old, asset["parts"], strict=True):
+            if part != left:
+                lost.append((index.get(asset_id), f"{part['name']} ({asset['name']})"))
+        if asset_id in index:
+            after[asset_id]["parts"] = asset["parts"]
+    for task in reconcile.drop_old_amounts(tasks, moved).values():
+        lost.append((None, f"the task {task['name']}"))
+    for at, name in lost:
+        problems.append(
+            Problem(
+                "appliances",
+                at,
+                "appliances" if at is None else f"appliances[{at}].parts",
+                f"the unit of a stock changes, so the amount for each completion is "
+                f"removed from {name}. Enter a new amount.",
+                severity="warning",
+            )
+        )
 
 
 def _looping_parents(

@@ -1204,7 +1204,9 @@ add_asset:
         wear), vendor, cost, an optional http(s) url to the product's page (e.g. an
         Amazon listing), optional stock + reorder_at (spare-inventory tracking, both
         decimal), optional stock_unit (what the stock is counted in, e.g. ml) and
-        consume_quantity (how much one completion uses up, default 1),
+        consume_quantity (how much one completion uses up, default 1). A new
+        stock_unit removes each consume_quantity in the old unit, also of the parts
+        and tasks that share the stock, unless the call gives a new one. Also
         optional create_buy_task + restock_quantity (auto-create a "Buy {part}" task
         while the part is low, adding restock_quantity back when completed), and
         for wear items replace_interval + replace_unit (days/weeks/months/uses)

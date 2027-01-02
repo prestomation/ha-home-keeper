@@ -1,6 +1,13 @@
 import { matchesQuery } from './card-filter';
 import type { Asset, HassArea, HassDevice, Part, Task } from './types';
-import { areaName, effectiveAreaId, isBuyTask, isCompletedOneOff, isUseTask } from './utils';
+import {
+  areaName,
+  effectiveAreaId,
+  formatQuantity,
+  isBuyTask,
+  isCompletedOneOff,
+  isUseTask,
+} from './utils';
 
 /**
  * The pure logic of the Parts view: which parts it lists, how it filters, counts,
@@ -90,6 +97,61 @@ export function stockHolder(assets: readonly Asset[], asset: Asset, part: Part):
 /** The unit of the stock that *part* takes its amount from (`assets.part_stock_unit`). */
 export function stockUnitOf(assets: readonly Asset[], part: Part): string {
   return (stockHolder(assets, { id: '' } as Asset, part).part.stock_unit ?? '').trim();
+}
+
+// parity: same_unit
+/** Whether 2 units are 1 unit with 2 spellings, such as `ml` and `mL`. */
+export function sameUnit(one: string, other: string): boolean {
+  const plain = (unit: string): string => unit.toLowerCase().replace(/\s+/g, '');
+  return plain(one) === plain(other);
+}
+
+// parity: new_unit
+/** Each part whose stock has another unit in *after*, as it was before, with its old unit.
+ *  A part with a new link is not here: the form asks about it when you select the stock. */
+export function partsWithNewUnit(
+  before: readonly Asset[],
+  after: readonly Asset[],
+): (PartOn & { unit: string })[] {
+  return after.flatMap((asset) => {
+    const was = before.find((x) => x.id === asset.id);
+    return (asset.parts ?? []).flatMap((part) => {
+      const old = was?.parts?.find((x) => x.id === part.id);
+      const link = part.stock_source;
+      if (!was || !old) return [];
+      const first = old.stock_source;
+      if (link && (link.asset_id !== first?.asset_id || link.part_id !== first.part_id)) return [];
+      const unit = stockUnitOf(before, old);
+      return sameUnit(unit, stockUnitOf(after, part)) ? [] : [{ asset: was, part: old, unit }];
+    });
+  });
+}
+
+/** The amounts that a save of *after* removes, because they are in an old unit
+ *  (`assets.drop_old_amounts`): what has the amount, and the amount with its unit. */
+export function amountsInOldUnit(
+  before: readonly Asset[],
+  after: readonly Asset[],
+  tasks: readonly Task[],
+  label: (on: PartOn) => string,
+): { name: string; amount: string }[] {
+  return partsWithNewUnit(before, after).flatMap(({ asset, part, unit }) => {
+    const n = part.consume_quantity;
+    const now = after.find((x) => x.id === asset.id)?.parts?.find((x) => x.id === part.id);
+    const lost =
+      n != null && now?.consume_quantity === n
+        ? [{ name: label({ asset, part }), amount: formatQuantity(n, unit) }]
+        : [];
+    for (const task of tasks) {
+      for (const link of task.source?.parts ?? []) {
+        if (link.asset_id !== asset.id || link.part_id !== part.id) continue;
+        if (link.quantity != null) {
+          lost.push({ name: task.name, amount: formatQuantity(link.quantity, unit) });
+        }
+      }
+    }
+    return lost;
+  });
 }
 
 /** The parts that use the stock of the part *partId* of *assetId*. */

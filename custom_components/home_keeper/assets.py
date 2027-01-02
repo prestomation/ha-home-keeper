@@ -36,7 +36,7 @@ import functools
 import math
 import re
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Container, Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -1291,6 +1291,65 @@ def check_stock_sources(assets_by_id: dict[str, dict], asset: dict) -> None:
             raise AssetValidationError(fault)
 
 
+# parity: same_unit
+def same_unit(one: str, other: str) -> bool:
+    """Whether 2 units are 1 unit with 2 spellings, such as ``ml`` and ``mL``."""
+    return "".join(one.lower().split()) == "".join(other.lower().split())
+
+
+# parity: new_unit
+def parts_with_new_unit(
+    before: dict[str, dict], after: dict[str, dict]
+) -> dict[tuple[str, str], str]:
+    """``{(asset id, part id): old unit}``: each part whose stock has another unit now.
+
+    *before* and *after* are the store around a change. A part that uses the stock of
+    another part has the unit of that stock. A part with a new link is not here, because
+    :func:`check_shared_amounts` decides about its amount.
+    """
+    found: dict[tuple[str, str], str] = {}
+    for asset_id, asset in after.items():
+        was = before.get(asset_id) or {}
+        for part in asset.get("parts") or []:
+            old = find_part(was, part["id"])
+            link = part.get("stock_source")
+            if old is None or (link and link != old.get("stock_source")):
+                continue
+            unit = part_stock_unit(stock_owner(before, was, old)[1])
+            now = part_stock_unit(stock_owner(after, asset, part)[1])
+            if not same_unit(unit, now):
+                found[(asset_id, part["id"])] = unit
+    return found
+
+
+def drop_old_amounts(
+    before: dict[str, dict],
+    after: dict[str, dict],
+    moved: Container[tuple[str, str]],
+    given: Container[tuple[str, str]] = (),
+) -> dict[str, dict]:
+    """``{asset id: new record}``: the appliances that lose an amount in an old unit.
+
+    250 ml must not become 250 bottles. *moved* is :func:`parts_with_new_unit`. An
+    amount that the change gives stays: one that is not the old number, or one of a part
+    in *given*.
+    """
+    dropped: dict[str, dict] = {}
+    for asset_id, asset in after.items():
+        parts = []
+        for part in asset.get("parts") or []:
+            key, amount = (asset_id, part["id"]), part.get("consume_quantity")
+            if key in moved and key not in given and amount is not None:
+                old = find_part(before[asset_id], part["id"]) or {}
+                if amount == old.get("consume_quantity"):
+                    part = {**part, "consume_quantity": None}
+                    dropped[asset_id] = asset
+            parts.append(part)
+        if asset_id in dropped:
+            dropped[asset_id] = {**asset, "parts": parts}
+    return dropped
+
+
 def shared_amount_fault(
     held: dict,
     sent: dict,
@@ -1310,11 +1369,11 @@ def shared_amount_fault(
     tasks that have their own amount of this part.
     """
     unit = part_stock_unit(held)
-    moved = unit_before is not None and unit_before != unit
+    moved = unit_before is not None and not same_unit(unit_before, unit)
     amount = _normalize_consume_quantity(sent.get("consume_quantity"))
     stated = part_stock_unit(sent)
     if stated or sent.get("stock_unit", "") is None:
-        wrong = stated != unit
+        wrong = not same_unit(stated, unit)
     else:
         wrong = moved and amount == amount_before
     name = sent.get("name")

@@ -60,7 +60,7 @@ import {
   MDI_WEAR,
 } from './panel-icons';
 import { UPLOAD_KEY_DOCUMENT, uploadKeyPart } from './panel-types';
-import { moveItem, partPlace, stockChoices, stockUnitOf } from './parts-overview';
+import { moveItem, partPlace, sameUnit, stockChoices, stockUnitOf } from './parts-overview';
 import {
   failInline,
   filePicker,
@@ -929,7 +929,7 @@ function partBox(
     const clears =
       source != null &&
       amount != null &&
-      stockUnitOf(draft(), { ...before, stock_source: source }) !== unitNow;
+      !sameUnit(stockUnitOf(draft(), { ...before, stock_source: source }), unitNow);
     if (source && (before.stock != null || spot || clears)) {
       // The part loses its own count and place, and no undo gives them back. Show the old
       // choice until the user says yes. The form takes the new value first, because a

@@ -53,8 +53,9 @@ import {
 } from './panel-controls';
 import { renderDeclarativeDialog } from './panel-declarative';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
-import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
+import { detailView, partOnLabel, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
+  confirmDestructive,
   confirmOpenSteps,
   openCompletionDialog,
   renderCompletionDialog,
@@ -72,6 +73,7 @@ import {
   suspendPatchedList,
 } from './panel-list-patch';
 import {
+  amountsInOldUnit,
   parsePartsFilter,
   parsePartsGroup,
   parsePartsMode,
@@ -2212,7 +2214,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     await guardWrite(this._assetEdit, () => this._saveAssetForm(), button);
   }
 
-  private async _saveAssetForm(): Promise<void> {
+  private async _saveAssetForm(asked = false): Promise<void> {
     if (!this._hass || !this._assetEdit.asset) return;
     const a = this._assetEdit.asset;
     if (a.kind === 'virtual' && !String(a.name || '').trim()) {
@@ -2236,6 +2238,20 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           ? { ...p, stock_unit: stockUnitOf(draftAssets(this), p) || null }
           : p;
       });
+    // 250 ml must not become 250 bottles, so Home Keeper removes each amount in an old unit.
+    const lost = asked
+      ? []
+      : amountsInOldUnit(this._assets, draftAssets(this), this._tasks, (on) => partOnLabel(this, on));
+    if (lost.length) {
+      const list = lost.map((x) => `${x.name}: ${x.amount}`).join(', ');
+      confirmDestructive(this, {
+        title: t('confirm.changeUnit'),
+        body: t('confirm.changeUnitBody', { list }),
+        confirmLabel: t('btn.changeUnit'),
+        onConfirm: () => void guardWrite(this._assetEdit, () => this._saveAssetForm(true)),
+      });
+      return;
+    }
     // Drop half-finished metadata rows (no label) so they don't fail validation.
     const metadata = (a.metadata || []).filter((m) => m.label && m.label.trim());
     // For a saved appliance, documents are managed live (their own backend calls), so
