@@ -31,7 +31,7 @@ from .const import (
     UNIT_MONTHS,
     UNIT_WEEKS,
 )
-from .recurrence import stored_moment
+from .recurrence import is_overdue, stored_moment
 
 Record = dict[str, Any]
 
@@ -77,28 +77,6 @@ class Reply:
     """The data of the service call to make. None if nothing changes."""
 
 
-class Asked:
-    """The requests in which a tool asked the user a question.
-
-    Home Assistant gives all tool calls of 1 request the same context. An agent that
-    answers the question itself does so in the same request, before the user can speak.
-    """
-
-    def __init__(self) -> None:
-        self._ids: OrderedDict[str, None] = OrderedDict()
-
-    def add(self, request: str | None) -> None:
-        """Remember *request*. None is a caller with no context, and is not held."""
-        if request is None:
-            return
-        self._ids[request] = None
-        while len(self._ids) > MAX_REQUESTS:
-            self._ids.popitem(last=False)
-
-    def __contains__(self, request: object) -> bool:
-        return request in self._ids
-
-
 #: The reply to a write that follows a question in the same request.
 WAIT = Reply(
     {
@@ -107,6 +85,32 @@ WAIT = Reply(
     },
     error=True,
 )
+
+
+class Gate:
+    """The requests in which no write can follow, with the reply to each write.
+
+    Home Assistant gives all tool calls of 1 request the same context. An agent that
+    answers the question itself does so in the same request, before the user can speak.
+    """
+
+    def __init__(self) -> None:
+        self._closed: OrderedDict[str, Reply] = OrderedDict()
+
+    def close(self, request: str | None, reply: Reply) -> None:
+        """Give *reply* to each later write of *request*. The first reply stays.
+
+        None is a caller with no context, and is not held.
+        """
+        if request is None:
+            return
+        self._closed.setdefault(request, reply)
+        while len(self._closed) > MAX_REQUESTS:
+            self._closed.popitem(last=False)
+
+    def refusal(self, request: str | None) -> Reply | None:
+        """The reply to a write of *request*, or None if the write can go on."""
+        return None if request is None else self._closed.get(request)
 
 
 # ── Names ────────────────────────────────────────────────────────────────────
@@ -229,6 +233,9 @@ class Home:
         row["due"] = due.isoformat() if due else None
         if due:
             row["due_in_days"] = (due - self.today).days
+        # A task that is due today is overdue from its exact time, as in the panel.
+        if is_overdue(task, now=self.now):
+            row["overdue"] = True
         last = self.day(task.get("last_completed"))
         row["last_done"] = last.isoformat() if last else None
         if last:
@@ -287,6 +294,28 @@ def _step_row(hit: Record) -> Record:
         row["group"] = hit["group"]
     row["checked"] = hit["step"].get("done") is True
     return row
+
+
+def _done_steps(task: Record, checked: Iterable[str] | None = None) -> Record:
+    """What the reply to a completion says about the steps of *task*.
+
+    *checked* has the ids from the log entry of a completion that is in the past. The
+    completion cleared the steps, so the log is then the only record.
+    """
+    hits = [hit for hit in _step_hits(task) if not hit["head"]]
+    if not hits:
+        return {}
+    if checked is None:
+        checked = [hit["step"]["id"] for hit in hits if hit["step"].get("done") is True]
+    done = set(checked)
+    left = [hit for hit in hits if hit["step"]["id"] not in done]
+    reply: Record = {"steps_total": len(hits), "steps_open": len(left)}
+    if left:
+        reply["open_steps"] = [
+            {key: value for key, value in _step_row(hit).items() if key != "checked"}
+            for hit in left[:MAX_ROWS]
+        ]
+    return reply
 
 
 def _step_rows(task: Record) -> list[Record]:
@@ -440,10 +469,7 @@ def find_appliances(home: Home, *, search: str | None = None) -> Reply:
         if model := asset.get("model"):
             row["model"] = model
         row["task_count"] = len(tasks)
-        row["overdue_count"] = sum(
-            (due := home.day(task.get("next_due"))) is not None and due < home.today
-            for task in tasks
-        )
+        row["overdue_count"] = sum(is_overdue(task, now=home.now) for task in tasks)
         row["part_count"] = len(asset.get("parts", []))
         rows.append(row)
     if len(found) == 1:
@@ -502,6 +528,16 @@ def _wrong(message: str) -> Reply:
     return Reply({"done": False, "error": message}, error=True)
 
 
+def _just_done(home: Home, task: Record) -> bool:
+    """Whether a completion now is the same one again. Each use of a use task counts."""
+    last = stored_moment(task.get("last_completed"))
+    return (
+        last is not None
+        and task.get("recurrence_type") != REC_USE
+        and timedelta(0) <= home.now - last < REPEAT_WINDOW
+    )
+
+
 def complete_task(
     home: Home,
     *,
@@ -526,6 +562,16 @@ def complete_task(
         hits = [item for item in pool if has_all(task, home.label(item))]
         if len(hits) > 1:
             return _ask("Which task is done?", choices(hits))
+    if not hits:
+        # A completed one-off task is not open. A second call still means this task.
+        hits = [
+            item
+            for item in home.tasks.values()
+            if _enabled(item)
+            and _finished(item)
+            and _just_done(home, item)
+            and (item["id"] == task_id or has_all(task, home.label(item)))
+        ][:1]
         if not hits and (close := near(pool, task, home.label)):
             return _ask(
                 "No task has all of these words. Is it one of these?", choices(close)
@@ -533,22 +579,23 @@ def complete_task(
     if not hits:
         return _wrong("No open task fits. Nothing changed.")
     found = hits[0]
-    last = stored_moment(found.get("last_completed"))
-    if (
-        last is not None
-        and found.get("recurrence_type") != REC_USE
-        and timedelta(0) <= home.now - last < REPEAT_WINDOW
-    ):
-        return Reply({"done": True, "already_done": True, **home.row(found)})
+    if _just_done(home, found):
+        entry: Record = next(
+            (
+                entry
+                for entry in found.get("completions", [])
+                if entry.get("ts") == found["last_completed"]
+            ),
+            {},
+        )
+        record = step_model.log_record(entry)
+        steps = _done_steps(found, record[step_model.STEPS_CHECKED]) if record else {}
+        return Reply({"done": True, "already_done": True, **home.row(found), **steps})
     data: Record = {"task_id": found["id"]}
     if note := _note(note):
         data["note"] = note
     # The completion clears the steps, so the reply takes them from before it.
-    left = [row["step"] for row in _step_rows(found) if not row["checked"]]
-    reply: Record = {"done": True, **_progress(found)}
-    if left:
-        reply["open_steps"] = left[:MAX_ROWS]
-    return Reply(reply, write=data)
+    return Reply({"done": True, **_done_steps(found)}, write=data)
 
 
 def check_step(
@@ -568,6 +615,7 @@ def check_step(
         hit
         for item in home.tasks.values()
         if _enabled(item)
+        and not _finished(item)
         and (not task_id or item["id"] == task_id)
         and (not task or has_all(task, home.label(item)))
         for hit in _step_hits(item)
@@ -591,10 +639,12 @@ def check_step(
     if step_id:
         hits = [hit for hit in pool if hit["step"]["id"] == step_id]
     else:
+        wide = [hit for hit in pool if has_all(step, label(hit))]
         # The text of the step is first, so the name of a group fits only the group.
-        hits = [hit for hit in pool if has_all(step, hit["step"]["text"])] or [
-            hit for hit in pool if has_all(step, label(hit))
-        ]
+        # If the words also fit a step of another task, the user must choose.
+        hits = [hit for hit in wide if has_all(step, hit["step"]["text"])]
+        if not hits or len({hit["of"]["id"] for hit in wide}) > 1:
+            hits += [hit for hit in wide if hit not in hits]
         if not hits and (close := near(pool, step, label)):
             return _ask(
                 "No step has all of these words. Is it one of these?", choices(close)

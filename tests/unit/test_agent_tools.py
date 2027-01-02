@@ -9,7 +9,13 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from custom_components.home_keeper import agent_tools as tools
-from custom_components.home_keeper import api_surface, assets, models
+from custom_components.home_keeper import (
+    api_surface,
+    assets,
+    models,
+    recurrence,
+    steps,
+)
 
 NOW = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
 
@@ -154,6 +160,7 @@ def test_a_task_row_has_computed_days() -> None:
                     "area": "Attic",
                     "due": "2026-12-12",
                     "due_in_days": -19,
+                    "overdue": True,
                     "last_done": "2026-11-21",
                     "last_done_days_ago": 40,
                     "every": "3 weeks",
@@ -348,7 +355,7 @@ def test_1_appliance_gives_its_parts_dates_and_note() -> None:
                 "brand": "Bosch",
                 "model": "SMS6",
                 "task_count": 2,
-                "overdue_count": 1,
+                "overdue_count": 2,
                 "part_count": 2,
                 "parts": [filter_row, {"part": "Seal"}],
                 "dates": {"Warranty until": "2028-05-01"},
@@ -655,15 +662,25 @@ def test_2_appliances_can_have_equal_tasks() -> None:
 # ── The 1 question in each request ───────────────────────────────────────────
 
 
-def test_asked_holds_the_last_requests() -> None:
-    asked = tools.Asked()
-    asked.add(None)
-    assert None not in asked
+def test_the_gate_holds_the_last_requests() -> None:
+    gate = tools.Gate()
+    gate.close(None, tools.WAIT)
+    assert gate.refusal(None) is None
     for i in range(tools.MAX_REQUESTS + 1):
-        asked.add(str(i))
-    assert "0" not in asked
-    assert "1" in asked
-    assert str(tools.MAX_REQUESTS) in asked
+        gate.close(str(i), tools.WAIT)
+    assert gate.refusal("0") is None
+    assert gate.refusal("1") is tools.WAIT
+    assert gate.refusal(str(tools.MAX_REQUESTS)) is tools.WAIT
+
+
+def test_the_first_reply_of_the_gate_stays() -> None:
+    gate = tools.Gate()
+    other = tools.Reply({"done": False})
+    gate.close("a", tools.WAIT)
+    gate.close("a", other)
+    gate.close("b", other)
+    assert gate.refusal("a") is tools.WAIT
+    assert gate.refusal("b") is other
 
 
 def test_the_wait_reply_says_that_nothing_changed() -> None:
@@ -837,6 +854,22 @@ def test_a_step_of_a_disabled_task_is_not_found() -> None:
     assert tools.check_step(_home(task), step="hood").error
 
 
+def test_a_step_of_a_completed_one_off_task_is_history() -> None:
+    old = _prep(name="Old prep") | {"recurrence_type": "one-off", "next_due": None}
+    assert tools.check_step(_home(old), step="hood").error
+    new = _prep()
+    reply = tools.check_step(_home(old, new), step="hood")
+    assert reply.write and reply.write["task_id"] == new["id"]
+
+
+def test_words_that_fit_steps_of_2_tasks_give_a_question() -> None:
+    pump = _task("Pool pump", steps=[{"text": "Clean"}])
+    fish = _task("Aquarium", steps=[{"text": "Clean pool pump"}])
+    reply = tools.check_step(_home(pump, fish), step="clean pump")
+    assert reply.write is None
+    assert [row["task"] for row in reply.data["choices"]] == ["Aquarium", "Pool pump"]
+
+
 def test_a_completion_names_the_open_steps_and_does_not_ask() -> None:
     """Nobody can answer a question of an automation, so Done is Done."""
     reply = tools.complete_task(_home(_prep("Clean hood")), task="winter prep")
@@ -844,20 +877,71 @@ def test_a_completion_names_the_open_steps_and_does_not_ask() -> None:
     assert not reply.asked
     assert reply.data == {
         "done": True,
-        "steps_checked": 1,
         "steps_total": 4,
-        "open_steps": ["Drain the hose", "Clean oven", "Close shutters"],
+        "steps_open": 3,
+        "open_steps": [
+            {"step": "Drain the hose"},
+            {"step": "Clean oven", "group": "Kitchen"},
+            {"step": "Close shutters"},
+        ],
     }
     full = _prep("Drain the hose", "Clean hood", "Clean oven", "Close shutters")
     all_done = tools.complete_task(_home(full), task="winter prep").data
-    assert all_done == {"done": True, "steps_checked": 4, "steps_total": 4}
+    assert all_done == {"done": True, "steps_total": 4, "steps_open": 0}
 
 
 def test_a_long_list_of_open_steps_is_limited() -> None:
     task = _task("Prep", steps=[{"text": f"Step {n}"} for n in range(30)])
     reply = tools.complete_task(_home(task), task="prep")
     assert len(reply.data["open_steps"]) == tools.MAX_ROWS
-    assert reply.data["steps_total"] == 30
+    assert (reply.data["steps_total"], reply.data["steps_open"]) == (30, 30)
+
+
+def test_a_second_done_names_the_steps_from_the_log() -> None:
+    """The first Done cleared the steps, and its reply can be lost."""
+    task = _prep("Clean hood")
+    task["completions"] = []
+    first = tools.complete_task(_home(task), task="winter").data
+    recurrence.apply_completion(task, NOW, now=NOW)
+    steps.clear_for_next_time(task, NOW.isoformat(), before={})
+    assert not any(step["done"] for step in task["steps"])
+    again = tools.complete_task(_home(task), task="winter").data
+    assert again["already_done"] is True
+    assert again["open_steps"] == first["open_steps"]
+    assert (again["steps_open"], again["steps_total"]) == (3, 4)
+
+
+def test_a_second_done_of_a_one_off_task_is_the_same_one() -> None:
+    """It is not open any more, and a similar task must not take its place."""
+    done = _once("Clean roof gutter", 1)
+    done |= {"next_due": None, "last_completed": _ago(0.001)}
+    other = _once("Clean gutter guard", 5)
+    home = _home(done, other)
+    for call in ({"task": "roof gutter"}, {"task_id": done["id"]}):
+        reply = tools.complete_task(home, **call)
+        assert reply.write is None
+        assert reply.data["already_done"] is True
+        assert reply.data["task"] == "Clean roof gutter"
+    # An open task that fits comes first, and an old completion is history.
+    assert tools.complete_task(home, task="clean gutter").write
+    old = done | {"last_completed": _ago(1)}
+    assert tools.complete_task(_home(old, other), task="roof gutter").asked
+    off = done | {"enabled": False}
+    assert tools.complete_task(_home(off), task="roof gutter").error
+
+
+def test_a_task_is_overdue_from_its_exact_time() -> None:
+    early, late = _once("Early", -4 / 24), _once("Late", 4 / 24)
+    rows = tools.find_tasks(_home(early, late)).data["tasks"]
+    assert [(row["task"], row["due_in_days"], row.get("overdue")) for row in rows] == [
+        ("Early", 0, True),
+        ("Late", 0, None),
+    ]
+    asset = _asset("Boiler")
+    for task in (early, late):
+        task["device_id"] = asset["device_id"]
+    (row,) = tools.find_appliances(_home(asset, early, late)).data["appliances"]
+    assert (row["task_count"], row["overdue_count"]) == (2, 1)
 
 
 def test_history_has_the_number_of_checked_steps() -> None:

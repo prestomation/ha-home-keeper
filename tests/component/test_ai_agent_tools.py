@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
@@ -242,12 +243,34 @@ async def test_a_question_of_create_also_holds_the_request(
 
 
 async def test_2_equal_calls_at_the_same_time_make_1_task(hass: HomeAssistant) -> None:
+    store = coordinator(hass).store
+    add = store.add_task
+
+    async def slow_add(*args: Any, **kwargs: Any) -> Any:
+        """Let each other call run between the check and the write."""
+        for _ in range(20):
+            await asyncio.sleep(0)
+        return await add(*args, **kwargs)
+
     call = {"name": "Mow lawn", "every": 1, "unit": "weeks"}
-    replies = await asyncio.gather(
-        *(_call(hass, _request(), "create_task", **call) for _ in range(3))
-    )
-    assert sorted(reply["done"] for reply in replies) == [False, False, True]
+    tool = (await _tools(hass, _request()))["home_keeper__create_task"]
+    with patch.object(store, "add_task", slow_add):
+        replies: list[Any] = await asyncio.gather(
+            *(
+                tool.async_call(hass, llm_helper.ToolInput(tool.name, call), _request())
+                for _ in range(3)
+            )
+        )
+    assert sorted(reply.data["done"] for reply in replies) == [False, False, True]
+    await hass.async_block_till_done()
     assert len(_completions(hass)) == 4
+
+
+async def test_a_disabled_to_do_list_gives_no_tools(hass: HomeAssistant) -> None:
+    """The Expose page cannot show a disabled entity, so nobody could turn them off."""
+    assert await _tools(hass, _request())
+    hass.states.async_remove(TODO)
+    assert await _tools(hass, _request()) == {}
 
 
 async def test_steps_are_checked_and_a_done_names_the_open_ones(
@@ -280,8 +303,10 @@ async def test_steps_are_checked_and_a_done_names_the_open_ones(
     # No question: an automation that talks to the agent has nobody who can answer.
     done = await _call(hass, _request(), "complete_task", task="water filter")
     assert done["done"] is True
-    assert done["open_steps"] == ["Turn housing"]
-    assert (done["steps_checked"], done["steps_total"]) == (1, 2)
+    assert done["open_steps"] == [{"step": "Turn housing"}]
+    assert (done["steps_open"], done["steps_total"]) == (1, 2)
+    again = await _call(hass, _request(), "complete_task", task="water filter")
+    assert (again["already_done"], again["steps_open"]) == (True, 1)
     assert done["last_done_days_ago"] == 0
     found = await _call(hass, _request(), "find_tasks", search="water")
     assert found["tasks"][0]["steps_checked"] == 0

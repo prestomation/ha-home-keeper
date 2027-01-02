@@ -214,6 +214,7 @@ _AGENT_TASK = (
     "area",
     "due",
     "due_in_days",
+    "overdue",
     "last_done",
     "last_done_days_ago",
     "every",
@@ -299,8 +300,11 @@ AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
             "already_done",
             "task_id",
             *_AGENT_TASK,
-            *_AGENT_STEPS,
+            "steps_total",
+            "steps_open",
             "open_steps",
+            "step",
+            "group",
         ),
         writes=True,
     ),
@@ -1332,8 +1336,8 @@ SURFACE_KINDS: tuple[SurfaceKind, ...] = (
     SurfaceKind(
         "AI agent tools",
         "published",
-        "The tools in the built-in Device control tool set, on Home Assistant 2026.8 and "
-        "later, while the to-do list is exposed to the agent.",
+        "The tools in the built-in Device control tool set, on Home Assistant 2026.8 "
+        "and later, while the to-do list is exposed to the agent.",
     ),
     SurfaceKind(
         "Entity platforms",

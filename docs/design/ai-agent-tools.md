@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/agent_tools.py
   - custom_components/home_keeper/llm.py
 related: [events-api, store, recurrence, architecture, task-steps]
-source_hash: df6f2a8fd20a
+source_hash: cfbeb14eedda
 ---
 
 # AI agent tools
@@ -70,23 +70,25 @@ count.
 
 `find_tasks` gives the count of the checked steps, and for 1 match each step with its group.
 `check_step` first looks for the words in the text of a step, so the name of a group finds only
-the group. If nothing fits, it also looks in the name of the group and of the task. The rule runs
-`steps.check` on a copy to get the counts for the reply, and the service does the write.
+the group. If nothing fits, it also looks in the name of the group and of the task. If the words
+also fit a step of a different task, it asks. The rule runs `steps.check` on a copy to get the
+counts for the reply, and the service does the write.
 
 `complete_task` does not ask about open steps, as each other surface with no dialog
 ([task-steps](task-steps.md#done-with-open-steps)). An automation or a speaker can have nobody who
-answers, and then the task stays due. The reply has `open_steps`, which the agent must tell the
-user. An undo puts the checks back.
+answers, and then the task stays due. The reply has `steps_open`, the count, and `open_steps`,
+which the agent must tell the user. A second call gets them from the log. An undo puts the checks
+back.
 
 ### 1 question in each request
 
-A model can answer its own question. `Asked` keeps the context id of each request that got a
+A model can answer its own question. `Gate` keeps the context id of each request that got a
 question, and a later write with the same id is refused. The answer of the user is a new
 request. MCP makes a new context for each call, so this check does not work there.
 
 An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
 exists. A completion less than 10 minutes after the last one gives `already_done`, except for
-a usage task, where each use counts.
+a usage task, where each use counts. This also finds a completed one-off task.
 
 ### Create a task
 
