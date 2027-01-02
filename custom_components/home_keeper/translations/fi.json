@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Esiasetuksia ei rekisteröity: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Tehtäviä on kadonnut listalta {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Tehtäviä on kadonnut listalta {list}",
+            "description": "Nämä tehtävät eivät ole enää tehtävälistalla {list}:\n\n{tasks}\n\nTeitkö ne valmiiksi?\n\nVoit myös merkitä tehtävät valmiiksi Home Keeperissä tai lisätä kohteet listalle uudelleen. Tämä kysymys poistuu silloin.",
+            "menu_options": {
+              "complete": "Merkitse valmiiksi",
+              "put_back": "Palauta ne listalle"
+            }
+          }
+        }
+      }
+    }
   }
 }

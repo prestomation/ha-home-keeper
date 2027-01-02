@@ -488,6 +488,7 @@
   "todo_sync.group_help": "Sincronizza le attività di questo profilo con una lista attività esistente. Svuota la lista per disattivare la sincronizzazione.",
   "todo_sync.two_way": "Sincronizzazione bidirezionale (spunta per completare)",
   "todo_sync.vanish_as_completed": "Considera completate le voci rimosse",
+  "todo_sync.vanish_help": "Per una lista che nasconde le voci completate. In una lista che mostra le voci completate non ha effetto: una voce rimossa viene aggiunta di nuovo.",
   "note.add": "Aggiungi una nota",
   "note.edit": "Modifica nota",
   "note.placeholder": "Note da ricordare la prossima volta che si presenta questo problema, ad es. la soluzione, un codice ricambio, dove si trova la valvola di arresto…",
