@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 7548970cda89
+source_hash: 216e1efed156
 ---
 
 # To-do, calendar and list sync
@@ -108,7 +108,7 @@ item is ticked off. When the task is due again, a new item goes next to it. Adds
   and the old one goes if it comes back (`replaces`). An absent item never completes a task on a
   list that shows completed items (`completed_shown`).
 - **All gone.** If 2 or more items are absent and no item of the last read with them is left, they
-  get `gone_at`, and only an answer to a repair issue completes them (see `_Missing`).
+  get `gone_at`. While absent, only an answer to a repair issue completes them (`_Missing`).
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date

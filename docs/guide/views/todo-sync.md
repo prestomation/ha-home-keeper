@@ -101,6 +101,7 @@ If you are not an admin, complete the tasks in Home Keeper, or add the items to 
 again. The question goes away when each task is completed or back on the list.
 
 You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
+If another task goes from the list while the question is open, the question shows it too.
 
 #### CalDAV and Nextcloud
 

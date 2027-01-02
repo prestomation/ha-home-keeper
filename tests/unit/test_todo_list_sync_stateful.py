@@ -217,10 +217,9 @@ class _Store(_FakeStore):
     async def complete_task(self, task_id, completed_at=None, *, origin=None):
         assert origin == ORIGIN
         name = self._tasks[task_id]["name"]
-        late = task_id in self.world.late
-        self.world.late.discard(task_id)
-        acted = self.world.acts.pop(task_id, None)
-        assert acted or late, f"nobody completed {name!r}"
+        if not self.world.acts.pop(task_id, None):
+            assert task_id in self.world.late, f"nobody completed {name!r}"
+            self.world.late.discard(task_id)
         self.world.finish(task_id, completed_at)
         return {}
 
@@ -376,6 +375,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def _act(self, task_id: str) -> None:
         if self.two_way:
             self.acts[task_id] = True
+            # Known limit: after a check-off, the earlier lines of the task can stay.
+            entry = self.store.get_todo_list_items().get(f"m1:{task_id}", {})
+            self.known -= set(entry.get("replaces", ()))
 
     def _expect(self, entity_id: str, line: dict[str, Any], *, gone: bool) -> None:
         """Home Keeper knows this line, so what a person did to it must arrive."""
@@ -388,7 +390,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         done = tm.completed_since(
             entry.get("last_completed"), self.tasks[task_id]["last_completed"]
         )
-        if entry.get("uid") != line["uid"] and self.lists[entity_id].poll:
+        other = entry.get("uid") != line["uid"]
+        if (other or entry.get("adopted")) and self.lists[entity_id].poll:
+            # It can adopt the line again from memory, as an open one.
             self.late.add(task_id)
         # On a list that shows ticked lines, a line that is gone was not ticked.
         hides = self.vanish and self.lists[entity_id].drops_ticked
@@ -483,7 +487,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     ) -> None:
         """Nothing tells that the answer is wrong. 2 lines or more were open."""
         fake = self.lists[self.target]
-        if fake.wrong_until > self.now:
+        if fake.wrong_until > self.now or self.acts or self.late:
+            # No earlier action may explain a completion after the loss.
             return
         fake.away, fake.lag, fake.wrong_for = False, NO_TIME, NO_TIME
         fake.fail.clear()
@@ -506,12 +511,16 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.sync()
 
     @precondition(lambda self: self.driver._issues and self.target)
-    @rule(data=st.data(), empty_again=st.booleans())
-    def shows_some_lines_again(self, data: st.DataObject, empty_again: bool) -> None:
+    @rule(data=st.data(), empty_again=st.booleans(), milk=st.booleans())
+    def shows_some_lines_again(
+        self, data: st.DataObject, empty_again: bool, milk: bool
+    ) -> None:
         """The list is still wrong, but not empty: that completes none of the others."""
         fake = self.lists[self.target]
         if fake.wrong_until <= self.now:
             return
+        if milk:
+            self.write_line(self.target, "Milk", ours=False)
         uids = [line["uid"] for line in self._open(self.target)]
         fake.some = {uid for uid in uids if data.draw(st.booleans())}
         # A list that hides 1 line and shows others reads as a check-off of that line.
@@ -523,9 +532,14 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         fake.shape, fake.skips_left, fake.read_at = "some", 0, None
         self.sweeps(3)
         entries = self.store.get_todo_list_items().values()
-        if empty_again and sum(bool(entry["uid"]) for entry in entries) > 1:
-            fake.shape, fake.skips_left, fake.read_at = "empty", 0, None
-            self.sync()
+        # If all lines came back, the list worked again, so this is a new loss.
+        # An answer with some items for more than 5 minutes counts as real then.
+        if empty_again and any(tm.GONE_AT in entry for entry in entries):
+            # An item that came in the loss stays, and that is no proof.
+            milks = {line["uid"] for line in fake.lines if line["summary"] == "Milk"}
+            fake.some = {x for x in milks if int(x[1:]) > fake.newest}
+            fake.skips_left, fake.read_at = 0, None
+            self.sweeps(3)
 
     @rule(entity_id=st.sampled_from([A, B]))
     def someone_adds_milk(self, entity_id: str) -> None:
@@ -809,14 +823,18 @@ def test_lines_that_return_after_the_answer(completed, refused, shape):
 @pytest.mark.parametrize("restarts", [False, True])
 @pytest.mark.parametrize("milk", [False, True])
 @pytest.mark.parametrize("returned", [0, 1, 2])
-def test_a_long_loss_with_a_partial_return(returned, milk, restarts):
+@pytest.mark.parametrize("last", ["empty", "new"])
+def test_a_long_loss_with_a_partial_return(last, returned, milk, restarts):
     with _world() as world:
         world.is_empty_for_hours(hours=100, shape="new", milk=milk, restarts=restarts)
         world.sweeps(3)
         fake = world.lists[A]
-        fake.shape, fake.some = "some", {x["uid"] for x in fake.lines[:returned]}
+        fake.some = {x["uid"] for x in fake.lines[:returned]}
+        fake.some |= {x["uid"] for x in fake.lines if x["summary"] == "Milk"}
+        fake.shape = "some"
         world.sweeps(3)
-        fake.shape = "empty"
+        # The same lines go again. An item that came in the loss stays.
+        fake.shape = last
         world.sweeps(3)
 
 

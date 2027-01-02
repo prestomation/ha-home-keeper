@@ -2453,6 +2453,26 @@ def test_a_line_that_comes_back_is_no_proof_for_the_others():
         assert plan.tracked == {KEY: _marked(_two())[KEY], KEY2: _two()[KEY2]}
 
 
+def test_an_item_that_came_in_the_loss_never_becomes_proof():
+    """A line comes back and goes again, while the question about the other is open."""
+    milk = _item("Milk", uid="milk")
+    lost = _pass_two(items=[])
+    back = _pass_two(lost, items=[milk, _item()])
+    again = _pass_two(back, items=[milk])
+    later = _pass_two(again, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_a_list_that_cannot_be_read_keeps_the_proof():
+    """Else an item that came after the line went counts as proof."""
+    milk, chimney = _item("Milk", uid="milk"), _item("Sweep the chimney", uid="i2")
+    gone = _pass_two(items=[chimney, milk], read={LIST: {"i1", "i2"}})
+    away = _pass_two(gone, lists={})
+    lost = _pass_two(away, items=[milk])
+    later = _pass_two(lost, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
 def test_after_a_restart_an_item_that_is_there_proves_nothing():
     """It can be newer than the lines that are gone."""
     milk = _item("Milk", uid="milk")

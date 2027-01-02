@@ -655,6 +655,8 @@ def plan_sync(
         if items is None:
             if entity_id == target or entity_id not in gone:
                 plan.tracked[key] = dict(marked if done else entry)
+                if shown and key in shown:
+                    plan.shown[key] = shown[key]
             continue
 
         item = resolve_tracked(
@@ -843,6 +845,9 @@ def plan_sync(
 
     for entity_id, lines in missing.items():
         there = plan.read[entity_id]
+        # While a line waits for an answer, nothing on this list is proof: an item that
+        # came in the loss can be in the last read before another line went.
+        waits = any(line.gone_at for line in lines)
         for line in lines:
             still = there & (shown or {}).get(line.key, before.get(entity_id, set()))
             plan.shown[line.key] = still
@@ -851,7 +856,7 @@ def plan_sync(
             went = absent_from(since=since, uptime=uptime, now=now)
             # A mark stays, also when other lines come back: that is no proof that a
             # person ticked this one.
-            if line.gone_at or (not still and gone_lines[entity_id] > 1):
+            if waits or (not still and gone_lines[entity_id] > 1):
                 plan.tracked[line.key] = {
                     **line.entry,
                     GONE_AT: line.gone_at or went.isoformat(),
