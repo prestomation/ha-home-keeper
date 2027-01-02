@@ -1191,5 +1191,6 @@
   "meter.warnBelow": "Nová hodnota je nižší než stav, od kterého začalo počítání: {tasks}. Počet ukazuje 0, dokud měřič tento stav nepřekročí. Pokud bude i další hodnota nižší, počítání začne znovu od této další hodnoty.",
   "meter.warnDue": "Po této změně nastane termín: {tasks}. Úkol zůstane splatný, i když hodnotu později opravíte.",
   "meter.warnDueClears": "Po této změně nastane termín: {tasks}. Pokud hodnotu později opravíte, Home Keeper úkol sám označí jako dokončený.",
+  "meter.warnHold": "Později nastane termín, pokud se hodnota nezmění: {tasks}.",
   "meter.warnRestart": "Měřič už je pod stavem, od kterého začalo počítání: {tasks}. Po této změně začne počítání znovu od nové hodnoty."
 }

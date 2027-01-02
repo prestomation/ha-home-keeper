@@ -1119,5 +1119,6 @@
   "meter.warnBelow": "Den nye verdien er lavere enn avlesningen der en telling startet: {tasks}. Tellingen viser 0 til måleren passerer avlesningen. Hvis neste verdi også er lavere, starter tellingen på nytt fra den neste verdien.",
   "meter.warnDue": "Forfaller etter denne endringen: {tasks}. En oppgave forblir forfalt selv om du retter verdien senere.",
   "meter.warnDueClears": "Forfaller etter denne endringen: {tasks}. Hvis du retter verdien senere, merker Home Keeper automatisk oppgaven som fullført.",
+  "meter.warnHold": "Forfaller senere hvis verdien ikke endres: {tasks}.",
   "meter.warnRestart": "Måleren er allerede under avlesningen der en telling startet: {tasks}. Med denne endringen starter tellingen på nytt fra den nye verdien."
 }

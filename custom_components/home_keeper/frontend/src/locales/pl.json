@@ -1191,5 +1191,6 @@
   "meter.warnBelow": "Nowa wartość jest niższa niż stan, od którego zaczęło się zliczanie: {tasks}. Zliczanie pokazuje 0, dopóki licznik nie przekroczy tego stanu. Jeśli następna wartość też będzie niższa, zliczanie zacznie się od nowa od tej następnej wartości.",
   "meter.warnDue": "Po tej zmianie przypada termin: {tasks}. Zadanie pozostaje do wykonania, nawet jeśli później poprawisz wartość.",
   "meter.warnDueClears": "Po tej zmianie przypada termin: {tasks}. Jeśli później poprawisz wartość, Home Keeper sam oznaczy zadanie jako ukończone.",
+  "meter.warnHold": "Termin nastąpi później, jeśli wartość się nie zmieni: {tasks}.",
   "meter.warnRestart": "Licznik jest już poniżej stanu, od którego zaczęło się zliczanie: {tasks}. Po tej zmianie zliczanie zacznie się od nowa od nowej wartości."
 }

@@ -235,6 +235,8 @@ describe('canMoveStart', () => {
     expect(moves(39, undefined)).toBe(false);
     expect(moves(39, 30, { mode: 'threshold' })).toBe(false);
     expect(moves(39, undefined, { baseline: null })).toBe(false);
+    const off = usage('a', 'x', { baseline: 40 }, { enabled: false });
+    expect(canMoveStart({ tasks: [off] }, 39, 30)).toBe(false);
   });
   it('is true when 1 of 2 tasks gets a new start', () => {
     const tasks = [usage('a', 'x', { baseline: 10 }), usage('b', 'x', { baseline: 40 })];

@@ -6,7 +6,7 @@
  * Assistant stays the authority on the permission and on the limits. The checks here
  * only tell the user first. They also refuse a value between 2 steps, which Home Assistant
  * checks for a `counter` only. What a value does to each task comes from the backend
- * (`home_keeper/preview_meter`), so no rule of the watcher is here.
+ * (`home_keeper/preview_meter`), so no rule for that is here.
  *
  * Pure: no DOM and no text for the user.
  */
@@ -142,8 +142,8 @@ export function canMoveStart(
   next: number | undefined,
 ): boolean {
   if (next === undefined || next === prev) return false;
-  return meter.tasks.some(({ sensor }) => {
-    if ((sensor?.mode ?? 'usage') !== 'usage') return false;
+  return meter.tasks.some(({ enabled, sensor }) => {
+    if (enabled === false || (sensor?.mode ?? 'usage') !== 'usage') return false;
     return sensor?.baseline == null || next < sensor.baseline;
   });
 }

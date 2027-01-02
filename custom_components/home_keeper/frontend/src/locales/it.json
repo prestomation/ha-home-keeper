@@ -1155,5 +1155,6 @@
   "meter.warnBelow": "Il nuovo valore è inferiore alla lettura da cui è iniziato un conteggio: {tasks}. Quel conteggio mostra 0 finché il contatore non supera la lettura. Se anche il valore successivo è inferiore, il conteggio riparte da quel valore successivo.",
   "meter.warnDue": "In scadenza dopo questa modifica: {tasks}. Un'attività resta in scadenza anche se correggi il valore in seguito.",
   "meter.warnDueClears": "In scadenza dopo questa modifica: {tasks}. Se correggi il valore in seguito, Home Keeper contrassegna automaticamente l'attività come completata.",
+  "meter.warnHold": "In scadenza più tardi se il valore non cambia: {tasks}.",
   "meter.warnRestart": "Il contatore è già sotto la lettura da cui è iniziato un conteggio: {tasks}. Con questa modifica, quel conteggio riparte dal nuovo valore."
 }

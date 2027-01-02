@@ -1119,5 +1119,6 @@
   "meter.warnBelow": "Det nya värdet är lägre än avläsningen där en räkning började: {tasks}. Räkningen visar 0 tills mätaren passerar avläsningen. Om nästa värde också är lägre börjar räkningen om från det nästa värdet.",
   "meter.warnDue": "Förfaller efter den här ändringen: {tasks}. En uppgift förblir förfallen även om du rättar värdet senare.",
   "meter.warnDueClears": "Förfaller efter den här ändringen: {tasks}. Om du rättar värdet senare markerar Home Keeper automatiskt uppgiften som slutförd.",
+  "meter.warnHold": "Förfaller senare om värdet inte ändras: {tasks}.",
   "meter.warnRestart": "Mätaren är redan under avläsningen där en räkning började: {tasks}. Med den här ändringen börjar räkningen om från det nya värdet."
 }

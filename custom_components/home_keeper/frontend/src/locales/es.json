@@ -1155,5 +1155,6 @@
   "meter.warnBelow": "El valor nuevo es inferior a la lectura en la que empezó un recuento: {tasks}. Ese recuento muestra 0 hasta que el contador supere la lectura. Si el valor siguiente también es inferior, el recuento empieza de nuevo desde ese valor siguiente.",
   "meter.warnDue": "Vencimiento con este cambio: {tasks}. Una tarea sigue vencida aunque corrijas el valor después.",
   "meter.warnDueClears": "Vencimiento con este cambio: {tasks}. Si corriges el valor después, Home Keeper marca automáticamente la tarea como completada.",
+  "meter.warnHold": "Vencimiento posterior si el valor no cambia: {tasks}.",
   "meter.warnRestart": "El contador ya está por debajo de la lectura en la que empezó un recuento: {tasks}. Con este cambio, ese recuento empieza de nuevo desde el valor nuevo."
 }

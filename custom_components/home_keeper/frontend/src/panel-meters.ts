@@ -29,11 +29,12 @@ import {
 } from './meters';
 import type { PanelHost } from './panel-host';
 import type { MeterDialogState } from './panel-types';
-import type { Asset, HassEntity, MeterPreviewTask, Task } from './types';
+import type { Asset, Hass, HassEntity, MeterPreviewTask, Task } from './types';
 import {
   btnAttrs,
   countedProgress,
   escapeHTML,
+  formatDate,
   formatReading,
   guardWrite,
   hkStateSignal,
@@ -179,11 +180,14 @@ export function patchMeters(p: PanelHost): void {
   });
   if (p._isOpen('meter')) {
     // A load now would replace the field that the user types in.
-    if (moved) p._meterDialog.stale = true;
-    // A change of the meter or of a task can change what the value does.
-    if (p._meterDialog.seen !== seenNow(p)) askPreview(p);
+    // A change of the meter or of a task can change what the value does. A question that
+    // is on its way goes on: a fast meter would else never get an answer.
+    const m = p._meterDialog;
+    if (!m.asking && m.seen !== seenNow(p)) askPreview(p);
     paintDialog(p);
-  } else if (moved) void p._refresh();
+  }
+  // It waits while a form or a dialog is open.
+  if (moved) p._dataChanged();
 }
 
 function setText(el: Element | null | undefined, text: string): void {
@@ -205,11 +209,9 @@ function openMeterDialog(p: PanelHost, meter: Meter, opener: HTMLElement): void 
 
 /** Forget the dialog. An answer that is still on its way finds no dialog to write to. */
 function dropMeterDialog(p: PanelHost, keyboard?: boolean): void {
-  const { stale, timer } = p._meterDialog;
-  window.clearTimeout(timer);
+  window.clearTimeout(p._meterDialog.timer);
   p._meterDialog = emptyMeterDialog();
   p._closeOverlay('meter', keyboard);
-  if (stale) void p._refresh();
 }
 
 function closeMeterDialog(p: PanelHost): void {
@@ -222,15 +224,17 @@ export function leaveMeterDialog(p: PanelHost): void {
   if (p._isOpen('meter')) dropMeterDialog(p, false);
 }
 
-/** The live state of the meter and the fingerprint of the tasks. */
+/** The live state and limits of the meter, and the fingerprint of the tasks. */
 function seenNow(p: PanelHost): string {
-  const state = p._meterDialog.meter && stateOf(p, p._meterDialog.meter);
-  return `${state?.state}|${hkStateSignal(p._hass?.states)}`;
+  const { meter } = p._meterDialog;
+  if (!meter) return '';
+  const live = [stateOf(p, meter)?.state, limitsOf(p, meter)];
+  return `${JSON.stringify(live)}|${hkStateSignal(p._hass?.states)}`;
 }
 
 /**
- * Ask the backend what the value in the field does, after the field is still. An answer
- * to an older question is dropped. Until the answer comes, the last rows stay on the
+ * Ask the backend what the value in the field does, after the field is still. The answer
+ * to an older value is dropped. Until the answer comes, the last rows stay on the
  * page: dimmed after a change of the field, and as they are after a live change.
  */
 function askPreview(p: PanelHost): void {
@@ -246,16 +250,18 @@ function askPreview(p: PanelHost): void {
     m.preview = undefined;
     m.previewError = undefined;
     m.waiting = false;
+    m.asking = false;
     return;
   }
+  m.asking = true;
   if (!m.preview && !m.previewError) m.waiting = true;
   m.timer = window.setTimeout(async () => {
     let preview: MeterDialogState['preview'];
     let error: string | undefined;
     try {
-      if (!p._hass) return;
+      m.seen = seenNow(p);
       preview = await withTimeout(
-        api.previewMeter(p._hass, meter.entityId, meter.attribute, value),
+        api.previewMeter(p._hass as Hass, meter.entityId, meter.attribute, value),
         METER_PREVIEW_TIMEOUT_MS,
         () => new Error(t('meter.previewTimeout')),
       );
@@ -266,7 +272,10 @@ function askPreview(p: PanelHost): void {
     m.preview = preview;
     m.previewError = error;
     m.waiting = false;
+    m.asking = false;
     paintDialog(p);
+    // The meter or a task changed while the question was on its way.
+    if (m.seen !== seenNow(p)) askPreview(p);
   }, METER_PREVIEW_DELAY_MS);
 }
 
@@ -291,7 +300,7 @@ function checkDialog(p: PanelHost, m: MeterDialogState, meter: Meter): MeterChec
 
 /** Whether the value needs a second tap. Without an answer, nobody knows, so it does. */
 function needsSecondTap(m: MeterDialogState): boolean {
-  return Boolean(m.previewError) || Boolean(m.preview?.tasks.some(isRisky));
+  return !m.preview || m.preview.tasks.some(isRisky);
 }
 
 function problemText(p: PanelHost, problem: MeterProblem, limits: MeterLimits): string {
@@ -327,16 +336,19 @@ function warnings(p: PanelHost, rows: MeterPreviewTask[], limits: MeterLimits): 
   const lines: string[] = [];
   const named = (results: MeterPreviewTask['result'][]) =>
     rows.filter((row) => results.includes(row.result)).map((row) => row.task);
-  const due = named(['due', 'hold']);
+  const due = named(['due']);
   const clears = due.filter((task) => task.sensor?.clear_on_recover);
   const stays = due.filter((task) => !task.sensor?.clear_on_recover);
   if (stays.length) lines.push(t('meter.warnDue', { tasks: taskNames(stays) }));
   if (clears.length) lines.push(t('meter.warnDueClears', { tasks: taskNames(clears) }));
-  for (const task of named(['time'])) {
-    if (!task.sensor?.also_every) continue;
+  const hold = named(['hold']);
+  if (hold.length) lines.push(t('meter.warnHold', { tasks: taskNames(hold) }));
+  for (const { task, result, time_due } of rows) {
+    if (result !== 'time' || !task.sensor?.also_every || !time_due) continue;
     const { interval, unit } = task.sensor.also_every;
     const every = intervalText(interval, unit);
-    lines.push(`${task.name}: ${t('sensor.backstopAll', { every })}`);
+    const date = formatDate(new Date(time_due), p._lang());
+    lines.push(`${task.name}: ${t('sensor.backstopAll', { every })} (${date})`);
   }
   for (const [result, key] of [
     ['low', 'meter.warnBelow'],

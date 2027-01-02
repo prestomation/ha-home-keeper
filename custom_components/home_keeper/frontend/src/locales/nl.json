@@ -1119,5 +1119,6 @@
   "meter.warnBelow": "De nieuwe waarde is lager dan de stand waarbij een telling begon: {tasks}. Die telling toont 0 totdat de meter de stand passeert. Als de volgende waarde ook lager is, begint de telling opnieuw vanaf die volgende waarde.",
   "meter.warnDue": "Te doen na deze wijziging: {tasks}. Een taak blijft te doen, ook als je de waarde later corrigeert.",
   "meter.warnDueClears": "Te doen na deze wijziging: {tasks}. Als je de waarde later corrigeert, markeert Home Keeper de taak automatisch als voltooid.",
+  "meter.warnHold": "Later te doen als de waarde niet verandert: {tasks}.",
   "meter.warnRestart": "De meter staat al onder de stand waarbij een telling begon: {tasks}. Met deze wijziging begint die telling opnieuw vanaf de nieuwe waarde."
 }

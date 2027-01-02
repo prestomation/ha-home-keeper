@@ -291,6 +291,37 @@ describe('meter dialog', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('asks for the preview when a new limit makes the typed value correct', async () => {
+    const { calls, asked, push, open, typed, type, button } = await setup({
+      attributes: { min: 0, max: 1050 },
+    });
+    open();
+    await typed(1020);
+    type(1100);
+    asked.length = 0;
+    push(1010, { min: 0, max: 5000 });
+    button().click();
+    expect(calls).toHaveLength(0);
+    await waitFor(() => !button().hasAttribute('disabled'));
+    expect(asked.map((msg) => msg.value)).toEqual([1100]);
+    button().click();
+    expect(calls).toHaveLength(0);
+    expect(button().textContent).toBe('Set value anyway');
+  });
+
+  it('gives an answer also while the meter changes all the time', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    const preview = (v) => new Promise((resolve) => setTimeout(() => resolve(oil(v)), 300));
+    const { push, open, type, button } = await setup({ preview });
+    open();
+    type(1050);
+    for (let i = 0; i < 6 && button().hasAttribute('disabled'); i++) {
+      push(1011 + i);
+      await vi.advanceTimersByTimeAsync(200);
+    }
+    expect(button().hasAttribute('disabled')).toBe(false);
+  });
+
   it('names the tasks that can also change, and asks for no second tap', async () => {
     const preview = (v) => ({ ...oil(v), others: [{ id: 's', name: '<i>Wash</i>' }] });
     const { root, calls, open, typed, button, text } = await setup({ preview });
@@ -318,10 +349,14 @@ describe('meter dialog', () => {
         row(usage('a', 'Counts', ODO), 'none', use(99.6)),
         row({ ...usage('b', 'Stays', ODO), ...due }, 'none', use(99)),
         row(usage('c', 'Oil', ODO), 'due', use(100)),
+        row(limit('Pump', { clear_on_recover: true }), 'due'),
         row(limit('Salt', { clear_on_recover: true }), 'hold', { hold_seconds: 40 }),
         row(limit('Filter', {}, due), 'complete'),
         row(limit('Belt', {}, due), 'wait'),
-        row(usage('d', 'Service', ODO, both), 'time', use(120)),
+        row(usage('d', 'Service', ODO, both), 'time', {
+          ...use(120),
+          time_due: '2027-07-01T12:00:00Z',
+        }),
         row(usage('e', 'Tires', ODO), 'low', use(0)),
         row(usage('f', 'Brakes', ODO), 'restart', use(0)),
         row(limit('Chain', {}), 'none'),
@@ -338,6 +373,7 @@ describe('meter dialog', () => {
       ['Counts', '99 of 100 km used', false],
       ['Stays', expect.stringMatching(/ago|overdue/i), false],
       ['Oil', 'Due now', true],
+      ['Pump', 'Due now', true],
       ['Salt', 'in 40 s', true],
       ['Filter', 'Completed', false],
       ['Belt', 'Monitored', false],
@@ -351,8 +387,9 @@ describe('meter dialog', () => {
     );
     expect(alerts).toEqual([
       'Due after this change: Oil. A task stays due even if you correct the value later.',
-      'Due after this change: Salt. If you correct the value later, Home Keeper completes the task.',
-      'Service: Due only once 6 months have also passed',
+      'Due after this change: Pump. If you correct the value later, Home Keeper completes the task.',
+      'Due later if the value does not change: Salt.',
+      expect.stringMatching(/^Service: Due only once 6 months have also passed \(Jul 1, 2027\)$/),
       expect.stringMatching(/^The new value is below .*: Tires \(1,000 km\)\./),
       expect.stringMatching(/^The meter is already below .*: Brakes \(1,000 km\)\./),
     ]);
@@ -376,7 +413,18 @@ describe('meter dialog', () => {
     push(997);
     expect(load).toHaveBeenCalledTimes(1);
     [...root.querySelectorAll('#hk-dialog-host ha-button')].at(-1).click();
+    await waitFor(() => load.mock.calls.length > 1);
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not load under another open form, but after it closes', async () => {
+    const { panel, push } = await setup({ value: 1010 });
+    const load = vi.spyOn(panel, '_refresh');
+    panel._openOverlay('assetForm');
+    push(990);
+    expect(load).not.toHaveBeenCalled();
+    panel._closeOverlay('assetForm');
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it('loads the new start of a count also when the user goes to another page', async () => {

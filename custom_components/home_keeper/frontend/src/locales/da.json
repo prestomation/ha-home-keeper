@@ -1119,5 +1119,6 @@
   "meter.warnBelow": "Den nye værdi er under den aflæsning, hvor en optælling startede: {tasks}. Optællingen viser 0, indtil måleren passerer aflæsningen. Hvis den næste værdi også er lavere, starter optællingen igen fra den næste værdi.",
   "meter.warnDue": "Forfalder efter denne ændring: {tasks}. En opgave forbliver forfalden, selv om du retter værdien senere.",
   "meter.warnDueClears": "Forfalder efter denne ændring: {tasks}. Hvis du retter værdien senere, markerer Home Keeper automatisk opgaven som fuldført.",
+  "meter.warnHold": "Forfalder senere, hvis værdien ikke ændres: {tasks}.",
   "meter.warnRestart": "Måleren er allerede under den aflæsning, hvor en optælling startede: {tasks}. Med denne ændring starter optællingen igen fra den nye værdi."
 }

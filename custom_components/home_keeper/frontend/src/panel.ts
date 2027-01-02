@@ -529,6 +529,12 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     if (shouldLoad(this._live, busy, now)) void this._refresh();
   }
 
+  /** Load the data after a change that has no fingerprint, as soon as no overlay is open. */
+  _dataChanged(): void {
+    this._live = refreshStep(this._live, { type: 'change' });
+    this._loadIfDue();
+  }
+
   /** True when a live refresh must wait: the panel is not up, or the user is busy. */
   private _liveBusy(): boolean {
     return !this._loaded || !this.isConnected || this._busy();

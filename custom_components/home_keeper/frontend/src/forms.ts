@@ -23,6 +23,7 @@ import {
   normalizeIcon,
   recurrenceSummary,
   round1,
+  roundUsed,
   SNOOZE_PRESETS,
   snoozePresetHours,
   taskSnoozeHours,
@@ -1785,7 +1786,7 @@ function usageHint(
       reading: `${reading}${unit}`,
     });
   }
-  const consumed = round1(reading - baseline);
+  const consumed = roundUsed(reading - baseline);
   if (consumed >= target) {
     return t('hint.sensor.usageAlreadyDue', {
       baseline: `${baseline}${unit}`,

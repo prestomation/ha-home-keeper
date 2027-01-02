@@ -162,14 +162,14 @@ export interface MeterDialogState {
   /** The user pressed the button once for a value that needs a second press. */
   confirmed?: boolean;
   error?: string;
-  /** The count of a task started again while the dialog was open, so its close loads. */
-  stale?: boolean;
   /** The last answer about what a value does to the tasks. */
   preview?: MeterPreview;
   /** Why there is no answer. */
   previewError?: string;
   /** The field changed, and there is no answer for the new value yet. */
   waiting?: boolean;
+  /** A question waits for its time or for its answer. */
+  asking?: boolean;
   /** The number of the last question. An answer to an older one is dropped. */
   asked?: number;
   timer?: number;

@@ -237,5 +237,11 @@ def preview(
             if task.get("enabled", True):
                 others.append({"id": tid, "name": task.get("name")})
             continue
-        rows.append(_preview_task(task, value=value, memory=memory_of(tid), now=now))
+        try:
+            row = _preview_task(task, value=value, memory=memory_of(tid), now=now)
+        except (KeyError, TypeError, ValueError):
+            # The watcher logs such a task and goes on with the other ones.
+            others.append({"id": tid, "name": task.get("name")})
+            continue
+        rows.append(row)
     return {"tasks": rows, "others": others}

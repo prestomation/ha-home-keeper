@@ -1119,5 +1119,6 @@
   "meter.warnBelow": "Der neue Wert liegt unter dem Stand, bei dem eine Zählung begann: {tasks}. Diese Zählung zeigt 0, bis der Zähler den Stand überschreitet. Ist auch der nächste Wert niedriger, beginnt die Zählung neu bei diesem nächsten Wert.",
   "meter.warnDue": "Nach dieser Änderung fällig: {tasks}. Eine Aufgabe bleibt fällig, auch wenn Sie den Wert später korrigieren.",
   "meter.warnDueClears": "Nach dieser Änderung fällig: {tasks}. Wenn Sie den Wert später korrigieren, markiert Home Keeper die Aufgabe automatisch als erledigt.",
+  "meter.warnHold": "Später fällig, wenn sich der Wert nicht ändert: {tasks}.",
   "meter.warnRestart": "Der Zähler liegt bereits unter dem Stand, bei dem eine Zählung begann: {tasks}. Mit dieser Änderung beginnt die Zählung neu beim neuen Wert."
 }

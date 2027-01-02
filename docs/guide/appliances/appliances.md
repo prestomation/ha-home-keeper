@@ -90,6 +90,10 @@ If the value makes a task due, the dialog shows a warning, and you must select *
 anyway**. The task stays due even if you correct the value later. If **Clear when back to
 normal** is on for the task, Home Keeper completes it when you correct the value.
 
+You also confirm a value that can make a task due later. Such a task has a
+[hold](../tasks/sensor-tasks.md#threshold-state-and-availability), or it reached its use and
+still waits for its time limit.
+
 If a template or state task also uses the meter, the dialog shows its name. It does not show a
 result for such a task, because only the real change can tell.
 

@@ -1119,5 +1119,6 @@
   "meter.warnBelow": "新数值低于计数开始时的读数：{tasks}。在计量器超过该读数之前，计数显示为 0。如果下一个数值仍然较低，计数将从该下一个数值重新开始。",
   "meter.warnDue": "此更改后到期：{tasks}。即使以后更正数值，任务仍保持到期状态。",
   "meter.warnDueClears": "此更改后到期：{tasks}。如果以后更正数值，Home Keeper 会自动将该任务标记为完成。",
+  "meter.warnHold": "如果数值不变，以下任务稍后到期：{tasks}。",
   "meter.warnRestart": "计量器已低于计数开始时的读数：{tasks}。此更改后，计数将从新数值重新开始。"
 }

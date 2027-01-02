@@ -309,6 +309,8 @@ export interface PanelHost extends HTMLElement {
   _readOnly(): boolean;
   /** Reload every collection from the backend and re-render. */
   _refresh(): Promise<void>;
+  /** The data changed with no new fingerprint. Loads now, or when the user is not busy. */
+  _dataChanged(): void;
   /** Reload every collection from the backend *without* re-rendering — for a save that
    *  must not tear down the form the user is still editing. */
   _reload(): Promise<void>;

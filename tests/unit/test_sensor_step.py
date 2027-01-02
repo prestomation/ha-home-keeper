@@ -207,6 +207,13 @@ def test_the_reply_has_the_tasks_of_the_entity_and_names_the_others():
     assert _preview(tasks, 50, entity_id="sensor.none") == {"tasks": [], "others": []}
 
 
+def test_a_task_that_cannot_be_evaluated_does_not_stop_the_others():
+    broken = _task(_limit(comparison="near"), id="bad", name="Bad")
+    reply = _preview([broken, _task(_usage())], 140)
+    assert [row["result"] for row in reply["tasks"]] == ["due"]
+    assert reply["others"] == [{"id": "bad", "name": "Bad"}]
+
+
 # ── the memory ───────────────────────────────────────────────────────────────
 def _evaluate(task, observed, memory, stamp=NOW) -> step.Step:
     return step.evaluate(task, observed=observed, stamp=stamp, memory=memory, now=NOW)

@@ -1155,5 +1155,6 @@
   "meter.warnBelow": "La nouvelle valeur est inférieure au relevé auquel un décompte a commencé : {tasks}. Ce décompte affiche 0 jusqu'à ce que le compteur dépasse ce relevé. Si la valeur suivante est aussi inférieure, le décompte repart de cette valeur suivante.",
   "meter.warnDue": "À faire après cette modification : {tasks}. Une tâche reste à faire même si vous corrigez la valeur ensuite.",
   "meter.warnDueClears": "À faire après cette modification : {tasks}. Si vous corrigez la valeur ensuite, Home Keeper marque automatiquement la tâche comme terminée.",
+  "meter.warnHold": "À faire plus tard si la valeur ne change pas : {tasks}.",
   "meter.warnRestart": "Le compteur est déjà inférieur au relevé auquel un décompte a commencé : {tasks}. Avec cette modification, ce décompte repart de la nouvelle valeur."
 }
