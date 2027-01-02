@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/agent_tools.py
   - custom_components/home_keeper/llm.py
 related: [events-api, store, recurrence, architecture, task-steps]
-source_hash: 87e6a07201d1
+source_hash: 677705e0b773
 ---
 
 # AI agent tools
@@ -91,7 +91,8 @@ back.
 - The request has 5 writes. Words in a note can tell a model to complete each task.
 
 The gate knows a request by its context id, and the next message of the user is a new request.
-MCP makes a new context for each call, so the gate does not work there.
+The gate is off over MCP. There, 1 endpoint makes a context for each call, and the older one (SSE)
+has 1 context for the full connection, so a question would stop each later write.
 
 An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
 exists. A completion less than 10 minutes after the last one gives `already_done`, except for

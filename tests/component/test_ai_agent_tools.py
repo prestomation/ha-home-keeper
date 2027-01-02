@@ -54,10 +54,14 @@ async def device_control(hass: HomeAssistant, hk: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
-def _request(user_id: str | None = None, assistant: str | None = ASSISTANT) -> Any:
+def _request(
+    user_id: str | None = None,
+    assistant: str | None = ASSISTANT,
+    platform: str = "test",
+) -> Any:
     """1 request of the user to the agent. All its tool calls share the context."""
     return llm_helper.LLMContext(
-        platform="test",
+        platform=platform,
         context=Context(user_id=user_id),
         language="en",
         assistant=assistant,
@@ -240,6 +244,18 @@ async def test_a_question_of_create_also_holds_the_request(
     new = await _call(hass, _request(), "create_task", create_anyway=True, **call)
     assert new["done"] is True
     assert len(_completions(hass)) == 4
+
+
+async def test_a_question_does_not_stop_a_connection_over_mcp(
+    hass: HomeAssistant,
+) -> None:
+    """The SSE endpoint has 1 context for the full connection, so for many messages."""
+    connection = _request(platform=llm.MCP)
+    for _ in range(agent_tools.MAX_WRITES + 1):
+        asked = await _call(hass, connection, "complete_task", task="furnace filter")
+        assert asked["ask_user"]
+    done = await _call(hass, connection, "complete_task", task="water filter")
+    assert done["done"] is True
 
 
 async def test_1_request_has_a_limit_of_writes(hass: HomeAssistant) -> None:

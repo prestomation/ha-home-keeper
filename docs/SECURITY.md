@@ -123,8 +123,8 @@ Only an admin can change that.
   the user did not name. 1 request can make 5 writes at most, and the agent must then wait for the
   next message of the user. No tool deletes or replaces data.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
-  write in the same request. This rule and the limit of 5 writes do not work over MCP, where each
-  call is a new request.
+  write in the same request. This rule and the limit of 5 writes do not work over MCP, where
+  Home Keeper cannot see when the user sends a new message.
 
 ## Open stock writes
 

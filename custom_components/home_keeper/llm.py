@@ -31,6 +31,9 @@ from . import agent_tools as rules
 from .const import DOMAIN, ORIGIN_AI_AGENT
 from .coordinator import HomeKeeperCoordinator, find_coordinator
 
+#: The platform of a request that comes over MCP, from an app of a signed-in user.
+MCP = "mcp_server"
+
 # Home Assistant 2026.10 added these 2 classes. A plain dict is the result before that,
 # and it stops working in 2027.11.
 _TOOL_RESULT: Any = getattr(llm_helper, "ToolResult", None)
@@ -150,7 +153,11 @@ class _WriteTool(_Tool):
     ) -> Any:
         state = hass.data.setdefault(_STATE, _State())
         context = llm_context.context
-        request = context.id if context else None
+        # Over MCP, the context does not show when the user sends a new message. 1
+        # endpoint makes a context for each call, and the older one (SSE) for each
+        # connection, so there a question would stop each later write.
+        mcp = llm_context.platform == MCP
+        request = context.id if context and not mcp else None
         async with state.lock:
             reply = state.gate.decide(
                 request, lambda: self._rule(_home(hass, coord), **args)
