@@ -105,12 +105,14 @@ def _load(hass: HomeAssistant, file: StoredFile) -> tuple[Path, dict[str, Any] |
 def _save(
     hass: HomeAssistant, file: StoredFile, stamp: list[int], text: dict[str, Any]
 ) -> None:
-    """Keep *text* beside the file, unless the file is gone or new. Blocking."""
+    """Keep *text* beside the file, unless the file is gone. Blocking.
+
+    *stamp* is from before the reading, so :func:`_load` does not use the text of an old
+    file for a new one.
+    """
     path = manuals.stored_path(hass, file.asset_id, file.key, file.filename)
     target = manuals.text_path(hass, file.asset_id, file.key)
     try:
-        if _stamp(path) != stamp:
-            return
         target.write_text(json.dumps({"stamp": stamp, "text": text}), "utf-8")
         # A delete removes the file first and then the text, so check again.
         if not path.exists():
