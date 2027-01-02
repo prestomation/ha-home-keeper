@@ -92,7 +92,11 @@ export class PressHold {
 
   private _onDown = (e: PointerEvent): void => {
     // Only the primary button makes a click, and another one does not always send a release.
-    if (!(e.button > 0)) this._step({ type: 'down', id: e.pointerId });
+    if (e.button > 0) return;
+    // A primary pointer is the first one down. So an older press that is still here lost its
+    // release, and it must not hold the redraw for ever.
+    if (e.isPrimary) this._step({ type: 'up' });
+    this._step({ type: 'down', id: e.pointerId });
   };
 
   private _onEnd = (e: Event): void => {

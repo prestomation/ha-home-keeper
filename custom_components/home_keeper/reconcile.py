@@ -1149,9 +1149,8 @@ def reanchor_edited_parts(
         if task.get("last_completed") == anchored:
             continue
         updated = {**task, "last_completed": anchored}
-        schedule_edit.after_edit(task, updated, now=now)
+        schedule_edit.after_edit(task, updated, now=now, due_time=due_time)
         moved[tid] = updated
-    schedule_edit.retime_floating(moved, due_time, now=now)
     return moved
 
 

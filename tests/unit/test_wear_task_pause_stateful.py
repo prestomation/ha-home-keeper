@@ -104,10 +104,16 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
     def set_replacement_date(self, days: int) -> None:
         day = (self.now - timedelta(days=days)).date().isoformat()
         after = _asset(self.interval, self.asset["name"], day)
+        before = {tid: task["next_due"] for tid, task in self.tasks.items()}
         moved = rc.reanchor_edited_parts(
             self.asset, after, self.tasks, now=self.now, due_time=self.due_time
         )
         told = {tid: task["next_due"] for tid, task in moved.items()}
+        if self.due_time is not None:
+            # A past date too: an overdue task has the set time.
+            for tid, due in told.items():
+                if due != before[tid]:
+                    assert datetime.fromisoformat(due).time() == self.due_time
         self.tasks.update(moved)
         self.asset = after
         self._pass()

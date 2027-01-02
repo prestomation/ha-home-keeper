@@ -215,6 +215,17 @@ def test_the_event_of_a_new_replacement_date_has_the_set_due_time(store, write, 
     assert store._tasks[task_id]["next_due"] == event["next_due"]
 
 
+def test_an_overdue_new_replacement_date_has_the_set_due_time(store):
+    _run(store.async_apply_due_time(EIGHT))
+    asset, task_id = _furnace(store)
+
+    _edit(store, asset, [{**asset["parts"][0], "last_replaced": "2026-01-01"}])
+
+    [event] = store._hass.bus.of(UPDATED)
+    assert event["next_due"] == at(2026, 4, 1, 8).isoformat()
+    assert store._tasks[task_id]["next_due"] == event["next_due"]
+
+
 @pytest.mark.parametrize("is_new", [True, False])
 def test_the_event_of_an_imported_task_has_the_set_due_time(store, is_new):
     """``transfer`` builds its records with no set time."""

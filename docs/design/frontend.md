@@ -38,7 +38,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 91a523c3fd28
+source_hash: 5696ee2d382c
 ---
 
 # Frontend
@@ -121,9 +121,9 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 
 ### Dashboard card
 
-`card.ts` defines the card and its editor, and uses `card-filter.ts`. A redraw waits while a finger
-is on the card (`press-hold.ts`), so no tap is lost. A tap on the left of a row opens the task page
-(`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A toggle beats
+`card.ts` defines the card and its editor, and uses `card-filter.ts`. A redraw after a load waits
+while a finger is on the card (`press-hold.ts`), so no tap is lost. A tap on the left of a row opens
+the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A toggle beats
 `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show [photos](task-photos.md). A
 short card scrolls its form. `card.async_register_card` uses 1 delivery path per install, because 2
 race the element registry: a Lovelace resource in storage mode, else `frontend.add_extra_js_url`.

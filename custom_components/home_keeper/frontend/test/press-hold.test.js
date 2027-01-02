@@ -172,6 +172,18 @@ describe('PressHold model', () => {
     page.hold.stop();
   });
 
+  it('forgets a press that lost its release at the next first finger', () => {
+    const page = new Page();
+    page.el.dispatchEvent(event('pointerdown', 1));
+    page.hold.ask();
+    page.el.dispatchEvent(Object.assign(event('pointerdown', 2), { isPrimary: true }));
+    expect(page.drawing).toBe(0);
+    window.dispatchEvent(event('pointerup', 2));
+    page.advance(CLICK_WAIT_MS);
+    expect(page.drawing).toBe(1);
+    page.hold.stop();
+  });
+
   it('sees a press and a release that a control stops', () => {
     const page = new Page();
     const button = page.el.appendChild(document.createElement('button'));
