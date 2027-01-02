@@ -17,8 +17,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Changed
 
 - **Appliance task names.** The tasks of an appliance with no name of its own now show the
-  device name, also after you rename the device. To keep an old name in a `todo` action or a
-  text comparison, give the appliance the name in its parentheses, for example "Appliance".
+  device name, also after you rename the device. To keep an old name such as
+  `Replace Descaler (Appliance)` in a `todo` action or a text comparison, give the appliance
+  the name from the parentheses.
 
 ## [0.41.0b9] - 2027-01-02
 
