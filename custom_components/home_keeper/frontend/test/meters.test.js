@@ -224,7 +224,12 @@ describe('canMoveStart', () => {
   it('is true for a new value below the start', () => {
     expect(moves(39, 30)).toBe(true);
     expect(moves(undefined, 39)).toBe(true);
-    expect(moves(39, 40)).toBe(false);
+    expect(moves(40, 41)).toBe(false);
+    expect(moves(undefined, 40)).toBe(false);
+  });
+  it('is true after a value below the start, because a second equal report does not show', () => {
+    expect(moves(39, 40)).toBe(true);
+    expect(moves(39, 500)).toBe(true);
   });
   it('is true for the first value of a task with no start', () => {
     expect(moves(undefined, 30, { baseline: null })).toBe(true);

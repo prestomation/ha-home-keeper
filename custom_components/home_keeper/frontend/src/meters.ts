@@ -132,9 +132,11 @@ export function meterDecimals(limits: MeterLimits): number {
 }
 
 /**
- * Whether a report of *next* after *prev* can move the start of a count of *meter*. The
- * watcher then saves a new start, which changes no due date, so Home Assistant tells the
- * panel nothing, and the panel loads the tasks again.
+ * Whether the start of a count of *meter* can be new when the meter goes from *prev* to
+ * *next*. The watcher saves a new start after 2 low reports, which changes no due date, so
+ * Home Assistant tells the panel nothing, and the panel loads the tasks again. Home
+ * Assistant does not tell it either when a report repeats the value. So a *prev* below the
+ * start also counts: until the meter changes again, the count shows 0 with both starts.
  */
 export function canMoveStart(
   meter: Meter,
@@ -144,7 +146,8 @@ export function canMoveStart(
   if (next === undefined || next === prev) return false;
   return meter.tasks.some(({ enabled, sensor }) => {
     if (enabled === false || (sensor?.mode ?? 'usage') !== 'usage') return false;
-    return sensor?.baseline == null || next < sensor.baseline;
+    const start = sensor?.baseline;
+    return start == null || next < start || (prev !== undefined && prev < start);
   });
 }
 

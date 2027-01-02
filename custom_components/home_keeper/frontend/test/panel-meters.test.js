@@ -417,6 +417,23 @@ describe('meter dialog', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('loads the start that moved on a second equal low report', async () => {
+    const { panel, hass, push, root } = await setup({ value: 1010 });
+    const chip = () =>
+      root.querySelector('.hk-rel[data-detail-kind="task"] ha-assist-chip').getAttribute('label');
+    push(990);
+    await waitFor(() => !panel._refreshing);
+    // The watcher sees 990 again and moves the start. Home Assistant pushes nothing.
+    const base = hass.callWS;
+    const moved = [usage('t1', 'Oil change', ODO, { baseline: 990 })];
+    hass.callWS = async (msg) =>
+      msg.type === 'home_keeper/get_tasks' ? { tasks: moved } : base(msg);
+    push('unavailable');
+    push(1010);
+    await waitFor(() => chip() === 'in 80 km');
+    expect(chip()).toBe('in 80 km');
+  });
+
   it('does not load under another open form, but after it closes', async () => {
     const { panel, push } = await setup({ value: 1010 });
     const load = vi.spyOn(panel, '_refresh');

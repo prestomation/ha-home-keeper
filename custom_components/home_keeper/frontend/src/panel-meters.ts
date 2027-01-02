@@ -162,7 +162,8 @@ export function patchMeters(p: PanelHost): void {
     if (!meter) return;
     const reading = meterReading(meter, stateOf(p, meter));
     const prev = row.dataset.reading ? Number(row.dataset.reading) : undefined;
-    row.dataset.reading = String(reading ?? '');
+    // A gap keeps the last number, because a low report before it still counts.
+    if (reading !== undefined) row.dataset.reading = String(reading);
     moved ||= canMoveStart(meter, prev, reading);
     setText(row.querySelector('.hk-meter-value'), liveText(p, meter));
     row

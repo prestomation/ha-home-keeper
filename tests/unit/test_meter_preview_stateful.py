@@ -1,19 +1,24 @@
 """The preview of a meter value is what the watcher then does: the state machine.
 
-The real store and the real sensor watcher run on 6 tasks that read 1 meter: usage
-tasks with no time limit, with either limit and with both, and threshold tasks with and
-without a hold and Auto-clear. The rules report values, drop the entity, complete and
-trigger tasks, change limits, let time pass and restart, in any order. Before each value
-the machine asks for the preview, and then it compares the preview with the store.
+The real store and the real sensor watcher run on the tasks of 1 entity: usage tasks
+with and without a time limit, threshold tasks with and without a hold, an availability
+task, a state task, and a usage task that reads an attribute. The rules report values,
+drop the entity, complete, skip, snooze, trigger, edit, switch off, let time pass,
+reload and restart, in any order. Before each value the machine asks for the preview,
+and then it compares the preview with the store.
 
 2 rules also have a model here that shares no code with Home Keeper: when a usage task
 comes due, and how long a hold takes. The step tests at the end hold 1 sequence each.
+
+Not here: template tasks, which need the template engine of Home Assistant, and the hold
+timer, which the tests replace with a pass at the right time.
 """
 
 from __future__ import annotations
 
 import asyncio
 import copy
+import operator
 import os
 import types
 from datetime import UTC, datetime, timedelta
@@ -60,6 +65,28 @@ _BINDINGS: dict[str, dict[str, Any]] = {
         "also_every": {"interval": 1, "unit": "months"},
         "combinator": "all",
     },
+    "weeks": {
+        "mode": "usage",
+        "target": 100,
+        "baseline": 100,
+        "also_every": {"interval": 2, "unit": "weeks"},
+        "combinator": "any",
+    },
+    "days": {
+        "mode": "usage",
+        "target": 100,
+        "baseline": 100,
+        "also_every": {"interval": 10, "unit": "days"},
+        "combinator": "all",
+    },
+    "attribute": {
+        "mode": "usage",
+        "attribute": "total",
+        "target": 100,
+        "baseline": 100,
+    },
+    "state": {"mode": "state", "state": "200"},
+    "seen": {"mode": "availability", "clear_on_recover": True},
     "limit": {"mode": "threshold", "comparison": ">=", "value": 200},
     "hold": {
         "mode": "threshold",
@@ -68,6 +95,18 @@ _BINDINGS: dict[str, dict[str, Any]] = {
         "for_seconds": HOLD,
         "clear_on_recover": True,
     },
+}
+
+
+_NAMES = st.sampled_from(list(_BINDINGS))
+_THRESHOLDS = st.sampled_from(["limit", "hold"])
+_COMPARE = {
+    ">": operator.gt,
+    ">=": operator.ge,
+    "<": operator.lt,
+    "<=": operator.le,
+    "==": operator.eq,
+    "!=": operator.ne,
 }
 
 
@@ -95,7 +134,7 @@ class _Home:
         self.clock = types.SimpleNamespace(
             **{**vars(dt_util), "now": lambda: self.now, "as_local": lambda when: when}
         )
-        self.true_since: Any = None
+        self.true_since: dict[str, datetime | None] = {}
         self.report(100)
         self.store: Any = self._run(self._make_store)
         self.restart()
@@ -121,11 +160,12 @@ class _Home:
             self.ids[name] = task["id"]
         return store
 
-    def restart(self) -> None:
-        """A watcher that remembers nothing."""
+    def restart(self, *, reload: bool = False) -> None:
+        """A watcher that remembers nothing, or the edge state after a reload."""
 
         async def start() -> None:
-            self.hass.data.clear()
+            if not reload:
+                self.hass.data.clear()
             coordinator = types.SimpleNamespace(
                 store=self.store, declarative_sync=None, async_request_refresh=None
             )
@@ -140,36 +180,54 @@ class _Home:
     def task(self, name: str) -> dict[str, Any]:
         return self.store.get_tasks()[self.ids[name]]
 
-    def report(self, value: Any) -> None:
+    def report(self, value: Any, *, total: Any = None) -> None:
         """The entity reports *value*, and the watcher did not see it yet."""
+        if total is None:
+            old = self.states.get(METER)
+            total = old.attributes["total"] if old else 100
         self.states[METER] = types.SimpleNamespace(
             state=str(value),
-            attributes={},
+            attributes={"total": total},
             last_updated=self.now,
             last_reported=self.now,
         )
 
-    def tick(self) -> None:
-        # Since when the condition of the task with a hold is true, with no code of
-        # Home Keeper. A gap does not count for a due task, which stays due.
-        task, state = self.task("hold"), self.states[METER].state
-        if state == "unavailable":
-            if not task["next_due"]:
-                self.true_since = None
-        elif float(state) < task["sensor"]["value"]:
-            self.true_since = None
-        elif self.true_since is None:
-            self.true_since = self.now
-        self._run(lambda: self.watcher.async_evaluate(refresh=False))
+    def tick(self, entity_ids: list[str] | None = None) -> None:
+        """1 pass, for all tasks or for the tasks of *entity_ids*."""
+        if entity_ids is None or METER in entity_ids:
+            self._note_condition()
+        self._run(
+            lambda: self.watcher.async_evaluate(refresh=False, entity_ids=entity_ids)
+        )
 
-    def preview(self, value: float) -> dict[str, dict[str, Any]]:
+    def _note_condition(self) -> None:
+        """Since when the condition of each threshold task is true, with no code of
+        Home Keeper. A gap does not count for a due task, which stays due. Nobody
+        watches a task that is switched off."""
+        state = self.states[METER].state
+        for name in ("limit", "hold"):
+            task = self.task(name)
+            cfg = task["sensor"]
+            if not task["enabled"]:
+                continue
+            if state == "unavailable":
+                if not task["next_due"]:
+                    self.true_since[name] = None
+            elif not _COMPARE[cfg["comparison"]](float(state), cfg["value"]):
+                self.true_since[name] = None
+            elif not self.true_since.get(name):
+                self.true_since[name] = self.now
+
+    def preview(
+        self, value: float, attribute: str | None = None
+    ) -> dict[str, dict[str, Any]]:
         """The row of each task, by name."""
         before = copy.deepcopy(
             (self.store.get_tasks(), self.watcher._edge, self.watcher._usage_reset)
         )
 
         async def ask() -> Any:
-            return self.watcher.preview_meter(METER, None, value)
+            return self.watcher.preview_meter(METER, attribute, value)
 
         reply = self._run(ask)
         # It changes nothing.
@@ -178,18 +236,35 @@ class _Home:
             self.watcher._edge,
             self.watcher._usage_reset,
         )
-        assert reply["others"] == []
-        return {row["task"]["name"]: row for row in reply["tasks"]}
+        state = self.task("state")
+        named = attribute is None and state["enabled"]
+        assert reply["others"] == (
+            [{"id": state["id"], "name": "state"}] if named else []
+        )
+        rows = {row["task"]["name"]: row for row in reply["tasks"]}
+        assert set(rows) == (
+            {"attribute"} if attribute else set(_BINDINGS) - {"attribute", "state"}
+        )
+        return rows
 
-    def set(self, value: float) -> dict[str, dict[str, Any]]:
+    def set(
+        self,
+        value: float,
+        *,
+        attribute: str | None = None,
+        entity_ids: list[str] | None = None,
+    ) -> dict[str, dict[str, Any]]:
         """Preview *value*, set it, run a pass, and compare the 2."""
         self.now += timedelta(seconds=1)
-        rows = self.preview(value)
-        before = {name: copy.deepcopy(self.task(name)) for name in _BINDINGS}
-        self.report(value)
-        self.tick()
-        for name in _BINDINGS:
-            self.compare(rows[name], before[name], self.task(name), value)
+        rows = self.preview(value, attribute)
+        before = {name: copy.deepcopy(self.task(name)) for name in rows}
+        if attribute:
+            self.report(self.states[METER].state, total=value)
+        else:
+            self.report(value)
+        self.tick(entity_ids)
+        for name, row in rows.items():
+            self.compare(row, before[name], self.task(name), value)
         return rows
 
     def compare(self, row: dict, before: dict, after: dict, value: float) -> None:
@@ -212,11 +287,18 @@ class _Home:
         assert (row["result"] == "restart") == again
         if row["result"] == "low":
             assert value < start
+        if not before["enabled"]:
+            assert row["result"] == "none"
+            assert after == before
+            return
         if before["sensor"]["mode"] == "usage":
             assert row["used"] == max(0, value - after["sensor"]["baseline"])
             self.usage_model(row, before)
         if row["result"] == "due" and before["sensor"].get("for_seconds"):
-            assert self.now - self.true_since >= timedelta(seconds=HOLD)
+            since = self.true_since[before["name"]]
+            assert since is not None
+            held = self.now.astimezone(UTC) - since.astimezone(UTC)
+            assert held.total_seconds() >= before["sensor"]["for_seconds"]
         if row["hold_seconds"] is not None:
             assert 0 < row["hold_seconds"] <= before["sensor"]["for_seconds"]
 
@@ -228,13 +310,22 @@ class _Home:
         used = row["used"] >= cfg["target"]
         late = False
         if cfg.get("also_every"):
-            stamps = [e["ts"] for e in before["completions"]] or [before["created"]]
-            since = datetime.fromisoformat(max(stamps)).astimezone(ZONE)
-            late = self.now >= _a_month_later(since)
+            entries = [*before["completions"], *(before.get("skips") or [])]
+            stamps = [datetime.fromisoformat(e["ts"]) for e in entries]
+            since = max(stamps or [datetime.fromisoformat(before["created"])])
+            late = self.now >= _later(since.astimezone(ZONE), cfg["also_every"])
         either = cfg.get("combinator") != "all"
         want = (used or late) if either else (used and late)
         assert (row["result"] == "due") == want
         assert (row["result"] == "time") == (used and not want)
+
+
+def _later(when: datetime, every: dict[str, Any]) -> datetime:
+    """The end of the time limit, on the clock of the home."""
+    if every["unit"] == "months":
+        return _a_month_later(when)
+    days = {"weeks": 7, "days": 1}[every["unit"]] * every["interval"]
+    return when + timedelta(days=days)
 
 
 def _a_month_later(when: datetime) -> datetime:
@@ -249,9 +340,24 @@ class MeterPreviews(RuleBasedStateMachine):
         super().__init__()
         self.home = _Home()
 
+    @rule(value=_VALUES, only=st.booleans())
+    def set_the_meter(self, value, only):
+        """A pass for all tasks, or the pass that a state change starts."""
+        self.home.set(value, entity_ids=[METER] if only else None)
+
     @rule(value=_VALUES)
-    def set_the_meter(self, value):
-        self.home.set(value)
+    def set_the_attribute(self, value):
+        """Also a new report of the state, which did not change."""
+        if self.home.states[METER].state != "unavailable":
+            self.home.set(value, attribute="total")
+
+    @rule()
+    def pass_for_another_entity(self):
+        home = self.home
+        before = copy.deepcopy(home.store.get_tasks())
+        home.now += timedelta(seconds=1)
+        home.tick(["sensor.other"])
+        assert home.store.get_tasks() == before
 
     @rule(value=_VALUES, wait=st.sampled_from([0, 1, HOLD - 1, HOLD]))
     def cross_and_wait(self, value, wait):
@@ -262,6 +368,7 @@ class MeterPreviews(RuleBasedStateMachine):
         home.tick()
         if row["result"] == "hold":
             due = home.task("hold")["next_due"] is not None
+            assert row["hold_seconds"] is not None
             assert due == (wait >= row["hold_seconds"])
 
     @rule()
@@ -270,40 +377,83 @@ class MeterPreviews(RuleBasedStateMachine):
         self.home.report("unavailable")
         self.home.tick()
 
-    @rule(minutes=st.sampled_from([1, 60, 24 * 60, 27 * 24 * 60]))
+    @rule(minutes=st.sampled_from([1, 60, *(d * 24 * 60 for d in (1, 10, 14, 27))]))
     def time_passes(self, minutes):
         self.home.now += timedelta(minutes=minutes)
         self.home.tick()
 
-    @rule(name=st.sampled_from(list(_BINDINGS)))
+    @rule(name=_NAMES)
     def done(self, name):
         home = self.home
         home.now += timedelta(seconds=1)
         home._run(lambda: home.store.complete_task(home.ids[name]))
 
-    @rule(name=st.sampled_from(list(_BINDINGS)))
+    @rule(name=_NAMES)
     def triggered_by_a_person(self, name):
         home = self.home
         home.now += timedelta(seconds=1)
         home._run(lambda: home.store.trigger_task(home.ids[name]))
 
-    @rule(name=st.sampled_from(list(_BINDINGS)), limit=st.sampled_from([50, 100, 200]))
-    def edit_the_limit(self, name, limit):
+    def edit(self, name, **fields):
         home = self.home
-        sensor = dict(home.task(name)["sensor"])
-        sensor["target" if sensor["mode"] == "usage" else "value"] = limit
+        sensor = {**home.task(name)["sensor"], **fields}
         home.now += timedelta(seconds=1)
         home._run(lambda: home.store.update_task(home.ids[name], {"sensor": sensor}))
 
-    @rule()
-    def restart(self):
-        self.home.restart()
+    @rule(name=_NAMES, limit=st.sampled_from([50, 100, 200]))
+    def edit_the_limit(self, name, limit):
+        mode = _BINDINGS[name]["mode"]
+        if mode in ("usage", "threshold"):
+            self.edit(name, **{"target" if mode == "usage" else "value": limit})
+
+    @rule(name=_THRESHOLDS, comparison=st.sampled_from(list(_COMPARE)))
+    def edit_the_comparison(self, name, comparison):
+        self.edit(name, comparison=comparison)
+
+    @rule(name=_THRESHOLDS, seconds=st.sampled_from([0, 60, HOLD]))
+    def edit_the_hold(self, name, seconds):
+        self.edit(name, for_seconds=seconds)
+
+    @rule(name=_NAMES)
+    def skip(self, name):
+        home = self.home
+        home.now += timedelta(seconds=1)
+        home._run(lambda: home.store.skip_task(home.ids[name]))
+
+    @rule(name=_NAMES, hours=st.sampled_from([1, 48]))
+    def snooze(self, name, hours):
+        home = self.home
+        if home.task(name)["next_due"]:
+            home.now += timedelta(seconds=1)
+            until = home.now + timedelta(hours=hours)
+            home._run(lambda: home.store.snooze_task(home.ids[name], until))
+
+    @rule(name=_NAMES, start=_VALUES)
+    def set_the_start_of_the_count(self, name, start):
+        home = self.home
+        if _BINDINGS[name]["mode"] == "usage":
+            home.now += timedelta(seconds=1)
+            home._run(
+                lambda: home.store.set_sensor_baseline(
+                    home.ids[name], start, silent=False
+                )
+            )
+
+    @rule(name=_NAMES, enabled=st.booleans())
+    def switch(self, name, enabled):
+        home = self.home
+        home.now += timedelta(seconds=1)
+        home._run(lambda: home.store.update_task(home.ids[name], {"enabled": enabled}))
+
+    @rule(reload=st.booleans())
+    def restart(self, reload):
+        self.home.restart(reload=reload)
 
 
 MeterPreviews.TestCase.settings = settings(
     # Fixed in CI. `HK_STATEFUL_EXAMPLES` lets a developer search longer by hand.
     max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "300")),
-    stateful_step_count=14,
+    stateful_step_count=30,
     deadline=None,
     # `HK_STATEFUL_SEARCH=1` draws new sequences on each run for a long search.
     derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
