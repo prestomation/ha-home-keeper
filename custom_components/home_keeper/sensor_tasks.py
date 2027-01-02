@@ -67,7 +67,6 @@ from .const import (
     SENSOR_MODE_USAGE,
 )
 
-# Decision actions returned by the evaluators (the store/watcher dispatches on these):
 # The key of a log entry that has no reading and still set a baseline: the user cleared
 # the reading, or the sensor was unavailable and the next reading set the baseline.
 # Bookkeeping of the store like ``meter_start``, not a field of the user.
@@ -86,6 +85,7 @@ def meter_record(entry: dict[str, Any]) -> dict[str, Any]:
     return {OLD_METER: meter} if isinstance(meter, str) else {}
 
 
+# Decision actions returned by the evaluators (the store/watcher dispatches on these):
 ACTION_ARM = "arm"  # set next_due = now and fire EVENT_TASK_TRIGGERED
 ACTION_REBASELINE = "rebaseline"  # persist a new usage baseline (silent bookkeeping)
 # Clear an armed threshold/state task because its condition recovered and the binding
