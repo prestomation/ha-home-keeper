@@ -1127,6 +1127,7 @@
   "spend.appliances.many": "{n} elettrodomestici",
   "spend.appliances.other": "{n} elettrodomestici",
   "field.meter_value": "Nuovo valore",
+  "meter.alsoUsedBy": "Questo contatore è usato anche da: {tasks}. Anche lì sono possibili modifiche.",
   "meter.dueNow": "In scadenza ora",
   "meter.edit": "Modifica valore",
   "meter.effects": "Dopo la modifica",
@@ -1139,6 +1140,8 @@
   "meter.heading": "Contatori",
   "meter.noValue": "Nessun valore",
   "meter.now": "Valore attuale: {value}",
+  "meter.previewFailed": "Home Keeper non può mostrare che cosa fa questo valore alle attività: {message}. Puoi comunque impostare il valore.",
+  "meter.previewTimeout": "Nessuna risposta in 5 secondi",
   "meter.range": "Intervallo da {min} a {max}",
   "meter.refused": "Home Assistant non ha confermato il nuovo valore: {message}",
   "meter.sent": "{value} inviato a {name}",
@@ -1152,6 +1155,5 @@
   "meter.warnBelow": "Il nuovo valore è inferiore alla lettura da cui è iniziato un conteggio: {tasks}. Quel conteggio mostra 0 finché il contatore non supera la lettura. Se anche il valore successivo è inferiore, il conteggio riparte da quel valore successivo.",
   "meter.warnDue": "In scadenza dopo questa modifica: {tasks}. Un'attività resta in scadenza anche se correggi il valore in seguito.",
   "meter.warnDueClears": "In scadenza dopo questa modifica: {tasks}. Se correggi il valore in seguito, Home Keeper contrassegna automaticamente l'attività come completata.",
-  "meter.warnRestart": "Il contatore è già sotto la lettura da cui è iniziato un conteggio: {tasks}. Con questa modifica, quel conteggio riparte dal nuovo valore.",
-  "meter.warnUnsure": "Il contatore non ha un valore al momento, quindi questa modifica può mettere in scadenza: {tasks}."
+  "meter.warnRestart": "Il contatore è già sotto la lettura da cui è iniziato un conteggio: {tasks}. Con questa modifica, quel conteggio riparte dal nuovo valore."
 }

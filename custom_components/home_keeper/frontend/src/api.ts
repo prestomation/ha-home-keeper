@@ -9,8 +9,9 @@ import type {
   EntityKeyList,
   Hass,
   HassLabel,
-  ImportReport,
   HomeKeeperOptions,
+  ImportReport,
+  MeterPreview,
   NotifyRun,
   NotifyRunOptions,
   PanelTabInfo,
@@ -199,6 +200,21 @@ export async function setMeterValue(hass: Hass, entityId: string, value: number)
     service: 'set_value',
     service_data: { value },
     target: { entity_id: entityId },
+  });
+}
+
+/** Ask the backend what *value* does to each task that reads the meter. Writes nothing. */
+export async function previewMeter(
+  hass: Hass,
+  entityId: string,
+  attribute: string,
+  value: number,
+): Promise<MeterPreview> {
+  return hass.callWS<MeterPreview>({
+    type: 'home_keeper/preview_meter',
+    entity_id: entityId,
+    attribute: attribute || null,
+    value,
   });
 }
 

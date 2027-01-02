@@ -90,8 +90,10 @@ If the value makes a task due, the dialog shows a warning, and you must select *
 anyway**. The task stays due even if you correct the value later. If **Clear when back to
 normal** is on for the task, Home Keeper completes it when you correct the value.
 
-The list has the usage and threshold tasks that read the meter. A template or state task on the
-same entity is not in the list, and the new value can change it too.
+If a template or state task also uses the meter, the dialog shows its name. It does not show a
+result for such a task, because only the real change can tell.
+
+If Home Keeper cannot show the results, you can still set the value with **Set value anyway**.
 
 The same second step applies to a value below the reading where the count of a task started,
 if the task is not due. That reading is the one at the last completion, or the starting reading

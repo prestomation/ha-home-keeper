@@ -1091,6 +1091,7 @@
   "spend.appliances.one": "{n} apparat",
   "spend.appliances.other": "{n} apparater",
   "field.meter_value": "Ny værdi",
+  "meter.alsoUsedBy": "Denne måler bruges også af: {tasks}. Der kan også ske ændringer dér.",
   "meter.dueNow": "Forfalder nu",
   "meter.edit": "Rediger værdi",
   "meter.effects": "Efter ændringen",
@@ -1103,6 +1104,8 @@
   "meter.heading": "Målere",
   "meter.noValue": "Ingen værdi",
   "meter.now": "Aktuel værdi: {value}",
+  "meter.previewFailed": "Home Keeper kan ikke vise, hvad denne værdi gør ved opgaverne: {message}. Du kan stadig angive værdien.",
+  "meter.previewTimeout": "Intet svar efter 5 sekunder",
   "meter.range": "Område {min} til {max}",
   "meter.refused": "Home Assistant bekræftede ikke den nye værdi: {message}",
   "meter.sent": "{value} sendt til {name}",
@@ -1116,6 +1119,5 @@
   "meter.warnBelow": "Den nye værdi er under den aflæsning, hvor en optælling startede: {tasks}. Optællingen viser 0, indtil måleren passerer aflæsningen. Hvis den næste værdi også er lavere, starter optællingen igen fra den næste værdi.",
   "meter.warnDue": "Forfalder efter denne ændring: {tasks}. En opgave forbliver forfalden, selv om du retter værdien senere.",
   "meter.warnDueClears": "Forfalder efter denne ændring: {tasks}. Hvis du retter værdien senere, markerer Home Keeper automatisk opgaven som fuldført.",
-  "meter.warnRestart": "Måleren er allerede under den aflæsning, hvor en optælling startede: {tasks}. Med denne ændring starter optællingen igen fra den nye værdi.",
-  "meter.warnUnsure": "Måleren har ingen værdi nu, så følgende kan forfalde efter denne ændring: {tasks}."
+  "meter.warnRestart": "Måleren er allerede under den aflæsning, hvor en optælling startede: {tasks}. Med denne ændring starter optællingen igen fra den nye værdi."
 }

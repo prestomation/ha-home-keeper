@@ -14,6 +14,7 @@ import type {
   Completion,
   DeclarativeCompanion,
   ImportReport,
+  MeterPreview,
   Skip,
   Task,
 } from './types';
@@ -163,6 +164,17 @@ export interface MeterDialogState {
   error?: string;
   /** The count of a task started again while the dialog was open, so its close loads. */
   stale?: boolean;
+  /** The last answer about what a value does to the tasks. */
+  preview?: MeterPreview;
+  /** Why there is no answer. */
+  previewError?: string;
+  /** The field changed, and there is no answer for the new value yet. */
+  waiting?: boolean;
+  /** The number of the last question. An answer to an older one is dropped. */
+  asked?: number;
+  timer?: number;
+  /** What the home looked like at the last question. A change asks again. */
+  seen?: string;
 }
 /** One task's completion list within a history dialog (live or archived). */
 export interface HistoryGroup {

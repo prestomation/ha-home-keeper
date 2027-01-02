@@ -67,6 +67,7 @@ _PURE_MODULES = (
     "shopping",
     "problem_tasks",
     "sensor_tasks",
+    "sensor_step",
     "appliance_report",
     "companions_catalog",
     # The companion panel tab contract. It imports only ``const`` at run time.

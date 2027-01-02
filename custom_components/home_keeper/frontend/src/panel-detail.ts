@@ -85,15 +85,18 @@ import {
   formatDateTime,
   formatDue,
   formatQuantity,
+  formatReading,
   intervalText,
   isBuyTask,
   isCompletedOneOff,
   isMonitoredDormant,
+  meterRemaining,
+  meterUse,
   navigateTo,
   partStockButtonStep,
   partStockStep,
   recurrenceSummary,
-  round1,
+  roundUsed,
   safeFileHref,
   safeHref,
   scanRequired,
@@ -109,6 +112,7 @@ import {
   taskDeleteBody,
   taskHomeName,
   tasksForAsset,
+  toFinite,
   toast,
   type AssetTab,
   TASK_TABS,
@@ -229,25 +233,19 @@ function sensorProgress(p: PanelHost, task: Task): string {
       ? `${entity} (${cond})`
       : `${entity}: ${String(raw)} (${cond})`;
   }
-  const reading = raw == null || raw === '' ? NaN : Number(raw);
   if (s.mode === 'threshold') {
+    const reading = toFinite(raw);
     const cond = `${s.comparison ?? ''} ${s.value ?? ''}`.trim();
-    return Number.isNaN(reading)
+    return reading === undefined
       ? `${entity} (${cond})`
-      : `${entity}: ${reading} (${cond})`;
+      : `${entity}: ${formatReading(reading, '', p._lang())} (${cond})`;
   }
   // usage / meter
-  const target = s.target ?? 0;
-  const unit = s.unit ? ` ${s.unit}` : '';
-  if (!Number.isNaN(reading) && s.baseline != null) {
-    const consumed = Math.max(0, reading - s.baseline);
-    return t('sensor.usageProgress', {
-      consumed: `${round1(consumed)}${unit}`,
-      target: `${target}${unit}`,
-      entity,
-    });
-  }
-  return t('sensor.usageTarget', { target: `${target}${unit}`, entity });
+  const target = formatReading(s.target ?? 0, s.unit, p._lang());
+  const use = meterUse(task, p._hass);
+  if (!use) return t('sensor.usageTarget', { target, entity });
+  const consumed = formatReading(roundUsed(use.used), s.unit, p._lang());
+  return t('sensor.usageProgress', { consumed, target, entity });
 }
 
 /** The meter's fill as an accessible bar, plus the time-backstop line when the
@@ -262,17 +260,13 @@ function sensorProgressBar(p: PanelHost, task: Task): string {
   // silently inherit the meter bar and render "0 of 0".
   if (!s || s.mode !== 'usage') return '';
   const parts: string[] = [];
-  const state = p._hass?.states?.[s.entity_id];
-  const raw = state ? (s.attribute ? state.attributes?.[s.attribute] : state.state) : undefined;
-  const reading = raw == null || raw === '' ? NaN : Number(raw);
-  const target = Number(s.target) || 0;
-  if (!Number.isNaN(reading) && s.baseline != null && target > 0) {
-    const consumed = Math.max(0, reading - s.baseline);
-    const pct = Math.max(0, Math.min(100, (consumed / target) * 100));
+  const use = meterUse(task, p._hass);
+  if (use && use.target > 0) {
+    const pct = Math.min(100, (use.used / use.target) * 100);
     const label = t('sensor.usageRemaining', {
       // Clamped like the bar. A due task keeps counting past its target until it is
       // done, and "-50 h to go" reads as nonsense (F07-9).
-      remaining: `${round1(Math.max(0, target - consumed))}${s.unit ? ` ${s.unit}` : ''}`,
+      remaining: formatReading(meterRemaining(task, p._hass) ?? 0, s.unit, p._lang()),
     });
     parts.push(
       `<div class="hk-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(

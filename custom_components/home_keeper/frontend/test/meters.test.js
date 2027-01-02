@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canMoveStart,
   canSetMeter,
   checkMeterValue,
   isRisky,
   meterDecimals,
-  meterEffect,
   meterLimits,
   meterReading,
   metersFor,
-  startsCountAgain,
 } from '../src/meters.ts';
 
-/** The rules of the Meters card. The watcher's side of `meterEffect` is in the shared
- *  cases (`meter_effect_cases.json`). */
+/** The rules of the Meters card. What a value does to a task is in `sensor_step.py`. */
 
 const usage = (id, entity_id, sensor = {}, task = {}) => ({
   id,
@@ -207,111 +205,39 @@ describe('meterDecimals', () => {
   ])('reads %j as %d', (limits, want) => expect(meterDecimals(limits)).toBe(want));
 });
 
-describe('meterEffect', () => {
-  const NOW = Date.parse('2026-06-01T12:00:00Z');
-  const effectOf = (task, now, next) => meterEffect(task, now, next, NOW);
-  it('gives the use of the interval', () => {
-    const task = usage('a', 'x', { baseline: 40 });
-    expect(effectOf(task, 50, 70)).toEqual({ kind: 'used', used: 30, target: 100, timed: false });
-  });
-  it('starts a task that has no start yet at the new value', () => {
-    const task = usage('a', 'x', { baseline: null });
-    expect(effectOf(task, undefined, 70)).toEqual({
-      kind: 'used',
-      used: 0,
-      target: 100,
-      timed: false,
-    });
-  });
-  it('says when only the time limit still waits', () => {
-    const also_every = { interval: 12, unit: 'months' };
-    const both = usage('a', 'x', { also_every, combinator: 'all' });
-    expect(effectOf(both, 50, 120)).toEqual({ kind: 'used', used: 120, target: 100, timed: true });
-    expect(effectOf(both, 50, 99).timed).toBe(false);
-    // With no readable date, the time limit has not passed.
-    expect(effectOf({ ...both, created: 'x' }, 50, 120).timed).toBe(true);
-    expect(effectOf({ ...both, created: '2025-05-31T12:00:00Z' }, 50, 120).kind).toBe('due');
-    const any = usage('a', 'x', { also_every, combinator: 'any' });
-    expect(effectOf(any, 50, 120)).toEqual({ kind: 'due', hold: 0 });
-    // The combinator says nothing without a time limit.
-    expect(effectOf(usage('a', 'x', { combinator: 'all' }), 50, 120).kind).toBe('due');
-  });
-  it('gives the start that the value is below, and when the count starts again', () => {
-    const task = usage('a', 'x', { baseline: 40 });
-    const below = { kind: 'below', start: 40, target: 100, armed: false };
-    expect(effectOf(task, 50, 30)).toEqual({ ...below, restarts: false });
-    expect(effectOf(task, 40, 30)).toEqual({ ...below, restarts: false });
-    expect(effectOf(task, undefined, 30)).toEqual({ ...below, restarts: false });
-    expect(effectOf(task, 39, 30)).toEqual({ ...below, restarts: true });
-    const due = { ...task, next_due: '2026-01-01T00:00:00Z' };
-    expect(effectOf(due, 150, 30)).toEqual({ ...below, restarts: false, armed: true });
-  });
-  it('does not change a task that is switched off or has no binding', () => {
-    expect(effectOf(usage('a', 'x', {}, { enabled: false }), 5, 500)).toEqual({ kind: 'same' });
-    expect(effectOf({ id: 'a' }, 5, 500)).toEqual({ kind: 'same' });
-  });
-  it('gives the hold of a threshold task', () => {
-    expect(effectOf(threshold('a', 'x', { for_seconds: 60 }), 1, 9)).toEqual({
-      kind: 'due',
-      hold: 60,
-    });
-    expect(effectOf(threshold('a', 'x'), 1, 9)).toEqual({ kind: 'due', hold: 0 });
-  });
-  it('counts a time limit in months to the last day of a shorter month', () => {
-    const every = { interval: 1, unit: 'months' };
-    const task = {
-      ...usage('a', 'x', { also_every: every, combinator: 'all' }),
-      created: new Date(2026, 0, 31, 12).toISOString(),
-    };
-    const at = (day, hour) => new Date(2026, 1, day, hour).getTime();
-    expect(meterEffect(task, 50, 120, at(28, 11)).kind).toBe('used');
-    expect(meterEffect(task, 50, 120, at(28, 12)).kind).toBe('due');
-  });
-  it('is not sure about a threshold task when the meter has no value now', () => {
-    expect(effectOf(threshold('a', 'x'), undefined, 9)).toEqual({
-      kind: 'due',
-      hold: 0,
-      unsure: true,
-    });
-    expect(effectOf(threshold('a', 'x'), undefined, 1)).toEqual({ kind: 'same' });
-  });
-  it('makes no task due for a comparison that it cannot read', () => {
-    expect(effectOf(threshold('a', 'x', { comparison: undefined }), 1, 9)).toEqual({
-      kind: 'same',
-    });
-  });
-});
-
 describe('isRisky', () => {
-  it('asks again for a task that becomes due and for a value below the start', () => {
-    expect(isRisky({ kind: 'due', hold: 0 })).toBe(true);
-    expect(isRisky({ kind: 'below', start: 1, target: 1, restarts: false, armed: false })).toBe(true);
-    expect(isRisky({ kind: 'below', start: 1, target: 1, restarts: false, armed: true })).toBe(false);
-    expect(isRisky({ kind: 'used', used: 9, target: 5, timed: true })).toBe(true);
-    expect(isRisky({ kind: 'used', used: 1, target: 5, timed: false })).toBe(false);
-    expect(isRisky({ kind: 'same' })).toBe(false);
-    expect(isRisky({ kind: 'cleared' })).toBe(false);
-  });
+  it.each([
+    ['due', true],
+    ['hold', true],
+    ['time', true],
+    ['low', true],
+    ['restart', true],
+    ['none', false],
+    ['complete', false],
+    ['wait', false],
+  ])('reads %s as %s', (result, want) => expect(isRisky({ result })).toBe(want));
 });
 
-describe('startsCountAgain', () => {
-  const again = (prev, next, sensor = {}, extra = {}) =>
-    startsCountAgain({ tasks: [usage('a', 'x', { baseline: 40, ...sensor }, extra)] }, prev, next);
-  it('is true for the second value below the start', () => {
-    expect(again(39, 30)).toBe(true);
-    expect(again(30, 39)).toBe(true);
-    expect(again(40, 30)).toBe(false);
-    expect(again(39, 40)).toBe(false);
-    expect(again(undefined, 30)).toBe(false);
+describe('canMoveStart', () => {
+  const moves = (prev, next, sensor = {}) =>
+    canMoveStart({ tasks: [usage('a', 'x', { baseline: 40, ...sensor })] }, prev, next);
+  it('is true for a new value below the start', () => {
+    expect(moves(39, 30)).toBe(true);
+    expect(moves(undefined, 39)).toBe(true);
+    expect(moves(39, 40)).toBe(false);
   });
   it('is true for the first value of a task with no start', () => {
-    expect(again(undefined, 30, { baseline: null })).toBe(true);
-    expect(again(undefined, 30, { baseline: null, mode: undefined })).toBe(true);
+    expect(moves(undefined, 30, { baseline: null })).toBe(true);
+    expect(moves(undefined, 30, { baseline: null, mode: undefined })).toBe(true);
   });
-  it('is false with no new value, and for a task that the watcher does not read', () => {
-    expect(again(39, 39)).toBe(false);
-    expect(again(39, undefined)).toBe(false);
-    expect(again(39, 30, {}, { enabled: false })).toBe(false);
-    expect(again(39, 30, { mode: 'threshold' })).toBe(false);
+  it('is false with no new value, and for a task that counts nothing', () => {
+    expect(moves(39, 39)).toBe(false);
+    expect(moves(39, undefined)).toBe(false);
+    expect(moves(39, 30, { mode: 'threshold' })).toBe(false);
+    expect(moves(39, undefined, { baseline: null })).toBe(false);
+  });
+  it('is true when 1 of 2 tasks gets a new start', () => {
+    const tasks = [usage('a', 'x', { baseline: 10 }), usage('b', 'x', { baseline: 40 })];
+    expect(canMoveStart({ tasks }, 39, 30)).toBe(true);
   });
 });

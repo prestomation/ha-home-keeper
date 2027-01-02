@@ -32,6 +32,10 @@ How the surfaces work is in [events-api](../../docs/design/events-api.md). Integ
   `input_number.set_value` in the Meters card (`api.setMeterValue`). It changes no Home Keeper
   data, so it needs no `home_keeper.*` service. It uses the user's own connection, so Home
   Assistant checks the permission.
+- **A preview has no service twin.** `home_keeper/preview_meter` and
+  `home_keeper/preview_declarative_companion` write nothing, and only a dialog of the panel
+  reads the reply. State the reason in `api_surface.py`. Run the real rules in the preview,
+  never a copy of them in the frontend.
 - **Register services once, in `async_setup`, and never remove them.** A reload unloads the
   entry. A handler finds the coordinator for each call and raises the localized
   `integration_not_loaded` while no entry is loaded.

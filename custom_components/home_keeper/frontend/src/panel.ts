@@ -51,7 +51,7 @@ import {
   wireControls,
 } from './panel-controls';
 import { renderDeclarativeDialog } from './panel-declarative';
-import { emptyMeterDialog, patchMeters, renderMeterDialog } from './panel-meters';
+import { emptyMeterDialog, leaveMeterDialog, patchMeters, renderMeterDialog } from './panel-meters';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
 import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
@@ -706,7 +706,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._setNoteEdit(null);
     // The spend sheet belongs to the task list, and the meter dialog to its appliance.
     this._closeOverlay('spendSheet', false);
-    this._closeOverlay('meter', false);
+    leaveMeterDialog(this);
     // A confirmation asks about the page that opened it. Its button would act on a
     // record of the page before, so it closes too. Its opener is not on the new page,
     // so the keyboard goes to the start of the new page, not to the body.

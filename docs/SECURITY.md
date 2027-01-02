@@ -97,6 +97,9 @@ Any signed-in user can use these surfaces:
 - Add, remove and reorder the photos of a task, from the panel or the card. A photo is
   task data, so it follows the task.
 - Read tasks and profiles.
+- Ask what a new value of a meter does to the tasks that read it
+  (`home_keeper/preview_meter`). It writes nothing, and it shows only task data that the read
+  of the tasks shows.
 - Read the full record of each appliance, with its parts, documents, costs and serial
   numbers (`home_keeper/get_assets` and `home_keeper.list_assets`).
 - Read the spend and purchase totals, from the cost sensors and from

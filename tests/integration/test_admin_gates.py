@@ -646,6 +646,74 @@ def test_saving_a_companion_with_no_template_still_fails(ha):
     assert "sensor.template is required" in str(msg["error"]), msg
 
 
+# ── the preview of a meter value, which is open ─────────────────────────────
+
+
+def test_a_non_admin_previews_a_meter_and_the_watcher_does_that(ha, non_admin_token):
+    """The command shows only task data that `get_tasks` shows, so it has no gate."""
+    meter = "input_number.demo_car_odometer"
+    usage = {"entity_id": meter, "mode": "usage", "target": 100, "baseline": 48210}
+    sensors = {
+        "Preview usage": usage,
+        "Preview state": {"entity_id": meter, "mode": "state", "state": "on"},
+    }
+    ids = {}
+
+    def reading(value):
+        call_service(
+            ha, "input_number", "set_value", {"entity_id": meter, "value": value}
+        )
+
+    def preview(value):
+        msg = ws_send(
+            non_admin_token,
+            {"type": "home_keeper/preview_meter", "entity_id": meter, "value": value},
+        )
+        assert msg.get("success"), f"a non-admin got no preview: {msg}"
+        rows = {row["task"]["id"]: row for row in msg["result"]["tasks"]}
+        return rows[ids["Preview usage"]], msg["result"]["others"]
+
+    def usage_task():
+        msg = ws_send(non_admin_token, {"type": "home_keeper/get_tasks"})
+        return next(
+            t for t in msg["result"]["tasks"] if t["id"] == ids["Preview usage"]
+        )
+
+    try:
+        for name, sensor in sensors.items():
+            payload = {"name": name, "recurrence_type": "sensor", "sensor": sensor}
+            msg = ws_send(
+                _owner_token(ha), {"type": "home_keeper/add_task", "task": payload}
+            )
+            assert msg.get("success"), msg
+            ids[name] = msg["result"]["task"]["id"]
+        row, others = preview(48309)
+        assert (row["result"], row["used"], row["target"]) == ("none", 99, 100)
+        assert {"id": ids["Preview state"], "name": "Preview state"} in others
+        assert preview(48310)[0]["result"] == "due"
+        # The preview wrote nothing, and the real value does what it said.
+        assert usage_task()["next_due"] is None
+        reading(48310)
+        for _ in range(20):
+            if usage_task()["next_due"]:
+                break
+            time.sleep(0.5)
+        assert usage_task()["next_due"]
+    finally:
+        reading(48210)
+        for task_id in ids.values():
+            call_service(ha, "home_keeper", "delete_task", {"task_id": task_id})
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "far"])
+def test_the_meter_preview_refuses_a_value_that_is_no_number(ha, value):
+    msg = ws_send(
+        _owner_token(ha),
+        {"type": "home_keeper/preview_meter", "entity_id": "sensor.x", "value": value},
+    )
+    assert msg["error"]["code"] == "invalid_format", msg
+
+
 # ── every user reads the full asset record ─────────────────────────────────
 
 

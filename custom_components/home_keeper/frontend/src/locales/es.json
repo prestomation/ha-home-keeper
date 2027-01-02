@@ -1127,6 +1127,7 @@
   "spend.appliances.many": "{n} aparatos",
   "spend.appliances.other": "{n} aparatos",
   "field.meter_value": "Valor nuevo",
+  "meter.alsoUsedBy": "Este contador también se usa en: {tasks}. Ahí también puede haber cambios.",
   "meter.dueNow": "Vence ahora",
   "meter.edit": "Editar valor",
   "meter.effects": "Después del cambio",
@@ -1139,6 +1140,8 @@
   "meter.heading": "Contadores",
   "meter.noValue": "Sin valor",
   "meter.now": "Valor actual: {value}",
+  "meter.previewFailed": "Home Keeper no puede mostrar qué hace este valor con las tareas: {message}. Aún puedes fijar el valor.",
+  "meter.previewTimeout": "Sin respuesta en 5 segundos",
   "meter.range": "Rango de {min} a {max}",
   "meter.refused": "Home Assistant no ha confirmado el valor nuevo: {message}",
   "meter.sent": "Se ha enviado {value} a {name}",
@@ -1152,6 +1155,5 @@
   "meter.warnBelow": "El valor nuevo es inferior a la lectura en la que empezó un recuento: {tasks}. Ese recuento muestra 0 hasta que el contador supere la lectura. Si el valor siguiente también es inferior, el recuento empieza de nuevo desde ese valor siguiente.",
   "meter.warnDue": "Vencimiento con este cambio: {tasks}. Una tarea sigue vencida aunque corrijas el valor después.",
   "meter.warnDueClears": "Vencimiento con este cambio: {tasks}. Si corriges el valor después, Home Keeper marca automáticamente la tarea como completada.",
-  "meter.warnRestart": "El contador ya está por debajo de la lectura en la que empezó un recuento: {tasks}. Con este cambio, ese recuento empieza de nuevo desde el valor nuevo.",
-  "meter.warnUnsure": "El contador no tiene valor ahora, así que este cambio puede provocar el vencimiento de: {tasks}."
+  "meter.warnRestart": "El contador ya está por debajo de la lectura en la que empezó un recuento: {tasks}. Con este cambio, ese recuento empieza de nuevo desde el valor nuevo."
 }

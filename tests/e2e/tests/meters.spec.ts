@@ -77,10 +77,10 @@ test.describe('Home Keeper panel — meters of an appliance', { tag: '@responsiv
 
     // The card and the related tasks follow the entity with no reload.
     const oil = panel.locator(`.hk-rel[data-detail-id="${car.taskIds['Oil change']}"]`);
-    await expect(oil.locator('ha-assist-chip')).toHaveAttribute('label', 'in 6790 km');
+    await expect(oil.locator('ha-assist-chip')).toHaveAttribute('label', 'in 6,790 km');
     await setOdometer(49000);
     await expect(own.locator('.hk-meter-value')).toHaveText('49,000 km');
-    await expect(oil.locator('ha-assist-chip')).toHaveAttribute('label', 'in 6000 km');
+    await expect(oil.locator('ha-assist-chip')).toHaveAttribute('label', 'in 6,000 km');
   });
 
   test('sets the real entity with 1 call', async ({ page }) => {
@@ -201,7 +201,7 @@ test.describe('Home Keeper panel — meters of an appliance', { tag: '@responsiv
     const panel = page.locator('home-keeper-panel').first();
     await expect(
       panel.locator(`.hk-rel[data-detail-id="${car.taskIds['Oil change']}"] ha-assist-chip`),
-    ).toHaveAttribute('label', 'in 10000 km');
+    ).toHaveAttribute('label', 'in 10,000 km');
     await meterRow(panel, ODOMETER).locator('.hk-meter-edit').click();
     await page.locator('home-keeper-panel ha-dialog ha-form input').fill('54600');
     await expect(
@@ -223,6 +223,7 @@ test.describe('Home Keeper panel — meters of an appliance', { tag: '@responsiv
     const dialog = await openMeterDialog(page, car);
     const input = dialog.locator('ha-form input');
     await input.fill('49500');
+    await expect(dialog.locator('.hk-meter-set')).not.toHaveAttribute('disabled', '');
     await dialog.locator('.hk-meter-set').click();
     await expect(dialog.locator('ha-alert[alert-type="error"]')).toContainText('Unauthorized');
     await expect(input).toHaveValue('49500');
@@ -240,6 +241,7 @@ test.describe('Home Keeper panel — meters for a user who is not an admin', () 
       const dialog = await openMeterDialog(page, car);
       await expect(page.locator('home-keeper-panel .hk-view-only').first()).toBeVisible();
       await dialog.locator('ha-form input').fill('49500');
+      await expect(dialog.locator('.hk-meter-set')).not.toHaveAttribute('disabled', '');
       await dialog.locator('.hk-meter-set').click();
       await expect(dialog).toHaveCount(0);
       expect(await odometer()).toBe(49500);

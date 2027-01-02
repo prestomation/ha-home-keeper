@@ -1163,6 +1163,7 @@
   "spend.appliances.many": "{n} spotřebiče",
   "spend.appliances.other": "{n} spotřebičů",
   "field.meter_value": "Nová hodnota",
+  "meter.alsoUsedBy": "Tento měřič používá také: {tasks}. I tam může dojít ke změně.",
   "meter.dueNow": "Splatné teď",
   "meter.edit": "Upravit hodnotu",
   "meter.effects": "Po změně",
@@ -1175,6 +1176,8 @@
   "meter.heading": "Měřiče",
   "meter.noValue": "Bez hodnoty",
   "meter.now": "Aktuální hodnota: {value}",
+  "meter.previewFailed": "Home Keeper nemůže ukázat, co tato hodnota udělá s úkoly: {message}. Hodnotu můžete i tak nastavit.",
+  "meter.previewTimeout": "Bez odpovědi 5 sekund",
   "meter.range": "Rozsah {min} až {max}",
   "meter.refused": "Home Assistant nepotvrdil novou hodnotu: {message}",
   "meter.sent": "Hodnota {value} odeslána: {name}",
@@ -1188,6 +1191,5 @@
   "meter.warnBelow": "Nová hodnota je nižší než stav, od kterého začalo počítání: {tasks}. Počet ukazuje 0, dokud měřič tento stav nepřekročí. Pokud bude i další hodnota nižší, počítání začne znovu od této další hodnoty.",
   "meter.warnDue": "Po této změně nastane termín: {tasks}. Úkol zůstane splatný, i když hodnotu později opravíte.",
   "meter.warnDueClears": "Po této změně nastane termín: {tasks}. Pokud hodnotu později opravíte, Home Keeper úkol sám označí jako dokončený.",
-  "meter.warnRestart": "Měřič už je pod stavem, od kterého začalo počítání: {tasks}. Po této změně začne počítání znovu od nové hodnoty.",
-  "meter.warnUnsure": "Měřič nyní nemá hodnotu, takže po této změně může nastat termín: {tasks}."
+  "meter.warnRestart": "Měřič už je pod stavem, od kterého začalo počítání: {tasks}. Po této změně začne počítání znovu od nové hodnoty."
 }

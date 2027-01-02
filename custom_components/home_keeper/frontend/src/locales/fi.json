@@ -1091,6 +1091,7 @@
   "spend.appliances.one": "{n} laite",
   "spend.appliances.other": "{n} laitetta",
   "field.meter_value": "Uusi arvo",
+  "meter.alsoUsedBy": "Tätä mittaria käyttävät myös nämä tehtävät: {tasks}. Nekin voivat muuttua.",
   "meter.dueNow": "Erääntyy nyt",
   "meter.edit": "Muokkaa arvoa",
   "meter.effects": "Muutoksen jälkeen",
@@ -1103,6 +1104,8 @@
   "meter.heading": "Mittarit",
   "meter.noValue": "Ei arvoa",
   "meter.now": "Nykyinen arvo: {value}",
+  "meter.previewFailed": "Home Keeper ei voi näyttää, miten tämä arvo vaikuttaa tehtäviin: {message}. Voit silti asettaa arvon.",
+  "meter.previewTimeout": "Ei vastausta 5 sekunnissa",
   "meter.range": "Vaihteluväli {min}–{max}",
   "meter.refused": "Home Assistant ei vahvistanut uutta arvoa: {message}",
   "meter.sent": "Lähetettiin {value}: {name}",
@@ -1116,6 +1119,5 @@
   "meter.warnBelow": "Uusi arvo on pienempi kuin lukema, josta laskenta alkoi: {tasks}. Laskenta näyttää 0, kunnes mittari ohittaa lukeman. Jos seuraavakin arvo on pienempi, laskenta alkaa uudelleen siitä seuraavasta arvosta.",
   "meter.warnDue": "Erääntyy tämän muutoksen jälkeen: {tasks}. Tehtävä pysyy erääntyneenä, vaikka korjaisit arvon myöhemmin.",
   "meter.warnDueClears": "Erääntyy tämän muutoksen jälkeen: {tasks}. Jos korjaat arvon myöhemmin, Home Keeper merkitsee tehtävän automaattisesti suoritetuksi.",
-  "meter.warnRestart": "Mittari on jo alle lukeman, josta laskenta alkoi: {tasks}. Tämän muutoksen myötä laskenta alkaa uudelleen uudesta arvosta.",
-  "meter.warnUnsure": "Mittarilla ei ole nyt arvoa, joten tämän muutoksen jälkeen voi erääntyä: {tasks}."
+  "meter.warnRestart": "Mittari on jo alle lukeman, josta laskenta alkoi: {tasks}. Tämän muutoksen myötä laskenta alkaa uudelleen uudesta arvosta."
 }

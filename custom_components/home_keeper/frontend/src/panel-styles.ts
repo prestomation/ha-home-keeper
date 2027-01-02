@@ -2013,6 +2013,7 @@ export const STYLES = `
   .hk-meter-now { color: var(--secondary-text-color); font-size: 0.85rem; }
   .hk-meter-problem { color: var(--hk-danger-ink); font-size: 0.9rem; }
   .hk-meter-problem:empty, .hk-meter-effects:empty, .hk-meter-alerts:empty { display: none; }
+  .hk-meter-effects[aria-busy="true"] { opacity: 0.5; }
   .hk-meter-effects .hk-section { margin-top: 4px; }
   .hk-meter-effects .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .hk-meter-result { font-variant-numeric: tabular-nums; }

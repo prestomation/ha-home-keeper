@@ -50,7 +50,13 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import TemplateError
 from homeassistant.util import dt as dt_util
 
-from . import declarative_presets, due_cause, sensor_tasks, template_context
+from . import (
+    declarative_presets,
+    due_cause,
+    sensor_step,
+    sensor_tasks,
+    template_context,
+)
 from .const import (
     DOMAIN,
     ORIGIN_SENSOR_RECOVER,
@@ -409,21 +415,6 @@ def _expected_failure(hass: HomeAssistant, cfg: dict[str, Any]) -> bool:
     )
 
 
-def _bound_to_any(cfg: dict[str, Any], entity_ids: frozenset[str]) -> bool:
-    """Whether a state change of one of *entity_ids* can change this binding.
-
-    The bound entity always can. A template can also read other entities, so a
-    template that names one of them is evaluated too. A template that reads an
-    entity in some other way waits for the periodic pass.
-    """
-    if cfg.get("entity_id") in entity_ids:
-        return True
-    if cfg.get("mode") != SENSOR_MODE_TEMPLATE:
-        return False
-    template = str(cfg.get("template") or "")
-    return any(eid in template for eid in entity_ids)
-
-
 class SensorTaskWatcher:
     """Evaluates sensor-based tasks against their bound entities."""
 
@@ -539,7 +530,7 @@ class SensorTaskWatcher:
             if tid in self._edge:
                 # Kept across a reload: a pending hold goes on, and a crossing
                 # during the reload arms. An edited binding retires the state at
-                # the first evaluation (see :meth:`_carried_edge`).
+                # the first evaluation (see ``sensor_step.carried_edge``).
                 continue
             if tid in fresh and sensor_tasks.holds_edge_state(mode):
                 # Made after the last baseline: leave the edge unset so the first
@@ -559,7 +550,7 @@ class SensorTaskWatcher:
                 # baseline too.
                 #
                 # The condition goes with it, so an edit between now and the first
-                # evaluation retires it (see :meth:`_carried_edge`).
+                # evaluation retires it (see ``sensor_step.carried_edge``).
                 self._edge[tid] = {
                     "condition_met": read_condition(
                         self._hass, task, now=dt_util.now()
@@ -777,11 +768,10 @@ class SensorTaskWatcher:
             cfg = sensor_tasks.sensor_config(task)
             if cfg is None:
                 continue
-            mode = cfg.get("mode")
-            if only is not None and not _bound_to_any(cfg, only):
+            if only is not None and not sensor_tasks.reads_any(cfg, only):
                 continue
             try:
-                if await self._evaluate_task(tid, task, cfg, mode, now=now):
+                if await self._evaluate_task(tid, task, cfg, now=now):
                     changed_any = True
             except Exception:
                 # 1 bad task must not stop the pass for the other tasks, or the
@@ -802,101 +792,73 @@ class SensorTaskWatcher:
         if changed_any and refresh:
             await self._coordinator.async_request_refresh()
 
-    async def _evaluate_task(
-        self,
-        tid: str,
-        task: dict[str, Any],
-        cfg: dict[str, Any],
-        mode: Any,
-        *,
-        now: Any,
-    ) -> bool:
-        """Evaluate 1 sensor task in a pass. True when the task changed."""
+    def _observe(self, tid: str, task: dict[str, Any], cfg: dict[str, Any]) -> Any:
+        """What the bound entity shows now, in the form of the mode.
+
+        A missing value goes to the evaluator too. Each mode has its own rule for it
+        (a dropout is no recovery, and it ends a pending hold, see #336), and for
+        ``availability`` it is the signal itself.
+        """
+        mode = cfg.get("mode")
         if mode == SENSOR_MODE_STATE:
-            # A missing state is handled inside the evaluator (it holds the edge
-            # state rather than reading a dropout as a recovery), so unlike the
-            # numeric modes there's nothing to skip here.
-            return await self._evaluate_state(
-                tid, task, state=read_sensor_state(self._hass, cfg), now=now
-            )
+            return read_sensor_state(self._hass, cfg)
         if mode == SENSOR_MODE_AVAILABILITY:
-            # Availability inverts the "no reading" policy: an ``unavailable``
-            # entity is the arm signal here, not something to skip. The evaluator
-            # holds edge state on ``missing`` (not-yet-loaded), so boot doesn't
-            # fabricate transitions.
-            return await self._evaluate_availability(
-                tid,
-                task,
-                status=read_availability_status(self._hass, cfg),
-                now=now,
-            )
+            return read_availability_status(self._hass, cfg)
         if mode == SENSOR_MODE_TEMPLATE:
-            # Matched explicitly, ahead of the numeric read below: the ``else`` at
-            # the end of this chain treats an unrecognised mode as ``threshold``,
-            # so a fall-through would compare a template binding against a
-            # ``comparison`` and ``value`` it does not carry.
             result: bool | None = None
             error: str | None = None
             if _entity_loaded(
                 self._hass, cfg.get("entity_id")
-            ) or not self._edge_unknown(tid, task):
+            ) or not sensor_step.edge_unknown(task, self._edge.get(tid)):
                 # While the baseline is unknown, an entity that is not loaded yet
                 # keeps it unknown (B14-1): a template can render a definite
                 # answer for a missing entity, and that answer is not a baseline.
                 result, error = read_template_result(self._hass, cfg)
             self._report_template_error(tid, task, cfg, error)
-            return await self._evaluate_template(tid, task, result=result, now=now)
-        reading = read_sensor_value(self._hass, cfg)
-        if mode == SENSOR_MODE_USAGE:
+            return result
+        return read_sensor_value(self._hass, cfg)
+
+    def _memory(self, tid: str) -> sensor_step.Memory:
+        """What the watcher remembers about *tid* between 2 evaluations."""
+        return sensor_step.Memory(self._edge.get(tid), self._usage_reset.get(tid))
+
+    async def _evaluate_task(
+        self, tid: str, task: dict[str, Any], cfg: dict[str, Any], *, now: datetime
+    ) -> bool:
+        """Evaluate 1 sensor task in a pass. True when the task changed."""
+        observed = self._observe(tid, task, cfg)
+        if (
+            cfg.get("mode") == SENSOR_MODE_USAGE
+            and observed is None
+            and not cfg.get("also_every")
+        ):
             # A usage task with a time backstop must still be evaluable with no
             # reading — an appliance that's been offline for a year still owes its
             # annual service. Without one there's nothing a missing reading can
             # decide, so skip rather than churn.
-            if reading is None and not cfg.get("also_every"):
-                return False
-            return await self._evaluate_usage(tid, task, reading=reading, now=now)
-        # A missing reading is handled inside the evaluator, like the state mode's
-        # missing state: it never arms on bad data, and it ends a pending hold.
-        # Skipping it here left the crossing and its timer in place, so the seconds
-        # an entity spent unreadable counted toward the hold (#336).
-        return await self._evaluate_threshold(tid, task, reading=reading, now=now)
-
-    async def _evaluate_usage(
-        self, tid: str, task: dict[str, Any], *, reading: float | None, now: Any
-    ) -> bool:
-        prior = self._usage_reset.get(tid)
-        stamp = (
-            _reading_stamp(self._hass, sensor_tasks.sensor_config(task))
-            if reading is not None
-            else None
-        )
-        candidate: float | None = None
-        if prior is not None and (
-            reading is None or stamp is None or stamp != prior[1]
-        ):
-            # A new report of the entity (or no reading, which leaves the candidate
-            # as it is). The same report seen by a second pass is not a second
-            # reading, so it does not confirm the reset (B14-3).
-            candidate = prior[0]
-        decision = sensor_tasks.evaluate_usage(
+            return False
+        step = sensor_step.evaluate(
             task,
-            reading=reading,
-            reset_candidate=candidate,
+            observed=observed,
+            stamp=_reading_stamp(self._hass, cfg) if observed is not None else None,
+            memory=self._memory(tid),
             now=now,
         )
-        next_candidate = decision["reset_candidate"]
-        if next_candidate is None:
-            self._usage_reset[tid] = None
-        else:
-            kept = stamp if reading is not None or prior is None else prior[1]
-            self._usage_reset[tid] = (next_candidate, kept)
-        action = decision["action"]
-        if action == sensor_tasks.ACTION_REBASELINE:
-            await self._coordinator.store.set_sensor_baseline(tid, decision["baseline"])
-            return False
-        if action == sensor_tasks.ACTION_ARM:
-            return await self._async_arm(tid, task)
-        return await self._apply_check(tid, action)
+        return await self._apply(tid, task, step)
+
+    @callback
+    def preview_meter(
+        self, entity_id: str, attribute: str | None, value: float
+    ) -> dict[str, Any]:
+        """What a pass would do if *entity_id* reported *value*. Changes nothing."""
+        return sensor_step.preview(
+            self._coordinator.store.get_tasks(),
+            self._memory,
+            entity_id=entity_id,
+            attribute=attribute,
+            value=value,
+            now=dt_util.now(),
+        )
 
     async def _apply_check(self, tid: str, action: str | None) -> bool:
         """Apply the result of the check that an edit of the limit asked for."""
@@ -906,83 +868,6 @@ class SensorTaskWatcher:
         if action == sensor_tasks.ACTION_KEEP:
             await self._coordinator.store.confirm_due(tid)
         return False
-
-    def _carried_edge(
-        self, tid: str, task: dict[str, Any]
-    ) -> tuple[bool | None, datetime | None]:
-        """The carried ``(condition_met, crossed_at)`` for *task*, if it still applies.
-
-        Edge state answers a question about one condition, so an edit to the task —
-        or to the companion that owns it — retires it: the fingerprint recorded with the
-        state no longer matches the binding being evaluated, and the pass starts from
-        "nothing seen yet". A standing condition then reads as a fresh crossing and
-        arms after its hold, which is what a person editing a task expects. The
-        pending hold goes with the state it belonged to.
-        """
-        edge = self._edge.get(tid)
-        if edge is None:
-            return False, None
-        if edge.get("condition") != sensor_tasks.condition_fingerprint(task):
-            self._cancel_hold_timer(tid)
-            return False, None
-        return edge.get("condition_met"), edge.get("crossed_at")
-
-    def _edge_unknown(self, tid: str, task: dict[str, Any]) -> bool:
-        """Whether the carried baseline of *task* is unknown (see B14-1)."""
-        edge = self._edge.get(tid)
-        return (
-            edge is not None
-            and edge.get("condition_met") is None
-            and edge.get("condition") == sensor_tasks.condition_fingerprint(task)
-        )
-
-    async def _evaluate_threshold(
-        self, tid: str, task: dict[str, Any], *, reading: float | None, now: Any
-    ) -> bool:
-        condition_met_prev, crossed_at = self._carried_edge(tid, task)
-        return await self._apply_edge(
-            tid,
-            task,
-            sensor_tasks.evaluate_threshold(
-                task,
-                reading=reading,
-                condition_met_prev=condition_met_prev,
-                crossed_at=crossed_at,
-                now=now,
-            ),
-        )
-
-    async def _evaluate_state(
-        self, tid: str, task: dict[str, Any], *, state: str | None, now: Any
-    ) -> bool:
-        condition_met_prev, crossed_at = self._carried_edge(tid, task)
-        return await self._apply_edge(
-            tid,
-            task,
-            sensor_tasks.evaluate_state(
-                task,
-                state=state,
-                condition_met_prev=condition_met_prev,
-                crossed_at=crossed_at,
-                now=now,
-            ),
-        )
-
-    async def _evaluate_availability(
-        self, tid: str, task: dict[str, Any], *, status: str, now: Any
-    ) -> bool:
-        condition_met_prev, crossed_at = self._carried_edge(tid, task)
-        return await self._apply_edge(
-            tid,
-            task,
-            sensor_tasks.evaluate_availability(
-                task,
-                status=status,
-                condition_met_prev=condition_met_prev,
-                crossed_at=crossed_at,
-                now=now,
-            ),
-        )
 
     def _report_template_error(
         self,
@@ -1020,22 +905,6 @@ class SensorTaskWatcher:
             task.get("name"),
             cfg.get("entity_id"),
             error,
-        )
-
-    async def _evaluate_template(
-        self, tid: str, task: dict[str, Any], *, result: bool | None, now: Any
-    ) -> bool:
-        condition_met_prev, crossed_at = self._carried_edge(tid, task)
-        return await self._apply_edge(
-            tid,
-            task,
-            sensor_tasks.evaluate_template(
-                task,
-                result=result,
-                condition_met_prev=condition_met_prev,
-                crossed_at=crossed_at,
-                now=now,
-            ),
         )
 
     async def _async_arm(self, tid: str, task: dict[str, Any]) -> bool:
@@ -1076,10 +945,10 @@ class SensorTaskWatcher:
         await self._coordinator.store.trigger_task(tid, cause=due_cause.CAUSE_LIMIT)
         return True
 
-    async def _apply_edge(
-        self, tid: str, task: dict[str, Any], decision: dict[str, Any]
+    async def _apply(
+        self, tid: str, task: dict[str, Any], step: sensor_step.Step
     ) -> bool:
-        """Carry an edge decision's state forward and apply its action.
+        """Remember the state of a step and apply its action.
 
         Returns whether the task's due-state changed. A ``clear_on_recover`` clear
         counts as much as an arming: the task drops off the overdue surfaces, and that
@@ -1090,13 +959,16 @@ class SensorTaskWatcher:
         quiet, only the five-minute coordinator tick would do it, and it would arm the
         task as much as five minutes late.
         """
-        self._edge[tid] = {
-            "condition_met": decision["condition_met"],
-            "crossed_at": decision["crossed_at"],
-            "condition": sensor_tasks.condition_fingerprint(task),
-        }
-        self._schedule_hold(tid, decision["hold_due_at"])
-        action = decision["action"]
+        if step.memory.edge is None:
+            self._usage_reset[tid] = step.memory.low
+        else:
+            self._edge[tid] = step.memory.edge
+        self._schedule_hold(tid, step.hold_due_at)
+        action = step.action
+        if action == sensor_tasks.ACTION_REBASELINE:
+            assert step.baseline is not None
+            await self._coordinator.store.set_sensor_baseline(tid, step.baseline)
+            return False
         if action == sensor_tasks.ACTION_ARM:
             return await self._async_arm(tid, task)
         if action == sensor_tasks.ACTION_CLEAR:

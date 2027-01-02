@@ -928,6 +928,10 @@ WEBSOCKET_COMMANDS: tuple[WebsocketSpec, ...] = (
     # Read-only: the next dates of a stored or draft fixed schedule, for the form
     # preview, the panel's Upcoming block and the card's "A later date" list.
     WebsocketSpec("home_keeper/upcoming_occurrences"),
+    # What a new value of a meter does to each task that reads it, for the dialog that
+    # sets the value. It has no service twin: it writes nothing, and its rows are for
+    # that dialog. It shows only what ``list_tasks`` shows, so it is open.
+    WebsocketSpec("home_keeper/preview_meter"),
     WebsocketSpec("home_keeper/update_skip", service="update_skip"),
     WebsocketSpec("home_keeper/move_skip", service="move_skip"),
     WebsocketSpec("home_keeper/delete_skip", service="delete_skip"),

@@ -42,6 +42,7 @@ async function shots(page: Page, car: FamilyCar, phone: boolean): Promise<void> 
   if (!phone) await docShot(page, 'appliance-meter-dialog');
 
   await field.fill('52400');
+  await expect(dialog.locator('.hk-meter-alerts ha-alert')).toBeVisible();
   await dialog.locator('.hk-meter-set').click();
   await expect(dialog.locator('.hk-meter-set')).toHaveText('Set value anyway');
   await settle(page);

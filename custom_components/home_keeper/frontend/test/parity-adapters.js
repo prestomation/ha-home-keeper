@@ -5,7 +5,6 @@
 // holds no rule of its own.
 import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
-import { meterEffect } from '../src/meters.ts';
 import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
 import {
   decimalMark,
@@ -31,19 +30,6 @@ const usage = (completions) => {
   return out;
 };
 
-const meterAction = ({ task, now, next }) => {
-  const at = Date.parse('2026-06-01T12:00:00Z');
-  const effect = meterEffect({ created: '2026-06-01T12:00:00Z', ...task }, now ?? undefined, next, at);
-  // The cases have a watcher that never saw a value before the first one.
-  if (effect.unsure) return null;
-  if (effect.kind === 'due') return 'arm';
-  if (effect.kind === 'cleared') return 'clear';
-  // A usage task that waits again shows its count, so the adapter asks for the check.
-  const waits = effect.kind === 'released' || (task.next_due && effect.kind === 'used');
-  if (waits) return 'release';
-  return effect.kind === 'below' && effect.restarts ? 'rebaseline' : null;
-};
-
 export const ADAPTERS = {
   // Empty registries: a case task carries its effective ids, as the backend enriches
   // a task before it calls the pure matcher.
@@ -67,5 +53,4 @@ export const ADAPTERS = {
       next_due: null,
       sensor: c.input === null ? {} : { mode: c.input },
     }),
-  meter_effect: (c) => meterAction(c.input),
 };

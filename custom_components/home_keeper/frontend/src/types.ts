@@ -177,13 +177,8 @@ export interface Task {
   device_id?: string | null;
   area_id?: string | null;
   enabled?: boolean;
-  /** When the task was made. */
-  created?: string;
   last_completed?: string | null;
   next_due?: string;
-  /** Why the task is due. It counts only while `next_due` is the date that it names.
-   *  `check` waits for the first reading after an edit of the limit. See `due_cause.py`. */
-  due_cause?: { kind: string; next_due: string; check?: string } | null;
   completions?: Completion[];
   skips?: Skip[];
   // Per-task completion-capture mode (default `none` = one-tap done).
@@ -864,6 +859,37 @@ export interface DeclarativeCompanionPreset {
   source?: 'builtin' | 'companion';
   provided_by?: { domain: string; name: string } | null;
   default_spec: Omit<DeclarativeCompanion, 'id' | 'created' | 'updated'>;
+}
+
+/** What a new meter value does to 1 task (`sensor_step.py`). */
+export type MeterResult =
+  | 'none'
+  | 'due'
+  | 'hold'
+  | 'time'
+  | 'complete'
+  | 'wait'
+  | 'low'
+  | 'restart';
+
+/** 1 task in the reply of `home_keeper/preview_meter`. */
+export interface MeterPreviewTask {
+  /** The task as the backend has it now. The tasks on the page can be older. */
+  task: Pick<Task, 'id' | 'name' | 'enabled' | 'recurrence_type' | 'next_due' | 'sensor'>;
+  result: MeterResult;
+  /** The seconds until the task is due, if the value stays. */
+  hold_seconds: number | null;
+  /** The use after the change, and the target. Set for a usage task. */
+  used: number | null;
+  target: number | null;
+  /** When the time limit of a usage task ends. */
+  time_due: string | null;
+}
+
+export interface MeterPreview {
+  tasks: MeterPreviewTask[];
+  /** The tasks that also use the entity, with a result that only the change shows. */
+  others: { id: string; name: string }[];
 }
 
 /** The limit of an integration preset: a percentage, a time in hours, or a number in

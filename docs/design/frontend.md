@@ -35,7 +35,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 12c42d261759
+source_hash: 56956098ad3f
 ---
 
 # Frontend
@@ -104,7 +104,7 @@ change during a load or before a failed one loads again, and a `_refresh` during
 the next one. The panel waits while `_busy()`; a load that ends under a new overlay renders when it
 closes. A change in 2 s of its own clean load is its echo. `panel-list-patch.ts` redraws rows.
 `panel-meters.ts` writes live meter states in place. Its dialog calls the native `set_value` action
-with the user's connection, and `meters.ts` predicts the result for each task.
+with the user's connection. `home_keeper/preview_meter` gives the result for each task.
 
 ### Task layouts, the list bar, preferences and styles
 

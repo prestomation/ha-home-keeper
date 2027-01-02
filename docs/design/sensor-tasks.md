@@ -3,13 +3,14 @@ title: Sensor tasks and problem sensors
 summary: Tasks that arm from a live entity reading, and tasks that mirror problem binary sensors.
 implements:
   - custom_components/home_keeper/due_cause.py
+  - custom_components/home_keeper/sensor_step.py
   - custom_components/home_keeper/sensor_tasks.py
   - custom_components/home_keeper/sensor_watcher.py
   - custom_components/home_keeper/template_context.py
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 2e18fef8f8d5
+source_hash: c3bea59a2be9
 ---
 
 # Sensor tasks and problem sensors
@@ -89,11 +90,13 @@ own "condition met" test, `condition_met`, `crossed_at` and `sensor_tasks.condit
 
 ### The watcher
 
-- **Baseline.** `SensorTaskWatcher` applies the decisions, and setup first runs
-  `sensor_watcher.async_baseline`. Each edge task records its condition with no crossing, or `None`
-  for no reading. The first definite reading after `None` is a baseline too. Kept edge state stays.
-- **New tasks.** At setup the first companion pass marks its new and settled ids
-  (`async_mark_tasks_new`). With no edge, a task arms on a true condition.
+- **One evaluation.** `sensor_step.evaluate` gets the task, the live observation and the `Memory`
+  (edge state or low reading), calls the evaluator of the mode and returns a `Step` to apply.
+- **Meter preview.** `home_keeper/preview_meter` runs it for a value that is not set yet, and saves
+  nothing. It gives the names, but no result, of `state` and `template` tasks.
+- **Baseline.** Setup first runs `async_baseline`. Each edge task records its condition with no
+  crossing, or `None` for no reading, then the first definite reading is one. Kept state stays.
+- **New tasks.** The first companion pass marks new ids. With no edge, a true condition arms.
 - **Triggers.** A state listener evaluates the tasks bound to the changed entity, or a template
   that names it. The 5-minute tick evaluates all tasks. A hold books a timer. 1 pass runs at a
   time; a request during a pass adds 1 more. A task that raises is logged and skipped.
@@ -136,15 +139,12 @@ or a new name or device, waits for the entities (also after an options change).
 ## Trade-offs
 
 - **The edit settles the task** over **a mark for the watcher**: 1 save holds the result or `check`.
-- **Edge state in `hass.data`** over **stored edge state**: a restart re-baselines from live
-  readings, so an old crossing cannot replay as a false arm.
-- **A check after an edit** over **a check on each reading**: a dropout or reset takes no date away.
-- **Indeterminate ends the hold** over **keeping the crossing**: no reading is no true condition.
-- **Strict boolean templates** over **truthy results**: a number or typo cannot arm or clear.
+- **Edge state in `hass.data`** over **stored edge state**: an old crossing cannot arm a task.
+- **A preview from the backend** over **the rules in TypeScript**: 1 copy, and the watcher's memory.
 
 ## One-way doors
 
 - The `sensor` block keys and mode names, `source.problem_sensor.entity_id` and `problem_notes`.
-- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
-  template variable names, which saved templates use.
+- The origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the template
+  variable names, which saved templates use.
 - `reading` and `meter_start` on completion and skip entries, and the task key `due_cause`.

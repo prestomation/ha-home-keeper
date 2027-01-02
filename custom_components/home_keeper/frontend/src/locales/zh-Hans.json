@@ -1091,6 +1091,7 @@
   "spend.appliances.one": "{n} 台电器",
   "spend.appliances.other": "{n} 台电器",
   "field.meter_value": "新数值",
+  "meter.alsoUsedBy": "以下任务也使用此计量器，可能会发生变化：{tasks}。",
   "meter.dueNow": "现在到期",
   "meter.edit": "编辑数值",
   "meter.effects": "更改后",
@@ -1103,6 +1104,8 @@
   "meter.heading": "计量器",
   "meter.noValue": "无数值",
   "meter.now": "当前值：{value}",
+  "meter.previewFailed": "Home Keeper 无法显示此数值对任务的影响：{message}。你仍可设置数值。",
+  "meter.previewTimeout": "5 秒内无响应",
   "meter.range": "范围 {min} 到 {max}",
   "meter.refused": "Home Assistant 未确认新数值：{message}",
   "meter.sent": "已将 {value} 发送到 {name}",
@@ -1116,6 +1119,5 @@
   "meter.warnBelow": "新数值低于计数开始时的读数：{tasks}。在计量器超过该读数之前，计数显示为 0。如果下一个数值仍然较低，计数将从该下一个数值重新开始。",
   "meter.warnDue": "此更改后到期：{tasks}。即使以后更正数值，任务仍保持到期状态。",
   "meter.warnDueClears": "此更改后到期：{tasks}。如果以后更正数值，Home Keeper 会自动将该任务标记为完成。",
-  "meter.warnRestart": "计量器已低于计数开始时的读数：{tasks}。此更改后，计数将从新数值重新开始。",
-  "meter.warnUnsure": "计量器当前没有数值，因此此更改可能使以下任务到期：{tasks}。"
+  "meter.warnRestart": "计量器已低于计数开始时的读数：{tasks}。此更改后，计数将从新数值重新开始。"
 }

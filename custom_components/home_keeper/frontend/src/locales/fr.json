@@ -1127,6 +1127,7 @@
   "spend.appliances.many": "{n} appareils",
   "spend.appliances.other": "{n} appareils",
   "field.meter_value": "Nouvelle valeur",
+  "meter.alsoUsedBy": "Ce compteur est aussi utilisé par : {tasks}. Un changement y est également possible.",
   "meter.dueNow": "À faire maintenant",
   "meter.edit": "Modifier la valeur",
   "meter.effects": "Après la modification",
@@ -1139,6 +1140,8 @@
   "meter.heading": "Compteurs",
   "meter.noValue": "Aucune valeur",
   "meter.now": "Valeur actuelle : {value}",
+  "meter.previewFailed": "Home Keeper ne peut pas montrer l'effet de cette valeur sur les tâches : {message}. Vous pouvez quand même définir la valeur.",
+  "meter.previewTimeout": "Aucune réponse en 5 secondes",
   "meter.range": "Plage de {min} à {max}",
   "meter.refused": "Home Assistant n'a pas confirmé la nouvelle valeur : {message}",
   "meter.sent": "{value} envoyé à {name}",
@@ -1152,6 +1155,5 @@
   "meter.warnBelow": "La nouvelle valeur est inférieure au relevé auquel un décompte a commencé : {tasks}. Ce décompte affiche 0 jusqu'à ce que le compteur dépasse ce relevé. Si la valeur suivante est aussi inférieure, le décompte repart de cette valeur suivante.",
   "meter.warnDue": "À faire après cette modification : {tasks}. Une tâche reste à faire même si vous corrigez la valeur ensuite.",
   "meter.warnDueClears": "À faire après cette modification : {tasks}. Si vous corrigez la valeur ensuite, Home Keeper marque automatiquement la tâche comme terminée.",
-  "meter.warnRestart": "Le compteur est déjà inférieur au relevé auquel un décompte a commencé : {tasks}. Avec cette modification, ce décompte repart de la nouvelle valeur.",
-  "meter.warnUnsure": "Le compteur n'a aucune valeur pour le moment, cette modification peut donc déclencher l'échéance pour : {tasks}."
+  "meter.warnRestart": "Le compteur est déjà inférieur au relevé auquel un décompte a commencé : {tasks}. Avec cette modification, ce décompte repart de la nouvelle valeur."
 }
