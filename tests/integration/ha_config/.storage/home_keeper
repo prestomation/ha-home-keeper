@@ -15,8 +15,8 @@
         "area_id": null,
         "enabled": true,
         "created": "2026-05-01T09:00:00-04:00",
-        "last_completed": "2026-09-10T11:38:05.228245-04:00",
-        "next_due": "2026-10-10T11:39:20.155259-04:00",
+        "last_completed": "2027-01-01T22:15:33.537261-05:00",
+        "next_due": "2027-02-01T22:15:33.537261-05:00",
         "completions": [
           {
             "ts": "2026-03-01T09:00:00-04:00"
@@ -45,6 +45,11 @@
           {
             "ts": "2026-09-10T11:38:05.228245-04:00",
             "note": "E2E completion dialog regression check"
+          },
+          {
+            "ts": "2027-01-01T22:15:33.537261-05:00",
+            "note": "E2E completion dialog regression check",
+            "prior_due": "2026-10-10T11:39:20.155259-04:00"
           }
         ],
         "labels": [
@@ -79,7 +84,7 @@
         "recurrence_type": "floating",
         "interval": 12,
         "unit": "months",
-        "device_id": "e6900cbc7d13e8c90dbbf12d92f25327",
+        "device_id": "9c83a2cfb522fb4525f528d8aaa06c93",
         "area_id": null,
         "enabled": true,
         "created": "2022-05-10T10:00:00-04:00",
@@ -104,7 +109,9 @@
         },
         "completion_detail": "none",
         "completion_required_fields": [],
-        "active_season": null
+        "active_season": null,
+        "tag_id": null,
+        "require_tag_scan": false
       },
       "96e74181-ebe2-4b4c-97d0-781fc952924f": {
         "id": "96e74181-ebe2-4b4c-97d0-781fc952924f",
@@ -171,11 +178,12 @@
         "completion_detail": "none",
         "completion_required_fields": [],
         "source": {
-          "part": {
-            "asset_id": "e8d76383-4067-415c-975f-2ee73f475fa1",
-            "part_id": "f8319a3a-c717-48c2-a53e-79a205fb4a48",
-            "manual": true
-          }
+          "parts": [
+            {
+              "asset_id": "e8d76383-4067-415c-975f-2ee73f475fa1",
+              "part_id": "f8319a3a-c717-48c2-a53e-79a205fb4a48"
+            }
+          ]
         },
         "card_links": [
           {
@@ -193,7 +201,9 @@
         ],
         "active_season": null,
         "tag_id": null,
-        "require_tag_scan": false
+        "require_tag_scan": false,
+        "snooze_hours": null,
+        "completion_action": null
       },
       "a5d646cc-ab00-471f-b945-73dda6080ddb": {
         "id": "a5d646cc-ab00-471f-b945-73dda6080ddb",
@@ -303,12 +313,13 @@
           "home_keeper_battery_notes": {
             "device_id": "front_door_sensor_demo"
           },
-          "part": {
-            "asset_id": "5d2c9e71-4b8a-4f36-9e1d-7a0c3b2f8e64",
-            "part_id": "3b9e1d57-2c6f-4a8b-b1e4-9d7c5f2a6e83",
-            "manual": true,
-            "quantity": 2
-          }
+          "parts": [
+            {
+              "asset_id": "5d2c9e71-4b8a-4f36-9e1d-7a0c3b2f8e64",
+              "part_id": "3b9e1d57-2c6f-4a8b-b1e4-9d7c5f2a6e83",
+              "quantity": 2
+            }
+          ]
         },
         "managed_by": {
           "integration": "home_keeper_battery_notes",
@@ -484,7 +495,7 @@
         "name": "Replace T&P relief valve (Garage water heater)",
         "notes": "",
         "recurrence_type": "floating",
-        "device_id": "e6900cbc7d13e8c90dbbf12d92f25327",
+        "device_id": "9c83a2cfb522fb4525f528d8aaa06c93",
         "area_id": null,
         "enabled": true,
         "completion_detail": "none",
@@ -553,7 +564,7 @@
         "enabled": true,
         "created": "2025-11-14T10:00:00-05:00",
         "last_completed": "2026-06-01T09:00:00-04:00",
-        "next_due": null,
+        "next_due": "2027-01-01T22:12:28.126346-05:00",
         "completions": [
           {
             "ts": "2025-11-14T10:00:00-05:00",
@@ -574,7 +585,11 @@
         "completion_required_fields": [],
         "source": null,
         "managed_by": null,
-        "task_chips": []
+        "task_chips": [],
+        "due_cause": {
+          "kind": "limit",
+          "next_due": "2027-01-01T22:12:28.126346-05:00"
+        }
       },
       "10561eb5-1ab5-4151-aa8e-5f6269a0c28a": {
         "id": "10561eb5-1ab5-4151-aa8e-5f6269a0c28a",
@@ -603,7 +618,7 @@
       "d3a5b7c9-2f4e-4d6b-9c8a-0e1f3b5d7a29": {
         "id": "d3a5b7c9-2f4e-4d6b-9c8a-0e1f3b5d7a29",
         "created": "2026-04-02T09:00:00-04:00",
-        "last_completed": "2026-09-08T18:30:00-04:00",
+        "last_completed": "2027-01-01T22:16:01.686124-05:00",
         "completions": [
           {
             "ts": "2026-08-07T18:30:00-04:00"
@@ -655,6 +670,12 @@
           },
           {
             "ts": "2026-09-08T18:30:00-04:00"
+          },
+          {
+            "ts": "2027-01-01T22:16:01.530439-05:00"
+          },
+          {
+            "ts": "2027-01-01T22:16:01.686124-05:00"
           }
         ],
         "skips": [],
@@ -675,7 +696,7 @@
         "name": "Wear rain jacket",
         "notes": "",
         "recurrence_type": "use",
-        "device_id": "f42abbadb961d83263e90cfc86906018",
+        "device_id": "2fa6192987040bee7901bf293008dc42",
         "area_id": null,
         "enabled": true,
         "completion_detail": "none",
@@ -709,7 +730,7 @@
         "name": "Renew DWR coating (Rain jacket)",
         "notes": "",
         "recurrence_type": "triggered",
-        "device_id": "f42abbadb961d83263e90cfc86906018",
+        "device_id": "2fa6192987040bee7901bf293008dc42",
         "area_id": null,
         "enabled": true,
         "completion_detail": "none",
@@ -723,7 +744,7 @@
         "id": "e8d76383-4067-415c-975f-2ee73f475fa1",
         "kind": "virtual",
         "name": "Garage water heater",
-        "device_id": "e6900cbc7d13e8c90dbbf12d92f25327",
+        "device_id": "9c83a2cfb522fb4525f528d8aaa06c93",
         "identifiers": [
           [
             "home_keeper",
@@ -744,15 +765,27 @@
             "type": "wear",
             "vendor": "Home Depot",
             "cost": 35.0,
-            "file_name": "anode-rod-receipt.pdf",
-            "file_content_type": "application/pdf",
-            "file_size": 591,
+            "url": "",
             "notes": "Torque to **40 Nm**. Needs a 1‑1/16\" socket and a breaker bar.",
             "replace_interval": 12,
             "replace_unit": "months",
+            "replace_also_every": null,
+            "action": "replace",
+            "tag_id": null,
+            "require_tag_scan": false,
+            "use_noun": "",
+            "use_task_name": "",
+            "carried_uses": 0,
             "last_replaced": "2025-05-01",
             "stock": 2,
-            "reorder_at": 2
+            "reorder_at": 2,
+            "stock_unit": "",
+            "consume_quantity": null,
+            "create_buy_task": false,
+            "restock_quantity": null,
+            "file_name": "anode-rod-receipt.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 591
           },
           {
             "id": "11a79824-31d5-4ccc-b5b9-12104ff7e327",
@@ -761,12 +794,27 @@
             "type": "wear",
             "vendor": "Home Depot",
             "cost": 18.0,
+            "url": "",
             "notes": "",
             "replace_interval": 36,
             "replace_unit": "months",
+            "replace_also_every": null,
+            "action": "replace",
+            "tag_id": null,
+            "require_tag_scan": false,
+            "use_noun": "",
+            "use_task_name": "",
+            "carried_uses": 0,
             "last_replaced": null,
             "stock": null,
-            "reorder_at": null
+            "reorder_at": null,
+            "stock_unit": "",
+            "consume_quantity": null,
+            "create_buy_task": false,
+            "restock_quantity": null,
+            "file_name": null,
+            "file_content_type": null,
+            "file_size": null
           },
           {
             "id": "ae2b576d-67f4-4d4b-9aaf-d0bcebc5953b",
@@ -779,11 +827,23 @@
             "notes": "",
             "replace_interval": null,
             "replace_unit": null,
+            "replace_also_every": null,
+            "action": "replace",
+            "tag_id": null,
+            "require_tag_scan": false,
+            "use_noun": "",
+            "use_task_name": "",
+            "carried_uses": 0,
             "last_replaced": null,
             "stock": 750,
             "reorder_at": 500,
             "stock_unit": "ml",
-            "consume_quantity": 250
+            "consume_quantity": 250,
+            "create_buy_task": false,
+            "restock_quantity": null,
+            "file_name": null,
+            "file_content_type": null,
+            "file_size": null
           },
           {
             "id": "f8319a3a-c717-48c2-a53e-79a205fb4a48",
@@ -796,9 +856,23 @@
             "notes": "",
             "replace_interval": null,
             "replace_unit": null,
+            "replace_also_every": null,
+            "action": "replace",
+            "tag_id": null,
+            "require_tag_scan": false,
+            "use_noun": "",
+            "use_task_name": "",
+            "carried_uses": 0,
             "last_replaced": null,
             "stock": 4,
-            "reorder_at": 1
+            "reorder_at": 1,
+            "stock_unit": "",
+            "consume_quantity": null,
+            "create_buy_task": false,
+            "restock_quantity": null,
+            "file_name": null,
+            "file_content_type": null,
+            "file_size": null
           }
         ],
         "parent_asset_id": null,
@@ -861,28 +935,28 @@
             "value": "Garage corner, behind the shelving"
           },
           {
+            "id": "4f3ed25f-795d-42b3-865c-afaee7edcb98",
             "type": "link",
             "label": "Reorder filter",
-            "value": "https://example.com/reorder-water-filter",
-            "id": "4f3ed25f-795d-42b3-865c-afaee7edcb98"
+            "value": "https://example.com/reorder-water-filter"
           }
         ],
         "documents": [
           {
             "id": "d1d75bd3-9830-431d-a7b2-cf0ab97c1d3f",
             "kind": "link",
-            "name": "Owner's manual",
+            "created": "",
             "url": "https://example.com/water-heater-manual",
-            "created": ""
+            "name": "Owner's manual"
           },
           {
             "id": "56656a41-c3a1-4db7-9adf-d1b0fb9e0c23",
             "kind": "file",
-            "name": "Installation guide (PDF)",
             "created": "",
+            "size": 605,
             "filename": "manual.pdf",
             "content_type": "application/pdf",
-            "size": 605
+            "name": "Installation guide (PDF)"
           }
         ],
         "serial_number": "RH-2021-0099823",
@@ -892,7 +966,7 @@
         "id": "1f938cf8-c2a3-4438-aab3-840d0d749725",
         "kind": "virtual",
         "name": "Living room shades",
-        "device_id": "0fccb50292fe7db25e68281fc5674e52",
+        "device_id": "d35d57babec7400e0ad5292a8f688a24",
         "identifiers": [
           [
             "home_keeper",
@@ -917,7 +991,7 @@
         "id": "23e02da0-0411-4b16-9a63-10126f2ca7e6",
         "kind": "virtual",
         "name": "Radio shade controller",
-        "device_id": "62154922305bb240bbce96989f06869d",
+        "device_id": "a31f2611b49e253f8a91536146370d0c",
         "identifiers": [
           [
             "home_keeper",
@@ -943,7 +1017,7 @@
         "name": "Rain jacket",
         "kind": "virtual",
         "external_id": "",
-        "device_id": "f42abbadb961d83263e90cfc86906018",
+        "device_id": "2fa6192987040bee7901bf293008dc42",
         "area_id": null,
         "manufacturer": "Fjallraven",
         "model": "Keb Eco-Shell",
@@ -994,7 +1068,7 @@
         "id": "5d2c9e71-4b8a-4f36-9e1d-7a0c3b2f8e64",
         "kind": "virtual",
         "name": "Batteries",
-        "device_id": "4c74232621908b59cba590f76b1efb3d",
+        "device_id": "f6e243f7c832e7b44caf94a93152497d",
         "identifiers": [
           [
             "home_keeper",

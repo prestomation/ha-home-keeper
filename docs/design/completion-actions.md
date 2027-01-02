@@ -96,7 +96,8 @@ the component tests fail if its form changes.
   the run and an automation that answers it. It does not see a second automation that answers the
   first one. A rate limit for that would also stop a user who completes a task often.
 - **Lists.** A tick on a synced list has the context of the change of that list
-  (`TodoSyncDriver._cause`), so the guard also sees a script that ticks a line.
+  (`TodoSyncDriver._cause`), so the guard also sees a script that ticks a line
+  with a `todo` action. Home Assistant gives no context for `shopping_list.complete_item`.
 
 ### Repair notices
 

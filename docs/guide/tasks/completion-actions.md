@@ -81,14 +81,14 @@ stopped it.
 
 ## Loops
 
-2 tasks cannot complete each other without end. An action starts no second action if its
-script completes a task, if the script ticks the line of a task on a synced to-do list, or if
-an automation that answers the action completes a task.
+Home Keeper stops the usual loops between tasks. An action starts no second action if its
+script completes a task, if the script ticks the line of a task on a synced list with
+`todo.update_item`, or if an automation that answers the action completes a task.
 
-Home Keeper cannot see a longer chain. For example, the action turns off a helper, which makes
-automation 1 press a button. Automation 2 answers that button and completes the same task, so
-the action starts again. Make sure that your automations end, because Home Assistant does not
-stop such a loop.
+Home Keeper cannot see a tick by `shopping_list.complete_item`, or a longer chain. For example,
+the action turns off a helper, which makes automation 1 press a button. Automation 2 answers
+that button and completes the same task, so the action starts again. Make sure that your
+automations end, because Home Assistant does not stop such a loop.
 
 ## When an action fails
 

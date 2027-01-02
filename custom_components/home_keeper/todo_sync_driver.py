@@ -367,10 +367,11 @@ class TodoSyncDriver(ABC):
             except Exception as err:  # someone else's integration, someone else's bugs
                 self._logger.debug("Could not read to-do list %s: %s", entity_id, err)
                 continue
-            self._causes[entity_id] = self._changes.get(entity_id)
-            if self._causes[entity_id] is change:
-                # A change during the read can be too late for it, so that one stays
-                # for the next read.
+            # A change during the read can be too late for it. So it does not replace
+            # an earlier change, and it stays for the next read.
+            latest = self._changes.get(entity_id)
+            self._causes[entity_id] = change or latest
+            if latest is change:
                 self._changes.pop(entity_id, None)
             items = normalize_items(response, entity_id)
             if items is None:
