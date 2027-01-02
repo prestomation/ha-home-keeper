@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Security model | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/developer/security"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-developer-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-developer-current"><meta data-rh="true" property="og:title" content="Security model | Home Keeper"><meta data-rh="true" name="description" content="Home Keeper has one rule: only an admin can change the home. Any signed-in user"><meta data-rh="true" property="og:description" content="Home Keeper has one rule: only an admin can change the home. Any signed-in user"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-764/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/developer/security"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/developer/security" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/developer/security" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Security","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-764/developer/security"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-764/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-764/assets/js/runtime~main.bb6e77e9.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-764/assets/js/runtime~main.839cbb66.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-764/assets/js/main.d67b7e56.js" defer="defer"></script>
 </head>
 <body>
@@ -162,12 +162,14 @@ appliance data or settings.</p>
 Only an admin can change that.</p>
 <ul>
 <li class=""><strong>The data leaves the home.</strong> Home Assistant sends each answer of a tool to the AI service of
-the agent. The tools never send costs, serial numbers, persons, photos or links.
+the agent. The tools never send costs, serial numbers, persons, photos, links or documents.
 <code>api_surface.AGENT_TOOLS</code> lists each key that can go out, and a test compares the 2.</li>
-<li class=""><strong>Text can hold instructions.</strong> An agent can follow words in a name or a note. The worst result
-of a call is 1 write to a task or a step, because no tool deletes or replaces data.</li>
+<li class=""><strong>Text can hold instructions.</strong> Words in a name or a note can make an agent complete a task that
+the user did not name. 1 request can make 5 writes at most, and the agent must then wait for the
+next message of the user. No tool deletes or replaces data.</li>
 <li class=""><strong>A question stops the writes.</strong> If more than 1 task fits, the tool asks, and it refuses each
-write in the same request. This does not work over MCP, where each call is a new request.</li>
+write in the same request. This rule and the limit of 5 writes do not work over MCP, where
+Home Keeper cannot see when the user sends a new message.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="open-stock-writes">Open stock writes<a href="#open-stock-writes" class="hash-link" aria-label="Direct link to Open stock writes" title="Direct link to Open stock writes" translate="no">​</a></h2>
 <p>Home Keeper accepts 2 exceptions to the admin-only rule for parts. A user who can complete a
