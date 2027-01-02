@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Snooze, skip and due today | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/docs/guide/snooze-and-skip"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Snooze, skip and due today | Home Keeper"><meta data-rh="true" name="description" content="You can move a task when you cannot do it on time, or when you want to do it sooner:"><meta data-rh="true" property="og:description" content="You can move a task when you cannot do it on time, or when you want to do it sooner:"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-729/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/docs/guide/snooze-and-skip"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/docs/guide/snooze-and-skip" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/docs/guide/snooze-and-skip" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Snooze, skip & due today","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-729/docs/guide/snooze-and-skip"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-729/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-729/assets/js/runtime~main.262368c6.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-729/assets/js/runtime~main.846287eb.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-729/assets/js/main.08b7489e.js" defer="defer"></script>
 </head>
 <body>
@@ -42,7 +42,10 @@ this coming one.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="default-snooze-length">Default snooze length<a href="#default-snooze-length" class="hash-link" aria-label="Direct link to Default snooze length" title="Direct link to Default snooze length" translate="no">​</a></h2>
 <p>You can set 1 snooze length for all tasks. Open
 <strong>Settings → Snooze, skip and due today</strong> and set <strong>Default snooze length</strong> to 1 hour,
-4 hours, 1 day, 1 week, or 1 month. The setting is empty (<strong>Not set</strong>) at the start.</p>
+4 hours, 1 day, 1 week, or 1 month. The setting is on <strong>Standard lengths</strong> at the start: 1 week
+in the panel and on the card, and 1 day on notifications. The field shows when <strong>Allow snooze</strong>
+is on. When it is off, the length still applies to services and to the <strong>Snooze</strong> button of a
+notification with no other button that moves to the next task, as for a problem sensor task.</p>
 <p>A task or a notification can have its own length. The snooze dialog in the panel and on the
 card opens on the first of these lengths:</p>
 <ol>
@@ -57,11 +60,11 @@ card opens on the first of these lengths:</p>
 <li class="">The default snooze length.</li>
 <li class="">1 day.</li>
 </ol>
-<p>A call to <code>home_keeper.snooze_task</code> without <code>hours</code> or <code>until</code> uses the first of these
-lengths:</p>
+<p>A call to <code>home_keeper.snooze_task</code> without <code>hours</code> or <code>until</code> moves the task 24 hours until you
+set a default snooze length. After that, it uses the first of these lengths:</p>
 <ol>
+<li class="">The snooze length of the task.</li>
 <li class="">The default snooze length.</li>
-<li class="">24 hours.</li>
 </ol>
 <p>A default of 1 month is a calendar month in the dialog, and 30 days on a notification button
 and in <code>home_keeper.snooze_task</code>.</p>
@@ -79,7 +82,7 @@ never did stays due. A date that you did or skipped early does not come back.</p
 for a filter change. To set the length for a task, edit it and set <strong>Snooze length</strong> under
 <strong>Completion</strong> to 1 hour, 4 hours, 1 day, 1 week, or 1 month.</p>
 <p>On a notification button, a month is 30 days. To remove the length of the task, clear
-<strong>Snooze length</strong> (<strong>Use the default</strong>).</p>
+<strong>Snooze length</strong> (<strong>Default length</strong>).</p>
 <img decoding="async" loading="lazy" src="/ha-home-keeper/pr-preview/pr-729/img/screenshots/71-panel-task-snooze-length.png" alt="The Completion section of the task form, with the Snooze length field open on its list of lengths" width="820" class="img_ev3q">
 <p>In an automation, set the <code>snooze_hours</code> field of <code>home_keeper.add_task</code> or
 <code>home_keeper.update_task</code> to the length in hours, or send an empty value to clear it.</p>
