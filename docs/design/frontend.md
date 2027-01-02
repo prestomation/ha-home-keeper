@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 21842249cfda
+source_hash: eb5072a91d42
 ---
 
 # Frontend
@@ -103,8 +103,8 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
 when to load. A load covers the changes seen at its start: `utils.hkStateSignal`, and the pushes of
 `home_keeper/subscribe` (`data-subscription.ts`). A change during a load loads again, and so does a
-failed load, or a card load with buy tasks but no stock. The panel waits for `_liveBusy()`, and
-300 ms after a push. For 2 s after a panel load, a new state is its echo, but a push is not.
+failed load, or a card load with buy tasks but no stock. A load waits 300 ms after a push, and the
+panel waits for `_liveBusy()`. For 2 s after a panel load, a new state is its echo, a push is not.
 
 ### Task layouts, the list bar, preferences and styles
 
@@ -121,7 +121,7 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 ### Dashboard card
 
 `card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`home_keeper/subscribe`; an admin also hears `home_keeper_task_completed`. A tap on the left of
+`home_keeper/subscribe`, as the panel does. A tap on the left of
 a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
 toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
 [photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one

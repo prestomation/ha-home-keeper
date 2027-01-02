@@ -28,7 +28,6 @@ const task = (name) => ({
 function withPushes(hass) {
   const pushes = [];
   hass.connection = {
-    subscribeEvents: async () => () => {},
     subscribeMessage: async (cb, msg) => {
       if (msg.type === 'home_keeper/subscribe') {
         pushes.push(cb);

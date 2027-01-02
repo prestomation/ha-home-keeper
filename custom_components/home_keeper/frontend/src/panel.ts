@@ -115,8 +115,15 @@ import {
 } from './panel-tabs';
 import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
-import { DataSubscription } from './data-subscription';
-import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
+import { DataSubscription, PUSH_WAIT_MS } from './data-subscription';
+import {
+  changeWaits,
+  INITIAL_REFRESH,
+  keepsPage,
+  refreshStep,
+  shouldLoad,
+  type RefreshState,
+} from './refresh-machine';
 import { checklistPage, patchChecklist } from './panel-steps';
 import { checksStep, type OpenCheck } from './steps';
 import {
@@ -213,8 +220,6 @@ import {
  * under a second.
  */
 const LIVE_REFRESH_QUIET_MS = 2000;
-/** How long a pushed change waits for the load of the panel's own action. */
-const PUSH_WAIT_MS = 300;
 
 /** The controls at the start of a page, in the order they take the keyboard after a
  *  route change closed an overlay: the Back button of a detail or a settings section,
@@ -535,8 +540,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       now,
     });
     // A new entity state can change a text that follows the clock, such as "Overdue" in the
-    // header. So the page is drawn again, also when the stored data is the same.
-    if (this._live.sig !== sig) this._drawAfterLoad = true;
+    // header. So the page is drawn again, also when the stored data is the same. An echo
+    // starts no load, so it asks for nothing.
+    if (this._live.sig !== sig && changeWaits(this._live)) this._drawAfterLoad = true;
     if (shouldLoad(this._live, busy, now)) void this._refresh(true);
   }
 
@@ -544,8 +550,6 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    *  another person (#658). The card uses the same one. */
   private _push = new DataSubscription(() => {
     this._live = refreshStep(this._live, { type: 'change' });
-    // The push of the panel's own save comes before the answer of its command, and the
-    // panel then loads the data itself. So wait, and 1 load covers both.
     window.setTimeout(() => this._loadIfDue(), PUSH_WAIT_MS);
   });
 
@@ -1601,7 +1605,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           this._applyLocation({ view: 'tasks', detail: null });
         }
         // The first load replaces the spinner, so its render never waits.
-        const keep = !this._drawAfterLoad && page !== null && page === checklistPage(this);
+        const keep = keepsPage(this._drawAfterLoad, page, checklistPage(this));
         this._drawAfterLoad = false;
         if (keep) patchChecklist(this, this._detail!.id);
         else if (wasLoaded) this._renderAfterLoad(opens);

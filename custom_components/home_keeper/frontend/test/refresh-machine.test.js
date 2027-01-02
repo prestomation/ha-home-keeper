@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   INITIAL_REFRESH,
+  keepsPage,
   LOAD_RETRY_MS,
   refreshStep,
   shouldLoad,
@@ -190,6 +191,18 @@ describe('refreshStep', () => {
     const s = { ...INITIAL_REFRESH };
     run(s, { type: 'change' }, { type: 'start', sig: 'x' });
     expect(s).toEqual(INITIAL_REFRESH);
+  });
+});
+
+describe('keepsPage', () => {
+  it.each([
+    [false, 'a', 'a', true],
+    [true, 'a', 'a', false],
+    [false, 'a', 'b', false],
+    [false, null, null, false],
+    [false, 'a', null, false],
+  ])('draw asked %s, before %s, after %s: %s', (asked, before, after, keeps) => {
+    expect(keepsPage(asked, before, after)).toBe(keeps);
   });
 });
 
