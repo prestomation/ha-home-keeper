@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { callService, deleteTask, listTasks } from './tests/helpers';
+import { withDashboard } from './tests/temp-dashboard';
 import { docShot } from './shots';
 import { PHONE } from './viewports';
 
@@ -11,13 +12,6 @@ import { PHONE } from './viewports';
  */
 const COUNT = Number(process.env.TASK_COUNT || 200);
 const DASH = 'hk-picker';
-
-async function ws(page: Page, msg: Record<string, unknown>): Promise<any> {
-  return page.evaluate(
-    (m) => (document.querySelector('home-assistant') as any).hass.callWS(m),
-    msg,
-  );
-}
 
 /** Open the card picker on the edit dashboard, search for the card and shoot the dialog. */
 async function shootPicker(page: Page, phone: boolean): Promise<void> {
@@ -64,28 +58,12 @@ test('card picker preview with many tasks', async ({ page }) => {
       );
       made.push(r.task_id);
     }
-    await page.goto('/lovelace/0', { waitUntil: 'domcontentloaded' });
-    await page.locator('home-assistant').waitFor({ state: 'attached' });
-    await page.waitForTimeout(3000);
-    const dashes = await ws(page, { type: 'lovelace/dashboards/list' });
-    if (!dashes.some((d: any) => d.url_path === DASH)) {
-      await ws(page, {
-        type: 'lovelace/dashboards/create',
-        url_path: DASH,
-        mode: 'storage',
-        title: 'Picker',
-        require_admin: true,
-        show_in_sidebar: false,
-      });
-    }
-    await ws(page, {
-      type: 'lovelace/config/save',
-      url_path: DASH,
-      config: { views: [{ title: 'Picker', cards: [{ type: 'markdown', content: 'Hello' }] }] },
+    const views = [{ title: 'Picker', cards: [{ type: 'markdown', content: 'Hello' }] }];
+    await withDashboard(page, DASH, views, async () => {
+      await shootPicker(page, false);
+      await page.setViewportSize(PHONE);
+      await shootPicker(page, true);
     });
-    await shootPicker(page, false);
-    await page.setViewportSize(PHONE);
-    await shootPicker(page, true);
   } finally {
     await Promise.all(made.map(deleteTask));
   }

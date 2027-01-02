@@ -1,5 +1,6 @@
-import { test, expect, Locator, Page } from '@playwright/test';
+import { test, expect, Locator } from '@playwright/test';
 import { openCardDashboard } from './helpers';
+import { withDashboard } from './temp-dashboard';
 
 type ConfigurableCard = HTMLElement & { setConfig(config: Record<string, unknown>): void };
 
@@ -8,14 +9,6 @@ async function setConfig(card: Locator, config: Record<string, unknown>): Promis
   await card.evaluate(
     (el: ConfigurableCard, c) => el.setConfig({ type: 'custom:home-keeper-card', ...c }),
     config,
-  );
-}
-
-/** Call a websocket command through the page, as the logged-in test user. */
-async function ws(page: Page, msg: Record<string, unknown>): Promise<any> {
-  return page.evaluate(
-    (m) => (document.querySelector('home-assistant') as any).hass.callWS(m),
-    msg,
   );
 }
 
@@ -98,47 +91,24 @@ test.describe('Home Keeper card — the height that the host gives @responsive',
   test('in a Sections view the card fills its grid cell and the list scrolls inside it', async ({
     page,
   }) => {
-    await openCardDashboard(page);
-    const dashboards: Array<{ url_path: string; id: string }> = await ws(page, {
-      type: 'lovelace/dashboards/list',
-    });
-    let created = dashboards.find((d) => d.url_path === SECTIONS_DASH);
-    if (!created) {
-      created = await ws(page, {
-        type: 'lovelace/dashboards/create',
-        url_path: SECTIONS_DASH,
-        mode: 'storage',
-        title: 'Sections e2e',
-        require_admin: true,
-        show_in_sidebar: false,
-      });
-    }
-    try {
-      await ws(page, {
-        type: 'lovelace/config/save',
-        url_path: SECTIONS_DASH,
-        config: {
-          views: [
+    const view = {
+      type: 'sections',
+      title: 'Sections',
+      max_columns: 1,
+      sections: [
+        {
+          type: 'grid',
+          cards: [
             {
-              type: 'sections',
-              title: 'Sections',
-              max_columns: 1,
-              sections: [
-                {
-                  type: 'grid',
-                  cards: [
-                    {
-                      type: 'custom:home-keeper-card',
-                      title: 'Home maintenance',
-                      grid_options: { columns: 12, rows: 4 },
-                    },
-                  ],
-                },
-              ],
+              type: 'custom:home-keeper-card',
+              title: 'Home maintenance',
+              grid_options: { columns: 12, rows: 4 },
             },
           ],
         },
-      });
+      ],
+    };
+    await withDashboard(page, SECTIONS_DASH, [view], async () => {
       await page.goto(`/${SECTIONS_DASH}/0`, { waitUntil: 'domcontentloaded' });
       const card = page.locator('home-keeper-card').first();
       await expect(card.locator('.hk-row').first()).toBeVisible({ timeout: 45_000 });
@@ -166,8 +136,6 @@ test.describe('Home Keeper card — the height that the host gives @responsive',
       expect(formHost.scroll).toBeGreaterThanOrEqual(formHost.client);
       const cardAfter = await card.locator('ha-card').evaluate((el) => el.getBoundingClientRect().height);
       expect(cardAfter).toBeLessThan(400);
-    } finally {
-      if (created) await ws(page, { type: 'lovelace/dashboards/delete', dashboard_id: created.id });
-    }
+    });
   });
 });

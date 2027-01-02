@@ -19,6 +19,13 @@ import {
   type HomeKeeperCardConfig,
 } from './card-filter';
 import {
+  hidesCard,
+  msToNextDay,
+  VISIBILITY_EVENT,
+  visibilityStep,
+  type CardFacts,
+} from './card-visibility';
+import {
   buildTaskPayload,
   seasonFieldLabelKey,
   selArea,
@@ -84,6 +91,7 @@ import {
   buildPath,
   deviceName,
   dueLabel,
+  endOfZonedDay,
   escapeHTML,
   isBuyTask,
   isCompletedOneOff,
@@ -616,6 +624,8 @@ export class HomeKeeperCard extends HTMLElement {
   // The next load for the callers that came while `_refreshing` ran. See `_refresh`.
   private _refreshAfter: Promise<void> | null = null;
   private _booted = false;
+  /** The timer to the end of the day. See `_waitForNextDay`. */
+  private _dayTimer?: number;
   // Rows that Show more has added beyond `max_items`. In memory only, never saved.
   private _extraRows = 0;
   // The first task that Show more added, and the text for the live region.
@@ -678,7 +688,7 @@ export class HomeKeeperCard extends HTMLElement {
   getCardSize(): number {
     if (!this._loaded) return 3;
     const n = this._visibleCount();
-    if (this._isHiddenEmpty(n)) return 0;
+    if (hidesCard(this._cardFacts(n))) return 0;
     return Math.max(3, Math.min(n + 1, 12));
   }
 
@@ -695,6 +705,7 @@ export class HomeKeeperCard extends HTMLElement {
     for (const el of this._liveHassEls) el.hass = hass;
     if (this.isConnected) void this._push.update(hass);
     if (first) {
+      this._waitForNextDay();
       if (this._booted) void this._refresh();
       else void this._boot();
       return;
@@ -717,9 +728,16 @@ export class HomeKeeperCard extends HTMLElement {
     return this._hass;
   }
 
+  /** Home Assistant keeps a hidden card on the page only if this is true. Then the card still
+   *  gets the changes of the data, and comes back by itself (#780). */
+  get connectedWhileHidden(): boolean {
+    return !!this._config.hide_when_empty;
+  }
+
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._inPicker = isInCardPicker(this);
+    this._waitForNextDay();
     if (this._loaded || this._refreshing) this._push.miss();
     void this._push.update(this._hass);
     void this._boot();
@@ -729,6 +747,20 @@ export class HomeKeeperCard extends HTMLElement {
     this._confirmHandle?.close();
     this._confirmHandle = null;
     this._push.stop();
+    window.clearTimeout(this._dayTimer);
+  }
+
+  /** Draw again when the day ends in the zone of Home Assistant. A task can then become due
+   *  today with no change of the data (#780). */
+  private _waitForNextDay(): void {
+    window.clearTimeout(this._dayTimer);
+    // The zone comes with the first `hass`.
+    if (!this._hass || !this.isConnected) return;
+    const now = Date.now();
+    this._dayTimer = window.setTimeout(() => {
+      if (this._loaded) this._renderAfterRefresh();
+      this._waitForNextDay();
+    }, msToNextDay(now, endOfZonedDay(now)));
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -922,19 +954,15 @@ export class HomeKeeperCard extends HTMLElement {
     return max > 0 ? Math.min(shaped.length, max) : shaped.length;
   }
 
-  /** Whether `hide_when_empty` should collapse the card given `n` visible rows —
-   *  only once loaded without error, and only when nothing matches the
-   *  configured filter (loading/error states always stay visible). Takes `n`
-   *  rather than calling `_visibleCount()` itself so callers that already
-   *  computed it (getCardSize, _render) don't re-run `_shaped()`. */
-  private _isHiddenEmpty(n: number): boolean {
-    return (
-      !!this._config.hide_when_empty &&
-      this._loaded &&
-      !this._error &&
-      !this._profileMissing() &&
-      n === 0
-    );
+  /** What decides if the card hides itself, given *rows* visible rows. */
+  private _cardFacts(rows: number): CardFacts {
+    return {
+      hideWhenEmpty: !!this._config.hide_when_empty,
+      loaded: this._loaded,
+      problem: this._error || this._profileMissing(),
+      preview: this._preview || this._inPicker,
+      rows,
+    };
   }
 
   // ── completion / CRUD ───────────────────────────────────────────────────────
@@ -1219,9 +1247,20 @@ export class HomeKeeperCard extends HTMLElement {
     });
   }
 
-  /** Collapse the card when `hide_when_empty` applies (see getCardSize). */
+  /** Hide or show the card (`card-visibility.ts`), and tell Home Assistant about a change. */
   private _applyHiddenEmpty(): void {
-    this.style.display = this._loaded && this._isHiddenEmpty(this._visibleCount()) ? 'none' : '';
+    const { hidden, notify } = visibilityStep(!!this.hidden, this._cardFacts(this._visibleCount()));
+    if (!notify) return;
+    this.hidden = hidden;
+    // The `display` of `:host` beats the `hidden` attribute.
+    this.style.display = hidden ? 'none' : '';
+    this.dispatchEvent(
+      new CustomEvent(VISIBILITY_EVENT, {
+        detail: { value: !hidden },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   /** The markup inside `.hk-body`: the spinner, the load error, or the list. */

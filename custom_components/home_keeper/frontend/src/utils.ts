@@ -932,6 +932,9 @@ export function zonedParts(ms: number, tz: string | undefined): number[] {
  * The first guess reads the parts as UTC and corrects by the zone offset at that
  * guess. A second pass corrects again when the guess and the answer are on the 2
  * sides of a daylight-saving change.
+ *
+ * A change can skip the given time. Chile skips 00:00 one day each year. The 2 passes then
+ * give the instants 1 hour before and after the change, and the later one is the answer.
  */
 export function zonedTimeToMs(parts: number[], tz: string | undefined): number {
   const [y, mo, d, h, mi, s] = parts;
@@ -941,7 +944,8 @@ export function zonedTimeToMs(parts: number[], tz: string | undefined): number {
     return Date.UTC(py, pmo - 1, pd, ph, pmi, ps) - ms;
   };
   const first = asUtc - offsetAt(asUtc);
-  return asUtc - offsetAt(first);
+  const second = asUtc - offsetAt(first);
+  return second + offsetAt(second) === asUtc ? second : Math.max(first, second);
 }
 
 /**

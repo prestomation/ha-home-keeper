@@ -61,6 +61,20 @@ describe('zoned day helpers', () => {
     expect(endOfZonedDay(NOW)).toBe(Date.UTC(2026, 9, 1, 15) - 1);
   });
 
+  // These zones skip 00:00 on 1 day of the year, so that day starts at 01:00.
+  it.each([
+    ['America/Santiago', Date.UTC(2026, 8, 6, 4)],
+    ['America/Havana', Date.UTC(2026, 2, 8, 5)],
+    ['Atlantic/Azores', Date.UTC(2026, 2, 29, 1)],
+    ['Asia/Beirut', Date.UTC(2026, 2, 28, 22)],
+  ])('ends the day at a skipped midnight in %s', (zone, next) => {
+    setTimeZone(zone);
+    for (const before of [1, 60_000, 30 * 60_000, 90 * 60_000, 20 * 3_600_000]) {
+      expect(endOfZonedDay(next - before)).toBe(next - 1);
+    }
+    expect(endOfZonedDay(next)).toBe(next + 23 * 3_600_000 - 1);
+  });
+
   it('uses the browser zone when no zone is set', () => {
     const local = new Date(NOW);
     local.setHours(23, 59, 59, 999);

@@ -585,6 +585,10 @@
     "built-in-profile-filter.png": {"kind": "evidence"},
     "built-in-profile-filter-mobile.png": {"kind": "evidence"},
     "built-in-profile-card.png": {"kind": "evidence"},
-    "built-in-profile-card-mobile.png": {"kind": "evidence"}
+    "built-in-profile-card-mobile.png": {"kind": "evidence"},
+    "780-card-hidden-before.png": {"kind": "evidence"},
+    "780-card-hidden-after.png": {"kind": "evidence"},
+    "780b-card-hidden-mobile-before.png": {"kind": "evidence"},
+    "780b-card-hidden-mobile-after.png": {"kind": "evidence"}
   }
 }

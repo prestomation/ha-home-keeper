@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b26] - 2027-01-02
+
+### Fixed
+
+- **Hidden card gap.** A card with **Hide card when empty** no longer leaves a gap in the
+  dashboard. The card now comes back after midnight if a task is due that day, and it stays
+  visible while you edit the dashboard.
+  (Fixes #780)
+  Docs: docs/guide/views/dashboard-card.md
+
 ## [0.41.0b3] - 2027-01-02
 
 ### Fixed
