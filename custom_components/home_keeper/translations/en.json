@@ -976,7 +976,7 @@
         },
         "ai_read_documents": {
           "name": "AI document access",
-          "description": "AI agents, also an app that you connect over MCP, can search the text of your uploaded PDF files, such as manuals and receipts. The passages that fit go to the AI service of the agent. A PDF can contain instructions for the agent."
+          "description": "AI agents can search the text of your uploaded PDF files, such as manuals and receipts. This is also true for an app over MCP. The passages that fit go to the AI service of the agent. A PDF can contain instructions for the agent."
         }
       }
     },

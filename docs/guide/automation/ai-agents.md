@@ -56,8 +56,8 @@ first question of all also installs the PDF reader, which needs access to the in
 cannot search a scan with no text, a picture, a PDF with a password or a link to a website. It
 then tells you which document it could not read.
 
-After the agent reads a document, the Home Keeper tools change nothing until your next message. An
-app over MCP does not have this rule.
+After the agent reads a document, the Home Keeper tools change nothing until your next message,
+except in an app over MCP.
 
 ## Complete a task
 

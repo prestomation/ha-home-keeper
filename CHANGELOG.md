@@ -11,9 +11,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[AI document access](https://prestomation.github.io/ha-home-keeper/docs/guide/ai-agents#ai-document-access).**
-  Your AI agent can find an answer in the PDF manual of an appliance and tell you the page, after
-  you turn on **AI document access** in the settings of the panel, because the text goes to your AI
-  service. An app that you connect over MCP can also get a link to download a document.
+  Your AI agent answers from the PDF manual of an appliance and names the page, and an app over MCP
+  also gets a download link. This is off until you turn on **AI document access** in the settings of
+  the panel, because the text goes to your AI service.
   (Fixes #161) (Thanks @mdarocha!)
   Docs: docs/guide/automation/ai-agents.md
 

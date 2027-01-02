@@ -127,19 +127,19 @@ Only an admin can change that.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
   write in the same request. This rule and the limit of 5 writes do not work over MCP, where
   Home Keeper cannot see when the user sends a new message.
-- **Documents are off at first** because of private data in receipts. Only an admin can set the
-  option `ai_read_documents`. It applies to each agent, also to an app over MCP, and to the search
-  and the link.
-- **A document can hold instructions.** The tool descriptions say that the text is information only.
-  After a passage of a document goes out, the write tools of Home Keeper refuse each write in the
-  same request. This does not stop the other tools that the home exposes, such as the to-do tool of
-  Home Assistant, a light or a lock. It ends with the next message of the user, and it does not
-  work over MCP. So text in a PDF can try to use other tools.
+- **Documents are off at first** because of private data in receipts. The option `ai_read_documents`
+  is for an admin only. Off means no search and no link for all agents, also over MCP.
+- **Instructions in a document are a risk.** The tool descriptions say that the text is information
+  only, but an agent does not always obey that. The write tools of Home Keeper refuse each write in
+  a request that got a passage. They write again after the next message of the user, and this rule
+  does not work over MCP.
+- **Nothing stops the other tools of the agent after a document.** Examples are the to-do tool of
+  Home Assistant and the tools for lights and locks. Text in a PDF can try to use them.
 - **A document link is a secret for 15 minutes.** It opens 1 file with no login. Only an app over
   MCP gets it, because a voice agent cannot open a link.
 - **A hostile PDF cannot stop Home Assistant.** A separate process reads each file, with limits on
-  memory, CPU time, pages and text. macOS can refuse the limit on memory, and the other limits then
-  stay. The text stays beside the file, and a delete of the file also deletes it.
+  memory, CPU time, pages and text. On macOS, the system can refuse the limit on memory.
+- **The text of a PDF stays beside the file.** A delete of the file also deletes its text.
 
 ## Open stock writes
 
