@@ -285,7 +285,7 @@ def test_completing_a_linked_task_takes_the_links_quantity(store):
     task = _task(store)
     _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
 
-    _run(store.complete_task(task["id"]))
+    _run(store.complete_task(task["id"], NOW - timedelta(hours=1)))
     assert part["stock"] == 2, "the link's quantity, not the part's single spare"
 
     # The second completion crosses the reorder threshold and says so once.

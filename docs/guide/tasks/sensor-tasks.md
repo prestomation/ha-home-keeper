@@ -118,6 +118,9 @@ Above the history, you see the last, average, shortest, and longest interval. Wi
 interval, you see just that one. If the meter was reset between 2 completions, that
 interval is left out.
 
+If you change the task to a different sensor, the count starts again with that sensor. The
+history keeps each older reading, with no unit. The intervals use only the new readings.
+
 The completion dialog fills in the reading from the sensor. To record work that you did
 earlier, set **Completed at** and type the reading from that date.
 

@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: ebefd5e6c655
+source_hash: 739db7615fc6
 ---
 
 # Completions
@@ -49,7 +49,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `cost` | float, 0 or more | user |
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
-| `reading` | float | user, or the live sensor of a usage or threshold task |
+| `reading`, `old_meter` | float, `true` | user, or the live sensor; `true`: of an earlier meter |
 | `steps_checked`, `steps_total`, `steps_groups_checked` | ids, count, ids | the [steps](task-steps.md) that Done cleared |
 | `prior_due`, `pruned_moves`, `meter_start`, `meter_set` | internal | store bookkeeping |
 
@@ -60,7 +60,7 @@ path. The last rule stops stored XSS from a `javascript:` URI; the panel repeats
 which the device-page sensor copies from the latest entry into `last_completion_<field>` attributes.
 
 `recurrence._record_entry` appends an entry, replaces a twin at the same `ts`, and keeps the
-newest `const.MAX_COMPLETION_HISTORY` (500), also for skips. So a `ts` names 1 entry.
+newest `const.MAX_COMPLETION_HISTORY` (500). A second Done at the same `ts` draws no stock again.
 
 ### Detail modes and required fields
 
@@ -83,10 +83,9 @@ completion it shows the task cover ([task-photos](task-photos.md)), Completed at
 (person picker) and the reading. In edit mode it hides Completed at, because an edit never moves
 `ts`. `reading-field.ts` draws the reading here and in the skip dialog: a box if
 `utils.showsReadingBox` (a sensor reading, a unit or an earlier reading), else a link that opens it.
-For the photo field, `loadPictureUpload` mounts a hidden media selector on the panel element, below
-the context that HA gives `ha-picture-upload`, and there is no field if the load fails in 8 seconds.
-In `optional` mode a Skip details button completes with no detail. The panel blocks Mark done while
-a required field is empty. `guardWrite` stops a double click from logging 2 entries.
+`loadPictureUpload` mounts a hidden media selector, so that HA loads the photo field. With no load
+in 8 seconds there is no photo field. In `optional` mode, Skip details completes with no detail. A
+required field that is empty blocks Mark done. `guardWrite` stops a double click.
 
 Completed at back-dates the entry. `recurrence.apply_completion` logs an entry older than
 the latest as backfill: it moves neither `last_completed` nor a floating or fixed `next_due`.
@@ -142,7 +141,7 @@ tag-scan origin. A refusal on one task is logged at debug level and the rest con
 
 ## One-way doors
 
-- Entry keys `ts`, `note`, `cost`, `photo`, `who`, `reading` in storage, export, events and sensors.
+- Entry keys `ts`, `note`, `cost`, `photo`, `who`, `reading`. In storage and export: `old_meter`.
 - Task fields `completion_detail`, `completion_required_fields`, `reading_unit`, `tag_id`,
   `require_tag_scan`.
 - Services `complete_task`, `update_completion`, `move_completion`, `delete_completion`,

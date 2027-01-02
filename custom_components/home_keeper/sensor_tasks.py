@@ -573,8 +573,8 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
     An entry with :data:`OLD_METER` is left out, because its reading is of a different
     meter. A negative difference is dropped, because the meter was reset or replaced
     between the two completions (see :func:`evaluate_usage`) and there is no usage
-    figure to report. A zero difference is kept: two completions at the same reading are 0 units
-    apart, which is a real answer.
+    figure to report. A zero difference is kept: two completions at the same reading
+    are 0 units apart, which is a real answer.
     """
     dated: list[tuple[datetime, float]] = []
     for entry in task.get("completions", []):

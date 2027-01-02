@@ -21,9 +21,13 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Meter start after edits.** An edit of only the note of a completion or skip no longer moves the
   start of a usage meter that you set after it.
 - **Corrected readings after undo.** When you correct a meter reading and then delete the completion
-  or skip after it, the usage meter now starts from the corrected reading.
-- **Old readings on new meters.** When you change a task to a usage task or to a different meter, its
-  old completions and skips no longer move the start of that meter.
+  or skip after it, the usage meter now starts from the corrected reading. The same is true when an
+  import corrects the reading.
+- **Old readings on new meters.** When you change a task to a usage task or to a different sensor,
+  its older readings no longer move the start of the new meter. The last and average interval now use
+  only the readings of the new meter.
+- **Repeated completions and stock.** A second completion of a task at exactly the same time no longer
+  takes the part from the stock again.
 - **Small decimals in history.** The history now shows a meter reading with up to 3 decimals, such as
   1.25 mm.
 - **Moved completion readings.** When you move a completion to a different date, its
