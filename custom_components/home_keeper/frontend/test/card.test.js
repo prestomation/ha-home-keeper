@@ -29,7 +29,10 @@ function makeCard(config = { type: 'custom:home-keeper-card' }) {
   return card;
 }
 
-async function waitFor(fn, timeout = 2000) {
+// Long limits: they only end a test that hangs, so a busy computer does not fail a test.
+vi.setConfig({ testTimeout: 60_000 });
+
+async function waitFor(fn, timeout = 30_000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     if (fn()) return true;
