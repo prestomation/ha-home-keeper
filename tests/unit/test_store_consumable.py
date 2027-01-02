@@ -142,6 +142,9 @@ class _FakeHass:
         self.config_entries = _FakeEntries()
         self.config = types.SimpleNamespace(language="en")
 
+    async def async_add_executor_job(self, func, *args):
+        return func(*args)
+
 
 def _run(coro):
     return asyncio.run(coro)

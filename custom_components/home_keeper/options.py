@@ -29,7 +29,7 @@ from __future__ import annotations
 from datetime import time
 from typing import TYPE_CHECKING, Any
 
-from . import cost_summary, notifications, profiles, shopping
+from . import cost_summary, notifications, profiles, recurrence, shopping
 from .const import (
     DEFAULT_DUE_TIME,
     DUE_TIME_MODE_COMPLETION,
@@ -266,20 +266,7 @@ def normalize_due_time(value: Any) -> str:
     A time selector sends ``"HH:MM:SS"``, and a service caller may send ``"8:00"``.
     Seconds are dropped: a due time is a time of day, not a moment.
     """
-    return _parse_due_time(value) or DEFAULT_DUE_TIME
-
-
-def _parse_due_time(value: Any) -> str | None:
-    """*value* as a local ``"HH:MM"``, or ``None`` when it is not a time."""
-    if isinstance(value, time):
-        return f"{value.hour:02d}:{value.minute:02d}"
-    parts = str(value or "").strip().split(":")
-    if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
-        return None
-    hour, minute = int(parts[0]), int(parts[1])
-    if hour > 23 or minute > 59:
-        return None
-    return f"{hour:02d}:{minute:02d}"
+    return recurrence.clock_time(value) or DEFAULT_DUE_TIME
 
 
 def due_time_of(opts: dict[str, Any]) -> time | None:
@@ -491,7 +478,7 @@ def value_refused(key: str, value: Any) -> bool:
     A due time in another time format, such as ``"8:00"``, is a value.
     """
     if key == OPTION_DUE_TIME:
-        return _parse_due_time(value) is None
+        return recurrence.clock_time(value) is None
     stored = coerce_value(key, value)
     return type(stored) is not type(value) or stored != value
 

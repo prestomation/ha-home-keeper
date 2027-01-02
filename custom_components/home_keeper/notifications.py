@@ -31,6 +31,7 @@ from babel.core import UnknownLocaleError
 
 from .backend_i18n import language_chain
 from .const import MAX_SNOOZE_HOURS, ORIGIN_NOTIFICATION_ACTION
+from .lifecycle import is_completion_blocked
 from .tags import completion_allowed
 from .transitions import DUE_SOON_WINDOW
 
@@ -457,17 +458,6 @@ def resolve_tap_notification(
 
 
 # ── per-task button sets ────────────────────────────────────────────────────────
-
-
-def is_completion_blocked(task: dict[str, Any]) -> bool:
-    """Whether nothing in Home Keeper can mark *task* done.
-
-    Reads ``managed_by.completion_blocked`` rather than the ``problem_sensor`` source,
-    matching what the panel and the card already use to hide *Done*, so a future
-    completion-blocked source is covered without another edit here.
-    """
-    managed_by = task.get("managed_by")
-    return isinstance(managed_by, dict) and bool(managed_by.get("completion_blocked"))
 
 
 def actions_for(

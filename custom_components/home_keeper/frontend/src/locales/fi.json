@@ -1117,5 +1117,12 @@
   "steps.removeConfirm.other": "Poista vaiheet",
   "steps.tooMany": "Tehtävässä voi olla enintään {max} vaihetta.",
   "steps.tooLong": "Vaiheessa voi olla enintään {max} merkkiä.",
-  "steps.needsText": "Kirjoita jokaiseen vaiheeseen teksti tai poista tyhjä vaihe."
+  "steps.needsText": "Kirjoita jokaiseen vaiheeseen teksti tai poista tyhjä vaihe.",
+  "field.skip_late_on": "Ohita, jos myöhässä",
+  "field.skip_late_at": "Ohitusaika",
+  "help.skip_late_on": "Jos tehtävää ei tehdä ajoissa, Home Keeper ohittaa tämän ajankohdan ja odottaa seuraavaa.",
+  "form.skipLate.next": "Ensimmäinen kerta eräajan jälkeen, kun kello on {time}. Seuraava: erääntyy {due}, ohitetaan {skipped}.",
+  "detail.ifLate": "Jos myöhässä",
+  "detail.ifLateValue": "Ohitetaan {date}",
+  "history.notDoneBy": "Ei tehty määräaikaan {time} mennessä"
 }

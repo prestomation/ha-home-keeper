@@ -26,9 +26,9 @@ from . import (
     declarative_companions,
     due_cause,
     events,
+    late_skip,
     lifecycle,
     models,
-    notifications,
     recurrence,
     schedule_edit,
     sensor_tasks,
@@ -71,6 +71,7 @@ from .const import (
     MAX_DECLARATIVE_COMPANIONS,
     ORIGIN_PROBLEM_SENSOR_SYNC,
     ORIGIN_SENSOR_RECOVER,
+    ORIGIN_SKIP_IF_LATE,
     SENSOR_MODE_TEMPLATE,
     SENSOR_MODE_USAGE,
     SIGNAL_DATA_CHANGED,
@@ -314,7 +315,7 @@ def _reject_completion_blocked(task: dict[str, Any], origin: str | None) -> None
     The panel, the card, the to-do list and the notification already withhold Done;
     this stops the device-page button, the service and an automation too.
     """
-    if not notifications.is_completion_blocked(task):
+    if not lifecycle.is_completion_blocked(task):
         return
     if origin in _BLOCKED_COMPLETION_ORIGINS or _is_blocked_task_owner(task, origin):
         return
@@ -1356,6 +1357,7 @@ class HomeKeeperStore:
         *,
         origin: str | None = None,
         metadata: dict[str, Any] | None = None,
+        late: late_skip.LateSkip | None = None,
     ) -> dict[str, Any]:
         """Advance a task to its next occurrence with **no** completion recorded.
 
@@ -1374,6 +1376,9 @@ class HomeKeeperStore:
         skip was taken at. Without that the task would re-arm on the next watcher tick
         — ``evaluate_usage`` would still see the old baseline exceeded — which made
         skipping a meter task a no-op that bounced straight back (#268).
+
+        *late* is set only for a skip that the clock makes (:meth:`skip_late_tasks`).
+        The entry then keeps the limit, so the history can say why.
         """
         existing = self._tasks.get(task_id)
         if existing is None:
@@ -1403,8 +1408,14 @@ class HomeKeeperStore:
             )
             if reading is not None:
                 clean_metadata["reading"] = reading
+        if late is not None:
+            clean_metadata[late_skip.NOT_DONE_BY] = late.limit.isoformat()
         updated = recurrence.skip_occurrence(
-            dict(existing), now=now, metadata=clean_metadata, due_time=self._due_time
+            dict(existing),
+            now=now,
+            metadata=clean_metadata,
+            due_time=self._due_time,
+            past=late.past if late is not None else None,
         )
         # Record the baseline this skip is about to replace *on the skip*, before the
         # reset below overwrites it, so deleting the skip restores the meter progress
@@ -1424,6 +1435,26 @@ class HomeKeeperStore:
             ),
         )
         return updated
+
+    async def skip_late_tasks(self) -> None:
+        """Skip the date of each task whose Skip if late limit has passed (#280).
+
+        The coordinator calls this before it looks for overdue tasks, so a date that is
+        skipped here does not become overdue first.
+
+        Loop guard: a skip moves the task to a date whose limit is later than now
+        (``late_skip.due_to_skip``), so the next refresh finds no task to skip. Each
+        task is read directly before its skip, because a save comes between 2 tasks.
+        """
+        # The clock makes this skip, also when a refresh for a user runs it.
+        with caller.caller(None):
+            for task_id in list(self._tasks):
+                task = self._tasks.get(task_id)
+                if task is None:
+                    continue
+                late = late_skip.due_to_skip(task, now=dt_util.now())
+                if late is not None:
+                    await self.skip_task(task_id, origin=ORIGIN_SKIP_IF_LATE, late=late)
 
     async def check_step(
         self, task_id: str, step_id: str, done: bool, *, origin: str | None = None

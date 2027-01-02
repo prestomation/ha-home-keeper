@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: f38b183c49d6
+source_hash: c3332a63831b
 ---
 
 # Coordinator and entities
@@ -48,13 +48,13 @@ tasks, counts, part stock and events as entities on device pages.
 
 1. `coordinator._purge_expired_one_offs` deletes completed one-offs past the retention option.
 2. `store.settle_use_tasks` brings due a counted wear item whose time backstop passed.
-3. The sensor watcher evaluates sensor tasks with `refresh=False`.
+3. The sensor watcher evaluates sensor tasks with `refresh=False`. Then `store.skip_late_tasks`
+   skips late dates, from the first tick after Home Assistant started, for its automations.
 4. `transitions.detect_transitions` compares the edge state with the tasks. With events on, the
    coordinator fires them, stores the state, and passes `transitions.auto_crossings` on.
 5. `companions.async_reconcile` runs, and the shopping and to-do list syncs schedule a sweep.
 
-`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes). The base class gets
-`update_interval=None`: it polls only while an entity listens. Handlers refresh after a change.
+`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes), also with no listener.
 
 ### Edge state and the silent baseline
 

@@ -302,6 +302,49 @@ function historySection(p: PanelHost, kind: 'task' | 'asset', id: string): strin
       <ha-card class="hk-detail-card"><div class="hk-detail-inner hk-hist-body">${historyBody(p, groups)}</div></ha-card>`;
 }
 
+/** When Skip if late skips the date that each panel shows, for 1 state of a task. */
+const skipAts = new WeakMap<PanelHost, { key: string; text: string }>();
+
+/** What the answer of the backend depends on. */
+function skipAtKey(task: Task): string {
+  return JSON.stringify([task.id, task.next_due, task.skip_if_late, task.moved_occurrences]);
+}
+
+/**
+ * The "If late" row: when the date that *task* shows is skipped if it is not done.
+ *
+ * The backend calculates the date, so the row starts with the last answer, or empty,
+ * and {@link fillIfLate} fills it in place.
+ */
+function ifLateRow(p: PanelHost, task: Task): string {
+  if (!task.skip_if_late || !task.next_due || task.enabled === false) return '';
+  const known = skipAts.get(p);
+  const text = known?.key === skipAtKey(task) ? known.text : '';
+  return `<div class="hk-detail-row" id="hk-if-late"><span class="k">${escapeHTML(
+    t('detail.ifLate'),
+  )}</span><span class="v">${escapeHTML(text)}</span></div>`;
+}
+
+async function fillIfLate(p: PanelHost, root: ShadowRoot): Promise<void> {
+  const task = p._tasks.find((x) => x.id === p._detail?.id);
+  if (!p._hass || !task || !root.getElementById('hk-if-late')) return;
+  const key = skipAtKey(task);
+  if (skipAts.get(p)?.key === key) return;
+  let text = '';
+  try {
+    const { skipAt } = await api.upcomingSchedule(p._hass, { taskId: task.id }, 1);
+    if (skipAt) text = t('detail.ifLateValue', { date: formatDateTime(skipAt, p._lang()) });
+  } catch (err) {
+    console.error('home-keeper: read of the skip time failed', err);
+    return;
+  }
+  skipAts.set(p, { key, text });
+  // The panel can show another task, or a new render of this one, by now.
+  const now = p._tasks.find((x) => x.id === p._detail?.id);
+  const value = root.querySelector('#hk-if-late .v');
+  if (value && now && skipAtKey(now) === key) value.textContent = text;
+}
+
 function taskDetail(p: PanelHost, task: Task): string {
   const statusChip = statusChipHtml(task, p._hass, {
     counted: countedProgress(task, p._assets, p._tasks),
@@ -508,6 +551,7 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${task.recurrence_type === 'sensor' ? row(t('field.sensor_entity_id'), sensorProgress(p, task)) : ''}
         ${task.recurrence_type === 'sensor' ? sensorProgressBar(p, task) : ''}
         ${row(t('detail.nextDue'), due)}
+        ${ifLateRow(p, task)}
         ${row(t('field.consumable_links'), consumableLinkLabel(p, task), true)}
         ${row(t('field.store'), storeLinkLabel(p, task), true)}
         ${idRow(task.id)}
@@ -1257,6 +1301,7 @@ export function wireDetail(p: PanelHost, root: ShadowRoot): boolean {
     // Both kinds of detail page carry an id row with a copy button.
     wireCopyButtons(p, root);
     if (p._detail.kind !== 'asset') {
+      void fillIfLate(p, root);
       wireDetailOpeners(p, root);
       wireDeviceChips(p, root);
       wirePartChips(p, root);

@@ -25,7 +25,7 @@ import re
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import ExitStack
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -247,3 +247,27 @@ def coordinator(hass: HomeAssistant) -> HomeKeeperCoordinator:
     coord = find_coordinator(hass)
     assert coord is not None
     return coord
+
+
+class Clock:
+    """The time of ``dt_util.now`` in a test that uses the ``clock`` fixture."""
+
+    def __init__(self) -> None:
+        self.time = dt_util.now()
+
+    def move_to(self, when: datetime) -> None:
+        self.time = when
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    clock = Clock()
+    monkeypatch.setattr(dt_util, "now", lambda time_zone=None: clock.time)
+    return clock
+
+
+async def pass_at(hass: HomeAssistant, clock: Clock, when: datetime) -> None:
+    """Run 1 refresh of the coordinator at *when*."""
+    clock.move_to(when)
+    await coordinator(hass).async_refresh()
+    await hass.async_block_till_done()

@@ -84,6 +84,7 @@ def _load() -> types.ModuleType:
                 setattr(package, name, previous)
     module.recurrence = sys.modules["hk_recurrence"]
     module.models = sys.modules["hk_models"]
+    module.late_skip = sys.modules["hk_late_skip"]
     module.TaskValidationError = sys.modules["hk_models"].TaskValidationError
     module.dt_util = types.SimpleNamespace(
         now=lambda: NOW,
@@ -205,3 +206,53 @@ def test_a_draft_with_no_date_in_its_season_answers_invalid_rule():
     ((code, message),) = connection.errors
     assert code == "invalid_rule"
     assert "no date in the active season" in message
+
+
+def test_a_draft_with_skip_if_late_answers_when_its_first_date_is_skipped():
+    draft = {
+        "rrule": "FREQ=WEEKLY;BYDAY=FR",
+        "anchor": "2026-01-02T19:00:00-04:00",
+        "skip_if_late": {"at": "09:00"},
+    }
+    hass = _Hass()
+    connection, loop_thread = _call(hass, draft)
+    ((_job, thread),) = _jobs_of(hass, ws.late_skip.limit_of)
+    assert thread != loop_thread
+    (result,) = connection.results
+    assert result["occurrences"][0]["start"] == "2026-11-20T19:00:00-04:00"
+    assert result["skip_at"] == "2026-11-21T09:00:00-04:00"
+    connection, _loop = _call(_Hass(), {**draft, "skip_if_late": None})
+    assert connection.results[0]["skip_at"] is None
+
+
+def test_a_draft_with_a_bad_time_answers_invalid_rule():
+    connection, _loop = _call(
+        _Hass(),
+        {
+            "rrule": "FREQ=DAILY",
+            "anchor": "2026-01-02T19:00:00-04:00",
+            "skip_if_late": {"at": "late"},
+        },
+    )
+    ((code, message),) = connection.errors
+    assert code == "invalid_rule"
+    assert "skip_if_late" in message
+
+
+def test_a_stored_task_answers_when_the_date_that_it_shows_is_skipped():
+    task = {
+        "id": "t1",
+        "recurrence_type": "fixed",
+        "rrule": "FREQ=DAILY",
+        "anchor": "2026-01-01T19:00:00-04:00",
+        "moved_occurrences": [],
+        "next_due": "2026-11-17T19:00:00-04:00",
+        "skip_if_late": {"at": "20:00"},
+    }
+    coord = types.SimpleNamespace(data={"t1": task})
+    ws._coordinator = lambda hass_: coord
+    connection, _loop = _call(_Hass(), {"task_id": "t1"})
+    assert connection.results[0]["skip_at"] == "2026-11-17T20:00:00-04:00"
+    task["recurrence_type"] = "floating"
+    connection, _loop = _call(_Hass(), {"task_id": "t1"})
+    assert connection.results == [{"occurrences": [], "skip_at": None}]

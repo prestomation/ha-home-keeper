@@ -1158,5 +1158,12 @@
   "steps.removeConfirm.other": "Rimuovi passaggi",
   "steps.tooMany": "Un'attività può avere fino a {max} passaggi.",
   "steps.tooLong": "Un passaggio può avere fino a {max} caratteri.",
-  "steps.needsText": "Inserisci un testo per ogni passaggio o rimuovi il passaggio vuoto."
+  "steps.needsText": "Inserisci un testo per ogni passaggio o rimuovi il passaggio vuoto.",
+  "field.skip_late_on": "Salta se in ritardo",
+  "field.skip_late_at": "Salta alle",
+  "help.skip_late_on": "Se l'attività non viene svolta in tempo, Home Keeper salta questa data e attende la successiva.",
+  "form.skipLate.next": "La prima volta che l'orologio segna {time} dopo la scadenza. Prossima: scade {due}, saltata {skipped}.",
+  "detail.ifLate": "Se in ritardo",
+  "detail.ifLateValue": "Verrà saltata: {date}",
+  "history.notDoneBy": "Non svolta in tempo (limite: {time})"
 }

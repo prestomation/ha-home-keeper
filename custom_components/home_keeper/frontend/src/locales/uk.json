@@ -1206,5 +1206,12 @@
   "steps.removeConfirm.other": "Видалити кроки",
   "steps.tooMany": "Найбільша кількість кроків у завданні: {max}.",
   "steps.tooLong": "Найбільша кількість символів у кроці: {max}.",
-  "steps.needsText": "Введіть текст кожного кроку або видаліть порожній крок."
+  "steps.needsText": "Введіть текст кожного кроку або видаліть порожній крок.",
+  "field.skip_late_on": "Пропускати в разі запізнення",
+  "field.skip_late_at": "Час пропуску",
+  "help.skip_late_on": "Якщо завдання не виконано вчасно, Home Keeper пропускає цю дату й чекає на наступну.",
+  "form.skipLate.next": "Уперше після терміну, коли годинник покаже {time}. Далі: термін {due}, пропуск {skipped}.",
+  "detail.ifLate": "У разі запізнення",
+  "detail.ifLateValue": "Пропуск: {date}",
+  "history.notDoneBy": "Не виконано до {time}"
 }

@@ -591,6 +591,12 @@ export const STYLES = `
   }
   .hk-season-window .hk-form-section:first-child { margin-top: 8px; }
   .hk-season-switch { display: block; margin-top: 14px; }
+  .hk-skip-late-at { display: block; margin-top: 8px; }
+  /* When the first date is skipped, under the time. */
+  .hk-skip-late-next {
+    margin: 4px 0 0;
+    color: var(--secondary-text-color); font-size: 0.85rem; line-height: 1.4;
+  }
   .hk-season-head {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }

@@ -1199,5 +1199,12 @@
   "steps.removeConfirm.other": "Odebrat kroky",
   "steps.tooMany": "Úkol může mít nejvýše {max} kroků.",
   "steps.tooLong": "Krok může mít nejvýše {max} znaků.",
-  "steps.needsText": "U každého kroku zadejte text, nebo prázdný krok odeberte."
+  "steps.needsText": "U každého kroku zadejte text, nebo prázdný krok odeberte.",
+  "field.skip_late_on": "Přeskočit při zpoždění",
+  "field.skip_late_at": "Přeskočit v",
+  "help.skip_late_on": "Pokud úkol není hotový včas, Home Keeper tento termín přeskočí a počká na další.",
+  "form.skipLate.next": "Poprvé po termínu, kdy hodiny ukážou {time}. Další: termín {due}, přeskočí se {skipped}.",
+  "detail.ifLate": "Při zpoždění",
+  "detail.ifLateValue": "Přeskočí se {date}",
+  "history.notDoneBy": "Nesplněno do {time}"
 }

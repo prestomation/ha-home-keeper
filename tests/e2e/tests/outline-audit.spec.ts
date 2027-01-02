@@ -210,6 +210,17 @@ const VIEWS: View[] = [
       await expect(panel(page).locator('#hk-form')).toBeVisible();
     },
   },
+  {
+    name: 'Add task form, Skip if late',
+    url: '/home-keeper',
+    before: async (page) => {
+      await panel(page).locator('#add-btn, #add-fab').locator('visible=true').first().click();
+      await panel(page).locator('#hk-task-form ha-select').first().click();
+      await page.getByRole('menuitem', { name: /fixed schedule/i }).first().click();
+      await panel(page).locator('#hk-task-form-skip-late ha-switch').click();
+      await expect(panel(page).locator('#hk-skip-late-next')).toBeVisible();
+    },
+  },
   // Appliances and parts
   { name: 'Appliances', url: '/home-keeper/appliances' },
   {

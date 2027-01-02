@@ -139,6 +139,10 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
+        "skip_if_late": {
+          "name": "Hopp over ved forsinkelse",
+          "description": "Hopp over en dato i en fast plan hvis oppgaven ikke er gjort innen et klokkeslett. Send et objekt med at som HH:MM, eller null for å slå det av."
+        },
         "enabled": {
           "name": "Aktivert",
           "description": "Deaktiver eller aktiver denne oppgaven. En deaktivert oppgave beholder historikken og innstillingene sine, og forfallsdatoen blir stående. Home Keeper holder den utenfor påminnelsene og listene dine til du aktiverer den igjen."
@@ -244,6 +248,10 @@
         "active_season": {
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
+        },
+        "skip_if_late": {
+          "name": "Hopp over ved forsinkelse",
+          "description": "Hopp over en dato i en fast plan hvis oppgaven ikke er gjort innen et klokkeslett. Send et objekt med at som HH:MM, eller null for å slå det av."
         },
         "enabled": {
           "name": "Aktivert",

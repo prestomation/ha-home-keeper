@@ -1199,5 +1199,12 @@
   "steps.removeConfirm.other": "Удалить шаги",
   "steps.tooMany": "Максимум шагов в задаче: {max}.",
   "steps.tooLong": "Максимум символов в шаге: {max}.",
-  "steps.needsText": "Введите текст каждого шага или удалите пустой шаг."
+  "steps.needsText": "Введите текст каждого шага или удалите пустой шаг.",
+  "field.skip_late_on": "Пропускать при опоздании",
+  "field.skip_late_at": "Время пропуска",
+  "help.skip_late_on": "Если задача не выполнена вовремя, Home Keeper пропускает эту дату и ждёт следующую.",
+  "form.skipLate.next": "Первый раз после срока, когда часы покажут {time}. Ближайшая дата: срок {due}, пропуск {skipped}.",
+  "detail.ifLate": "При опоздании",
+  "detail.ifLateValue": "Пропуск: {date}",
+  "history.notDoneBy": "Не выполнено до {time}"
 }

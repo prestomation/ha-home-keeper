@@ -35,7 +35,7 @@ import {
   withSimpleChange,
 } from './rrule';
 import type { Task } from './types';
-import { formatOccurrence } from './utils';
+import { formatClock, formatOccurrence, formatOccurrenceTime } from './utils';
 
 type HaForm = HTMLElement & { schema: unknown; data: Record<string, unknown> };
 
@@ -217,6 +217,34 @@ export function previewLine(): HTMLElement {
   return line;
 }
 
+/** The empty line under **Skip at**; see {@link paintSkipLate}. */
+export function skipLateLine(): HTMLElement {
+  const line = document.createElement('div');
+  line.className = 'hk-skip-late-next';
+  line.id = 'hk-skip-late-next';
+  line.hidden = true;
+  return line;
+}
+
+/** Say when the first date is skipped, with the real dates, or hide the line. */
+function paintSkipLate(
+  p: PanelHost,
+  at?: string,
+  due?: string,
+  skipAt?: string | null,
+): void {
+  const line = p.shadowRoot?.getElementById('hk-skip-late-next');
+  if (!line) return;
+  line.hidden = !(at && due && skipAt);
+  if (!at || !due || !skipAt) return;
+  const lang = getLanguage();
+  line.textContent = t('form.skipLate.next', {
+    time: formatClock(at, lang),
+    due: formatOccurrenceTime(due, lang),
+    skipped: formatOccurrenceTime(skipAt, lang),
+  });
+}
+
 /** Ask for the next dates once the user stops typing. */
 export function schedulePreview(p: PanelHost): void {
   const prior = previewTimers.get(p);
@@ -244,14 +272,16 @@ export async function refreshPreview(p: PanelHost): Promise<void> {
   previewSeq.set(p, seq);
   try {
     // The season the form shows, assembled the way a save would send it.
-    const season = buildTaskPayload(task).active_season;
-    const rows = await api.upcomingOccurrences(p._hass, {
+    const draft = buildTaskPayload(task);
+    const { occurrences: rows, skipAt } = await api.upcomingSchedule(p._hass, {
       rrule: taskRule(task),
       anchor,
-      activeSeason: season ?? undefined,
+      activeSeason: draft.active_season ?? undefined,
+      skipIfLate: draft.skip_if_late ?? undefined,
     });
     if (previewSeq.get(p) !== seq) return;
     const lang = getLanguage();
+    paintSkipLate(p, draft.skip_if_late?.at, rows[0]?.start, skipAt);
     line.classList.remove('hk-form-summary-error');
     line.textContent = rows.length
       ? t('form.summary.next', {
@@ -260,6 +290,7 @@ export async function refreshPreview(p: PanelHost): Promise<void> {
       : t('form.summary.noDates');
   } catch (err) {
     if (previewSeq.get(p) !== seq) return;
+    paintSkipLate(p);
     line.classList.add('hk-form-summary-error');
     line.textContent = (err as { message?: string })?.message || String(err);
   }

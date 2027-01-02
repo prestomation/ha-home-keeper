@@ -1,5 +1,7 @@
 """Task life cycle as a state machine: add, complete, undo, skip, move and edit.
 
+A task can also have Skip if late, and then the clock skips its late dates.
+
 Each rule is one user action on a fixed task. After every step, the invariants say that
 the task shows a time the user can explain: a date of the schedule (a move counts), or a
 snooze or due-today target. An undo straight after a completion gives back the exact
@@ -11,10 +13,12 @@ Run just these: `pytest tests/unit -m property`.
 
 from __future__ import annotations
 
+import copy
 import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import hk_late_skip as late_skip
 import hk_models as models
 import hk_recurrence as r
 import pytest
@@ -43,8 +47,9 @@ class TaskLifeCycle(RuleBasedStateMachine):
         rrule=st.sampled_from(_RULES),
         hour=st.integers(0, 23),
         minute=st.sampled_from((0, 30)),
+        at=st.sampled_from((None, "00:00", "02:30", "09:00", "23:30")),
     )
-    def add(self, zone, rrule, hour, minute):
+    def add(self, zone, rrule, hour, minute, at):
         self.tz = ZoneInfo(zone)
         self.now = _START.astimezone(self.tz)
         anchor = datetime(2025, 10, 31, hour, minute, tzinfo=self.tz)
@@ -54,6 +59,7 @@ class TaskLifeCycle(RuleBasedStateMachine):
                 "recurrence_type": "fixed",
                 "rrule": rrule,
                 "anchor": anchor.isoformat(),
+                "skip_if_late": {"at": at} if at else None,
             },
             now=self.now,
         )
@@ -106,6 +112,34 @@ class TaskLifeCycle(RuleBasedStateMachine):
         count = len(self.task["completions"])
         r.skip_occurrence(self.task, now=self.now)
         assert len(self.task["completions"]) == count
+        self.before_completion = None
+
+    @rule(minutes=st.integers(1, 60 * 24 * 21))
+    def clock_check(self, minutes):
+        """The clock looks for a late task, as it does every 5 minutes (#280)."""
+        self._tick(minutes)
+        before = copy.deepcopy(self.task)
+        late = late_skip.due_to_skip(self.task, now=self.now)
+        assert self.task == before, "a question changed the task"
+        if late is None:
+            limit = late_skip.limit_of(self.task, now=self.now)
+            assert limit is None or limit.timestamp() > self.now.timestamp()
+            return
+        assert late.limit.timestamp() <= self.now.timestamp()
+        # The first date whose limit is still to come, found by a walk over them all.
+        at = self.task["skip_if_late"]["at"]
+        open_date = late_skip.shown_date(self.task, now=self.now)
+        while late_skip.limit_after(open_date, at).timestamp() <= self.now.timestamp():
+            open_date = r.next_date(self.task, after=open_date)
+        r.skip_occurrence(self.task, now=self.now, past=late.past)
+        assert self._shown().timestamp() == open_date.timestamp()
+        # 1 skip is enough, and it is not a completion.
+        assert late_skip.due_to_skip(self.task, now=self.now) is None
+        assert len(self.task["skips"]) == min(
+            len(before["skips"]) + 1, r.MAX_COMPLETION_HISTORY
+        )
+        for key in ("completions", "last_completed"):
+            assert self.task[key] == before[key]
         self.before_completion = None
 
     @rule(minutes=st.integers(1, 60 * 24 * 6), snooze=st.integers(1, 60 * 24 * 3))

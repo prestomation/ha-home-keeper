@@ -139,6 +139,10 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
+        "skip_if_late": {
+          "name": "Omet si es retarda",
+          "description": "Omet una data d'un calendari fix si la tasca no s'ha fet abans d'una hora del dia. Passa un objecte amb at en format HH:MM, o null per desactivar-ho."
+        },
         "enabled": {
           "name": "Activada",
           "description": "Desactiva o activa aquesta tasca. Una tasca desactivada conserva el seu historial i la seva configuració, i la seva data de venciment no es mou. Home Keeper la manté fora dels teus recordatoris i de les teves llistes fins que la tornis a activar."
@@ -244,6 +248,10 @@
         "active_season": {
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
+        },
+        "skip_if_late": {
+          "name": "Omet si es retarda",
+          "description": "Omet una data d'un calendari fix si la tasca no s'ha fet abans d'una hora del dia. Passa un objecte amb at en format HH:MM, o null per desactivar-ho."
         },
         "enabled": {
           "name": "Activada",

@@ -15,7 +15,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
 
 try:
     from homeassistant.helpers.device_registry import DeviceInfo
@@ -206,6 +206,8 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         # several refreshes during async_setup_entry silently *baseline* current state
         # — an HA restart never replays an "overdue" storm for tasks already overdue.
         self._events_enabled = False
+        # See ``_allow_late_skips``.
+        self._late_skips_allowed = False
         # The options this entry runs with. Setup applied them before it made the
         # coordinator, so ``async_apply_options`` compares a change with these.
         self.applied_options: dict[str, Any] = current_options(entry)
@@ -259,6 +261,7 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         """
 
         async def _tick(_now: Any) -> None:
+            self._allow_late_skips()
             await self.async_request_refresh()
 
         return async_track_time_interval(self.hass, _tick, SCAN_INTERVAL)
@@ -271,6 +274,18 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         transitions observed while running are announced.
         """
         self._events_enabled = True
+        self._allow_late_skips()
+
+    def _allow_late_skips(self) -> None:
+        """Let the refreshes skip late tasks, if Home Assistant has started.
+
+        An automation on ``home_keeper.task_skipped`` must not miss a skip. The oldest
+        supported version attaches the automation triggers at the end of its start, with
+        no signal when they are ready. So after a start, the first tick of the clock
+        allows the skips. A reload of a running Home Assistant allows them at once.
+        """
+        if self.hass.state is CoreState.running:
+            self._late_skips_allowed = True
 
     def _persist_edge_state(self) -> None:
         """Save the edge state to the process-lifetime store so it survives a reload."""
@@ -452,6 +467,10 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         # cycle. No refresh request here — the transition detection below runs next.
         if self.sensor_watcher is not None:
             await self.sensor_watcher.async_evaluate(refresh=False)
+        # Before the read of the tasks, so that a date that is skipped now gives no
+        # overdue event and no message.
+        if self._late_skips_allowed:
+            await self.store.skip_late_tasks()
         tasks = self.store.get_tasks()
         now = dt_util.now()
         fired, next_state = transitions.detect_transitions(

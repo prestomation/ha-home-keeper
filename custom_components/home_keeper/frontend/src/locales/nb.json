@@ -1117,5 +1117,12 @@
   "steps.removeConfirm.other": "Fjern trinn",
   "steps.tooMany": "En oppgave kan ha opptil {max} trinn.",
   "steps.tooLong": "Et trinn kan ha opptil {max} tegn.",
-  "steps.needsText": "Skriv en tekst for hvert trinn, eller fjern det tomme trinnet."
+  "steps.needsText": "Skriv en tekst for hvert trinn, eller fjern det tomme trinnet.",
+  "field.skip_late_on": "Hopp over ved forsinkelse",
+  "field.skip_late_at": "Hopp over kl.",
+  "help.skip_late_on": "Hvis oppgaven ikke er gjort i tide, hopper Home Keeper over denne datoen og venter på den neste.",
+  "form.skipLate.next": "Første gang klokken er {time} etter forfallstidspunktet. Neste: forfaller {due}, hoppes over {skipped}.",
+  "detail.ifLate": "Ved forsinkelse",
+  "detail.ifLateValue": "Hoppes over {date}",
+  "history.notDoneBy": "Ikke gjort innen {time}"
 }

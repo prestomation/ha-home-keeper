@@ -44,6 +44,8 @@ _PURE_MODULES = (
     "schedule_edit",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",
+    # The limit of Skip if late. Imports ``due_cause``, ``lifecycle``, ``recurrence``.
+    "late_skip",
     "models",
     "assets",
     "documents",

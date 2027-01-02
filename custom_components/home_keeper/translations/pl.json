@@ -139,6 +139,10 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
+        "skip_if_late": {
+          "name": "Pomiń w razie spóźnienia",
+          "description": "Pomija termin stałego harmonogramu, jeśli zadanie nie zostało wykonane do podanej godziny. Przekaż obiekt z at w formacie HH:MM albo null, aby wyłączyć."
+        },
         "enabled": {
           "name": "Włączone",
           "description": "Wyłącz lub włącz to zadanie. Wyłączone zadanie zachowuje swoją historię i swoje ustawienia, a termin pozostaje bez zmian. Home Keeper trzyma je poza przypomnieniami i listami, dopóki go ponownie nie włączysz."
@@ -244,6 +248,10 @@
         "active_season": {
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
+        },
+        "skip_if_late": {
+          "name": "Pomiń w razie spóźnienia",
+          "description": "Pomija termin stałego harmonogramu, jeśli zadanie nie zostało wykonane do podanej godziny. Przekaż obiekt z at w formacie HH:MM albo null, aby wyłączyć."
         },
         "enabled": {
           "name": "Włączone",

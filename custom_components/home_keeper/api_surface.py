@@ -516,7 +516,12 @@ EVENTS: tuple[EventSpec, ...] = (
         "the skip itself is logged, and a usage task's meter is reset",
         extra=(
             Field("ts", "str", "the skip's timestamp, its identity in the skip log"),
-            Field("origin", "str | None", "the marker the caller passed"),
+            Field(
+                "origin",
+                "str | None",
+                "the marker the caller passed, or skip_if_late when the clock skipped "
+                "a date that was not done in time",
+            ),
         ),
     ),
     EventSpec(

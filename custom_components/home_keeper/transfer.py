@@ -40,7 +40,7 @@ from functools import lru_cache
 from typing import Any
 
 from . import assets as assets_model
-from . import models, reconcile, recurrence, resolve, steps, task_photos
+from . import late_skip, models, reconcile, recurrence, resolve, steps, task_photos
 from .const import (
     ASSET_KIND_EXISTING,
     COMPLETION_ENTRY_FIELDS,
@@ -390,7 +390,7 @@ def _entry_out(
         if value not in (None, ""):
             out[key] = value
     # Written by Home Keeper at the Done or the Skip, and read by an undo (#658).
-    return {**out, **steps.log_record(entry)}
+    return {**out, **steps.log_record(entry), **late_skip.log_record(entry)}
 
 
 def _task_out(
@@ -987,6 +987,7 @@ def apply_history(
             allow_reading=records_reading,
         )
         metadata.update(steps.log_record(entry))
+        metadata.update(late_skip.log_record(entry))
         events.append((when, False, metadata))
     # Sort on the timestamp alone (never on the metadata dict, which is unorderable);
     # a completion and a skip at the same instant keep their relative document order.
@@ -1059,6 +1060,8 @@ _TASK_PROBES: tuple[dict[str, Any], ...] = (
         "recurrence_type": "fixed",
         "rrule": "FREQ=MONTHLY;INTERVAL=1",
         "anchor": "2026-01-15T09:00:00",
+        # Stored only when it is on, so the probe turns it on.
+        "skip_if_late": {"at": "09:00"},
     },
     # The legacy shape of a fixed task. A document exported before schedules were
     # RRULEs carries it, and ``add_task`` still accepts it, so import must too.
@@ -2225,6 +2228,9 @@ def _entries(
             )
             continue
         known = {when_key, *steps.LOG_KEYS, *allowed}
+        # Only a skip has a limit, and a limit that is not a date is not read either.
+        if when_key == "skipped_at" and late_skip.log_record(entry):
+            known.add(late_skip.NOT_DONE_BY)
         for unknown in sorted(set(entry) - known):
             problems.append(
                 Problem(

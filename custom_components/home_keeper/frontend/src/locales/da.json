@@ -1117,5 +1117,12 @@
   "steps.removeConfirm.other": "Fjern trin",
   "steps.tooMany": "En opgave kan have op til {max} trin.",
   "steps.tooLong": "Et trin kan have op til {max} tegn.",
-  "steps.needsText": "Skriv en tekst til hvert trin, eller fjern det tomme trin."
+  "steps.needsText": "Skriv en tekst til hvert trin, eller fjern det tomme trin.",
+  "field.skip_late_on": "Spring over ved forsinkelse",
+  "field.skip_late_at": "Spring over kl.",
+  "help.skip_late_on": "Hvis opgaven ikke er udført i tide, springer Home Keeper denne dato over og venter på den næste.",
+  "form.skipLate.next": "Første gang klokken er {time} efter forfaldstidspunktet. Næste: forfalder {due}, springes over {skipped}.",
+  "detail.ifLate": "Ved forsinkelse",
+  "detail.ifLateValue": "Springes over {date}",
+  "history.notDoneBy": "Ikke udført inden {time}"
 }

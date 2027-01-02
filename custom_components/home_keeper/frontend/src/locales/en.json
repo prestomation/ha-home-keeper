@@ -1117,5 +1117,12 @@
   "steps.removeConfirm.other": "Remove steps",
   "steps.tooMany": "A task can have up to {max} steps.",
   "steps.tooLong": "A step can have up to {max} characters.",
-  "steps.needsText": "Enter text for each step, or remove the empty step."
+  "steps.needsText": "Enter text for each step, or remove the empty step.",
+  "field.skip_late_on": "Skip if late",
+  "field.skip_late_at": "Skip at",
+  "help.skip_late_on": "If the task is not done in time, Home Keeper skips this date and waits for the next one.",
+  "form.skipLate.next": "The first {time} after the due time. Next: due {due}, skipped {skipped}.",
+  "detail.ifLate": "If late",
+  "detail.ifLateValue": "Skipped {date}",
+  "history.notDoneBy": "Not done by {time}"
 }

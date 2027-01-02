@@ -166,16 +166,10 @@ def retime_floating(
 # ── fixed ────────────────────────────────────────────────────────────────────
 
 
-def _next(task: dict[str, Any], after: datetime) -> datetime:
-    return recurrence.clamp_season(
-        recurrence.next_task_occurrence(task, after=after), task
-    )
-
-
 def _on_day(task: dict[str, Any], day: date, now: datetime) -> datetime | None:
     """The first date of *task* on the local *day*, or ``None``."""
     midnight = datetime.combine(day, time(), tzinfo=now.tzinfo)
-    found = _next(task, midnight - timedelta(seconds=1))
+    found = recurrence.next_date(task, after=midnight - timedelta(seconds=1))
     return found if found.date() == day else None
 
 
@@ -192,7 +186,7 @@ def _days_dealt_with(task: dict[str, Any], shown: datetime, now: datetime) -> se
         days.add(base.date())
     probe = now
     for _ in range(_MAX_WALK):
-        probe = _next(task, probe)
+        probe = recurrence.next_date(task, after=probe)
         if probe >= shown:
             break
         days.add(probe.date())
@@ -201,11 +195,11 @@ def _days_dealt_with(task: dict[str, Any], shown: datetime, now: datetime) -> se
 
 
 def _next_fixed(task: dict[str, Any], now: datetime, done: set[date]) -> datetime:
-    new = _next(task, now)
+    new = recurrence.next_date(task, after=now)
     for _ in range(_MAX_WALK):
         if new.date() not in done:
             break
-        new = _next(task, new)
+        new = recurrence.next_date(task, after=new)
     return new
 
 

@@ -96,7 +96,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from . import profiles
-from .notifications import is_completion_blocked
+from .lifecycle import is_completion_blocked
 from .reconcile import buy_source
 from .todo_items import (
     CAP_DESCRIPTION,
