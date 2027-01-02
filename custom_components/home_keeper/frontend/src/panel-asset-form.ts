@@ -18,6 +18,7 @@ import {
   selText,
   structuredDetailsSchema,
 } from './forms';
+import { FORM_ERROR_CLASS, setFieldErrors, stillMissing } from './dialogs';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import {
@@ -134,6 +135,9 @@ export function renderAssetForm(p: PanelHost, host: HTMLElement): void {
       const prevKind = prevAsset?.kind ?? 'virtual';
       const prevDeviceId = prevAsset?.device_id;
       mergeAsset(value);
+      // Each kind requires another field.
+      p._assetEdit.fieldErrors =
+        value.kind === prevKind ? stillMissing(p._assetEdit.fieldErrors, value) : undefined;
       if (value.kind === 'existing' && value.device_id && value.device_id !== prevDeviceId) {
         const fill = deviceDefaults(p, String(value.device_id), prevAsset);
         if (fill) {
@@ -144,6 +148,10 @@ export function renderAssetForm(p: PanelHost, host: HTMLElement): void {
       if (!editing && value.kind !== prevKind) p._render();
     },
   );
+  // The other identity fields need no text. Their `help.` texts are about a task.
+  identity.computeHelper = (s: { name: string }): string =>
+    s.name === 'name' ? t('help.asset_name') : '';
+  setFieldErrors(identity, p._assetEdit.fieldErrors);
   inner.appendChild(identity);
 
   const reference = structuredDetailsSchema(locked);
@@ -192,7 +200,10 @@ export function renderAssetForm(p: PanelHost, host: HTMLElement): void {
   }
 
   if (p._assetEdit.error) {
-    inner.appendChild(errorAlert(p._assetEdit.error, p._assetEdit.errorLink));
+    const alert = errorAlert(p._assetEdit.error, p._assetEdit.errorLink);
+    alert.className = FORM_ERROR_CLASS;
+    // First, as in the task form.
+    inner.prepend(alert);
   }
 
   card.appendChild(inner);

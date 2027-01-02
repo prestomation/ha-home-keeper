@@ -243,8 +243,8 @@ describe('Settings → Notifications — the Test button', () => {
     const panel = await mountSettings(hass);
     const toasts = toastsOf(panel);
     testBtn(panel).click();
-    await waitFor(() => toasts.includes('Notification sent.'));
-    expect(toasts).toContain('Notification sent.');
+    await waitFor(() => toasts.length);
+    expect(toasts).toEqual(['Notification sent. Automatic sending is off.']);
     expect(toasts.join('\n')).not.toContain('sent nothing');
   });
 
@@ -256,9 +256,31 @@ describe('Settings → Notifications — the Test button', () => {
     const panel = await mountSettings(hass);
     const toasts = toastsOf(panel);
     testBtn(panel).click();
-    await waitFor(() => toasts.includes('Notification sent.'));
-    expect(toasts).toContain('Notification sent.');
+    await waitFor(() => toasts.length);
+    expect(toasts).toEqual(['Notification sent. Automatic sending is off.']);
     expect(toasts.join('\n')).not.toContain('sent nothing');
+  });
+
+  it.each([
+    [{ overdue: true, due_soon: false }, 'Notification sent.'],
+    [{ overdue: false, due_soon: true }, 'Notification sent.'],
+    [{ overdue: true, due_soon: true }, 'Notification sent.'],
+    [{ overdue: false, due_soon: false }, 'Notification sent. Automatic sending is off.'],
+  ])('with the switches %o, says: %s', async (auto, message) => {
+    // A test that arrives looks like a reminder that is ready. With both switches off,
+    // only an automation sends it.
+    const { hass } = makeHass();
+    const panel = await mountSettings(hass);
+    const toasts = toastsOf(panel);
+    // The switch as the form has it now, not as the store had it at the start.
+    formFor(panel, 'auto_overdue').dispatchEvent(
+      new CustomEvent('value-changed', {
+        detail: { value: { auto_overdue: auto.overdue, auto_due_soon: auto.due_soon } },
+      }),
+    );
+    testBtn(panel).click();
+    await waitFor(() => toasts.length);
+    expect(toasts).toEqual([message]);
   });
 
   it('names the all-clear card rather than reporting nothing sent', async () => {

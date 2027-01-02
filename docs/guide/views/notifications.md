@@ -65,7 +65,9 @@ fields:
 Press **Test** on a notification to send it now. Home Keeper saves the notification
 first, then calls `home_keeper.notify` for it, so the phone receives the delivery the
 form shows. Test always sends a notification. The notification shows a task when the
-Profile holds one. It says "All caught up" when the Profile holds none.
+Profile holds one. It says "All caught up" when the Profile holds none. If both
+**Triggers** are off, the message after a test says that automatic sending is off. An
+automation can still send the notification.
 
 A second button beside Test sends whichever notification Test does not. It reads
 **Test all clear** when the Profile holds a task. It reads **Test a task** and stays

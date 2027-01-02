@@ -234,6 +234,32 @@ export function setBtnWeight(el: Element, weight: BtnWeight): void {
   el.setAttribute('data-hk-weight', weight);
 }
 
+/** The number field under *e* that has the keyboard, or null. */
+function focusedNumberField(e: Event): HTMLInputElement | null {
+  const el = e.composedPath()[0];
+  if (!(el instanceof HTMLInputElement) || el.type !== 'number') return null;
+  return (el.getRootNode() as Document | ShadowRoot).activeElement === el ? el : null;
+}
+
+function holdNumberField(e: Event): void {
+  const field = focusedNumberField(e);
+  if (!field || field.readOnly) return;
+  // A browser does not step a read-only field. The step comes after the listeners of the
+  // event, so the field is editable again in the next task. The page scrolls as usual,
+  // and the field keeps the keyboard.
+  field.readOnly = true;
+  setTimeout(() => (field.readOnly = false));
+}
+
+/**
+ * Stop the mouse wheel from changing a number field in *host*: a user who scrolls a form
+ * must not change an interval or a stock. 1 listener covers each field below *host*, also
+ * those that Home Assistant draws. A second call for the same host adds nothing.
+ */
+export function keepNumbersOnWheel(host: HTMLElement): void {
+  host.addEventListener('wheel', holdNumberField, { capture: true, passive: true });
+}
+
 /** State that one write marks while it runs. See {@link guardWrite}. */
 export interface WriteGuard {
   busy?: boolean;

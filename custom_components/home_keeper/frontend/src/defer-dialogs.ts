@@ -22,7 +22,7 @@ import {
   snoozeHintText,
   snoozeTarget,
 } from './defer';
-import { makeDialog } from './dialogs';
+import { makeDialog, prependFormError } from './dialogs';
 import type { FormField, HaFormElement } from './forms';
 import { selDate, selDateTime, selSelect, selText } from './forms';
 import { t } from './i18n';
@@ -363,14 +363,6 @@ function footerButtons(
   footer.appendChild(cancel);
 }
 
-function errorAlert(body: HTMLElement, message?: string): void {
-  if (!message) return;
-  const err = document.createElement('ha-alert');
-  err.setAttribute('alert-type', 'error');
-  err.textContent = message;
-  body.appendChild(err);
-}
-
 /** Build the snooze dialog into *mountTo*, closing through *close*. */
 export function renderSnoozeDialog(
   host: DeferDialogHost,
@@ -386,7 +378,7 @@ export function renderSnoozeDialog(
     renderDateList(host, s, body);
     if (s.picked) {
       renderMoveTo(host, s, body, mountTo);
-      errorAlert(body, s.error);
+      prependFormError(body, s.error);
       footerButtons(footer, t('btn.move'), (b) => void submitMove(host, s, close, b), close);
       mount();
       mountTo.appendChild(dialog);
@@ -428,7 +420,7 @@ export function renderSnoozeDialog(
   hint.textContent = snoozeHintText(s, host.lang());
   body.appendChild(hint);
 
-  errorAlert(body, s.error);
+  prependFormError(body, s.error);
   footerButtons(footer, t('btn.snooze'), (b) => void submitSnooze(host, s, close, b), close);
   mount();
   mountTo.appendChild(dialog);
@@ -671,7 +663,7 @@ export function renderSkipDialog(
   );
   body.appendChild(form);
 
-  errorAlert(body, s.error);
+  prependFormError(body, s.error);
   footerButtons(
     footer,
     editing ? t('btn.save') : t('btn.skip'),

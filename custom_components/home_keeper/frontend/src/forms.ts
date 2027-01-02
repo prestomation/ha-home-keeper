@@ -74,7 +74,13 @@ export interface HaFormElement extends HTMLElement {
   data?: Record<string, unknown>;
   computeLabel?: (schema: { name: string }) => string;
   computeHelper?: (schema: { name: string }) => string;
+  /** A message for each field that the form refuses. Home Assistant shows it above the field. */
+  error?: FieldErrors;
+  updateComplete?: Promise<unknown>;
 }
+
+/** The message for a field, by field name. */
+export type FieldErrors = Record<string, string>;
 
 export type Selector = Record<string, unknown>;
 export interface FormField {
@@ -1715,6 +1721,9 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
  */
 export function formRecurrenceSummary(task: Partial<Task>): string {
   if (!task.recurrence_type) return '';
+  // An empty condition is saved as 0, and "Every 0 of use" is not a rule. The hint is
+  // empty until the condition is complete, so it decides this for each sensor mode.
+  if (task.recurrence_type === 'sensor' && !sensorHintText(task)) return '';
   try {
     // `recurrence_type` is re-attached because the triggered branch of
     // buildTaskPayload deliberately omits it (the managing integration owns the

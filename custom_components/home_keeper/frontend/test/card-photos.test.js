@@ -218,11 +218,11 @@ describe('photos in the card New task form', () => {
   it('keeps an error that a pick did not cause', async () => {
     const { card } = await openForm();
     sr(card).querySelector('#hk-create').click();
-    await waitFor(() => sr(card).querySelector('.hk-form ha-alert'));
-    expect(sr(card).querySelector('.hk-form ha-alert').textContent).toBe(t('error.nameRequired'));
+    const errors = () => sr(card).querySelector('.hk-form ha-form').error;
+    expect(errors()).toEqual({ name: t('error.nameRequired') });
     pick(card, [img('a.jpg')]);
     await waitFor(() => tiles(card).length === 1);
-    expect(sr(card).querySelector('.hk-form ha-alert').textContent).toBe(t('error.nameRequired'));
+    expect(errors()).toEqual({ name: t('error.nameRequired') });
   });
 
   it('clears an earlier refusal when the next pick is clean', async () => {

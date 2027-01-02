@@ -11,7 +11,7 @@
  * re-hydrates on each `hass` update and the card does not.
  */
 
-import type { FormField, HaFormElement } from './forms';
+import type { FieldErrors, FormField, HaFormElement } from './forms';
 import { ensureHaComponents, hasLegacyDialog } from './ha-components';
 import { t } from './i18n';
 import type { Hass } from './types';
@@ -62,6 +62,136 @@ export function createHaForm(): HaFormElement {
   note.style.animationDelay = `${Math.max(0, Math.round(left))}ms`;
   form.appendChild(note);
   return form;
+}
+
+/** True for a value that a required field refuses. */
+export function isBlank(value: unknown): boolean {
+  return value == null || String(value).trim() === '' || Number.isNaN(value);
+}
+
+/** The *errors* of required fields that are still empty in *value*, or not in it. */
+export function stillMissing(
+  errors: FieldErrors | undefined,
+  value: Record<string, unknown>,
+): FieldErrors | undefined {
+  const left = Object.entries(errors ?? {}).filter(([name]) => isBlank(value[name]));
+  return left.length ? Object.fromEntries(left) : undefined;
+}
+
+function dropFilledErrors(e: Event): void {
+  const form = e.currentTarget as HaFormElement;
+  const { value } = (e as CustomEvent<{ value: Record<string, unknown> }>).detail;
+  form.error = stillMissing(form.error, value);
+}
+
+/** Show *errors* in *form*, each above its required field, until that field has a value. */
+export function setFieldErrors(form: HaFormElement, errors: FieldErrors | undefined): void {
+  form.error = errors;
+  if (errors) form.addEventListener('value-changed', dropFilledErrors);
+}
+
+/**
+ * Refuse a save because of the fields in *errors*: show each message above its field, give
+ * the first field the keyboard and bring both into view. The form stays as it is, with no
+ * render, because the fields of a new `ha-form` cannot take the keyboard yet.
+ */
+export async function showFieldError(form: HaFormElement | null, errors: FieldErrors): Promise<void> {
+  if (!form) return;
+  clearFormError(form);
+  setFieldErrors(form, errors);
+  await form.updateComplete;
+  const { field, owner } = findField(form, errors) ?? { field: form, owner: form };
+  if (owner !== form) {
+    // A group draws its fields in a form of its own, which does not get the errors.
+    setFieldErrors(owner, errors);
+    await owner.updateComplete;
+  }
+  await focusDeep(field);
+  reveal(owner.shadowRoot?.querySelector('ha-alert') ?? owner);
+}
+
+/** The first field of *form* in *errors*, also in a group, and the `ha-form` that draws it. */
+function findField(
+  form: HaFormElement,
+  errors: FieldErrors,
+  root: ShadowRoot | null = form.shadowRoot,
+): { field: HTMLElement; owner: HaFormElement } | undefined {
+  for (const el of root?.querySelectorAll<HTMLElement & { name?: string }>('*') ?? []) {
+    if (el.localName === 'ha-selector' && el.name !== undefined && el.name in errors) {
+      return { field: el, owner: form };
+    }
+    if (!el.localName.startsWith('ha-form')) continue;
+    const owner = el.localName === 'ha-form' ? (el as HaFormElement) : form;
+    const found = findField(owner, errors, el.shadowRoot);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** Draw *message* directly above *control*, which is not a field of a form, or remove it. */
+export function setControlError(control: HTMLElement, message: string | undefined): void {
+  const old = control.previousElementSibling;
+  if (old?.classList.contains(CONTROL_ERROR_CLASS)) old.remove();
+  if (message) control.before(errorAlert(message, CONTROL_ERROR_CLASS));
+}
+
+/** Refuse a save because of *control*, as {@link showFieldError} does for a field. */
+export async function showControlError(control: HTMLElement, message: string): Promise<void> {
+  clearFormError(control);
+  setControlError(control, message);
+  await focusDeep(control);
+  reveal(control.previousElementSibling);
+}
+
+/** Remove the error of an earlier save near *el*. It is not the reason now. */
+function clearFormError(el: HTMLElement): void {
+  (el.getRootNode() as ParentNode).querySelector(`.${FORM_ERROR_CLASS}`)?.remove();
+}
+
+/**
+ * Give *el* the keyboard. The `focus()` of some Home Assistant fields does nothing, such as
+ * the device selector, so this goes down to the first element inside that takes it.
+ */
+async function focusDeep(el: HTMLElement): Promise<void> {
+  let at: HTMLElement | undefined = el;
+  while (at) {
+    await (at as HaFormElement).updateComplete;
+    at.focus();
+    if ((at.getRootNode() as Document | ShadowRoot).activeElement === at) return;
+    at = [...(at.shadowRoot?.querySelectorAll<HTMLElement>('*') ?? [])].find((child) =>
+      child.localName.includes('-'),
+    );
+  }
+}
+
+/** The class of the error alert at the top of a form, for {@link revealFormError}. */
+export const FORM_ERROR_CLASS = 'hk-form-error';
+const CONTROL_ERROR_CLASS = 'hk-control-error';
+
+function errorAlert(message: string, className: string): HTMLElement {
+  const err = document.createElement('ha-alert');
+  err.className = className;
+  err.setAttribute('alert-type', 'error');
+  err.textContent = message;
+  return err;
+}
+
+/** Make *message* the first line of *body*, the top where a render starts a dialog. */
+export function prependFormError(body: HTMLElement, message: string | undefined): void {
+  if (!message) return;
+  body.querySelector(`:scope > .${FORM_ERROR_CLASS}`)?.remove();
+  body.prepend(errorAlert(message, FORM_ERROR_CLASS));
+}
+
+/** Bring the error alert that the last render of *root* drew into view. */
+export function revealFormError(root: ShadowRoot | null, behavior?: ScrollBehavior): void {
+  requestAnimationFrame(() => reveal(root?.querySelector(`.${FORM_ERROR_CLASS}`), behavior));
+}
+
+/** Scroll *el* to the middle, so that the fixed head of a drawer does not cover it. */
+function reveal(el: Element | null | undefined, behavior?: ScrollBehavior): void {
+  // jsdom has no scrollIntoView.
+  if (typeof el?.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', behavior });
 }
 
 /**

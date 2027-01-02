@@ -1,6 +1,6 @@
-import { test, expect, Locator } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import {
-  chooseMenuItem,
+  chooseHaSelect,
   calendarCard,
   expectTabActive,
   gotoTab,
@@ -14,20 +14,6 @@ import {
 } from './helpers';
 import { ASSET, TASK } from '../fixture-ids';
 import { deleteTask, listTasks } from './helpers';
-
-/**
- * Pick an option from an HA `ha-select` dropdown by visible label. HA's current
- * `ha-select` is built on `ha-dropdown` (Web Awesome): clicking the field opens
- * a menu whose items are `ha-dropdown-item` with role="menuitem". The option
- * label is expected to be unique on the page so the match is unambiguous.
- */
-async function chooseHaSelect(
-  selectLocator: Locator,
-  optionLabel: string | RegExp,
-): Promise<void> {
-  await selectLocator.click();
-  await chooseMenuItem(selectLocator.page(), optionLabel);
-}
 
 test.describe('Home Keeper panel — smoke', { tag: '@responsive' }, () => {
   test('panel renders with seeded tasks and no panel errors', async ({ page }) => {

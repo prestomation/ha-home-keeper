@@ -493,6 +493,20 @@ export async function chooseMenuItem(page: Page, name: string | RegExp): Promise
   await (await settledMenuItem(page, name)).click();
 }
 
+/**
+ * Pick an option from an HA `ha-select` dropdown by visible label. HA's current
+ * `ha-select` is built on `ha-dropdown` (Web Awesome): clicking the field opens
+ * a menu whose items are `ha-dropdown-item` with role="menuitem". The option
+ * label is expected to be unique on the page so the match is unambiguous.
+ */
+export async function chooseHaSelect(
+  selectLocator: Locator,
+  optionLabel: string | RegExp,
+): Promise<void> {
+  await selectLocator.click();
+  await chooseMenuItem(selectLocator.page(), optionLabel);
+}
+
 /** The menu item *name*, when the menu has stopped to move. */
 export async function settledMenuItem(page: Page, name: string | RegExp): Promise<Locator> {
   const item = page.getByRole('menuitem', { name }).first();

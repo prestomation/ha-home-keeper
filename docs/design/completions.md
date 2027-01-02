@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: ebefd5e6c655
+source_hash: bf631fbe9bfd
 ---
 
 # Completions
@@ -83,8 +83,8 @@ completion it shows the task cover ([task-photos](task-photos.md)), Completed at
 at, because an edit never moves `ts`. The photo field is `ha-picture-upload`. `loadPictureUpload`
 mounts a hidden media selector on the panel element, below the context that HA gives the element,
 and the dialog has no photo field if the load fails in 8 seconds. In `optional` mode a Skip details
-button completes with no detail. The panel blocks Mark done while a required field is empty.
-`guardWrite` stops a double click from logging 2 entries.
+button completes with no detail. If required details are empty, Mark done shows
+an error at each one and logs nothing. `guardWrite` stops a double click from logging 2 entries.
 
 Completed at back-dates the entry. `recurrence.apply_completion` logs an entry older than
 the latest as backfill: it moves neither `last_completed` nor a floating or fixed `next_due`.
