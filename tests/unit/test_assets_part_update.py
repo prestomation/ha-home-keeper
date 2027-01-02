@@ -249,9 +249,16 @@ def test_a_value_that_the_part_cannot_use_is_refused(stored, changes, field) -> 
 
 @pytest.mark.parametrize(
     "changes",
-    [{"vendor": "  "}, {"cost": 0}, {"require_tag_scan": False}, {"tag_id": ""}],
+    [
+        {"stock": 0.0004},
+        {"replace_unit": ""},
+        {"vendor": "  "},
+        {"cost": 0},
+        {"require_tag_scan": False},
+        {"tag_id": ""},
+    ],
 )
-def test_an_empty_or_zero_value_is_not_refused(changes) -> None:
+def test_another_value_that_becomes_empty_is_not_refused(changes) -> None:
     asset = _asset({"id": "p", "name": "Filter", "type": "wear"})
     assets.merge_part_update(asset, "p", changes, now=NOW)
 

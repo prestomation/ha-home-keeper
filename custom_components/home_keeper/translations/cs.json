@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Naposledy vyměněno",
-          "description": "Datum poslední výměny. Nesmí být v budoucnosti. Když ho vymažete, úkol si ponechá svá data."
+          "description": "Datum poslední výměny. Nesmí být v budoucnosti. Když ho vymažete, úkol s časovým intervalem si ponechá své termíny."
         },
         "action": {
           "name": "Akce",

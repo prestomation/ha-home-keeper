@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Senast bytt",
-          "description": "Datum för det senaste bytet. Det får inte ligga i framtiden. Om du rensar det behåller uppgiften sina datum."
+          "description": "Datum för det senaste bytet. Det får inte ligga i framtiden. Om du rensar det behåller en uppgift med ett tidsintervall sina datum."
         },
         "action": {
           "name": "Åtgärd",

@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Zuletzt ersetzt",
-          "description": "Das Datum des letzten Austauschs. Es darf nicht in der Zukunft liegen. Wenn du es löschst, behält die Aufgabe ihre Daten."
+          "description": "Das Datum des letzten Austauschs. Es darf nicht in der Zukunft liegen. Wenn du es löschst, behält eine Aufgabe mit einem Zeitintervall ihre Termine."
         },
         "action": {
           "name": "Aktion",

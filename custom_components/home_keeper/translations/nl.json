@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Laatst vervangen",
-          "description": "De datum van de laatste vervanging. Deze mag niet in de toekomst liggen. Als je deze wist, houdt de taak zijn datums."
+          "description": "De datum van de laatste vervanging. Deze mag niet in de toekomst liggen. Als je deze wist, houdt een taak met een tijdsinterval zijn datums."
         },
         "action": {
           "name": "Actie",

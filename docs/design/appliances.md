@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 9ab9d31d7d06
+source_hash: 3fdcb63320be
 ---
 
 # Appliances and parts
@@ -42,7 +42,7 @@ integration. Wear parts generate maintenance tasks, and the part counts the spar
 
 `assets.build_asset`, `merge_update` and `merge_part_update` (1 part, only the sent fields)
 normalize the input and raise `AssetValidationError`. No Home Assistant imports. `update_part`
-adds or removes no parts. To clear a tag, a caller also sends `require_tag_scan: false`.
+adds or removes no parts. To clear a tag that needs a scan, also send `require_tag_scan: false`.
 
 - `kind` is `virtual` (Home Keeper owns a device) or `existing` (metadata on another
   device). `kind` and the virtual identifier never change.

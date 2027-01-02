@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Ostatnia wymiana",
-          "description": "Data ostatniej wymiany. Nie może być z przyszłości. Jeśli ją wyczyścisz, zadanie zachowa swoje daty."
+          "description": "Data ostatniej wymiany. Nie może być z przyszłości. Jeśli ją wyczyścisz, zadanie z interwałem czasowym zachowa swoje daty."
         },
         "action": {
           "name": "Czynność",

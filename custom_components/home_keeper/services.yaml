@@ -1408,8 +1408,8 @@ update_part:
     last_replaced:
       name: Last replaced
       description: >-
-        The date of the last replacement. It cannot be in the future. If you clear it, the
-        task keeps its dates.
+        The date of the last replacement. It cannot be in the future. If you clear it, a
+        task with a time interval keeps its dates.
       selector:
         date:
     action:
