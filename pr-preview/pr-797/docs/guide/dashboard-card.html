@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Dashboard card | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/docs/guide/dashboard-card"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Dashboard card | Home Keeper"><meta data-rh="true" name="description" content="You can put your tasks on a dashboard with the Home Keeper Tasks card"><meta data-rh="true" property="og:description" content="You can put your tasks on a dashboard with the Home Keeper Tasks card"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-797/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/docs/guide/dashboard-card"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/docs/guide/dashboard-card" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/docs/guide/dashboard-card" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Dashboard card","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-797/docs/guide/dashboard-card"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-797/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-797/assets/js/runtime~main.96b5680e.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-797/assets/js/runtime~main.f65feec3.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-797/assets/js/main.aa9ca65b.js" defer="defer"></script>
 </head>
 <body>
@@ -21,7 +21,7 @@ and a card that you already have keeps showing all of them until you set a limit
 <a href="#limit-the-number-of-tasks" class="">Limit the number of tasks</a>.</p>
 <p>On the card, you can:</p>
 <ul>
-<li class="">complete a task with <strong>Done</strong>. With <strong>Confirm before completing</strong>, the card asks you first</li>
+<li class="">complete a task with <strong>Done</strong>. With <strong>Completion confirmation</strong>, the card asks you first</li>
 <li class="">see the count of <a class="" href="/ha-home-keeper/pr-preview/pr-797/docs/guide/task-steps">task steps</a>. If steps are open, <strong>Done</strong> asks you first</li>
 <li class="">add a task, with <a class="" href="/ha-home-keeper/pr-preview/pr-797/docs/guide/task-photos">photos</a>, using the <strong>+</strong> button in the header</li>
 <li class="">open the page of a task. See <a href="#open-a-task-from-the-card" class="">Open a task from the card</a></li>
@@ -32,15 +32,15 @@ and a card that you already have keeps showing all of them until you set a limit
 <p>To edit or delete a task, open its page in the panel.</p>
 <p>In the card editor, you can:</p>
 <ul>
-<li class="">filter by status, area, device, label, recurrence type, a &quot;due within N days&quot; window, or a
+<li class="">filter by status, area, device, label, recurrence type, the number of <strong>Days ahead</strong>, or a
 saved <a class="" href="/ha-home-keeper/pr-preview/pr-797/docs/guide/profiles">Profile</a></li>
 <li class="">sort and group the tasks, and limit the number of rows</li>
 <li class="">choose what each row shows</li>
-<li class="">turn on <strong>Hide card when empty</strong>, which removes the card from the dashboard when no task
+<li class="">turn on <strong>Automatic hiding</strong>, which removes the card from the dashboard when no task
 matches. Without it, the card says &quot;No tasks match this filter.&quot;</li>
 </ul>
-<p>If the card uses a Profile, the Profile sets the status, areas, devices, and labels. To
-narrow the list further, use <strong>Limit to labels</strong>.</p>
+<p>If the card uses a Profile, the Profile selects the tasks, and the card ignores its other
+filters. To narrow the list further, use <strong>Labels</strong>.</p>
 <p>The <strong>Due soon</strong> filter shows the tasks that are due in the next 7 days, including tasks due
 later today, the same as in the panel.</p>
 <p>If you complete a task somewhere else, such as in the panel, the card updates right away for
@@ -48,8 +48,8 @@ admins. For other users, it updates when a Home Keeper entity changes, because H
 Assistant sends the instant update only to admins.</p>
 <p><img decoding="async" loading="lazy" alt="Home Keeper task card grouped into status sections" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-grouped-52ff5f806066ea05036f22accddfe6ea.png" width="330" height="598" class="img_ev3q"></p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="show-the-card-only-when-a-task-is-due">Show the card only when a task is due<a href="#show-the-card-only-when-a-task-is-due" class="hash-link" aria-label="Direct link to Show the card only when a task is due" title="Direct link to Show the card only when a task is due" translate="no">​</a></h4>
-<p>On the Home Keeper Tasks card, set <strong>Filter</strong> to <strong>Due by today (incl. overdue)</strong>, and turn on
-<strong>Hide card when empty</strong>. In YAML:</p>
+<p>On the Home Keeper Tasks card, set <strong>Task status</strong> to <strong>Due by today (incl. overdue)</strong>, and turn on
+<strong>Automatic hiding</strong>. In YAML:</p>
 <div class="language-yaml codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-yaml codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token key atrule" style="color:#00a4db">type</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> custom</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain">home</span><span class="token punctuation" style="color:#393A34">-</span><span class="token plain">keeper</span><span class="token punctuation" style="color:#393A34">-</span><span class="token plain">card</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token key atrule" style="color:#00a4db">filter</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> today</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token key atrule" style="color:#00a4db">hide_when_empty</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> </span><span class="token boolean important" style="color:#36acaa">true</span><br></div></code></pre></div></div>
 <p>On any other card, such as the Home Assistant To-do list card, add a visibility condition
 that reads the <a class="" href="/ha-home-keeper/pr-preview/pr-797/docs/guide/profiles#attributes">count sensor</a>. The <code>due_today</code> attribute counts the
@@ -62,7 +62,7 @@ or past their due date. This example shows the card if 1 of the 2 counts is more
 schedule, the status chip, or the empty space beside them. The page of the task opens in the
 panel, and <strong>Back</strong> returns you to the dashboard.</p>
 <p>The buttons, the cover photo, and the chips for the device, note, and documents keep their
-own actions. If you use <strong>Show notes</strong>, the links in a note do too.</p>
+own actions. If you turn on <strong>Notes</strong>, the links in a note do too.</p>
 <p>To open a task in a new tab, middle-click its name or press and hold it.</p>
 <p><img decoding="async" loading="lazy" alt="Home Keeper task card with the name of a task selected with the keyboard" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-task-link-69e8b94f9bc35eb967ffd32dea5cd781.png" width="330" height="628" class="img_ev3q"></p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="choose-what-each-row-shows">Choose what each row shows<a href="#choose-what-each-row-shows" class="hash-link" aria-label="Direct link to Choose what each row shows" title="Direct link to Choose what each row shows" translate="no">​</a></h4>
@@ -103,7 +103,7 @@ options in the card editor change that:</p>
 
 
 
-<table><thead><tr><th>Option</th><th>Default</th><th>Shows</th></tr></thead><tbody><tr><td><strong>Show schedule</strong></td><td>On</td><td>The schedule, such as &quot;Every month after completion&quot;</td></tr><tr><td><strong>Show completion count</strong></td><td>On</td><td>The number of completions, such as &quot;2 completions&quot;</td></tr><tr><td><strong>Show notes</strong></td><td>Off</td><td>The task note</td></tr><tr><td><strong>Show area / device</strong></td><td>On</td><td>The device chip, or else the area chip</td></tr><tr><td><strong>Show labels</strong></td><td>Off</td><td>The label chips</td></tr></tbody></table>
+<table><thead><tr><th>Option</th><th>Default</th><th>Shows</th></tr></thead><tbody><tr><td><strong>Schedule</strong></td><td>On</td><td>The schedule, such as &quot;Every month after completion&quot;</td></tr><tr><td><strong>Completion count</strong></td><td>On</td><td>The number of completions, such as &quot;2 completions&quot;</td></tr><tr><td><strong>Notes</strong></td><td>Off</td><td>The task note</td></tr><tr><td><strong>Device / area chips</strong></td><td>On</td><td>The device chip, or else the area chip</td></tr><tr><td><strong>Label chips</strong></td><td>Off</td><td>The label chips</td></tr></tbody></table>
 <p>A task with a device shows the device chip, and other tasks show the area chip. Select a
 device chip to open the appliance page in Home Keeper, if the device belongs to an
 appliance, or else the device page in Home Assistant. Only admins can open the Home Assistant
@@ -113,7 +113,7 @@ device page. <strong>Back</strong> on the appliance page returns you to the dash
 <code>show_labels</code>. If you turn off both the schedule and the completion count, the chips move up
 below the name. The status chip still shows the due date.</p>
 <p><img decoding="async" loading="lazy" alt="Home Keeper task card with the schedule and completion count turned off" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-row-compact-d97c17dec7808611385291e3b924b016.png" width="330" height="565" class="img_ev3q"></p>
-<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="start-groups-closed">Start groups closed<a href="#start-groups-closed" class="hash-link" aria-label="Direct link to Start groups closed" title="Direct link to Start groups closed" translate="no">​</a></h4>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="closed-groups">Closed groups<a href="#closed-groups" class="hash-link" aria-label="Direct link to Closed groups" title="Direct link to Closed groups" translate="no">​</a></h4>
 <p>A card that groups its tasks starts with every group open. On an overview dashboard, you can
 start them closed, so that you see only the group names and counts. Select a group name to
 open it.</p>
@@ -142,9 +142,9 @@ open it.</p>
 
 
 
-<table><thead><tr><th>Option</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><strong>Start groups closed</strong> (<code>collapsed</code>)</td><td>Off</td><td>Every group starts closed.</td></tr><tr><td><strong>Start these groups closed</strong> (<code>collapsed_groups</code>)</td><td>None</td><td>The groups in the list start closed.</td></tr><tr><td><strong>Start a group closed above</strong> (<code>collapse_above</code>)</td><td>0 (off)</td><td>A group with more tasks than this number starts closed.</td></tr></tbody></table>
+<table><thead><tr><th>Option</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><strong>All groups closed</strong> (<code>collapsed</code>)</td><td>Off</td><td>Every group starts closed.</td></tr><tr><td><strong>Closed groups</strong> (<code>collapsed_groups</code>)</td><td>None</td><td>The groups in the list start closed.</td></tr><tr><td><strong>Largest open group</strong> (<code>collapse_above</code>)</td><td>0 (off)</td><td>A group with more tasks than this number starts closed.</td></tr></tbody></table>
 <p>If more than 1 option applies to a group, the group starts closed. <code>collapse_above</code> counts
-the tasks that are left after <strong>Max tasks shown</strong>.</p>
+the tasks that are left after <strong>Task limit</strong>.</p>
 <p>In <code>collapsed_groups</code>, name a status group <code>overdue</code>, <code>shopping</code>, <code>counted</code>, <code>today</code>, <code>soon</code>,
 <code>later</code>, <code>monitored</code>, <code>none</code>, or <code>disabled</code>. For area and device groups, use the area ID or
 device ID, and use <code>none</code> for the group with no area or device.</p>
@@ -184,12 +184,12 @@ Home Assistant labels. A task matches a label if the task, its device, or its ar
 <code>home_keeper.update_task</code> services also set labels.</li>
 <li class="">Optional: give the same label to a device or appliance in <strong>Settings → Devices</strong> to
 include all of its tasks.</li>
-<li class="">In the card editor, set <strong>Limit to labels</strong>. With more than 1 label, set <strong>Any/All</strong>.</li>
-<li class="">Optional: turn on <strong>Show labels</strong> to see the labels on each row.</li>
+<li class="">In the card editor, set <strong>Labels</strong>. With more than 1 label, set <strong>Label match</strong>.</li>
+<li class="">Optional: turn on <strong>Label chips</strong> to see the labels on each row.</li>
 </ol>
 <p><img decoding="async" loading="lazy" alt="Home Keeper card filtered to the &amp;quot;dog&amp;quot; label, showing label chips on each row" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-label-filter-5476948665133d57350e3e1026dff8a2.png" width="330" height="373" class="img_ev3q"></p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="limit-the-number-of-tasks">Limit the number of tasks<a href="#limit-the-number-of-tasks" class="hash-link" aria-label="Direct link to Limit the number of tasks" title="Direct link to Limit the number of tasks" translate="no">​</a></h4>
-<p>To keep a long list short and quick to draw, set <strong>Max tasks shown</strong> (<code>max_items</code>). If you
+<p>To keep a long list short and quick to draw, set <strong>Task limit</strong> (<code>max_items</code>). If you
 leave it empty or set 0, the card shows every task. A new card from the picker starts with
 10.</p>
 <p><img decoding="async" loading="lazy" alt="Home Keeper card with 2 tasks and a Show more button" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-size-more-e1f67fade9349e26ef7802d2f484f454.png" width="330" height="540" class="img_ev3q"></p>
@@ -197,9 +197,9 @@ leave it empty or set 0, the card shows every task. A new card from the picker s
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="show-more">Show more<a href="#show-more" class="hash-link" aria-label="Direct link to Show more" title="Direct link to Show more" translate="no">​</a></h5>
 <p>When the limit cuts the list, a <strong>Show more</strong> button at the end says how many tasks it
 adds and how many are left, such as <strong>Show 10 more (15 left)</strong>. It adds as many tasks as
-the <strong>Max tasks shown</strong> number, and at least 10. The focus moves to the first new task,
+the <strong>Task limit</strong> number, and at least 10. The focus moves to the first new task,
 and a screen reader says how many tasks were added. After you reload the page, the card
-shows <strong>Max tasks shown</strong> again.</p>
+shows <strong>Task limit</strong> again.</p>
 <p><img decoding="async" loading="lazy" alt="The card after Show more, with the first new task third in the list" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-size-after-more-c849b371ba763330aaa662b10a674150.png" width="330" height="632" class="img_ev3q"></p>
 <p><img decoding="async" loading="lazy" alt="The same card on a phone" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-size-after-more-mobile-44e66f2a34a1aa85f4ec05df57b6d6ab.png" width="374" height="594" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="height-of-the-card">Height of the card<a href="#height-of-the-card" class="hash-link" aria-label="Direct link to Height of the card" title="Direct link to Height of the card" translate="no">​</a></h5>
@@ -207,9 +207,9 @@ shows <strong>Max tasks shown</strong> again.</p>
 <p>In a Sections view, the card fills its grid cell, and the list scrolls below the header. To
 change the height, change the rows of the card in the dashboard editor.</p>
 <p><img decoding="async" loading="lazy" alt="The card in a small cell of a Sections view, with the list scrolled" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-size-sections-7f28b65b34c5f1d76c4300e8e1724098.png" width="500" height="312" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="The same card on a phone" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-size-sections-mobile-8ab6cc3a5cef0583d6b7790dc317fe28.png" width="374" height="312" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The same card on a phone" src="/ha-home-keeper/pr-preview/pr-797/assets/images/card-size-sections-mobile-81aff00d4d83a6b152fc0026252bd3a5.png" width="374" height="312" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="known-limit">Known limit<a href="#known-limit" class="hash-link" aria-label="Direct link to Known limit" title="Direct link to Known limit" translate="no">​</a></h5>
-<p><strong>Max tasks shown</strong> limits the rows that the card draws. Each card still loads all your
+<p><strong>Task limit</strong> limits the rows that the card draws. Each card still loads all your
 tasks from Home Assistant, so with thousands of tasks it loads more slowly, even with a
 limit.</p>
 <div class="language-yaml codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-yaml codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token key atrule" style="color:#00a4db">type</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> custom</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain">home</span><span class="token punctuation" style="color:#393A34">-</span><span class="token plain">keeper</span><span class="token punctuation" style="color:#393A34">-</span><span class="token plain">card</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token key atrule" style="color:#00a4db">max_items</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">10</span><br></div></code></pre></div></div></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/prestomation/ha-home-keeper/tree/main/website/docs/guide/views/dashboard-card.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/ha-home-keeper/pr-preview/pr-797/docs/guide/notifications"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">Notifications</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/ha-home-keeper/pr-preview/pr-797/docs/guide/costs"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">Cost totals</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Docs</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/ha-home-keeper/pr-preview/pr-797/docs/intro">User Guide</a></li><li class="footer__item"><a class="footer__link-item" href="/ha-home-keeper/pr-preview/pr-797/developer/integrating">Developer Guide</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Community</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://www.home-assistant.io/" target="_blank" rel="noopener noreferrer" class="footer__link-item">Home Assistant<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://hacs.xyz/" target="_blank" rel="noopener noreferrer" class="footer__link-item">HACS<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">More</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://github.com/prestomation/ha-home-keeper" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://github.com/prestomation/ha-home-keeper/issues" target="_blank" rel="noopener noreferrer" class="footer__link-item">Issues<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright">Home Keeper — a community Home Assistant integration. Built with Docusaurus.</div></div></div></footer></div>
