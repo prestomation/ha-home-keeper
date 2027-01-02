@@ -109,7 +109,7 @@ def _seed_store(config_dir: Path) -> None:
     from homeassistant.util import dt as dt_util
 
     from custom_components.home_keeper import assets as asset_model
-    from custom_components.home_keeper import models
+    from custom_components.home_keeper import models, recurrence
 
     now = dt_util.now()
     task_map: dict[str, Any] = {}
@@ -134,18 +134,18 @@ def _seed_store(config_dir: Path) -> None:
         data: dict[str, Any] = {"name": f"Task {i}", "notes": "Some notes " * 10}
         if i % 3 == 0:
             # A fixed schedule, so the calendar and next_due walk a rule.
-            data["rrule"] = f"FREQ=WEEKLY;INTERVAL={1 + i % 4};BYDAY=MO,TH"
+            data["rrule"] = f"FREQ=WEEKLY;INTERVAL={1 + i % 2};BYDAY=MO,TH"
             data["anchor"] = (now - timedelta(days=400)).isoformat()
         else:
             data["interval"] = 1 + i % 12
             data["unit"] = "weeks"
-            # Done some days ago, so about 1 task in 6 is overdue.
-            data["last_completed"] = (now - timedelta(days=i % 30)).isoformat()
-        task = models.build_task(data, now=now)
-        task["history"] = [
-            {"ts": (now - timedelta(days=7 * (h + 1))).isoformat()}
-            for h in range(N_HISTORY)
-        ]
+        # Each completion is made at its own time, oldest first. The last one is some
+        # days ago, so some tasks are overdue.
+        last = now - timedelta(days=i % 30)
+        task = models.build_task(data, now=last - timedelta(weeks=N_HISTORY))
+        for week in reversed(range(N_HISTORY)):
+            done = last - timedelta(weeks=week)
+            recurrence.apply_completion(task, done, now=done)
         task_map[task["id"]] = task
     storage = config_dir / ".storage"
     storage.mkdir(parents=True, exist_ok=True)
@@ -179,6 +179,7 @@ def _no_http() -> Iterator[None]:
 
 async def _run(config_dir: Path) -> dict[str, Any]:
     from homeassistant import loader
+    from homeassistant.helpers import frame
     from homeassistant.setup import async_setup_component
     from pytest_homeassistant.common import (
         MockConfigEntry,
@@ -194,6 +195,7 @@ async def _run(config_dir: Path) -> dict[str, Any]:
 
     async with async_test_home_assistant(config_dir=str(config_dir)) as hass:
         hass.data.pop(loader.DATA_CUSTOM_COMPONENTS)
+        frame.async_setup(hass)
         # The calendar and the shopping list register HTTP views. A mock takes
         # them: a real server would need a free port, and a port picked before the
         # bind can be taken by another process in between.

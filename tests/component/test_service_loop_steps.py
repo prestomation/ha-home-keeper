@@ -6,7 +6,7 @@ handler as an eager task inside the step of the caller, so a handler that does n
 yield shows as 1 slow callback under ``PYTHONASYNCIODEBUG=1``.
 
 The store is large: 300 tasks (1 in 3 on an appliance device, 1 in 3 on a fixed
-schedule, 12 history entries each) and 30 appliances. The autouse monitor of
+schedule, 12 completions each) and 30 appliances. The autouse monitor of
 ``conftest.py`` fails a test whose longest step is over ``LOOP_STEP_BUDGET``.
 """
 
@@ -42,6 +42,8 @@ async def big(hass: HomeAssistant, hk, loop_steps: LoopSteps) -> None:
     await coord.store.async_persist()
     assert await hass.config_entries.async_reload(hk.entry_id)
     await hass.async_block_till_done()
+    stored = coordinator(hass).store.list_tasks()
+    assert [len(task["completions"]) for task in stored] == [12] * 300
     await loop_steps.start_over()
 
 
