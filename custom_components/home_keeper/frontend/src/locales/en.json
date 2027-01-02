@@ -337,7 +337,7 @@
   "help.reorder_at": "At or below this stock, Home Keeper fires a low-stock event. Use the event in an automation, or turn on Automatic buy task below.",
   "help.part_require_tag_scan": "The Done button does not work for that task. To complete the task, scan its tag.",
   "help.part_tag_id": "Pick a Home Assistant tag or type a tag ID. When someone scans the tag, the task that this part creates completes. For a counted wear item, a scan counts 1 use.",
-  "help.track": "Makes a sensor for this date on the device of the appliance. Use the sensor in an automation, for example to send a notification before a warranty ends.",
+  "help.track": "Makes a sensor for this date on the device of the appliance. Use the sensor in an automation that sends a notification before a warranty ends.",
   "help.vendor": "The store or company that sells this part, so that you know where to buy it again.",
   "help.require_tag_scan": "The Done button does not work for this task. To complete the task, scan its tag.",
   "help.snooze_hours": "The Snooze length for this task. The Snooze button in a notification also uses it.",
