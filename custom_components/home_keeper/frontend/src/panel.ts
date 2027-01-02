@@ -9,7 +9,9 @@ import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
 import { SIGNED_URL_REFRESH_MS, SignedUrlCache, assetFileRefs } from './documents';
 import { TaskPhotoUrlCache, coverOriginalRefs, coverRefs, detailRefs } from './task-photos';
+import { changesToSend, replay } from './form-changes';
 import {
+  buildAssetPayload,
   buildTaskPayload,
   consumableFormSeed,
   consumableLinksFromForm,
@@ -182,6 +184,7 @@ import type {
   Profile,
   SpendSummary,
   Task,
+  PartLink,
 } from './types';
 import {
   toast,
@@ -467,7 +470,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   };
   // A form to open once the pending navigation settles in `_applyLocation` (opening
   // an edit form from a detail page changes the URL, which would otherwise clear it).
-  private _pendingEdit: Partial<Task> | null = null;
+  private _pendingEdit: EditState | null = null;
   /** A route change closed an overlay: the next render gives the keyboard to the
    *  start of the new page. */
   private _focusStartNext = false;
@@ -746,7 +749,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // ...unless this navigation was initiated to open a form (edit from a detail
     // page): re-open it now that the location has settled.
     if (this._pendingEdit) {
-      this._setEdit({ open: true, task: this._pendingEdit });
+      this._setEdit({ ...this._pendingEdit, open: true });
       this._pendingEdit = null;
     }
     if (this._pendingAssetEdit) {
@@ -1618,7 +1621,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._rememberDrawerOpener();
     // Seed the flat consumable links so the picker reflects the current links and a
     // plain save (no edit) round-trips them unchanged.
-    const seeded = { ...task, ...consumableFormSeed(task) } as Partial<Task>;
+    const seeded: EditState = {
+      task: { ...task, ...consumableFormSeed(task) } as Partial<Task>,
+      opened: structuredClone(task),
+    };
     // The form opens beside whatever you were reading, and the location does not move:
     // on the list that is the list, and on the task's own page it is that page — the
     // history, the notes and the schedule that explain the values being edited. Edit
@@ -1631,7 +1637,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // pending edit, because `_applyLocation` clears ephemeral forms on the way — see
     // `_pendingEdit`, which re-opens it once the location has settled.
     if (this._view === 'tasks' && this._editsThisPage('task', task.id)) {
-      this._setEdit({ open: true, task: seeded });
+      this._setEdit({ ...seeded, open: true });
       this._render();
     } else {
       this._pendingEdit = seeded;
@@ -1721,28 +1727,46 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       this._render();
       return;
     }
-    const payload = buildTaskPayload(task);
+    const hass = this._hass;
     // The form can close, and a new one can open, before the server answers. Each
     // answer below counts only while this draft is the open one. A stale answer still
     // finishes the save it belongs to, but it never touches the draft that is open now.
     const draft = this._edit;
+    const { opened } = draft;
     const draftId = this._taskDraft.current;
     const isOpenDraft = (): boolean => {
       this._taskDraft = draftStep(this._taskDraft, { type: 'answer', draftId });
       return this._taskDraft.verdict === 'fresh';
     };
     try {
-      const saved = task.id
-        ? await api.updateTask(this._hass, task.id, payload)
-        : await api.addTask(this._hass, payload);
-      // Record the id immediately: if the link step below throws, the form stays open
-      // and a retry must *update* this task, not create a second one.
-      if (isOpenDraft()) this._edit.task = { ...this._edit.task, id: saved.id };
+      let saved: Task;
+      if (opened) {
+        const now = new Date();
+        const changes = await changesToSend(
+          buildTaskPayload(opened, now),
+          buildTaskPayload(task, now),
+          async () => {
+            const newest = (await api.getTasks(hass)).find((x) => x.id === opened.id);
+            return newest && buildTaskPayload(newest, now);
+          },
+        );
+        saved = await api.updateTask(hass, opened.id, changes);
+      } else {
+        saved = await api.addTask(hass, buildTaskPayload(task));
+        // Record the task immediately: if the link step below throws, the form stays
+        // open and a retry must *update* this task, not create a second one.
+        draft.task = { ...draft.task, id: saved.id };
+        draft.opened = structuredClone(saved);
+      }
       // The consumable links ride their own service (they set the task's source,
       // which update_task doesn't touch). Only call when they actually changed: the
       // desired list vs. the saved task's current links. A wear part's own task
       // takes no list, so its form offers none and sends none.
-      const desired = consumableLinksFromForm(task);
+      const desired = replay(
+        consumableLinks(opened ?? {}),
+        consumableLinksFromForm(task),
+        consumableLinks(saved),
+      ) as PartLink[];
       if (partLinksKey(desired) !== partLinksKey(consumableLinks(saved))) {
         await api.setTaskConsumables(this._hass, saved.id, desired);
       }
@@ -1751,7 +1775,6 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // so the user can add the photo again there.
       const staged = draft.photos ?? [];
       if (staged.length) {
-        const hass = this._hass;
         const { failed } = await uploadStaged(staged, (photoId, file) =>
           api.uploadTaskPhoto(hass, saved.id, photoId, file),
         );
@@ -2180,14 +2203,16 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       parts,
       metadata: (asset.metadata || []).map((m) => ({ ...m })),
     };
+    const opened = structuredClone(asset);
     const state: AssetEditState = reveal
       ? {
           asset: seeded,
+          opened,
           openPart,
           revealPart: reveal.part === 'new' ? 'focus' : 'scroll',
           openSections: { parts: true },
         }
-      : { asset: seeded };
+      : { asset: seeded, opened };
     if (this._view === 'appliances' && this._editsThisPage('asset', asset.id)) {
       this._abortUpload();
       this._setAssetEdit({ ...state, open: true });
@@ -2222,16 +2247,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       this._render();
       return;
     }
-    const parts = (a.parts || []).filter((p) => p.name && p.name.trim());
-    // Drop half-finished metadata rows (no label) so they don't fail validation.
-    const metadata = (a.metadata || []).filter((m) => m.label && m.label.trim());
-    // For a saved appliance, documents are managed live (their own backend calls), so
-    // they're excluded from the batch save — omitting them preserves the server's list
-    // (merge_update). A brand-new appliance has no live id yet, so its collected link
-    // documents ride along in the create payload (the backend seeds links on create).
-    const { documents, ...rest } = a;
-    const payload: Partial<Asset> = { ...rest, parts, metadata };
-    if (!a.id) payload.documents = (documents || []).filter((d) => d.kind === 'link' && d.url);
+    const hass = this._hass;
+    const { opened } = this._assetEdit;
     // As in `_saveTaskForm`: an answer for a draft that is no longer open changes nothing.
     const draftId = this._assetDraft.current;
     const isOpenDraft = (): boolean => {
@@ -2239,8 +2256,16 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       return this._assetDraft.verdict === 'fresh';
     };
     try {
-      if (a.id) await api.updateAsset(this._hass, a.id, payload);
-      else await api.addAsset(this._hass, payload);
+      if (opened) {
+        const changes = await changesToSend(
+          buildAssetPayload(opened),
+          buildAssetPayload(a),
+          async () => (await api.getAssets(hass)).find((x) => x.id === opened.id),
+        );
+        await api.updateAsset(hass, opened.id, changes);
+      } else {
+        await api.addAsset(hass, buildAssetPayload(a));
+      }
       if (isOpenDraft()) this._closeAssetForm();
       await this._refresh();
     } catch (err) {

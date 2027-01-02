@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: e1609a3755a7
+source_hash: 954b0be0600b
 ---
 
 # Task steps
@@ -131,8 +131,8 @@ complete at once.
 ## Trade-offs
 
 - **A whole-list edit plus a service for 1 check** over a service for each edit: the editor saves 1
-  time, and a check never races with the text. Cost: for 2 edits of the list at the same time, the
-  last Save wins.
+  time, and a check never races with the text. The editor puts its changes on the newest list
+  (`form-changes.ts`). Cost: for 2 edits of the same step at the same time, the last Save wins.
 - **Ids on the log entry** over a copy of the steps: the history stays small. Cost: an undo cannot
   bring back a step that a user removed.
 - **A flat list with an indent** over nested steps: 1 list holds the order, and a step keeps its id

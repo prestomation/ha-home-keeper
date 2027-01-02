@@ -27,6 +27,8 @@ import type {
 export interface DeclarativeDialogState {
   kind: 'picker' | 'form';
   draft: DeclarativeCompanion | null;
+  /** The stored companion as it was at the opening (`form-changes.ts`). */
+  opened?: DeclarativeCompanion;
   error?: string;
   /** Whether **More filters** is open. Unset until the user toggles it, so the
    *  default (open when a filter in it is set) applies on the first render. */
@@ -44,6 +46,8 @@ export type NoteTarget = { kind: 'task' | 'asset'; id: string };
 export interface StepEditState {
   taskId: string;
   rows: StepRow[];
+  /** The rows as the editor opened on them. Save sends the differences from them. */
+  opened: StepRow[];
   /** The text in the "Add a step" box. */
   add: string;
   /** Why the last add or Save did not work. */
@@ -63,6 +67,8 @@ export interface EditState {
   /** Set while Create/Save runs, so a second press is ignored (X12-4). */
   busy?: boolean;
   task: Partial<Task> | null;
+  /** The saved task as the form opened on it. A save sends the differences from it. */
+  opened?: Task;
   error?: string;
   /** Set when a save fails, so the next render scrolls the error into view once. */
   revealError?: boolean;
@@ -73,6 +79,8 @@ export interface AssetEditState {
   /** Set while Create/Save runs, so a second press is ignored (X12-4). */
   busy?: boolean;
   asset: Partial<Asset> | null;
+  /** The saved appliance as the form opened on it. A save sends the differences from it. */
+  opened?: Asset;
   error?: string;
   // Optional "Learn more" link shown beside the error (e.g. the docs for a proxy 413).
   errorLink?: string;
@@ -143,6 +151,8 @@ export interface CompletionDialogState {
     who?: string;
     reading?: number;
   };
+  /** The data of a past completion as it was at the opening (`form-changes.ts`). */
+  opened?: CompletionDialogState['data'];
   required: string[];
   error?: string;
 }

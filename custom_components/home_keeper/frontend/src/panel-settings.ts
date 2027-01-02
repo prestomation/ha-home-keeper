@@ -23,6 +23,7 @@
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
 import { BUILT_IN_ALL_TASKS_ID, profileHasAnyTask, profileLabel } from './card-filter';
+import { changesToSend, replay } from './form-changes';
 import {
   coerceCost,
   companionOptions,
@@ -447,11 +448,17 @@ function settingsCard(
   const build = (fields: FormField[], hold = Boolean(commitOnLeave)): HTMLElement => {
     // Changed but not saved yet: only a `commitOnLeave` form holds a value here.
     let pending: Partial<HomeKeeperOptions> | null = null;
+    const seed = pickFormData(opts as unknown as Record<string, unknown>, fields);
+    let shown = seed as Partial<HomeKeeperOptions>;
+    const send = (value: Partial<HomeKeeperOptions>): void => {
+      void saveOptions(p, id, value, shown);
+      shown = value;
+    };
     const commit = (): void => {
       if (!pending) return;
       const value = pending;
       pending = null;
-      void saveOptions(p, id, value);
+      send(value);
     };
     const form = p._makeForm(
       fields,
@@ -460,7 +467,7 @@ function settingsCard(
       // notifications as they were when the page was drawn, and that copy replaced
       // what was saved since (F03-1). Seeded with its own fields only, a form sends
       // only those, and the options endpoint merges them onto the rest.
-      pickFormData(opts as unknown as Record<string, unknown>, fields),
+      seed,
       (raw) => {
         const own = coerce ? coerce(raw) : pickFormData(raw, fields);
         const value = own as Partial<HomeKeeperOptions>;
@@ -468,7 +475,7 @@ function settingsCard(
           pending = value;
           return;
         }
-        void saveOptions(p, id, value);
+        send(value);
       },
       {
         computeLabel: (s) => (s.name ? t('settings.' + s.name) : ''),
@@ -846,6 +853,9 @@ function paintSaveStatus(p: PanelHost, cardId: string): void {
  *  reasons as `saveSeq`. */
 const optionWrites = new WeakMap<PanelHost, QueuedWrite>();
 
+/** Per host: the value that each option had before a write that failed. */
+const failedFrom = new WeakMap<PanelHost, Partial<HomeKeeperOptions>>();
+
 /**
  * Send an options write through the host's queue (X12-2).
  *
@@ -854,24 +864,48 @@ const optionWrites = new WeakMap<PanelHost, QueuedWrite>();
  * queue, a second change made within a second of the first failed, and the card
  * then disagreed with what was stored. The queue sends each write after the one
  * before it has answered, and tries a `not_loaded` write again.
+ *
+ * *shown* is what the form held before this change. Only the differences go out, put on
+ * the options as they are now, so a save keeps what a second user saved (see
+ * `form-changes.ts`). A change that failed stays a difference for the next write.
  */
 function queuedSetOptions(
   p: PanelHost,
   hass: NonNullable<PanelHost['_hass']>,
   value: Partial<HomeKeeperOptions>,
+  shown: Partial<HomeKeeperOptions>,
 ): Promise<HomeKeeperOptions> {
   let queue = optionWrites.get(p);
   if (!queue) {
     queue = writeQueue(api.isNotLoaded);
     optionWrites.set(p, queue);
   }
-  return queue(() => api.setOptions(hass, value));
+  let failed = failedFrom.get(p);
+  if (!failed) {
+    failed = {};
+    failedFrom.set(p, failed);
+  }
+  const unsaved = failed;
+  return queue(async () => {
+    const before = { ...shown, ...unsaved };
+    const changes = await changesToSend(
+      before,
+      value,
+      async () => (await api.getOptions(hass)).options,
+    );
+    const keys = Object.keys(changes) as (keyof HomeKeeperOptions)[];
+    for (const key of keys) Object.assign(unsaved, { [key]: before[key] });
+    const merged = await api.setOptions(hass, changes);
+    for (const key of keys) delete unsaved[key];
+    return merged;
+  });
 }
 
 async function saveOptions(
   p: PanelHost,
   cardId: string,
   value: Partial<HomeKeeperOptions>,
+  shown: Partial<HomeKeeperOptions>,
 ): Promise<void> {
   if (!p._hass) return;
   // Keep local state in sync optimistically so the form doesn't flicker; the
@@ -879,7 +913,7 @@ async function saveOptions(
   p._options = { ...(p._options as HomeKeeperOptions), ...value };
   markSaving(p, cardId);
   try {
-    await queuedSetOptions(p, p._hass, value);
+    await queuedSetOptions(p, p._hass, value, shown);
     // setOptions resolves only once the backend has reloaded and reconciled the
     // synced problem-sensor tasks for the new exclusions. Refresh our cached
     // tasks (without re-rendering — that would tear down the form the user is
@@ -1219,9 +1253,12 @@ async function persistOptionList(
   const previous = (p._options as HomeKeeperOptions | null)?.[key];
   p._options = { ...(p._options as HomeKeeperOptions), [key]: list };
   try {
-    const merged = await queuedSetOptions(p, p._hass, {
-      [key]: list,
-    } as Partial<HomeKeeperOptions>);
+    const merged = await queuedSetOptions(
+      p,
+      p._hass,
+      { [key]: list } as Partial<HomeKeeperOptions>,
+      { [key]: previous } as Partial<HomeKeeperOptions>,
+    );
     // Stale answer: a newer save has already put its own value in `p._options`.
     if (isNewest()) p._options = merged;
     if (opts.expandLast) {
@@ -1282,6 +1319,11 @@ function persistDebounced(
   buildList: () => Profile[] | Notification[],
 ): void {
   p._debounce(`${key}:${itemId}`, () => void persistOptionList(p, key, buildList(), false));
+}
+
+/** *list* with the change of 1 row from *shown* to *edited* on its newest value. */
+function withChange<T extends { id: string }>(list: T[], shown: T, edited: T): T[] {
+  return list.map((x) => (x.id === edited.id ? (replay(shown, edited, x) as T) : x));
 }
 
 // ── profiles ────────────────────────────────────────────────────────────────
@@ -1377,12 +1419,14 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
       // configured list, which is what saving the filter form alone would do.
       let filter = profileFormData(profile);
       let sync: ProfileSync = toProfileSync(profile.sync);
+      let shown = profileFormToProfile(profile.id, filter, sync);
       const saveProfile = (): void => {
-        persistDebounced(p, 'profiles', profile.id, () =>
-          (p._options?.profiles ?? []).map((x) =>
-            x.id === profile.id ? profileFormToProfile(profile.id, filter, sync) : x,
-          ),
-        );
+        persistDebounced(p, 'profiles', profile.id, () => {
+          const edited = profileFormToProfile(profile.id, filter, sync);
+          const list = withChange(p._options?.profiles ?? [], shown, edited);
+          shown = edited;
+          return list;
+        });
       };
 
       body.appendChild(
@@ -1646,8 +1690,12 @@ function notificationEditor(
   // The row's live value. Test must send what the form shows, so it saves this rather
   // than trusting whatever the last debounced write happened to catch.
   let current: Notification = notification;
-  const listWith = (n: Notification): Notification[] =>
-    (p._options?.notifications ?? []).map((x) => (x.id === notification.id ? n : x));
+  let shown: Notification = notification;
+  const listWith = (n: Notification): Notification[] => {
+    const list = withChange(p._options?.notifications ?? [], shown, n);
+    shown = n;
+    return list;
+  };
 
   return itemCard({
     className: 'hk-item-card',
@@ -1940,7 +1988,11 @@ async function testNotification(
   // saved for a value that was saved (X12-2).
   p._cancelDebounce(`notifications:${current().id}`);
   try {
-    p._options = await queuedSetOptions(p, hass, { notifications: listWith(current()) });
+    const before = { notifications: p._options?.notifications };
+    const value = { notifications: listWith(current()) };
+    // As in `persistOptionList`: a change that fails stays, so the next save sends it.
+    p._options = { ...(p._options as HomeKeeperOptions), ...value };
+    p._options = await queuedSetOptions(p, hass, value, before);
     const { matched } = await api.runNotification(hass, current().id, run);
     toast(p, matched > 0 ? t('notify.test_sent') : t('notify.test_all_clear_sent'));
   } catch (err) {
@@ -2086,7 +2138,7 @@ async function setTabShown(p: PanelHost, id: string, shown: boolean): Promise<vo
     ? current.filter((x) => x !== id)
     : [...current.filter((x) => x !== id), id];
   try {
-    await queuedSetOptions(p, p._hass, { hidden_panel_tabs });
+    await queuedSetOptions(p, p._hass, { hidden_panel_tabs }, { hidden_panel_tabs: current });
     await p._refresh();
   } catch (err) {
     toast(p, String((err as { message?: string })?.message || err));
@@ -2575,7 +2627,8 @@ async function dismissCompanion(p: PanelHost, domain: string): Promise<void> {
   if (current.includes(domain)) return;
   const dismissed_companions = [...current, domain];
   try {
-    await queuedSetOptions(p, p._hass, { dismissed_companions });
+    const shown = { dismissed_companions: current };
+    await queuedSetOptions(p, p._hass, { dismissed_companions }, shown);
     await p._refresh();
   } catch (err) {
     toast(p, String((err as { message?: string })?.message || err));

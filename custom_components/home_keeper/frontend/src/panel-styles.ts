@@ -150,6 +150,8 @@ export const STYLES = `
     margin: 0; border: 0; border-radius: 0;
     --ha-card-box-shadow: none; --ha-card-border-width: 0;
     display: flex; flex-direction: column; min-height: 100%;
+    /* Never shorter than its form: the header sticks only inside the card. */
+    flex: none;
   }
   /* The drawer's own header stays put while the form scrolls under it, so Save is
      always one tap away however long the form is. */

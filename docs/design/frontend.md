@@ -4,6 +4,7 @@ summary: The sidebar panel, the dashboard task card, and the text both show in t
 implements:
   - custom_components/home_keeper/frontend/src/panel.ts
   - custom_components/home_keeper/frontend/src/draft-step.ts
+  - custom_components/home_keeper/frontend/src/form*.ts
   - custom_components/home_keeper/frontend/src/refresh-machine.ts
   - custom_components/home_keeper/frontend/src/data-subscription.ts
   - custom_components/home_keeper/frontend/src/overlay-state.ts
@@ -23,7 +24,6 @@ implements:
   - custom_components/home_keeper/frontend/src/types.ts
   - custom_components/home_keeper/frontend/src/utils.ts
   - custom_components/home_keeper/frontend/src/api.ts
-  - custom_components/home_keeper/frontend/src/forms.ts
   - custom_components/home_keeper/frontend/src/dialogs.ts
   - custom_components/home_keeper/frontend/src/ha-components.ts
   - custom_components/home_keeper/frontend/src/confirm-dialog.ts
@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 9ec181a8297a
+source_hash: aa699777c701
 ---
 
 # Frontend
@@ -80,11 +80,11 @@ card record the focused control and restore it after the rebuild. The task form 
 (`forms.taskSchemaSections`), and each gets only its own fields (`forms.pickFormData`). A changed
 `forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog, and
 `ha-components.ts` loads the Home Assistant parts. Each form numbers its draft (`draft-step.ts`); a
-late save answer for a replaced draft is ignored. `overlay-state.ts` stacks the open overlays with
-their openers, also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape,
-and a close gives the keyboard back to its opener. Every action that loses data asks in
-`confirm-dialog.ts` (`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route
-change closes it.
+late save answer for a replaced draft is ignored. A save puts only the changes of the user on the
+newest record (`form-changes.ts`). `overlay-state.ts` stacks the open overlays with their openers,
+also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a close gives
+the keyboard back to its opener. Every action that loses data asks in `confirm-dialog.ts`
+(`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route change closes it.
 
 ### Routes
 

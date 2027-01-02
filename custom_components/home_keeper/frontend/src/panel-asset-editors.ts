@@ -42,6 +42,7 @@ import {
   pickFormData,
   selText,
 } from './forms';
+import { changedFields } from './form-changes';
 import { t, tn } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import { confirmDestructive } from './panel-dialogs';
@@ -506,7 +507,8 @@ export async function updateDocument(
         p._assetEdit.asset!.documents = list;
       }
     },
-    remote: (hass, assetId) => api.updateAssetDocument(hass, assetId, docId, changes),
+    remote: (hass, assetId) => 
+      api.updateAssetDocument(hass, assetId, docId, changedFields<typeof changes>(doc, changes, changes)),
     done: () => {
       p._assetEdit.editingDocId = undefined;
       p._assetEdit.docEditDraft = undefined;
@@ -839,10 +841,6 @@ function partBox(
       dep.schema = schema;
       dep.data = pickFormData(partFormData(next), schema);
       dep.style.display = schema.length ? '' : 'none';
-    } else if (!next.tag_id && dep.data?.part_require_tag_scan) {
-      // Clearing the tag clears the scan requirement (see `mergePartForm`). Show
-      // that, or the switch stays on while the part saves it off.
-      dep.data = pickFormData(partFormData(next), partDependentSchema(next, p._tags, locked));
     }
   };
   const baseSchema = partBaseSchema(locked);

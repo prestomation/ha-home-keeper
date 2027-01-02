@@ -90,7 +90,7 @@ function makeHass(notifications, { slowFirst = false, hold, fail, notLoaded = 0 
         case 'home_keeper/get_assets':
           return Promise.resolve({ assets: [] });
         case 'home_keeper/get_options':
-          return Promise.resolve({ options, own_todo_entities: [] });
+          return Promise.resolve({ options: structuredClone(options), own_todo_entities: [] });
         case 'home_keeper/set_options': {
           if (notLoadedLeft > 0) {
             notLoadedLeft -= 1;
@@ -623,5 +623,76 @@ describe('Settings: an edit just before the user leaves the page', () => {
     await new Promise((r) => setTimeout(r, 800));
     expect(saves).toHaveLength(1);
     expect(panel.isConnected).toBe(true);
+  });
+});
+
+describe('Settings: an option that a second user changed', () => {
+  it('keeps the profile and the filter of the second user', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    const form = panel.shadowRoot.querySelector('#hk-profiles .hk-item-body > ha-form');
+    const theirs = { ...PROFILE, id: 'p9', name: 'Theirs' };
+    const filter = { ...PROFILE.filter, labels: ['garage'] };
+    options.profiles = [{ ...PROFILE, filter }, theirs];
+    options.one_off_retention_days = 30;
+    change(form, { name: 'Mine' });
+    await waitFor(() => options.profiles[0].name === 'Mine');
+    expect(options.profiles[0].filter.labels).toEqual(['garage']);
+    expect(options.profiles[1]).toEqual(theirs);
+    expect(options.one_off_retention_days).toBe(30);
+  });
+
+  it('keeps the notification that a second user added', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    options.notifications = [...options.notifications, notification('n2', 'Theirs')];
+    edit(panel, 0, { name: 'Mine' });
+    await waitFor(() => options.notifications[0].name === 'Mine');
+    expect(options.notifications.map((n) => n.name)).toEqual(['Mine', 'Theirs']);
+  });
+
+  it('saves a value that the user changes and then changes back', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    edit(panel, 0, { name: 'Mine' });
+    await waitFor(() => options.notifications[0].name === 'Mine');
+    edit(panel, 0, { name: 'Bins' });
+    await waitFor(() => options.notifications[0].name === 'Bins');
+    expect(options.notifications[0].name).toBe('Bins');
+  });
+
+  it('sends a change that failed at Test with the next change', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    const { callWS } = hass;
+    let failed = 0;
+    hass.callWS = (msg) => {
+      if (msg.type !== 'home_keeper/set_options' || failed) return callWS(msg);
+      failed += 1;
+      return Promise.reject(new Error('no connection'));
+    };
+    edit(panel, 0, { name: 'Mine' });
+    panel.shadowRoot.querySelector('#hk-notifications .hk-item-card .hk-notify-test').click();
+    await waitFor(() => failed);
+    edit(panel, 0, { urgency: 'critical' });
+    await waitFor(() => options.notifications[0].urgency === 'critical');
+    expect(options.notifications[0].name).toBe('Mine');
+  });
+
+  it('sends a change that failed with the next change', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    const { callWS } = hass;
+    let failed = 0;
+    hass.callWS = (msg) => {
+      if (msg.type !== 'home_keeper/set_options' || failed) return callWS(msg);
+      failed += 1;
+      return Promise.reject(new Error('no connection'));
+    };
+    edit(panel, 0, { name: 'Mine' });
+    await waitFor(() => failed);
+    edit(panel, 0, { urgency: 'critical' });
+    await waitFor(() => options.notifications[0].urgency === 'critical');
+    expect(options.notifications[0].name).toBe('Mine');
   });
 });

@@ -464,6 +464,23 @@ describe('Task labels in the task template (#378)', () => {
     });
   });
 
+  it('Save keeps what a second user changed, and sends no field that is the same', async () => {
+    const spec = { ...BASE, selection: { domain: 'sensor' } };
+    const fake = makeHass(spec);
+    const panel = document.createElement('home-keeper-panel');
+    panel.route = { prefix: '/home-keeper', path: '/settings' };
+    document.body.appendChild(panel);
+    panel.hass = fake.hass;
+    (await waitFor(() => panel.shadowRoot?.querySelector('.hk-decl-edit'), 5000)).click();
+    const form = await waitFor(() => sectionForm(panel, 'template'), 5000);
+    spec.task_template = { ...spec.task_template, notes: 'theirs' };
+    emitChange(form, { labels: ['leak'] });
+    $(panel, '.hk-decl-save').click();
+    await waitFor(() => fake.saves.length);
+    expect(Object.keys(fake.saves[0].updates)).toEqual(['task_template']);
+    expect(fake.saves[0].updates.task_template).toMatchObject({ labels: ['leak'], notes: 'theirs' });
+  });
+
   it('Save sends the task labels', async () => {
     const { panel, saves } = await openEditDialog({ domain: 'sensor' });
     emitChange(sectionForm(panel, 'template'), { labels: ['leak', 'urgent'] });

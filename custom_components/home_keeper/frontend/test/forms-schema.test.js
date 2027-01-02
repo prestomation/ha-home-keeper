@@ -148,7 +148,6 @@ describe('taskSchemaSections is exactly taskSchema, grouped', () => {
       'device_id',
       'area_id',
       'tag_id',
-      'require_tag_scan',
       'labels',
     ]);
     expect(byKey.completion).toEqual(['completion_detail', 'snooze_hours']);
@@ -258,7 +257,6 @@ describe('taskSchema by recurrence type', () => {
       'device_id',
       'area_id',
       'tag_id',
-      'require_tag_scan',
       'labels',
       'completion_detail',
       'snooze_hours',
@@ -280,7 +278,6 @@ describe('taskSchema by recurrence type', () => {
       'device_id',
       'area_id',
       'tag_id',
-      'require_tag_scan',
       'labels',
       'completion_detail',
       'snooze_hours',
@@ -298,7 +295,6 @@ describe('taskSchema by recurrence type', () => {
       'device_id',
       'area_id',
       'tag_id',
-      'require_tag_scan',
       'labels',
       'completion_detail',
       'snooze_hours',
@@ -324,7 +320,6 @@ describe('taskSchema by recurrence type', () => {
       'device_id',
       'area_id',
       'tag_id',
-      'require_tag_scan',
       'labels',
     ]);
     for (const scheduling of ['interval', 'unit', 'freq', 'anchor', 'due', 'recurrence_type']) {
@@ -388,7 +383,6 @@ describe('taskSchema area field (issue #204)', () => {
       'notes',
       'device_id',
       'tag_id',
-      'require_tag_scan',
       'labels',
     ]);
     expect(fields.length).toBe(unlocked.length - 1);
@@ -476,7 +470,7 @@ describe('taskSchema respects locked fields', () => {
         managed_by: { integration: 'x', locked_fields: ['name', 'notes'] },
       }),
     );
-    expect(got).toEqual(['device_id', 'area_id', 'tag_id', 'require_tag_scan', 'labels']);
+    expect(got).toEqual(['device_id', 'area_id', 'tag_id', 'labels']);
   });
 
   it('honours a lock on every field a triggered task offers', () => {
@@ -1372,13 +1366,12 @@ describe('partSchema', () => {
   it('adds the replacement schedule for a wear item only', () => {
     expect(names(partSchema(consumable))).not.toContain('replace_interval');
     const wear = partSchema({ name: 'Filter', type: 'wear' });
-    expect(names(wear).slice(-6)).toEqual([
+    expect(names(wear).slice(-5)).toEqual([
       'replace_interval',
       'replace_unit',
       'action',
       'last_replaced',
       'part_tag_id',
-      'part_require_tag_scan',
     ]);
     // The interval and its unit share a line, in an unnamed grid like the others.
     const wearGrid = wear.filter((f) => f.type === 'grid').at(-1);
@@ -2154,7 +2147,6 @@ describe('partBaseSchema / partDependentSchema', () => {
       'action',
       'last_replaced',
       'part_tag_id',
-      'part_require_tag_scan',
     ]);
   });
 
@@ -2428,7 +2420,7 @@ describe('metadataBaseSchema / metadataDependentSchema', () => {
 describe('partDependentKey — the exact shape', () => {
   it('spells out each gate in order', () => {
     expect(partDependentKey({ name: 'x', type: 'consumable' })).toBe(
-      'false,false,false,false,false,false',
+      'false,false,false,false,false,false,false',
     );
     expect(
       partDependentKey({
@@ -2440,18 +2432,18 @@ describe('partDependentKey — the exact shape', () => {
         replace_unit: 'uses',
         replace_also_every: { interval: 12, unit: 'months' },
       }),
-    ).toBe('true,true,true,true,true,true');
+    ).toBe('true,true,true,true,true,true,false');
     expect(partDependentKey({ name: 'x', type: 'consumable', stock: 2 })).toBe(
-      'false,true,false,false,false,false',
+      'false,true,false,false,false,false,false',
     );
     // Switching a wear item's unit to uses is what reveals the counting fields, so
     // the key has to move with it. Without the 5th gate the form kept the shape it
     // was built with and the new controls never appeared.
     expect(partDependentKey({ name: 'x', type: 'wear', replace_unit: 'months' })).toBe(
-      'true,false,false,false,false,false',
+      'true,false,false,false,false,false,false',
     );
     expect(partDependentKey({ name: 'x', type: 'wear', replace_unit: 'uses' })).toBe(
-      'true,false,false,false,true,false',
+      'true,false,false,false,true,false,false',
     );
   });
   it('offers nothing dependent for a part that tracks nothing', () => {
@@ -2623,6 +2615,7 @@ describe('taskFormIsEmpty', () => {
     id: 't1',
     name: 'Replace battery: Thermostat',
     recurrence_type: 'triggered',
+    tag_id: 'sticker',
     managed_by: { integration: 'x', display_name: 'X', locked_fields: lockedFields },
   });
 
@@ -2705,7 +2698,6 @@ describe('a locked sensor binding', () => {
     expect(got).toEqual([
       'notes',
       'tag_id',
-      'require_tag_scan',
       'labels',
       'completion_detail',
       'snooze_hours',

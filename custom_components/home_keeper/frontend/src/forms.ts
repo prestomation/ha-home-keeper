@@ -655,7 +655,8 @@ export function taskSchemaSections(
     ...(!locked.has('tag_id')
       ? [{ name: 'tag_id', selector: selSelectCustom(tags) } as FormField]
       : []),
-    ...(!locked.has('require_tag_scan')
+    // Only with a tag: with none there is nothing to scan, and the save drops the answer.
+    ...(task.tag_id && !locked.has('require_tag_scan')
       ? [{ name: 'require_tag_scan', selector: selBool() } as FormField]
       : []),
   ];
@@ -1114,6 +1115,38 @@ export function taskSchema(
   return taskSchemaSections(task, consumables, links, tags).flatMap((s) => s.fields);
 }
 
+/** *fields* without the ones in *open*, each one read-only. */
+function readOnlyFields(fields: FormField[], open: Set<string>): FormField[] {
+  return fields.flatMap((field): FormField[] => {
+    if (field.schema) {
+      const schema = readOnlyFields(field.schema, open);
+      return schema.length ? [{ ...field, schema }] : [];
+    }
+    return open.has(field.name) ? [] : [{ ...field, required: false, disabled: true }];
+  });
+}
+
+function fieldNames(fields: FormField[]): string[] {
+  return fields.flatMap((field) => (field.schema ? fieldNames(field.schema) : [field.name]));
+}
+
+/**
+ * The fields that the owner of a managed task locks, read-only. The form shows them in 1
+ * group under the name of the owner, so the user sees why they cannot change them.
+ */
+export function lockedTaskFields(
+  task: Partial<Task>,
+  consumables: { value: string; label: string }[] = [],
+  links: { value: string; label: string }[] = [],
+  tags: { value: string; label: string }[] = [],
+  opts: { readOnly?: boolean } = {},
+): FormField[] {
+  if (!task.managed_by?.locked_fields?.length) return [];
+  const fields = (of: Partial<Task>): FormField[] =>
+    taskSchemaSections(of, consumables, links, tags, opts).flatMap((s) => s.fields);
+  return readOnlyFields(fields({ ...task, managed_by: null }), new Set(fieldNames(fields(task))));
+}
+
 /**
  * Whether the task form would open with no fields in it at all.
  *
@@ -1363,6 +1396,8 @@ export function taskFormSchemaKey(task: Partial<Task> | Record<string, unknown>)
     // No device, a cleared picker and a blank string all mean "unattached", so they all
     // have to land on the same value here.
     d.device_id || null,
+    // The tag scan is an option only of a task with a tag.
+    Boolean(d.tag_id),
     // Each chosen consumable shows its own amount field.
     d.consumable_links,
     // A fixed task shows "Monthly on" only for a monthly rule, and names its choices
@@ -1485,9 +1520,9 @@ export function cardLinksFromTokens(tokens: string[]): { asset_id: string; entry
  * Build the add/update payload from the edit state. A triggered task sends only
  * descriptive fields (sending recurrence/interval would make the backend
  * recompute next_due and re-arm a dormant task); `last_completed` seeds the
- * first due date only on creation.
+ * first due date only on creation. *now* is the date for a blank start or due date.
  */
-export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
+export function buildTaskPayload(task: Partial<Task>, now = new Date()): Partial<Task> {
   let payload: Partial<Task>;
   if (task.recurrence_type === 'triggered') {
     payload = {
@@ -1601,7 +1636,7 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
       // A one-off has no cadence — just a due date. Always send a due (falling back
       // to now if the picker is blank, e.g. when converting an existing task to a
       // one-off) so the backend never rejects the update for a missing due.
-      payload.due = haDateTimeToIso(task.due) || new Date().toISOString();
+      payload.due = haDateTimeToIso(task.due) || now.toISOString();
     } else {
       // A fixed task sends its rule, which already holds the interval; the legacy
       // pair would only be a second, possibly stale, copy of it.
@@ -1609,7 +1644,7 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
       payload.rrule = formRule(task);
       // The backend requires an anchor. A blank box falls back to now, as a blank
       // one-off due date does above (F02-8).
-      payload.anchor = haDateTimeToIso(task.anchor) ?? (task.anchor || new Date().toISOString());
+      payload.anchor = haDateTimeToIso(task.anchor) ?? (task.anchor || now.toISOString());
     }
     payload.completion_detail = task.completion_detail || 'none';
     // Every window the form is showing, assembled from its flat fields — the whole
@@ -1694,6 +1729,22 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   for (const field of task.managed_by?.locked_fields ?? []) {
     delete (payload as Record<string, unknown>)[field];
   }
+  return payload;
+}
+
+/**
+ * Build the add/update payload of the appliance form. A row with no name or no label is
+ * left out, so it cannot fail the save. Documents of a saved appliance have their own
+ * calls, so only a new appliance sends its links here.
+ */
+export function buildAssetPayload(asset: Partial<Asset>): Partial<Asset> {
+  const { documents, ...rest } = asset;
+  const payload: Partial<Asset> = {
+    ...rest,
+    parts: (asset.parts ?? []).filter((part) => part.name?.trim()),
+    metadata: (asset.metadata ?? []).filter((entry) => entry.label?.trim()),
+  };
+  if (!asset.id) payload.documents = (documents ?? []).filter((d) => d.kind === 'link' && d.url);
   return payload;
 }
 
@@ -2411,7 +2462,7 @@ export function partDependentSchema(
     // the id be typed straight off the sticker. Named apart from the task form's
     // fields because the helper text has to say which task a scan reaches.
     fields.push({ name: 'part_tag_id', selector: selSelectCustom(tags) });
-    fields.push({ name: 'part_require_tag_scan', selector: selBool() });
+    if (part.tag_id) fields.push({ name: 'part_require_tag_scan', selector: selBool() });
   }
   return fields;
 }
@@ -2433,6 +2484,7 @@ export function partDependentKey(part: Part): string {
     // was built with and the new controls never appear until something else redraws.
     partCountsUses(part),
     Boolean(part.replace_also_every),
+    Boolean(part.tag_id),
   ].join(',');
 }
 

@@ -28,6 +28,7 @@ import {
 } from './forms';
 import { mountConfirm } from './confirm-dialog';
 import { makeDialog } from './dialogs';
+import { replay } from './form-changes';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
@@ -56,12 +57,18 @@ function showCompletionDialog(p: PanelHost, task: Task): void {
   p._render();
 }
 
+/** The fields of a completion that the dialog edits. */
+function completionData(c: Completion): PanelHost['_completion']['data'] {
+  return { note: c.note, cost: c.cost, photo: c.photo, who: c.who, reading: c.reading };
+}
+
 /** Open the dialog to edit an already-recorded completion's metadata. */
 export function openCompletionEdit(p: PanelHost, task: Task, c: Completion): void {
   p._completion = {
     task,
     ts: c.ts,
-    data: { note: c.note, cost: c.cost, photo: c.photo, who: c.who, reading: c.reading },
+    data: completionData(c),
+    opened: completionData(c),
     required: [],
   };
   p._openOverlay('completion');
@@ -150,7 +157,12 @@ async function submitCompletion(p: PanelHost, button?: Element | null): Promise<
     async () => {
       try {
         if (c.ts != null) {
-          await api.updateCompletion(hass, task.id, c.ts, c.data);
+          // The command clears each field that it does not get, so send them all: the
+          // newest values with the change of the user on them (`form-changes.ts`).
+          const stored = (await api.getTasks(hass)).find((x) => x.id === task.id);
+          const newest = stored?.completions?.find((x) => x.ts === c.ts);
+          const data = newest ? replay(c.opened, c.data, completionData(newest)) : c.data;
+          await api.updateCompletion(hass, task.id, c.ts, data as typeof c.data);
         } else {
           await api.completeTask(hass, task.id, c.data, c.data.completedAt);
         }

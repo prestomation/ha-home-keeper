@@ -203,7 +203,7 @@ You can complete the task of a wear item by scanning an
   use.
 
 If you want the task to be completed only by a scan, turn on **Require a tag scan to
-complete**, which stops the **Done** button from completing it.
+complete** below the tag, which stops the **Done** button from completing it.
 
 The task of a wear item has no **Edit** button, and `home_keeper.update_task` cannot
 change its tag. Set the tag on the part.

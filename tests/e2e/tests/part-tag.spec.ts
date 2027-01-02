@@ -77,9 +77,16 @@ test.describe('a tag on a wear item', () => {
     await expect(
       anode.locator('ha-selector-select').filter({ hasText: 'NFC/RFID tag' }),
     ).toBeVisible();
-    await expect(
-      anode.locator('ha-selector-boolean').filter({ hasText: 'Require a tag scan to complete' }),
-    ).toBeVisible();
+    // The scan switch comes with a tag: with none there is nothing to scan.
+    const scan = anode
+      .locator('ha-selector-boolean')
+      .filter({ hasText: 'Require a tag scan to complete' });
+    await expect(scan).toHaveCount(0);
+    await anode.locator('.hk-part-dep').evaluate((form: any) => {
+      const value = { ...form.data, part_tag_id: 'e2e-form-tag' };
+      form.dispatchEvent(new CustomEvent('value-changed', { detail: { value } }));
+    });
+    await expect(scan).toBeVisible();
 
     // Third part: the descaling solution, a consumable. It creates no task, so there
     // is nothing for a scan to complete and the pair is not offered.

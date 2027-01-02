@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   mergePartForm,
+  partDependentKey,
   partDependentSchema,
   partFormData,
   partPreview,
@@ -39,20 +40,20 @@ const texts = (part, asset = 'Heater') => partPreview(part, asset).lines.map((l)
 
 describe('the part editor offers the NFC/RFID binding', () => {
   it('adds the tag picker and the scan toggle, in that order, at the foot of a wear item', () => {
-    const got = names(partDependentSchema(wear(), TAGS));
+    const got = names(partDependentSchema(wear({ tag_id: 'x' }), TAGS));
     expect(got.slice(-3)).toEqual(['last_replaced', 'part_tag_id', 'part_require_tag_scan']);
   });
 
   it('offers them to a wear item that has no interval yet', () => {
     // The unit is chosen before the target is typed; the binding is the same field
     // either way, so hiding it until the interval exists would only make it jump in.
-    const got = names(partDependentSchema(wear({ replace_interval: null }), TAGS));
+    const got = names(partDependentSchema(wear({ tag_id: 'x', replace_interval: null }), TAGS));
     expect(got).toContain('part_tag_id');
     expect(got).toContain('part_require_tag_scan');
   });
 
   it('offers them to a counted wear item too', () => {
-    const got = names(partDependentSchema(counted(), TAGS));
+    const got = names(partDependentSchema(counted({ tag_id: 'x' }), TAGS));
     expect(got.slice(-2)).toEqual(['part_tag_id', 'part_require_tag_scan']);
   });
 
@@ -77,14 +78,24 @@ describe('the part editor offers the NFC/RFID binding', () => {
   });
 
   it('draws the scan requirement as a switch', () => {
-    const toggle = field(partDependentSchema(wear(), TAGS), 'part_require_tag_scan');
+    const toggle = field(partDependentSchema(wear({ tag_id: 'x' }), TAGS), 'part_require_tag_scan');
     expect(toggle.selector).toEqual({ boolean: {} });
   });
 
   it('is part of the flat schema as well', () => {
-    const flat = partSchema(wear(), TAGS);
+    const flat = partSchema(wear({ tag_id: 'x' }), TAGS);
     expect(field(flat, 'part_tag_id').selector.select.options).toEqual(TAGS);
     expect(names(flat).slice(-2)).toEqual(['part_tag_id', 'part_require_tag_scan']);
+  });
+
+  it('offers the scan switch only after a tag is set', () => {
+    for (const part of [wear(), counted(), wear({ tag_id: '' })]) {
+      const got = names(partDependentSchema(part, TAGS));
+      expect(got).toContain('part_tag_id');
+      expect(got).not.toContain('part_require_tag_scan');
+      // The form gets the switch when a tag comes, and loses it when the tag goes.
+      expect(partDependentKey({ ...part, tag_id: 'x' })).not.toBe(partDependentKey(part));
+    }
   });
 });
 
