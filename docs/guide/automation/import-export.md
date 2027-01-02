@@ -148,11 +148,11 @@ An update only changes the fields the file states. Fields it leaves out keep the
 value they have.
 
 An update adds the `history` and `skips` of the file to the entries the task has, in
-date order. If the task has a completion at the same time, it takes the note, the cost,
-the photo and the person from the file. You can still undo it: the spare parts go back
-into stock and the earlier due date comes back. When the task was done after the last
-date in the file, the task keeps its last completion and its due date. So an import of
-the same file again does not move a task back. The task also keeps the checks of its
+date order. If the file has a completion that the task already has, the note, the cost,
+the photo and the person come from the file. You can still undo it: the spare parts go
+back into stock. The earlier due date also comes back. When the task was done after the
+last date in the file, the task keeps its last completion and its due date. So an import
+of the same file again does not move a task back. The task also keeps the checks of its
 [steps](../tasks/task-steps.md). Only a new task takes the checks of the file.
 
 When 2 appliances have the same name, an `appliance` or `parent_asset_id` that
