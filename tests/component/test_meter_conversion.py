@@ -102,7 +102,10 @@ class TestABadTask:
         monkeypatch.setattr(meter_log, "convert", raises)
         return stored
 
-    @pytest.mark.allowed_log("Could not convert the meter log of task .* .broken.")
+    @pytest.mark.allowed_log(
+        "Could not convert the meter log of task .* .broken.",
+        reason="the log of 1 task raises, on purpose",
+    )
     @pytest.mark.usefixtures("hk")
     async def test_it_keeps_its_start_and_its_log(
         self, hass: HomeAssistant, caplog: pytest.LogCaptureFixture
