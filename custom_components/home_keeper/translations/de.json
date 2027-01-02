@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Zuletzt ersetzt",
-          "description": "Das Datum des letzten Austauschs. Es darf nicht in der Zukunft liegen."
+          "description": "Das Datum des letzten Austauschs. Es darf nicht in der Zukunft liegen. Wenn du es löschst, behält die Aufgabe ihre Daten."
         },
         "action": {
           "name": "Aktion",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Der Wert von {field} passt nicht zum Intervall und zur Einheit dieses Teils. Es wurde nichts geändert."
     },
     "complete_failed": {
       "message": "{error}"

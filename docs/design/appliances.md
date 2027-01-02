@@ -41,7 +41,8 @@ integration. Wear parts generate maintenance tasks, and the part counts the spar
 ### The record
 
 `assets.build_asset`, `merge_update` and `merge_part_update` (1 part, only the sent fields)
-normalize the input and raise `AssetValidationError`. No Home Assistant imports.
+normalize the input and raise `AssetValidationError`. No Home Assistant imports. `update_part`
+adds or removes no parts. To clear a tag, a caller also sends `require_tag_scan: false`.
 
 - `kind` is `virtual` (Home Keeper owns a device) or `existing` (metadata on another
   device). `kind` and the virtual identifier never change.

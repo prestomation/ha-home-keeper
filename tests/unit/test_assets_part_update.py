@@ -137,7 +137,9 @@ def test_a_name_and_a_type_cannot_be_empty(field):
 def test_it_gives_the_same_record_as_the_full_part_list(field):
     """Each field through both doors, from a part that has only a name and a cadence."""
     base = {"id": "descaler", "name": "Base", "type": "wear", "tag_id": "tag-0"}
-    if field not in ("replace_interval", "replace_unit"):
+    if field == "replace_unit":
+        base |= {"replace_interval": 5}
+    elif field != "replace_interval":
         base |= {"replace_interval": 5, "replace_unit": "uses"}
     asset = _asset(base)
     change = {field: FULL_PART[field]}
@@ -219,3 +221,41 @@ def test_an_empty_unit_goes_with_its_interval(empty) -> None:
     changes = {"replace_unit": empty, "replace_interval": empty}
     [part] = assets.merge_part_update(asset, "descaler", changes, now=NOW)["parts"]
     assert (part["replace_interval"], part["replace_unit"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("stored", "changes", "field"),
+    [
+        (
+            {"replace_interval": 3, "replace_unit": "months"},
+            {"replace_also_every": {"interval": 12, "unit": "months"}},
+            "replace_also_every",
+        ),
+        ({}, {"replace_unit": "days"}, "replace_unit"),
+        (
+            {"replace_interval": 3, "replace_unit": "months"},
+            {"replace_unit": "days", "replace_interval": None},
+            "replace_unit",
+        ),
+    ],
+)
+def test_a_value_that_the_part_cannot_use_is_refused(stored, changes, field) -> None:
+    asset = _asset({"id": "p", "name": "Filter", "type": "wear", **stored})
+    with pytest.raises(assets.AssetValidationError, match=field) as err:
+        assets.merge_part_update(asset, "p", changes, now=NOW)
+    assert err.value.translation_key == "part_value_not_used"
+    assert err.value.placeholders == {"field": field}
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"vendor": "  "}, {"cost": 0}, {"require_tag_scan": False}, {"tag_id": ""}],
+)
+def test_an_empty_or_zero_value_is_not_refused(changes) -> None:
+    asset = _asset({"id": "p", "name": "Filter", "type": "wear"})
+    assets.merge_part_update(asset, "p", changes, now=NOW)
+
+
+def test_an_error_without_a_key_has_no_placeholders() -> None:
+    err = assets.AssetValidationError("bad")
+    assert (str(err), err.translation_key, err.placeholders) == ("bad", None, {})

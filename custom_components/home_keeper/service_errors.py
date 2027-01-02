@@ -98,6 +98,8 @@ def store_errors(
     except TaskValidationError as err:
         raise service_error("invalid_task", error=str(err)) from err
     except AssetValidationError as err:
+        if err.translation_key is not None:
+            raise service_error(err.translation_key, **err.placeholders) from err
         raise service_error("invalid_asset", error=str(err)) from err
 
 

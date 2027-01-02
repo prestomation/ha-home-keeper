@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Laatst vervangen",
-          "description": "De datum van de laatste vervanging. Deze mag niet in de toekomst liggen."
+          "description": "De datum van de laatste vervanging. Deze mag niet in de toekomst liggen. Als je deze wist, houdt de taak zijn datums."
         },
         "action": {
           "name": "Actie",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "De waarde van {field} past niet bij het interval en de eenheid van dit onderdeel. Er is niets gewijzigd."
     },
     "complete_failed": {
       "message": "{error}"

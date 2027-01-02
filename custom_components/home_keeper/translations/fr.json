@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Dernier remplacement",
-          "description": "La date du dernier remplacement. Elle ne peut pas être dans le futur."
+          "description": "La date du dernier remplacement. Elle ne peut pas être dans le futur. Si vous l'effacez, la tâche garde ses dates."
         },
         "action": {
           "name": "Intervention",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "La valeur de {field} ne correspond pas à l'intervalle et à l'unité de cette pièce. Rien n'a changé."
     },
     "complete_failed": {
       "message": "{error}"

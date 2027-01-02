@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Последняя замена",
-          "description": "Дата последней замены. Она не может быть в будущем."
+          "description": "Дата последней замены. Она не может быть в будущем. Если очистить её, задача сохранит свои даты."
         },
         "action": {
           "name": "Действие",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Значение {field} не подходит к интервалу и единице этой детали. Ничего не изменено."
     },
     "complete_failed": {
       "message": "{error}"

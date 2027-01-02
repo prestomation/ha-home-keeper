@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Senest udskiftet",
-          "description": "Datoen for den seneste udskiftning. Den kan ikke ligge i fremtiden."
+          "description": "Datoen for den seneste udskiftning. Den kan ikke ligge i fremtiden. Hvis du rydder den, beholder opgaven sine datoer."
         },
         "action": {
           "name": "Handling",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Værdien af {field} passer ikke til intervallet og enheden for denne del. Intet blev ændret."
     },
     "complete_failed": {
       "message": "{error}"

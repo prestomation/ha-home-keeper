@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Última troca",
-          "description": "A data da última troca. Não pode estar no futuro."
+          "description": "A data da última troca. Não pode estar no futuro. Se você a limpar, a tarefa mantém as suas datas."
         },
         "action": {
           "name": "Ação",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "O valor de {field} não combina com o intervalo e a unidade desta peça. Nada mudou."
     },
     "complete_failed": {
       "message": "{error}"

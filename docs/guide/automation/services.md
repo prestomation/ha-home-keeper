@@ -46,9 +46,13 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 `list_assets` and `export_appliance_report` return a response.
 
 With `update_part`, the fields that you do not send keep their values. An empty value clears a
-field. Only admins can use this service. If an integration manages the appliance, you can change
-only the stock fields. A change of a different field gives an error. This example changes the
-interval of the part "Descaler" to 70:
+field. If you clear `last_replaced`, the part has no date, but its task keeps the last done date
+and the due date. If the part cannot use a value, such as a unit with no interval, you get an
+error and nothing changes.
+
+Only admins can use this service. If an integration manages the appliance, you can change only
+the stock fields. A change of a different field gives an error. This example changes the interval
+of the part "Descaler" to 70:
 
 ```yaml
 action: home_keeper.update_part

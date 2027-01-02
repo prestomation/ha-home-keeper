@@ -153,7 +153,7 @@ the rubric with the maintainer after 5 merges of kind 7.
 3. The diff changes no admin gate. "Security" in the PR body says no surface changed.
 4. Every check is success or skipped. Read soft gates yourself. Run vale on a docs page as CI
    does: CI reads table cells and lists as one text.
-5. No unresolved blocking finding.
+5. No open finding, but for the exception in the `pre-merge-review` skill.
 6. At most 10 files and 300 changed lines.
 
 ### Ask first (any item)

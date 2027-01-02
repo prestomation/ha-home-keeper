@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Viimeksi vaihdettu",
-          "description": "Viimeisimmän vaihdon päivämäärä. Se ei voi olla tulevaisuudessa."
+          "description": "Viimeisimmän vaihdon päivämäärä. Se ei voi olla tulevaisuudessa. Jos tyhjennät sen, tehtävä säilyttää päivämääränsä."
         },
         "action": {
           "name": "Toimenpide",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Kentän {field} arvo ei sovi tämän osan aikaväliin ja yksikköön. Mitään ei muutettu."
     },
     "complete_failed": {
       "message": "{error}"
