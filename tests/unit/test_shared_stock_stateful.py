@@ -134,26 +134,35 @@ class SharedStock(RuleBasedStateMachine):
         )
 
         def apply():
-            self.forget_old_stock(key, self.held(key).unit, holder.unit)
+            self.forget_old_stock([key], self.held(key).unit, holder.unit)
             part.holder = to
             if state_unit:
                 part.amount_unit = holder.unit
 
         self.do(self.edit(key, **fields), apply if allowed else None)
 
-    def lose_old_amounts(self, key: str, old: str, new: str) -> None:
+    def lose_old_amounts(self, keys: list[str], old: str, new: str) -> None:
+        """The stock of these parts gets another unit."""
+        self.forget_old_stock(keys, old, new)
         if not assets_model.same_unit(old, new):
-            self.parts[key].amount = self.parts[key].task_amount = None
-            self.forget_old_stock(key, old, new)
+            for key in keys:
+                self.parts[key].amount = self.parts[key].task_amount = None
 
-    def forget_old_stock(self, key: str, old: str, new: str) -> None:
-        """An undo must not add a number in the old unit to the stock of this part."""
-        if not assets_model.same_unit(old, new):
-            part_id = self.parts[key].part_id
-            self.log = [
-                (task, ts, stock, 0 if stock == part_id else took)
-                for task, ts, stock, took in self.log
-            ]
+    def forget_old_stock(self, keys: list[str], old: str, new: str) -> None:
+        """An undo must not add a number in the old unit to the stock of these parts.
+
+        But a user who gave no amount gets no question, so an undo gives back the 1 that
+        the completion took. The same is true for the first unit of a stock.
+        """
+        if assets_model.same_unit(old, new) or not old:
+            return
+        parts = [self.parts[key] for key in keys]
+        stated = any(p.amount or p.task_amount for p in parts)
+        stocks = {p.part_id for p in parts}
+        self.log = [
+            (task, ts, stock, 0 if stock in stocks and (stated or took > 1) else took)
+            for task, ts, stock, took in self.log
+        ]
 
     @rule(key=_KEYS, unit=_UNITS, others=st.booleans(), rename=st.booleans())
     def import_unit(self, key, unit, others, rename):
@@ -186,12 +195,13 @@ class SharedStock(RuleBasedStateMachine):
             write[record.section].append((record.record_id, record.payload, False))
 
         def apply():
-            for name in (key, *self.users(key)):
-                amount = self.parts[name].amount
-                self.lose_old_amounts(name, part.unit, unit)
+            names = [key, *self.users(key)]
+            amounts = {name: self.parts[name].amount for name in names}
+            self.lose_old_amounts(names, part.unit, unit)
+            for name in names:
                 # An amount in the file is in the unit of the file.
                 if others or name == key:
-                    self.parts[name].amount = amount
+                    self.parts[name].amount = amounts[name]
                     self.parts[name].amount_unit = unit
             part.unit = unit
 
@@ -211,8 +221,7 @@ class SharedStock(RuleBasedStateMachine):
         new = new or (amount and assets_model.same_unit(old, unit))
 
         def apply():
-            for name in (key, *self.users(key)):
-                self.lose_old_amounts(name, old, unit)
+            self.lose_old_amounts([key, *self.users(key)], old, unit)
             if new:
                 part.amount, part.amount_unit = amount, unit
             part.holder = None
@@ -234,11 +243,11 @@ class SharedStock(RuleBasedStateMachine):
         part = self.parts.pop(key)
         self.do(change, lambda: None)
         assert self.store.get_asset(part.asset_id) is None
+        self.lose_old_amounts(users, part.unit, "")
         for user in users:
             # Nobody knows the count of these parts, so they have none.
             (left,) = self.store.get_asset(self.parts[user].asset_id)["parts"]
             assert (left["stock_source"], left["stock"]) == (None, None)
-            self.lose_old_amounts(user, part.unit, "")
             self.parts[user].holder = self.parts[user].stock = None
             self.parts[user].unit = ""
             self.own_stock(user, stock, 1, "")
@@ -416,9 +425,22 @@ def test_an_import_with_a_new_unit_and_then_an_undo(unit, rename):
     undo_all(home)
 
 
+@pytest.mark.parametrize("unit", ["bottles", ""])
+def test_an_undo_after_a_pure_change_of_the_name_gives_all_back(unit):
+    home = SharedStock()
+    home.own_stock("B", 4, 2, "ml")  # removes the amounts
+    home.link("A", "B", True)
+    home.done("B")
+    home.own_stock("B", 3, 3, unit)
+    home.buy()
+    home.own_stock("B", 4, 3, "filters")
+    undo_all(home)
+    assert home.parts["B"].stock == 4
+
+
 def test_an_undo_after_the_own_stock_was_in_another_unit():
     home = SharedStock()
-    home.own_stock("B", 4, 2, "ml")
+    home.own_stock("B", 4, 2, "ml", 5)
     home.done("B")
     home.own_stock("A", 4, 2, "bottles")
     home.link("B", "A", True)
@@ -431,6 +453,7 @@ def test_an_undo_after_a_forced_delete_took_the_unit_away():
     home = SharedStock()
     for key in "AB":
         home.own_stock(key, 4, 2, "ml")
+    home.amount_of_the_task("B", 2)
     home.done("B")
     home.link("B", "A", True)
     home.delete_and_add_again("A", True, 3)

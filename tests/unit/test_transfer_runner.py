@@ -20,6 +20,7 @@ ones.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import tempfile
 import threading
 import types
@@ -210,6 +211,7 @@ class _WritingStore(_Store):
     def __init__(self, tasks=None, assets=None) -> None:
         super().__init__(tasks, assets)
         self.task_writes: list[tuple[str, dict, bool]] = []
+        self.new_units: list[Any] = []
 
     def get_asset(self, asset_id):
         return self._assets.get(asset_id)
@@ -222,8 +224,9 @@ class _WritingStore(_Store):
         for task_id, record, is_new in tasks_to_write:
             self._tasks[task_id] = record
             self.task_writes.append((task_id, record, is_new))
+        self.new_units.append(new_units)
         await asyncio.sleep(0)
-        return new_units
+        return ("moved", "stocks") if assets_to_write else new_units
 
     async def reconcile_part_tasks(self):
         return False
@@ -278,6 +281,39 @@ def test_x03_6_a_completion_during_provisioning_is_not_overwritten(monkeypatch):
         reported["Furnace filter"],
         reported["New task"],
     }
+
+
+@pytest.mark.parametrize("second_plan", [True, False])
+def test_only_a_task_of_the_first_plan_gets_the_new_units(monkeypatch, second_plan):
+    """A second plan starts from the stored tasks, which are in the new units."""
+    store = _WritingStore()
+
+    async def provision(hass, entry, store_):
+        return None
+
+    monkeypatch.setattr(runner.devices, "async_reconcile_assets", provision)
+    runner.dr = types.SimpleNamespace(async_get=lambda hass: _OldRegistry())
+    if not second_plan:
+        fault = tr.Problem("tasks", 0, "tasks[0]", "no")
+        monkeypatch.setattr(
+            tr,
+            "replan_tasks",
+            lambda _document, plan, **_kwargs: dataclasses.replace(
+                plan, problems=(fault,)
+            ),
+        )
+    document = {
+        "home_keeper": {"format": 1},
+        "appliances": [{"name": "Furnace"}],
+        "tasks": [{"name": "Furnace filter"}],
+    }
+    asyncio.run(
+        runner.async_import_document(
+            _ReloadingHass(), _coord(store), {"document": document}
+        )
+    )
+    empty = ({}, {})
+    assert store.new_units == [empty, empty if second_plan else ("moved", "stocks")]
 
 
 # ── the plan of an import runs off the event loop ────────────────────────────

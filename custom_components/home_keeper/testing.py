@@ -65,6 +65,7 @@ from .reconcile import (
     drop_old_amounts,
     forget_old_stock,
     is_use_task,
+    old_stocks,
     own_amounts,
     stock_links,
 )
@@ -231,7 +232,8 @@ class FakeHomeKeeper:
         )
         moved = assets_model.parts_with_new_unit(self.assets, after)
         resized = assets_model.drop_old_amounts(self.assets, after, moved)
-        stocks = assets_model.parts_with_new_unit(self.assets, after, linked=True)
+        units = assets_model.parts_with_new_unit(self.assets, after, linked=True)
+        stocks = old_stocks(units, self.assets, self.tasks.values())
         self.tasks.update(forget_old_stock(self.tasks, stocks))
         for changed_id, record in {asset_id: merged, **resized}.items():
             was, self.assets[changed_id] = self.assets[changed_id], record

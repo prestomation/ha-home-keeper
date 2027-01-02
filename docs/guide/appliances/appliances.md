@@ -162,8 +162,13 @@ If you change the unit, such as from `ml` to `bottles`, the amounts in the old u
 longer correct. **Save** asks first, and the dialog names each amount that it removes: those of
 the part, of the parts that [share its stock](#shared-stock), and of their linked tasks. Then
 enter new amounts. A linked task with no amount takes the amount of its part, and a part with no
-amount takes 1. If you later delete a completion from before the change, the stock does not
-change. A new spelling, such as `mL`, keeps the amounts.
+amount takes 1. For a task from another integration, such as Car Keeper, change the amount in
+that integration too, because it can send the old one again.
+
+If you later delete a completion from before the change, the stock does not change, because its
+number is in the old unit. The stock does come back after a change that only names the unit: a
+new spelling such as `mL`, a first unit, or a new unit such as `filters` for a part with no
+amounts.
 
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 

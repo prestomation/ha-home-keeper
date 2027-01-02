@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} har lageret for: {users}. Giv først hver af dem et andet lager.",
   "confirm.changeUnit": "Vil du ændre lagerenheden?",
   "confirm.changeUnitBody": "Når du gemmer, fjernes hver mængde i den gamle enhed: {list}. Angiv nye mængder i \"Forbrug pr. gennemførelse\". Hvis en del ikke har nogen mængde, bruger en gennemførelse 1.",
+  "confirm.changeUnitManaged": "For en opgave fra en anden integration skal du også ændre mængden i den integration.",
   "confirm.useStock": "Vil du bruge lageret for {part}?",
   "confirm.useStockBody": "Når du gemmer, fjernes lageret og placeringen for denne del. Lageret er nu {n}.",
   "confirm.useStockAmount": "\"Forbrug pr. gennemførelse\" er nu {n}, og lagerenheden er en anden. Når du gemmer, fjernes mængden, så angiv en ny.",

@@ -134,11 +134,11 @@ export function amountsInOldUnit(
   after: readonly Asset[],
   tasks: readonly Task[],
   label: (on: PartOn) => string,
-): { name: string; amount: string }[] {
+): { name: string; amount: string; managed?: boolean }[] {
   return partsWithNewUnit(before, after).flatMap(({ asset, part, unit }) => {
     const n = part.consume_quantity;
     const now = after.find((x) => x.id === asset.id)?.parts?.find((x) => x.id === part.id);
-    const lost =
+    const lost: { name: string; amount: string; managed?: boolean }[] =
       n != null && now?.consume_quantity === n
         ? [{ name: label({ asset, part }), amount: formatQuantity(n, unit) }]
         : [];
@@ -146,7 +146,8 @@ export function amountsInOldUnit(
       for (const link of task.source?.parts ?? []) {
         if (link.asset_id !== asset.id || link.part_id !== part.id) continue;
         if (link.quantity != null) {
-          lost.push({ name: task.name, amount: formatQuantity(link.quantity, unit) });
+          const amount = formatQuantity(link.quantity, unit);
+          lost.push({ name: task.name, amount, managed: Boolean(task.managed_by) });
         }
       }
     }

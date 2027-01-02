@@ -658,20 +658,74 @@ def test_an_undo_gives_no_number_in_an_old_unit_back(store, units, unit, left):
     assert _parts(store, cellar)[0]["stock"] == left
 
 
-def test_an_undo_after_a_link_to_another_unit_gives_nothing_back(store, units):
+@pytest.mark.parametrize(("amount", "left"), [(250, 3), (1, 3), (None, 4)])
+def test_an_undo_after_a_link_to_another_unit(store, units, amount, left):
     """The part has its own stock in ml, then shares one in bottles, then has its own in
-    bottles. Its old completion is still in ml."""
+    bottles. Its old completion is still in ml, unless it took 1 with no amount."""
     cellar, mower = units
     part = {"id": mower["parts"][0]["id"], "name": "Fuel", "stock": 900}
-    _edit(store, mower, {**part, "stock_unit": "ml"})
+    _edit(store, mower, {**part, "stock_unit": "ml", "consume_quantity": amount})
     task = _link_task(store, mower, None)
     ts = _complete(store, task)
     shared = {**part, "stock": None, "stock_source": _link(cellar)}
-    _edit(store, mower, shared)
+    _edit(store, mower, {**shared, "stock_unit": "bottles", "consume_quantity": None})
     own = {**part, "stock": 3, "stock_unit": "bottles", "stock_source": None}
     _edit(store, mower, own)
     _run(store.delete_completion(task["id"], ts))
-    assert _parts(store, mower)[0]["stock"] == 3
+    assert _parts(store, mower)[0]["stock"] == left
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "amount", "left"),
+    [
+        ("", "filters", None, 5),
+        ("filter", "filters", None, 5),
+        ("", "filters", 2, 5),  # the first unit names the number
+        ("filter", "filters", 2, 3),  # the question named the amount
+        ("filters", "", 2, 3),
+    ],
+)
+def test_an_undo_after_a_new_name_of_the_unit(store, before, after, amount, left):
+    """A part that no other part shares. No question, so no stock can get lost."""
+    part = {"name": "Filter", "stock": 5, "stock_unit": before}
+    asset = _run(store.add_asset({"name": "Fridge", "parts": [part]}))
+    task = _link_task(store, asset, amount)
+    ts = _complete(store, task)
+    _edit(store, asset, {**_parts(store, asset)[0], "stock_unit": after})
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, asset)[0]["stock"] == left
+
+
+def test_an_undo_of_an_amount_that_the_user_removed_before_the_new_unit(store):
+    """No amount is left, so no question. But 250 ml must not become 250 bottles."""
+    part = {"name": "Oil", "stock": 900, "stock_unit": "ml", "consume_quantity": 250}
+    asset = _run(store.add_asset({"name": "Mower", "parts": [part]}))
+    task = _link_task(store, asset, None)
+    ts = _complete(store, task)
+    own = {**_parts(store, asset)[0], "consume_quantity": None}
+    _edit(store, asset, own)
+    _edit(store, asset, {**own, "stock": 3, "stock_unit": "bottles"})
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, asset)[0]["stock"] == 3
+
+
+def test_old_stocks_counts_only_the_amounts_that_the_change_reaches(store, units):
+    """The Mower had its own stock, and now it uses the stock of the Cellar. A task of
+    the Cellar has an amount, and the Mower has none."""
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel"}
+    _edit(store, mower, {**part, "stock_source": _link(cellar)})
+    task = _link_task(store, cellar, 3)
+    user, holder = ((x["id"], x["parts"][0]["id"]) for x in (mower, cellar))
+
+    def found(*moved, tasks=(store._tasks[task["id"]],)):
+        units = dict.fromkeys(moved, "bottles")
+        return reconcile.old_stocks(units, store._assets, tasks)
+
+    assert found(user) == {user: False}
+    assert found(user, holder) == {user: True, holder: True}
+    assert found(user, holder, tasks=()) == {user: False, holder: False}
+    assert reconcile.old_stocks({holder: ""}, store._assets, ()) == {}
 
 
 def test_forget_old_stock_reads_a_single_record_and_bad_records():
@@ -683,7 +737,7 @@ def test_forget_old_stock_reads_a_single_record_and_bad_records():
         {"ts": "3", "stock_drawn": None},
     ]
     tasks = {"t": {"completions": entries}, "u": {"completions": [entries[2]]}, "v": {}}
-    found = reconcile.forget_old_stock(tasks, {("a", "p")})
+    found = reconcile.forget_old_stock(tasks, {("a", "p"): True})
     ids = {"asset_id": "a", "part_id": "p"}
     assert found == {
         "t": {
@@ -694,6 +748,50 @@ def test_forget_old_stock_reads_a_single_record_and_bad_records():
             ]
         }
     }
+
+
+@pytest.mark.parametrize(
+    ("name", "took", "gone"),
+    [
+        ("stock_drawn", 1, False),
+        ("stock_drawn", 0.5, False),
+        ("stock_drawn", 1.5, True),
+        ("stock_added", 12, False),
+    ],
+)
+def test_forget_old_stock_with_no_stated_amount(name, took, gone):
+    record = {"asset_id": "a", "part_id": "p", "quantity": took}
+    tasks = {"t": {"completions": [{"ts": "1", name: [record]}]}}
+    found = reconcile.forget_old_stock(tasks, {("a", "p"): False})
+    assert bool(found) is gone
+
+
+def test_a_second_write_of_an_import_settles_a_task_of_an_old_plan(store, units):
+    """The import wrote the appliances before, and the second plan of the tasks had an
+    error. So the write gets the first plan, which has the old amounts."""
+    cellar, _mower = units
+    task = _link_task(store, cellar, 3)
+    ts = _complete(store, task)
+    planned = copy.deepcopy(store._tasks[task["id"]])
+    asset = copy.deepcopy(store.get_asset(cellar["id"]))
+    asset["parts"][0]["stock_unit"] = "crates"
+    write = [(asset["id"], asset, False)]
+    new_units = _run(
+        store.async_import_records(assets_to_write=write, tasks_to_write=[])
+    )
+    key = (asset["id"], asset["parts"][0]["id"])
+    assert new_units == ({key: "bottles"}, {key: True})
+    _run(
+        store.async_import_records(
+            assets_to_write=[],
+            tasks_to_write=[(task["id"], planned, False)],
+            new_units=new_units,
+        )
+    )
+    (link,) = store._tasks[task["id"]]["source"]["parts"]
+    assert "quantity" not in link
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, cellar)[0]["stock"] == 6
 
 
 @pytest.mark.parametrize("unit", ["BOTTLES", "crates"])

@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} 存有以下部件的库存：{users}。请先为它们分别选择其他库存。",
   "confirm.changeUnit": "更改库存单位？",
   "confirm.changeUnitBody": "保存会移除以旧单位填写的每个数量：{list}。请在“每次完成消耗”中输入新的数量。如果某个部件没有数量，则每次完成消耗 1。",
+  "confirm.changeUnitManaged": "对于来自其他集成的任务，还需在该集成中修改数量。",
   "confirm.useStock": "使用 {part} 的库存？",
   "confirm.useStockBody": "保存会移除此部件的库存和存放位置。当前库存为 {n}。",
   "confirm.useStockAmount": "“每次完成消耗”当前为 {n}，而此库存使用另一种库存单位。保存会移除该数量，请重新输入。",

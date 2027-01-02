@@ -391,6 +391,13 @@ describe('the appliance form', () => {
     );
     buttons()[0].click();
     expect(sent()).toHaveLength(0);
+    // The integration of a managed task can send its own amount again.
+    panel._tasks[0].managed_by = { integration: 'car_keeper' };
+    await panel._submitAssetForm();
+    expect(dialog()).toMatch(
+      /a completion takes 1\. For a task from another integration, change the amount in that integration too\.$/,
+    );
+    buttons()[0].click();
     // A new amount for the part itself is not in the old unit.
     draft(panel, 0).consume_quantity = 250;
     await panel._submitAssetForm();

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Awaitable, Callable, Collection, Container
+from collections.abc import Awaitable, Callable, Collection, Container, Mapping
 from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
@@ -106,6 +106,7 @@ from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_paused_part_task as _is_paused_part_task
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
+from .reconcile import old_stocks as _old_stocks
 from .reconcile import own_amounts as _own_amounts
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
@@ -133,8 +134,8 @@ _LOGGER = logging.getLogger(__name__)
 # it. Store bookkeeping like ``stock_drawn``, not metadata (B01-3).
 LAST_REPLACED_BEFORE: Final = "last_replaced_before"
 
-# ``{(asset_id, part_id): old unit}``, see ``assets.parts_with_new_unit``.
-NewUnits = dict[tuple[str, str], str]
+# ``assets.parts_with_new_unit`` and ``reconcile.old_stocks`` of 1 change.
+NewUnits = tuple[dict[tuple[str, str], str], dict[tuple[str, str], bool]]
 
 # The most consumable links 1 task takes (#493). A real job takes a few parts. The
 # cap keeps a script error from writing a list without end into the task.
@@ -1679,7 +1680,8 @@ class HomeKeeperStore:
         moved = assets.parts_with_new_unit(self._assets, after)
         resized = assets.drop_old_amounts(self._assets, after, moved)
         merged = resized.pop(asset_id, merged)
-        stocks = assets.parts_with_new_unit(self._assets, after, linked=True)
+        units = assets.parts_with_new_unit(self._assets, after, linked=True)
+        stocks = _old_stocks(units, self._assets, self._tasks.values())
         others = self._apply_old_amounts(resized, moved, stocks)
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
@@ -1712,13 +1714,13 @@ class HomeKeeperStore:
         self,
         resized: dict[str, dict[str, Any]],
         moved: Container[tuple[str, str]],
-        stocks: Container[tuple[str, str]],
+        stocks: Mapping[tuple[str, str], bool],
         written: Container[str] = (),
     ) -> list[tuple[str, dict[str, Any]]]:
         """Put in the appliances and the tasks that lose an amount in an old unit.
 
-        *resized* is ``assets.drop_old_amounts``, and *stocks* the parts whose old
-        completions return nothing now (``reconcile.forget_old_stock``). The caller
+        *resized* is ``assets.drop_old_amounts``, and *stocks* is
+        ``reconcile.old_stocks``, for the completions of before the change. The caller
         writes the tasks in *written* itself. Returns the events to fire after the save.
         """
         self._assets.update(resized)
@@ -1785,8 +1787,8 @@ class HomeKeeperStore:
         *,
         assets_to_write: list[tuple[str, dict[str, Any], bool]],
         tasks_to_write: list[tuple[str, dict[str, Any], bool]],
-        new_units: tuple[NewUnits, NewUnits] = ({}, {}),
-    ) -> tuple[NewUnits, NewUnits]:
+        new_units: NewUnits = ({}, {}),
+    ) -> NewUnits:
         """Write a planned import: fully built records, under ids chosen for them.
 
         The import path needs two things the ordinary CRUD methods cannot give it.
@@ -1810,9 +1812,10 @@ class HomeKeeperStore:
         Each entry is ``(record_id, record, is_new)``. Appliances are written first
         because a task points at an appliance's device.
 
-        Returns the parts that got a new unit, without and with a new link
-        (``assets.parts_with_new_unit``). A caller that writes the tasks in a second
-        call gives them back as *new_units*: its plan can be older than the units.
+        Returns the parts that got a new unit (``assets.parts_with_new_unit``) and the
+        stocks whose unit is new (``reconcile.old_stocks``). A caller that writes the
+        tasks in a second call gives them back as *new_units*: its plan can be older
+        than the units.
         """
         events_to_fire: list[tuple[str, dict[str, Any]]] = []
         stored = dict(self._assets)
@@ -1847,7 +1850,8 @@ class HomeKeeperStore:
         moved = assets.parts_with_new_unit(stored, self._assets)
         resized = assets.drop_old_amounts(stored, self._assets, moved)
         others = {k: v for k, v in resized.items() if k not in written}
-        stocks = assets.parts_with_new_unit(stored, self._assets, linked=True)
+        units = assets.parts_with_new_unit(stored, self._assets, linked=True)
+        stocks = _old_stocks(units, stored, self._tasks.values())
         # A file has no links and no stock records, so a planned task still has those of
         # the store. They are in the old unit.
         planned = {task_id: record for task_id, record, _new in tasks_to_write}
@@ -2550,15 +2554,23 @@ class HomeKeeperStore:
         if asset is None:
             return None
         cut_off = []
-        moved = set()
-        for part_id, users in assets.stock_users(self._assets, asset_id).items():
-            unit = assets.part_stock_unit(assets.find_part(asset, part_id) or {})
+        used = assets.stock_users(self._assets, asset_id)
+        units = {
+            (user["id"], part["id"]): assets.part_stock_unit(
+                assets.find_part(asset, part_id) or {}
+            )
+            for part_id, users in used.items()
+            for user, part in users
+        }
+        stocks = _old_stocks(
+            units, {**self._assets, asset_id: asset}, self._tasks.values()
+        )
+        for users in used.values():
             for user, part in users:
                 part["stock_source"] = None
-                if not assets.same_unit(unit, ""):
+                if (user["id"], part["id"]) in stocks:
                     # The unit goes with the stock, so no amount in it can stay.
                     part["consume_quantity"] = None
-                    moved.add((user["id"], part["id"]))
                 if user not in cut_off:
                     cut_off.append(user)
         dropped_ids = set()
@@ -2587,7 +2599,7 @@ class HomeKeeperStore:
                 continue
             if not _is_manual_part_link(t):
                 dropped_ids.add(tid)
-        resized = self._apply_old_amounts({}, moved, moved)
+        resized = self._apply_old_amounts({}, stocks, stocks)
         dropped = [self._tasks[tid] for tid in dropped_ids]
         self._tasks = {
             tid: t for tid, t in self._tasks.items() if tid not in dropped_ids

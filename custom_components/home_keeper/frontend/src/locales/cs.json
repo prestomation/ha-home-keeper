@@ -168,6 +168,7 @@
   "confirm.stockUsed": "{part} drží zásobu pro: {users}. Nejprve každému z nich nastavte jinou zásobu.",
   "confirm.changeUnit": "Změnit jednotku zásoby?",
   "confirm.changeUnitBody": "Uložením se odstraní každé množství ve staré jednotce: {list}. Nová množství zadejte do pole „Spotřeba na jedno dokončení“. Pokud díl nemá žádné množství, jedno dokončení spotřebuje 1.",
+  "confirm.changeUnitManaged": "U úkolu z jiné integrace změňte množství také v dané integraci.",
   "confirm.useStock": "Použít zásobu dílu {part}?",
   "confirm.useStockBody": "Uložením se odstraní zásoba a umístění tohoto dílu. Zásoba je nyní {n}.",
   "confirm.useStockAmount": "„Spotřeba na jedno dokončení“ je nyní {n} a jednotka zásoby je jiná. Uložením se toto množství odstraní, zadejte tedy nové.",

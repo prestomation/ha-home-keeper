@@ -2246,7 +2246,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       const list = lost.map((x) => `${x.name}: ${x.amount}`).join(', ');
       confirmDestructive(this, {
         title: t('confirm.changeUnit'),
-        body: t('confirm.changeUnitBody', { list }),
+        // The integration of a managed task can send its own amount again.
+        body: [
+          t('confirm.changeUnitBody', { list }),
+          ...(lost.some((x) => x.managed) ? [t('confirm.changeUnitManaged')] : []),
+        ].join(' '),
         confirmLabel: t('btn.changeUnit'),
         onConfirm: () => void guardWrite(this._assetEdit, () => this._saveAssetForm(true)),
       });

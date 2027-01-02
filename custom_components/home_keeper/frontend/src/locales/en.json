@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} holds the stock of: {users}. Give each of them another stock first.",
   "confirm.changeUnit": "Change the stock unit?",
   "confirm.changeUnitBody": "Save removes each amount in the old unit: {list}. Enter new amounts in Used per completion. If a part has no amount, a completion takes 1.",
+  "confirm.changeUnitManaged": "For a task from another integration, change the amount in that integration too.",
   "confirm.useStock": "Use the stock of {part}?",
   "confirm.useStockBody": "Save removes the stock and the location of this part. The stock is now {n}.",
   "confirm.useStockAmount": "Used per completion is now {n}, and this stock has another unit. Save removes the amount, so enter a new one.",
