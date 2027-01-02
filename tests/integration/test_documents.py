@@ -542,9 +542,19 @@ def test_585_a_service_call_adds_a_file_of_the_media_folders(ha):
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 
+@pytest.fixture
+def media_link():
+    """A symlink in the media folder to a file outside it, as the container sees it."""
+    link = BOILER.with_name("link.pdf")
+    link.unlink(missing_ok=True)
+    link.symlink_to("/config/configuration.yaml")
+    yield
+    link.unlink()
+
+
+@pytest.mark.usefixtures("media_link")
 @pytest.mark.parametrize("name", ["link.pdf", "missing.pdf", "../../etc/passwd.pdf"])
 def test_585_a_media_id_with_no_usable_file_adds_nothing(ha, name):
-    """``link.pdf`` is a symlink to ``/config/configuration.yaml``."""
     asset = _provision(ha, f"Boiler {uuid.uuid4().hex[:8]}")
     response = ha.post(
         f"{HA_URL}/api/services/home_keeper/add_asset_document",
