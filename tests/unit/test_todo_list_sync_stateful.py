@@ -439,6 +439,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 line["seen"] |= entry["uid"] == line["uid"]
         for entity_id in self.store.get_todo_lists():
             assert not self.lists[entity_id].drops_ticked
+        for entity_id in self.driver._issues:
+            assert entity_id == self.target, "an answer can do nothing"
 
     def _answer(self, *, completed: bool, shown: frozenset[str] | None = None) -> None:
         """A person answers each question, or the one that showed them these tasks."""
@@ -467,6 +469,19 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 # It counts only for the lines that were still gone.
                 for task_id in set(asked) - before:
                     self.acts.pop(task_id, None)
+
+    @precondition(lambda self: self.target in self.driver._issues)
+    @rule(entity_id=st.sampled_from([A, B, ""]), away=st.booleans(), back=st.booleans())
+    def leaves_a_list_with_a_question(
+        self, entity_id: str, away: bool, back: bool
+    ) -> None:
+        old = self.target
+        self.lists[old].away = away
+        self.sync()
+        self.another_list(entity_id)
+        if back:
+            self.lists[old].away = False
+            self.sweeps(2)
 
     @precondition(lambda self: self.driver._issues)
     @rule(completed=st.booleans())

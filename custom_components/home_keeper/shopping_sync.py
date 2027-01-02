@@ -187,7 +187,7 @@ class ShoppingListSync(TodoSyncDriver):
         await store.async_set_shopping_items(settled, reading.lists())
         if self._stopped:
             return bool(completed)
-        self._ask_user(settled, plan.ask)
+        self._ask_user(settled, plan.ask, plan.left)
         if not completed:
             return shopping.lines_to_move(plan, settled)
         if shopping.other_lines_to_tick(settled, bought=completed):

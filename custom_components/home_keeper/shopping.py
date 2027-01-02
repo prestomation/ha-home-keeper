@@ -408,6 +408,7 @@ class SyncPlan:
     shown: dict[str, set[str]] = field(default_factory=dict)
     read: dict[str, set[str]] = field(default_factory=dict)
     ask: set[str] = field(default_factory=set)
+    left: set[str] = field(default_factory=set)
 
 
 def still_to_buy(
@@ -561,6 +562,8 @@ def plan_sync(
             and not want["completed"]
             and bool(entry.get("uid"))
         )
+        if entity_id != target:
+            plan.left.add(key)
         items = items_by_entity.get(entity_id)
         if items is None:
             gone_lines.unread(key)

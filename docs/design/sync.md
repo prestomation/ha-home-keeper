@@ -15,7 +15,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 28302fc005a5
+source_hash: db7552a244ff
 ---
 
 # To-do, calendar and list sync
@@ -108,7 +108,7 @@ ticked off. When the task is due again, it gets a new item. Adds use `order_key`
   list that shows completed items (`completed_shown`).
 - **All gone.** If 2 or more items of both syncs are absent and no item of the last read with them
   is left, they get `gone_at`. While absent, only an answer to the 1 repair issue of the list
-  (`todo_questions.py`) completes them (`todo_gone.GoneLines`).
+  (`todo_questions.py`) completes them (`todo_gone.GoneLines`), if they did not get a new list.
 - **Rename.** An item with a `uid` whose summary is not ours gets `user_named: True`, and the sync
   never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date

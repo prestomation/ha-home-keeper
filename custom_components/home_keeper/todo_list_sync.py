@@ -240,7 +240,7 @@ class TodoListSync(TodoSyncDriver):
         await store.async_set_todo_list_items(settled, reading.lists())
         if self._stopped:
             return completed
-        self._ask_user(settled, plan.ask)
+        self._ask_user(settled, plan.ask, plan.left)
         if not completed:
             if rescheduled:
                 # A snooze moves only next_due, so a refresh is enough — the same

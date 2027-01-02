@@ -185,8 +185,8 @@ def lines_gone(
 ) -> dict[str, list[dict[str, Any]]]:
     """The entries of the other sync whose lines are not in this read, by list.
 
-    An entry with no line counts for nothing: its add failed, or a person took the line
-    off some time ago (``dismissed``).
+    An entry with no line counts for nothing: its add failed, no pass saw its line yet
+    (``added_at``), or a person took the line off some time ago (``dismissed``).
     """
     gone: dict[str, list[dict[str, Any]]] = {}
     claimed: set[tuple[str, str]] = set()
@@ -206,10 +206,10 @@ def lines_gone(
             older=entry.get("older"),
             taken=uids.get(entity_id, ()),
         )
-        if line is None:
-            gone.setdefault(entity_id, []).append(entry)
-        else:
+        if line is not None:
             claimed.add((entity_id, item_identity(line)))
+        elif not entry.get("added_at"):
+            gone.setdefault(entity_id, []).append(entry)
     return gone
 
 

@@ -106,6 +106,21 @@ def test_1_line_of_each_sync_asks_1_question(monkeypatch):
     assert world.question() == [f"- {BUY_NAME}", f"- {TASK_LINE['summary']}"]
 
 
+@pytest.mark.parametrize("outage", [True, False])
+def test_no_question_about_a_list_that_the_profile_left(monkeypatch, outage):
+    world = _World(monkeypatch)
+    world.read(TASK_LINE, BUY_LINE)
+    for _ in range(2):
+        world.read()
+    assert len(world.question()) == 2
+    error = RuntimeError("offline") if outage else None
+    world.hass.services.get_items_error = error
+    world.tasks._entry.options["profiles"][0]["sync"]["entity_id"] = "todo.other"
+    world.read(seconds=0)
+    assert world.question() is None
+    assert world.store.completed == []
+
+
 def test_the_answer_completes_the_tasks_of_both_syncs(monkeypatch):
     world = _World(monkeypatch)
     world.read(TASK_LINE, BUY_LINE)
@@ -306,6 +321,7 @@ def test_a_line_that_a_person_took_off_stays_off(monkeypatch):
         ({"uid": "here"}, False),
         ({"uid": None, "summary": "Here"}, False),
         ({"uid": "gone", "dismissed": True}, False),
+        ({"uid": None, "summary": "Late", "added_at": "2026-06-15T09:00:00"}, False),
         ({"uid": None, "summary": "Not there", tg.NOT_ADDED: True}, False),
         ({"uid": "gone", "entity_id": "todo.unread"}, False),
     ],
@@ -356,10 +372,10 @@ def test_a_mark_stays_while_the_option_is_off(monkeypatch):
     assert world.question() == [f"- {TASK_LINE['summary']}"]
 
 
-def test_a_buy_task_whose_line_never_came_counts_for_nothing(monkeypatch):
-    world = _World(monkeypatch, uid=None, added_at="2026-06-01T00:00:00-04:00")
-    for _ in range(3):
-        world.read(TASK_LINE)
+@pytest.mark.parametrize("added_at", ["2026-06-01T00:00:00-04:00", NOW.isoformat()])
+def test_a_buy_task_whose_line_never_came_counts_for_nothing(monkeypatch, added_at):
+    world = _World(monkeypatch, uid=None, added_at=added_at)
+    world.read(TASK_LINE)
     for _ in range(2):
         world.read()
     assert world.store.completed == [(T1, ORIGIN)]

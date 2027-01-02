@@ -115,7 +115,8 @@ A removed buy task stays off the list.
 
 If 2 or more tasks are gone from a list, and none of the items that it showed before are
 left, Home Keeper does not complete them. Buy tasks count too. After 5 to 10 minutes, an
-admin gets the question **Tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
+admin gets the question **Tasks are gone** in **Settings → System → Repairs**. Select 1 of
+these answers:
 
 - **Complete them**: you checked off all of them.
 - **Put them back**: the list lost them. Home Keeper adds them again.
@@ -124,7 +125,8 @@ The question does not include a buy task if its removal does not mean "completed
 task stays off the list.
 
 If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
-again. The question goes away when each task is completed or back on the list.
+again. The question goes away when each task is completed or back on the list, or when you
+select another list for the profile.
 
 You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
 Other check-offs on this list also wait until you answer the question. If you ignore the question in

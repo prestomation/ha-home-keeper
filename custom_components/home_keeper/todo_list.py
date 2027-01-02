@@ -259,7 +259,9 @@ class TodoListPlan:
     (see ``todo_items.hold_absent``). ``shown`` is the proof of ``todo_gone``
     for each missing line, and ``read`` is what each list showed in its last good read.
     The next pass needs them too. ``ask`` holds the keys of the marked
-    entries that were away for the whole time, so the driver must ask the user.
+    entries that were away for the whole time, so the driver must ask the user. ``left``
+    holds those on a list that their profile does not use any more. No answer can do
+    something there (:func:`_means_done`), so the driver asks nothing about them.
 
     ``tracked`` is the bookkeeping map as it will read **once every operation has
     succeeded**. Each op carries the ``key`` it belongs to so the driver can put
@@ -278,6 +280,7 @@ class TodoListPlan:
     shown: dict[str, set[str]] = field(default_factory=dict)
     read: dict[str, set[str]] = field(default_factory=dict)
     ask: set[str] = field(default_factory=set)
+    left: set[str] = field(default_factory=set)
 
 
 def _as_date(value: str) -> str | None:
@@ -554,6 +557,9 @@ def plan_sync(
             # The add failed, so there is no line to find. A task that is still wanted
             # is added below.
             continue
+
+        if profile is None or _target(profile) != entity_id:
+            plan.left.add(key)
 
         if profile is None or not _target(profile):
             # The profile was deleted, or its list was cleared. Turning a sync

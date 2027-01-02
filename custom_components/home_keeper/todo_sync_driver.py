@@ -372,13 +372,20 @@ class TodoSyncDriver(ABC):
 
     @callback
     def _ask_user(
-        self, tracked: dict[str, dict[str, Any]], ask: Collection[str] = ()
+        self,
+        tracked: dict[str, dict[str, Any]],
+        ask: Collection[str] = (),
+        left: Collection[str] = (),
     ) -> None:
-        """Ask about the lines in *ask*, and go on to ask about the marked ones."""
+        """Ask about the lines in *ask*, and go on to ask about the marked ones.
+
+        Not about those in *left*: their sync does not use the list any more, so an
+        answer can do nothing.
+        """
         self._ask = {
             key
             for key, entry in tracked.items()
-            if GONE_AT in entry and (key in ask or key in self._ask)
+            if GONE_AT in entry and key not in left and (key in ask or key in self._ask)
         }
         gone: dict[str, dict[str, str]] = {}
         for key in self._ask - self._answers.keys():
