@@ -1,3 +1,6 @@
+import type { BuyFilter } from './card-filter';
+import type { LineStyle } from './shopping-preview';
+
 // `triggered` is a condition-driven task with no schedule: its `next_due` is its
 // state (absent/null = dormant, a timestamp = armed/due-now). Owned by another
 // integration; rendered read-only in the panel. See docs/INTEGRATING.md.
@@ -628,8 +631,10 @@ export interface NotifyFilter {
   exclude_areas: string[];
   exclude_devices: string[];
   exclude_companions: string[];
-  /** Drop the auto-created "Buy {part}" reminders — by kind, since they carry no
-   *  id of their own to exclude. */
+  /** What to do with the auto-created "Buy {part}" reminders — by kind, since they
+   *  carry no id of their own. */
+  buy_tasks: BuyFilter;
+  /** Deprecated: true for `buy_tasks: 'exclude'`. */
   exclude_shopping: boolean;
   /** Add the use tasks, which have no due date, under each status. */
   include_use_tasks: boolean;
@@ -647,6 +652,10 @@ export interface ProfileSync {
   /** A tracked item that vanished counts as completed (Todoist drops its
    *  completed items rather than reporting them). */
   vanish_as_completed: boolean;
+  /** Put the buy tasks of the profile on the list too. */
+  include_buy_tasks: boolean;
+  /** How a buy task reads on the list, the values of `shopping_line_style`. */
+  line_style: LineStyle;
 }
 
 /** A named, reusable saved filter — consumed by notifications, the admin list, and

@@ -178,7 +178,7 @@ _APPLY_STEPS: dict[str, tuple[str, ...]] = {
     OPTION_SHOPPING_LINE_STYLE: (APPLY_SHOPPING,),
     # The count sensors read their filter live. A profile's to-do list sync is in
     # the profile.
-    OPTION_PROFILES: (APPLY_TODO_LISTS,),
+    OPTION_PROFILES: (APPLY_SHOPPING, APPLY_TODO_LISTS),
     OPTION_NOTIFICATIONS: (APPLY_NOTIFICATIONS,),
     OPTION_ALLOW_SNOOZE: (),
     OPTION_ALLOW_SKIP: (),

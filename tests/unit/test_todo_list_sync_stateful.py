@@ -47,7 +47,7 @@ import hk_models as models
 import hk_recurrence as recurrence
 import hk_todo_list as tm
 import pytest
-from fakes import FakeIssues
+from fakes import FakeIssues, questions
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, initialize, precondition, rule
@@ -183,7 +183,9 @@ class _Services:
             fake.reported += 1
             return None
         if service == "add_item":
-            world.write_line(entity_id, data["item"], ours=True, due=data["due_date"])
+            world.write_line(
+                entity_id, data["item"], ours=True, due=data.get("due_date")
+            )
         elif service == "remove_item":
             fake.lines = [line for line in fake.lines if line["uid"] != data["item"][0]]
         else:
@@ -192,7 +194,7 @@ class _Services:
             if line["status"] == DONE:
                 # The task starts again, so the next add is a first add.
                 for other in fake.lines:
-                    if other["task"] == line["task"]:
+                    if other.get("task") == line.get("task"):
                         other["empty_until"] = world.now
             line["summary"] = data.get("rename", line["summary"])
             line["due"] = data.get("due_date", line["due"])
@@ -212,6 +214,11 @@ class _LoudLog(logging.Logger):
 
 class _Driver(todo_list_sync.TodoListSync):
     _logger = _LoudLog("test")
+
+    @property
+    def _issues(self) -> set[str]:
+        """The lists with an open question."""
+        return {entity_id for entity_id in (A, B) if self.async_asked(entity_id)}
 
 
 class _Store(_FakeStore):
@@ -287,7 +294,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self._saved = [
             (module, "dt_util", module.dt_util),
             (module, "time", module.time),
-            (module, "ir", module.ir),
+            (questions(), "ir", questions().ir),
             (sibling, "er", sibling.er),
             (driver, "er", driver.er),
         ]
@@ -432,6 +439,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 line["seen"] |= entry["uid"] == line["uid"]
         for entity_id in self.store.get_todo_lists():
             assert not self.lists[entity_id].drops_ticked
+        for entity_id in self.driver._issues:
+            assert entity_id == self.target, "an answer can do nothing"
 
     def _answer(self, *, completed: bool, shown: frozenset[str] | None = None) -> None:
         """A person answers each question, or the one that showed them these tasks."""
@@ -460,6 +469,19 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 # It counts only for the lines that were still gone.
                 for task_id in set(asked) - before:
                     self.acts.pop(task_id, None)
+
+    @precondition(lambda self: self.target in self.driver._issues)
+    @rule(entity_id=st.sampled_from([A, B, ""]), away=st.booleans(), back=st.booleans())
+    def leaves_a_list_with_a_question(
+        self, entity_id: str, away: bool, back: bool
+    ) -> None:
+        old = self.target
+        self.lists[old].away = away
+        self.sync()
+        self.another_list(entity_id)
+        if back:
+            self.lists[old].away = False
+            self.sweeps(2)
 
     @precondition(lambda self: self.driver._issues)
     @rule(completed=st.booleans())
@@ -589,7 +611,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             states=types.SimpleNamespace(get=self._state),
             services=_Services(self),
         )
-        todo_list_sync.ir = FakeIssues()
+        questions().ir = FakeIssues()
         self.entry = types.SimpleNamespace(options=self._options())
         self.driver = _Driver(hass, self.entry, _FakeCoordinator(self.store))
         self.driver._started = True

@@ -35,7 +35,7 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
 )
 
-from custom_components.home_keeper import todo_list_sync
+from custom_components.home_keeper import shopping_sync, todo_list_sync
 from custom_components.home_keeper.const import DOMAIN
 from custom_components.home_keeper.todo_items import ABSENT_GRACE
 from custom_components.home_keeper.todo_sync_driver import (
@@ -353,10 +353,11 @@ async def _all_gone(
     await sync.async_sync(force=True)
     family._attr_todo_items = []
     await sync.async_sync(force=True)
-    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds()
-    monkeypatch.setattr(
-        todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
-    )
+    # 1 second more: the sum of a float and 300 can be rounded down.
+    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds() + 1
+    for module in (shopping_sync, todo_list_sync):
+        clock = SimpleNamespace(monotonic=lambda: later)
+        monkeypatch.setattr(module, "time", clock)
     await sync.async_sync(force=True)
     await hass.async_block_till_done()
 
@@ -458,3 +459,59 @@ async def test_a_task_goes_while_the_question_is_open_or_ignored(
     assert issue is not None
     assert issue.translation_placeholders is not None
     assert issue.translation_placeholders["tasks"] == "- Clean the pump"
+
+
+@pytest.mark.parametrize("answer", ["complete", "put_back"])
+async def test_1_question_is_for_a_task_and_a_buy_task(
+    hass: HomeAssistant,
+    real_http: Any,
+    family: FamilyList,
+    hk: MockConfigEntry,
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: str,
+) -> None:
+    """2 syncs write to the list, and each one has only 1 line on it."""
+    await _vanish_as_completed(hass, hk, real_http)
+    profile = hk.options["profiles"][0]
+    sync_all = profile["sync"] | {"include_buy_tasks": True}
+    options = {"profiles": [profile | {"filter": {"status": "all"}, "sync": sync_all}]}
+    hass.config_entries.async_update_entry(hk, options=options)
+    [task_id] = await _add_tasks(hass, NAME)
+    part = {"name": "Salt", "type": "consumable", "stock": 0, "reorder_at": 1}
+    part |= {"create_buy_task": True, "restock_quantity": 4}
+    asset = {"name": "Softener", "parts": [part]}
+    await hass.services.async_call(DOMAIN, "add_asset", asset, blocking=True)
+    await hass.async_block_till_done()
+    buys = coordinator(hass).shopping_sync
+    assert buys is not None
+    await buys.async_sync(force=True)
+    assert len(family.open_uids()) == 2
+
+    def stock() -> Any:
+        [found] = coordinator(hass).store.list_assets()
+        return found["parts"][0]["stock"]
+
+    family._attr_todo_items = []
+    await buys.async_sync(force=True)
+    await _all_gone(hass, family, monkeypatch)
+    await buys.async_sync(force=True)
+    assert (_completions(hass, task_id), stock()) == (0, 0)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID)
+    assert issue is not None
+    assert issue.translation_placeholders is not None
+    assert "Salt" in issue.translation_placeholders["tasks"]
+    assert NAME in issue.translation_placeholders["tasks"]
+
+    client = await hass_client()
+    flow = await (
+        await client.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": ISSUE_ID}
+        )
+    ).json()
+    url = f"/api/repairs/issues/fix/{flow['flow_id']}"
+    await (await client.post(url, json={"next_step_id": answer})).json()
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is None
+    expected = (1, 4) if answer == "complete" else (0, 0)
+    assert (_completions(hass, task_id), stock()) == expected

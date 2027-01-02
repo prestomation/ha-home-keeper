@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 5adb902fd940
+source_hash: 32124aa97fb1
 ---
 
 # Profiles and notifications
@@ -39,9 +39,9 @@ to phones, with buttons that act on the task. The panel, the card and to-do list
 
 A profile is `{id, name, filter, sync}` in the `profiles` option. `profiles.normalize_filter` builds
 the filter from a fixed key set, so it is also the allowlist: `status`, `labels`, `areas`,
-`devices`, `companions`, the 4 `exclude_*` lists, `exclude_shopping` and `include_use_tasks`.
-`status` is `all`, `overdue` (the default) or `due_soon`. `profiles.normalize_profile` gives a
-stable hex `id`; `profiles.resolve_profile` finds by id first, then by name.
+`devices`, `companions`, the 4 `exclude_*` lists, `buy_tasks` and `include_use_tasks`. `status` is
+`all`, `overdue` (the default) or `due_soon`. `profiles.normalize_profile` gives a stable hex `id`;
+`profiles.resolve_profile` finds by id first, then by name.
 
 The built-in profile "All tasks" (`profiles.BUILT_IN_ALL_TASKS_ID`) is never stored.
 `profiles.with_built_in` puts it first in each answer, with the entity id of our to-do list, and
@@ -52,9 +52,10 @@ so it matches only with `include_use_tasks`, under each `status`. `overdue` is d
 time or earlier; `due_soon` adds the 3-day `transitions.DUE_SOON_WINDOW`. Include lists are OR
 inside 1 list and AND across lists, and an empty list means "any". Exclude lists apply last and win.
 `companions` matches `profiles.companion_keys`: the `managed_by.integration` domain, plus a narrower
-key for a declarative companion or a problem-sensor task. `exclude_shopping` drops buy reminders by
-kind, as they have no id of their own. `profiles.due_queue` sorts the dated matches by `next_due`,
-then by name. A use task never ends, so it is not in the queue of a walk.
+key for a declarative companion or a problem-sensor task. `buy_tasks` goes by kind, as a buy task
+has no id of its own: `include`, `exclude` or `only`. `profiles.buy_filter` reads it, and falls back
+to the deprecated `exclude_shopping`, which each answer still has. `profiles.due_queue` sorts the
+dated matches by `next_due`, then name.
 
 ### Effective ids and the TypeScript twin (`card-filter.ts`)
 
@@ -63,9 +64,9 @@ in `card-filter.ts` resolves these inline with `taskLabelIds` and `taskAreaId`.
 `notifier.effective_filter_tasks` writes the same effective ids onto task copies before the pure
 matcher runs. `DUE_SOON_DAYS` (3) mirrors the backend window and is different from the card's 7-day
 `soon` section. The matcher and `companionKeys` are in the parity registry
-(`tests/fixtures/parity.json`) with their shared cases. The card `profile` setting and the active
-profile in `panel-lists.ts` use `profileMatches` in place of their own filters. The card keeps its
-own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
+(`tests/fixtures/parity.json`). The card `profile` setting and the active profile in
+`panel-lists.ts` use `profileMatches` in place of their own filters. The card keeps its own `labels`
+and `label_match` on top of a profile (`matchesCardLabels`).
 
 ### Notification model (`notifications.py`)
 
@@ -75,8 +76,7 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 `None` `profile_id` covers every overdue task; one that no longer resolves sends nothing.
 `notifications.split_targets` drops a target that is not allowed when the value is stored.
 `notifier.available_targets` offers the same set to the **Send to** picker (`get_options`
-`notify_targets`): each `mobile_app_*` service, and `persistent_notification` when its service is
-registered. Per-person delivery is 1 notification for each person: a profile and a phone.
+`notify_targets`): each `mobile_app_*` service, and `persistent_notification` if it exists.
 
 ### Send and walk (`notifier.py`)
 
@@ -86,14 +86,14 @@ profile, with optional `target`, `status` and `when_empty`. It applies `status` 
 `notifier.async_send_auto` gets the crossings of each refresh from `transitions.auto_crossings`, and
 sends a notification 1 time if a crossed task passes its profile. It also gets the repeats of
 `transitions.overdue_repeats`, which fire no event: tasks that stay overdue, with a
-`recurrence.overdue_repeat_passed` date. The listener advances a walk after each tap.
+`recurrence.overdue_repeat_passed` date. A tap advances a walk.
 
 A walk sends only the head of the queue and keeps no cursor: Done, Snooze and Skip each move the
-task out of the queue. The advance sends with `when_empty: all_clear`, so an empty queue closes with
-an "All caught up" card. It also keeps the changed task out, because under `due_soon` or `all` that
-task can still match. A digest is 1 card with up to 5 names. `notifications.notification_tag` gives
-1 stable tag per notification, so a new card replaces the old one. A long id gets a hash. A send
-with no saved notification gets a `notifications.route_id` that `resolve_tap_notification` reads.
+task out of the queue. The advance sends with `when_empty: all_clear`, so an empty queue ends with
+"All caught up". It also keeps the changed task out, because under `due_soon` or `all` that task can
+still match. A digest is 1 card with up to 5 names. `notifications.notification_tag` gives 1 stable
+tag per notification, so a new card replaces the old one. A long id gets a hash. A send with no
+saved notification gets a `notifications.route_id`.
 
 ### Buttons and the stale-tap guard
 

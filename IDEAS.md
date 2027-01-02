@@ -182,6 +182,9 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   `part_id` and `quantity` from `home_keeper.set_task_consumable` and its websocket
   command, and make `parts` required (#493). Remove the
   `deprecations.SERVICE_SINGLE_CONSUMABLE_LINK` and `WS_SINGLE_CONSUMABLE_LINK` entries.
+- **Remove the old buy key of a profile filter.** About 2 months after 0.41.0, stop the output
+  of `exclude_shopping` and refuse it in `set_options`; `buy_tasks` replaces it. Keep reading it
+  from storage and backups. Remove the `deprecations.FILTER_EXCLUDE_SHOPPING` entry.
 
 ## Transfer
 

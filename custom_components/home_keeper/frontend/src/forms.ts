@@ -1,4 +1,5 @@
-import { companionKeys, profileLabel } from './card-filter';
+import { BUY_FILTERS, buyFilter, companionKeys, profileLabel } from './card-filter';
+import type { BuyFilter } from './card-filter';
 import { getLanguage, t, tn } from './i18n';
 import { MAX_ONE_OFF_RETENTION_DAYS } from './limits';
 import {
@@ -11,6 +12,7 @@ import {
   withSimpleChange,
   type SimpleFreq,
 } from './rrule';
+import { LINE_STYLES, normalizeLineStyle } from './shopping-preview';
 import { stepIndent, taskSteps } from './steps';
 import {
   COMPANION_KEY_DECLARATIVE_PREFIX,
@@ -2104,6 +2106,18 @@ export function dueTimeSchema(mode?: string): FormField[] {
   return fields;
 }
 
+/** How a buy task reads on a to-do list. Each choice is an example of the line. */
+function lineStyleField(name: string): FormField {
+  return {
+    name,
+    selector: selSelect(
+      LINE_STYLES.map((value) => ({ value, label: t(`settings.shopping_line_style_${value}`) })),
+      false,
+      'list',
+    ),
+  };
+}
+
 /**
  * The `ha-form` schema for the Settings tab's **Shopping list** card — the one
  * to-do list auto-buy reminders are mirrored onto (empty turns the mirror off), and,
@@ -2117,17 +2131,7 @@ export function shoppingSchema(exclude: string[] = [], target = ''): FormField[]
   ];
   // How a line reads on the list only matters once there is a list to read it on.
   if (target) {
-    fields.push({
-      name: 'shopping_line_style',
-      selector: selSelect(
-        [
-          { value: 'with_verb', label: t('settings.shopping_line_style_with_verb') },
-          { value: 'product_only', label: t('settings.shopping_line_style_product_only') },
-        ],
-        false,
-        'list',
-      ),
-    });
+    fields.push(lineStyleField('shopping_line_style'));
   }
   return fields;
 }
@@ -2867,6 +2871,8 @@ export function toProfileSync(raw: SyncLike): ProfileSync {
     entity_id: String(raw?.entity_id ?? ''),
     two_way: boolOr(raw?.two_way, true),
     vanish_as_completed: boolOr(raw?.vanish_as_completed, true),
+    include_buy_tasks: Boolean(raw?.include_buy_tasks),
+    line_style: normalizeLineStyle(raw?.line_style),
   };
 }
 
@@ -2878,12 +2884,22 @@ export function toProfileSync(raw: SyncLike): ProfileSync {
  * single-valued (a `multiple` one saves an array the backend reads as unusable).
  * *exclude* drops Home Keeper's own to-do lists, exactly as `shoppingSchema` does:
  * mirroring a list onto itself is a loop, and ours accepts no new items anyway.
+ *
+ * *buy* is the profile's choice for buy tasks. The switch shows for `include` only:
+ * a profile that selects only buy tasks always puts them on its list.
  */
-export function profileSyncSchema(exclude: string[] = []): FormField[] {
+export function profileSyncSchema(
+  exclude: string[] = [],
+  buy: BuyFilter = 'include',
+  addsBuyTasks = false,
+): FormField[] {
+  const showsStyle = buy === 'only' || (buy === 'include' && addsBuyTasks);
   return [
     { name: 'entity_id', selector: selEntity({ domain: 'todo' }, false, exclude) },
     { name: 'two_way', selector: selBool() },
     { name: 'vanish_as_completed', selector: selBool() },
+    ...(buy === 'include' ? [{ name: 'include_buy_tasks', selector: selBool() }] : []),
+    ...(showsStyle ? [lineStyleField('line_style')] : []),
   ];
 }
 
@@ -2991,9 +3007,14 @@ export function profileSchema(companions: CompanionOption[] = []): FormField[] {
     { name: 'exclude_areas', selector: selArea(true) },
     { name: 'exclude_devices', selector: selDevice(true) },
     ...(companionFields.length ? [companionFields[1]] : []),
-    // Excludes by kind rather than by id, so it is a switch and not a picker: an
-    // auto-created buy reminder has no label or area of its own to name.
-    { name: 'exclude_shopping', selector: selBool() },
+    // By kind rather than by id, so it is a choice and not a picker: an auto-created
+    // buy reminder has no label or area of its own to name.
+    {
+      name: 'buy_tasks',
+      selector: selSelect(
+        BUY_FILTERS.map((value) => ({ value, label: t(`notify.buy_tasks_${value}`) })),
+      ),
+    },
     { name: 'include_use_tasks', selector: selBool() },
   ];
 }
@@ -3011,7 +3032,7 @@ export function profileFormData(p: Profile): Record<string, unknown> {
     exclude_areas: p.filter.exclude_areas,
     exclude_devices: p.filter.exclude_devices,
     exclude_companions: p.filter.exclude_companions,
-    exclude_shopping: p.filter.exclude_shopping ?? false,
+    buy_tasks: buyFilter(p.filter),
     include_use_tasks: p.filter.include_use_tasks ?? false,
   };
 }
@@ -3028,6 +3049,7 @@ export function profileFormToProfile(
   data: Record<string, unknown>,
   sync?: SyncLike,
 ): Profile {
+  const buy = buyFilter(data);
   return {
     id,
     name: String(data.name ?? '').trim() || t('profile.defaultName'),
@@ -3042,7 +3064,8 @@ export function profileFormToProfile(
       exclude_areas: strList(data.exclude_areas),
       exclude_devices: strList(data.exclude_devices),
       exclude_companions: strList(data.exclude_companions),
-      exclude_shopping: Boolean(data.exclude_shopping),
+      buy_tasks: buy,
+      exclude_shopping: buy === 'exclude',
       include_use_tasks: Boolean(data.include_use_tasks),
     },
   };

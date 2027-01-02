@@ -1,0 +1,91 @@
+{
+  "_comment": "Shared cases for what a profile filter does with buy tasks. Python: profiles.buy_filter. TypeScript: card-filter.buyFilter. buy_tasks wins. exclude_shopping is the deprecated key that a saved profile from an older version has.",
+  "cases": [
+    {
+      "name": "a filter from before both keys",
+      "input": {},
+      "expected": "include"
+    },
+    {
+      "name": "the old key on",
+      "input": {
+        "exclude_shopping": true
+      },
+      "expected": "exclude"
+    },
+    {
+      "name": "the old key off",
+      "input": {
+        "exclude_shopping": false
+      },
+      "expected": "include"
+    },
+    {
+      "name": "include",
+      "input": {
+        "buy_tasks": "include"
+      },
+      "expected": "include"
+    },
+    {
+      "name": "exclude",
+      "input": {
+        "buy_tasks": "exclude"
+      },
+      "expected": "exclude"
+    },
+    {
+      "name": "only",
+      "input": {
+        "buy_tasks": "only"
+      },
+      "expected": "only"
+    },
+    {
+      "name": "the new key wins over the old key on",
+      "input": {
+        "buy_tasks": "include",
+        "exclude_shopping": true
+      },
+      "expected": "include"
+    },
+    {
+      "name": "only wins over the old key off",
+      "input": {
+        "buy_tasks": "only",
+        "exclude_shopping": false
+      },
+      "expected": "only"
+    },
+    {
+      "name": "an unknown value reads the old key",
+      "input": {
+        "buy_tasks": "some",
+        "exclude_shopping": true
+      },
+      "expected": "exclude"
+    },
+    {
+      "name": "an unknown value with no old key",
+      "input": {
+        "buy_tasks": "ONLY"
+      },
+      "expected": "include"
+    },
+    {
+      "name": "null",
+      "input": {
+        "buy_tasks": null,
+        "exclude_shopping": true
+      },
+      "expected": "exclude"
+    },
+    {
+      "name": "a boolean",
+      "input": {
+        "buy_tasks": true
+      },
+      "expected": "include"
+    }
+  ]
+}

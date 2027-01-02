@@ -64,6 +64,7 @@ _PURE_MODULES = (
     # module first pulled in by a sibling and then re-executed here would leave two
     # copies of it loaded, one of them nobody's tests can reach.
     "todo_items",
+    "todo_gone",
     "shopping",
     # The checklist of steps in a task. Stdlib only. ``problem_tasks`` and ``transfer``
     # import it.

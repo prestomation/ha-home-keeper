@@ -756,7 +756,11 @@ class HomeKeeperStore:
         """The shopping-list mirror's bookkeeping (see ``shopping_sync.py``)."""
         return self._shopping_items
 
-    async def async_set_shopping_items(self, items: dict[str, dict[str, Any]]) -> bool:
+    async def async_set_shopping_items(
+        self,
+        items: dict[str, dict[str, Any]],
+        lists: dict[str, dict[str, Any]] | None = None,
+    ) -> bool:
         """Replace the mirror bookkeeping; persists only on a real change.
 
         Fires no event, and deliberately so: this records which line on somebody
@@ -769,9 +773,10 @@ class HomeKeeperStore:
         edit to the watched list, and most of them settle to exactly what was
         already stored.
         """
-        if items == self._shopping_items:
+        lists = self._todo_lists if lists is None else lists
+        if items == self._shopping_items and lists == self._todo_lists:
             return False
-        self._shopping_items = items
+        self._shopping_items, self._todo_lists = items, lists
         await self._save()
         return True
 

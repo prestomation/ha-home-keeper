@@ -66,6 +66,7 @@ from .task_entities import (
     switched_disabled_by,
     task_entity_unique_ids,
 )
+from .todo_questions import GoneQuestions
 
 if TYPE_CHECKING:
     from .problem_sync import ProblemSensorSync
@@ -192,6 +193,8 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         # The to-do list syncs (profile-filtered tasks on external to-do lists),
         # attached during async_setup_entry.
         self.todo_list_sync: TodoListSync | None = None
+        # What both syncs ask the user about a list whose lines are all gone.
+        self.gone_questions = GoneQuestions()
         # Edge state for the time-based task events (overdue / due-soon). Carried
         # across refreshes so each is fired at most once per ``next_due``; see
         # transitions.detect_transitions. Seeded from the process-lifetime store so it

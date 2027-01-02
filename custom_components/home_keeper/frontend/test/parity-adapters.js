@@ -4,7 +4,7 @@
 // function's arguments and its result into the form that the case file states. It
 // holds no rule of its own.
 import { readFileSync } from 'node:fs';
-import { companionKeys, profileMatches } from '../src/card-filter.ts';
+import { buyFilter, companionKeys, profileMatches } from '../src/card-filter.ts';
 import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
 import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
@@ -36,6 +36,7 @@ export const ADAPTERS = {
   // a task before it calls the pure matcher.
   profile_filter: (c, data) =>
     profileMatches(c.task, c.filter, {}, {}, new Date(c.now ?? data.now).getTime()),
+  buy_filter: (c) => buyFilter(c.input),
   companion_keys: (c) => [...companionKeys(c.input)].sort(),
   quantity_format: (c) => formatQuantity(c.value, c.unit, c.lang ?? 'en'),
   decimal_mark: (c) => decimalMark(c.input ?? undefined),

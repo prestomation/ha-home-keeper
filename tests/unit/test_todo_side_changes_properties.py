@@ -191,17 +191,21 @@ def test_a_change_on_the_todo_side_acts_once_and_settles(
 def _shopping_loop(fake, tasks, assets, caps, tracked, at):
     """Run passes to a fixed point. Returns ``(tracked, completed)``."""
     completed: list[str] = []
-    for _ in range(MAX_PASSES):
-        desired = sh.buy_tasks_by_part(tasks, assets)
+    absent: dict[str, float] = {}
+    for number in range(MAX_PASSES):
+        desired = sh.wanted_lines([sh.BuyList(LIST)], tasks, assets, tracked=tracked)
         plan = sh.plan_sync(
             tracked=tracked,
             desired=desired,
             items_by_entity={LIST: fake.snapshot()},
-            target=LIST,
             now=at,
+            uptime=number * tm.ABSENT_GRACE.total_seconds(),
+            absent=absent,
             capabilities={LIST: caps},
         )
-        if not _ops(plan) and plan.tracked == tracked:
+        absent = plan.absent
+        waits = any(plan.tracked[key]["uid"] for key in absent)
+        if not _ops(plan) and plan.tracked == tracked and not waits:
             return tracked, completed
         _apply(fake, plan)
         for op in plan.complete:

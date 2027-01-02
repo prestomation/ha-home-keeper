@@ -45,6 +45,7 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Collection
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -62,11 +63,14 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
 from .shopping import normalize_items
+from .todo_gone import GONE_AT, lines_gone
 from .todo_items import (
     CAP_DESCRIPTION,
     CAP_DUE_DATE,
     STATUS_COMPLETED,
     STATUS_NEEDS_ACTION,
+    completed_shown,
+    lists_to_refresh,
 )
 
 if TYPE_CHECKING:
@@ -87,6 +91,22 @@ REFRESHES = 4
 
 # How long to wait, in seconds, for 1 refresh.
 REFRESH_TIMEOUT = 30.0
+
+
+@dataclass(frozen=True)
+class Reading:
+    """What a pass read, for the plan.
+
+    *lists* gives what the store must remember of each list when it is called, because
+    the other sync can learn of a list while this one writes. *others* are the lines of
+    the other sync that are gone (``todo_gone.lines_gone``).
+    """
+
+    items_by_entity: dict[str, list[dict[str, Any]]]
+    lists: Callable[[], dict[str, dict[str, Any]]]
+    keeps_completed: list[str]
+    answers: dict[str, bool]
+    others: dict[str, list[dict[str, Any]]]
 
 
 class TodoSyncDriver(ABC):
@@ -138,6 +158,15 @@ class TodoSyncDriver(ABC):
         # ``time.monotonic`` (``todo_items.hold_absent``). Not stored on purpose: a
         # restart starts the time again.
         self._absent: dict[str, float] = {}
+        # What the next plan needs of the last one (``todo_gone.GoneLines``), and since
+        # when each completed line shows (``todo_items.completed_shown``).
+        self._shown: dict[str, set[str]] = {}
+        self._read: dict[str, set[str]] = {}
+        self._completed: dict[tuple[str, str], float] = {}
+        # The bookkeeping keys that the user has a question about, and the answer for
+        # each key until the next pass.
+        self._ask: set[str] = set()
+        self._answers: dict[str, bool] = {}
         # Reasons already logged at warning level, so a permanently misconfigured
         # target says its piece once instead of on every event that pokes a pass.
         self._warned: set[str] = set()
@@ -284,6 +313,106 @@ class TodoSyncDriver(ABC):
     @abstractmethod
     async def _sync_once(self, *, force: bool) -> bool:
         """One plan-and-apply pass. Returns True when another pass is warranted."""
+
+    # ── the lines that are gone ──────────────────────────────────────────────
+    @abstractmethod
+    def _other_tracked(self) -> dict[str, dict[str, Any]]:
+        """The bookkeeping of the other sync, which can have lines on the same list."""
+
+    async def _read_for_plan(
+        self,
+        tracked: dict[str, dict[str, Any]],
+        to_read: list[str],
+        *,
+        targets: set[str],
+        uptime: float,
+    ) -> Reading:
+        """Snapshot the lists, with what the plan needs to judge a missing line.
+
+        *uptime* is from before the reads: the plan must not end a hold that this asked
+        no list about.
+        """
+        # A list that the user has a question about is not asked again and again.
+        unasked = {key: entry for key, entry in tracked.items() if key not in self._ask}
+        # Before it does what the user said, it looks 1 last time. An answer that comes
+        # during the reads waits for the next pass, which does that.
+        answers = dict(self._answers)
+        items_by_entity = await self._read_lists(
+            to_read,
+            targets=targets,
+            refresh=lists_to_refresh(unasked, absent=self._absent, uptime=uptime)
+            | {tracked[key]["entity_id"] for key in answers if key in tracked},
+        )
+        self._completed, keeps = completed_shown(
+            items_by_entity, since=self._completed, uptime=uptime
+        )
+
+        def lists() -> dict[str, dict[str, Any]]:
+            held = {
+                str(e.get("entity_id") or "") for e in self._other_tracked().values()
+            }
+            known = self._coordinator.store.get_todo_lists()
+            used = {key: known[key] for key in known if key in held or key in to_read}
+            return used | {key: {"shows_completed": True} for key in sorted(keeps)}
+
+        # An answer about a list that cannot be read waits for it.
+        for key, entry in tracked.items():
+            if entry["entity_id"] not in items_by_entity:
+                answers.pop(key, None)
+        if not self._stopped:
+            for key in answers:
+                del self._answers[key]
+        return Reading(
+            items_by_entity=items_by_entity,
+            lists=lists,
+            keeps_completed=[k for k, v in lists().items() if v.get("shows_completed")],
+            answers=answers,
+            others=lines_gone(self._other_tracked(), items_by_entity),
+        )
+
+    @callback
+    def _ask_user(
+        self,
+        tracked: dict[str, dict[str, Any]],
+        ask: Collection[str] = (),
+        left: Collection[str] = (),
+    ) -> None:
+        """Ask about the lines in *ask*, and go on to ask about the marked ones.
+
+        Not about those in *left*: their sync does not use the list any more, so an
+        answer can do nothing.
+        """
+        self._ask = {
+            key
+            for key, entry in tracked.items()
+            if GONE_AT in entry and key not in left and (key in ask or key in self._ask)
+        }
+        gone: dict[str, dict[str, str]] = {}
+        for key in self._ask - self._answers.keys():
+            names = gone.setdefault(tracked[key]["entity_id"], {})
+            names[key] = str(tracked[key]["summary"])
+        self._coordinator.gone_questions.async_ask(
+            self._hass, type(self).__name__, gone
+        )
+
+    @callback
+    def async_asked(self, entity_id: str) -> frozenset[str]:
+        """The tasks in the question about a list now, for ``async_answer``."""
+        return self._coordinator.gone_questions.asked(type(self).__name__, entity_id)
+
+    async def async_answer(self, keys: Collection[str], *, completed: bool) -> None:
+        """Do what the user said about the tasks that the question showed them.
+
+        Only for the lines that are still gone in a new answer of the list. A task that
+        went while the question was on the screen gets its own question.
+        """
+        if keys:
+            self._answers |= dict.fromkeys(keys, completed)
+            await self.async_sync(force=True)
+
+    @callback
+    def _take_back_questions(self) -> None:
+        self._ask_user({})
 
     # ── reading ──────────────────────────────────────────────────────────────
     async def _read_lists(

@@ -374,7 +374,9 @@ def test_shopping_sync_settles_on_a_list_that_normalizes(
             {"name": name, "recurrence_type": "one-off", "source": source}, now=now
         )
         tasks[task["id"]] = task
-    desired = sh.buy_tasks_by_part(tasks, {asset["id"]: asset})
+    desired = sh.wanted_lines(
+        [sh.BuyList(LIST)], tasks, {asset["id"]: asset}, tracked={}
+    )
     assert len(desired) == len(tasks)
 
     def run(tracked: dict[str, Any], at: datetime) -> Any:
@@ -382,8 +384,9 @@ def test_shopping_sync_settles_on_a_list_that_normalizes(
             tracked=tracked,
             desired=desired,
             items_by_entity={LIST: fake.snapshot()},
-            target=LIST,
             now=at,
+            uptime=0.0,
+            absent={},
             capabilities={LIST: caps},
         )
 

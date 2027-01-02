@@ -1,8 +1,8 @@
 """The repair flow for a synced to-do list whose tasks are all gone.
 
 Home Keeper cannot tell a person who completed all of them from a list that lost its
-items, so the repair issue asks. ``todo_list_sync.py`` makes the issue and does what the
-answer says. Home Assistant shows repair issues to admins only.
+items, so the repair issue asks. ``todo_questions.py`` makes the issue, and the sync
+does what the answer says. Home Assistant shows repair issues to admins only.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
 from .coordinator import HomeKeeperCoordinator
-from .todo_list_sync import TodoListSync
+from .todo_sync_driver import TodoSyncDriver
 
 
 class TasksGoneFlow(RepairsFlow):
@@ -24,17 +24,18 @@ class TasksGoneFlow(RepairsFlow):
     def __init__(self, entity_id: str) -> None:
         self._entity_id = entity_id
         # The tasks that the user sees. More tasks can go while this is on the screen.
-        self._asked: set[str] = set()
+        self._asked: dict[str, frozenset[str]] = {}
 
-    def _syncs(self) -> list[TodoListSync]:
+    def _syncs(self) -> list[TodoSyncDriver]:
         entries = self.hass.config_entries.async_loaded_entries(DOMAIN)
         coordinators: list[HomeKeeperCoordinator] = [x.runtime_data for x in entries]
-        return [x.todo_list_sync for x in coordinators if x.todo_list_sync is not None]
+        syncs = [s for x in coordinators for s in (x.todo_list_sync, x.shopping_sync)]
+        return [sync for sync in syncs if sync is not None]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> Any:
         """Show the 2 answers."""
         for sync in self._syncs():
-            self._asked |= sync.async_asked(self._entity_id)
+            self._asked[type(sync).__name__] = sync.async_asked(self._entity_id)
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         return self.async_show_menu(
             step_id="init",
@@ -56,7 +57,8 @@ class TasksGoneFlow(RepairsFlow):
 
     async def _answer(self, *, completed: bool) -> Any:
         for sync in self._syncs():
-            await sync.async_answer(self._asked, completed=completed)
+            keys = self._asked.get(type(sync).__name__, frozenset())
+            await sync.async_answer(keys, completed=completed)
         return self.async_create_entry(data={})
 
 

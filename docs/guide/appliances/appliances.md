@@ -235,14 +235,14 @@ Profile counts it as overdue.
 
 Home Keeper can add buy tasks to a to-do list, such as the Home Assistant shopping list, a
 Local To-do list, or Bring!. Select the list in **Settings → Shopping list**. To turn this
-off, clear the setting.
+off, clear the setting. A [Profile](../views/profiles.md) can also
+[put buy tasks on its to-do list](../views/todo-sync.md#buy-tasks).
 
 **Line text on the list** sets how each item is named:
 
-- **With verb** (the default) uses the name of the buy task, such as "Buy fabric
-  softener".
-- **Product only** uses the name of the part, such as "Fabric softener". This suits a list
-  that only holds products, such as Bring!.
+- **Buy fabric softener** (the default) uses the name of the buy task.
+- **Fabric softener** uses the name of the part. This suits a list that only holds products,
+  such as Bring!.
 
 This setting only changes the list. The panel, calendar, and notifications use the name of
 the task. A preview under the setting shows how your buy tasks look on the list.
@@ -271,7 +271,7 @@ give an item on the list, if the list gives each item an ID, as the Home Assista
 list does. Names that you have not changed follow the name of the part and the Home
 Assistant language.
 
-![The Settings tab's Shopping list card, with a to-do list picked, Product only selected, and the preview](../../images/45-panel-settings-shopping.png)
+![The Settings tab's Shopping list card, with a to-do list picked, the product name selected, and the preview](../../images/45-panel-settings-shopping.png)
 
 ![The Shopping list card on a phone](../../images/45e-panel-mobile-settings-shopping.png)
 

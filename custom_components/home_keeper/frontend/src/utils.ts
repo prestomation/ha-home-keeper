@@ -1324,7 +1324,7 @@ export function isOverdue(task: Task, now: Date = new Date()): boolean {
  *
  * Both ids are required, mirroring the backend's `reconcile.buy_source`: the pair is
  * what identifies the part being bought, and half of it identifies nothing. The two
- * have to agree, because a Profile carrying `exclude_shopping` is matched in the
+ * have to agree, because a Profile that sets `buy_tasks` is matched in the
  * browser for the panel and the card, and in Python for a notification — and
  * `tests/fixtures/profile_filter_cases.json` holds them to it.
  *

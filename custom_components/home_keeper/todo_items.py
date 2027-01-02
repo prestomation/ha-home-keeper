@@ -37,10 +37,12 @@ __all__ = [
     "added_stamp",
     "find_open",
     "hold_absent",
+    "hold_ticked",
     "item_identity",
     "item_is_open",
     "order_key",
     "resolve_tracked",
+    "returned_lines",
     "same_text",
     "uids_held",
     "uids_reading",
@@ -257,7 +259,7 @@ def resolve_tracked(
     return by_summary[0] if by_summary else None
 
 
-def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
+def uids_held(tracked: Mapping[str, dict[str, Any]]) -> dict[str, set[str]]:
     """The uids that the tracked entries hold, or held before, by list."""
     held: dict[str, set[str]] = {}
     for entry in tracked.values():
@@ -356,6 +358,30 @@ def replaced_by_next(entry: dict[str, Any]) -> list[str]:
     if entry.get("uid") and not entry.get("adopted"):
         earlier.append(str(entry["uid"]))
     return earlier[-MAX_REPLACES:]
+
+
+def hold_ticked(entry: dict[str, Any], *, now: datetime) -> dict[str, Any] | None:
+    """What to keep for an entry that reads as ticked off, or ``None`` for a real tick.
+
+    While no pass has seen our new line, a ticked-off line with the same text is the
+    record of the last time (B09-2). An open line wins over it when the list shows it.
+    """
+    if not entry.get("added_at") or add_unconfirmed(entry, now=now):
+        return None
+    return {**entry, "added_at": added_stamp(entry, now=now)}
+
+
+def returned_lines(
+    entry: dict[str, Any], items: list[dict[str, Any]] | ItemIndex, *, summary: str
+) -> list[str]:
+    """The earlier lines of an entry that came back, while the task has a new one."""
+    index = _index(items)
+    return [
+        uid
+        for uid in entry.get(REPLACES, ())
+        for old in index.by_uid.get(uid, ())
+        if item_is_open(old) and same_text(str(old["summary"]), summary)
+    ]
 
 
 def lists_to_refresh(

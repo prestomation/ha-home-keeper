@@ -32,6 +32,7 @@ from fakes import (
     FakeSyncCoordinator,
     FakeSyncStore,
     FakeTodoHass,
+    questions,
 )
 from ha_stubs import install_ha_stubs
 
@@ -151,7 +152,6 @@ def _load_module() -> types.ModuleType:
     # shared stub tree keeps no clock of its own (its ``now()`` raises), so this is
     # where the suite says what time it is.
     module.dt_util = types.SimpleNamespace(now=lambda: NOW)
-    module.ir = FakeIssues()
     return module
 
 
@@ -301,25 +301,14 @@ class _FakeStore(FakeSyncStore):
 
     def __init__(self, tasks=None, items=None):
         super().__init__(tasks)
-        self._todo_lists: dict = {}
         self._todo_list_items = items or {}
         # Ordered trace of the two things that must not swap places: persisting
         # the bookkeeping, and the settle that re-enters the driver.
         self.log: list[str] = []
 
-    def get_todo_list_items(self):
-        return self._todo_list_items
-
-    def get_todo_lists(self):
-        return self._todo_lists
-
     async def async_set_todo_list_items(self, items, lists):
         self.log.append("persist")
-        if items == self._todo_list_items and lists == self._todo_lists:
-            return False
-        self._todo_list_items, self._todo_lists = items, lists
-        self.writes += 1
-        return True
+        return await super().async_set_todo_list_items(items, lists)
 
 
 class _FakeCoordinator(FakeSyncCoordinator):
@@ -693,7 +682,7 @@ def _all_gone(monkeypatch, **hass_args):
     """2 tasks whose lines are both gone for 5 minutes, and what the user sees then."""
     uptime = _clock(monkeypatch)
     issues = FakeIssues()
-    monkeypatch.setattr(todo_list_sync, "ir", issues)
+    monkeypatch.setattr(questions(), "ir", issues)
     key = tm.sync_key(M1, "t2")
     store = _FakeStore(
         {T1: _task(), "t2": _task("t2", "Sweep the chimney")},
@@ -766,6 +755,43 @@ def test_the_question_stays_in_an_outage_and_goes_when_the_lines_are_back(monkey
     assert world.issues.open == {}
     world.read([_item(), _item("Sweep the chimney", uid="i2")])
     assert world.store.completed == []
+
+
+@pytest.mark.parametrize("moved", [True, False])
+def test_no_question_about_a_list_that_the_profile_left(monkeypatch, moved):
+    world = _all_gone(monkeypatch)
+    moved_to = [_synced_profile(entity_id="todo.other")] if moved else []
+    world.sync._entry.options = {"profiles": moved_to}
+    world.read([], 0)
+    world.read([], 0)
+    assert world.issues.open == {}
+    world.read([])
+    world.read([])
+    assert (world.store.completed, world.issues.open) == ([], {})
+
+
+@pytest.mark.parametrize("moved", [True, False])
+def test_no_question_about_a_list_that_the_profile_left_in_an_outage(
+    monkeypatch, moved
+):
+    """An answer can do nothing there. The marks stay, so it asks again later."""
+    world = _all_gone(monkeypatch)
+    services = world.hass.services
+    services.get_items_error = RuntimeError("no internet")
+    options = world.sync._entry.options
+    kept, other = options["profiles"], "todo.other"
+    moved_to = [_synced_profile(entity_id=other)] if moved else []
+    world.sync._entry.options = {**options, "profiles": moved_to}
+    world.read([])
+    assert world.issues.open == {}
+    marks = world.store._todo_list_items.values()
+    assert [tm.GONE_AT in entry for entry in marks] == [True, True]
+    world.sync._entry.options = {**options, "profiles": kept}
+    services.get_items_error = None
+    world.read([])
+    world.read([])
+    assert world.store.completed == []
+    assert ISSUE in world.issues.open
 
 
 @pytest.mark.parametrize("completed", [True, False])
@@ -846,9 +872,7 @@ def test_an_answer_waits_for_a_list_that_cannot_be_read(monkeypatch):
 
 
 def test_a_name_in_the_question_shows_as_it_is():
-    assert todo_list_sync._plain("Fix [A](b) *now*\n# 2") == (
-        r"Fix \[A\](b) \*now\* \# 2"
-    )
+    assert questions()._plain("Fix [A](b) *now*\n# 2") == (r"Fix \[A\](b) \*now\* \# 2")
 
 
 def test_an_unload_takes_the_question_back(monkeypatch):
@@ -1566,6 +1590,20 @@ def test_writing_the_same_bookkeeping_again_does_not_touch_the_disk():
     saves = len(store._store.saves)
     assert asyncio.run(store.async_set_todo_list_items(_tracked())) is False
     assert len(store._store.saves) == saves
+
+
+def test_what_the_sync_learned_of_a_list_is_saved_with_the_lines_of_each_sync():
+    store = _fresh_store()
+    lists = {LIST: {"shows_completed": True}}
+    for write in (store.async_set_shopping_items, store.async_set_todo_list_items):
+        asyncio.run(write({}, {}))
+        saves = len(store._store.saves)
+        assert asyncio.run(write({}, lists)) is True
+        assert store._store.saves[-1]["todo_lists"] == lists
+        # With no lists, and with the same lists, there is nothing to save.
+        assert asyncio.run(write({})) is False
+        assert asyncio.run(write({}, lists)) is False
+        assert len(store._store.saves) == saves + 1
 
 
 def test_a_document_written_before_todo_lists_existed_loads_clean():

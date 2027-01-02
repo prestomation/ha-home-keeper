@@ -534,7 +534,7 @@ export function scopeMatches(task: Task, scope: TaskFilter, now = Date.now()): b
   // beside this one, so nothing is hidden by leaving it out of this one.
   //
   // Scoped to the pill deliberately. A Profile's `status: overdue` still selects buy
-  // reminders, because `exclude_shopping` is the opt-out b6 shipped for that and a
+  // reminders, because `buy_tasks` is the choice for that and a
   // household may be relying on those notifications; the per-task `_overdue` binary
   // sensor likewise stays on, since an automation may key off it. This is a view
   // control, and it is the only one of the three that had a Shopping twin to defer to.

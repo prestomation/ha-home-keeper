@@ -11,7 +11,8 @@ import { formatQuantity, isBuyTask } from './utils';
  */
 
 /** How a line is titled on the list. The values are the `shopping_line_style` option. */
-export type LineStyle = 'with_verb' | 'product_only';
+export const LINE_STYLES = ['with_verb', 'product_only'] as const;
+export type LineStyle = (typeof LINE_STYLES)[number];
 
 /** One line on the list: its title, and the description under it (or ''). */
 export interface PreviewLine {

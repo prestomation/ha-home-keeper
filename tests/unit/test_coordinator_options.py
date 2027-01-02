@@ -153,7 +153,8 @@ def test_a_profile_filter_edit_retargets_the_todo_list_sync() -> None:
     coord = _make(old, new)
     _apply(coord)
     assert coord.todo_list_sync.calls == 1
-    assert coord.shopping_sync.calls == 0
+    # The buy tasks of a profile go on its list through the other sync.
+    assert coord.shopping_sync.calls == 1
     assert coord.hass.config_entries.reloaded == []
 
 

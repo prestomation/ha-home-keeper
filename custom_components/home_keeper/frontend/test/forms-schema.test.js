@@ -949,8 +949,8 @@ describe('shoppingSchema', () => {
       select: {
         mode: 'list',
         options: [
-          { value: 'with_verb', label: 'With verb' },
-          { value: 'product_only', label: 'Product only' },
+          { value: 'with_verb', label: 'Buy fabric softener' },
+          { value: 'product_only', label: 'Fabric softener' },
         ],
         sort: false,
         multiple: false,
@@ -967,8 +967,14 @@ describe('shoppingSchema', () => {
 // off does. There is no delete button in the group, so the picker's ability to go
 // back to empty is the only off switch there is.
 describe('profileSyncSchema', () => {
-  it('describes the list and the two switches, in that order', () => {
-    expect(names(profileSyncSchema())).toEqual(['entity_id', 'two_way', 'vanish_as_completed']);
+  it('describes the list and the switches, in that order', () => {
+    const base = ['entity_id', 'two_way', 'vanish_as_completed'];
+    expect(names(profileSyncSchema())).toEqual([...base, 'include_buy_tasks']);
+    // The text of a buy task matters only on a list that gets buy tasks.
+    const on = [...base, 'include_buy_tasks', 'line_style'];
+    expect(names(profileSyncSchema([], 'include', true))).toEqual(on);
+    expect(names(profileSyncSchema([], 'only', false))).toEqual([...base, 'line_style']);
+    expect(names(profileSyncSchema([], 'exclude', true))).toEqual(base);
   });
 
   it('offers no profile picker — a profile syncs to at most one list', () => {
@@ -1005,7 +1011,14 @@ describe('profileSyncSchema', () => {
 });
 
 describe('toProfileSync', () => {
-  const sync = { entity_id: 'todo.shopping', two_way: false, vanish_as_completed: false };
+  const sync = {
+    entity_id: 'todo.shopping',
+    two_way: false,
+    vanish_as_completed: false,
+    include_buy_tasks: true,
+    line_style: 'product_only',
+  };
+  const NO_BUY = { include_buy_tasks: false, line_style: 'with_verb' };
 
   it('passes a fully configured sync through unchanged', () => {
     expect(toProfileSync(sync)).toEqual(sync);
@@ -1019,6 +1032,7 @@ describe('toProfileSync', () => {
         entity_id: '',
         two_way: true,
         vanish_as_completed: true,
+        ...NO_BUY,
       });
     }
   });
@@ -1054,11 +1068,13 @@ describe('toProfileSync', () => {
       entity_id: 'todo.x',
       two_way: false,
       vanish_as_completed: true,
+      ...NO_BUY,
     });
     expect(toProfileSync({ entity_id: 'todo.x', vanish_as_completed: false })).toEqual({
       entity_id: 'todo.x',
       two_way: true,
       vanish_as_completed: false,
+      ...NO_BUY,
     });
   });
 

@@ -340,11 +340,28 @@ export interface ProfileFilter {
   exclude_areas?: string[];
   exclude_devices?: string[];
   exclude_companions?: string[];
-  /** Drop the auto-created "Buy {part}" reminders. Excludes by *kind*, not by id:
-   *  a buy reminder has no label or area of its own to name. Absent means off. */
+  /** What to do with the auto-created "Buy {part}" reminders. They go by *kind*, not
+   *  by id: a buy reminder has no label or area of its own to name. Read it through
+   *  {@link buyFilter}. */
+  buy_tasks?: string;
+  /** Deprecated: `buy_tasks: 'exclude'` as an older version stored it. */
   exclude_shopping?: boolean;
   /** Add the use tasks, which have no due date, under each status. Absent means off. */
   include_use_tasks?: boolean;
+}
+
+/** The values of a filter's `buy_tasks`, in the order the form shows them. */
+export const BUY_FILTERS = ['include', 'exclude', 'only'] as const;
+export type BuyFilter = (typeof BUY_FILTERS)[number];
+
+// parity: buy_filter
+/**
+ * What *filter* does with buy tasks. `buy_tasks` wins. A filter without it, or with an
+ * unknown value, is from before the key existed and has only `exclude_shopping`.
+ */
+export function buyFilter(filter: Pick<ProfileFilter, 'buy_tasks' | 'exclude_shopping'>): BuyFilter {
+  const choice = BUY_FILTERS.find((value) => value === filter.buy_tasks);
+  return choice ?? (filter.exclude_shopping ? 'exclude' : 'include');
 }
 
 /** The profile that is always there (`profiles.BUILT_IN_ALL_TASKS_ID`). */
@@ -439,8 +456,8 @@ function listHas(list: string[] | undefined, id: string | null | undefined): boo
  * "everything except the jobs that need a tradesperson" is one profile rather than a
  * label on every task that isn't one. They read the same effective ids, so excluding a
  * label also drops a task that only inherits it from its device or area.
- * `exclude_shopping` subtracts beside them but by *kind*, dropping the auto-created
- * buy reminders — they carry no id of their own, only the appliance's.
+ * `buy_tasks` works by *kind*, read through {@link buyFilter}: it leaves out the
+ * auto-created buy reminders, which carry no id of their own, or every other task.
  *
  * `companions` scopes by the source that owns a task, read through
  * {@link companionKeys}: a task matches a list when any of its keys is in it. That is
@@ -493,7 +510,8 @@ export function profileMatches(
   if (listHas(filter.exclude_areas, areaId)) return false;
   if (listHas(filter.exclude_devices, task.device_id)) return false;
   // By kind rather than by id — a buy reminder has none of its own to name.
-  if (filter.exclude_shopping && isBuyTask(task)) return false;
+  const buy = buyFilter(filter);
+  if (buy !== 'include' && (buy === 'only') !== isBuyTask(task)) return false;
   const excluded = filter.exclude_companions ?? [];
   return !companions.some((key) => excluded.includes(key));
 }

@@ -141,7 +141,6 @@ def test_no_change_has_no_steps() -> None:
         (const.OPTION_DUE_TIME, "09:30", opts.APPLY_DUE_TIME),
         (const.OPTION_SHOPPING_LIST_ENTITY, "todo.shopping", opts.APPLY_SHOPPING),
         (const.OPTION_SHOPPING_LINE_STYLE, "product_only", opts.APPLY_SHOPPING),
-        (const.OPTION_PROFILES, [_P1], opts.APPLY_TODO_LISTS),
         (const.OPTION_TASK_DEVICE_ENTITIES, False, opts.APPLY_TASK_ENTITIES),
         (
             const.OPTION_NOTIFICATIONS,
@@ -152,6 +151,12 @@ def test_no_change_has_no_steps() -> None:
 )
 def test_a_pushed_option_asks_for_its_step(key: str, value: Any, step: str) -> None:
     assert opts.apply_steps(_doc(), _doc(**{key: value})) == frozenset({step})
+
+
+def test_a_changed_profile_asks_for_both_list_syncs() -> None:
+    assert opts.apply_steps(_doc(), _doc(profiles=[_P1])) == frozenset(
+        {opts.APPLY_SHOPPING, opts.APPLY_TODO_LISTS}
+    )
 
 
 @pytest.mark.parametrize(

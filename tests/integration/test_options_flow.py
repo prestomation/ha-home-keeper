@@ -42,6 +42,9 @@ PROFILE = {
         "entity_id": "todo.options_flow_list",
         "two_way": True,
         "vanish_as_completed": False,
+        # Not the defaults, so a save that resets them fails.
+        "include_buy_tasks": True,
+        "line_style": "product_only",
     },
 }
 NOTIFICATION = {

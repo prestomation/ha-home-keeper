@@ -8,6 +8,7 @@ import {
   listTasks,
   openDashboard,
   openPanel,
+  openSettingsSection,
   openTaskTab,
 } from './helpers';
 
@@ -219,6 +220,42 @@ test.describe('Home Keeper — tasks synced onto a household to-do list', () => 
         timeout: 30_000,
       })
       .toBe(true);
+  });
+
+  test('the filter and the switch set which buy task fields the Sync group shows', async ({
+    page,
+  }) => {
+    await openPanel(page);
+    const panel = page.locator('home-keeper-panel').first();
+    await openSettingsSection(panel, 'profiles');
+    const row = panel.locator('#hk-profiles .hk-item-card').filter({ hasText: PROFILE_NAME });
+    const header = row.first().locator('> .hk-item-header');
+    const group = row.locator('.hk-sync-group').last();
+    // Home Assistant can replace the panel after the page settles, with each row closed.
+    await expect(async () => {
+      if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+      await expect(group.getByText('Add buy tasks to this list')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(group.getByText('Text for buy tasks')).toHaveCount(0);
+
+    await group.locator('ha-selector-boolean', { hasText: 'Add buy tasks to this list' })
+      .locator('ha-switch').click();
+    await expect(group.getByText('Buy fabric softener', { exact: true })).toBeVisible();
+    await group.getByText('Fabric softener', { exact: true }).click();
+
+    // Only buy tasks: the list always gets them, so the switch goes and the text stays.
+    const choice = row.locator('ha-selector-select', { hasText: 'Buy tasks' }).first();
+    await choice.locator('ha-select').click();
+    await choice.getByText('Only buy tasks', { exact: true }).click();
+    await expect(group.getByText('Add buy tasks to this list')).toHaveCount(0);
+    await expect(group.getByText('Text for buy tasks')).toBeVisible();
+
+    const saved = async () => {
+      const { profiles } = await callService('home_keeper', 'list_profiles', {}, true);
+      const profile = profiles.find((p: { id: string }) => p.id === PROFILE_ID);
+      return [profile.filter.buy_tasks, profile.sync.include_buy_tasks, profile.sync.line_style];
+    };
+    await expect.poll(saved, { timeout: 20_000 }).toEqual(['only', true, 'product_only']);
   });
 
   test('ticking the line off on the card completes the task in Home Keeper', async ({

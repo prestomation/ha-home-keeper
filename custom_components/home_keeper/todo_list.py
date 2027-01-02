@@ -92,7 +92,6 @@ without due dates would be told to update the same item forever.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -101,6 +100,14 @@ from typing import Any
 from . import profiles
 from .notifications import is_completion_blocked
 from .reconcile import buy_source
+from .todo_gone import (
+    GONE_AT,
+    NOT_ADDED,
+    GoneLines,
+    Missing,
+    completed_since,
+    gone_since,
+)
 from .todo_items import (
     ABSENT_GRACE,
     CAP_DESCRIPTION,
@@ -110,19 +117,19 @@ from .todo_items import (
     STATUS_NEEDS_ACTION,
     UNCONFIRMED_GRACE,
     ItemIndex,
-    absent_from,
     find_open,
     hold_absent,
+    hold_ticked,
     item_identity,
     item_is_open,
     order_key,
     replaced_by_next,
     resolve_tracked,
+    returned_lines,
     same_text,
     uids_held,
     uids_reading,
 )
-from .todo_items import add_unconfirmed as _add_unconfirmed
 from .transitions import DUE_SOON_WINDOW
 
 __all__ = [
@@ -154,13 +161,6 @@ __all__ = [
 # hold a ``:`` of its own: an imported task id can be a ``urn:uuid:`` form, and a
 # profile id from a set_options call is kept as sent. See split_sync_key.
 _KEY_SEP = ":"
-
-# The key of an entry that waits for the answer of the user: when its line went.
-GONE_AT = "gone_at"
-
-# The key of an entry whose add failed. It has no line. It stays only for its
-# ``REPLACES``, until the next pass adds the task.
-NOT_ADDED = "not_added"
 
 
 def split_sync_key(key: str, profile_ids: Iterable[str]) -> tuple[str, str]:
@@ -256,10 +256,12 @@ class TodoListPlan:
     """Everything one sync pass wants done.
 
     ``absent`` says since when each held line is off its list. The next pass needs it
-    (see ``todo_items.hold_absent``). ``shown`` is the proof of :class:`_Missing`
+    (see ``todo_items.hold_absent``). ``shown`` is the proof of ``todo_gone``
     for each missing line, and ``read`` is what each list showed in its last good read.
     The next pass needs them too. ``ask`` holds the keys of the marked
-    entries that were away for the whole time, so the driver must ask the user.
+    entries that were away for the whole time, so the driver must ask the user. ``left``
+    holds those on a list that their profile does not use any more. No answer can do
+    something there (:func:`_means_done`), so the driver asks nothing about them.
 
     ``tracked`` is the bookkeeping map as it will read **once every operation has
     succeeded**. Each op carries the ``key`` it belongs to so the driver can put
@@ -278,32 +280,7 @@ class TodoListPlan:
     shown: dict[str, set[str]] = field(default_factory=dict)
     read: dict[str, set[str]] = field(default_factory=dict)
     ask: set[str] = field(default_factory=set)
-
-
-def completed_since(snapshot: str | None, last_completed: str | None) -> bool:
-    """Whether *last_completed* records a completion made since *snapshot* was taken.
-
-    The two are compared as instants rather than as text: the same moment can be
-    written several ways (a ``Z`` suffix, a different offset, a trailing
-    microsecond), and ordering the strings would read a change of spelling as a
-    completion. A missing snapshot is older than any completion — that is a task
-    bound to a sync before it had ever been done.
-
-    Undoing a completion moves ``last_completed`` backwards, or clears it
-    entirely, and that is deliberately *not* a completion: the item stays open
-    and the task simply reads as content drift on the next pass. Anything
-    unparsable answers "no" for the same reason — inventing a completion ticks
-    off an item nobody finished, while missing one costs only an update.
-    """
-    if last_completed is None:
-        return False
-    try:
-        current = datetime.fromisoformat(last_completed)
-        if not snapshot:
-            return True
-        return current > datetime.fromisoformat(snapshot)
-    except (TypeError, ValueError):
-        return False
+    left: set[str] = field(default_factory=set)
 
 
 def _as_date(value: str) -> str | None:
@@ -432,32 +409,6 @@ def _entry(
     }
 
 
-@dataclass(frozen=True)
-class _Missing:
-    """A tracked line that is not in this read, and that a person can have ticked off.
-
-    Providers that hide a completed item report nothing else, so for a sync that opted
-    in this is how a tick reaches Home Keeper at all. But a list that is empty by
-    mistake looks the same. An outage can last for hours, so no wait is long enough.
-
-    So Home Keeper asks the user when 2 or more lines are gone and nothing proves that
-    the list gave a real answer. The proof is an item that the list showed in the last
-    read before the line went, and in each read since. An item that is newer proves
-    nothing: a list that lost its items can still take new ones. After a restart no such
-    read is known, so there is no proof.
-
-    *gone_at* marks the entry for that question. The mark is set in the first read and
-    is stored, so that a restart, or a person who completes 1 of the tasks in Home
-    Keeper, does not turn 2 missing lines into 1. A marked line never completes its task
-    with no answer, also when other lines come back.
-    """
-
-    key: str
-    task_id: str
-    entry: dict[str, Any]
-    gone_at: str | None
-
-
 def _means_done(
     entry: dict[str, Any], profile: dict[str, Any], want: dict[str, Any] | None
 ) -> bool:
@@ -479,21 +430,6 @@ def _means_done(
     )
 
 
-def gone_since(entry: dict[str, Any], *, now: datetime) -> datetime:
-    """When the line of a marked entry went, for the completion of its task.
-
-    The clock can have been wrong at that time, so a moment that cannot be right is now.
-    """
-    try:
-        moment = datetime.fromisoformat(str(entry.get(GONE_AT)))
-        possible = moment <= now and completed_since(
-            entry.get("last_completed"), moment.isoformat()
-        )
-    except (TypeError, ValueError):
-        return now
-    return moment if possible else now
-
-
 def plan_sync(
     *,
     synced: list[dict[str, Any]],
@@ -509,6 +445,7 @@ def plan_sync(
     read: Mapping[str, set[str]] | None = None,
     keeps_completed: Collection[str] = (),
     answers: Mapping[str, bool] | None = None,
+    others: Mapping[str, list[dict[str, Any]]] | None = None,
 ) -> TodoListPlan:
     """Decide what every sync wants done this pass.
 
@@ -537,6 +474,7 @@ def plan_sync(
     *shown* and *read* are those of the last plan. *keeps_completed* names the lists
     that show completed lines, so a missing line there never completes a task. *answers*
     says, for each key that the question of the user showed, if they completed the task.
+    *others* are the lines of the other sync that are gone (``todo_gone.lines_gone``).
 
     A task completes at most once per pass, however many profiles hold it: two
     ticks in one snapshot are one household telling Home Keeper one thing (B10-3).
@@ -550,12 +488,15 @@ def plan_sync(
     resolve to the same line and each would undo the other's work.
     """
     plan = TodoListPlan()
-    # What each list showed before this pass. A list that cannot be read keeps it.
-    before = dict(read or {})
-    plan.read.update(before)
-    plan.read.update(
-        (entity_id, {item_identity(item) for item in found})
-        for entity_id, found in items_by_entity.items()
+    gone_lines = GoneLines(
+        plan,
+        items_by_entity,
+        shown=shown,
+        read=read,
+        absent=absent,
+        others=others,
+        uptime=uptime,
+        now=now,
     )
     by_id = {str(profile["id"]): profile for profile in synced}
     # Item identities already spoken for this pass, so two tasks that read the
@@ -600,15 +541,6 @@ def plan_sync(
             completing.add(task_id)
             plan.complete.append(CompleteOp(key, task_id, at))
 
-    def prove(key: str, entity_id: str) -> None:
-        # Also for a line that means nothing now: an option can go off and on again.
-        first = (shown or {}).get(key, before.get(entity_id, set()))
-        plan.shown[key] = plan.read[entity_id] & first
-
-    missing: dict[str, list[_Missing]] = {}
-    # How many lines are gone from each list, also those that complete nothing.
-    gone_lines: Counter[str] = Counter()
-
     for key in sorted(tracked):
         marked = tracked[key]
         entry = {name: value for name, value in marked.items() if name != GONE_AT}
@@ -619,12 +551,15 @@ def plan_sync(
         items = indexes.get(entity_id)
         if entry.get(REPLACES):
             replaces[key] = entry[REPLACES]
-        if items is None and shown and key in shown:
-            plan.shown[key] = shown[key]
+        if items is None:
+            gone_lines.unread(key)
         if entry.get(NOT_ADDED) and items is not None:
             # The add failed, so there is no line to find. A task that is still wanted
             # is added below.
             continue
+
+        if profile is None or _target(profile) != entity_id:
+            plan.left.add(key)
 
         if profile is None or not _target(profile):
             # The profile was deleted, or its list was cleared. Turning a sync
@@ -632,7 +567,7 @@ def plan_sync(
             # them somewhere nothing updates them any more.
             if items is None:
                 if entity_id not in gone:
-                    plan.tracked[key] = dict(entry)
+                    plan.tracked[key] = dict(marked)
                 continue
             item = resolve_tracked(
                 items,
@@ -644,9 +579,8 @@ def plan_sync(
                 taken=uids.get(entity_id, ()),
             )
             if item is None:
-                gone_lines[entity_id] += 1
-                prove(key, entity_id)
-                held(key, entry)
+                gone_lines.is_gone(key, entity_id)
+                held(key, marked)
                 continue
             claimed.add((entity_id, item_identity(item)))
             if item_is_open(item) and not entry.get("adopted"):
@@ -660,7 +594,7 @@ def plan_sync(
         done = entity_id not in keeps_completed and _means_done(entry, profile, want)
         if items is None:
             if entity_id == target or entity_id not in gone:
-                plan.tracked[key] = dict(marked if done else entry)
+                plan.tracked[key] = dict(marked)
             continue
 
         item = resolve_tracked(
@@ -676,8 +610,7 @@ def plan_sync(
             # Not in this read. That is no proof that the line is gone, or that an
             # add failed, so the entry is held **verbatim**: for an entry with no uid
             # the summary is the handle, and it has to keep saying what we wrote.
-            gone_lines[entity_id] += 1
-            prove(key, entity_id)
+            gone_lines.is_gone(key, entity_id)
             answer = (answers or {}).get(key) if GONE_AT in marked else None
             if done and answer is not None:
                 # The entry goes, so a task that stays due gets a new line.
@@ -686,21 +619,18 @@ def plan_sync(
                 else:
                     replaces[key] = replaced_by_next(entry)
             elif done:
-                missing.setdefault(entity_id, []).append(
-                    _Missing(key, task_id, entry, marked.get(GONE_AT))
+                gone_lines.can_be_done(
+                    entity_id, Missing(key, task_id, entry, marked.get(GONE_AT))
                 )
             else:
-                held(key, entry, target=target)
+                held(key, marked, target=target)
             continue
 
         identity = item_identity(item)
         claimed.add((entity_id, identity))
-        for uid in entry.get(REPLACES, ()):
-            # An earlier line came back, and the task has a new one.
-            for old in items.by_uid.get(uid, ()):
-                if item_is_open(old) and same_text(str(old["summary"]), summary):
-                    claimed.add((entity_id, uid))
-                    plan.remove.append(RemoveOp(key, entity_id, uid))
+        for uid in returned_lines(entry, items, summary=summary):
+            claimed.add((entity_id, uid))
+            plan.remove.append(RemoveOp(key, entity_id, uid))
 
         if not item_is_open(item):
             # Ticked off on the list. If Home Keeper has not recorded that
@@ -708,7 +638,7 @@ def plan_sync(
             if want is not None and not completed_since(
                 entry.get("last_completed"), want["last_completed"]
             ):
-                if entry.get("added_at") and not _add_unconfirmed(entry, now=now):
+                if (kept := hold_ticked(entry, now=now)) is not None:
                     # An add we have not confirmed, resolving to a *ticked-off*
                     # line: on a list that keeps completed items this is the
                     # predecessor we ticked off ourselves last cycle, matched by
@@ -716,7 +646,7 @@ def plan_sync(
                     # as the household's tick completes the task a second time and
                     # strands the new item for good. Wait for a list that can show
                     # it — an open item wins over a ticked one the moment it can.
-                    plan.tracked[key] = dict(entry)
+                    plan.tracked[key] = kept
                     continue
                 if profile["sync"]["two_way"]:
                     if want["blocked"]:
@@ -846,31 +776,8 @@ def plan_sync(
             bound["user_named"] = True
         plan.tracked[key] = bound
 
-    for entity_id, lines in missing.items():
-        # If 1 line has no proof or waits for an answer, nothing on this list is proof:
-        # an item that came in the loss can be in the last read before another one went.
-        waits = any(line.gone_at for line in lines) or (
-            gone_lines[entity_id] > 1
-            and any(not plan.shown[line.key] for line in lines)
-        )
-        for line in lines:
-            since = absent.get(line.key)
-            kept = hold_absent(line.entry, since=since, uptime=uptime, now=now)
-            went = absent_from(since=since, uptime=uptime, now=now)
-            # A mark stays, also when other lines come back: that is no proof that a
-            # person ticked this one.
-            if waits:
-                plan.tracked[line.key] = {
-                    **line.entry,
-                    GONE_AT: line.gone_at or went.isoformat(),
-                }
-                plan.absent[line.key] = uptime if since is None else since
-                if kept is None:
-                    plan.ask.add(line.key)
-            elif kept is None:
-                complete(line.key, line.task_id, went)
-            else:
-                plan.tracked[line.key], plan.absent[line.key] = kept
+    for line, went in gone_lines.settle():
+        complete(line.key, line.task_id, went)
 
     for profile_id in sorted(desired):
         profile = by_id.get(profile_id)
@@ -907,11 +814,11 @@ def plan_sync(
                 claimed.add((target, item_identity(existing)))
                 adopted = _entry(target, existing.get("uid"), want)
                 # An earlier line of ours that came back is ours again.
-                others = [uid for uid in earlier if uid != existing.get("uid")]
-                if len(others) == len(earlier):
+                left = [uid for uid in earlier if uid != existing.get("uid")]
+                if len(left) == len(earlier):
                     adopted["adopted"] = True
-                if others:
-                    adopted[REPLACES] = others
+                if left:
+                    adopted[REPLACES] = left
                 plan.tracked[key] = adopted
                 continue
             notes = str(want["notes"])

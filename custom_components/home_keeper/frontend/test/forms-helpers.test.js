@@ -441,7 +441,13 @@ describe('profile form round-trip', () => {
   const profile = {
     id: 'p1',
     name: 'Overdue in the garage',
-    sync: { entity_id: 'todo.family', two_way: false, vanish_as_completed: true },
+    sync: {
+      entity_id: 'todo.family',
+      two_way: false,
+      vanish_as_completed: true,
+      include_buy_tasks: true,
+      line_style: 'product_only',
+    },
     filter: {
       status: 'overdue',
       labels: ['l1'],
@@ -452,6 +458,7 @@ describe('profile form round-trip', () => {
       exclude_areas: ['a2'],
       exclude_devices: ['d2'],
       exclude_companions: ['dog_glue'],
+      buy_tasks: 'exclude',
       exclude_shopping: true,
       include_use_tasks: true,
     },
@@ -469,17 +476,21 @@ describe('profile form round-trip', () => {
       exclude_areas: ['a2'],
       exclude_devices: ['d2'],
       exclude_companions: ['dog_glue'],
-      exclude_shopping: true,
+      buy_tasks: 'exclude',
       include_use_tasks: true,
     });
   });
 
-  it('shows the shopping switch off for a profile saved before it existed', () => {
-    // The form is seeded from this, so a default of `true` here would turn the
-    // exclusion on for every old profile the moment someone opened it to rename.
-    const older = { ...profile, filter: { ...profile.filter } };
-    delete older.filter.exclude_shopping;
-    expect(profileFormData(older).exclude_shopping).toBe(false);
+  it('reads the choice for buy tasks of a profile from an older version', () => {
+    // The form is seeded from this. A wrong default would change the profile when
+    // someone opens it to rename it.
+    const older = (exclude_shopping) => {
+      const { buy_tasks: _new, ...filter } = { ...profile.filter, exclude_shopping };
+      return { ...profile, filter };
+    };
+    expect(profileFormData(older(true)).buy_tasks).toBe('exclude');
+    expect(profileFormData(older(false)).buy_tasks).toBe('include');
+    expect(profileFormData(older(undefined)).buy_tasks).toBe('include');
   });
 
   it('leaves the sync block out of the filter form', () => {
@@ -508,6 +519,8 @@ describe('profile form round-trip', () => {
       entity_id: '',
       two_way: true,
       vanish_as_completed: true,
+      include_buy_tasks: false,
+      line_style: 'with_verb',
     });
   });
 
@@ -531,33 +544,32 @@ describe('profile form round-trip', () => {
       exclude_areas: [],
       exclude_devices: [],
       exclude_companions: [],
+      buy_tasks: 'include',
       exclude_shopping: false,
       include_use_tasks: false,
     });
   });
 
-  it('reads exclude_shopping as off unless the switch is on', () => {
-    // Off is the default a profile saved before the switch existed must read back
-    // as: an inverted or truthy-coerced read here would quietly empty a digest of
-    // its buy reminders for every household that never asked.
-    for (const value of [undefined, null, false, '', 0]) {
-      expect(
-        profileFormToProfile('p1', { name: 'x', exclude_shopping: value }).filter
-          .exclude_shopping,
-      ).toBe(false);
+  it('writes both keys for buy tasks, so that an older version reads the profile', () => {
+    for (const [buy_tasks, exclude_shopping] of [
+      ['include', false],
+      ['exclude', true],
+      ['only', false],
+    ]) {
+      const { filter } = profileFormToProfile('p1', { name: 'x', buy_tasks });
+      expect(filter).toMatchObject({ buy_tasks, exclude_shopping });
     }
-    expect(
-      profileFormToProfile('p1', { name: 'x', exclude_shopping: true }).filter
-        .exclude_shopping,
-    ).toBe(true);
   });
 
-  it('offers the shopping exclusion as a switch, after the id pickers', () => {
-    // It excludes by kind, not by id, so it cannot be a picker like its siblings.
+  it('offers 3 choices for buy tasks, after the id pickers', () => {
     const names = profileSchema().map((f) => f.name);
-        expect(names.indexOf('exclude_shopping')).toBeGreaterThan(names.indexOf('exclude_devices'));
-    const field = profileSchema().find((f) => f.name === 'exclude_shopping');
-    expect(field.selector).toEqual({ boolean: {} });
+    expect(names.indexOf('buy_tasks')).toBeGreaterThan(names.indexOf('exclude_devices'));
+    const field = profileSchema().find((f) => f.name === 'buy_tasks');
+    expect(field.selector.select.options).toEqual([
+      { value: 'include', label: 'Include' },
+      { value: 'exclude', label: 'Leave out' },
+      { value: 'only', label: 'Only buy tasks' },
+    ]);
   });
 
   it('stringifies list members that arrive as non-strings', () => {
@@ -586,7 +598,7 @@ describe('profile form round-trip', () => {
       'exclude_labels',
       'exclude_areas',
       'exclude_devices',
-      'exclude_shopping',
+      'buy_tasks',
       'include_use_tasks',
     ]);
     expect(profileSchema()[0].required).toBe(true);

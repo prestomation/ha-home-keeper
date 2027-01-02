@@ -66,6 +66,7 @@ def _usage(case: dict[str, Any], _data: dict[str, Any]) -> dict[str, float]:
 
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
+    "buy_filter": lambda c, _d: profiles.buy_filter(c["input"]),
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
     "quantity_format": _quantity,
     "decimal_mark": lambda c, _d: assets.decimal_mark(c["input"]),
