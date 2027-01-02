@@ -1054,11 +1054,7 @@ def _merge_entry(stored: dict[str, Any], replayed: dict[str, Any]) -> dict[str, 
     start that it replaced, and the checked steps. They stay, unless the document has
     its own reading or step record. The due date that the replay saw is not a real one.
     """
-    sent = {
-        key: value
-        for key, value in replayed.items()
-        if key not in (recurrence.PRIOR_DUE, recurrence.PRUNED_MOVES)
-    }
+    sent = {k: v for k, v in replayed.items() if k != recurrence.PRIOR_DUE}
     own_steps = bool(steps.log_record(replayed))
     kept = {
         key: value
