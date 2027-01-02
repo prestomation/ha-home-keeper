@@ -16,16 +16,16 @@
         "title": "Options de Home Keeper",
         "description": "Synchroniser les capteurs binaires de classe « problème » sous forme de tâches. Une tâche synchronisée reste active tant que son capteur signale un problème et se vide automatiquement lorsque l'intégration d'origine le résout ; elle ne peut pas être terminée dans Home Keeper. Excluez ci-dessous certains capteurs, zones ou étiquettes.",
         "data": {
-          "sync_problem_sensors": "Synchroniser les capteurs de problème en tâches",
+          "sync_problem_sensors": "Synchronisation des capteurs de problème",
           "problem_sensor_exclude_entities": "Capteurs exclus",
           "problem_sensor_exclude_devices": "Appareils exclus",
           "problem_sensor_exclude_areas": "Zones exclues",
           "problem_sensor_exclude_labels": "Étiquettes exclues",
-          "one_off_retention_days": "Conservation des tâches ponctuelles (jours)",
+          "one_off_retention_days": "Nettoyage des tâches ponctuelles (jours)",
           "shopping_list_entity": "Liste de courses",
-          "shopping_line_style": "Texte sur la liste de courses",
+          "shopping_line_style": "Texte de la ligne de courses",
           "due_time_mode": "Heure d'échéance",
-          "due_time": "Heure d'échéance fixe"
+          "due_time": "Heure"
         },
         "data_description": {
           "sync_problem_sensors": "Une tâche synchronisée ne se referme que lorsque l'intégration d'origine résout le problème, pas en appuyant sur Terminé. Ses rappels proposent Reporter au lieu de Terminé.",
@@ -112,11 +112,11 @@
           "description": "Puces de métadonnées fournies par l'intégration, affichées dans la liste des tâches et la carte du tableau de bord — une liste d'objets (label, icon?, url?). Non modifiable par l'utilisateur dans le panneau."
         },
         "tag_id": {
-          "name": "Étiquette",
+          "name": "Badge NFC/RFID",
           "description": "Identifiant d'une étiquette Home Assistant (depuis le panneau Étiquettes) dont le scan termine cette tâche. La scanner marque la tâche comme faite."
         },
         "require_tag_scan": {
-          "name": "Exiger le scan de l'étiquette",
+          "name": "Scan d’étiquette obligatoire",
           "description": "Seule l'étiquette liée peut terminer cette tâche. Toute autre façon de la marquer comme faite est refusée. Nécessite une étiquette."
         },
         "snooze_hours": {
@@ -128,7 +128,7 @@
           "description": "Provenance opaque appartenant à l'intégration qui a créé la tâche. Home Keeper la stocke et la renvoie telle quelle et ne l'inspecte jamais. Voir docs/INTEGRATING.md."
         },
         "completion_detail": {
-          "name": "Niveau de détail de l'achèvement",
+          "name": "Détails de la réalisation",
           "description": "Quantité de contexte à saisir lorsque cette tâche est terminée : none (marquer comme fait sans invite), optional (proposer les champs note/cost/photo/who) ou required (exiger les champs listés dans completion_required_fields). Invite de saisie uniquement dans le panneau."
         },
         "completion_required_fields": {
@@ -136,7 +136,7 @@
           "description": "Quels champs de métadonnées d'achèvement le panneau rend obligatoires lorsque le niveau de détail est required — au choix note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Saison active",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Mettre à jour les champs d'une tâche existante.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche à mettre à jour. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "name": {
@@ -218,11 +218,11 @@
           "description": "Puces de métadonnées fournies par l'intégration (remplace l'ensemble actuel) — une liste d'objets (label, icon?, url?). Voir add_task pour le schéma complet."
         },
         "tag_id": {
-          "name": "Étiquette",
+          "name": "Badge NFC/RFID",
           "description": "Identifiant de l'étiquette Home Assistant dont le scan termine cette tâche. Envoyez une valeur vide pour la délier ; cela échoue tant que le scan est exigé."
         },
         "require_tag_scan": {
-          "name": "Exiger le scan de l'étiquette",
+          "name": "Scan d’étiquette obligatoire",
           "description": "Seule l'étiquette liée peut terminer cette tâche. Nécessite une étiquette."
         },
         "snooze_hours": {
@@ -234,7 +234,7 @@
           "description": "Provenance opaque appartenant à l'intégration qui a créé la tâche. Chaque espace de noms remplace l'espace de noms enregistré du même nom. Un espace de noms avec la valeur null est supprimé. Voir docs/INTEGRATING.md."
         },
         "completion_detail": {
-          "name": "Niveau de détail de l'achèvement",
+          "name": "Détails de la réalisation",
           "description": "Quantité de contexte à saisir à l'achèvement : none, optional ou required (voir add_task). Invite de saisie uniquement dans le panneau."
         },
         "completion_required_fields": {
@@ -242,7 +242,7 @@
           "description": "Quels champs de métadonnées d'achèvement le panneau rend obligatoires lorsque le niveau de détail est required — au choix note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Saison active",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Supprimer une tâche.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche à supprimer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Marquer une tâche comme terminée et faire avancer sa récurrence.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche à terminer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "completed_at": {
-          "name": "Terminée le",
+          "name": "Date de réalisation",
           "description": "Horodatage d'achèvement facultatif (par défaut maintenant)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "id de téléversement d'image Home Assistant facultatif à joindre comme photo d'achèvement (le panneau la définit lorsque vous téléversez depuis la boîte de dialogue d'achèvement)."
         },
         "who": {
-          "name": "Qui",
+          "name": "Personne",
           "description": "Personne facultative ayant réalisé la tâche (un id d'entité personne)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Modifie les métadonnées (note, coût, photo, qui) d'un achèvement déjà enregistré, identifié par son horodatage. Ne change ni la planification ni la date d'échéance.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche dont vous modifiez l'achèvement. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nouvel id de téléversement d'image (à omettre ou laisser vide pour l'effacer)."
         },
         "who": {
-          "name": "Qui",
+          "name": "Personne",
           "description": "Nouvel id d'entité personne (à omettre ou laisser vide pour l'effacer)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Armer une tâche pilotée par condition (déclenchée) afin qu'elle apparaisse comme due maintenant — l'équivalent côté utilisateur de « Terminer la tâche » (qui la remet en sommeil). Idempotent ; valable uniquement pour les tâches déclenchées.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche déclenchée à armer. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Réancre la valeur de départ d'une tâche de capteur d'usage (compteur) sans enregistrer d'exécution. À utiliser quand l'entretien a été fait avant que Home Keeper ne le surveille, ou quand le compteur associé a été remplacé ou remis à zéro. Sans valeur de départ, l'ancrage se fait sur la mesure actuelle du capteur. Valable uniquement pour une tâche de capteur en mode usage.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche de capteur d'usage à réancrer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Reporter la date d'échéance d'une tâche sans enregistrer d'achèvement ni avancer sa récurrence.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche à reporter. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "hours": {
           "name": "Heures",
-          "description": "De combien d'heures reporter la tâche (24 par défaut). Ne renseignez pas Heures et Jusqu'à dans le même appel."
+          "description": "De combien d'heures reporter la tâche (24 par défaut). Ne renseignez pas Heures et Fin du report dans le même appel."
         },
         "until": {
-          "name": "Jusqu'à",
-          "description": "Reporte la tâche à cette date et heure précises plutôt que d'un nombre d'heures. Ne renseignez pas Heures et Jusqu'à dans le même appel."
+          "name": "Fin du report",
+          "description": "Reporte la tâche à cette date et heure précises plutôt que d'un nombre d'heures. Ne renseignez pas Heures et Fin du report dans le même appel."
         },
         "origin": {
           "name": "Origine",
@@ -392,7 +392,7 @@
       "description": "Fait passer une tâche à son occurrence suivante sans enregistrer d'achèvement. L'omission est consignée à part et ne compte donc jamais comme un achèvement.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche à ignorer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Pourquoi cette occurrence a été laissée passer."
         },
         "who": {
-          "name": "Qui",
+          "name": "Personne",
           "description": "Qui a décidé de l'ignorer."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Coche 1 étape d'une tâche, ou la décoche. Pour une étape avec des sous-étapes, cela s'applique à toutes ses sous-étapes. La tâche reste ouverte jusqu'à ce que vous la terminiez.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id ou le nom de la tâche."
         },
         "step_id": {
-          "name": "Texte ou ID de l'étape",
+          "name": "Étape",
           "description": "Le texte ou l'id de l'étape. Utilisez l'id si 2 étapes ont le même texte."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Avance la date d'échéance d'une tâche à maintenant, indépendamment de sa périodicité, sans enregistrer d'achèvement ni modifier sa récurrence.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche à avancer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Déplace une date du calendrier d'une tâche fixe vers une nouvelle date et heure. Les autres dates ne changent pas. Pour annuler un déplacement, remettez la date à son heure d'origine.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche. Son nom fonctionne aussi. Le panneau affiche l'identifiant."
         },
         "occurrence": {
@@ -462,7 +462,7 @@
           "description": "La date et l'heure du calendrier à déplacer."
         },
         "to": {
-          "name": "Nouvelle date",
+          "name": "Nouvelle date d’échéance",
           "description": "La nouvelle date et heure. Elle doit être dans le futur."
         },
         "origin": {
@@ -476,15 +476,15 @@
       "description": "Lie une tâche à 1 ou plusieurs consommables ou pièces d'un appareil. Chaque réalisation retire la quantité de chaque pièce de son stock. Une pièce qui atteint le seuil de réapprovisionnement déclenche un événement de stock bas. Envoyez la liste parts. Envoyez une liste parts vide pour supprimer les liens.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche déclenchée à armer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "asset_id": {
-          "name": "Nom ou ID de l'appareil (obsolète)",
+          "name": "Appareil (obsolète)",
           "description": "Obsolète. Utilisez parts. Ce champ sera supprimé dans une version ultérieure. L'appareil de l'unique pièce à lier, par ID ou nom."
         },
         "part_id": {
-          "name": "Nom ou ID de la pièce (obsolète)",
+          "name": "Pièce (obsolète)",
           "description": "Obsolète. Utilisez parts. Ce champ sera supprimé dans une version ultérieure. L'unique pièce à lier, par ID ou nom."
         },
         "quantity": {
@@ -510,15 +510,15 @@
           "description": "Nom ou identifiant d'un profil de notification enregistré."
         },
         "target": {
-          "name": "Cible",
+          "name": "Destinataires",
           "description": "Services de notification à utiliser, remplaçant le profil (par ex. mobile_app_phone)."
         },
         "status": {
-          "name": "Statut",
+          "name": "État de la tâche",
           "description": "Remplace le statut du profil pour cet appel : overdue (uniquement les tâches en retard), due_soon (tâches en retard et bientôt dues), all (toutes les tâches planifiées) ou none (ne correspond à aucune tâche, pour envoyer la notification Tout est à jour à la demande)."
         },
         "when_empty": {
-          "name": "Quand rien ne correspond",
+          "name": "Action sans résultat",
           "description": "Ce qu’un appel envoie si le filtre ne correspond à aucune tâche. Par défaut, c’est skip : rien n’est envoyé. Réglez-le sur all_clear pour envoyer la notification Tout est à jour à la place."
         }
       }
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper crée l'appareil) ou existing (rattacher à un appareil existant)."
         },
         "device_id": {
-          "name": "Appareil",
+          "name": "Appareil Home Assistant",
           "description": "Appareil existant auquel rattacher des métadonnées (obligatoire quand kind est existing)."
         },
         "area_id": {
@@ -602,7 +602,7 @@
       "description": "Mettre à jour les champs d'un appareil/actif existant.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'actif à mettre à jour. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "name": {
@@ -610,7 +610,7 @@
           "description": "Nouveau nom d'affichage."
         },
         "device_id": {
-          "name": "Appareil",
+          "name": "Appareil Home Assistant",
           "description": "Réaffecter un actif lié à un appareil existant."
         },
         "area_id": {
@@ -668,7 +668,7 @@
       "description": "Mettre à jour le nom et la liste des pièces d'un appareil géré par une autre intégration. Les champs de stock de chaque pièce ne changent pas.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'actif à mettre à jour. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Supprimer un appareil/actif. Son appareil virtuel (le cas échéant) est supprimé et les tâches qui y sont rattachées deviennent autonomes.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'actif à supprimer. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Masquer un appareil/actif de la vue par défaut sans supprimer ses données. Son appareil, ses entités et les tâches qui y sont rattachées restent intacts ; restore_asset annule cette action.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'actif à archiver. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Annule archive_asset, en ramenant un appareil archivé dans la vue par défaut.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'actif à restaurer. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Modifie la quantité de pièces de rechange disponibles d'un écart signé (limité à zéro) ; les décimales sont acceptées. Lorsqu'une diminution atteint ou franchit le seuil de réapprovisionnement, un événement de stock bas est déclenché.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'identifiant de l'appareil auquel la pièce appartient. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "part_id": {
-          "name": "Nom ou ID de la pièce",
+          "name": "Pièce",
           "description": "L'identifiant de la pièce dont le stock doit être ajusté. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Renvoie chaque tâche et chaque appareil dans un document transférable, ainsi que ce même document sous forme de fichier YAML prêt à enregistrer, sous la clé \"yaml\".",
       "fields": {
         "include": {
-          "name": "Inclure",
+          "name": "Sections",
           "description": "Les sections à exporter : appareils, tâches, paramètres ou le domaine d'un compagnon. Toutes par défaut."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Le nom d'un fichier de paquet dans le dossier home_keeper_exports. À utiliser à la place du document."
         },
         "dry_run": {
-          "name": "Aperçu seulement",
+          "name": "Aperçu",
           "description": "Vérifie le document et indique ce qui changerait, sans rien écrire."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Comment trouver l'enregistrement visé. \"auto\" cherche par id, puis external_id, puis le nom. \"none\" crée chaque enregistrement."
         },
         "include_settings": {
-          "name": "Inclure les paramètres",
+          "name": "Importation des paramètres",
           "description": "Importe aussi les profils, les notifications et les options du document."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Met à jour les options de l'intégration Home Keeper — les mêmes réglages que l'onglet Réglages du panneau et le flux d'options. Seuls les champs fournis changent.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Synchroniser les capteurs de problème en tâches"
+          "name": "Synchronisation des capteurs de problème"
         },
         "problem_sensor_exclude_entities": {
           "name": "Capteurs exclus"
@@ -801,7 +801,7 @@
           "name": "Étiquettes exclues"
         },
         "one_off_retention_days": {
-          "name": "Conservation des tâches ponctuelles (jours)",
+          "name": "Nettoyage des tâches ponctuelles (jours)",
           "description": "Supprime automatiquement une tâche ponctuelle terminée ce nombre de jours après son achèvement. 0 les conserve indéfiniment."
         },
         "shopping_list_entity": {
@@ -809,7 +809,7 @@
           "description": "Une liste de tâches existante avec laquelle synchroniser les rappels d'achat automatiques. Y cocher un élément termine le rappel et réapprovisionne le stock. Un champ vide désactive la fonction."
         },
         "shopping_line_style": {
-          "name": "Texte sur la liste de courses",
+          "name": "Texte de la ligne de courses",
           "description": "Comment un rappel d'achat apparaît sur la liste de courses. with_verb (par défaut) affiche le nom du rappel, par exemple « Acheter adoucissant ». product_only affiche seulement le nom de la pièce."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Quand une tâche qui se répète après chaque réalisation arrive à échéance. completion (par défaut) garde l'heure de la dernière réalisation, du report ou du saut. set_time la rend due à due_time le jour de son échéance."
         },
         "due_time": {
-          "name": "Heure d'échéance fixe",
+          "name": "Heure",
           "description": "L'heure locale (HH:MM) pour set_time. La valeur par défaut est 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Les périodes des totaux de dépenses d'entretien, en jours. De 1 à 4 nombres entre 1 et 3650. Chaque période a un capteur."
         },
         "cost_summary_panel": {
-          "name": "Afficher les dépenses dans le panneau",
+          "name": "Résumé des dépenses",
           "description": "Affiche les totaux de dépenses au-dessus de la liste des tâches dans le panneau."
         },
         "task_device_entities": {
-          "name": "Activer les entités de tâche sur les pages d'appareil",
+          "name": "Entités sur les pages d’appareil",
           "description": "Active le bouton Marquer comme fait et les capteurs d'échéance et de retard que chaque tâche ajoute à la page de son appareil. Désactivé, ils sont désactivés et gardent leurs identifiants d'entité."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Détache le fichier joint d'une pièce (reçu/fiche technique/photo), en supprimant sa copie stockée du disque. Téléversez ou remplacez un fichier depuis le panneau ; ce service gère uniquement la suppression.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'identifiant de l'appareil auquel la pièce appartient. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "part_id": {
-          "name": "Nom ou ID de la pièce",
+          "name": "Pièce",
           "description": "L'identifiant de la pièce dont le fichier doit être supprimé. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Joint un document de type lien (manuel/garantie/reçu) à un appareil. Téléversez les fichiers depuis le panneau ; ce service ne gère que les liens.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'appareil auquel joindre le document. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Détache un document d'un appareil. Pour un fichier téléversé, la copie stockée est aussi supprimée du disque.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'appareil auquel appartient le document. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "document_id": {
-          "name": "Nom ou ID du document",
+          "name": "Document",
           "description": "L'id du document à supprimer. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Modifie un document existant d'un appareil : renommez-le ou (pour les documents de type lien) changez son URL. Les fichiers téléversés ne peuvent être que renommés.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'appareil auquel appartient le document. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "document_id": {
-          "name": "Nom ou ID du document",
+          "name": "Document",
           "description": "L'id du document à modifier. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Réattribue un nouvel horodatage à un achèvement déjà enregistré (l'antidater ou le corriger), identifié par son horodatage actuel. Contrairement à Mettre à jour l'achèvement, ceci change la date/heure de l'achèvement et recalcule les dates de dernier achèvement et de prochaine échéance de la tâche à partir du résultat.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche dont vous déplacez l'achèvement. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "L'horodatage ISO (ts) de l'entrée d'achèvement à déplacer."
         },
         "new_completed_at": {
-          "name": "Nouvel achèvement le",
+          "name": "Nouvelle date de réalisation",
           "description": "La nouvelle date/heure à laquelle enregistrer l'achèvement."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Supprime une réalisation de l'historique d'une tâche (annuler un « fait » accidentel), identifiée par son horodatage.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche dont vous supprimez la réalisation. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Supprime une réalisation de l'historique archivé d'un appareil, identifiée par l'id de la tâche d'origine et l'horodatage.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'appareil dont vous modifiez l'historique archivé. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'id de la tâche d'origine à laquelle appartient la réalisation archivée. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Génère une URL de courte durée (sans en-tête d'authentification nécessaire) permettant à un appelant externe de récupérer les octets du document, par exemple un agent connecté via MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'id de l'appareil auquel appartient le document. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "document_id": {
-          "name": "Nom ou ID du document",
+          "name": "Document",
           "description": "L'identifiant du document pour lequel signer une URL. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Génère une URL de courte durée (sans en-tête d'authentification nécessaire) permettant à un appelant externe de récupérer les octets du fichier joint d'une pièce, par exemple un agent connecté via MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nom ou ID de l'actif",
+          "name": "Appareil",
           "description": "L'identifiant de l'appareil auquel la pièce appartient. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "part_id": {
-          "name": "Nom ou ID de la pièce",
+          "name": "Pièce",
           "description": "L'identifiant de la pièce dont le fichier joint doit être signé. Son nom fonctionne aussi. Le panneau affiche l'id."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Retire une photo d'une tâche et supprime son fichier. Ajoutez les photos dans le panneau, car un appel de service ne peut pas transporter de fichier.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'ID de la tâche qui a la photo. Son nom fonctionne aussi. Le panneau affiche l'ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Fait d'une photo la couverture de sa tâche. La couverture est la première photo. Elle apparaît dans la liste des tâches, sur la page de la tâche et dans la boîte de dialogue de réalisation.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'ID de la tâche qui a la photo. Son nom fonctionne aussi. Le panneau affiche l'ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Génère une URL de courte durée (sans en-tête d'authentification) qui donne les octets d'une photo de tâche, par exemple pour afficher la photo dans une notification.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'ID de la tâche qui a la photo. Son nom fonctionne aussi. Le panneau affiche l'ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Modifie le détail d'une omission consignée, identifiée par son horodatage. L'omission garde sa date et la planification n'est pas touchée.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche dont vous modifiez l'omission. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Pourquoi cette occurrence a été laissée passer. Une valeur vide l'efface."
         },
         "who": {
-          "name": "Qui",
+          "name": "Personne",
           "description": "Qui a décidé de l'ignorer. Une valeur vide l'efface."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Retire une omission consignée, identifiée par son horodatage. Annuler l'omission qui a réinitialisé en dernier un compteur d'usage restaure ce compteur.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche dont vous retirez l'omission. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Redate une omission consignée, identifiée par son horodatage actuel. La planification de la tâche n'est pas touchée.",
       "fields": {
         "task_id": {
-          "name": "Nom ou ID de la tâche",
+          "name": "Tâche",
           "description": "L'identifiant de la tâche dont vous déplacez l'omission. Son nom fonctionne aussi. Le panneau affiche l'id."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Aucune notification nommée {notification}."
     },
     "notify_no_targets": {
-      "message": "Cette notification n'a aucune cible d'envoi : ajoutez un appareil « Envoyer à » dans Paramètres → Notifications, ou passez target: lors de l'appel."
+      "message": "Cette notification n'a aucune cible d'envoi : ajoutez un appareil dans « Destinataires » sous Paramètres → Notifications, ou passez target: lors de l'appel."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

@@ -115,7 +115,7 @@ The Events entity can miss an event that fires while Home Keeper reloads, which 
 after you change its options. The Home Keeper triggers get every event.
 
 This automation adds a part to the shopping list when it goes out of stock. Use it for
-parts that have [Auto-create buy
+parts that have [Automatic buy
 task](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) turned off:
 
 ```yaml
@@ -131,7 +131,7 @@ automation:
           item: "{{ trigger.event.data.part_name }} ({{ trigger.event.data.vendor }})"
 ```
 
-For parts with Auto-create buy task, the
+For parts with **Automatic buy task** on, the
 [shopping list sync](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list)
 does this for you, and removes the line when you restock.
 

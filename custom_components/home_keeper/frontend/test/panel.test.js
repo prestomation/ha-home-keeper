@@ -840,7 +840,7 @@ describe('Appliance detail — signed hrefs are refreshed before they expire', (
 
 // The detail page grew an area chip alongside the device chip: once a task can be
 // given an area from the form (issue #204), the page has to show which one it
-// landed in — otherwise "Group by → Area" is the only confirmation the save took.
+// landed in — otherwise "Grouping → Area" is the only confirmation the save took.
 describe('Task detail — area chip (issue #204)', () => {
   const baseTask = {
     id: 't1',
@@ -2273,7 +2273,7 @@ describe('Task layouts', () => {
     expect(panel.shadowRoot.activeElement?.dataset.id).toBe('t2');
   });
 
-  it('keeps Group by and Layout in one box, so a wrapping row moves them together', async () => {
+  it('keeps Grouping and Layout in one box, so a wrapping row moves them together', async () => {
     const { panel } = await mountAt('rows');
     const pair = layoutSelect(panel).closest('.hk-menu-pair');
     expect(pair).toBeTruthy();

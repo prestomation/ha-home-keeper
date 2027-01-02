@@ -128,7 +128,7 @@ function lastWhenMissing<T>(a: T | null | undefined, b: T | null | undefined, cm
 
 /**
  * Sort a copy of the rows. Name is the tie-break for every order, then the appliance
- * title. Stock goes lowest first with the uncounted last. Last replaced goes oldest
+ * title. Stock goes lowest first with the uncounted last. Last replacement goes oldest
  * first with the never replaced last.
  */
 export function sortParts(rows: PartRow[], sort: PartsSort): PartRow[] {

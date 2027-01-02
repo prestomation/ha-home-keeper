@@ -105,7 +105,7 @@ test.describe('Home Keeper panel — fixed schedules', { tag: '@responsive' }, (
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
 
-  test('"Monthly on" writes the weekday of the month', async ({ page }) => {
+  test('"Day of month" writes the weekday of the month', async ({ page }) => {
     const errors = trackPanelErrors(page);
     const panel = await gotoPanel(page, `/tasks/${taskId}`);
     await panel.locator('.d-edit').click();

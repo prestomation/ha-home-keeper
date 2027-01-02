@@ -121,9 +121,9 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       const form = row.locator('.hk-item-body > ha-form').nth(1);
       await expect(form).toBeVisible();
 
-      // "Send to" is not limited to phones (#521): its label says so, and the help under
+      // "Recipients" is not limited to phones (#521): its label says so, and the help under
       // it says what `persistent_notification` does that a phone does not.
-      await expect(form).toContainText('Send to');
+      await expect(form).toContainText('Recipients');
       await expect(form).not.toContainText('mobile apps');
       await expect(form).toContainText('no buttons');
       // The list offers it next to the phone service of the fixture.
@@ -189,7 +189,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       await openRow();
       await actions.locator('.hk-notify-test').click();
       const toast = page.locator('.message');
-      await expect(toast).toContainText('Choose a device in "Send to" first.');
+      await expect(toast).toContainText('Choose a device in "Recipients" first.');
 
       // The panel stays up and does not log an error of its own.
       await expect(panel.locator('#hk-notifications')).toBeVisible();
@@ -300,7 +300,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
     }
   });
 
-  test('a target picked in Send to is stored and its Test reaches Home Assistant (#521)', async ({
+  test('a target picked in Recipients is stored and its Test reaches Home Assistant (#521)', async ({
     page,
   }) => {
     // The picker used to list phones only, so `persistent_notification` could not be
@@ -625,8 +625,8 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       await expect(triggers.locator('.hk-eyebrow')).toHaveText('Triggers');
       await expect(triggers).toContainText(/Profiles determine which tasks/i);
       await expect(triggers).toContainText(/Triggers determine when/i);
-      await expect(triggers).toContainText('Send when overdue');
-      await expect(triggers).toContainText('Send when due soon');
+      await expect(triggers).toContainText('Overdue message');
+      await expect(triggers).toContainText('Due soon message');
       // …and the way out to a trigger the 2 switches cannot express.
       await expect(triggers.locator('a')).toHaveAttribute(
         'href',

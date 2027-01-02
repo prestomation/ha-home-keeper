@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 97da99d1c473
+source_hash: b1b5fdef7562
 ---
 
 # Task model and recurrence
@@ -106,9 +106,9 @@ each `from` and adds each `to`. `recurrence.move_occurrence` takes the rule date
 
 ### Schedule form
 
-Repeats, Every, Monthly on and the day buttons are views of `rrule`, the 1 copy of the rule.
+Repeats, Interval, Day of month and the day buttons are views of `rrule`, the 1 copy of the rule.
 `rrule.parseSimple` reads a rule into them, and `rrule.buildSimple` and `rrule.toggleDay` write
-back. Monthly on offers `rrule.monthlyChoices`: the day of the first date or its weekday in the
+back. Day of month offers `rrule.monthlyChoices`: the day of the first date or its weekday in the
 month (`2TU`, or `-1TU` in the last 7 days). If `rrule.parseSimple` gives `null`, the controls are
 disabled and `rrule.resetToSimple` gives Reset to simple. `panel-rule.ts` repaints each view in
 place, so the rule box keeps focus. The card form uses `forms.reconcileRuleEdit`. A line under the

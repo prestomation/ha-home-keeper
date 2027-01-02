@@ -109,7 +109,7 @@ test('capture the profile companion filter', async ({ page }) => {
   await page.setViewportSize(PHONE);
   const phoneCard = await open();
   // The Companions picker is a multiple select: its first "Add" button opens the menu.
-  // The second "Add" belongs to Exclude companions.
+  // The second "Add" belongs to Excluded companions.
   const add = phoneCard.getByRole('button', { name: 'Add', exact: true }).first();
   await add.scrollIntoViewIfNeeded();
   await add.click();

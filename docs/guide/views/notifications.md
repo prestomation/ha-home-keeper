@@ -19,8 +19,8 @@ notification then do nothing, so the task does not move again.
 #### When notifications are sent
 
 Home Keeper sends a notification when a task in the profile becomes overdue or becomes
-due soon. **Send when due soon** sends 1 time for each due date. With **Send when
-overdue** on, a recurring task that stays overdue sends again each time its interval
+due soon. **Due soon message** sends 1 time for each due date. With **Overdue
+message** on, a recurring task that stays overdue sends again each time its interval
 passes. A weekly task sends each week until a user completes, skips or snoozes it.
 
 - A task on a fixed schedule sends again on each later date of the schedule.
@@ -42,9 +42,9 @@ Configure notifications in **Settings → Notifications**. Each notification has
 fields:
 
 - **Profile**: the [Profile](./profiles.md) whose
-  Include field selects which tasks the notification contains. All due tasks are
+  **Task status** field selects which tasks the notification contains. All due tasks are
   included if no profile is set.
-- **Send to**: one or more targets selected from a list. The list shows each
+- **Recipients**: one or more recipients selected from a list. The list shows each
   `mobile_app_*` companion-app device and `persistent_notification`. Other notify
   services are not supported. A phone shows the buttons. `persistent_notification`
   shows the text in Home Assistant, with no buttons, so a walk does not move to the
@@ -139,13 +139,13 @@ language.
 
 #### Automations
 
-With **Send when overdue** or **Send when due soon** on, a notification is sent
+With **Overdue message** or **Due soon message** on, a notification is sent
 when a task in the profile becomes overdue or due soon. Use a Home Assistant
 automation for more control over when notifications are sent. Send only when a
 person is at home, or send during a "Chore time" calendar event.
 
 If a snooze or a completion moves a task to a new due date that is already due soon,
-**Send when due soon** does not send for that task. The task sends again when it
+**Due soon message** does not send for that task. The task sends again when it
 becomes overdue.
 
 The `home_keeper.notify` service sends a notification from an automation. Set

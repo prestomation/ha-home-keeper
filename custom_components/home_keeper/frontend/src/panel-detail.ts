@@ -313,7 +313,7 @@ function taskDetail(p: PanelHost, task: Task): string {
     ? deviceChip(p, task.device_id, assetForTask(task, p._assets)?.id)
     : '';
   // The task's *effective* area — its own, else its device's — so the page explains
-  // which "Group by → Area" section the task lands in. When it's inherited, the
+  // which "Grouping → Area" section the task lands in. When it's inherited, the
   // device chip sits right beside it and shows where it came from.
   const area = areaChip(p, task);
   const tag = tagChip(p, task);

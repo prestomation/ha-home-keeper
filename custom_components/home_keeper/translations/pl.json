@@ -16,16 +16,16 @@
         "title": "Opcje Home Keeper",
         "description": "Synchronizuj czujniki binarne o klasie urządzenia „problem” jako zadania. Zsynchronizowane zadanie pozostaje aktywne, dopóki czujnik zgłasza problem, i jest automatycznie czyszczone, gdy integracja źródłowa go rozwiąże; nie można go ukończyć w Home Keeper. Poniżej wyklucz wybrane czujniki, obszary lub etykiety.",
         "data": {
-          "sync_problem_sensors": "Synchronizuj czujniki problemów jako zadania",
+          "sync_problem_sensors": "Synchronizacja czujników problemów",
           "problem_sensor_exclude_entities": "Wykluczone czujniki",
           "problem_sensor_exclude_devices": "Wykluczone urządzenia",
           "problem_sensor_exclude_areas": "Wykluczone obszary",
           "problem_sensor_exclude_labels": "Wykluczone etykiety",
-          "one_off_retention_days": "Przechowywanie jednorazowych (dni)",
+          "one_off_retention_days": "Usuwanie jednorazowych (dni)",
           "shopping_list_entity": "Lista zakupów",
-          "shopping_line_style": "Tekst na liście zakupów",
+          "shopping_line_style": "Tekst pozycji zakupów",
           "due_time_mode": "Godzina terminu",
-          "due_time": "Stała godzina terminu"
+          "due_time": "Pora dnia"
         },
         "data_description": {
           "sync_problem_sensors": "Zsynchronizowane zadanie zamyka się dopiero, gdy integracja źródłowa rozwiąże problem, a nie po naciśnięciu Gotowe. Przypomnienia o nim oferują Odłóż zamiast Gotowe.",
@@ -84,7 +84,7 @@
           "description": "Dla zadań czujnika: mapa z powiązanym czujnikiem liczbowym – entity_id, tryb (usage lub threshold) i jego pola."
         },
         "last_completed": {
-          "name": "Ostatnio wykonano",
+          "name": "Ostatnie ukończenie",
           "description": "Opcjonalna data ostatniego wykonania. Tworzy początkowy wpis ukończenia, dzięki czemu zadanie ruchome zaczyna być liczone od tej daty (następny termin = ostatnie wykonanie + interwał) zamiast być wymagalne natychmiast. Pomiń dla zadania, które nigdy nie zostało wykonane."
         },
         "device_id": {
@@ -112,11 +112,11 @@
           "description": "Chipy metadanych dostarczane przez integrację, wyświetlane na liście zadań i karcie pulpitu — lista obiektów (label, icon?, url?). Nie można ich edytować przez użytkownika w panelu."
         },
         "tag_id": {
-          "name": "Znacznik",
+          "name": "Tag NFC/RFID",
           "description": "Identyfikator znacznika Home Assistant (z panelu Znaczniki), którego zeskanowanie kończy to zadanie. Skan oznacza zadanie jako wykonane."
         },
         "require_tag_scan": {
-          "name": "Wymagaj zeskanowania znacznika",
+          "name": "Wymagane zeskanowanie tagu",
           "description": "To zadanie może zakończyć tylko powiązany znacznik. Każdy inny sposób oznaczenia go jako wykonanego zostanie odrzucony. Wymaga znacznika."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Które pola metadanych ukończenia panel czyni obowiązkowymi, gdy szczegóły ukończenia są ustawione na required — dowolne z note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktywny sezon",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Zaktualizuj pola istniejącego zadania.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania do zaktualizowania. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "name": {
@@ -218,11 +218,11 @@
           "description": "Chipy metadanych dostarczane przez integrację (zastępują bieżący zestaw) — lista obiektów (label, icon?, url?). Pełny schemat znajdziesz w add_task."
         },
         "tag_id": {
-          "name": "Znacznik",
+          "name": "Tag NFC/RFID",
           "description": "Identyfikator znacznika Home Assistant, którego zeskanowanie kończy to zadanie. Wyślij pustą wartość, aby odłączyć znacznik; nie uda się to, gdy skan jest wymagany."
         },
         "require_tag_scan": {
-          "name": "Wymagaj zeskanowania znacznika",
+          "name": "Wymagane zeskanowanie tagu",
           "description": "To zadanie może zakończyć tylko powiązany znacznik. Wymaga znacznika."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Które pola metadanych ukończenia panel czyni obowiązkowymi, gdy szczegóły ukończenia są ustawione na required — dowolne z note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktywny sezon",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Usuń zadanie.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania do usunięcia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Oznacz zadanie jako ukończone i przejdź do jego kolejnego powtórzenia.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania do ukończenia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "completed_at": {
-          "name": "Ukończono o",
+          "name": "Czas ukończenia",
           "description": "Opcjonalny znacznik czasu ukończenia (domyślnie teraz)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Opcjonalny id przesłanego obrazu Home Assistant do dołączenia jako zdjęcie ukończenia (panel ustawia go, gdy przesyłasz z okna dialogowego ukończenia)."
         },
         "who": {
-          "name": "Kto",
+          "name": "Osoba",
           "description": "Opcjonalna osoba, która wykonała zadanie (id encji person)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Zmienia metadane (notatkę, koszt, zdjęcie, kto) już zapisanego ukończenia, identyfikowanego po znaczniku czasu. Nie zmienia harmonogramu ani terminu.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania, którego ukończenie edytujesz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nowy id przesłanego obrazu (pomiń lub pozostaw puste, aby go wyczyścić)."
         },
         "who": {
-          "name": "Kto",
+          "name": "Osoba",
           "description": "Nowy id encji person (pomiń lub pozostaw puste, aby go wyczyścić)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Uzbrój zadanie sterowane warunkiem (wyzwalane), aby było widoczne jako wymagane teraz — odpowiednik dla użytkownika polecenia Ukończ zadanie (które przywraca je do stanu uśpienia). Idempotentne; ważne tylko dla zadań wyzwalanych.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator wyzwalanego zadania do uzbrojenia. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Ponownie zakotwicza wartość początkową zadania z czujnikiem zużycia (licznikiem) bez zapisywania wykonania. Przydatne, gdy pracę wykonano, zanim Home Keeper zaczął ją śledzić, albo gdy powiązany licznik wymieniono lub wyzerowano. Pominięcie wartości początkowej zakotwicza ją na bieżącym odczycie czujnika. Działa wyłącznie dla zadania z czujnikiem w trybie zużycia.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania z czujnikiem zużycia do ponownego zakotwiczenia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Odrocz termin zadania bez zapisywania ukończenia ani przesuwania jego powtarzania.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania do odłożenia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "hours": {
           "name": "Godziny",
-          "description": "O ile godzin odłożyć zadanie (domyślnie 24). Nie ustawiaj pól Godziny i Do kiedy w tym samym wywołaniu."
+          "description": "O ile godzin odłożyć zadanie (domyślnie 24). Nie ustawiaj pól Godziny i Koniec odłożenia w tym samym wywołaniu."
         },
         "until": {
-          "name": "Do kiedy",
-          "description": "Odkłada zadanie dokładnie na tę datę i godzinę zamiast o liczbę godzin. Nie ustawiaj pól Godziny i Do kiedy w tym samym wywołaniu."
+          "name": "Koniec odłożenia",
+          "description": "Odkłada zadanie dokładnie na tę datę i godzinę zamiast o liczbę godzin. Nie ustawiaj pól Godziny i Koniec odłożenia w tym samym wywołaniu."
         },
         "origin": {
           "name": "Inicjator",
@@ -392,7 +392,7 @@
       "description": "Przesuwa zadanie do następnego wystąpienia bez zapisywania ukończenia. Pominięcie jest rejestrowane osobno, więc nigdy nie liczy się jako ukończenie.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania do pominięcia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Dlaczego to wystąpienie zostało pominięte."
         },
         "who": {
-          "name": "Kto",
+          "name": "Osoba",
           "description": "Kto zdecydował o pominięciu."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Odhacza 1 krok zadania lub usuwa jego zaznaczenie. W przypadku kroku z podkrokami dotyczy to wszystkich jego podkroków. Zadanie pozostaje otwarte, dopóki go nie ukończysz.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator lub nazwa zadania."
         },
         "step_id": {
-          "name": "Tekst lub identyfikator kroku",
+          "name": "Krok",
           "description": "Tekst lub identyfikator kroku. Użyj identyfikatora, jeśli 2 kroki mają ten sam tekst."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Przenosi termin zadania na dziś, niezależnie od jego okresowego harmonogramu, bez zapisywania ukończenia ani zmiany jego powtarzania.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania do przyspieszenia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Przenosi jeden termin harmonogramu zadania stałego na nową datę i godzinę. Pozostałe terminy się nie zmieniają. Aby cofnąć przeniesienie, przenieś termin z powrotem na pierwotną godzinę.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania. Działa też jego nazwa. Panel pokazuje identyfikator."
         },
         "occurrence": {
@@ -462,7 +462,7 @@
           "description": "Data i godzina w harmonogramie, które mają zostać przeniesione."
         },
         "to": {
-          "name": "Nowy termin",
+          "name": "Nowy termin wykonania",
           "description": "Nowa data i godzina. Musi być w przyszłości."
         },
         "origin": {
@@ -476,15 +476,15 @@
       "description": "Łączy zadanie z 1 lub więcej materiałami eksploatacyjnymi lub częściami urządzenia. Każde ukończenie pobiera ilość każdej części z jej zapasu. Część, która spadnie do progu ponownego zamówienia, wywołuje zdarzenie niskiego zapasu. Wyślij listę parts. Wyślij pustą listę parts, aby usunąć powiązania.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator wyzwalanego zadania do uzbrojenia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "asset_id": {
-          "name": "Nazwa lub ID urządzenia (przestarzałe)",
+          "name": "Urządzenie (przestarzałe)",
           "description": "Przestarzałe. Użyj parts. To pole zostanie usunięte w późniejszej wersji. Urządzenie jedynej części do powiązania, według ID lub nazwy."
         },
         "part_id": {
-          "name": "Nazwa lub ID części (przestarzałe)",
+          "name": "Część (przestarzałe)",
           "description": "Przestarzałe. Użyj parts. To pole zostanie usunięte w późniejszej wersji. Jedyna część do powiązania, według ID lub nazwy."
         },
         "quantity": {
@@ -510,15 +510,15 @@
           "description": "Nazwa lub identyfikator zapisanego profilu powiadomień."
         },
         "target": {
-          "name": "Cel",
+          "name": "Odbiorcy",
           "description": "Usługi powiadomień, do których wysłać, zastępujące profil (np. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Status zadania",
           "description": "Zastępuje własny status profilu na potrzeby tego wywołania: overdue (tylko zadania po terminie), due_soon (zadania po terminie i wkrótce po terminie), all (wszystkie zaplanowane zadania) lub none (nie pasuje do żadnego zadania, aby wysłać powiadomienie Wszystko zrobione na żądanie)."
         },
         "when_empty": {
-          "name": "Gdy nic nie pasuje",
+          "name": "Działanie bez dopasowań",
           "description": "Co wysyła wywołanie, jeśli filtr nie pasuje do żadnego zadania. Domyślnie jest to skip: nic nie zostaje wysłane. Ustaw je na all_clear, aby zamiast tego wysłać powiadomienie Wszystko zrobione."
         }
       }
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper tworzy urządzenie) lub existing (dołącz do istniejącego)."
         },
         "device_id": {
-          "name": "Urządzenie",
+          "name": "Urządzenie Home Assistant",
           "description": "Istniejące urządzenie, do którego dołączyć metadane (wymagane, gdy kind to existing)."
         },
         "area_id": {
@@ -602,7 +602,7 @@
       "description": "Zaktualizuj pola istniejącego urządzenia/zasobu.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator zasobu do zaktualizowania. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "name": {
@@ -610,7 +610,7 @@
           "description": "Nowa wyświetlana nazwa."
         },
         "device_id": {
-          "name": "Urządzenie",
+          "name": "Urządzenie Home Assistant",
           "description": "Przekieruj zasób istniejącego urządzenia."
         },
         "area_id": {
@@ -668,7 +668,7 @@
       "description": "Zaktualizuj nazwę i listę części urządzenia, którym zarządza inna integracja. Pola stanu magazynowego każdej części nie zmieniają się.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator zasobu do zaktualizowania. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Usuń urządzenie/zasób. Jego urządzenie wirtualne (jeśli istnieje) zostaje usunięte, a przypisane do niego zadania stają się samodzielne.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator zasobu do usunięcia. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Ukryj urządzenie/zasób z domyślnego widoku bez usuwania jego danych. Jego urządzenie, encje i przypisane zadania pozostają nietknięte; restore_asset to cofa.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator zasobu do zarchiwizowania. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Cofa archive_asset, przywracając zarchiwizowane urządzenie do domyślnego widoku.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator zasobu do przywrócenia. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Zmienia ilość dostępnych części zapasowych o wartość ze znakiem (ograniczoną do zera); dozwolone są wartości dziesiętne. Gdy zmniejszenie osiągnie lub przekroczy próg ponownego zamówienia, wyzwalane jest zdarzenie niskiego stanu zapasów.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego należy część. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "part_id": {
-          "name": "Nazwa lub identyfikator części",
+          "name": "Część",
           "description": "Identyfikator części, której zapas ma zostać dostosowany. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Zwraca każde zadanie i każde urządzenie jako jeden przenośny dokument oraz ten sam dokument jako gotowy do zapisania plik YAML pod kluczem \"yaml\".",
       "fields": {
         "include": {
-          "name": "Uwzględnij",
+          "name": "Sekcje",
           "description": "Które sekcje wyeksportować: urządzenia, zadania, ustawienia lub domena towarzysza. Domyślnie wszystkie."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Nazwa pliku pakietu w folderze home_keeper_exports. Użyj jej zamiast dokumentu."
         },
         "dry_run": {
-          "name": "Tylko podgląd",
+          "name": "Podgląd",
           "description": "Sprawdza dokument i zgłasza, co by się zmieniło, bez zapisywania czegokolwiek."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Jak odnaleźć wskazany wpis. \"auto\" szuka po id, potem external_id, potem po nazwie. \"none\" tworzy każdy wpis od nowa."
         },
         "include_settings": {
-          "name": "Uwzględnij ustawienia",
+          "name": "Import ustawień",
           "description": "Importuje także profile, powiadomienia i opcje z dokumentu."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Aktualizuje opcje integracji Home Keeper — te same ustawienia co karta Ustawienia w panelu i okno opcji. Zmieniają się tylko przekazane pola.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Synchronizuj czujniki problemów jako zadania"
+          "name": "Synchronizacja czujników problemów"
         },
         "problem_sensor_exclude_entities": {
           "name": "Wykluczone czujniki"
@@ -801,7 +801,7 @@
           "name": "Wykluczone etykiety"
         },
         "one_off_retention_days": {
-          "name": "Przechowywanie jednorazowych (dni)",
+          "name": "Usuwanie jednorazowych (dni)",
           "description": "Automatycznie usuwaj ukończone zadanie jednorazowe po upływie tylu dni od jego ukończenia. Wartość 0 zachowuje je na zawsze."
         },
         "shopping_list_entity": {
@@ -809,7 +809,7 @@
           "description": "Istniejąca lista zadań, z którą synchronizowane są automatyczne przypomnienia o zakupie. Odhaczenie pozycji tam kończy przypomnienie i uzupełnia zapas. Puste pole wyłącza tę funkcję."
         },
         "shopping_line_style": {
-          "name": "Tekst na liście zakupów",
+          "name": "Tekst pozycji zakupów",
           "description": "Jak przypomnienie o zakupie wygląda na liście zakupów. with_verb (domyślnie) pokazuje nazwę przypomnienia, na przykład „Kup płyn do płukania”. product_only pokazuje tylko nazwę części."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Kiedy przypada termin zadania, które powtarza się po każdym wykonaniu. completion (domyślnie) zachowuje godzinę ostatniego wykonania, odłożenia lub pominięcia. set_time ustawia termin na due_time w dniu terminu."
         },
         "due_time": {
-          "name": "Stała godzina terminu",
+          "name": "Pora dnia",
           "description": "Godzina lokalna (HH:MM) dla set_time. Domyślnie 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Okresy sum wydatków na konserwację w dniach. Od 1 do 4 liczb od 1 do 3650. Każdy okres ma czujnik."
         },
         "cost_summary_panel": {
-          "name": "Pokaż wydatki w panelu",
+          "name": "Podsumowanie wydatków",
           "description": "Pokazuje sumy wydatków nad listą zadań w panelu."
         },
         "task_device_entities": {
-          "name": "Włącz encje zadań na stronach urządzeń",
+          "name": "Encje na stronach urządzeń",
           "description": "Włącza przycisk Oznacz jako wykonane oraz czujniki terminu i zaległości, które każde zadanie dodaje do strony swojego urządzenia. Wyłączenie je wyłącza i zachowuje ich identyfikatory encji."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Odłącza załączony plik części (paragon/karta katalogowa/zdjęcie), usuwając zapisaną kopię z dysku. Prześlij/zamień plik z poziomu panelu; ta usługa obsługuje tylko usuwanie.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego należy część. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "part_id": {
-          "name": "Nazwa lub identyfikator części",
+          "name": "Część",
           "description": "Identyfikator części, której plik ma zostać usunięty. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Dołącza dokument typu link (instrukcja/gwarancja/paragon) do urządzenia. Pliki prześlij z panelu; ta usługa obsługuje tylko linki.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego dołączyć dokument. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Odłącza dokument od urządzenia. W przypadku przesłanego pliku zapisana kopia jest również usuwana z dysku.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego należy dokument. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "document_id": {
-          "name": "Nazwa lub identyfikator dokumentu",
+          "name": "Dokument",
           "description": "Identyfikator dokumentu do usunięcia. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Edytuje istniejący dokument urządzenia – zmienia jego nazwę lub (w przypadku dokumentów z odnośnikiem) zmienia jego URL. Przesłanym plikom można tylko zmienić nazwę.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego należy dokument. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "document_id": {
-          "name": "Nazwa lub identyfikator dokumentu",
+          "name": "Dokument",
           "description": "Identyfikator dokumentu do edycji. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Nadaje już zapisanemu ukończeniu nowy znacznik czasu (cofa jego datę lub go koryguje), identyfikowane po bieżącym znaczniku czasu. W przeciwieństwie do Aktualizuj ukończenie, zmienia to datę/godzinę ukończenia i ponownie oblicza daty ostatniego ukończenia i najbliższego terminu zadania na podstawie wyniku.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania, którego ukończenie przenosisz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "Znacznik czasu ISO (ts) wpisu ukończenia do przeniesienia."
         },
         "new_completed_at": {
-          "name": "Nowe ukończono o",
+          "name": "Nowy czas ukończenia",
           "description": "Nowa data/godzina, na którą ma zostać zapisane ukończenie."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Usuwa jedno wykonanie z historii zadania (cofa przypadkowe „gotowe”), określone jego znacznikiem czasu.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania, którego wykonanie usuwasz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Usuwa jedno wykonanie z zarchiwizowanej historii urządzenia, określone identyfikatorem pierwotnego zadania i znacznikiem czasu.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, którego zarchiwizowaną historię edytujesz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator pierwotnego zadania, do którego należy zarchiwizowane wykonanie. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Generuje krótkotrwały URL (bez potrzeby nagłówka uwierzytelniania), z którego zewnętrzny wywołujący może pobrać bajty dokumentu, np. agent połączony przez MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego należy dokument. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "document_id": {
-          "name": "Nazwa lub identyfikator dokumentu",
+          "name": "Dokument",
           "description": "Identyfikator dokumentu, dla którego ma zostać podpisany URL. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Generuje krótkotrwały URL (bez potrzeby nagłówka uwierzytelniania), z którego zewnętrzny wywołujący może pobrać bajty załączonego pliku części, np. agent połączony przez MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nazwa lub identyfikator zasobu",
+          "name": "Urządzenie",
           "description": "Identyfikator urządzenia, do którego należy część. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "part_id": {
-          "name": "Nazwa lub identyfikator części",
+          "name": "Część",
           "description": "Identyfikator części, dla której załączonego pliku ma zostać podpisany URL. Nazwa również działa. Panel pokazuje identyfikator."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Usuwa zdjęcie z zadania i kasuje jego plik. Dodawaj zdjęcia w panelu, ponieważ wywołanie usługi nie może przenieść pliku.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "ID zadania, które ma zdjęcie. Nazwa też działa. Panel pokazuje ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Ustawia zdjęcie jako okładkę jego zadania. Okładka to pierwsze zdjęcie. Widać ją na liście zadań, na stronie zadania i w oknie wykonania.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "ID zadania, które ma zdjęcie. Nazwa też działa. Panel pokazuje ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Tworzy krótkotrwały URL (bez nagłówka uwierzytelniania), który zwraca bajty zdjęcia zadania, na przykład aby pokazać zdjęcie w powiadomieniu.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "ID zadania, które ma zdjęcie. Nazwa też działa. Panel pokazuje ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Zmienia szczegóły zapisanego pominięcia wskazanego znacznikiem czasu. Pominięcie zachowuje swoją datę, a harmonogram pozostaje nietknięty.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania, którego pominięcie edytujesz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Dlaczego to wystąpienie zostało pominięte. Pusta wartość ją czyści."
         },
         "who": {
-          "name": "Kto",
+          "name": "Osoba",
           "description": "Kto zdecydował o pominięciu. Pusta wartość ją czyści."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Usuwa zapisane pominięcie wskazane znacznikiem czasu. Cofnięcie pominięcia, które ostatnio wyzerowało licznik zużycia, przywraca ten licznik.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania, którego pominięcie usuwasz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Zmienia datę zapisanego pominięcia wskazanego bieżącym znacznikiem czasu. Harmonogram zadania pozostaje nietknięty.",
       "fields": {
         "task_id": {
-          "name": "Nazwa lub identyfikator zadania",
+          "name": "Zadanie",
           "description": "Identyfikator zadania, którego pominięcie przenosisz. Nazwa również działa. Panel pokazuje identyfikator."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Brak powiadomienia o nazwie {notification}."
     },
     "notify_no_targets": {
-      "message": "To powiadomienie nie ma celu wysyłki – dodaj urządzenie „Wyślij do“ w Ustawienia → Powiadomienia lub przekaż target: w wywołaniu."
+      "message": "To powiadomienie nie ma celu wysyłki – dodaj urządzenie w polu „Odbiorcy” w Ustawienia → Powiadomienia lub przekaż target: w wywołaniu."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

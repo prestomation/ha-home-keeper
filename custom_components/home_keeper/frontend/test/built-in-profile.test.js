@@ -11,6 +11,7 @@ import {
   profileFormData,
   profileFormToProfile,
   profileSchema,
+  schemaFieldNames,
 } from '../src/forms.ts';
 import { definePanelStubs, waitFor } from './panel-harness.js';
 
@@ -149,7 +150,7 @@ describe('the built-in profile in the lists', () => {
   });
 });
 
-describe('Include use tasks', () => {
+describe('Use tasks', () => {
   it('is a switch of the profile form that a save keeps', () => {
     expect(profileSchema().at(-1)).toEqual({ name: 'include_use_tasks', selector: { boolean: {} } });
     const on = { ...MINE, filter: { ...FILTER, include_use_tasks: true } };
@@ -244,6 +245,25 @@ describe('the Tasks tab with the built-in profile', () => {
     for (const name of ['Late filter', 'Far roof', 'Run washer']) {
       expect(panel.shadowRoot.innerHTML).toContain(name);
     }
+  });
+});
+
+describe('the fields of the card editor', () => {
+  it('have a name, and a help text if the name does not say all', () => {
+    const editor = new HomeKeeperCardEditor();
+    editor.setConfig({ type: 'custom:home-keeper-card' });
+    document.body.appendChild(editor);
+    const form = editor.shadowRoot.querySelector('ha-form');
+    const names = schemaFieldNames(form.schema);
+    expect(names.length).toBeGreaterThan(20);
+    for (const name of names) expect(form.computeLabel({ name })).not.toBe(name);
+    expect(names.filter((name) => !form.computeHelper({ name }))).toEqual([
+      'title',
+      'sort',
+      'group_by',
+    ]);
+    expect(form.computeLabel({ name: 'sort' })).toBe('Sort order');
+    expect(form.computeHelper({ name: 'max_items' })).toContain('0 means no limit');
   });
 });
 

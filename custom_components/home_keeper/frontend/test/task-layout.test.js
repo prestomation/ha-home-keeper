@@ -254,7 +254,7 @@ describe('boardColumnLabel', () => {
   });
 
   it('heads the one unlabelled group with All', () => {
-    // Group by none makes a single unlabelled group, and a column needs a head
+    // Grouping set to none makes a single unlabelled group, and a column needs a head
     // to be a column.
     expect(boardColumnLabel('')).toBe('All');
   });

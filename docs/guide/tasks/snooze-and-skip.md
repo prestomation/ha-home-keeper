@@ -100,10 +100,10 @@ Each row of the dashboard card has all 3 actions, with the same dialogs as the p
 
 ## Turn actions off
 
-To turn snooze, skip, or due today off, open **Settings → Snooze, skip and due today**.
+To turn snooze, skip, or due today off, open **Settings → Due date buttons**.
 All 3 start on. An action that is off is hidden in the panel and on the card. Snooze and
 Skip are also removed from notifications. The services keep working, so your automations
 are not affected. A task from a problem sensor always offers **Snooze**, because you
 cannot complete or skip it yourself.
 
-<img src="../../images/45c-panel-settings-skipsnooze.png" alt="The Snooze, skip and due today settings card, with a switch for each" width="500">
+<img src="../../images/45c-panel-settings-skipsnooze.png" alt="The Due date buttons settings card, with a switch for each" width="500">

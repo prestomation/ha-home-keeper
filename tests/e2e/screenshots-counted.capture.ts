@@ -9,7 +9,7 @@
  *             due date, so the "17 of 25 wears" chip is the only thing on the row.
  *  62 / 62c.  The part editor with the unit set to uses, which is what reveals the
  *             counting fields below it.
- *  62d / 62e. The What this creates box at the foot of that same part, which is the
+ *  62d / 62e. The Preview box at the foot of that same part, which is the
  *             only place the form says a counted wear item makes 2 tasks.
  *  63 / 63c.  The appliance page's part row, with the live count and its meter.
  *  64 / 64c.  The use task's own page. Its Next due row reads Counting rather than a
@@ -139,7 +139,7 @@ test('capture counted wear items', async ({ page }) => {
     // No `scrollIntoViewIfNeeded` on the field itself: the dependent form re-renders
     // as it settles and detaches the matched node between resolving it and acting on
     // it. Scroll the part row, which is stable, and wait for the field to be visible.
-    const noun = part.getByText('Count uses as', { exact: true }).filter({ visible: true }).first();
+    const noun = part.getByText('Count label', { exact: true }).filter({ visible: true }).first();
     await expect(noun).toBeVisible();
     await part.scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
@@ -241,7 +241,7 @@ test('capture counted wear items', async ({ page }) => {
   {
     const { form } = await openPartEditor(page);
     const part = form.locator('.hk-part').first();
-    const noun = part.getByText('Count uses as', { exact: true }).filter({ visible: true }).first();
+    const noun = part.getByText('Count label', { exact: true }).filter({ visible: true }).first();
     await expect(noun).toBeVisible();
     await part.scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);

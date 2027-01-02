@@ -166,7 +166,7 @@ export function sheetActions(verbs: DeferVerbs, flags: SheetFlags): SheetAction[
 /**
  * A board column's heading.
  *
- * Group by none makes one unlabelled group holding every task. A column needs a
+ * Grouping set to none makes one unlabelled group holding every task. A column needs a
  * head to be a column, so that one is headed "All" — the same word the scope
  * pill for the whole list carries.
  */

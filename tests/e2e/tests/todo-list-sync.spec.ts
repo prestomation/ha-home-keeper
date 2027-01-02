@@ -23,7 +23,7 @@ import {
  *
  * A sync is a **profile**: the sync lives in the profile's own `sync` block, so
  * configuring one here means saving `profiles`, and the panel half of this spec
- * checks the profile editor's **Sync to a to-do list** group rather than a card of
+ * checks the profile editor's **To-do list sync** group rather than a card of
  * its own.
  *
  * `todo.family_chores` is a seeded `local_todo` list (see
@@ -70,7 +70,7 @@ async function callWhenReady(service: string, data: Record<string, unknown>): Pr
 
 /**
  * Point one profile's sync at the household list — the save the panel's Settings tab
- * makes when you pick a list in a profile's **Sync to a to-do list** group.
+ * makes when you pick a list in a profile's **To-do list sync** group.
  *
  * The filter is *overdue*, which is also the sync's timing: a task goes on the list
  * the moment it falls due. Saving `[]` drops the profile again, which is what clears
@@ -201,7 +201,7 @@ test.describe('Home Keeper — tasks synced onto a household to-do list', () => 
         timeout: 30_000,
       })
       .toBe(true);
-    await expect(group.locator('.hk-item-name')).toHaveText('Sync to a to-do list');
+    await expect(group.locator('.hk-item-name')).toHaveText('To-do list sync');
     await expect(group.locator('.hk-item-header')).toHaveAttribute('aria-expanded', 'true');
 
     // …and the picker inside it is holding the list, not sitting empty. HA's

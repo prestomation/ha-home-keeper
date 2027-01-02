@@ -16,7 +16,7 @@ record. If you undo the completion, the task gets its due date back.
 
 ![Completed one-off tasks collect in their own collapsed section](../../images/19-panel-completed-section.png)
 
-To delete completed one-off tasks automatically, set **One-off retention (days)** in the
+To delete completed one-off tasks automatically, set **One-off cleanup (days)** in the
 **Settings** tab or with `home_keeper.set_options`. Each one is then deleted that many days
 after you completed it. The default, `0`, keeps them forever, and the largest value is
 `3650` (10 years). If you lower the value, Home Keeper applies it within about 5 minutes.

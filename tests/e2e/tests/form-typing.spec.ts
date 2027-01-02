@@ -85,7 +85,7 @@ test.describe('typing a part quantity keeps the field and the drawer where they 
     // `details`: the custom-fields editor boxes share the class and index.
     const part = form.locator('details.hk-part[data-idx="1"]');
     await expect(part).toHaveAttribute('open', '');
-    await expect(part.getByText('Used per completion', { exact: false })).toHaveCount(0);
+    await expect(part.getByText('Amount per completion', { exact: false })).toHaveCount(0);
 
     // The Stock box: the part's number fields run cost, stock, reorder at.
     const stock = part.locator('ha-selector-number input').nth(1);
@@ -100,7 +100,7 @@ test.describe('typing a part quantity keeps the field and the drawer where they 
     await expect(stock).toHaveValue('2');
     await expect(stock, 'the field must keep focus once the part starts tracking stock').toBeFocused();
     // Revealed in place, in the part's own dependent form.
-    await expect(part.getByText('Used per completion', { exact: false })).toBeVisible();
+    await expect(part.getByText('Amount per completion', { exact: false })).toBeVisible();
     const after = await scroller.evaluate((el) => el.scrollTop);
     expect(Math.abs(after - before), 'the sheet must not jump').toBeLessThan(4);
     await expect(page.locator('ha-quick-bar')).toHaveCount(0);

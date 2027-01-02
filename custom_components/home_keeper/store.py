@@ -1667,7 +1667,7 @@ class HomeKeeperStore:
             # (#467 audit, R2). Nothing moved, so no part task moves.
             return existing
         self._assets[asset_id] = merged
-        # An edit of a wear part's "Last replaced" date moves its task (B09-3).
+        # An edit of a wear part's "Last replacement" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
         self._tasks.update(reanchored)
         resumed = self._resume_part_tasks(existing, merged)
@@ -1766,7 +1766,7 @@ class HomeKeeperStore:
         # (asset_id, parts before, parts after) for each appliance the import merged
         # into, so the files of parts it removed are deleted after the save (B06-3).
         replaced_parts: list[tuple[str, Any, Any]] = []
-        # The appliance before and after, for a changed "Last replaced" (B09-3).
+        # The appliance before and after, for a changed "Last replacement" (B09-3).
         merged_assets: list[tuple[dict[str, Any], dict[str, Any]]] = []
         for asset_id, record, is_new in assets_to_write:
             existing = self._assets.get(asset_id)
@@ -1818,7 +1818,7 @@ class HomeKeeperStore:
                         )
                     )
         # A task the import wrote carries its own schedule; only a task it left
-        # alone follows its appliance's changed "Last replaced" date (B09-3).
+        # alone follows its appliance's changed "Last replacement" date (B09-3).
         imported_task_ids = {task_id for task_id, _record, _new in tasks_to_write}
         untouched = {
             tid: task

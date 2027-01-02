@@ -959,7 +959,7 @@ describe('shoppingSchema', () => {
   });
 });
 
-// A profile's "Sync to a to-do list" group. Configuring it is a standing instruction
+// A profile's "To-do list sync" group. Configuring it is a standing instruction
 // to write Home Keeper's tasks onto somebody else's list and to accept completions
 // back, so every part of its shape is load-bearing: the wrong domain offers lists
 // that can't hold tasks, a missing exclusion offers Home Keeper's own list (a loop),
@@ -3063,8 +3063,8 @@ describe('the consumable list on the task form (#493)', () => {
     const amounts = fields.filter((f) => f.name.startsWith('consumable_qty:'));
     expect(amounts.map((f) => f.name)).toEqual(['consumable_qty:a:p2', 'consumable_qty:a:p1']);
     expect(amounts.map((f) => f.label)).toEqual([
-      'Carbon filter: takes per completion',
-      'Sediment filter: takes per completion',
+      'Carbon filter: amount per completion',
+      'Sediment filter: amount per completion',
     ]);
     expect(amounts[0].selector.number.min).toBeGreaterThan(0);
     // The amount fields follow the picker directly.

@@ -52,7 +52,7 @@ test('capture declarative-companion panel surfaces', async ({ page }) => {
   await docShot(page, '21b-panel-companions-declarative', { element: companions });
 
   // 21c. The preset picker. The Tuya Local stub's filter sensor puts that preset in
-  // For your devices, with its entity count. Device Pulse is greyed out and says which
+  // Your devices, with its entity count. Device Pulse is greyed out and says which
   // integration it needs, because the e2e container does not have it.
   await panel.locator('.hk-decl-preset').click();
   const picker = panel.locator('ha-dialog.hk-decl-picker');
@@ -65,7 +65,7 @@ test('capture declarative-companion panel surfaces', async ({ page }) => {
   await expect(generalCards).toHaveCount(3);
   await expect(generalCards.and(picker.locator('.hk-decl-preset-disabled'))).toHaveCount(1);
   // The Pawsistant stub registers a companion preset over the Battery Notes stub's
-  // sensor, so For your devices also holds it, with "From Pawsistant".
+  // sensor, so Your devices also holds it, with "From Pawsistant".
   await expect(
     picker.locator('.hk-decl-preset-list[data-group="mine"] .hk-decl-preset-count'),
   ).toHaveText(['1 entity', '1 entity']);

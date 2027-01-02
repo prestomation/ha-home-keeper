@@ -7,7 +7,7 @@
  * Creates a "Take trash out" task on Tuesdays and Fridays, moves its third date one
  * day later, and photographs, at desktop and phone width:
  *  71.  The task form: Frequency weekly, Tue and Fri pressed, the next dates below.
- *  75.  The same form on monthly, "Monthly on" set to the weekday of the month.
+ *  75.  The same form on monthly, "Day of month" set to the weekday of the month.
  *  72.  The same form with a custom rule typed in: the day buttons greyed out and
  *       Reset to simple beside them.
  *  74.  The snooze dialog: the due date, then the later dates, one picked to move.

@@ -324,7 +324,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await expect(labelCard.locator('ha-alert[alert-type="warning"]')).toBeVisible();
   await docShot(page, 'card-profile-missing', await cardFrame(page, labelCard));
 
-  // 5d. A Profile and Limit to labels together: the labels still narrow the Profile (#492).
+  // 5d. A Profile and Labels field together: the labels still narrow the Profile (#492).
   await callService('home_keeper', 'set_options', { profiles: [ALL_PROFILE] });
   await labelCard.evaluate((el: ConfigurableCard, c) => el.setConfig(c), PROFILE_LABELS);
   await expect(labelCard.locator('.hk-name').first()).toBeVisible();
@@ -475,7 +475,7 @@ test('capture Home Keeper card screenshots', async ({ page }) => {
   await page.waitForTimeout(400);
   await docShot(page, 'card-mobile-add-form-photos', { element: mobileForm });
 
-  // 7e. Profile plus Limit to labels on a phone (#492).
+  // 7e. Profile plus Labels field on a phone (#492).
   await mobileForm.locator('ha-button', { hasText: 'Cancel' }).click();
   await mobileCard.evaluate((el: ConfigurableCard, c) => el.setConfig(c), PROFILE_LABELS);
   await expect(mobileCard.locator('.hk-name', { hasText: 'Buddy: Medicine' })).toBeVisible();

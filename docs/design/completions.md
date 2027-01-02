@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: ebefd5e6c655
+source_hash: e52e640cb090
 ---
 
 # Completions
@@ -78,15 +78,15 @@ Otherwise it calls `api.completeTask`, and the toast's Undo deletes the entry th
 opens the dialog (`defer.deferVerbs`). On the card, a `required` task goes to the panel.
 
 `renderCompletionDialog` in `panel-dialogs.ts` builds one `ha-form` for both uses. To log a
-completion it shows the task cover ([task-photos](task-photos.md)), Completed at, note, cost, who
-(person picker) and, for a numeric sensor task, the live reading. In edit mode it hides Completed
-at, because an edit never moves `ts`. The photo field is `ha-picture-upload`. `loadPictureUpload`
+completion it shows the task cover ([task-photos](task-photos.md)), Completion time, note, cost, who
+(person picker) and, for a numeric sensor task, the live reading. In edit mode it hides Completion
+time, because an edit never moves `ts`. The photo field is `ha-picture-upload`. `loadPictureUpload`
 mounts a hidden media selector on the panel element, below the context that HA gives the element,
 and the dialog has no photo field if the load fails in 8 seconds. In `optional` mode a Skip details
 button completes with no detail. The panel blocks Mark done while a required field is empty.
 `guardWrite` stops a double click from logging 2 entries.
 
-Completed at back-dates the entry. `recurrence.apply_completion` logs an entry older than
+Completion time back-dates the entry. `recurrence.apply_completion` logs an entry older than
 the latest as backfill: it moves neither `last_completed` nor a floating or fixed `next_due`.
 
 ### Editing, moving and deleting an entry
@@ -99,8 +99,8 @@ the latest as backfill: it moves neither `last_completed` nor a floating or fixe
   recomputes `next_due`, and only if the latest entry changed. It fires
   `home_keeper_task_uncompleted` then `home_keeper_task_completed`.
 - **Delete.** `store.delete_completion` calls `recurrence.remove_completion`. A latest entry puts
-  its `prior_due` back, except on an armed triggered or sensor task, or Auto-clear at a normal
-  reading. Stock returns. Event: `home_keeper_task_uncompleted` with the `ts`.
+  its `prior_due` back, except on an armed triggered or sensor task, or Automatic completion
+  at a normal reading. Stock returns. Event: `home_keeper_task_uncompleted` with the `ts`.
 
 **Undo equals never done.** A delete or a move leaves the part date and the usage meter as if no
 entry had been at the old `ts`. `undo_chain` corrects the earlier value that the next entry keeps,

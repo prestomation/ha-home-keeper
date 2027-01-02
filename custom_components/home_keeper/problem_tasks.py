@@ -1,6 +1,6 @@
 """Pure logic for the ``device_class: problem`` binary-sensor → task sync.
 
-When the *sync problem sensors* option is on, Home Keeper mirrors every eligible
+When the *Problem sensor sync* option is on, Home Keeper mirrors every eligible
 ``binary_sensor`` with ``device_class: problem`` as a condition-driven
 (``triggered``) task. The task is **armed** (reads as due-now) while the sensor
 reports a problem and goes **dormant** when it clears. Unlike an ordinary task it

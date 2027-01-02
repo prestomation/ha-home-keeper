@@ -9,7 +9,7 @@ On the **Tasks** tab, you can:
 
 - filter by status with the scope pills
 - search with the **Search** box
-- pick a saved Profile under **Profile**, or group the list with **Group by**
+- pick a saved Profile under **Profile**, or group the list with **Grouping**
 - create a task with **Add task**
 - change a task with **Edit**, which opens a form with the groups Basics, Schedule,
   Placement, and Completion. Select **Save** at the top or **Delete** at the bottom.
@@ -24,7 +24,7 @@ matter, so `cistic` finds `Čistič`. The counts on the scope pills follow your 
 
 ![The Tasks tab with the word filter typed in the Search box, the list narrowed to the tasks that match and the scope pill counts down to match](../../images/57-panel-task-search.png)
 
-#### Presets for your home
+#### Suggested presets
 
 Home Keeper has [presets](../views/settings.md#declarative-companions-config-driven-no-separate-integration)
 that watch common things, such as firmware updates, and
@@ -46,7 +46,7 @@ If you select **Not now**, the presets stay on a card above the task list. On th
 - **Not now** hides the card.
 - **See all presets** opens **Settings → Companions**.
 
-![The Presets for your home card above the task list, with a Set up button for Firmware update available](../../images/77-panel-preset-card.png)
+![The Suggested presets card above the task list, with a Set up button for Firmware update available](../../images/77-panel-preset-card.png)
 
 The dialog opens once for each preset, and a preset that you hide stays hidden. If a
 preset starts to match later, for example after you install an integration, the dialog
@@ -56,7 +56,7 @@ phone.
 
 ![The Presets you can use dialog on a phone](../../images/76c-panel-mobile-preset-dialog.png)
 
-![The Presets for your home card on a phone, above the task list](../../images/77c-panel-mobile-preset-card.png)
+![The Suggested presets card on a phone, above the task list](../../images/77c-panel-mobile-preset-card.png)
 
 ![A task's page with its edit form open in a drawer beside it, the schedule and completion history still readable](../../images/54-panel-task-detail-edit.png)
 
@@ -65,7 +65,7 @@ phone.
 The **Search** box, **Filters** button, and **Add task** button are in a bar that stays at
 the top of the screen as you scroll.
 
-On a phone, select **Filters** to show the scope pills, **Profile**, **Group by**,
+On a phone, select **Filters** to show the scope pills, **Profile**, **Grouping**,
 **Layout**, and **Print labels**, and select it again to hide them. This choice is kept in
 your browser.
 
@@ -91,7 +91,7 @@ The **Layout** menu on the **Tasks** tab has 3 choices:
 
 - **Rows** is the default list.
 - **Tiles** shows each task as a card with its name and status.
-- **Board** shows a column for each group in **Group by**.
+- **Board** shows a column for each group in **Grouping**.
 
 Tap a tile or a board card to see the status and schedule, with **Done**, **Snooze**,
 **Skip**, **Due today**, and **Open task** below them. Press and hold to open the task page.

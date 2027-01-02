@@ -35,7 +35,7 @@ export interface SimpleRule {
   monthBy?: string;
 }
 
-/** A MONTHLY `BYDAY` that the "Monthly on" choice can show: 1 to 4, or -1 (last). */
+/** A MONTHLY `BYDAY` that the "Day of month" choice can show: 1 to 4, or -1 (last). */
 const MONTH_WEEKDAY = /^(-1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$/;
 
 /**
@@ -154,7 +154,7 @@ export function withSimpleChange(
 }
 
 /**
- * The choices for "Monthly on", made from the start date as a calendar app makes
+ * The choices for "Day of month", made from the start date as a calendar app makes
  * them: its day of the month (`''`), its weekday in the month (`2TU` for the second
  * Tuesday), and the last such weekday when the start date is in the last 7 days of
  * its month. A rule that names another weekday keeps that choice too, so the field

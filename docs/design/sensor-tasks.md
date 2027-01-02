@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a8246b398dd
+source_hash: 185037308393
 ---
 
 # Sensor tasks and problem sensors
@@ -110,13 +110,13 @@ own "condition met" test, `condition_met`, `crossed_at` and `sensor_tasks.condit
 Task key `due_cause` holds `{kind, next_due, check}`, and counts only for that `next_due`, so an
 undo restores it. `kind` is `limit`, `request` or `chosen`
 ([recurrence](recurrence.md#edit-of-a-schedule)). A request replaces a limit, no edit removes it.
-**An edit settles the task.** Each `sensor` block writer calls `store._settle_definition` before its
-save, with no await, so no pass mixes old and new. It reads both conditions of a changed
+**An edit settles the task.** Each writer of `sensor` calls `store._settle_definition` before its
+save with no await, so no pass mixes old and new. It reads the 2 conditions of a changed
 `sensor_tasks.definition` live, and `sensor_tasks.edit_ends_due` can make the task dormant in that
-save: no completion, no stock change. With no Auto-clear, a task stays due if its reading went to
-normal before the edit, except on a usage meter. With no reading, a longer hold or `set_task_meter`,
-the stored `check` (`mark_edited`) waits for a reading. A longer hold counts from the due date, and
-a snoozed, true task stays due. With no stored reason, only an edit of a reached limit ends it.
+save: no completion or stock change. Without Automatic completion, a task stays due if its reading
+was normal before the edit, except a usage meter. With no reading, a longer hold or
+`set_task_meter`, `check` (`mark_edited`) waits for a reading. A longer hold counts from the due
+date. A snoozed, true task stays due. With no stored reason, only an edit of a met limit ends it.
 
 ### Problem-sensor sync
 

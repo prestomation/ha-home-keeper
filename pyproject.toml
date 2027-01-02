@@ -91,6 +91,9 @@ also_copy = [
     # mutable Python since they landed. The parent of the config file is there from
     # "website/scripts" above.
     "website/docusaurus.config.ts",
+    # test_ui_label_names.py looks for old names in website/docs/intro.md. The copy of a
+    # folder also makes its parent folder, and the copy of a file does not.
+    "website/docs",
     ".github/actions",
 ]
 # The mutable surface: the pure core, which the fast `tests/unit` tier covers

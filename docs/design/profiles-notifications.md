@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 5adb902fd940
+source_hash: f227d021b689
 ---
 
 # Profiles and notifications
@@ -74,7 +74,7 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 (`walk` or `digest`), `channel`, `urgency`, `icon`, `color` and `auto` (`{overdue, due_soon}`). A
 `None` `profile_id` covers every overdue task; one that no longer resolves sends nothing.
 `notifications.split_targets` drops a target that is not allowed when the value is stored.
-`notifier.available_targets` offers the same set to the **Send to** picker (`get_options`
+`notifier.available_targets` offers the same set to the **Recipients** picker (`get_options`
 `notify_targets`): each `mobile_app_*` service, and `persistent_notification` when its service is
 registered. Per-person delivery is 1 notification for each person: a profile and a phone.
 

@@ -164,7 +164,7 @@ test.describe('Home Keeper panel — declarative companions', () => {
     const picker = panel.locator('ha-dialog.hk-decl-picker');
     await expectDialogOpen(picker, '.hk-decl-preset-card');
     // The Tuya Local stub has one sensor with the filter_life key, so that preset is in
-    // For your devices, with its count. The Pawsistant stub registers a companion
+    // Your devices, with its count. The Pawsistant stub registers a companion
     // preset over the Battery Notes stub's sensor, so it is there too, with "From
     // Pawsistant". The 3 general presets follow, and the rest wait behind Show all.
     const mine = picker.locator('.hk-decl-preset-list[data-group="mine"] .hk-decl-preset-card');
@@ -175,7 +175,7 @@ test.describe('Home Keeper panel — declarative companions', () => {
     await expect(mine.nth(0).locator('.hk-preset-from')).toHaveText('From Pawsistant');
     await expect(mine.nth(1).locator('.hk-preset-from')).toHaveCount(0);
     await expect(picker.locator('.hk-decl-preset-group[data-group="mine"]')).toHaveText(
-      'For your devices',
+      'Your devices',
     );
     const general = picker.locator('.hk-decl-preset-list[data-group="general"] .hk-decl-preset-card');
     await expect(general).toHaveCount(3);
@@ -400,7 +400,10 @@ test.describe('Home Keeper panel — declarative companions', () => {
       dialog.locator('[data-decl-section="trigger"] ha-select').first(),
       'State',
     );
-    await expect(trigger.getByText('State to watch for').first()).toBeVisible();
+    // The Trigger mode menu also shows "State", so look for the text field of that name.
+    await expect(
+      trigger.locator('ha-selector-text').filter({ hasText: /^\s*State/ }),
+    ).toBeVisible();
     await expect(trigger.getByText('Comparison')).toHaveCount(0);
 
     await dialog.locator('.hk-decl-save').click();

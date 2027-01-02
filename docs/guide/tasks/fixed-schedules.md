@@ -13,7 +13,7 @@ Set **Frequency** to weekly, then press the days the task is due. The start date
 gives the time of day and the first week. To set up trash that goes out on Tuesday
 and Friday mornings:
 
-1. Set **Every** to 1 and **Frequency** to weekly.
+1. Set **Interval** to 1 and **Frequency** to weekly.
 2. Press **Tue** and **Fri**.
 3. Set **First date** to the next Tuesday at 07:00. Its time is the time of day of
    every date.
@@ -27,7 +27,7 @@ For daily and yearly schedules, the start date is all you need.
 
 ## Days of the month
 
-Set **Frequency** to monthly, then pick **Monthly on**. The choices come from the
+Set **Frequency** to monthly, then pick **Day of month**. The choices come from the
 first date, as in a calendar app. For a first date on Tuesday, October 13:
 
 - **day 13**: the 13th of each month.
@@ -38,7 +38,7 @@ For "the first Tuesday of each month", set **First date** to a first Tuesday, th
 pick **the first Tuesday**. A task on the 29th, 30th or 31st uses the last day of a
 shorter month, then goes back to its own day.
 
-<img src="../../images/75-panel-fixed-monthly.png" alt="The task form with Frequency set to monthly and Monthly on set to a weekday of the month" width="820">
+<img src="../../images/75-panel-fixed-monthly.png" alt="The task form with Frequency set to monthly and Day of month set to a weekday of the month" width="820">
 
 ## Custom rules
 
@@ -86,7 +86,7 @@ calendar shows each moved date on its new day.
 <img src="../../images/74-panel-snooze-later-date.png" alt="The Snooze dialog of a trash task, with the due date first and a later date selected to move" width="820">
 
 If you change the schedule, a moved date stays only if the new schedule has a date on its original
-day. A move goes away by itself after its date has passed. **Snooze** in **Settings**
+day. A move goes away by itself after its date has passed. **Snooze button** in **Settings**
 also turns off the moves in the dialog.
 
 An automation moves a date with the `home_keeper.move_occurrence` service. Give the

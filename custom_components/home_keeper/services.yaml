@@ -120,7 +120,7 @@ add_task:
       selector:
         object:
     last_completed:
-      name: Last completed
+      name: Last completion
       description: >-
         Optional "last done" date. Seeds an initial completion so a floating task
         starts measured from this date (next due = last done + interval) instead of
@@ -179,7 +179,7 @@ add_task:
       selector:
         object:
     tag_id:
-      name: Tag
+      name: NFC/RFID tag
       description: >-
         Id of a Home Assistant tag (from the Tags panel) whose scan completes this
         task. Scanning it marks the task done, so the NFC sticker on the filter or
@@ -188,7 +188,7 @@ add_task:
       selector:
         text:
     require_tag_scan:
-      name: Require tag scan
+      name: Required tag scan
       description: >-
         Only let the linked tag complete this task. Every other way of marking it
         done is refused, so "done" means somebody was standing in front of the thing.
@@ -269,7 +269,7 @@ update_task:
   description: Update fields of an existing task.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task to update. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -396,15 +396,15 @@ update_task:
       selector:
         object:
     tag_id:
-      name: Tag
+      name: NFC/RFID tag
       description: >-
         Id of the Home Assistant tag whose scan completes this task. Send an empty
-        value to unlink the tag (which fails while "Require tag scan" is on).
+        value to unlink the tag (which fails while Required tag scan is on).
       example: my-furnace-filter
       selector:
         text:
     require_tag_scan:
-      name: Require tag scan
+      name: Required tag scan
       description: >-
         Only let the linked tag complete this task. Needs a tag.
       selector:
@@ -478,7 +478,7 @@ delete_task:
   description: Delete a task.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       required: true
       selector:
         text:
@@ -504,12 +504,12 @@ complete_task:
   description: Mark a task complete and advance its recurrence.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       required: true
       selector:
         text:
     completed_at:
-      name: Completed at
+      name: Completion time
       description: Optional completion timestamp (defaults to now).
       selector:
         datetime:
@@ -542,7 +542,7 @@ complete_task:
       selector:
         text:
     who:
-      name: Who
+      name: Person
       description: Optional person who performed the task (a person entity id).
       selector:
         entity:
@@ -572,7 +572,7 @@ update_completion:
     to it, because the baseline is the reading at the last completion.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task whose completion you are editing. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -602,7 +602,7 @@ update_completion:
       selector:
         text:
     who:
-      name: Who
+      name: Person
       description: New person entity id (omit or leave blank to clear it).
       selector:
         entity:
@@ -627,7 +627,7 @@ move_completion:
     next-due dates from the result. Fires task_uncompleted then task_completed.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task whose completion you are moving. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -639,7 +639,7 @@ move_completion:
       selector:
         text:
     new_completed_at:
-      name: New completed at
+      name: New completion time
       description: The new date/time to record the completion at.
       required: true
       selector:
@@ -653,7 +653,7 @@ delete_completion:
     dates from the remaining history.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task whose completion you are removing. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -681,13 +681,13 @@ delete_archived_completion:
     id and the completion timestamp.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance whose archived history you are editing. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the original task the archived completion belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -708,7 +708,7 @@ trigger_task:
     low after a prior replacement). Idempotent. Only valid for triggered tasks.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the triggered task to arm. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -723,7 +723,7 @@ set_task_meter:
     current reading. Only valid for a sensor task in usage mode.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the usage sensor task to re-anchor. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -747,7 +747,7 @@ snooze_task:
     fires when the snooze lapses.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task to snooze. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -755,7 +755,7 @@ snooze_task:
     hours:
       name: Hours
       description: >-
-        How many hours to defer the task (defaults to 24). Do not set Hours and Until
+        How many hours to defer the task (defaults to 24). Do not set Hours and Snooze end
         in the same call.
       selector:
         number:
@@ -765,10 +765,10 @@ snooze_task:
           mode: box
           unit_of_measurement: hours
     until:
-      name: Until
+      name: Snooze end
       description: >-
         Defer the task to this exact date and time instead of a number of hours. Do not
-        set Hours and Until in the same call.
+        set Hours and Snooze end in the same call.
       selector:
         datetime:
     origin:
@@ -787,13 +787,13 @@ check_step:
     all its sub-steps. The task stays open until you complete it.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id or the name of the task.
       required: true
       selector:
         text:
     step_id:
-      name: Step text or ID
+      name: Step
       description: The text or the id of the step. Use the id if 2 steps have the same text.
       example: Drain the hose
       required: true
@@ -822,7 +822,7 @@ skip_task:
     completion.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task to skip. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -834,7 +834,7 @@ skip_task:
         text:
           multiline: true
     who:
-      name: Who
+      name: Person
       description: Who decided to skip it.
       selector:
         text:
@@ -865,7 +865,7 @@ set_due_today:
     completion history stay as they are.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task to move. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -886,7 +886,7 @@ move_occurrence:
     other dates as they are. To undo a move, move the date back to its original time.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -899,7 +899,7 @@ move_occurrence:
       selector:
         datetime:
     to:
-      name: New date
+      name: New due date
       description: The new date and time. It must be in the future.
       required: true
       example: "2026-10-11T07:00:00"
@@ -922,7 +922,7 @@ update_skip:
     date, and the schedule of the task does not change.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task whose skip you are editing. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -940,7 +940,7 @@ update_skip:
         text:
           multiline: true
     who:
-      name: Who
+      name: Person
       description: Who decided to skip it. An empty value clears it.
       selector:
         text:
@@ -961,7 +961,7 @@ delete_skip:
     last reset a usage meter restores that meter, and the due date is unchanged.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task whose skip you are removing. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -980,7 +980,7 @@ move_skip:
     skip changes, and the schedule of the task does not.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task whose skip you are moving. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1007,13 +1007,13 @@ set_task_consumable:
     list to clear the links.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task to link (or unlink). Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     asset_id:
-      name: Appliance name or ID (deprecated)
+      name: Appliance (deprecated)
       description: >-
         The appliance of the 1 part to link. An id or a name works. This field is
         deprecated and will be removed in a later release. Use parts instead.
@@ -1021,7 +1021,7 @@ set_task_consumable:
       selector:
         text:
     part_id:
-      name: Part name or ID (deprecated)
+      name: Part (deprecated)
       description: >-
         The 1 part to link. Its name works too. Use parts in its place. This
         deprecated field goes away in a later release.
@@ -1069,9 +1069,9 @@ notify:
       selector:
         text:
     target:
-      name: Target
+      name: Recipients
       description: >-
-        Notify service name(s) to send to, overriding the profile's targets. Each
+        Notify service name(s) to send to, overriding the saved recipients. Each
         must be a companion-app service (e.g. mobile_app_phone) or
         persistent_notification. The buttons ride on mobile_app payloads, so other
         notify services are rejected.
@@ -1079,7 +1079,7 @@ notify:
         text:
           multiple: true
     status:
-      name: Status
+      name: Task status
       description: >-
         Overrides the profile's own due-state filter for this call. "overdue" keeps
         only overdue tasks. "due_soon" adds the tasks that come due within three days.
@@ -1094,7 +1094,7 @@ notify:
             - all
             - none
     when_empty:
-      name: When nothing matches
+      name: No-match action
       description: >-
         What a call sends if the filter matches no task. Defaults to "skip", so the
         call sends nothing and an automation on a schedule costs nothing. Set it to
@@ -1239,7 +1239,7 @@ update_asset:
   description: Update fields of an existing appliance/asset.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the asset to update. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1322,7 +1322,7 @@ update_managed_asset:
     manages. The stock fields on each part do not change.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance to update. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1347,7 +1347,7 @@ delete_asset:
     attached to it become standalone.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       required: true
       selector:
         text:
@@ -1366,7 +1366,7 @@ archive_asset:
     device, entities, and attached tasks are left untouched. restore_asset undoes it.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       required: true
       selector:
         text:
@@ -1376,7 +1376,7 @@ restore_asset:
   description: Undo archive_asset, returning an archived appliance to the default view.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       required: true
       selector:
         text:
@@ -1391,18 +1391,18 @@ adjust_part_stock:
     Change a part's on-hand spare quantity by a signed delta (clamped at zero). Use a
     negative delta to consume, a positive delta to restock. Decimals are allowed, so a
     part measured in milliliters or in thirds of a bottle adjusts by its own amounts.
-    When a decrease reaches or crosses the part's reorder threshold, a
+    When a decrease reaches or crosses the part's reorder level, a
     home_keeper_part_low_stock event fires so you can automate a shopping-list add or
     reorder. The response gives the new count and the change that was really applied.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance the part belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     part_id:
-      name: Part name or ID
+      name: Part
       description: The id of the part whose stock to adjust. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1427,13 +1427,13 @@ remove_part_file:
     removal only (a service call can't carry binary bytes).
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance the part belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     part_id:
-      name: Part name or ID
+      name: Part
       description: The id of the part whose file to remove. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1446,7 +1446,7 @@ add_asset_document:
     file documents from the panel. This service handles links only.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance to attach the document to. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1467,13 +1467,13 @@ remove_asset_document:
     copy is deleted from disk too.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance the document belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     document_id:
-      name: Document name or ID
+      name: Document
       description: The id of the document to remove. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1486,13 +1486,13 @@ update_asset_document:
     documents) change its URL. Uploaded file documents can only be renamed.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance the document belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     document_id:
-      name: Document name or ID
+      name: Document
       description: The id of the document to edit. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1514,13 +1514,13 @@ sign_document_url:
     the file document's bytes from, e.g. an MCP-connected agent.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance the document belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     document_id:
-      name: Document name or ID
+      name: Document
       description: The id of the document to sign a URL for. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1533,13 +1533,13 @@ sign_part_file_url:
     a part's attached file bytes from, e.g. an MCP-connected agent.
   fields:
     asset_id:
-      name: Appliance name or ID
+      name: Appliance
       description: The id of the appliance the part belongs to. Its name works too. The panel shows the id.
       required: true
       selector:
         text:
     part_id:
-      name: Part name or ID
+      name: Part
       description: The id of the part whose attached file to sign a URL for. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1552,7 +1552,7 @@ remove_task_photo:
     service call cannot send a file.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task that has the photo. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1571,7 +1571,7 @@ set_task_photo_cover:
     on the task list, the task page and the completion dialog.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task that has the photo. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1590,7 +1590,7 @@ sign_task_photo_url:
     photo. Use it to show the photo in a notification.
   fields:
     task_id:
-      name: Task name or ID
+      name: Task
       description: The id of the task that has the photo. Its name works too. The panel shows the id.
       required: true
       selector:
@@ -1626,12 +1626,12 @@ set_options:
     are kept, and which to-do list auto-buy reminders are synced onto.
   fields:
     sync_problem_sensors:
-      name: Sync problem sensors as tasks
+      name: Problem sensor sync
       description: Sync every device_class "problem" binary sensor as a task.
       selector:
         boolean:
     one_off_retention_days:
-      name: One-off retention (days)
+      name: One-off cleanup (days)
       description: >-
         Auto-delete a completed one-off task this many days after it is completed.
         0 (the default) keeps completed one-offs forever.
@@ -1652,7 +1652,7 @@ set_options:
           filter:
             domain: todo
     shopping_line_style:
-      name: Shopping list line text
+      name: Shopping line text
       description: >-
         How a buy reminder reads on the shopping list. with_verb (the default)
         shows the reminder name, such as "Buy fabric softener". product_only
@@ -1676,7 +1676,7 @@ set_options:
             - completion
             - set_time
     due_time:
-      name: Set due time
+      name: Time of day
       description: >-
         The local time of day (HH:MM) for set_time. The default is 08:00.
       selector:
@@ -1724,7 +1724,7 @@ set_options:
         text:
           multiple: true
     cost_windows:
-      name: Spend windows (days)
+      name: Spend periods (days)
       description: >-
         The windows for the maintenance spend totals, in days. 1 to 4 numbers from
         1 to 3650. Each window gets a sensor. The default is 30 and 60.
@@ -1732,12 +1732,12 @@ set_options:
       selector:
         object:
     cost_summary_panel:
-      name: Show spend in the panel
+      name: Spend summary
       description: Show the spend totals above the task list in the panel.
       selector:
         boolean:
     task_device_entities:
-      name: Enable task entities on device pages
+      name: Device page entities
       description: >-
         Enable the Mark done button and the next-due and overdue sensors that each
         task adds to its device page. Off disables them and keeps their entity ids.
@@ -1907,7 +1907,7 @@ export_data:
     Admin-only.
   fields:
     include:
-      name: Include
+      name: Sections
       description: >-
         Which sections to export: appliances, tasks, settings or a companion
         domain. All by default.
@@ -1959,7 +1959,7 @@ import_data:
       selector:
         text:
     dry_run:
-      name: Preview only
+      name: Preview
       description: >-
         Check the document and report what would change, without writing anything.
       default: false
@@ -1978,7 +1978,7 @@ import_data:
             - auto
             - none
     include_settings:
-      name: Include settings
+      name: Settings import
       description: >-
         Also import the profiles, the notifications and the options of the
         document.

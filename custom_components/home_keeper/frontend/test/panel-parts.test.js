@@ -227,7 +227,7 @@ describe('Parts mode', () => {
     const hass = makeHass({ admin: true, tasks: [off], assets: [furnace] });
     const panel = await mount('/tasks/t8', hass, '.hk-paused-part');
     const root = panel.shadowRoot;
-    expect(root.querySelector('.hk-paused-part').textContent).toContain('set “Replace every” on the part');
+    expect(root.querySelector('.hk-paused-part').textContent).toContain('set “Replacement interval” on the part');
     expect(root.querySelector('.d-enable')).toBeNull();
   });
 

@@ -35,7 +35,7 @@ name, and the URL must start with `http://` or `https://`. A chip needs a label 
 You can turn every `binary_sensor` with the `problem` device class into a task, such as a
 leak detector, an appliance fault, or a printer error, without writing an automation. To
 turn this on, use **Problem sensor sync** on the **Settings** tab of the panel, or
-**Sync problem sensors** under
+**Problem sensor sync** under
 **Settings → Devices & services → Home Keeper → Configure**. It is off by default.
 
 Each task is due while its sensor reports a problem, and clears when the sensor reports OK.

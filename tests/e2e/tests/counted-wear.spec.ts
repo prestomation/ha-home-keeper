@@ -183,7 +183,7 @@ test.describe('Home Keeper panel — counted wear items', () => {
     // "in the viewport", so an off-screen field already passes. Scrolling only added a
     // race, because the dependent form re-renders and detaches the matched element
     // between resolving it and acting on it.
-    for (const label of ['Count uses as', 'Use task name']) {
+    for (const label of ['Count label', 'Use task name']) {
       await expect(
         part.getByText(label, { exact: true }).filter({ visible: true }).first(),
         `the part editor should offer ${label}`,
@@ -207,7 +207,7 @@ test.describe('Home Keeper panel — counted wear items', () => {
     // item creates 2 tasks, and this is the only place the form says so.
     const preview = part.locator('.hk-part-preview');
     await expect(preview).toBeVisible();
-    await expect(preview.locator('.hk-form-summary-label')).toHaveText('What this creates');
+    await expect(preview.locator('.hk-form-summary-label')).toHaveText('Task preview');
     await expect(preview.locator('.hk-form-summary-task')).toHaveText([
       'Wear rain jacket',
       'Renew DWR coating (Rain jacket)',

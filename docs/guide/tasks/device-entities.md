@@ -19,9 +19,9 @@ If you use the panel, [notifications](../views/notifications.md), or the to-do l
 your tasks, you can turn these entities off to keep your device pages short.
 
 To turn them off, open **Settings** in the panel, go to the **General** card, and turn off
-**Enable task entities on device pages**. Only admins can do this.
+**Device page entities**. Only admins can do this.
 
-<img src="../../images/96b-panel-settings-entities-off.png" alt="The General card of Settings with the switch Enable task entities on device pages turned off" width="820">
+<img src="../../images/96b-panel-settings-entities-off.png" alt="The General card of Settings with the switch Device page entities turned off" width="820">
 
 When the switch is off:
 

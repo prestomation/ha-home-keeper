@@ -16,16 +16,16 @@
         "title": "Home Keeper-inställningar",
         "description": "Synkronisera binärsensorer med enhetsklassen ”problem” som uppgifter. En synkroniserad uppgift förblir aktiv så länge sensorn rapporterar ett problem och rensas automatiskt när källintegrationen löser det; den kan inte slutföras i Home Keeper. Uteslut specifika sensorer, områden eller etiketter nedan.",
         "data": {
-          "sync_problem_sensors": "Synkronisera problemsensorer som uppgifter",
+          "sync_problem_sensors": "Synkronisering av problemsensorer",
           "problem_sensor_exclude_entities": "Uteslutna sensorer",
           "problem_sensor_exclude_devices": "Exkluderade enheter",
           "problem_sensor_exclude_areas": "Uteslutna områden",
           "problem_sensor_exclude_labels": "Uteslutna etiketter",
-          "one_off_retention_days": "Lagringstid för engångsuppgifter (dagar)",
+          "one_off_retention_days": "Rensning av engångsuppgifter (dagar)",
           "shopping_list_entity": "Inköpslista",
-          "shopping_line_style": "Text på inköpslistan",
+          "shopping_line_style": "Text på inköpsraden",
           "due_time_mode": "Förfallotid",
-          "due_time": "Fast förfallotid"
+          "due_time": "Klockslag"
         },
         "data_description": {
           "sync_problem_sensors": "En synkroniserad uppgift avslutas först när källintegrationen löser problemet, inte när du trycker på Klar. Påminnelser om den erbjuder Skjut upp i stället för Klar.",
@@ -84,11 +84,11 @@
           "description": "För sensoruppgifter: en mappning med den kopplade numeriska sensorn – entity_id, läge (usage eller threshold) och dess fält."
         },
         "last_completed": {
-          "name": "Senast utförd",
+          "name": "Senaste slutförande",
           "description": "Valfritt datum för när uppgiften senast utfördes. Anger en första slutförd uppgift så att en flytande uppgift mäts från detta datum (nästa förfallodatum = senast utförd + intervall) i stället för att förfalla omedelbart. Utelämna för en uppgift som aldrig har utförts."
         },
         "device_id": {
-          "name": "Enhet",
+          "name": "Kopplad enhet",
           "description": "Valfri enhet att koppla denna uppgift till."
         },
         "area_id": {
@@ -112,11 +112,11 @@
           "description": "Metadatachips som tillhandahålls av integrationen och visas i uppgiftslistan och instrumentpanelskortet — en lista med (label, icon?, url?)-objekt. Kan inte redigeras av användaren i panelen."
         },
         "tag_id": {
-          "name": "Tagg",
+          "name": "NFC-/RFID-tagg",
           "description": "Id för en Home Assistant-tagg (från Taggar-panelen) vars skanning slutför den här uppgiften. En skanning markerar uppgiften som utförd."
         },
         "require_tag_scan": {
-          "name": "Kräv skanning av taggen",
+          "name": "Obligatorisk taggskanning",
           "description": "Bara den kopplade taggen får slutföra den här uppgiften. Alla andra sätt att markera den som utförd avvisas. Kräver en tagg."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Vilka slutförande-metadatafält panelen gör obligatoriska när slutförandedetaljen är required — något av note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktiv säsong",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Uppdatera fält för en befintlig uppgift.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för uppgiften som ska uppdateras. Namnet fungerar också. Panelen visar id:t."
         },
         "name": {
@@ -194,7 +194,7 @@
           "description": "Sensorbindning för en sensoruppgift – entity_id, läge och dess fält (ersätter hela bindningen)."
         },
         "device_id": {
-          "name": "Enhet",
+          "name": "Kopplad enhet",
           "description": "Enhet att koppla denna uppgift till."
         },
         "area_id": {
@@ -218,11 +218,11 @@
           "description": "Metadatachips som tillhandahålls av integrationen (ersätter den nuvarande uppsättningen) — en lista med (label, icon?, url?)-objekt. Se add_task för det fullständiga schemat."
         },
         "tag_id": {
-          "name": "Tagg",
+          "name": "NFC-/RFID-tagg",
           "description": "Id för den Home Assistant-tagg vars skanning slutför den här uppgiften. Skicka ett tomt värde för att koppla bort den; det misslyckas så länge skanning krävs."
         },
         "require_tag_scan": {
-          "name": "Kräv skanning av taggen",
+          "name": "Obligatorisk taggskanning",
           "description": "Bara den kopplade taggen får slutföra den här uppgiften. Kräver en tagg."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Vilka slutförande-metadatafält panelen gör obligatoriska när slutförandedetaljen är required — något av note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktiv säsong",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Ta bort en uppgift.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för uppgiften som ska tas bort. Namnet fungerar också. Panelen visar id:t."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Markera en uppgift som slutförd och gå vidare till nästa återkommande tillfälle.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för uppgiften som ska slutföras. Namnet fungerar också. Panelen visar id:t."
         },
         "completed_at": {
-          "name": "Slutförd",
+          "name": "Tidpunkt för slutförande",
           "description": "Valfri tidsstämpel för slutförande (standard är nu)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Valfritt Home Assistant-id för en uppladdad bild att bifoga som slutförandefoto (panelen anger detta när du laddar upp från slutförandedialogen)."
         },
         "who": {
-          "name": "Vem",
+          "name": "Person",
           "description": "Valfri person som utförde uppgiften (ett person-entitets-id)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Ändrar metadata (anteckning, kostnad, foto, vem) för ett redan registrerat slutförande som identifieras med sin tidsstämpel. Ändrar varken schemat eller förfallodatumet.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för uppgiften vars slutförande du redigerar. Namnet fungerar också. Panelen visar id:t."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nytt id för uppladdad bild (utelämna eller lämna tom för att rensa det)."
         },
         "who": {
-          "name": "Vem",
+          "name": "Person",
           "description": "Nytt person-entitets-id (utelämna eller lämna tom för att rensa det)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Aktivera en villkorsstyrd (utlöst) uppgift så att den visas som förfallen nu — användarens motsvarighet till Slutför uppgift (som återställer den till vilande). Idempotent; gäller endast utlösta uppgifter.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för den utlösta uppgiften som ska aktiveras. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Förankrar utgångsvärdet för en förbrukningsuppgift (mätare) på nytt utan att registrera ett utförande. Använd den när arbetet gjordes innan Home Keeper bevakade det, eller när den kopplade mätaren har bytts ut eller nollställts. Utelämnas utgångsvärdet förankras det till sensorns aktuella avläsning. Gäller endast en sensoruppgift i förbrukningsläge.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för den förbrukningssensoruppgift som ska förankras på nytt. Namnet fungerar också. Panelen visar id:t."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Skjut upp en uppgifts förfallodatum utan att registrera ett slutförande eller flytta fram dess upprepning.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften som ska skjutas upp. Namnet fungerar också. Panelen visar id:t."
         },
         "hours": {
           "name": "Timmar",
-          "description": "Hur många timmar uppgiften ska skjutas upp (standard 24). Ange inte både Timmar och Till i samma anrop."
+          "description": "Hur många timmar uppgiften ska skjutas upp (standard 24). Ange inte både Timmar och Slut på uppskjutningen i samma anrop."
         },
         "until": {
-          "name": "Till",
-          "description": "Skjuter upp uppgiften till exakt detta datum och klockslag i stället för ett antal timmar. Ange inte både Timmar och Till i samma anrop."
+          "name": "Slut på uppskjutningen",
+          "description": "Skjuter upp uppgiften till exakt detta datum och klockslag i stället för ett antal timmar. Ange inte både Timmar och Slut på uppskjutningen i samma anrop."
         },
         "origin": {
           "name": "Ursprung",
@@ -392,7 +392,7 @@
       "description": "Flyttar en uppgift till nästa tillfälle utan att registrera ett slutförande. Överhoppningen loggas separat och räknas därför aldrig som ett slutförande.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften som ska hoppas över. Namnet fungerar också. Panelen visar id:t."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Varför detta tillfälle hoppades över."
         },
         "who": {
-          "name": "Vem",
+          "name": "Person",
           "description": "Vem som bestämde att hoppa över den."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Bockar av 1 steg i en uppgift eller tar bort bocken. För ett steg med delsteg gäller detta alla dess delsteg. Uppgiften förblir öppen tills du slutför den.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "Uppgiftens id eller namn."
         },
         "step_id": {
-          "name": "Stegets text eller ID",
+          "name": "Steg",
           "description": "Stegets text eller id. Använd id:t om 2 steg har samma text."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Flyttar en uppgifts förfallodatum till idag, oberoende av dess periodiska schema, utan att registrera ett slutförande eller ändra dess upprepning.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften som ska tidigareläggas. Namnet fungerar också. Panelen visar id:t."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Flyttar ett datum i en fast uppgifts schema till ett nytt datum och en ny tid. De andra datumen ändras inte. Flytta tillbaka datumet till dess ursprungliga tid för att ångra flytten.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "Uppgiftens id. Namnet fungerar också. Panelen visar id:t."
         },
         "occurrence": {
@@ -462,7 +462,7 @@
           "description": "Det datum och den tid i schemat som ska flyttas."
         },
         "to": {
-          "name": "Nytt datum",
+          "name": "Nytt förfallodatum",
           "description": "Det nya datumet och tiden. Måste ligga i framtiden."
         },
         "origin": {
@@ -476,15 +476,15 @@
       "description": "Kopplar en uppgift till 1 eller flera förbrukningsartiklar eller delar på en apparat. Varje slutförande drar mängden för varje del från dess lager. En del som når beställningsgränsen utlöser en händelse för lågt lager. Skicka listan parts. Skicka en tom parts-lista för att ta bort kopplingarna.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för den utlösta uppgiften som ska aktiveras. Namnet fungerar också. Panelen visar id:t."
         },
         "asset_id": {
-          "name": "Apparatens namn eller ID (inaktuellt)",
+          "name": "Apparat (inaktuellt)",
           "description": "Inaktuellt. Använd parts. Fältet tas bort i en senare version. Apparaten för den enda delen som ska kopplas, efter ID eller namn."
         },
         "part_id": {
-          "name": "Delens namn eller ID (inaktuellt)",
+          "name": "Del (inaktuellt)",
           "description": "Inaktuellt. Använd parts. Fältet tas bort i en senare version. Den enda delen som ska kopplas, efter ID eller namn."
         },
         "quantity": {
@@ -510,15 +510,15 @@
           "description": "Namn eller id för en sparad aviseringsprofil."
         },
         "target": {
-          "name": "Mål",
+          "name": "Mottagare",
           "description": "Aviseringstjänster att skicka till, som åsidosätter profilen (t.ex. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Uppgiftsstatus",
           "description": "Åsidosätter profilens egen status för det här anropet: overdue (endast försenade uppgifter), due_soon (försenade och snart förfallna uppgifter), all (alla schemalagda uppgifter) eller none (matchar ingen uppgift, för att skicka aviseringen Allt klart vid behov)."
         },
         "when_empty": {
-          "name": "När inget matchar",
+          "name": "Åtgärd utan träff",
           "description": "Vad ett anrop skickar om filtret inte matchar någon uppgift. Som standard är det skip: inget skickas. Ställ in det på all_clear för att i stället skicka aviseringen Allt klart."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Uppdatera fält för en befintlig apparat/tillgång.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID:t för tillgången som ska uppdateras. Namnet fungerar också. Panelen visar id:t."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Uppdatera namnet och dellistan för en apparat som en annan integration hanterar. Lagerfälten på varje del ändras inte.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID:t för tillgången som ska uppdateras. Namnet fungerar också. Panelen visar id:t."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Ta bort en apparat/tillgång. Dess virtuella enhet (om någon) tas bort och uppgifter kopplade till den blir fristående.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID:t för tillgången som ska tas bort. Namnet fungerar också. Panelen visar id:t."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Dölj en apparat/tillgång från standardvyn utan att radera dess data. Dess enhet, entiteter och kopplade uppgifter berörs inte; restore_asset ångrar detta.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID:t för tillgången som ska arkiveras. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Ångrar archive_asset och för tillbaka en arkiverad apparat till standardvyn.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID:t för tillgången som ska återställas. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Ändra en dels tillgängliga lagermängd med en differens med tecken (begränsad till noll); decimaler tillåts. När en minskning når eller passerar beställningsgränsen utlöses en händelse för lågt lagersaldo.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID för den apparat som delen tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "part_id": {
-          "name": "Delnamn eller -ID",
+          "name": "Del",
           "description": "ID för den del vars lager ska justeras. Namnet fungerar också. Panelen visar id:t."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Ger varje uppgift och varje apparat som ett flyttbart dokument, plus samma dokument som en färdig YAML-fil under nyckeln \"yaml\".",
       "fields": {
         "include": {
-          "name": "Ta med",
+          "name": "Avsnitt",
           "description": "Vilka delar som exporteras: apparater, uppgifter, inställningar eller domänen för en följeslagare. Alla som standard."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Namnet på en paketfil i mappen home_keeper_exports. Använd det i stället för dokumentet."
         },
         "dry_run": {
-          "name": "Endast förhandsgranskning",
+          "name": "Förhandsgranskning",
           "description": "Kontrollerar dokumentet och rapporterar vad som skulle ändras, utan att skriva något."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Hur posten som avses hittas. \"auto\" söker på id, sedan external_id, sedan namnet. \"none\" skapar varje post."
         },
         "include_settings": {
-          "name": "Ta med inställningar",
+          "name": "Import av inställningar",
           "description": "Importerar även profilerna, aviseringarna och alternativen i dokumentet."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Uppdatera Home Keepers integrationsalternativ — samma inställningar som panelens Inställningar-flik och alternativflödet. Endast de fält du anger ändras.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Synkronisera problemsensorer som uppgifter"
+          "name": "Synkronisering av problemsensorer"
         },
         "problem_sensor_exclude_entities": {
           "name": "Uteslutna sensorer"
@@ -801,7 +801,7 @@
           "name": "Uteslutna etiketter"
         },
         "one_off_retention_days": {
-          "name": "Lagringstid för engångsuppgifter (dagar)",
+          "name": "Rensning av engångsuppgifter (dagar)",
           "description": "Radera automatiskt en slutförd engångsuppgift så här många dagar efter slutförandet. 0 behåller dem för alltid."
         },
         "shopping_list_entity": {
@@ -809,7 +809,7 @@
           "description": "En befintlig uppgiftslista att synkronisera automatiska inköpspåminnelser till. Att bocka av en post där slutför påminnelsen och fyller på lagret. Ett tomt fält stänger av funktionen."
         },
         "shopping_line_style": {
-          "name": "Text på inköpslistan",
+          "name": "Text på inköpsraden",
           "description": "Så visas en inköpspåminnelse på inköpslistan. with_verb (standard) visar påminnelsens namn, till exempel ”Köp sköljmedel”. product_only visar bara reservdelens namn."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "När en uppgift som upprepas efter varje utförande förfaller. completion (standard) behåller tiden för senaste utförande, uppskjutning eller hopp. set_time gör att den förfaller kl. due_time på förfallodagen."
         },
         "due_time": {
-          "name": "Fast förfallotid",
+          "name": "Klockslag",
           "description": "Den lokala tiden (HH:MM) för set_time. Standard är 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Perioderna för underhållskostnaderna i dagar. 1 till 4 tal från 1 till 3650. Varje period får en sensor."
         },
         "cost_summary_panel": {
-          "name": "Visa kostnader i panelen",
+          "name": "Kostnadsöversikt",
           "description": "Visar kostnadssummorna ovanför uppgiftslistan i panelen."
         },
         "task_device_entities": {
-          "name": "Aktivera uppgiftsentiteter på enhetssidor",
+          "name": "Entiteter på enhetssidor",
           "description": "Aktiverar knappen Markera som klar och sensorerna för förfallodatum och försening som varje uppgift lägger till på sin enhetssida. Av inaktiverar dem och behåller deras entitets-ID."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Kopplar bort en dels bifogade fil (kvitto/datablad/foto) och tar bort den lagrade kopian från disken. Ladda upp eller ersätt en fil från panelen; denna tjänst hanterar endast borttagning.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID för den apparat som delen tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "part_id": {
-          "name": "Delnamn eller -ID",
+          "name": "Del",
           "description": "ID för den del vars fil ska tas bort. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Bifogar ett länkdokument (manual/garanti/kvitto) till en apparat. Ladda upp filer från panelen; den här tjänsten hanterar endast länkar.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "Id för apparaten som dokumentet ska bifogas till. Namnet fungerar också. Panelen visar id:t."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Kopplar bort ett dokument från en apparat. För en uppladdad fil tas den sparade kopian också bort från disken.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "Id för apparaten som dokumentet tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "document_id": {
-          "name": "Dokumentnamn eller -ID",
+          "name": "Dokument",
           "description": "Id för dokumentet som ska tas bort. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Redigera ett befintligt dokument på en apparat – byt namn på det eller (för länkdokument) ändra dess URL. Uppladdade filer kan bara byta namn.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "Id för apparaten som dokumentet tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "document_id": {
-          "name": "Dokumentnamn eller -ID",
+          "name": "Dokument",
           "description": "Id för dokumentet som ska redigeras. Namnet fungerar också. Panelen visar id:t."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Ger ett redan registrerat slutförande en ny tidsstämpel (backdatera eller korrigera det), identifierat med sin nuvarande tidsstämpel. Till skillnad från Uppdatera slutförande ändrar detta slutförandets datum/tid och beräknar om uppgiftens senast slutförda och nästa förfallodatum utifrån resultatet.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för uppgiften vars slutförande du flyttar. Namnet fungerar också. Panelen visar id:t."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "ISO-tidsstämpeln (ts) för slutförandeposten som ska flyttas."
         },
         "new_completed_at": {
-          "name": "Nytt slutfört den",
+          "name": "Ny tidpunkt för slutförande",
           "description": "Det nya datumet/tiden som slutförandet ska registreras på."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Tar bort ett slutförande från en uppgifts historik (ångra ett oavsiktligt ”klart”), angivet med dess tidsstämpel.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för uppgiften vars slutförande du tar bort. Namnet fungerar också. Panelen visar id:t."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Tar bort ett slutförande från en apparats arkiverade historik, angivet med den ursprungliga uppgiftens id och tidsstämpel.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID:t för apparaten vars arkiverade historik du redigerar. Namnet fungerar också. Panelen visar id:t."
         },
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID:t för den ursprungliga uppgiften som det arkiverade slutförandet tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Skapar en kortlivad URL (ingen autentiseringshuvud behövs) som en extern anropare kan hämta dokumentets bytes från, t.ex. en MCP-ansluten agent.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "Id för apparaten som dokumentet tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "document_id": {
-          "name": "Dokumentnamn eller -ID",
+          "name": "Dokument",
           "description": "ID för dokumentet som en URL ska signeras för. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Skapar en kortlivad URL (ingen autentiseringshuvud behövs) som en extern anropare kan hämta en dels bifogade filbytes från, t.ex. en MCP-ansluten agent.",
       "fields": {
         "asset_id": {
-          "name": "Tillgångsnamn eller -ID",
+          "name": "Apparat",
           "description": "ID för den apparat som delen tillhör. Namnet fungerar också. Panelen visar id:t."
         },
         "part_id": {
-          "name": "Delnamn eller -ID",
+          "name": "Del",
           "description": "ID för delen vars bifogade fil ska signeras. Namnet fungerar också. Panelen visar id:t."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Tar bort ett foto från en uppgift och raderar filen. Lägg till foton i panelen, eftersom ett tjänsteanrop inte kan bära en fil.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften som har fotot. Namnet fungerar också. Panelen visar ID:t."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Gör ett foto till omslagsfoto för sin uppgift. Omslagsfotot är det första fotot. Det visas i uppgiftslistan, på uppgiftssidan och i klar-dialogen.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften som har fotot. Namnet fungerar också. Panelen visar ID:t."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Skapar en kortlivad URL (ingen auth-header behövs) som ger ett uppgiftsfotos byte, till exempel för att visa fotot i en avisering.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften som har fotot. Namnet fungerar också. Panelen visar ID:t."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Ändrar detaljerna i en loggad överhoppning som identifieras av sin tidsstämpel. Överhoppningen behåller sitt datum och schemat lämnas orört.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften vars överhoppning du redigerar. Namnet fungerar också. Panelen visar id:t."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Varför detta tillfälle hoppades över. Ett tomt värde rensar den."
         },
         "who": {
-          "name": "Vem",
+          "name": "Person",
           "description": "Vem som bestämde att hoppa över den. Ett tomt värde rensar det."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Tar bort en loggad överhoppning som identifieras av sin tidsstämpel. Att ångra den överhoppning som senast nollställde en förbrukningsmätare återställer den mätaren.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften vars överhoppning du tar bort. Namnet fungerar också. Panelen visar id:t."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Ger en loggad överhoppning ett nytt datum; den identifieras av sin nuvarande tidsstämpel. Uppgiftens schema lämnas orört.",
       "fields": {
         "task_id": {
-          "name": "Uppgiftsnamn eller -ID",
+          "name": "Uppgift",
           "description": "ID för uppgiften vars överhoppning du flyttar. Namnet fungerar också. Panelen visar id:t."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Ingen avisering med namnet {notification}."
     },
     "notify_no_targets": {
-      "message": "Den här aviseringen har ingen mottagare – lägg till en \"Skicka till\"-enhet under Inställningar → Aviseringar, eller ange target: i anropet."
+      "message": "Den här aviseringen har ingen mottagare – lägg till en enhet under \"Mottagare\" i Inställningar → Aviseringar, eller ange target: i anropet."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

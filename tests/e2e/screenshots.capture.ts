@@ -388,9 +388,9 @@ async function setAnodeTag(page: Page, tagId: string | null): Promise<void> {
 }
 
 /**
- * Put the usage form's "Also come due on a schedule" switch into a known state.
+ * Put the usage form's "Time limit" switch into a known state.
  *
- * Driven by its *effect* — the backstop adds a second number selector ("Or every")
+ * Driven by its *effect* — the backstop adds a second number selector ("Time interval")
  * next to Target — rather than by reading the switch widget's internals, which live
  * behind `ha-switch`'s shadow root and aren't a native checkbox. Reading the effect
  * also makes the helper idempotent and self-verifying: it clicks only when the form
@@ -1150,7 +1150,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await page.evaluate(() => document.scrollingElement?.scrollTo({ top: 0, left: 0 }));
   await docShot(page, '71-panel-task-tiles');
 
-  // 71b. Board — one column per Group by group, read across rather than down. The
+  // 71b. Board — one column per group, read across rather than down. The
   // grouping is status here, so the columns are the sections the list already has.
   await layoutMenu.selectOption('board');
   await expect(panel.locator('.hk-board-col .hk-bcard').first()).toBeVisible({ timeout: 10_000 });
@@ -1257,7 +1257,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
 
   // 30b. The same usage form with a **time backstop** — "every 100 h, or every 6
   // months, whichever comes first", which is how manufacturers actually write a
-  // service interval. It lives behind the "Also come due on a schedule" switch, which
+  // service interval. It lives behind the "Time limit" switch, which
   // reveals the interval, its unit and the combinator; switching it on seeds a usable
   // interval so the revealed fields describe a real rule straight away.
   await setBackstop(panel, true);
@@ -1282,7 +1282,7 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   // task-form shot centres on a field, which leaves the box below the fold, so no
   // desktop shot showed the label or the rule it states. The label is 2 words and a
   // stale one reads as correct, so assert it here as well as photograph it.
-  await expect(panel.locator('.hk-form-summary-label')).toHaveText('When due');
+  await expect(panel.locator('.hk-form-summary-label')).toHaveText('Schedule');
   await centre(panel.locator('.hk-form-summary'));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
@@ -1436,13 +1436,13 @@ test('capture managed and sensor tasks, layouts and the task form', async () => 
   await page.waitForTimeout(400);
   await docShot(page, '34-panel-create-linked-consumable', await drawerFrame(page));
 
-  // 36. The same edit form also offers "Links to show on card" — a multi-select of
+  // 36. The same edit form also offers "Card links" — a multi-select of
   // the attached appliance's document/metadata links. The seeded task pins two, which
   // the dashboard card renders as openable chips on the task's row.
   // Same as the consumable picker: take the field label, not the placeholder.
   const cardLinksLabel = panel
     .locator('#hk-task-form')
-    .locator('.chips-label', { hasText: 'Links to show on card' })
+    .locator('.chips-label', { hasText: 'Card links' })
     .first();
   await expect(cardLinksLabel).toBeVisible();
   await centre(cardLinksLabel);
@@ -1582,7 +1582,7 @@ test('capture the appliances, parts and stock', async () => {
 
   // 70. A wear item's NFC/RFID binding. A task derived from a wear part has no Edit
   //     of its own — its part is its editor — so the tag picker and the require-scan
-  //     switch sit at the foot of the part, above the What this creates box, which
+  //     switch sit at the foot of the part, above the Preview box, which
   //     says what a scan does. Bound through the service first so the picker shows a
   //     registry tag by name, exactly as the task form's shot (44) does.
   await setAnodeTag(page, 'anode-rod-tag');
@@ -1600,7 +1600,7 @@ test('capture the appliances, parts and stock', async () => {
   await openPart(anodePart);
   const anodeTagToggle = anodePart
     .locator('ha-selector-boolean')
-    .filter({ hasText: 'Require a tag scan' });
+    .filter({ hasText: 'Required tag scan' });
   await expect(anodeTagToggle).toBeVisible({ timeout: 10_000 });
   await expect(anodePart.locator('.hk-part-preview .hk-form-summary-fact')).toContainText([
     /Due every 12 months/,
@@ -1647,7 +1647,7 @@ test('capture the appliances, parts and stock', async () => {
   await fillText(part, 1, 'AR-1'); // part number
   await chooseHaSelect(part.locator('ha-select').first(), 'wear item');
   // Number selectors in part order: cost #0, stock #1, reorder-at #2. The fields a
-  // value reveals (Used per completion once stock is set, the wear interval) live in
+  // value reveals (Amount per completion once stock is set, the wear interval) live in
   // the part's second form, so the interval is found by its label, not its index.
   // Fill spare-inventory + interval so the shot shows stock tracking alongside the
   // maintenance cadence.
@@ -1656,10 +1656,10 @@ test('capture the appliances, parts and stock', async () => {
   await partNums.nth(2).locator('input').fill('1'); // reorder at
   await part
     .locator('ha-selector-number')
-    .filter({ hasText: 'Replace every' })
+    .filter({ hasText: 'Replacement interval' })
     .locator('input')
     .fill('12');
-  // The wear part now exposes a "Last replaced" date field so the maintenance
+  // The wear part now exposes a "Last replacement" date field so the maintenance
   // schedule can start from the real date rather than "now".
   await expect(panel.locator('.hk-part').first().locator('ha-selector-date')).toBeVisible();
   // Custom fields: quick-add a text and a (trackable) date metadata entry so the
@@ -1703,7 +1703,7 @@ test('capture the appliances, parts and stock', async () => {
   // 21. Appliance documents (offline manuals) — editing a saved appliance shows the
   // "Manuals & documents" editor: each existing document is a card (name + details)
   // with Open / Edit / Remove actions (here a manual link migrated from the legacy
-  // manual_url), separated from a clearly labelled "Add a document" area with add-link
+  // manual_url), separated from a clearly labelled "New document" area with add-link
   // and upload-file controls for attaching another link or a local PDF/image.
   await openPanel(page);
   await panel.locator('#tab-appliances').click();
@@ -1714,7 +1714,7 @@ test('capture the appliances, parts and stock', async () => {
   await expect(docForm).toBeVisible();
   await expect(docForm.getByText('Manuals & documents')).toBeVisible();
   await expect(docForm.locator('.hk-doc-card').first()).toBeVisible();
-  await expect(docForm.getByText('Add a document')).toBeVisible();
+  await expect(docForm.getByText('New document')).toBeVisible();
   await expect(docForm.locator('ha-button', { hasText: 'Upload file' })).toBeVisible();
   // The documents editor sits well down the drawer, which scrolls its own content —
   // so bring it into view and photograph what is on screen rather than the whole
@@ -1851,7 +1851,7 @@ test('capture the appliances, parts and stock', async () => {
   await page.waitForTimeout(400);
   await docShot(page, '38-panel-part-file', await drawerFrame(page));
 
-  // 39. Auto-create buy task: a stock-tracked part with a reorder threshold can opt
+  // 39. Automatic buy task: a stock-tracked part with a reorder threshold can opt
   // into an auto-created "Buy {part}" reminder when it runs low. Enabling the toggle
   // reveals a Restock quantity (the spares added back to stock on completing the
   // reminder). The consumable "Sediment pre-filter" (last part, with a reorder
@@ -1871,12 +1871,12 @@ test('capture the appliances, parts and stock', async () => {
   // 47. Stock measured rather than counted (issue #220): the seeded "Descaling
   // solution" part (third, the only one with a unit) keeps its stock in millilitres
   // and uses 250 of them per completion, so its editor shows the Stock unit and
-  // Used-per-completion fields alongside a decimal-capable Stock and Reorder at.
+  // Amount per completion fields alongside a decimal-capable Stock and Reorder level.
   const measuredPart = partsDetails.locator('.hk-part').nth(2);
   await openPart(measuredPart);
   await measuredPart.scrollIntoViewIfNeeded();
   await expect(measuredPart.getByText('Stock unit', { exact: false })).toBeVisible();
-  await expect(measuredPart.getByText('Used per completion', { exact: false })).toBeVisible();
+  await expect(measuredPart.getByText('Amount per completion', { exact: false })).toBeVisible();
   await page.waitForTimeout(400);
   await docShot(page, '47-panel-part-measured-stock', await visibleFrame(page, measuredPart));
 
@@ -2128,7 +2128,7 @@ test('capture Settings and the usage surfaces', async () => {
   // 45h. The General card with the switch for the task entities on device pages (#496).
   await panel.locator('#hk-settings-general').scrollIntoViewIfNeeded();
   await expect(panel.locator('#hk-settings-general')).toContainText(
-    'Enable task entities on device pages',
+    'Device page entities',
   );
   await page.waitForTimeout(400);
   await docShot(page, '45h-panel-settings-general', {
@@ -2401,7 +2401,7 @@ test('capture Settings and the usage surfaces', async () => {
     p._render();
   });
 
-  // 17c. Settings → Profiles → "My chores" → its **Sync to a to-do list** group: the
+  // 17c. Settings → Profiles → "My chores" → its **To-do list sync** group: the
   // to-do list this profile's tasks are synced onto ("Family chores", the seeded
   // local_todo list standing in for a Todoist project), plus what a change over there
   // means here. The sync block was seeded onto the profile at 17a, so the picker is
@@ -2683,7 +2683,7 @@ test('capture the phone layout', async () => {
   await panel.locator('#add-btn').click();
   await expect(panel.locator('#hk-form')).toBeVisible();
   await fillText(panel.locator('#hk-task-form'), 0, 'Replace the water filter');
-  await expect(panel.locator('.hk-form-summary-label')).toHaveText('When due');
+  await expect(panel.locator('.hk-form-summary-label')).toHaveText('Schedule');
   await expect(panel.locator('#hk-form-summary-value')).not.toHaveText('');
   await centre(panel.locator('.hk-form-summary'));
   await page.mouse.move(0, 0);
@@ -2805,7 +2805,7 @@ test('capture the phone layout', async () => {
   await expect(panel.locator('.hk-index-row').first()).toBeVisible();
   await panel.locator('.hk-index-row[data-section="general"]').click();
   await expect(panel.locator('#hk-settings-general')).toContainText(
-    'Enable task entities on device pages',
+    'Device page entities',
   );
   await page.waitForTimeout(600);
   await docShot(page, '45i-panel-mobile-settings-general');
@@ -2911,7 +2911,7 @@ test('capture the phone layout', async () => {
   await expect(panel.locator('#hk-transfer')).toBeVisible();
   await expect(panel.locator('#transfer-text')).toBeVisible();
   // Wheel the box into frame, for the same reason as in 60b. Stop at 260px, so that
-  // the frame keeps the end of the Save to a file text above the Export button.
+  // the frame keeps the end of the Export text above the Export button.
   await page.mouse.move(200, 500);
   await page.mouse.wheel(0, 260);
   await expect(panel.locator('#transfer-text')).toBeInViewport();
@@ -2994,7 +2994,7 @@ test('capture the phone layout', async () => {
 
   // 70c. The wear item's tag binding on a phone. Below 700px the appliance editor is
   //      a page rather than a drawer, and the part's fields stack one to a row, so
-  //      the picker, the switch and the What this creates box share one screen the
+  //      the picker, the switch and the Preview box share one screen the
   //      desktop shot cannot show. Bound and unbound around the shot, as 70 is.
   await setAnodeTag(page, 'anode-rod-tag');
   await openPanel(page);
@@ -3013,7 +3013,7 @@ test('capture the phone layout', async () => {
   await openPart(anodePartPhone);
   const anodeTagTogglePhone = anodePartPhone
     .locator('ha-selector-boolean')
-    .filter({ hasText: 'Require a tag scan' });
+    .filter({ hasText: 'Required tag scan' });
   await expect(anodeTagTogglePhone).toBeVisible({ timeout: 10_000 });
   await centre(anodeTagTogglePhone);
   await page.mouse.move(0, 0);

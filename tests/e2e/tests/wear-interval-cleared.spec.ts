@@ -29,7 +29,7 @@ test.describe('Home Keeper panel — a cleared replacement interval', () => {
     await openPanel(page);
     await page.goto(`/home-keeper/tasks/${TASK.anode}`, { waitUntil: 'domcontentloaded' });
     const panel = page.locator('home-keeper-panel').first();
-    await expect(panel.locator('.hk-paused-part')).toContainText('Replace every', {
+    await expect(panel.locator('.hk-paused-part')).toContainText('Replacement interval', {
       timeout: 30_000,
     });
     await expect(panel.locator('.d-enable')).toHaveCount(0);

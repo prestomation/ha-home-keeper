@@ -9,7 +9,7 @@ A Profile is used in 4 places:
 - A notification selects a Profile to designate which tasks are sent.
 - A to-do list sync uses a Profile to designate which tasks are synchronized.
 - The **Profile** dropdown on the **Tasks** tab filters the task list in the panel.
-- The **Filter by profile** option in the card editor filters the dashboard card.
+- The **Profile** field in the card editor filters the dashboard card.
 
 Home Keeper does not delete a Profile that a notification uses. Point those
 notifications at a different Profile first. You can also delete them.
@@ -28,7 +28,7 @@ selects the built-in one.
 
 #### Status tiers
 
-The **Include** setting has 3 tiers. Each tier includes the tiers before it:
+The **Task status** setting has 3 tiers. Each tier includes the tiers before it:
 
 - **Overdue only**: overdue tasks.
 - **Overdue and due soon**: overdue tasks and tasks that are due in the next 3 days.
@@ -57,7 +57,7 @@ without any manual work:
 
 - A card of only the battery tasks. Select **Battery Notes** in **Companions**.
 - A card of only the printer tasks. Select the printer glue.
-- Everything except one source. Put that companion in **Exclude companions**.
+- Everything except one source. Put that companion in **Excluded companions**.
 
 The picker lists each connected companion, and each integration that already owns a
 task. A companion that is only a suggestion is not listed, because it owns no tasks.
@@ -76,7 +76,7 @@ A declarative companion that you delete stays in a saved Profile as **Deleted
 declarative companion**. It then selects no task. Remove it from the list.
 
 > **A task you create in the panel has no companion.** No integration owns it. A
-> **Companions** filter does not select it and an **Exclude companions** filter does not
+> **Companions** filter does not select it and an **Excluded companions** filter does not
 > remove it. Use a label filter for tasks you make yourself.
 
 ![A Profile filtered to one declarative companion in Settings → Profiles](../../images/profile-companion-filter.png)
@@ -85,7 +85,7 @@ declarative companion**. It then selects no task. Remove it from the list.
 
 #### Exclusions
 
-**Exclude labels**, **Exclude areas**, **Exclude devices**, and **Exclude companions**
+**Excluded labels**, **Excluded areas**, **Excluded devices**, and **Excluded companions**
 remove tasks from the Profile. An exclusion takes precedence over the include filters. Nothing is removed
 if the exclusion is empty. This is useful for a Profile of all tasks except the tasks with one
 label, such as `professional`.
@@ -93,7 +93,7 @@ label, such as `professional`.
 Exclusions apply to inherited labels and areas. A task that has the `professional`
 label through its device or its area is also excluded.
 
-**Exclude shopping** removes every auto-created
+**Excluded buy tasks** removes every auto-created
 ["Buy {part}"](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) task from the Profile. It
 is a switch and not a picker. A buy task has only the label and the area of its
 appliance, so a picker cannot select it. The switch is off by default, so an existing
@@ -103,7 +103,7 @@ notification digest to the maintenance tasks.
 #### Use tasks
 
 A [use task](../appliances/appliances.md#count-uses-instead-of-months) has no due date.
-To add use tasks to a Profile, turn on **Include use tasks**. The switch is off by
+To add use tasks to a Profile, turn on **Use tasks**. The switch is off by
 default. When it is on, the Profile selects use tasks at each status tier.
 
 The use tasks show in the task list, on cards and on a synced to-do list. A notification
@@ -134,7 +134,7 @@ The sensors are on the **Home Keeper** device in **Settings → Devices & servic
 - One sensor for each Profile. Its state is the number of tasks that Profile shows,
   which is set by the Profile's status tier: **Overdue only** counts the overdue
   tasks, **Overdue and due soon** counts both groups, and **Every scheduled task**
-  counts them all. With **Include use tasks**, the state counts the use tasks too.
+  counts them all. With **Use tasks** on, the state counts the use tasks too.
 
 The sensor keeps its entity id when you rename the Profile. Home Keeper removes the
 sensor when you delete the Profile.

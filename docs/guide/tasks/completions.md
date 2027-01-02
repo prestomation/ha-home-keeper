@@ -11,7 +11,7 @@ A completion can record:
 - a photo
 - who completed it, a Home Assistant `person` entity
 
-A task sets its capture mode in the **On completion** field:
+A task sets its capture mode in the **Completion detail** field:
 
 - **One-tap done** is the default, with no dialog.
 - **Ask for details (optional)** opens a dialog with the completion fields,
@@ -19,7 +19,7 @@ A task sets its capture mode in the **On completion** field:
 - **Require details** opens the dialog and blocks **Done** until a user fills
   the required fields.
 
-The dialog uploads a photo through Home Assistant's image store. The **who**
+The dialog uploads a photo through Home Assistant's image store. The **Person**
 field lists the `person` entities.
 
 A completion photo records the work on one date. For a photo that stays on the
@@ -42,7 +42,7 @@ the most recent completion are also attributes of the task's **next due** sensor
 The `home_keeper.complete_task` and `home_keeper.update_completion` services
 accept the same fields.
 
-The dialog's **Completed at** field defaults to now. A user can set it to log
+The dialog's **Completion time** field defaults to now. A user can set it to log
 a completion for the time the work happened. The date and time fields in the panel
 use the time zone of Home Assistant, not the time zone of the browser.
 

@@ -6,7 +6,7 @@ in a spreadsheet or an old app.
 
 **Settings → Import and export** has both halves.
 
-**Save to a file** lists the sources of an export, and you clear each source that you
+**Export** lists the sources of an export, and you clear each source that you
 do not want in the file.
 
 | Source | What it holds | Export |
@@ -23,14 +23,14 @@ do not want in the file.
 After an export, the card names the sources that the file holds. If a companion
 export fails, the card names that companion too.
 
-**Read from a file** imports a file.
+**Import** imports a file.
 
 1. Paste a YAML file into the box, or press **Choose a file**. Choose a bundle, because
    a bundle cannot be pasted.
 2. Press **Preview**. Preview only reports what would change. The table has 1 row for
    each section of the file, with the new and the updated records. The Notes column
    shows the problems of each section.
-3. If the bundle has settings, select **Also import the settings from the bundle**.
+3. If the bundle has settings, select **Settings import**.
    Then press **Preview** again.
 4. Press **Import**. **Import** stays off until a preview of that exact input comes
    back clean.
@@ -242,7 +242,7 @@ missing file gives a warning, and the import continues without it.
 #### Settings
 
 An import reads the settings only if you set `include_settings: true`. In the panel,
-select **Also import the settings from the bundle**. Else the preview names each
+select **Settings import**. Else the preview names each
 settings section that it skips.
 
 - A profile or a notification updates the one with the same id, then the one with the

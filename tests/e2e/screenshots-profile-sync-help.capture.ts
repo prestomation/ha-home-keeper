@@ -1,5 +1,5 @@
 /**
- * The help text under "Treat removed items as completed" in the Sync to a to-do list
+ * The help text under "Completion on removal" in the To-do list sync
  * group of a profile, at desktop and phone width.
  *
  * Run from tests/e2e:

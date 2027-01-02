@@ -1,6 +1,6 @@
 /**
  * The list-controls region: the row above every list (scope pills, saved-Profile
- * picker, Group by, the appliance flat/tree switch, Add), the two primitives
+ * picker, Grouping, the appliance flat/tree switch, Add), the two primitives
  * it is built from (`seg`, `menuControl`), and the grouping glue that turns the
  * chosen options into the buckets a list renders — plus the one wiring pass that
  * makes the row live.
@@ -83,7 +83,7 @@ function modeControl(p: PanelHost): string {
 }
 
 /**
- * The controls of the Parts mode: the switch, the Archived scope, search, Group by
+ * The controls of the Parts mode: the switch, the Archived scope, search, Grouping
  * and Sort by. The filter chips sit with their counts in the list body. Add is
  * missing on purpose: a part belongs to an appliance, and is added on its page.
  */
@@ -146,8 +146,8 @@ export function controls(p: PanelHost): string {
     effectiveGroup(p),
     groupOpts,
   );
-  // The layout picker sits beside Group by, because the two answer the same kind
-  // of question: Group by chooses how the list is divided, Layout chooses how a
+  // The layout picker sits beside Grouping, because the two answer the same kind
+  // of question: Grouping chooses how the list is divided, Layout chooses how a
   // task inside it is drawn. Tasks only — the appliance list has one layout.
   const layoutControl = onTasks
     ? menuControl(
@@ -159,7 +159,7 @@ export function controls(p: PanelHost): string {
     : '';
   // One box for the pair, so a row that wraps moves both together. When a Profile
   // menu shares the row, the Layout menu would otherwise wrap alone to the next
-  // line, away from the Group by it belongs beside.
+  // line, away from the Grouping it belongs beside.
   const menuPair = layoutControl
     ? `<div class="hk-menu-pair">${groupControl}${layoutControl}</div>`
     : groupControl;
@@ -182,9 +182,9 @@ export function controls(p: PanelHost): string {
             { value: 'shopping', label: t('filter.shopping'), count: counts?.shopping },
             { value: 'counted', label: t('filter.counted'), count: counts?.counted },
           ],
-          // Not `group.by`: these pills choose *what is listed*, and the Group by
+          // Not `group.by`: these pills choose *what is listed*, and the Grouping
           // dropdown sitting beside them chooses how it is arranged. Naming both
-          // "Group by" left a screen reader with two different controls under one
+          // "Grouping" left a screen reader with two different controls under one
           // name, and no way to tell which one it had landed on.
           t('filter.label'),
         )}</div>`
@@ -218,12 +218,12 @@ export function controls(p: PanelHost): string {
             )}
           </div>`
       : '';
-  // One row: scope pills lead, the refinements (Profile, Group by, appliance view)
+  // One row: scope pills lead, the refinements (Profile, Grouping, appliance view)
   // sit to the right behind a spacer, and the single primary action closes it. The
   // comp's rule is one primary button per surface, so Add moves in here from the
   // old full-width action bar above the list.
   // Search sits with the two segments above rather than with the refinements after
-  // it: all three answer "what is listed", while View, Profile and Group by answer
+  // it: all three answer "what is listed", while View, Profile and Grouping answer
   // how what is listed is arranged. The pills keep the lead, because their counts
   // answer "how much is overdue" before anyone has to type anything.
   const addLabel = onTasks ? t('btn.addTask') : t('btn.addAppliance');
@@ -251,7 +251,7 @@ export function controls(p: PanelHost): string {
  * - The list bar stays at the top of the screen while the list scrolls. It holds
  *   Search, the Filters button, the spend button and Add, and under them a chip for
  *   each active filter. A sentinel above it tells the panel when the bar is pinned.
- * - The filter controls follow it: the scope pills, the Profile, Group by, Layout and
+ * - The filter controls follow it: the scope pills, the Profile, Grouping, Layout and
  *   Print labels. A phone folds them behind the Filters button.
  *
  * The stylesheet decides what each width shows (see the list bar rules in
@@ -750,13 +750,13 @@ export function renderGroups<T>(
 /**
  * Render groups as board columns: one column per group, side by side.
  *
- * The board follows Group by, so the columns are whatever the list is already
+ * The board follows Grouping, so the columns are whatever the list is already
  * divided into — status sections, areas, devices, integrations. Every column is
  * open: a board is read across, and a shut column would leave a gap where a
  * heading is. The collapse memory `renderGroups` keeps is therefore ignored here
  * rather than shared, and stays untouched for the rows and tiles layouts.
  *
- * Group by none makes one unlabelled group, which becomes one column headed
+ * Grouping set to none makes one unlabelled group, which becomes one column headed
  * "All" (see `boardColumnLabel`).
  */
 export function renderBoard<T>(
@@ -813,7 +813,7 @@ export function wireControls(p: PanelHost, root: ShadowRoot): void {
       else if (segName === 'partsFilter') p._setPartsFilter(val as PartsFilter);
     }),
   );
-  // The dropdown-shaped controls (currently Group by) speak the same `data-seg`
+  // The dropdown-shaped controls (currently Grouping) speak the same `data-seg`
   // vocabulary as the pill segments, so both shapes route to the same setters.
   root.querySelectorAll<HTMLSelectElement>('select[data-seg-select]').forEach((s) =>
     s.addEventListener('change', () => {

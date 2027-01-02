@@ -627,7 +627,7 @@ EVENTS: tuple[EventSpec, ...] = (
         "EVENT_PART_LOW_STOCK",
         "fired",
         "stock",
-        "a part's on-hand stock crosses down to its reorder threshold",
+        "a part's on-hand stock crosses down to its reorder level",
     ),
     EventSpec(
         const.EVENT_PART_OUT_OF_STOCK,
@@ -641,7 +641,7 @@ EVENTS: tuple[EventSpec, ...] = (
         "EVENT_PART_RESTOCKED",
         "fired",
         "stock",
-        "a part's stock rises back above its reorder threshold",
+        "a part's stock rises back above its reorder level",
     ),
     EventSpec(
         const.EVENT_ASSET_CREATED,

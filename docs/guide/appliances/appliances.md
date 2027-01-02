@@ -67,7 +67,7 @@ have a name, part number, vendor, cost, and [Markdown](../tasks/markdown-notes.m
 If you set a **replacement interval** on a wear item, Home Keeper creates a **task** to
 replace it. The task shows on the to-do list and the calendar, and the appliance's device
 page gets a **Mark done** button and a next-due sensor for it. When you complete the task,
-the **last replaced** date of the part is updated. If you last replaced the part before
+the **Last replacement** date of the part is updated. If you last replaced the part before
 you added it, set that date yourself so that the schedule starts from it.
 
 If you clear the interval, Home Keeper turns the task off. The task keeps its notes, photos,
@@ -92,11 +92,11 @@ remove it in the part editor.
 
 ##### Spare parts in stock
 
-To track the spares of a part, give it a **stock** count and a **reorder-at** number.
+To track the spares of a part, give it a **stock** count and a **Reorder level**.
 Completing a task that uses the part takes spares out of stock, 1 at a time unless you
-set a different amount. When the stock reaches the reorder-at number, Home Keeper fires a
+set a different amount. When the stock reaches the reorder level, Home Keeper fires a
 `home_keeper_part_low_stock` event that you can use in an automation. The event fires for each
-way that the stock or the reorder-at number changes, also for an edit in this form. An import
+way that the stock or the reorder level changes, also for an edit in this form. An import
 fires no stock events.
 
 A wear item's own task uses its spares. You can also
@@ -120,13 +120,13 @@ spool. 2 optional fields on the part set this up:
 - **Stock unit** is the unit of the stock numbers, such as `ml` or `bottles`. It also
   shows in the `unit` field of the [stock events](../../EVENTS.md). Leave it empty to
   count spares.
-- **Used per completion** is how much 1 completion uses. Leave it empty to use 1. With
+- **Amount per completion** is how much 1 completion uses. Leave it empty to use 1. With
   `0.33`, 1 bottle lasts for about 3 completions.
 
 The stock fields and the `delta` field of `home_keeper.adjust_part_stock` accept
 decimals.
 
-![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
+![The part editor for a descaling solution measured in milliliters, with a stock unit and an amount per completion](../../images/47-panel-part-measured-stock.png)
 
 ![The same part on the appliance page, its chips reading "In stock: 750 ml" and "Uses 250 ml per completion"](../../images/47b-panel-part-measured-chips.png)
 
@@ -165,11 +165,11 @@ finishes a cycle.
 
 The **Tasks** tab has a **Counted** filter for use tasks, and each one shows its count,
 such as **17 of 25 wears**. To add use tasks to a [Profile](../views/profiles.md#use-tasks),
-turn on **Include use tasks**.
+turn on **Use tasks**.
 
 These fields are optional:
 
-- **Count uses as** is the plural word for what you count, such as `wears`, `hikes`, or
+- **Count label** is the plural word for what you count, such as `wears`, `hikes`, or
   `cycles`.
 - **Use task name** is the name of the use task, such as "Wear rain jacket".
 - **Time limit** makes the replacement task due after a set time, even if the target is
@@ -178,10 +178,10 @@ These fields are optional:
 - **Action** names the replacement task. You can pick *Replace*, *Clean*, *Service*,
   *Renew*, *Sharpen*, *Rotate*, or *Inspect*.
 
-Before you save, the **What this creates** box at the bottom of the part shows the tasks,
+Before you save, the **Task preview** box at the bottom of the part shows the tasks,
 their schedules, and how much stock each completion uses.
 
-![The part editor for a counted wear item, with the What this creates box at the foot naming both tasks](../../images/62d-panel-wear-preview.png)
+![The part editor for a counted wear item, with the Task preview box at the foot naming both tasks](../../images/62d-panel-wear-preview.png)
 
 The highest target is 250 uses.
 
@@ -202,25 +202,25 @@ You can complete the task of a wear item by scanning an
 - If the wear item counts uses, a scan records 1 use. Put the tag on the thing that you
   use.
 
-If you want the task to be completed only by a scan, turn on **Require a tag scan to
-complete**, which stops the **Done** button from completing it.
+If you want the task to be completed only by a scan, turn on **Required tag
+scan**, which stops the **Done** button from completing it.
 
 The task of a wear item has no **Edit** button, and `home_keeper.update_task` cannot
 change its tag. Set the tag on the part.
 
-![The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the What this creates box](../../images/70-panel-part-tag-field.png)
+![The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the Task preview box](../../images/70-panel-part-tag-field.png)
 
 ##### Auto-create a buy task when a part runs low
 
-If a part has a reorder-at number, you can turn on **Auto-create buy task**. When the
-stock reaches that number, Home Keeper creates a one-off **"Buy {part}"** task on the
+If a part has a **Reorder level**, you can turn on **Automatic buy task**. When the
+stock reaches that level, Home Keeper creates a one-off **"Buy {part}"** task on the
 appliance. The task also shows on the to-do list and in the panel. There is only 1 buy task
 for a part at a time.
 
 When you complete the buy task, Home Keeper adds the **Restock quantity** to the stock.
-The default is 1. If the stock is still at or below the reorder-at number after that, the buy
+The default is 1. If the stock is still at or below the reorder level after that, the buy
 task stays completed. A new one comes when the stock goes down again or when you raise the
-reorder-at number. To prevent this, set a restock quantity that puts the stock above that number.
+reorder level. To prevent this, set a restock quantity that puts the stock above that level.
 
 Buy tasks have their own **Shopping** section on the Tasks tab and the
 [dashboard card](../views/dashboard-card.md), and their status is **Low stock**.
@@ -229,7 +229,7 @@ A buy task has no due date, so it is due immediately. The **Overdue** filter of 
 and the card leaves buy tasks out, but the overdue sensor of a buy task is on, and a saved
 Profile counts it as overdue.
 
-![A part editor with Auto-create buy task enabled and a Restock quantity field](../../images/39-panel-part-auto-buy.png)
+![A part editor with Automatic buy task turned on and a Restock quantity field](../../images/39-panel-part-auto-buy.png)
 
 ##### Send buy reminders to your shopping list
 
@@ -237,7 +237,7 @@ Home Keeper can add buy tasks to a to-do list, such as the Home Assistant shoppi
 Local To-do list, or Bring!. Select the list in **Settings → Shopping list**. To turn this
 off, clear the setting.
 
-**Line text on the list** sets how each item is named:
+**Shopping line text** sets how each item is named:
 
 - **With verb** (the default) uses the name of the buy task, such as "Buy fabric
   softener".
@@ -258,7 +258,7 @@ Home Keeper and the list update each other:
 - If you check off the item on the list, Home Keeper completes the buy task and restocks
   the part.
 - If you complete the buy task in Home Keeper, the item is checked off.
-- If you restock the part another way, or turn off **Auto-create buy task**, the item is
+- If you restock the part another way, or turn off **Automatic buy task**, the item is
   removed.
 
 If the list already has an open item with the same name, Home Keeper uses that item
@@ -293,9 +293,9 @@ home. The notes of each part list the devices that use that battery type.
 The integration controls the name of the appliance and the list of parts, so you cannot
 edit the appliance or add parts to it. You can change these fields on each part:
 
-- **In stock** and **Reorder at**
-- **Stock unit** and **Used per completion**
-- **Restock quantity** and **Auto-create buy task**
+- **In stock** and **Reorder level**
+- **Stock unit** and **Amount per completion**
+- **Restock quantity** and **Automatic buy task**
 
 A new battery type has no stock number. To count its spares, select **Start counting** on
 the part and enter the number that you have.
@@ -304,8 +304,8 @@ the part and enter the number that you have.
 
 ![The part editor for a managed part, with the stock fields and no name field](../../images/70c-panel-managed-part-editor.png)
 
-The part then works like any other part with stock. If you set **Reorder at** and turn on
-**Auto-create buy task**, you get a
+The part then works like any other part with stock. If you set **Reorder level** and turn on
+**Automatic buy task**, you get a
 ["Buy {part}" task](#auto-create-a-buy-task-when-a-part-runs-low) when the count gets
 low. It can also go to your [shopping list](#send-buy-reminders-to-your-shopping-list).
 
@@ -394,9 +394,9 @@ To check if the proxy is the cause, upload the file at your local address,
 
 #### Relationships: subdevices & related devices
 
-To make an appliance part of another one, set **subdevice of** to the parent appliance. The
-parent must be an appliance that you added as a new appliance. The subdevice then shows
-under its parent on the device page.
+To make an appliance part of another one, select the other one in
+**Parent appliance**. The parent must be an appliance that you added as a new appliance. The
+subdevice then shows under its parent on the device page.
 
 An appliance can also list **related devices** from any integration. They show on the
 appliance page.

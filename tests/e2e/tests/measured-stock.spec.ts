@@ -80,7 +80,7 @@ test.describe('a part measured in units, not whole spares', () => {
     await openPart(measured);
     await measured.scrollIntoViewIfNeeded();
     await expect(measured.getByText('Stock unit', { exact: false })).toBeVisible();
-    await expect(measured.getByText('Used per completion', { exact: false })).toBeVisible();
+    await expect(measured.getByText('Amount per completion', { exact: false })).toBeVisible();
   });
 
   test('a fractional adjustment survives the round trip', async () => {

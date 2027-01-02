@@ -133,7 +133,7 @@ test.describe('Home Keeper panel — smoke', { tag: '@responsive' }, () => {
     // Named, not just counted: a bare count says nothing about which control grew.
     // "Action" is not asserted by text — an `ha-select` keeps its label in a hidden
     // `slot="overline"` span, so there is no visible copy of it to find.
-    await expect(part.getByText('Replace every', { exact: false }).first()).toBeVisible();
+    await expect(part.getByText('Replacement interval', { exact: false }).first()).toBeVisible();
   });
 
   test('a wear item counted in uses reveals its counting fields', async ({ page }) => {
@@ -150,10 +150,10 @@ test.describe('Home Keeper panel — smoke', { tag: '@responsive' }, () => {
     const part = panel.locator('.hk-part').first();
     await chooseHaSelect(part.locator('ha-select').first(), 'wear item');
     // Counting is off while the interval measures time.
-    await expect(part.getByText('Count uses as', { exact: true })).toHaveCount(0);
+    await expect(part.getByText('Count label', { exact: true })).toHaveCount(0);
     // The replace unit is the second select; picking "uses" makes it counted.
     await chooseHaSelect(part.locator('ha-select').nth(1), 'uses');
-    await expect(part.getByText('Count uses as', { exact: true }).first()).toBeVisible();
+    await expect(part.getByText('Count label', { exact: true }).first()).toBeVisible();
     await expect(part.getByText('Use task name', { exact: true }).first()).toBeVisible();
     await expect(part.getByText('Time limit', { exact: true }).first()).toBeVisible();
   });

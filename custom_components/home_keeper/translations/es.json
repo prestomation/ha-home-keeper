@@ -16,16 +16,16 @@
         "title": "Opciones de Home Keeper",
         "description": "Sincroniza los sensores binarios con la clase de dispositivo «problema» como tareas. Una tarea sincronizada permanece activa mientras su sensor informa de un problema y se borra automáticamente cuando la integración de origen lo resuelve; no se puede completar en Home Keeper. Excluye abajo sensores, áreas o etiquetas concretos.",
         "data": {
-          "sync_problem_sensors": "Sincronizar sensores de problema como tareas",
+          "sync_problem_sensors": "Sincronización de sensores de problema",
           "problem_sensor_exclude_entities": "Sensores excluidos",
           "problem_sensor_exclude_devices": "Dispositivos excluidos",
           "problem_sensor_exclude_areas": "Áreas excluidas",
           "problem_sensor_exclude_labels": "Etiquetas excluidas",
-          "one_off_retention_days": "Conservación de tareas únicas (días)",
+          "one_off_retention_days": "Limpieza de tareas únicas (días)",
           "shopping_list_entity": "Lista de la compra",
-          "shopping_line_style": "Texto en la lista de la compra",
+          "shopping_line_style": "Texto de la línea de compra",
           "due_time_mode": "Hora de vencimiento",
-          "due_time": "Hora de vencimiento fija"
+          "due_time": "Hora del día"
         },
         "data_description": {
           "sync_problem_sensors": "Una tarea sincronizada solo se cierra cuando la integración de origen resuelve el problema, no al pulsar Hecho. Sus recordatorios ofrecen Posponer en lugar de Hecho.",
@@ -84,7 +84,7 @@
           "description": "Para tareas de sensor: un mapa con el sensor numérico vinculado: entity_id, modo (usage o threshold) y sus campos."
         },
         "last_completed": {
-          "name": "Última realización",
+          "name": "Última finalización",
           "description": "Fecha opcional de «última realización». Crea una realización inicial para que una tarea flotante se mida a partir de esta fecha (próximo vencimiento = última realización + intervalo) en lugar de vencer de inmediato. Omítela para una tarea que nunca se ha realizado."
         },
         "device_id": {
@@ -112,15 +112,15 @@
           "description": "Chips de metadatos proporcionados por la integración, mostrados en la lista de tareas y la tarjeta del panel de control: una lista de objetos (label, icon?, url?). No editable por el usuario en el panel."
         },
         "tag_id": {
-          "name": "Etiqueta",
+          "name": "Etiqueta NFC/RFID",
           "description": "Identificador de una etiqueta de Home Assistant (del panel Etiquetas) cuyo escaneo completa esta tarea. Escanearla marca la tarea como hecha."
         },
         "require_tag_scan": {
-          "name": "Exigir escaneo de la etiqueta",
+          "name": "Escaneo de etiqueta obligatorio",
           "description": "Solo la etiqueta vinculada puede completar esta tarea. Se rechaza cualquier otra forma de marcarla como hecha. Requiere una etiqueta."
         },
         "snooze_hours": {
-          "name": "Duración de Posponer",
+          "name": "Duración del aplazamiento",
           "description": "Horas que Posponer mueve esta tarea. El diálogo Posponer empieza con esta duración y el botón Posponer de una notificación la usa. Déjalo vacío para usar las duraciones habituales."
         },
         "source": {
@@ -136,7 +136,7 @@
           "description": "Qué campos de metadatos de finalización hace obligatorios el panel cuando el detalle de finalización es required: cualquiera de note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Temporada activa",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Actualizar los campos de una tarea existente.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea a actualizar. Su nombre también funciona. El panel muestra el id."
         },
         "name": {
@@ -218,15 +218,15 @@
           "description": "Chips de metadatos proporcionados por la integración (reemplaza el conjunto actual): una lista de objetos (label, icon?, url?). Consulta add_task para ver el esquema completo."
         },
         "tag_id": {
-          "name": "Etiqueta",
+          "name": "Etiqueta NFC/RFID",
           "description": "Identificador de la etiqueta de Home Assistant cuyo escaneo completa esta tarea. Envía un valor vacío para desvincularla; falla mientras se exija el escaneo."
         },
         "require_tag_scan": {
-          "name": "Exigir escaneo de la etiqueta",
+          "name": "Escaneo de etiqueta obligatorio",
           "description": "Solo la etiqueta vinculada puede completar esta tarea. Requiere una etiqueta."
         },
         "snooze_hours": {
-          "name": "Duración de Posponer",
+          "name": "Duración del aplazamiento",
           "description": "Horas que Posponer mueve esta tarea. Envía un valor vacío para volver a las duraciones habituales."
         },
         "source": {
@@ -242,7 +242,7 @@
           "description": "Qué campos de metadatos de finalización hace obligatorios el panel cuando el detalle de finalización es required: cualquiera de note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Temporada activa",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Eliminar una tarea.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea a eliminar. Su nombre también funciona. El panel muestra el id."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Marcar una tarea como completada y avanzar su recurrencia.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea a completar. Su nombre también funciona. El panel muestra el id."
         },
         "completed_at": {
-          "name": "Completada el",
+          "name": "Fecha de finalización",
           "description": "Marca de tiempo de finalización opcional (por defecto ahora)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "id de subida de imagen de Home Assistant opcional para adjuntar como foto de la finalización (el panel lo establece cuando subes desde el diálogo de finalización)."
         },
         "who": {
-          "name": "Quién",
+          "name": "Persona",
           "description": "Persona opcional que realizó la tarea (un id de entidad persona)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Modifica los metadatos (nota, coste, foto, quién) de una finalización ya registrada, identificada por su marca de tiempo. No cambia la programación ni la fecha de vencimiento.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea cuya finalización estás editando. Su nombre también funciona. El panel muestra el id."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nuevo id de subida de imagen (omítelo o déjalo en blanco para borrarlo)."
         },
         "who": {
-          "name": "Quién",
+          "name": "Persona",
           "description": "Nuevo id de entidad persona (omítelo o déjalo en blanco para borrarlo)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Armar una tarea controlada por condición (activada) para que aparezca como vencida ahora — la contraparte para el usuario de Completar tarea (que la devuelve a estado inactivo). Idempotente; solo válido para tareas activadas.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea activada a armar. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Vuelve a anclar la línea base de una tarea de sensor de uso (contador) sin registrar una finalización. Úsala cuando el trabajo se hizo antes de que Home Keeper lo vigilara, o cuando el contador vinculado se sustituyó o se puso a cero. Si omites la línea base, se ancla a la lectura actual del sensor. Solo es válida para tareas de sensor en modo de uso.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea de sensor de uso que se va a volver a anclar. Su nombre también funciona. El panel muestra el id."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Aplazar la fecha de vencimiento de una tarea sin registrar una finalización ni avanzar su recurrencia.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea que se va a posponer. Su nombre también funciona. El panel muestra el id."
         },
         "hours": {
           "name": "Horas",
-          "description": "Cuántas horas posponer la tarea (24 por defecto). No indiques Horas y Hasta en la misma llamada."
+          "description": "Cuántas horas posponer la tarea (24 por defecto). No indiques Horas y Fin del aplazamiento en la misma llamada."
         },
         "until": {
-          "name": "Hasta",
-          "description": "Pospone la tarea hasta esta fecha y hora exactas en lugar de un número de horas. No indiques Horas y Hasta en la misma llamada."
+          "name": "Fin del aplazamiento",
+          "description": "Pospone la tarea hasta esta fecha y hora exactas en lugar de un número de horas. No indiques Horas y Fin del aplazamiento en la misma llamada."
         },
         "origin": {
           "name": "Origen",
@@ -392,7 +392,7 @@
       "description": "Adelanta una tarea a su siguiente repetición sin registrar una finalización. La omisión se registra aparte, así que nunca cuenta como finalización.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea que se va a omitir. Su nombre también funciona. El panel muestra el id."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Por qué se dejó pasar esta repetición."
         },
         "who": {
-          "name": "Quién",
+          "name": "Persona",
           "description": "Quién decidió omitirla."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Marca 1 paso de una tarea o quita su marca. En un paso con subpasos, esto cambia todos sus subpasos. La tarea sigue abierta hasta que la completes.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id o el nombre de la tarea."
         },
         "step_id": {
-          "name": "Texto o ID del paso",
+          "name": "Paso",
           "description": "El texto o el id del paso. Usa el id si 2 pasos tienen el mismo texto."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Adelanta a hoy la fecha de vencimiento de una tarea, independientemente de su periodicidad, sin registrar una finalización ni modificar su recurrencia.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea que se va a adelantar. Su nombre también funciona. El panel muestra el id."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Mueve una fecha del calendario de una tarea fija a una nueva fecha y hora. Las demás fechas no cambian. Para deshacer un cambio, mueve la fecha de vuelta a su hora original.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea. También sirve su nombre. El panel muestra el id."
         },
         "occurrence": {
@@ -462,7 +462,7 @@
           "description": "La fecha y hora del calendario que se va a mover."
         },
         "to": {
-          "name": "Nueva fecha",
+          "name": "Nueva fecha de vencimiento",
           "description": "La nueva fecha y hora. Debe estar en el futuro."
         },
         "origin": {
@@ -476,15 +476,15 @@
       "description": "Vincula una tarea con 1 o más consumibles o piezas de un electrodoméstico. Cada finalización descuenta la cantidad de cada pieza de su stock. Una pieza que llega al umbral de reposición lanza un evento de stock bajo. Envía la lista parts. Envía una lista parts vacía para quitar los vínculos.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea activada a armar. Su nombre también funciona. El panel muestra el id."
         },
         "asset_id": {
-          "name": "Nombre o ID del electrodoméstico (obsoleto)",
+          "name": "Electrodoméstico (obsoleto)",
           "description": "Obsoleto. Usa parts. Este campo se eliminará en una versión posterior. El electrodoméstico de la única pieza que se vincula, por ID o nombre."
         },
         "part_id": {
-          "name": "Nombre o ID de la pieza (obsoleto)",
+          "name": "Pieza (obsoleto)",
           "description": "Obsoleto. Usa parts. Este campo se eliminará en una versión posterior. La única pieza que se vincula, por ID o nombre."
         },
         "quantity": {
@@ -510,15 +510,15 @@
           "description": "Nombre o id de un perfil de notificación guardado."
         },
         "target": {
-          "name": "Destino",
+          "name": "Destinatarios",
           "description": "Servicios de notificación a los que enviar, sustituyendo el perfil (p. ej. mobile_app_phone)."
         },
         "status": {
-          "name": "Estado",
+          "name": "Estado de la tarea",
           "description": "Sustituye el estado propio del perfil para esta llamada: overdue (solo tareas vencidas), due_soon (tareas vencidas y próximas a vencer), all (todas las tareas programadas) o none (no coincide con ninguna tarea, para enviar la notificación Todo al día bajo demanda)."
         },
         "when_empty": {
-          "name": "Cuando nada coincide",
+          "name": "Acción sin coincidencias",
           "description": "Lo que envía una llamada si el filtro no coincide con ninguna tarea. Por defecto es skip: no se envía nada. Establécelo en all_clear para enviar la notificación Todo al día."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Actualizar los campos de un electrodoméstico/activo existente.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del activo a actualizar. Su nombre también funciona. El panel muestra el id."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Actualizar el nombre y la lista de piezas de un electrodoméstico que gestiona otra integración. Los campos de stock de cada pieza no cambian.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del activo a actualizar. Su nombre también funciona. El panel muestra el id."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Eliminar un electrodoméstico/activo. Su dispositivo virtual (si lo hay) se elimina y las tareas adjuntas a él pasan a ser independientes.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del activo a eliminar. Su nombre también funciona. El panel muestra el id."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Ocultar un electrodoméstico/activo de la vista predeterminada sin eliminar sus datos. Su dispositivo, entidades y tareas adjuntas no se modifican; restore_asset lo deshace.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del activo a archivar. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Deshacer archive_asset, devolviendo un electrodoméstico archivado a la vista predeterminada.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del activo a restaurar. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Cambia la cantidad de repuestos disponibles según un delta con signo (limitado a cero); se admiten decimales. Cuando una disminución alcanza o cruza el umbral de reposición, se dispara un evento de stock bajo.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que pertenece la pieza. Su nombre también funciona. El panel muestra el id."
         },
         "part_id": {
-          "name": "Nombre o ID de la pieza",
+          "name": "Pieza",
           "description": "El id de la pieza cuyo stock se va a ajustar. Su nombre también funciona. El panel muestra el id."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Devuelve cada tarea y cada electrodoméstico en un documento portátil, junto con ese mismo documento como archivo YAML listo para guardar, bajo la clave \"yaml\".",
       "fields": {
         "include": {
-          "name": "Incluir",
+          "name": "Secciones",
           "description": "Qué secciones se exportan: electrodomésticos, tareas, ajustes o el dominio de un complemento. Todas de forma predeterminada."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "El nombre de un archivo de paquete en la carpeta home_keeper_exports. Úsalo en lugar del documento."
         },
         "dry_run": {
-          "name": "Solo vista previa",
+          "name": "Vista previa",
           "description": "Comprueba el documento e informa de qué cambiaría, sin escribir nada."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Cómo se busca el registro al que se refiere. \"auto\" busca por id, luego external_id y luego el nombre. \"none\" crea cada registro."
         },
         "include_settings": {
-          "name": "Incluir ajustes",
+          "name": "Importación de ajustes",
           "description": "Importa también los perfiles, las notificaciones y las opciones del documento."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Actualiza las opciones de la integración Home Keeper: los mismos ajustes que la pestaña Ajustes del panel y el flujo de opciones. Solo cambian los campos que envíes.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Sincronizar sensores de problema como tareas"
+          "name": "Sincronización de sensores de problema"
         },
         "problem_sensor_exclude_entities": {
           "name": "Sensores excluidos"
@@ -801,7 +801,7 @@
           "name": "Etiquetas excluidas"
         },
         "one_off_retention_days": {
-          "name": "Conservación de tareas únicas (días)",
+          "name": "Limpieza de tareas únicas (días)",
           "description": "Eliminar automáticamente una tarea única completada transcurridos estos días desde su finalización. El valor 0 las conserva para siempre."
         },
         "shopping_list_entity": {
@@ -809,7 +809,7 @@
           "description": "Una lista de tareas existente donde sincronizar los recordatorios de compra automática. Marcar un elemento allí completa el recordatorio y repone las existencias. Vacío lo desactiva."
         },
         "shopping_line_style": {
-          "name": "Texto en la lista de la compra",
+          "name": "Texto de la línea de compra",
           "description": "Cómo aparece un recordatorio de compra en la lista de la compra. with_verb (predeterminado) muestra el nombre del recordatorio, por ejemplo «Comprar suavizante». product_only muestra solo el nombre del repuesto."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Cuándo vence una tarea que se repite tras cada realización. completion (predeterminado) mantiene la hora de la última realización, aplazamiento u omisión. set_time hace que venza a due_time en su fecha de vencimiento."
         },
         "due_time": {
-          "name": "Hora de vencimiento fija",
+          "name": "Hora del día",
           "description": "La hora local (HH:MM) para set_time. El valor predeterminado es 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Los periodos de los totales de gasto de mantenimiento, en días. De 1 a 4 números entre 1 y 3650. Cada periodo tiene un sensor."
         },
         "cost_summary_panel": {
-          "name": "Mostrar el gasto en el panel",
+          "name": "Resumen de gastos",
           "description": "Muestra los totales de gasto sobre la lista de tareas en el panel."
         },
         "task_device_entities": {
-          "name": "Activar entidades de tarea en las páginas de dispositivo",
+          "name": "Entidades en las páginas de dispositivo",
           "description": "Activa el botón Marcar como hecha y los sensores de vencimiento y de retraso que cada tarea añade a la página de su dispositivo. Desactivado, los deshabilita y conserva sus ID de entidad."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Desvincula el archivo adjunto de una pieza (recibo/ficha técnica/foto), eliminando su copia almacenada del disco. Sube o reemplaza un archivo desde el panel; este servicio solo gestiona la eliminación.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que pertenece la pieza. Su nombre también funciona. El panel muestra el id."
         },
         "part_id": {
-          "name": "Nombre o ID de la pieza",
+          "name": "Pieza",
           "description": "El id de la pieza cuyo archivo se va a eliminar. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Adjunta un documento de enlace (manual/garantía/recibo) a un electrodoméstico. Sube los archivos desde el panel; este servicio solo gestiona enlaces.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que adjuntar el documento. Su nombre también funciona. El panel muestra el id."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Desvincula un documento de un electrodoméstico. Si era un archivo subido, también se elimina su copia almacenada del disco.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que pertenece el documento. Su nombre también funciona. El panel muestra el id."
         },
         "document_id": {
-          "name": "Nombre o ID del documento",
+          "name": "Documento",
           "description": "El id del documento a eliminar. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Edita un documento existente de un electrodoméstico: cámbiale el nombre o (para documentos de enlace) cambia su URL. Los archivos subidos solo se pueden renombrar.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que pertenece el documento. Su nombre también funciona. El panel muestra el id."
         },
         "document_id": {
-          "name": "Nombre o ID del documento",
+          "name": "Documento",
           "description": "El id del documento a editar. Su nombre también funciona. El panel muestra el id."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Vuelve a fechar una finalización ya registrada (retrasarla o corregirla), identificada por su marca de tiempo actual. A diferencia de Actualizar finalización, esto cambia la fecha/hora de la finalización y recalcula las fechas de última finalización y próximo vencimiento de la tarea a partir del resultado.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea cuya finalización estás moviendo. Su nombre también funciona. El panel muestra el id."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "La marca de tiempo ISO (ts) de la entrada de finalización que se va a mover."
         },
         "new_completed_at": {
-          "name": "Nueva finalización el",
+          "name": "Nueva fecha de finalización",
           "description": "La nueva fecha/hora en la que se registrará la finalización."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Elimina una finalización del historial de una tarea (deshacer un «hecho» accidental), identificada por su marca de tiempo.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea cuya finalización eliminas. Su nombre también funciona. El panel muestra el id."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Elimina una finalización del historial archivado de un electrodoméstico, identificada por el id de la tarea original y la marca de tiempo.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico cuyo historial archivado editas. Su nombre también funciona. El panel muestra el id."
         },
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea original a la que pertenece la finalización archivada. Su nombre también funciona. El panel muestra el id."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Genera una URL de corta duración (sin necesidad de cabecera de autenticación) desde la que un llamador externo puede obtener los bytes del documento, p. ej. un agente conectado por MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que pertenece el documento. Su nombre también funciona. El panel muestra el id."
         },
         "document_id": {
-          "name": "Nombre o ID del documento",
+          "name": "Documento",
           "description": "El id del documento para el que firmar una URL. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Genera una URL de corta duración (sin necesidad de cabecera de autenticación) desde la que un llamador externo puede obtener los bytes del archivo adjunto de una pieza, p. ej. un agente conectado por MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nombre o ID del activo",
+          "name": "Electrodoméstico",
           "description": "El id del electrodoméstico al que pertenece la pieza. Su nombre también funciona. El panel muestra el id."
         },
         "part_id": {
-          "name": "Nombre o ID de la pieza",
+          "name": "Pieza",
           "description": "El id de la pieza cuyo archivo adjunto se va a firmar. Su nombre también funciona. El panel muestra el id."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Quita una foto de una tarea y elimina su archivo. Añade fotos desde el panel, porque una llamada de servicio no puede llevar un archivo.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El ID de la tarea que tiene la foto. Su nombre también funciona. El panel muestra el ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Convierte una foto en la portada de su tarea. La portada es la primera foto. Aparece en la lista de tareas, en la página de la tarea y en el diálogo de completado.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El ID de la tarea que tiene la foto. Su nombre también funciona. El panel muestra el ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Genera una URL de corta duración (sin cabecera de autenticación) que da los bytes de una foto de tarea, por ejemplo para mostrar la foto en una notificación.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El ID de la tarea que tiene la foto. Su nombre también funciona. El panel muestra el ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Modifica el detalle de una omisión registrada, identificada por su marca de tiempo. La omisión conserva su fecha y la planificación no se toca.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea cuya omisión estás editando. Su nombre también funciona. El panel muestra el id."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Por qué se dejó pasar esta repetición. Un valor vacío lo borra."
         },
         "who": {
-          "name": "Quién",
+          "name": "Persona",
           "description": "Quién decidió omitirla. Un valor vacío lo borra."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Quita una omisión registrada, identificada por su marca de tiempo. Deshacer la omisión que reinició por última vez un contador de uso restaura ese contador.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea cuya omisión estás quitando. Su nombre también funciona. El panel muestra el id."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Cambia la fecha de una omisión registrada, identificada por su marca de tiempo actual. La planificación de la tarea no se toca.",
       "fields": {
         "task_id": {
-          "name": "Nombre o ID de la tarea",
+          "name": "Tarea",
           "description": "El id de la tarea cuya omisión estás moviendo. Su nombre también funciona. El panel muestra el id."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "No hay ninguna notificación llamada {notification}."
     },
     "notify_no_targets": {
-      "message": "Esta notificación no tiene destino al que enviar: añade un dispositivo «Enviar a» en Ajustes → Notificaciones, o pasa target: al llamarla."
+      "message": "Esta notificación no tiene destino al que enviar: añade un dispositivo en «Destinatarios», en Ajustes → Notificaciones, o pasa target: al llamar al servicio."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."
