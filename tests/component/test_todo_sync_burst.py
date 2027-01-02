@@ -353,7 +353,8 @@ async def _all_gone(
     await sync.async_sync(force=True)
     family._attr_todo_items = []
     await sync.async_sync(force=True)
-    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds()
+    # 1 second more: the sum of a float and 300 can be rounded down.
+    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds() + 1
     monkeypatch.setattr(
         todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
     )
