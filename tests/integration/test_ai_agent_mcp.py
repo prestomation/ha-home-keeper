@@ -74,6 +74,7 @@ def test_an_app_searches_and_downloads_a_manual(mcp: requests.Session) -> None:
     names = {tool["name"] for tool in _mcp(mcp, "tools/list", {})["tools"]}
     assert "home_keeper__get_document_link" in names
 
+    call_service(mcp, "home_keeper", "set_options", {"ai_read_documents": False})
     for tool, args in (("search_documents", {"question": "E15"}), (LINK, {})):
         call = {
             "name": f"home_keeper__{tool}",

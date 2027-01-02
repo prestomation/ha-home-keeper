@@ -94,9 +94,8 @@ back.
 - The request got a question. A model can answer its own question.
 - The request has 5 writes. Words in a note can tell a model to complete each task.
 
-The gate knows a request by its context id, and the next message of the user is a new request.
-The gate is off over MCP. There, 1 endpoint makes a context for each call, and the older one (SSE)
-has 1 context for the full connection, so a question would stop each later write.
+The gate knows a request by its context id, and the next message is a new request. It is off over
+MCP, where the older endpoint (SSE) has 1 context for the full connection.
 
 An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
 exists. A completion less than 10 minutes after the last one gives `already_done`, except for
@@ -119,17 +118,16 @@ gives `e15`. It uses no AI model. A file with no text gives its name and the rea
 a question. It starts `pdf_text.py` in a process of its own, 1 file at a time. That process sets
 its limits on memory and CPU time, and a timeout kills it. A question waits 25 seconds, and the
 reading goes on after that. The text goes beside the file as `<key>.text.json`, with the size and
-the time of the file, so a new file is read again. It is not in the store and not in an export.
-Only a fact about the file is saved. If the system stops the process, the next question tries again.
+the time of the file. It is not in the store and not in an export. Only a fact about the file is
+saved: if the system stops the process, the next question tries again.
 
 `get_document_link` signs the URL of the panel for 15 minutes. It gives the address that the app
-uses now (`this_connection`) and the external address, because the app can download from a
-different computer.
+uses now and the external address, because the app can download from a different computer.
 
 The option `ai_read_documents` is off at first and controls both tools, also over MCP. After a
 passage goes out, `Gate` refuses each write of these tools in the same request. It cannot stop
-other tools, such as `HassListCompleteItem` or a lock, so text in a PDF can still try to use them.
-The panel shows the switch if Home Assistant has the `llm` component and the home has a PDF.
+other tools, such as `HassListCompleteItem` or a lock. The panel shows the switch if Home
+Assistant has the `llm` component and the home has a PDF.
 
 ## Trade-offs
 
@@ -139,11 +137,10 @@ The panel shows the switch if Home Assistant has the `llm` component and the hom
   completion of a wrong task.
 - **pypdf** over **pypdfium2**: 2 times slower, but pure Python, so 1 small file works on each
   computer. pdfminer.six is 9 times slower.
-- **Install pypdf at the first search** over **a requirement in the manifest**: a home with no
-  internet access still loads Home Keeper after an update.
+- **Install pypdf at the first search** over **in the manifest**: Home Keeper loads with no internet.
 - **Complete and tell** over **a question about open steps**: the work of the user is recorded,
   but a user who forgot a step must undo the completion.
-- **English errors** over **translated errors**: the model reads them, not the user.
+- **English errors** over **translated errors**: the model reads them.
 
 ## One-way doors
 

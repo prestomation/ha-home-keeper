@@ -132,12 +132,12 @@ Assistant knows who spoke.
 
 The [Model Context Protocol Server](https://www.home-assistant.io/integrations/mcp_server/)
 integration of Home Assistant gives the same tools to other AI apps. The Expose page controls
-these too. Such an app can search the documents of an appliance, also if the setting above is off,
-because you connected it with your own account.
+these too.
 
-An app that can download files can also get a link to a document. The link opens the file with no
-login for 15 minutes, so do not share the chat in that time. If the app runs outside your home, it
-needs your external address. You set that in **Settings → System → Network**.
+If **AI document access** is on, an app that can download files can also get a link to a document.
+The link opens the file with no login for 15 minutes, so do not share the chat in that time. If the
+app runs outside your home, it needs your external address. You set that in
+**Settings → System → Network**.
 
-In such an app, turn on the confirmation for tools that change data. Without it, the
-app can complete or add a task before you answer a question.
+In such an app, turn on the confirmation for tools that change data. Without it, the app can
+complete or add a task before you answer a question, and the limit of 5 changes does not apply.
