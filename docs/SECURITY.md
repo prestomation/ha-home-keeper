@@ -119,10 +119,12 @@ Only an admin can change that.
 - **The data leaves the home.** Home Assistant sends each answer of a tool to the AI service of
   the agent. The tools never send costs, serial numbers, persons or photos.
   `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
-- **Text can hold instructions.** An agent can follow words in a name or a note. The worst result
-  of a call is 1 write to a task or a step, because no tool deletes or replaces data.
+- **Text can hold instructions.** Words in a name or a note can make an agent complete a task that
+  the user did not name. 1 request can make 5 writes at most, and the agent must then wait for the
+  next message of the user. No tool deletes or replaces data.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
-  write in the same request. This does not work over MCP, where each call is a new request.
+  write in the same request. This rule and the limit of 5 writes do not work over MCP, where each
+  call is a new request.
 - **Documents are off at first** because of private data in receipts. Only an admin can set the
   option `ai_read_documents` for the agents in Home Assistant. It does not apply over MCP, where
   the app has the account of a signed-in user and can open each document.

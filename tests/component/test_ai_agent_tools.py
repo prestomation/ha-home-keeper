@@ -20,7 +20,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, MockUser
 
-from custom_components.home_keeper import api_surface, llm, models
+from custom_components.home_keeper import agent_tools, api_surface, llm, models
 
 from .conftest import coordinator
 
@@ -246,6 +246,20 @@ async def test_a_question_of_create_also_holds_the_request(
     new = await _call(hass, _request(), "create_task", create_anyway=True, **call)
     assert new["done"] is True
     assert len(_completions(hass)) == 4
+
+
+async def test_1_request_has_a_limit_of_writes(hass: HomeAssistant) -> None:
+    request = _request()
+    names = ("Sweep attic", "Mow lawn", "Oil hinges", "Wash car", "Test alarm", "Paint")
+    call = {"every": 1, "unit": "months"}
+    replies = [
+        await _call(hass, request, "create_task", name=name, **call) for name in names
+    ]
+    assert [reply["done"] for reply in replies] == [True] * 5 + [False]
+    assert replies[-1] == agent_tools.LIMIT.data
+    # The user answers: this is a new request.
+    done = await _call(hass, _request(), "create_task", name=names[-1], **call)
+    assert done["done"] is True
 
 
 async def test_2_equal_calls_at_the_same_time_make_1_task(hass: HomeAssistant) -> None:

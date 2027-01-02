@@ -29,13 +29,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import caller
-from .const import DOMAIN, REC_ONE_OFF, REC_SENSOR, REC_TRIGGERED
+from .const import DOMAIN
 from .coordinator import HomeKeeperCoordinator
 from .models import TaskValidationError
 from .recurrence import one_off_completed, stored_moment
 from .service_device import service_device_info
 from .task_entities import update_changes_entities
-from .todo_items import order_key
+from .todo_items import is_listed, order_key
 
 
 async def async_setup_entry(
@@ -84,27 +84,9 @@ class HomeKeeperTodoListEntity(
         """
         keyed: list[tuple[tuple[bool, str, str, str], TodoItem]] = []
         for task in self.coordinator.data.values():
-            if not task.get("enabled", True):
+            if not is_listed(task):
                 continue
-            due_iso = task.get("next_due")
-            # A dormant task (next_due == None) is off every time surface: a completed
-            # one-off is permanently done, and a triggered or sensor task is "armed but
-            # not due". Keep both off the to-do list entirely rather than showing them
-            # as undated items that can never be cleared. Each reappears the moment it
-            # is (re-)armed — a one-off when its completion is undone, the other two
-            # when their condition fires again. Not a bare `not due_iso` check: a
-            # floating or fixed task always carries a next_due, so a missing one there
-            # is malformed data that should stay visible rather than silently vanish.
-            rec_type = task.get("recurrence_type")
-            # REC_USE is deliberately **absent** from this tuple. A use task is
-            # dateless for its whole life and that is exactly why it belongs here: the
-            # to-do list is the one-tap surface a household already has on its phone,
-            # and ticking the item is how a use gets counted. It reappears immediately
-            # (the list is rebuilt from the tasks), which is the correct behaviour for
-            # a thing you use again tomorrow.
-            if rec_type in (REC_ONE_OFF, REC_TRIGGERED, REC_SENSOR) and not due_iso:
-                continue
-            moment = stored_moment(due_iso)
+            moment = stored_moment(task.get("next_due"))
             # ``as_local`` before ``date()``, never ``moment.date()`` (#250). A stored
             # ``next_due`` carries whatever offset it was written with — a completion
             # made "now" gets the local one, one entered through the panel's date

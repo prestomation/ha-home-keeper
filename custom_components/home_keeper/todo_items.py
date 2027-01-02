@@ -10,6 +10,9 @@ either sync, so they live here once and the planners keep only what genuinely
 differs between them — what a *vanished* line means, what a key is, when a line
 is wanted at all.
 
+:func:`is_listed` says which tasks the Home Keeper list shows. The AI agent tools
+(``agent_tools.py``) use it too, so a tool completes only what a user can check off.
+
 :func:`order_key` is the 1 order of tasks on a to-do list. The Home Keeper list
 (``todo.py``) and the add loop of the profile sync (``todo_list.py``) both use it.
 
@@ -24,6 +27,8 @@ import unicodedata
 from datetime import datetime, timedelta
 from typing import Any
 
+from .const import REC_ONE_OFF, REC_SENSOR, REC_TRIGGERED
+
 __all__ = [
     "CAP_DESCRIPTION",
     "CAP_DUE_DATE",
@@ -34,6 +39,7 @@ __all__ = [
     "add_unconfirmed",
     "added_stamp",
     "find_open",
+    "is_listed",
     "item_identity",
     "item_is_open",
     "order_key",
@@ -100,6 +106,18 @@ def _name_key(name: str) -> str:
         for char in unicodedata.normalize("NFKD", folded)
         if not unicodedata.combining(char)
     )
+
+
+def is_listed(task: dict[str, Any]) -> bool:
+    """Whether the Home Keeper to-do list shows *task*, so that a user can complete it.
+
+    A one-off, triggered or sensor task with no date is done, or it waits for its
+    condition. It comes back when it is armed again. A use task never has a date and is
+    always there, because a check counts 1 use. A floating or fixed task always has a
+    date, so one with no date is damaged data, and it stays visible.
+    """
+    dormant = task.get("recurrence_type") in (REC_ONE_OFF, REC_TRIGGERED, REC_SENSOR)
+    return bool(task.get("enabled", True) and (task.get("next_due") or not dormant))
 
 
 def order_key(due: str | None, name: str, task_id: str) -> tuple[bool, str, str, str]:

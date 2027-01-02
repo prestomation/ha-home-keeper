@@ -165,11 +165,9 @@ class _WriteTool(_Tool):
         context = llm_context.context
         request = context.id if context else None
         async with state.lock:
-            if refusal := state.gate.refusal(request):
-                return _result(refusal.data, error=refusal.error)
-            reply = self._rule(_home(hass, coord), **args)
-            if reply.asked:
-                state.gate.close(request, rules.WAIT)
+            reply = state.gate.decide(
+                request, lambda: self._rule(_home(hass, coord), **args)
+            )
             if reply.write is None:
                 return _result(reply.data, error=reply.error)
             create = self._service == "add_task"
@@ -450,7 +448,7 @@ def _tools(coord: HomeKeeperCoordinator) -> list[llm_helper.Tool]:
             "find_appliances",
             "Find appliances",
             "Find appliances. If 1 appliance fits, the result also has its parts with "
-            "their stock, its dates, its note and the names of its documents.",
+            "their stock, its dates and its note.",
             {
                 vol.Optional(
                     "search", description="Words from the name, the brand or the model"

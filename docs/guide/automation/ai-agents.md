@@ -8,6 +8,11 @@ that lets it control your devices.
 The agent gets the Home Keeper tools when the Home Keeper to-do list is exposed to Assist.
 Home Assistant exposes a to-do list by default, so in most homes you have nothing to set up.
 
+For an answer, the tools send data to the AI service of your agent. This is the names of tasks,
+appliances and areas, the steps of tasks, the notes of completions, and the parts, dates and note
+of an appliance. See the [full list](#what-the-ai-service-gets), or
+[turn the tools off](#turn-the-tools-off).
+
 The chats on this page are examples. The words of your agent can be different.
 
 ## Ask about your home
@@ -62,6 +67,9 @@ open until you say that it is done. If you complete a task that has open steps, 
 completes it at once and tells you which steps were open. To go back, delete the completion in
 the history of the task, and the checks come back.
 
+The agent can make up to 5 changes for 1 message from you. Then it must tell you what it changed,
+and ask you if it must go on.
+
 A task with **Require tag scan** still needs its tag. The agent cannot complete it.
 
 ## Add a task
@@ -87,12 +95,11 @@ service. If your AI model runs at home, the data stays at home.
 
 | Sent for your question | Never sent by these tools |
 | --- | --- |
-| Names, steps, due dates and history dates of tasks | Costs |
+| Names, areas, steps, due dates and history dates of tasks | Costs |
 | Completion notes, and the note of 1 appliance | Serial numbers |
-| Brand, model and dates of appliances | Persons |
+| Name, brand, model and dates of appliances | Persons |
 | Part numbers and stock | Photos |
-| Names of documents | |
-| Passages from PDF files, if an admin turned this on | |
+| Names of documents and passages from PDF files, if an admin turned this on | |
 
 A note and a step go to the AI service as you wrote them, so keep a password or a door code out
 of both.

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/document_text.py
   - custom_components/home_keeper/pdf_text.py
 related: [events-api, store, recurrence, architecture, documents-photos, task-steps]
-source_hash: 338feb1e9f7a
+source_hash: 5ad03b80a4f2
 ---
 
 # AI agent tools
@@ -58,13 +58,15 @@ again for each request, so a change on the Expose page applies at once.
 
 ### Match a name
 
-`words` makes lowercase words with no accents. `has_all` needs each word of the search in the
-name of the task or of its appliance. A word of 1 language with no spaces, such as Chinese,
-matches inside a name.
+`words` makes lowercase words with no accents. It keeps the marks of Japanese, Hindi and Thai,
+because they make a different word, and drops the vowel points of Hebrew and Arabic. `has_all`
+needs each word of the search in the name of the task or of its appliance. A word of a language
+with no spaces, such as Chinese, matches inside a name.
 
 - 1 match: the write happens.
 - 2 or more matches: the reply has `ask_user` and up to 5 `choices` with their ids. This is
   also the result if the words are the full name of 1 of them.
+- 1 longer name, and the words are the full name of a task that is done or disabled: it asks.
 - No match: `near` finds names that share a word, and the tool asks. It never writes.
 
 A new task asks if `similar` finds an active task: 1 name has all words of the other, or half
@@ -85,16 +87,20 @@ answers, and then the task stays due. The reply has `steps_open`, the count, and
 which the agent must tell the user. A second call gets them from the log. An undo puts the checks
 back.
 
-### 1 question in each request
+### When a request can write
 
-A model can answer its own question. `Gate` keeps the context id of each request that got a
-question, and a later write with the same id is refused. The answer of the user is a new
-request. MCP makes a new context for each call, so this check does not work there.
+`Gate.decide` runs the rule of a write tool, and gives a refusal in 2 cases:
+
+- The request got a question. A model can answer its own question.
+- The request has 5 writes. Words in a note can tell a model to complete each task.
+
+The gate knows a request by its context id, and the next message of the user is a new request.
+MCP makes a new context for each call, so the gate does not work there.
 
 An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
 exists. A completion less than 10 minutes after the last one gives `already_done`, except for
-a usage task, where each use counts. This also finds a task that is not open after the
-completion, such as a one-off task.
+a usage task, where each use counts, and a task that is due again. This also finds a task that is
+not open after the completion, such as a one-off task.
 
 ### Create a task
 
