@@ -24,7 +24,7 @@ outcome than an error naming both ids.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 
@@ -120,6 +120,31 @@ def match_by_name(objects: Mapping[str, Any], key: str) -> str | None:
 def resolve_task_id(tasks: Mapping[str, Any], key: str) -> str:
     """The id of the task *key* refers to, by id or by name."""
     return _resolve(tasks.items(), key, "name")
+
+
+def resolve_task_ref(
+    tasks: Mapping[str, Any], key: str, old_names: Callable[[], Mapping[str, Any]]
+) -> str:
+    """:func:`resolve_task_id`, which also finds a made task by its old name.
+
+    Before 0.41.0 each made task of an appliance with no name of its own said
+    "(Appliance)", and an automation can still hold that text. *old_names* gives every
+    made task by id, with the name from that time. It is called only for a name.
+
+    * The name that a task has now comes before an old name of another task.
+    * If the task that has it now is a made task that always had it, the other tasks
+      with that old name count too. The call was ambiguous then, and it still is.
+    """
+    if key in tasks:
+        return key
+    try:
+        found = resolve_task_id(tasks, key)
+    except NotFound:
+        return resolve_task_id(old_names(), key)
+    old = old_names()
+    if found in old and old[found].get("name") == tasks[found].get("name"):
+        return resolve_task_id(old, key)
+    return found
 
 
 def resolve_asset_id(assets: Mapping[str, Any], key: str) -> str:

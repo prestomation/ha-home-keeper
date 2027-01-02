@@ -13,7 +13,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
@@ -97,6 +97,8 @@ def is_generated_buy_name(name: str) -> bool:
     return False
 
 
+# Stands for the appliance in a name pattern. No user can type it.
+_ANY_APPLIANCE = "\0"
 _DEFAULT_APPLIANCE_FALLBACK = APPLIANCE_FALLBACK_NAMES[DEFAULT_LANGUAGE]
 _DEFAULT_USE_NAME_TEMPLATE = USE_TASK_NAME_TEMPLATES[DEFAULT_LANGUAGE]
 
@@ -753,6 +755,38 @@ def appliance_name(asset: Mapping[str, Any], device_names: Mapping[str, str]) ->
     return asset.get("name") or device_names.get(asset.get("device_id") or "") or ""
 
 
+def device_event_names_tasks(
+    event: Mapping[str, Any], naming_device_ids: Collection[str]
+) -> bool:
+    """Whether a device registry *event* can change the name of a made task.
+
+    *naming_device_ids* are the devices of the appliances with no name of their own.
+    A new name from the user or from the integration counts. So does a "create": a
+    device that was removed comes back with that event, and it can have a new name.
+    A "remove" changes nothing, because the tasks keep the last name of the device.
+    """
+    if event.get("device_id") not in naming_device_ids:
+        return False
+    if event.get("action") == "create":
+        return True
+    changes = event.get("changes") or {}
+    return event.get("action") == "update" and (
+        "name" in changes or "name_by_user" in changes
+    )
+
+
+def _names_same_part(name: Any, pattern: str) -> bool:
+    """Whether *name* is *pattern* with some text in place of ``_ANY_APPLIANCE``."""
+    head, mark, tail = pattern.partition(_ANY_APPLIANCE)
+    return (
+        bool(mark)
+        and isinstance(name, str)
+        and len(name) > len(head) + len(tail)
+        and name.startswith(head)
+        and name.endswith(tail)
+    )
+
+
 def part_task_roles(part: dict[str, Any]) -> tuple[str, ...]:
     """The roles of the tasks that *part* needs now. With no interval it needs none."""
     if part.get("type") != PART_WEAR or not part.get("replace_interval"):
@@ -851,6 +885,10 @@ def reconcile_part_tasks(
     recomputed here on every pass, a language change is picked up as ordinary name
     drift — the existing ``before.get("name") != name`` branch rewrites it.
 
+    ``device_names`` holds each device that exists, with ``""`` for one with no name. A
+    device that is not in it is missing, and its tasks keep their present name until it
+    comes back. ``None`` means that the caller wants the names without any device.
+
     ``name_template`` covers the ``replace`` action only, which is what every wear part
     used before actions existed. The other 6 actions resolve from *language* through
     ``const.resolve_action_task_naming``, and ``use_name_template`` names the use task
@@ -877,9 +915,15 @@ def reconcile_part_tasks(
             for role in part_task_roles(part):
                 desired[(asset["id"], part["id"], role)] = (asset, part)
 
-    def task_name(asset: dict[str, Any], part: dict[str, Any], role: str) -> str:
+    def task_name(
+        asset: dict[str, Any],
+        part: dict[str, Any],
+        role: str,
+        asset_name: str | None = None,
+    ) -> str:
         """The localized name of the *role* task of *part*."""
-        asset_name = appliance_name(asset, device_names or {}) or appliance_fallback
+        if asset_name is None:
+            asset_name = appliance_name(asset, device_names or {}) or appliance_fallback
         if role == PART_ROLE_USE:
             # A part may name its use task outright ("Wear rain jacket"); otherwise it
             # gets the localized "Use {asset}". The part is not named either way — the
@@ -892,13 +936,27 @@ def reconcile_part_tasks(
             part=part["name"], asset=asset_name
         )
 
+    def device_is_missing(asset: dict[str, Any]) -> bool:
+        """Whether the device that names *asset* is not there now."""
+        return (
+            device_names is not None
+            and not asset.get("name")
+            and bool(asset.get("device_id"))
+            and asset["device_id"] not in device_names
+        )
+
     def drift(
         before: dict[str, Any], asset: dict[str, Any], part: dict[str, Any], role: str
     ) -> dict[str, Any]:
         """The fields that the part owns on its task and that differ from *before*."""
         updates: dict[str, Any] = {}
         name = task_name(asset, part, role)
-        if before.get("name") != name:
+        if before.get("name") != name and not (
+            device_is_missing(asset)
+            and _names_same_part(
+                before.get("name"), task_name(asset, part, role, _ANY_APPLIANCE)
+            )
+        ):
             updates["name"] = name
         if before.get("device_id") != asset.get("device_id"):
             updates["device_id"] = asset.get("device_id")
@@ -1095,6 +1153,26 @@ def reconcile_part_tasks(
             changed = True
 
     return result, changed
+
+
+def old_made_task_names(
+    assets: dict[str, dict[str, Any]],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+    **naming: Any,
+) -> dict[str, dict[str, Any]]:
+    """Every made part task by id, with its name from before 0.41.0.
+
+    Until then the device never gave its name. *naming* holds the localized strings of
+    :func:`reconcile_part_tasks`. The result feeds :func:`resolve.resolve_task_ref`.
+    """
+    derived, _changed = reconcile_part_tasks(assets, tasks, now=now, **naming)
+    return {
+        tid: {"name": task["name"]}
+        for tid, task in derived.items()
+        if tid in tasks and part_source(task) and not is_manual_part_link(task)
+    }
 
 
 def reanchor_edited_parts(

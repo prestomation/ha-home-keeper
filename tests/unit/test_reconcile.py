@@ -1178,3 +1178,76 @@ def test_a_last_replaced_outside_the_window_reads_as_no_replacement(last_replace
 def test_qualify_iso_keeps_a_date_inside_the_window():
     assert rc.qualify_iso("1900-01-01", UTC) == "1900-01-01T00:00:00+00:00"
     assert rc.qualify_iso("2199-12-31", UTC) == "2199-12-31T00:00:00+00:00"
+
+
+# ── the events and the absence of the device that names an appliance ──────────
+@pytest.mark.parametrize(
+    ("event", "expected"),
+    [
+        ({"action": "update", "changes": {"name": "Old"}}, True),
+        ({"action": "update", "changes": {"name_by_user": None}}, True),
+        ({"action": "update", "changes": {"sw_version": "1"}}, False),
+        ({"action": "update", "changes": None}, False),
+        ({"action": "update"}, False),
+        ({"action": "create"}, True),
+        ({"action": "remove"}, False),
+        ({"action": "remove", "changes": {"name": "Old"}}, False),
+    ],
+)
+def test_device_event_names_tasks(event, expected):
+    assert rc.device_event_names_tasks({"device_id": "d1", **event}, {"d1"}) is expected
+    assert rc.device_event_names_tasks({"device_id": "d2", **event}, {"d1"}) is False
+
+
+def _named_by_device(names, part=None, tasks=None, **kw):
+    asset = _asset(name="", device_id="d1", parts=[part or _wear_part()])
+    return rc.reconcile_part_tasks(
+        {"a1": asset}, tasks or {}, device_names=names, now=NOW, **kw
+    )[0]
+
+
+def test_a_missing_device_keeps_the_name():
+    tasks = _named_by_device({"d1": "Boiler"})
+    assert _only(_named_by_device({}, tasks=tasks))["name"] == "Replace Anode (Boiler)"
+
+
+def test_a_device_with_no_name_is_not_missing():
+    tasks = _named_by_device({"d1": "Boiler"})
+    after = _named_by_device({"d1": ""}, tasks=tasks)
+    assert _only(after)["name"] == "Replace Anode (Appliance)"
+
+
+@pytest.mark.parametrize("old", ["Replace Anode ()", "Replace Anode (", "", None])
+def test_a_broken_name_is_not_kept_for_a_missing_device(old):
+    tasks = _named_by_device({"d1": "Boiler"})
+    _only(tasks)["name"] = old
+    after = _named_by_device({}, tasks=tasks)
+    assert _only(after)["name"] == "Replace Anode (Appliance)"
+
+
+def test_a_renamed_part_gets_its_new_name_while_the_device_is_missing():
+    tasks = _named_by_device({"d1": "Boiler"})
+    after = _named_by_device({}, _wear_part(name="Filter"), tasks)
+    assert _only(after)["name"] == "Replace Filter (Appliance)"
+
+
+def test_a_new_language_renames_the_task_of_a_missing_device():
+    tasks = _named_by_device({"d1": "Boiler"})
+    after = _named_by_device({}, tasks=tasks, name_template="Wymień {part} ({asset})")
+    assert _only(after)["name"] == "Wymień Anode (Appliance)"
+
+
+def test_old_made_task_names_leaves_other_tasks_out():
+    asset = _asset(name="", device_id="d1", parts=[_wear_part()])
+    made = _named_by_device({"d1": "Boiler"})
+    mine = {"id": "mine", "name": "Mine", "source": {}}
+    linked = {
+        "id": "linked",
+        "name": "Linked",
+        "source": {"part": {"asset_id": "a1", "part_id": "p1", "manual": True}},
+    }
+    tasks = {**made, "mine": mine, "linked": linked}
+    old = rc.old_made_task_names({"a1": asset}, tasks, now=NOW)
+    assert old == {_only(made)["id"]: {"name": "Replace Anode (Appliance)"}}
+    # A part with no task yet makes none here.
+    assert rc.old_made_task_names({"a1": asset}, {}, now=NOW) == {}

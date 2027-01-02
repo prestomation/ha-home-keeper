@@ -36,6 +36,8 @@ from homeassistant.helpers.template import Template
 from homeassistant.util.hass_dict import HassKey
 
 from .declarative_companions import effective_area_id
+from .device_compat import device_name as shown_device_name
+from .device_compat import resolve_device
 
 # Templates Home Keeper has already compiled, per config entry's Home Assistant.
 #
@@ -180,9 +182,8 @@ def template_variables(hass: HomeAssistant, entry: dict[str, Any]) -> dict[str, 
     friendly = friendly or entry.get("name") or entry.get("original_name") or entity_id
     device_name = None
     if entry.get("device_id"):
-        device = dr.async_get(hass).async_get(entry["device_id"])
-        if device:
-            device_name = device.name_by_user or device.name
+        device = resolve_device(dr.async_get(hass), entry["device_id"])
+        device_name = shown_device_name(device) or None
     area_name = None
     if entry.get("area_id"):
         area = ar.async_get(hass).async_get_area(entry["area_id"])

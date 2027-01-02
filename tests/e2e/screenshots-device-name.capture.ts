@@ -3,8 +3,8 @@
  * its device. Not part of the e2e suite (the filename is not *.spec.ts). Run:
  *   SHOT_DIR=../../docs/images npx playwright test --config=screenshots-device-name.config.ts
  *
- * The preview in the part editor and the task list must show the same names, desktop and
- * phone.
+ * The preview in the part editor and the task list must show the same names, and the
+ * device page must not repeat the device, desktop and phone.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { centre, docShot } from './shots';
@@ -27,9 +27,10 @@ async function deviceId(page: Page, name: string): Promise<string> {
 }
 
 test('capture the task names of an appliance that its device names', async ({ page }) => {
+  const device = await deviceId(page, DEVICE);
   await callService('home_keeper', 'add_asset', {
     kind: 'existing',
-    device_id: await deviceId(page, DEVICE),
+    device_id: device,
     parts: [{ name: 'Descaler', type: 'wear', replace_interval: 200, replace_unit: 'uses' }],
   });
   const task = (await listTasks()).find((t) => t.name === NAMES[1])!;
@@ -55,14 +56,27 @@ test('capture the task names of an appliance that its device names', async ({ pa
     await page.waitForTimeout(500);
   };
 
+  const devicePage = async () => {
+    await page.goto(`/config/devices/device/${device}`, { waitUntil: 'domcontentloaded' });
+    const row = page.getByText('Replace Descaler: Mark done').first();
+    await expect(row).toBeVisible();
+    await expect(page.getByText(`(${DEVICE})`)).toHaveCount(0);
+    await centre(row);
+    await page.waitForTimeout(500);
+  };
+
   await preview();
   await docShot(page, 'device-name-part-preview');
   await taskPage();
   await docShot(page, 'device-name-task');
+  await devicePage();
+  await docShot(page, 'device-name-device-page');
 
   await page.setViewportSize(PHONE);
   await preview();
   await docShot(page, 'device-name-mobile-part-preview');
   await taskPage();
   await docShot(page, 'device-name-mobile-task');
+  await devicePage();
+  await docShot(page, 'device-name-mobile-device-page');
 });

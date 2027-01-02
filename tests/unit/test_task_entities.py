@@ -363,3 +363,23 @@ def test_switched_disabled_by(
     current: str | None, enabled: bool, expected: str | None
 ) -> None:
     assert te.switched_disabled_by(current, enabled=enabled) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "named_by_device", "expected"),
+    [
+        ("Replace Descaler (Linea Mini)", True, "Replace Descaler"),
+        ("Use Linea Mini", True, "Use"),
+        # The device has a new name, and the task gets it a moment later.
+        ("Replace Descaler (Old name)", True, "Replace Descaler (Old name)"),
+        # The user wrote this text, so it stays as it was before 0.41.0.
+        ("Replace Descaler (Linea Mini)", False, "Replace Descaler (Linea Mini)"),
+    ],
+)
+def test_the_device_name_that_home_keeper_added_is_cut_off(
+    name: str, named_by_device: bool, expected: str
+) -> None:
+    prefix = te.entity_name_prefix(
+        _task(name), "Linea Mini", named_by_device=named_by_device
+    )
+    assert prefix == expected

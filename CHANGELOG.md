@@ -16,10 +16,10 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Changed
 
-- **Appliance task names.** The task names of an appliance with no name of its own now show the
-  name of its device, also after you rename the device. An old name such as
-  `Replace Descaler (Appliance)` works only in `home_keeper` actions, so use the new name in a
-  `todo` action or a text comparison.
+- **Appliance task names.** The tasks of an appliance with no name of its own now show the
+  device name, also after you rename the device. An old name works only in `home_keeper`
+  actions, so change each `todo` action or text comparison that has it, or name the appliance
+  "Appliance" to get the old text back.
 
 ## [0.41.0b9] - 2027-01-02
 

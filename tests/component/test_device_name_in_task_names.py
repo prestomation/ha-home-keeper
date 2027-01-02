@@ -274,20 +274,99 @@ async def test_the_old_name_is_not_for_an_appliance_with_a_name(
     assert err.value.translation_key == "task_not_found"
 
 
-async def test_a_device_that_comes_back_names_the_tasks_again(
+@pytest.mark.allowed_log(
+    r"references (missing device|unknown device_id)",
+    reason="the test removes the device",
+)
+async def test_a_missing_device_keeps_its_name_until_it_comes_back(
     hass: HomeAssistant, hk, device: dr.DeviceEntry
 ) -> None:
     await _add_appliance(hass, device.id, unit="days")
+    await _sync_the_list(hass)
+    items = await _items(hass)
     devices = dr.async_get(hass)
     devices.async_remove_device(device.id)
     await hass.async_block_till_done()
-    await coordinator(hass).store.reconcile_part_tasks()
-    assert _names(hass) == {OLD_NAME}
+    assert await hass.config_entries.async_reload(coordinator(hass).entry.entry_id)
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Linea Mini)"}
+    assert await _items(hass) == items
     back = devices.async_get_or_create(
         config_entry_id=device.config_entry_id,
         identifiers={("coffee", "1")},
-        name="Linea Mini",
+        name="Linea Micra",
     )
     await hass.async_block_till_done()
     assert back.id == device.id
-    assert _names(hass) == {"Replace Descaler (Linea Mini)"}
+    assert _names(hass) == {"Replace Descaler (Linea Micra)"}
+
+
+async def test_the_integration_renames_a_device_that_the_user_did_not(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    dr.async_get(hass).async_update_device(device.id, name="Linea Micra")
+    await hass.async_block_till_done()
+    assert _names(hass) == {"Replace Descaler (Linea Micra)"}
+
+
+async def test_the_old_name_finds_a_disabled_task(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    [task_id] = _ids(hass)
+    await _call(hass, "update_task", task_id=task_id, enabled=False)
+    await _call(hass, "update_task", task_id=OLD_NAME, enabled=True)
+    assert coordinator(hass).store.get_tasks()[task_id]["enabled"] is True
+
+
+async def test_the_old_name_counts_an_appliance_on_a_device_with_no_name(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    """Its task has the old name now. The call was ambiguous before, and it still is."""
+    nameless = dr.async_get(hass).async_get_or_create(
+        config_entry_id=device.config_entry_id, identifiers={("coffee", "2")}
+    )
+    dr.async_get(hass).async_update_device(nameless.id, name=None)
+    await _add_appliance(hass, device.id, unit="days")
+    await _add_appliance(hass, nameless.id, unit="days")
+    assert _names(hass) == {"Replace Descaler (Linea Mini)", OLD_NAME}
+    with pytest.raises(ServiceValidationError) as err:
+        await _call(hass, "complete_task", task_id=OLD_NAME)
+    assert err.value.translation_key == "task_ambiguous"
+
+
+async def test_the_name_appliance_gives_the_old_text_back(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    """The CHANGELOG and the guide tell the user to do this."""
+    await _add_appliance(hass, device.id, unit="days")
+    [asset_id] = coordinator(hass).store.get_assets()
+    await _call(hass, "update_asset", asset_id=asset_id, name="Appliance")
+    assert _names(hass) == {OLD_NAME}
+    device_after = dr.async_get(hass).async_get(device.id)
+    assert device_after is not None
+    assert (device_after.name, device_after.name_by_user) == ("Linea Mini", None)
+
+
+async def test_the_device_page_does_not_repeat_the_device(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+
+    def shown() -> set[str]:
+        registry = er.async_get(hass)
+        return {
+            state.name
+            for e in er.async_entries_for_device(registry, device.id)
+            if (state := hass.states.get(e.entity_id)) is not None
+        }
+
+    assert shown() == {
+        "Linea Mini Replace Descaler: Mark done",
+        "Linea Mini Replace Descaler: Next due",
+        "Linea Mini Replace Descaler: Overdue",
+    }
+    dr.async_get(hass).async_update_device(device.id, name_by_user="Espresso")
+    await hass.async_block_till_done()
+    assert {name.split(":")[0] for name in shown()} == {"Espresso Replace Descaler"}

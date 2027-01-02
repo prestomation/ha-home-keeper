@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
@@ -100,12 +100,14 @@ from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_level as _buy_level
 from .reconcile import buy_source as _buy_source
 from .reconcile import clear_unreached_limits as _clear_unreached_limits
+from .reconcile import device_event_names_tasks as _device_event_names_tasks
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_paused_part_task as _is_paused_part_task
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
+from .reconcile import old_made_task_names as _old_made_task_names
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import qualify_iso as _qualify_iso
@@ -2573,51 +2575,49 @@ class HomeKeeperStore:
             if not asset.get("name") and asset.get("device_id")
         }
 
-    def names_tasks_by_device(self, device_id: str) -> bool:
-        """Whether an appliance with no name of its own is on this device."""
-        return device_id in self._naming_devices()
+    def names_tasks_by_device(self, event: Mapping[str, Any]) -> bool:
+        """Whether a device registry *event* can change the name of a made task."""
+        return _device_event_names_tasks(event, self._naming_devices())
+
+    def task_has_device_name(self, task: dict[str, Any]) -> bool:
+        """Whether the name of *task* comes from the device of its appliance."""
+        source = _part_source(task)
+        if source is None or _is_manual_part_link(task):
+            return False
+        asset = self._assets.get(source["asset_id"])
+        return asset is not None and not asset.get("name")
 
     def _unnamed_appliance_device_names(self) -> dict[str, str]:
-        """The names of the devices of the unnamed appliances, by device id."""
+        """The names of the devices of the unnamed appliances, by device id.
+
+        A device that Home Assistant does not have now is not in the result.
+        """
         device_ids = self._naming_devices()
         if not device_ids:
             return {}
         registry = dr.async_get(self._hass)
         return {
-            device_id: device_name(resolve_device(registry, device_id))
+            device_id: device_name(device)
             for device_id in device_ids
+            if (device := resolve_device(registry, device_id)) is not None
         }
 
-    def _derive_part_tasks(
-        self, device_names: dict[str, str]
-    ) -> tuple[dict[str, dict[str, Any]], bool]:
-        """The task map that the wear parts need, and whether it differs."""
+    def _task_naming(self) -> dict[str, Any]:
+        """The localized strings of the names of the made tasks."""
         language = self._hass.config.language
         name_template, appliance_fallback = resolve_wear_task_naming(language)
-        return _reconcile_part_tasks(
-            self._assets,
-            self._tasks,
-            name_template=name_template,
-            appliance_fallback=appliance_fallback,
-            use_name_template=resolve_use_task_naming(language),
-            language=language,
-            device_names=device_names,
-            now=dt_util.now(),
-        )
+        return {
+            "name_template": name_template,
+            "appliance_fallback": appliance_fallback,
+            "use_name_template": resolve_use_task_naming(language),
+            "language": language,
+        }
 
     def old_part_task_names(self) -> dict[str, dict[str, Any]]:
-        """The tasks that had another name before 0.41.0, by id, with that name.
-
-        Until then a task of an appliance with no name of its own said "(Appliance)"
-        and not the name of the device. An automation can still hold that text, so a
-        service call finds the task by it. The name is calculated and not stored.
-        """
-        derived, _changed = self._derive_part_tasks({})
-        return {
-            tid: {"name": derived[tid]["name"]}
-            for tid, task in self._tasks.items()
-            if tid in derived and derived[tid]["name"] != task["name"]
-        }
+        """Every made task by id, with its name from before 0.41.0. It is not stored."""
+        return _old_made_task_names(
+            self._assets, self._tasks, now=dt_util.now(), **self._task_naming()
+        )
 
     async def reconcile_part_tasks(self) -> bool:
         """Create/update/pause/remove the maintenance tasks derived from wear parts.
@@ -2633,8 +2633,12 @@ class HomeKeeperStore:
         one immediately).
         """
         old_tasks = self._tasks
-        new_tasks, changed = self._derive_part_tasks(
-            self._unnamed_appliance_device_names()
+        new_tasks, changed = _reconcile_part_tasks(
+            self._assets,
+            old_tasks,
+            device_names=self._unnamed_appliance_device_names(),
+            now=dt_util.now(),
+            **self._task_naming(),
         )
         # The pure reconciler measures a wear-part task from ``last_replaced`` with
         # no set due time. Snap its future dates here (#438).

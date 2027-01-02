@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -116,7 +117,7 @@ from .resolve import (
     resolve_document_id,
     resolve_part_id,
     resolve_step_id,
-    resolve_task_id,
+    resolve_task_ref,
 )
 from .schema_validators import finite_float
 from .sensor_watcher import (
@@ -1322,11 +1323,9 @@ def _register_services(hass: HomeAssistant) -> None:
             return key
 
     def _task_ref(coord: HomeKeeperCoordinator, key: str) -> str:
-        found = _ref("task", resolve_task_id, coord.store.get_tasks(), key)
-        if found in coord.store.get_tasks():
-            return found
-        # No task has this id or name now. It can be the name before 0.41.0.
-        return _ref("task", resolve_task_id, coord.store.old_part_task_names(), key)
+        store = coord.store
+        resolver = partial(resolve_task_ref, old_names=store.old_part_task_names)
+        return _ref("task", resolver, store.get_tasks(), key)
 
     def _asset_ref(coord: HomeKeeperCoordinator, key: str) -> str:
         return _ref("asset", resolve_asset_id, coord.store.get_assets(), key)

@@ -146,15 +146,8 @@ def async_track_device_names(
     def _handle_device_update(
         event: Event[dr.EventDeviceRegistryUpdatedData],
     ) -> None:
-        data: dict[str, Any] = dict(event.data)
-        action = data.get("action")
-        renamed = {"name", "name_by_user"} & set(data.get("changes") or {})
-        # A device that comes back after its integration was removed is a "create".
-        if action != "create" and not (action == "update" and renamed):
-            return
-        if not store.names_tasks_by_device(data["device_id"]):
-            return
-        entry.async_create_task(hass, _rename_tasks())
+        if store.names_tasks_by_device(event.data):
+            entry.async_create_task(hass, _rename_tasks())
 
     return hass.bus.async_listen(
         dr.EVENT_DEVICE_REGISTRY_UPDATED, _handle_device_update

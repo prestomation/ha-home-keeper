@@ -317,3 +317,53 @@ def test_a_text_that_matches_2_steps_is_ambiguous():
 def test_a_step_that_is_not_there_is_not_found(task_):
     with pytest.raises(r.NotFound):
         r.resolve_step_id(task_, "Paint")
+
+
+# -- the old name of a made task -------------------------------------------------
+OLD = "Replace Descaler (Appliance)"
+
+
+def _ref(tasks_, old):
+    return r.resolve_task_ref(tasks_, OLD, lambda: old)
+
+
+def test_the_old_name_finds_the_task_that_has_a_new_name():
+    now = tasks(("a", "Replace Descaler (Linea)"))
+    assert _ref(now, tasks(("a", OLD))) == "a"
+
+
+def test_an_old_name_of_2_tasks_is_ambiguous():
+    now = tasks(("a", "Replace Descaler (Linea)"), ("b", "Replace Descaler (Micra)"))
+    with pytest.raises(r.AmbiguousName) as err:
+        _ref(now, tasks(("a", OLD), ("b", OLD)))
+    assert err.value.ids == ["a", "b"]
+
+
+def test_a_made_task_that_still_has_the_old_name_is_1_of_the_matches():
+    now = tasks(("a", "Replace Descaler (Linea)"), ("b", OLD))
+    with pytest.raises(r.AmbiguousName) as err:
+        _ref(now, tasks(("a", OLD), ("b", OLD)))
+    assert err.value.ids == ["a", "b"]
+
+
+def test_a_task_of_the_user_with_that_name_comes_first():
+    now = tasks(("a", "Replace Descaler (Linea)"), ("mine", OLD))
+    assert _ref(now, tasks(("a", OLD))) == "mine"
+
+
+def test_a_device_that_gives_the_old_text_of_another_task_comes_first():
+    """Task b has this text because its device is called "Appliance"."""
+    now = tasks(("a", "Replace Descaler (Linea)"), ("b", OLD))
+    assert _ref(now, tasks(("a", OLD), ("b", "Something else"))) == "b"
+
+
+def test_an_id_needs_no_old_names():
+    def no_call():
+        raise AssertionError("the old names are not needed")
+
+    assert r.resolve_task_ref(tasks(("a", OLD)), "a", no_call) == "a"
+
+
+def test_no_present_and_no_old_name_is_not_found():
+    with pytest.raises(r.NotFound):
+        _ref(tasks(("a", "Clean")), {})
