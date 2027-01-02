@@ -375,7 +375,7 @@
         },
         "hours": {
           "name": "Hours",
-          "description": "How many hours to defer the task. If you leave it empty and a default snooze length is set, the length of the task applies, or else the default. With no default snooze length, an empty value is always 24 hours, also for a task with its own length. Do not set Hours and Until in the same call."
+          "description": "How many hours to defer the task. With a default snooze length in the options, an empty value uses the length of the task. A task with no length uses the default. With no default, an empty value is 24 hours. Do not set Hours and Until in the same call."
         },
         "until": {
           "name": "Until",
