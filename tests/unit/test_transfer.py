@@ -5,6 +5,7 @@ decisions made along the way — which stored record an incoming one *is*, what 
 when that is ambiguous, and the things the document deliberately will not carry.
 """
 
+import copy
 from datetime import datetime, timedelta, timezone
 
 import hk_transfer as tr
@@ -2411,6 +2412,70 @@ def test_b04_4_an_entry_at_a_stored_instant_replaces_it():
     entries = payload["completions"]
     assert [e["ts"][:10] for e in entries] == ["2026-03-01", "2026-06-01"]
     assert entries[0]["note"] == "from file"
+
+
+@pytest.mark.parametrize(
+    ("log", "when_key"), [("completions", "completed_at"), ("skips", "skipped_at")]
+)
+def test_a_replayed_entry_keeps_what_an_undo_needs(log, when_key):
+    """The document cannot carry these keys, so the stored entry keeps them. The note
+    and the cost are fields of the document, so they come from there."""
+    stored = _stored_with()
+    internal = {
+        "stock_drawn": [{"asset_id": "a", "part_id": "p", "quantity": 2}],
+        "stock_added": {"asset_id": "a", "part_id": "p", "quantity": 1},
+        "last_replaced_before": [{"asset_id": "a", "part_id": "p", "value": None}],
+        "buy_level": {"stock": 1, "reorder_at": 2},
+        "meter_start": 40.0,
+        "prior_due": "2026-02-20T00:00:00-05:00",
+        "pruned_moves": [{"from": "a", "to": "b"}],
+    }
+    ts = "2026-03-01T00:00:00-05:00"
+    stored[log] = [{"ts": ts, "note": "old", "cost": 5.0, **internal}]
+    before = copy.deepcopy(stored)
+    key = "history" if log == "completions" else log
+    payload = _update(stored, **{key: [{when_key: ts, "note": "from file"}]})
+    assert payload[log] == [{"ts": ts, "note": "from file", **internal}]
+    assert stored == before
+
+
+def test_a_replayed_entry_gets_no_due_date_that_the_stored_one_did_not_have():
+    """The replay is not a Done, so an undo must not go to the due date it saw."""
+    stored = _stored_fixed()
+    ts = stored["completions"][0]["ts"]
+    del stored["completions"][0][tr.recurrence.PRIOR_DUE]
+    stored["recurrence_type"] = "floating"
+    stored["unit"] = "days"
+    stored["next_due"] = "2026-08-01T18:00:00-04:00"
+    payload = _update(stored, [{"completed_at": ts, "note": "x"}])
+    assert payload["completions"] == [{"ts": ts, "note": "x"}]
+
+
+@pytest.mark.parametrize(("sent", "reading"), [({}, 10.0), ({"reading": 12}, 12.0)])
+def test_a_replayed_entry_keeps_its_reading_unless_the_file_has_one(sent, reading):
+    ts = "2026-03-01T00:00:00-05:00"
+    stored = _stored_with()
+    stored["recurrence_type"] = "sensor"
+    stored["sensor"] = {"entity_id": "sensor.km", "mode": "usage", "target": 5}
+    stored["completions"] = [{"ts": ts, "reading": 10.0}]
+    tr.apply_history(stored, [{"completed_at": ts, **sent}], [], now=NOW)
+    assert stored["completions"] == [{"ts": ts, "reading": reading}]
+
+
+def test_a_replayed_entry_keeps_its_step_record_unless_the_file_has_one():
+    ts = "2026-03-01T00:00:00-05:00"
+    record = {
+        "steps_checked": ["s1", "s2"],
+        "steps_total": 3,
+        "steps_groups_checked": ["g1"],
+    }
+    stored = _stored_with()
+    stored["completions"] = [{"ts": ts, **record}]
+    payload = _update(stored, [{"completed_at": ts}])
+    assert payload["completions"] == [{"ts": ts, **record}]
+    sent = {"steps_checked": ["s1"], "steps_total": 2}
+    payload = _update(stored, [{"completed_at": ts, **sent}])
+    assert payload["completions"] == [{"ts": ts, **sent}]
 
 
 def test_b04_4_skips_merge_by_date_with_the_stored_ones():

@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b3] - 2027-01-02
+
+### Fixed
+
+- **Undo after an import.** If you import a file with completions or skips that Home Keeper already
+  has, you can still undo them. The undo gives the spare parts back to the stock, and it puts back
+  the earlier due date, the meter start and the checked steps.
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

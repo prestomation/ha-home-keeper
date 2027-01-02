@@ -44,6 +44,7 @@ from . import models, reconcile, recurrence, resolve, steps, task_photos
 from .const import (
     ASSET_KIND_EXISTING,
     COMPLETION_ENTRY_FIELDS,
+    COMPLETION_METADATA_FIELDS,
     MAX_COMPLETION_HISTORY,
     MAX_IMPORT_BYTES,
     MAX_IMPORT_RECORDS,
@@ -1031,16 +1032,41 @@ def _merge_log(
 ) -> list[dict[str, Any]]:
     """One ``ts``-keyed log from a stored one and a replayed one, oldest first.
 
-    An entry at the same ``ts`` as a stored one replaces it, as a live completion at
-    that instant does (``recurrence._record_entry``). The cap keeps the newest
-    entries by date.
+    An entry at the same ``ts`` as a stored one updates it (:func:`_merge_entry`). The
+    cap keeps the newest entries by date.
     """
     by_ts = {entry["ts"]: entry for entry in stored}
-    by_ts.update((entry["ts"], entry) for entry in replayed)
+    for entry in replayed:
+        old = by_ts.get(entry["ts"])
+        by_ts[entry["ts"]] = _merge_entry(old, entry) if old else entry
     merged = sorted(
         by_ts.values(), key=lambda entry: datetime.fromisoformat(entry["ts"])
     )
     return merged[-MAX_COMPLETION_HISTORY:]
+
+
+def _merge_entry(stored: dict[str, Any], replayed: dict[str, Any]) -> dict[str, Any]:
+    """The *stored* log entry with the fields of the document's entry at the same time.
+
+    The note, the cost, the photo and the person come from the document, and a field
+    that it leaves out is removed. Home Keeper wrote all the other keys at the Done or
+    the Skip, and an undo reads them: the stock that it took, the due date and the meter
+    start that it replaced, and the checked steps. They stay, unless the document has
+    its own reading or step record. The due date that the replay saw is not a real one.
+    """
+    sent = {
+        key: value
+        for key, value in replayed.items()
+        if key not in (recurrence.PRIOR_DUE, recurrence.PRUNED_MOVES)
+    }
+    own_steps = bool(steps.log_record(replayed))
+    kept = {
+        key: value
+        for key, value in stored.items()
+        if key not in COMPLETION_METADATA_FIELDS
+        and not (own_steps and key in steps.LOG_KEYS)
+    }
+    return {**kept, **sent}
 
 
 _PROBE_NOW = datetime(2026, 1, 1, tzinfo=None).replace(
