@@ -164,7 +164,8 @@ For example, an automation can complete the use task each time your washing mach
 finishes a cycle.
 
 The **Tasks** tab has a **Counted** filter for use tasks, and each one shows its count,
-such as **17 of 25 wears**.
+such as **17 of 25 wears**. To add use tasks to a [Profile](../views/profiles.md#use-tasks),
+turn on **Include use tasks**.
 
 These fields are optional:
 
@@ -226,7 +227,8 @@ Buy tasks have their own **Shopping** section on the Tasks tab and the
 the part is 0, the buy task shows under **Overdue** with a red **Out of stock** label, and it
 counts as overdue there. Add stock above 0, and the task goes back to **Shopping**. If the
 stock goes above the reorder-at number, Home Keeper removes the task. A snoozed buy task
-stays under **Shopping** until the snooze ends.
+stays under **Shopping** until the snooze ends. If the part is empty, the snoozed task says
+**Out of stock**.
 
 A buy task has no due date, so it is due immediately. Its overdue sensor is on from the time
 the part is low, and a saved Profile counts it as overdue from that time. The **Shopping**

@@ -23,11 +23,14 @@ browser. The address of the view is `/home-keeper/appliances/parts`.
 | Type | **consumable** or **wear item**. |
 | Stock | The stock, with the same buttons as on the appliance page. |
 | Reorder at | The stock level at which the part is low. |
-| Status | **Low stock**, **In stock**, or **Not counted** for a part with no stock number. |
+| Status | **Out of stock**, **Low stock**, **In stock**, or **Not counted** (no stock number). |
 | Next due | When a wear item is next due for replacement, or its use count. |
 
 A part is low when its stock is at or below its reorder-at number. Parts marked **Not
 counted** are never low.
+
+A part with a stock of 0 says **Out of stock** in the panel, with or without a reorder-at
+number. A part above 0 and at or below its reorder-at number says **Low stock**.
 
 If a low part has a Buy task, select **Buy** in the **Status** column to open it.
 
@@ -39,7 +42,8 @@ create a Buy task or end one.
 Use the chips above the list to filter the parts. Each chip shows a count.
 
 - **All** shows every part.
-- **Low stock** shows the low parts.
+- **Low stock** shows each part at or below its reorder-at number. This includes the empty
+  parts that have such a number.
 - **Wear items** shows the wear items.
 - **Not counted** shows the parts with no stock number.
 

@@ -117,6 +117,26 @@ describe('live refresh: a change during a load', () => {
     }
   });
 
+  it('a change just after the load that a closed form started loads too', async () => {
+    const { panel, ctl } = await setup();
+    panel._openCreate();
+    ctl.change('v1');
+    await settle();
+    expect(ctl.pending, 'the change waits for the form').toHaveLength(0);
+    panel._closeForm();
+    await waitFor(() => ctl.pending.length === 1);
+    ctl.pending.shift().ok();
+    await settle();
+    expect(ctl.shown()).toBe('v1');
+    // That load was for another surface, so this change is not its echo.
+    ctl.change('v2');
+    await waitFor(() => ctl.pending.length === 1);
+    expect(ctl.pending, 'a load for v2').toHaveLength(1);
+    ctl.pending.shift().ok();
+    await settle();
+    expect(ctl.shown()).toBe('v2');
+  });
+
   it('an action does not join a load that started before its write', async () => {
     const { panel, ctl } = await setup();
     // A load starts, and reads the store as it is now (v0).

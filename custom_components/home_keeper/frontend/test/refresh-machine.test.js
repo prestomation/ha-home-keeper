@@ -128,6 +128,26 @@ describe('refreshStep', () => {
     expect(ok).toMatchObject({ shown: 1, retryAt: 0 });
   });
 
+  it('tries again after a failed load that had no change before it', () => {
+    // The first load of a page, or the load after an action of the user.
+    for (const before of [[], [{ type: 'start', sig: 'a' }, { type: 'done', ok: true, now: T, echoMs: 0 }]]) {
+      const s = run(
+        INITIAL_REFRESH,
+        ...before,
+        { type: 'start', sig: 'a' },
+        { type: 'done', ok: false, now: T, echoMs: ECHO_MS },
+      );
+      expect(shouldLoad(s, false, T + LOAD_RETRY_MS - 1)).toBe(false);
+      expect(shouldLoad(s, false, T + LOAD_RETRY_MS)).toBe(true);
+      const ok = run(
+        s,
+        { type: 'start', sig: 'a' },
+        { type: 'done', ok: true, now: T, echoMs: ECHO_MS },
+      );
+      expect(shouldLoad(ok, false, T + LOAD_RETRY_MS)).toBe(false);
+    }
+  });
+
   it('loads a new change at once after a failed load', () => {
     const failed = run(
       INITIAL_REFRESH,
@@ -344,6 +364,23 @@ describe('refresh machine model', () => {
         expect(w.screen, 'the screen should show the newest data').toBe(w.server);
         // Settling starts at most 2 loads: the pending one and 1 for a change during it.
         expect(w.loads - before).toBeLessThanOrEqual(2);
+      }),
+    );
+  });
+
+  it('after any sequence, a failed load is followed by a load', async () => {
+    await fc.assert(
+      fc.property(fc.commands(commands, { maxCommands: 40 }), (cmds) => {
+        const w = makeWorld();
+        fc.modelRun(() => ({ model: w, real: w }), cmds);
+        w.busy = false;
+        if (idle(w)) startLoad(w);
+        finish(w, false);
+        // A change that came during the load starts the next one at once.
+        if (!idle(w)) finish(w, false);
+        const before = w.loads;
+        new Wait(LOAD_RETRY_MS).run(w);
+        expect(w.loads).toBe(before + 1);
       }),
     );
   });

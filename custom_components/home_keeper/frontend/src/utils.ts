@@ -1345,19 +1345,46 @@ export function isBuyTask(task: Task): boolean {
   return 'asset_id' in buy && 'part_id' in buy;
 }
 
+// parity: part_low
+/** Low stock: a count at or below the reorder point. Needs both numbers. */
+export function isLowPart(part: Pick<Part, 'stock' | 'reorder_at'>): boolean {
+  return part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at;
+}
+
 // parity: part_out
 /** Out of stock: a counted part with nothing left. The reorder point plays no part. */
 export function isEmptyPart(part: Pick<Part, 'stock'>): boolean {
   return part.stock != null && part.stock <= 0;
 }
 
-/** Whether the part that a buy reminder asks for is out of stock. */
-function buysEmptyPart(task: Task, assets: Asset[]): boolean {
+/** Whether a part needs a red word: it is low or out of stock. */
+export function isShortPart(part: Pick<Part, 'stock' | 'reorder_at'>): boolean {
+  return isEmptyPart(part) || isLowPart(part);
+}
+
+/**
+ * The word for a part that is short, the same on a part, a task and a chip. A buy
+ * reminder whose part is not loaded says that the stock is low, which is why it exists.
+ */
+export function shortStockWord(part: Pick<Part, 'stock'> | undefined): string {
+  return t(part && isEmptyPart(part) ? 'chip.outOfStock' : 'chip.lowStock');
+}
+
+/** The stock of a counted part with its amount: "In stock: 5", "Low stock: 1" or
+ *  "Out of stock". */
+export function stockText(part: Pick<Part, 'stock' | 'reorder_at' | 'stock_unit'>): string {
+  if (isEmptyPart(part)) return shortStockWord(part);
+  return t(isLowPart(part) ? 'part.lowStock' : 'part.inStock', {
+    n: formatQuantity(part.stock as number, part.stock_unit),
+  });
+}
+
+/** The part that a buy reminder asks for, if its appliance still has it. */
+function boughtPart(task: Task, assets: Asset[]): Part | undefined {
   const buy = task.source?.buy;
-  const part = assets
+  return assets
     .find((asset) => asset.id === buy?.asset_id)
     ?.parts?.find((candidate) => candidate.id === buy?.part_id);
-  return part !== undefined && isEmptyPart(part);
 }
 
 /**
@@ -1378,7 +1405,9 @@ function buysEmptyPart(task: Task, assets: Asset[]): boolean {
  */
 export function isLateWork(task: Task, assets: Asset[], now: Date = new Date()): boolean {
   if (task.enabled === false || !isOverdue(task, now)) return false;
-  return !isBuyTask(task) || buysEmptyPart(task, assets);
+  if (!isBuyTask(task)) return true;
+  const part = boughtPart(task, assets);
+  return part !== undefined && isEmptyPart(part);
 }
 
 /**
@@ -1776,9 +1805,12 @@ function statusInfo(
   // Completed must not carry a chip arguing it is still outstanding.
   const boughtAlready = isCompletedOneOff(task);
   if (isBuyTask(task) && !boughtAlready) {
-    return isLateWork(task, opts.assets, now)
-      ? { label: t('chip.outOfStock'), cls: 'hk-overdue' }
-      : { label: t('chip.lowStock'), cls: 'hk-shopping' };
+    // The stock gives the word, and the date gives the colour: a snoozed reminder for an
+    // empty part waits under Shopping, but its part is still out of stock.
+    return {
+      label: shortStockWord(boughtPart(task, opts.assets)),
+      cls: isLateWork(task, opts.assets, now) ? 'hk-overdue' : 'hk-shopping',
+    };
   }
   if (!isOverdue(task, now)) return { label: dueLabel(task, now, hass), cls: '' };
   const days = task.next_due

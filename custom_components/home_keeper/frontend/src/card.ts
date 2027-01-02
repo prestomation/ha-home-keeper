@@ -7,6 +7,8 @@ import {
   nextShowLimit,
   normalizeCardConfig,
   showMoreStep,
+  findProfile,
+  profileLabel,
   profileMatches,
   sortTasks,
   startsCollapsed,
@@ -929,17 +931,22 @@ export class HomeKeeperCard extends HTMLElement {
       // only when a task actually references one. A device chip also needs it, to
       // point at its appliance page, and a buy task needs the stock of its part
       // (`partLinksToShow` names that part). A failed fetch keeps the last list, so
-      // that an empty part does not move out of Overdue and back.
+      // that an empty part does not move out of Overdue and back. Without the stock, a
+      // buy task can be in the wrong section, so the card then loads again later.
+      let stockRead = true;
       this._assets = this._tasks.some(
         (tk) => tk.card_links?.length || partLinksToShow(tk).length || tk.device_id,
       )
-        ? await api.getAssets(this._hass!).catch(() => this._assets)
+        ? await api.getAssets(this._hass!).catch(() => {
+            stockRead = false;
+            return this._assets;
+          })
         : [];
       // Pre-sign any pinned file documents so their chips render as plain anchors.
       await this._signDocuments();
       await this._signCovers();
       this._error = false;
-      ok = true;
+      ok = stockRead || !this._tasks.some(isBuyTask);
     } catch (err) {
       // Surface an error rather than spinning forever. We still mark the card
       // "loaded" so the live-refresh path keeps retrying on the next state
@@ -970,7 +977,7 @@ export class HomeKeeperCard extends HTMLElement {
   private _profile(): Profile | undefined {
     const wanted = this._config.profile;
     if (!wanted) return undefined;
-    return this._profiles.find((p) => p.id === wanted || p.name === wanted);
+    return findProfile(this._profiles, wanted);
   }
 
   /** Whether the card names a profile that does not exist (F05-4). */
@@ -2092,7 +2099,10 @@ export class HomeKeeperCardEditor extends HTMLElement {
         name: 'profile',
         selector: selSelect([
           { value: '', label: S.profileNone },
-          ...this._profiles.map((p) => ({ value: p.id, label: p.name })),
+          ...this._profiles.map((p) => ({
+            value: p.id,
+            label: profileLabel(p, this._profiles),
+          })),
         ]),
       },
       {

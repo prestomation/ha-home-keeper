@@ -594,10 +594,10 @@ describe('statusChipHtml', () => {
     expect(html).toContain('label="Out of stock"');
     expect(html).toContain('class="hk-overdue"');
     expect(html).not.toContain('Low stock');
-    // A snoozed reminder waits, so it keeps the calm chip.
+    // A snoozed reminder waits, so it has the calm colour. The part is still empty.
     const snoozed = { ...buy, next_due: '2026-06-20T12:00:00Z' };
     const waits = statusChipHtml(snoozed, undefined, { now, assets: empty });
-    expect(waits).toContain('label="Low stock"');
+    expect(waits).toContain('label="Out of stock"');
     expect(waits).toContain('class="hk-shopping"');
   });
 

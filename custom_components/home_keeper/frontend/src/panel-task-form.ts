@@ -49,12 +49,12 @@ import {
   assetsForTask,
   consumableLinks,
   escapeHTML,
-  formatQuantity,
   safeHref,
   setBtnWeight,
   partLinksToShow,
   urlHost,
   isBuyTask,
+  stockText,
   taskDeleteBody,
   taskHomeName,
 } from './utils';
@@ -272,14 +272,7 @@ function partLinkLine(p: PanelHost, part: PartLink, linkPart = true): string {
   if (!asset || !linked) return '';
   const stock =
     linked.stock != null
-      ? ` · ${escapeHTML(
-          t(
-            linked.reorder_at != null && linked.stock <= linked.reorder_at
-              ? 'part.lowStock'
-              : 'part.inStock',
-            { n: formatQuantity(linked.stock, linked.stock_unit) },
-          ),
-        )}`
+      ? ` · ${escapeHTML(stockText(linked))}`
       : '';
   const name = linked.url && linkPart
     ? `<a href="${safeHref(linked.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(linked.name)}</a>`

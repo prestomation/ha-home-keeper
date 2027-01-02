@@ -1,6 +1,6 @@
 import { matchesQuery } from './card-filter';
 import type { Asset, Part, Task } from './types';
-import { isBuyTask, isCompletedOneOff, isUseTask } from './utils';
+import { isBuyTask, isCompletedOneOff, isLowPart, isUseTask } from './utils';
 
 /**
  * The pure logic of the Parts view: which parts it lists, how it filters, counts,
@@ -45,12 +45,6 @@ export function parsePartsSort(value: unknown): PartsSort {
 }
 export function parsePartsMode(value: unknown): AssetMode {
   return oneOf(ASSET_MODES, value, 'appliances');
-}
-
-// parity: part_low
-/** Low stock: a count at or below the reorder point. Needs both numbers. */
-export function isLowPart(part: Part): boolean {
-  return part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at;
 }
 
 // parity: part_tracks_stock

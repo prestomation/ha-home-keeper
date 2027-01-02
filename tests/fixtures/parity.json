@@ -6,7 +6,7 @@
       "python": "custom_components/home_keeper/profiles.py::matches_filter",
       "typescript": "custom_components/home_keeper/frontend/src/card-filter.ts::profileMatches",
       "cases": "tests/fixtures/profile_filter_cases.json",
-      "min_cases": 64,
+      "min_cases": 74,
       "corpus": true
     },
     {
@@ -34,7 +34,7 @@
     {
       "id": "part_low",
       "python": "custom_components/home_keeper/assets.py::part_is_low",
-      "typescript": "custom_components/home_keeper/frontend/src/parts-overview.ts::isLowPart",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::isLowPart",
       "cases": "tests/fixtures/part_low_cases.json",
       "min_cases": 11
     },

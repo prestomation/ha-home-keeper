@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isLowPart } from '../src/utils.ts';
 import {
   PARTS_FILTERS,
   PARTS_GROUPS,
@@ -8,7 +9,6 @@ import {
   countParts,
   filterParts,
   groupParts,
-  isLowPart,
   isUncountedPart,
   parsePartsFilter,
   parsePartsGroup,

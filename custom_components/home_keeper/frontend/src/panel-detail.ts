@@ -88,6 +88,7 @@ import {
   isBuyTask,
   isCompletedOneOff,
   isMonitoredDormant,
+  isShortPart,
   navigateTo,
   partStockButtonStep,
   partStockStep,
@@ -97,6 +98,8 @@ import {
   safeHref,
   scanRequired,
   setDueTime,
+  shortStockWord,
+  stockText,
   typedStock,
   countedProgress,
   isPausedPartTask,
@@ -858,7 +861,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
             `<span style="width:${pct.toFixed(1)}%"></span></div>`;
         }
       }
-      const low = part.stock != null && part.reorder_at != null && part.stock <= part.reorder_at;
+      const low = isShortPart(part);
       let spares = '';
       // A part the owner has just added tracks nothing yet: it starts untracked so
       // an invented count never opens a Buy task the user did not ask for. The
@@ -880,9 +883,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
         // read-only chip — there is nothing to adjust yet.
         spares = part.id && !readOnly
           ? stockStepper(part, low, onHand)
-          : low
-            ? chip(t('part.lowStock', { n: onHand }), 'hk-overdue')
-            : chip(t('part.inStock', { n: onHand }));
+          : chip(stockText(part), low ? 'hk-overdue' : '');
         // What one completion takes off, when it isn't the plain single spare.
         if (part.consume_quantity != null) {
           spares += chip(t('part.perUse', { n: formatQuantity(part.consume_quantity, part.stock_unit) }));
@@ -1014,7 +1015,7 @@ export function stockStepper(
     `<ha-icon-button class="hk-stock-inc" label="${escapeHTML(t('btn.stockInc'))}"></ha-icon-button>` +
     `</div>` +
     (low && opts.lowWord !== false
-      ? `<span class="hk-stock-low">${escapeHTML(t('part.low'))}</span>`
+      ? `<span class="hk-stock-low">${escapeHTML(shortStockWord(part))}</span>`
       : '')
   );
 }

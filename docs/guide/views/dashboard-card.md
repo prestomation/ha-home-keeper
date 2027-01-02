@@ -39,7 +39,8 @@ later today, the same as in the panel.
 A [buy task](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) for an
 empty part shows under **Overdue** with a red **Out of stock** label, and `filter: overdue`
 includes it. A buy task for a part that is low but not empty shows under **Shopping** with
-**Low stock**. A snoozed buy task stays under **Shopping** until the snooze ends.
+**Low stock**. A snoozed buy task stays under **Shopping** until the snooze ends. If its part
+is empty, it says **Out of stock**.
 `filter: shopping` keeps all buy tasks, which includes those for empty parts. To remove buy
 tasks from a card, use a Profile with **Exclude shopping**.
 

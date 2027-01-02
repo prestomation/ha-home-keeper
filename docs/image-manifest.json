@@ -254,6 +254,10 @@
     "553b-panel-mobile-board.png": {"kind": "evidence"},
     "553c-card.png": {"kind": "evidence"},
     "553c-card-mobile.png": {"kind": "evidence"},
+    "553d-panel-parts.png": {"kind": "evidence"},
+    "553d-panel-mobile-parts.png": {"kind": "evidence"},
+    "553e-panel-appliance-parts.png": {"kind": "evidence"},
+    "553e-panel-mobile-appliance-parts.png": {"kind": "evidence"},
     "56-panel-task-duplicate-drawer.png": {"kind": "guide", "capture": "screenshots"},
     "57-panel-task-search.png": {"kind": "guide", "capture": "screenshots"},
     "57b-panel-appliance-search.png": {"kind": "guide", "capture": "screenshots"},
@@ -571,6 +575,14 @@
     "help-text-mobile-settings-problem.png": {"kind": "evidence"},
     "help-text-sensor-form.png": {"kind": "evidence"},
     "help-text-settings-general.png": {"kind": "evidence"},
-    "help-text-settings-problem.png": {"kind": "evidence"}
+    "help-text-settings-problem.png": {"kind": "evidence"},
+    "built-in-profile-settings.png": {"kind": "evidence"},
+    "built-in-profile-settings-mobile.png": {"kind": "evidence"},
+    "built-in-profile-notify.png": {"kind": "evidence"},
+    "built-in-profile-notify-mobile.png": {"kind": "evidence"},
+    "built-in-profile-filter.png": {"kind": "evidence"},
+    "built-in-profile-filter-mobile.png": {"kind": "evidence"},
+    "built-in-profile-card.png": {"kind": "evidence"},
+    "built-in-profile-card-mobile.png": {"kind": "evidence"}
   }
 }

@@ -6,7 +6,8 @@
  * that has no fingerprint (the `change` event). Each one counts as 1 change in `seen`.
  * A load starts with the count it covers. When it ends with success, the data on
  * screen covers that count (`shown`), not the count when it ends. So a change that
- * arrives while a load runs causes 1 more load. A failed load covers nothing.
+ * arrives while a load runs causes 1 more load. A failed load covers nothing, also with
+ * no change before it, so a later push loads again.
  *
  * The caller asks {@link shouldLoad} after each event and starts the load.
  *
@@ -71,7 +72,7 @@ export function refreshStep(s: RefreshState, e: RefreshEvent): RefreshState {
       const clean = e.ok && from === s.seen;
       return {
         ...s,
-        shown: e.ok ? from : s.shown,
+        shown: e.ok ? from : Math.min(s.shown, from - 1),
         loading: null,
         echoUntil: clean ? e.now + e.echoMs : 0,
         retryAt: e.ok ? 0 : e.now + LOAD_RETRY_MS,

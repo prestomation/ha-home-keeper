@@ -19,7 +19,6 @@ import {
   countParts,
   filterParts,
   groupParts,
-  isLowPart,
   partMatchesQuery,
   replaceTaskForPart,
   useTaskForPart,
@@ -32,7 +31,9 @@ import {
   escapeHTML,
   formatQuantity,
   isPausedPartTask,
+  isShortPart,
   safeHref,
+  shortStockWord,
   useCountLabel,
 } from './utils';
 
@@ -63,7 +64,7 @@ function nextText(p: PanelHost, row: PartRow): string {
 function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   const { part, asset } = r;
   const id = part.id as string;
-  const low = isLowPart(part);
+  const low = isShortPart(part);
   const counted = part.stock != null;
   const onHand = counted ? formatQuantity(part.stock as number, part.stock_unit) : '';
   const chip = (label: string, cls = ''): string =>
@@ -105,9 +106,9 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   const status = !counted
     ? chip(t('parts.filter.uncounted'))
     : low
-      ? chip(t('chip.lowStock'), 'hk-overdue')
+      ? chip(shortStockWord(part), 'hk-overdue')
       : chip(t('parts.status.ok'));
-  // A low part links its Buy task, when it has one.
+  // A short part links its Buy task, when it has one.
   const buyTask = low ? buyTaskForPart(p._tasks, asset.id, id) : undefined;
   const buy = buyTask
     ? `<a class="hk-part-link hk-pt-buy" href="${safeHref(

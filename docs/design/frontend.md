@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: f2d7d0d5e9f9
+source_hash: 58f93cbc8431
 ---
 
 # Frontend
@@ -102,21 +102,22 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
 when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
-change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. A live load waits while `_liveBusy()`; 1 that ends under an overlay renders after it.
-A change up to 2 s after the load of an own action is its echo. `panel-list-patch.ts` redraws rows.
+change during a load loads again. So does a failed load, and a card load with buy tasks but no
+stock. A `_refresh` during a load waits for the next one. A live load waits for `_liveBusy()`, and
+its render for an overlay. A change up to 2 s after the load of an own action is its echo.
 
 ### Task layouts, the list bar, preferences and styles
 
 Tasks draws Rows, Tiles or a Board (`task-layout.ts`, `panel-lists.ts`). `utils.isLateWork` is the 1
-rule for Overdue there and on the card: a buy task joins it when its part is empty. Above the tasks,
-`panel-controls.taskBar` draws a sticky bar: Search, Filters, the spend button, Add, and a chip for
-each active filter (`list-bar.ts`). A pinned bar has `data-stuck`. `_render` keeps the board and
-pane scroll. A screen choice is per browser (`localStorage`, `LS_*` in `panel-types.ts`). A personal
-choice (task layout) is per user, in HA user data (`home_keeper_<pref>`, `api.getTaskLayout`).
-`panel-styles.STYLES` starts with `--hk-*` tokens on `:host`, each mapped to a Home Assistant theme
-variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Settings index) and
-700px (bottom tabs, folded filters, stacked rows and parts cards).
+rule for Overdue there and on the card: a buy task joins it when its part is empty.
+`utils.shortStockWord` gives the word for a low or empty part. `panel-controls.taskBar` draws a
+sticky bar: Search, Filters, spend, Add, and a chip per active filter (`list-bar.ts`). A pinned bar
+has `data-stuck`. `_render` keeps the board and pane scroll. A screen choice is per browser
+(`localStorage`, `LS_*` in `panel-types.ts`). A personal choice (task layout) is per user, in HA
+user data (`home_keeper_<pref>`, `api.getTaskLayout`). `panel-styles.STYLES` starts with `--hk-*`
+tokens on `:host`, each mapped to a Home Assistant theme variable. Media queries change the layout
+at 1150px (sheet drawer), 1000px (Settings index) and 700px (bottom tabs, folded filters, stacked
+rows and parts cards).
 
 ### Dashboard card
 

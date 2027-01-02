@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HomeKeeperCard } from '../src/card.ts';
 import { setLanguage } from '../src/i18n.ts';
+import { LOAD_RETRY_MS } from '../src/refresh-machine.ts';
 import { definePanelStubs, makeHass, mountPanel, waitFor } from './panel-harness.js';
 
 /**
@@ -42,12 +43,21 @@ const ASSETS = [
 const DUE = [-3, -0.1, 2, 40, null];
 /** `null` is ordinary work, and `gone` is a part that the appliance no longer has. */
 const PARTS = [null, ...Object.keys(STOCK), 'gone'];
-const EVERY_MIX = DUE.flatMap((days) =>
-  PARTS.flatMap((part) => [true, false].map((enabled) => ({ days, part, enabled }))),
-);
+const EVERY_MIX = [
+  ...DUE.flatMap((days) =>
+    PARTS.flatMap((part) => [true, false].map((enabled) => ({ days, part, enabled }))),
+  ),
+  // A reminder that the user completed stays while its part is low or empty.
+  ...PARTS.slice(1).flatMap((part) =>
+    [true, false].map((enabled) => ({ days: null, part, enabled, bought: true })),
+  ),
+];
+/** The ids of the reminders that the user completed. */
+const boughtIds = (specs) =>
+  specs.flatMap(({ bought, enabled }, i) => (bought && enabled ? [`t${i}`] : [])).sort();
 
 const build = (specs) =>
-  specs.map(({ days, enabled, part }, i) => ({
+  specs.map(({ days, enabled, part, bought }, i) => ({
     id: `t${i}`,
     name: `Task ${i}`,
     recurrence_type: part ? 'one-off' : 'floating',
@@ -55,7 +65,8 @@ const build = (specs) =>
     unit: 'months',
     next_due: days === null ? null : at(days),
     enabled,
-    completions: [],
+    last_completed: bought ? at(-1) : null,
+    completions: bought ? [{ ts: at(-1) }] : [],
     source: part ? { buy: { asset_id: 'a1', part_id: part } } : null,
   }));
 
@@ -91,6 +102,10 @@ describe('every surface that says Overdue', () => {
       expect(idsOf(root, `${card}.overdue`, 'data-id'), `${layout} rail or dot`).toEqual(late);
       const pill = root.querySelector('[data-seg-val="overdue"] .hk-seg-count');
       expect(pill.textContent.trim(), 'pill').toBe(String(late.length));
+      const done = root.querySelector('[data-bucket="completed"]');
+      expect(idsOf(done, `${card}[data-id]`, 'data-id'), `${layout} completed`).toEqual(
+        boughtIds(EVERY_MIX),
+      );
       if (layout !== 'board') {
         const red = [...root.querySelectorAll(`${card}[data-id]`)]
           .filter((el) => el.querySelector('.hk-status .hk-overdue'))
@@ -122,6 +137,11 @@ describe('every surface that says Overdue', () => {
     const section = grouped.querySelector('[data-group-key="status:overdue"]');
     expect(idsOf(section, '.hk-row', 'data-task-id'), 'section').toEqual(late);
     expect(idsOf(grouped, '.hk-row.overdue', 'data-task-id'), 'rail').toEqual(late);
+    // The card has no Completed section, so a bought reminder has no date there.
+    const dateless = grouped.querySelector('[data-group-key="status:none"]');
+    expect(idsOf(dateless, '.hk-row', 'data-task-id'), 'no date').toEqual(
+      expect.arrayContaining(boughtIds(EVERY_MIX)),
+    );
     const red = [...grouped.querySelectorAll('.hk-row')]
       .filter((el) => el.querySelector('ha-assist-chip.hk-overdue'))
       .map((el) => el.getAttribute('data-task-id'));
@@ -178,6 +198,62 @@ describe('a reminder for an empty part', () => {
     fail = true;
     await card._refresh();
     expect(idsOf(card.shadowRoot, '.hk-row', 'data-task-id')).toEqual(['t0']);
+  });
+});
+
+describe('a card whose first stock read fails', () => {
+  /** A card with 1 due reminder for an empty part, or with *tasks*. */
+  async function setup(tasks) {
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const ctl = { fail: true, reads: 0 };
+    const base = makeHass({ tasks, assets: ASSETS });
+    const hass = {
+      ...base,
+      callWS: (msg) => {
+        if (msg.type !== 'home_keeper/get_assets') return base.callWS(msg);
+        ctl.reads++;
+        return ctl.fail ? Promise.reject(new Error('boom')) : base.callWS(msg);
+      },
+    };
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card', filter: 'overdue' });
+    document.body.appendChild(card);
+    card.hass = hass;
+    await waitFor(() => card._loaded);
+    return {
+      card,
+      ctl,
+      /** Time passes, and Home Assistant pushes a state that is not ours. */
+      async push(ms) {
+        clock += ms;
+        card.hass = { ...hass };
+        await new Promise((r) => setTimeout(r, 30));
+      },
+      rows: () => idsOf(card.shadowRoot, '.hk-row', 'data-task-id'),
+    };
+  }
+
+  it('reads the stock again, and then shows the empty part under Overdue', async () => {
+    const { ctl, push, rows } = await setup(build([{ days: -3, enabled: true, part: 'empty' }]));
+    expect(rows()).toEqual([]);
+    ctl.fail = false;
+    await push(LOAD_RETRY_MS - 1);
+    expect(ctl.reads, 'it waits before it tries again').toBe(1);
+    await push(1);
+    expect(ctl.reads).toBe(2);
+    expect(rows()).toEqual(['t0']);
+    await push(LOAD_RETRY_MS);
+    expect(ctl.reads, 'a good read ends it').toBe(2);
+  });
+
+  it('does not repeat the load when no reminder needs the stock', async () => {
+    const tasks = build([{ days: -3, enabled: true, part: null }]);
+    tasks[0].device_id = 'd1';
+    const { ctl, push, rows } = await setup(tasks);
+    expect(rows()).toEqual(['t0']);
+    await push(LOAD_RETRY_MS);
+    expect(ctl.reads).toBe(1);
   });
 });
 

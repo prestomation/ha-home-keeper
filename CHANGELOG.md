@@ -10,16 +10,25 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Changed
 
-- **Overdue empty parts.** When the stock of a part is 0, its buy task shows and counts under
-  **Overdue** with an **Out of stock** label, in the panel and on the dashboard card. To keep buy
+- **Overdue empty parts.** A part with a stock of 0 has an **Out of stock** label, and its buy
+  task shows and counts under **Overdue** in the panel and on the dashboard card. To keep buy
   tasks off a card with the **Overdue** filter, select a profile that has **Exclude shopping** on.
   (Fixes #553) (Thanks @mdarocha!)
-  Docs: docs/guide/appliances/appliances.md, docs/guide/views/dashboard-card.md
+  Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md,
+  docs/guide/views/dashboard-card.md
 
 ### Fixed
 
 - **Live panel stock.** An open panel shows a stock change from an automation or
   another screen at once, for each appliance that you made in Home Keeper.
+
+## [0.41.0b1] - 2027-01-01
+
+### Added
+
+- **[Built-in task profile](https://prestomation.github.io/ha-home-keeper/docs/guide/profiles).**
+  The profile **All tasks** is always there for notifications, the task list and dashboard
+  cards. To add use tasks to a profile of your own, turn on **Include use tasks**.
 
 ## [0.40.0] - 2026-12-31
 

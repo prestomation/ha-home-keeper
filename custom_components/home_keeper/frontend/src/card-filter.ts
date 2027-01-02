@@ -345,6 +345,41 @@ export interface ProfileFilter {
   /** Drop the auto-created "Buy {part}" reminders. Excludes by *kind*, not by id:
    *  a buy reminder has no label or area of its own to name. Absent means off. */
   exclude_shopping?: boolean;
+  /** Add the use tasks, which have no due date, under each status. Absent means off. */
+  include_use_tasks?: boolean;
+}
+
+/** The profile that is always there (`profiles.BUILT_IN_ALL_TASKS_ID`). */
+export const BUILT_IN_ALL_TASKS_ID = 'home_keeper_all_tasks';
+
+interface NamedProfile {
+  id: string;
+  name: string;
+}
+
+/**
+ * The text that a list or a picker shows for *profile*. The built-in profile has a
+ * translated name. When a profile of the user in *all* has that name too, the text says
+ * which one is built in.
+ */
+export function profileLabel(profile: NamedProfile, all: NamedProfile[]): string {
+  if (profile.id !== BUILT_IN_ALL_TASKS_ID) return profile.name;
+  const name = t('profile.all_tasks');
+  const taken = all.some((p) => p.id !== BUILT_IN_ALL_TASKS_ID && p.name === name);
+  return taken ? t('profile.built_in_named', { name }) : name;
+}
+
+/**
+ * The profile that *wanted* names, by id, then by name. The twin of
+ * `profiles.resolve_profile`: a profile of the user wins a name of the built-in one.
+ */
+export function findProfile<P extends NamedProfile>(profiles: P[], wanted: string): P | undefined {
+  const named = profiles.filter((p) => p.name === wanted);
+  return (
+    profiles.find((p) => p.id === wanted) ??
+    named.find((p) => p.id !== BUILT_IN_ALL_TASKS_ID) ??
+    named[0]
+  );
 }
 
 // parity: companion_keys
@@ -429,13 +464,17 @@ export function profileMatches(
   now = Date.now(),
 ): boolean {
   if (task.enabled === false) return false;
-  if (!task.next_due) return false;
-  // Status windows match the backend exactly: overdue = due at/before now; due_soon =
-  // overdue or due within DUE_SOON_DAYS; all = any dated, enabled task.
-  const due = new Date(task.next_due).getTime();
-  const status = filter.status || 'overdue';
-  if (status === 'overdue' && due > now) return false;
-  if (status === 'due_soon' && due > now + DUE_SOON_DAYS * DAY_MS) return false;
+  if (!task.next_due) {
+    // A use task has no date. The switch adds it under each status.
+    if (!filter.include_use_tasks || task.recurrence_type !== 'use') return false;
+  } else {
+    // Status windows match the backend exactly: overdue = due at/before now; due_soon =
+    // overdue or due within DUE_SOON_DAYS; all = any dated, enabled task.
+    const due = new Date(task.next_due).getTime();
+    const status = filter.status || 'overdue';
+    if (status === 'overdue' && due > now) return false;
+    if (status === 'due_soon' && due > now + DUE_SOON_DAYS * DAY_MS) return false;
+  }
   const taskLabels = taskLabelIds(task, devices, areas);
   const areaId = taskAreaId(task, devices);
   const labels = filter.labels ?? [];
@@ -469,6 +508,7 @@ export function profileMatches(
  * a profile set to Overdue answers `true` on a quiet day: it still owns tasks, none of
  * them is late yet. That is why the Test button sends `status: 'all'` — the status the
  * profile *saves* decides what it delivers on a schedule, not what a test can reach.
+ * A notification sends dated tasks only (`profiles.due_queue`), so a use task is not one.
  *
  * Answered from the panel's own task list rather than by asking the backend, so the
  * button can repaint on every profile change in the form without a round trip.
@@ -480,8 +520,9 @@ export function profileHasAnyTask(
   areas?: Record<string, HassArea>,
   now = Date.now(),
 ): boolean {
-  return tasks.some((task) =>
-    profileMatches(task, { ...filter, status: 'all' }, devices, areas, now),
+  return tasks.some(
+    (task) =>
+      !!task.next_due && profileMatches(task, { ...filter, status: 'all' }, devices, areas, now),
   );
 }
 

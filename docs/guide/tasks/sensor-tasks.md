@@ -200,7 +200,8 @@ or 1 if the part has none.
 ![The task form with 2 linked filters on a phone](../../images/34c-panel-mobile-multi-consumable-form.png)
 
 The task page shows 1 chip for each part. In the task list, the task has 1 short chip, such
-as **2 parts · Low stock**, which you can select to open the task.
+as **2 parts · Low stock**, which you can select to open the task. If 1 of the parts has a
+stock of 0, the chip says **2 parts · Out of stock**.
 
 ![A task page with 1 stock chip for each linked filter](../../images/34d-panel-multi-consumable-detail.png)
 

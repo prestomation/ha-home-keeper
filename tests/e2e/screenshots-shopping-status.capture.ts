@@ -12,7 +12,8 @@
  * from the parts list already saying the part was low.
  *
  * The last test takes the spare to 0 and shoots it under Overdue (#553), in the list, on
- * the board and on the dashboard card. The guide shows the list and the card.
+ * the board, on the dashboard card, in the Parts view and on the appliance page. The guide
+ * shows the list and the card.
  *
  * Its own harness rather than two more steps in `screenshots.capture.ts`: the tour is
  * a single 8-minute test that has to walk the whole panel to reach this state, so a
@@ -210,6 +211,25 @@ test('capture a buy reminder for an empty part', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await grouped();
     await docShot(page, '553c-card-mobile', await visibleFrame(page, dash));
+
+    // 4. The part itself, in the Parts view and on the appliance page.
+    const parts = async (path: string) => {
+      await page.goto(`/home-keeper/appliances/${path}`, { waitUntil: 'domcontentloaded' });
+      const row = panel.locator(`[data-part-row="${spare.id}"]`);
+      await expect(row).toBeVisible({ timeout: 30_000 });
+      await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(500);
+    };
+    await page.setViewportSize(DESKTOP);
+    await parts('parts');
+    await docShot(page, '553d-panel-parts');
+    await parts(`${assetId}/parts`);
+    await docShot(page, '553e-panel-appliance-parts');
+    await page.setViewportSize(PHONE);
+    await parts('parts');
+    await docShot(page, '553d-panel-mobile-parts');
+    await parts(`${assetId}/parts`);
+    await docShot(page, '553e-panel-mobile-appliance-parts');
   } finally {
     await setTaskLayout(page, 'rows');
     await adjust(1);
