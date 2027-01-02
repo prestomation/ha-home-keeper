@@ -1302,21 +1302,26 @@ def shared_amount_fault(
 
     An amount is a number with no unit of its own, so 250 (ml) on a part that gets a
     stock in bottles would take 250 bottles. *sent* is the part as the caller sent it.
-    Its ``stock_unit`` says the unit of its amount. Without one, an amount that is still
-    *amount_before* is in *unit_before*, and any other amount is a new one. *tasks*
-    names the tasks that have their own amount of this part.
+    Its ``stock_unit`` says the unit of its amount. ``None`` says that it has no unit.
+    Without one, an amount that is still *amount_before* is in *unit_before*, and any
+    other amount is a new one. An empty text says nothing: each part with a link has one
+    in the store, so a caller that sends the part back sends it too. *tasks* names the
+    tasks that have their own amount of this part.
     """
     unit = part_stock_unit(held)
     moved = unit_before is not None and unit_before != unit
-    amount = sent.get("consume_quantity")
+    amount = _normalize_consume_quantity(sent.get("consume_quantity"))
     stated = part_stock_unit(sent)
-    wrong = stated != unit if stated else moved and amount == amount_before
+    if stated or sent.get("stock_unit", "") is None:
+        wrong = stated != unit
+    else:
+        wrong = moved and amount == amount_before
     name = sent.get("name")
     if amount is not None and wrong:
         return (
             f"the consume_quantity of {name} is in {(stated or unit_before)!r}, but "
             f"the stock of {held['name']} is in {unit!r}. Send the amount in {unit!r}, "
-            "and send that unit as stock_unit"
+            f"and send {repr(unit) if unit else 'null'} as stock_unit"
         )
     if moved and (found := ", ".join(tasks)):
         return (

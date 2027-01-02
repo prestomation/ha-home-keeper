@@ -318,6 +318,20 @@ describe('the appliance form', () => {
     expect(await saved(panel, calls)).toMatchObject([{ consume_quantity: 250, stock_unit: 'bottles' }]);
   });
 
+  it('sends the unit that the draft gives a stock on the same appliance', async () => {
+    for (const unit of ['cans', '']) {
+      const calls = [];
+      const own = { ...CARTRIDGE, stock_source: null, stock: 4, stock_unit: 'l' };
+      const panel = await edit('/appliances/a2', { assets: shed([FUEL, own]), calls });
+      emitChange(form(panel, 0), { stock_from: 'a2/p2' });
+      buttons().at(-1).click();
+      emitChange(form(panel, 1), { stock_unit: unit });
+      draft(panel, 0).consume_quantity = 2;
+      const [first] = await saved(panel, calls);
+      expect(first).toMatchObject({ consume_quantity: 2, stock_unit: unit || null });
+    }
+  });
+
   it('asks when only the amount changes its unit, and not when the unit is the same', async () => {
     const linked = { ...CARTRIDGE, stock_source: { asset_id: 'a1', part_id: 'p7' } };
     const calls = [];

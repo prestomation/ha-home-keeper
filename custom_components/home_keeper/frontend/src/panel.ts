@@ -2178,10 +2178,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       .filter((p) => p.name && p.name.trim())
       .map((p) => {
         // With a new stock, say the unit of the amount. Home Keeper refuses an amount
-        // that can be in the old unit (`assets.shared_amount_fault`).
+        // that can be in the old unit (`assets.shared_amount_fault`). Null is "no unit".
         const old = stored?.find((x) => x.id === p.id)?.stock_source;
         return p.stock_source && stockSourceKey(p.stock_source) !== stockSourceKey(old)
-          ? { ...p, stock_unit: stockUnitOf(draftAssets(this), p) }
+          ? { ...p, stock_unit: stockUnitOf(draftAssets(this), p) || null }
           : p;
       });
     // Drop half-finished metadata rows (no label) so they don't fail validation.

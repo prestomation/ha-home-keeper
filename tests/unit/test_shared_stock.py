@@ -473,6 +473,8 @@ def units(store):
         ({"stock_unit": "ml", "consume_quantity": 250}, "'ml'"),
         ({"stock_unit": "", "consume_quantity": 250}, "'ml'"),
         ({"consume_quantity": 250}, "'ml'"),
+        ({"consume_quantity": "250"}, "'ml'"),
+        ({"stock_unit": None, "consume_quantity": 2}, "'ml'"),
         ({"stock_unit": "l", "consume_quantity": 2}, "'l'"),
         ({"stock_unit": "ml", "consume_quantity": 2}, "'ml'"),
         # The caller states a new amount, or the unit of the new stock.
@@ -499,6 +501,18 @@ def test_a_link_to_a_stock_in_another_unit_needs_a_new_amount(
     text = str(err.value)
     assert f"of Fuel is in {fault}, but the stock of Oil is in 'bottles'" in text
     assert _parts(store, mower)[0]["stock"] == 900
+
+
+def test_an_amount_for_a_stock_with_no_unit_is_sent_with_null(store, units):
+    _cellar, mower = units
+    shelf = _run(store.add_asset({"name": "Shelf", "parts": [{"name": "Bag"}]}))
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 250}
+    part["stock_source"] = _link(shelf)
+    for echo in ({}, {"stock_unit": ""}):
+        with pytest.raises(a.AssetValidationError, match="send null as stock_unit"):
+            _edit(store, mower, {**part, **echo})
+    _edit(store, mower, {**part, "stock_unit": None})
+    assert _parts(store, mower)[0]["consume_quantity"] == 250
 
 
 def test_a_new_part_can_state_the_unit_of_its_amount(store, units):
@@ -628,8 +642,17 @@ def test_an_old_file_does_not_bring_back_an_amount_in_the_old_unit(store, units)
     raw = document["appliances"][0]["parts"][0]
     raw.pop("stock", None)
     assert len(_plan(document, [cellar, linked]).problems) == 1
-    raw["consume_quantity"] = 2
-    assert _plan(document, [cellar, linked]).problems == ()
+    for amount in (2, None):
+        raw["consume_quantity"] = amount
+        plan = _plan(document, [cellar, linked])
+        assert plan.problems == ()
+        assert _planned(plan, "Mower")["parts"] == linked["parts"]
+    # With no count and no unit, the file is one that somebody wrote for this stock.
+    del raw["stock_unit"]
+    raw["consume_quantity"] = 3
+    plan = _plan(document, [cellar, linked])
+    assert plan.problems == ()
+    assert _planned(plan, "Mower")["parts"][0]["consume_quantity"] == 3
 
 
 _LINKS = st.sampled_from([None, "", 0, 1, 2, "gone"])

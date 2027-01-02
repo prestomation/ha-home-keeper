@@ -208,7 +208,7 @@ fields log 1 warning per run, and a later release removes them. A completion tak
 (default: the part `consume_quantity`) off each part. Read the links in `source["parts"]` and in the
 task events. A completion keeps 1 `stock_drawn` record for each part, and `delete_completion` gives
 each back. A part with `stock_source: {asset_id, part_id}` uses that stock: records and events name
-that part. In a new link, `consume_quantity` is in the `stock_unit` that you send.
+that part. In a new link, `consume_quantity` is in the `stock_unit` you send (null: no unit).
 
 For a use that is not a task, call `home_keeper.adjust_part_stock` with a negative `delta`.
 The response is `{stock, applied_delta, reorder_at, unit, status}`. To undo, send

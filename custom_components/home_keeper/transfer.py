@@ -1709,7 +1709,8 @@ def _drop_counts_of_shared_stock(
     A file from before ``stock_source`` can state a count for a part that uses the
     stock of another part now. The link stays, as each field that the file leaves out,
     so the count has no place to go. Its amount for 1 completion is in the unit of that
-    count, so the stored amount stays too. The warning names both.
+    count, so the stored amount stays too. The warning names both. In a file with no
+    count and no unit, the amount is in the unit of the shared stock.
     """
     shared = {p["id"]: p for p in stored.get("parts") or [] if p.get("stock_source")}
     parts = payload.get("parts")
@@ -1719,12 +1720,13 @@ def _drop_counts_of_shared_stock(
         old = shared.get(str(part.get("id")))
         if old is None:
             continue
+        stock, unit = part.pop("stock", None), part.pop("stock_unit", None)
+        if stock is None and not unit:
+            continue
         kept = old.get("consume_quantity")
         amount = part.get("consume_quantity")
         part["consume_quantity"] = kept
-        part.pop("stock_unit", None)
-        lost = part.pop("stock", None) is not None or amount != kept
-        if lost:
+        if stock is not None or amount not in (None, kept):
             problems.append(
                 Problem(
                     "appliances",

@@ -113,13 +113,10 @@ class SharedStock(RuleBasedStateMachine):
             "part_id": holder.part_id,
         }
         if state_unit:
-            fields["stock_unit"] = holder.unit
-        same_unit = (state_unit and holder.unit) or self.held(key).unit == holder.unit
+            fields["stock_unit"] = holder.unit or None
+        same_unit = state_unit or self.held(key).unit == holder.unit
         allowed = part.holder == to or (
-            key != to
-            and holder.holder is None
-            and not self.users(key)
-            and bool(same_unit)
+            key != to and holder.holder is None and not self.users(key) and same_unit
         )
 
         def apply():
