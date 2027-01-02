@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">To-do list sync | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/docs/guide/todo-sync"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="To-do list sync | Home Keeper"><meta data-rh="true" name="description" content="You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,"><meta data-rh="true" property="og:description" content="You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-805/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/docs/guide/todo-sync"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/docs/guide/todo-sync" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/docs/guide/todo-sync" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"To-do list sync","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-805/docs/guide/todo-sync"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-805/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-805/assets/js/runtime~main.87263101.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-805/assets/js/runtime~main.8f0b5516.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-805/assets/js/main.adc82d11.js" defer="defer"></script>
 </head>
 <body>
@@ -91,15 +91,17 @@ does. This applies after a completed item was on the list for 5 minutes.</p>
 <p>If the option is off or has no effect, a removed item is added again after 5 to 10 minutes.</p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="when-2-or-more-tasks-are-gone-from-a-list">When 2 or more tasks are gone from a list<a href="#when-2-or-more-tasks-are-gone-from-a-list" class="hash-link" aria-label="Direct link to When 2 or more tasks are gone from a list" title="Direct link to When 2 or more tasks are gone from a list" translate="no">​</a></h4>
 <p>If 2 or more tasks are gone from a list, and none of the items that it showed before are
-left, Home Keeper does not complete them. Buy tasks on the list count too, but the question
-does not show them. After 5 to 10 minutes, an admin gets the question
+left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets the question
 <strong>Tasks are gone</strong> in <strong>Settings → System → Repairs</strong>. Select 1 of these answers:</p>
 <ul>
 <li class=""><strong>Complete them</strong>: you checked off all of them.</li>
 <li class=""><strong>Put them back</strong>: the list lost them. Home Keeper adds them again.</li>
 </ul>
+<p>Buy tasks from the shopping list setting count too, so the question can show only 1 task. It
+does not show the buy tasks, and <strong>Put them back</strong> does not add them again.</p>
 <p>If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
-again. The question goes away when each task is completed or back on the list.</p>
+again. The question goes away when each task is completed or back on the list, or when you
+select another list for the profile.</p>
 <p>You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
 Other check-offs on this list also wait until you answer the question. If you ignore the question in
 Repairs, it comes back when another task goes from the list or when Home Assistant restarts.</p>
