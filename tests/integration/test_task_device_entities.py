@@ -10,7 +10,7 @@ import time
 from datetime import UTC, datetime
 
 from conftest import HA_URL, call_service, get_state
-from ha_registry import entity_registry, find_device, ws_send
+from ha_registry import entity_registry, entry_reload, find_device, ws_send
 
 STUB_DOMAIN = "home_keeper_battery_notes"
 STUB_DEVICE_KEY = "e2e_battery_device"
@@ -126,15 +126,23 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
             lambda e: all(x["disabled_by"] == "integration" for x in e.values()),
         )
 
-        call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
-        on = _task_entries(ha, task_id)
+        with entry_reload(ha, "home_keeper") as wait_for_reload:
+            options = {"task_device_entities": True}
+            call_service(ha, "home_keeper", "set_options", options)
+            on = _task_entries(ha, task_id)
+            # Home Assistant reloads the entry 30 seconds after an enable. The test
+            # stays until then, or the reload hits a later test (#789). Each call in
+            # that time gets its answer, also in the gap of the reload.
+            wait_for_reload(
+                lambda: call_service(
+                    ha, "home_keeper", "list_tasks", {}, return_response=True
+                )
+            )
         assert on["_done"]["disabled_by"] is None
         assert on["_overdue"]["disabled_by"] is None
         assert on["_next_due"]["disabled_by"] == "user"
         assert {s: e["entity_id"] for s, e in on.items()} == ids
-        # Home Assistant reloads the entry about 30 seconds after an enable, and that
-        # adds the entities again.
-        deadline = time.monotonic() + 90
+        deadline = time.monotonic() + 30
         while time.monotonic() < deadline and get_state(ha, ids["_overdue"]) is None:
             time.sleep(2)
         assert get_state(ha, ids["_overdue"]) is not None

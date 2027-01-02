@@ -96,6 +96,7 @@ from .const import (
 from .coordinator import (
     HomeKeeperCoordinator,
     async_apply_entry_options,
+    async_coordinator_after_reload,
     async_delete_orphaned_tasks,
     discard_edge_state,
     discard_edge_state_if_disabled,
@@ -979,8 +980,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     ``async_setup_entry`` (B02-1). Home Assistant's ``action-setup`` rule asks for
     this: a reload unloads the entry and sets it up again, and a service that went
     away with the unload made each call in that time fail with "action not found".
-    Each handler finds the coordinator when it is called, and raises the localized
-    ``integration_not_loaded`` error when no entry is loaded.
+    Each call waits a short time for an entry that reloads. Then the handler finds the
+    coordinator, and raises the localized ``integration_not_loaded`` error when no entry
+    is loaded.
     """
     _register_services(hass)
     # Listen for actionable-notification taps (mobile_app_notification_action) so a
@@ -1248,7 +1250,8 @@ def _register_services(hass: HomeAssistant) -> None:
     """Register Home Keeper services, once per Home Assistant run.
 
     Called from ``async_setup``. The services stay registered while the entry
-    reloads or is disabled; a handler raises ``integration_not_loaded`` then.
+    reloads or is disabled. A call waits a short time for an entry that reloads. With
+    no loaded entry after that, the handler raises ``integration_not_loaded``.
 
     These are the automation-facing surface and the same store methods the panel
     and entities use. DEFERRED: a `home_keeper.contribute_task` service (plus the
@@ -1258,11 +1261,14 @@ def _register_services(hass: HomeAssistant) -> None:
     Each handler runs with the context of its call as the caller, so the events
     that it fires name the user (``caller.py``).
     """
-    services = caller.ContextServices(hass.services)
+    services = caller.ContextServices(
+        hass.services, lambda: async_coordinator_after_reload(hass)
+    )
 
     def _coordinator() -> HomeKeeperCoordinator:
         if (coord := find_coordinator(hass)) is None:
-            # Reachable while the entry reloads, is disabled or failed to set up:
+            # Reachable while the entry is disabled, failed to set up or reloads for
+            # longer than ``async_coordinator_after_reload`` waits:
             # the services stay registered (see ``async_setup``). Surface a localized
             # HA error rather than a bare RuntimeError that shows as an opaque 500.
             raise HomeAssistantError(

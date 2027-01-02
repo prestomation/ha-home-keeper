@@ -101,6 +101,65 @@ def test_no_entry_is_not_reloading():
     assert coordinator.entry_is_reloading(_hass()) is False
 
 
+def _wait_in_gap(monkeypatch, entry, *, then=None, after=0):
+    """Run the wait on a fake clock. *then* runs after *after* sleeps."""
+    clock = SimpleNamespace(now=100.0, sleeps=0)
+
+    async def sleep(seconds):
+        clock.now += seconds
+        clock.sleeps += 1
+        if then and clock.sleeps == after:
+            then()
+
+    monkeypatch.setattr(
+        coordinator, "time", SimpleNamespace(monotonic=lambda: clock.now)
+    )
+    monkeypatch.setattr(coordinator, "asyncio", SimpleNamespace(sleep=sleep))
+    found = asyncio.run(coordinator.async_coordinator_after_reload(_hass(entry)))
+    return found, clock.now - 100.0
+
+
+def _gap_entry() -> SimpleNamespace:
+    state = coordinator.ConfigEntryState.NOT_LOADED
+    return SimpleNamespace(state=state, disabled_by=None, runtime_data=None)
+
+
+def test_the_wait_ends_when_the_reload_ends(monkeypatch):
+    entry, coord = _gap_entry(), _coord()
+
+    def load():
+        entry.state = coordinator.ConfigEntryState.LOADED
+        entry.runtime_data = coord
+
+    found, waited = _wait_in_gap(monkeypatch, entry, then=load, after=3)
+    assert found is coord
+    assert waited == pytest.approx(0.15)
+
+
+def test_the_wait_for_a_reload_stops_after_3_seconds(monkeypatch):
+    found, waited = _wait_in_gap(monkeypatch, _gap_entry())
+    assert found is None
+    assert waited == pytest.approx(3.0, abs=0.06)
+
+
+def test_the_wait_stops_at_once_when_the_setup_fails(monkeypatch):
+    entry = _gap_entry()
+
+    def fail():
+        entry.state = coordinator.ConfigEntryState.SETUP_ERROR
+
+    found, waited = _wait_in_gap(monkeypatch, entry, then=fail, after=2)
+    assert found is None
+    assert waited == pytest.approx(0.1)
+
+
+def test_a_loaded_entry_needs_no_wait(monkeypatch):
+    coord = _coord()
+    state = coordinator.ConfigEntryState.LOADED
+    entry = SimpleNamespace(state=state, disabled_by=None, runtime_data=coord)
+    assert _wait_in_gap(monkeypatch, entry) == (coord, 0.0)
+
+
 # ── B18-6 ────────────────────────────────────────────────────────────────────
 def _hass_with_edges() -> SimpleNamespace:
     hass = _hass()

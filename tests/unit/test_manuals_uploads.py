@@ -204,6 +204,11 @@ class _Request:
 def hass(tmp_path, monkeypatch):
     instance = _Hass(tmp_path)
     monkeypatch.setattr(manuals, "_coordinator", lambda hass: hass.coord)
+
+    async def after_reload(hass):
+        return hass.coord
+
+    monkeypatch.setattr(manuals, "_coordinator_after_reload", after_reload)
     return instance
 
 
@@ -628,28 +633,6 @@ def _serve_files(monkeypatch):
     return served
 
 
-def _get_photo_while_reloading(hass, monkeypatch, *, reloading, back_after):
-    """GET a photo while no coordinator is loaded; one comes after *back_after* s."""
-    monkeypatch.setattr(manuals, "_entry_reloading", lambda hass: reloading)
-    store = _TaskStore({"t1": {"id": "t1"}})
-    _post_photo_with(hass, store, "a.png", _png())
-    hass.coord = None
-
-    async def run():
-        async def reload_done():
-            await asyncio.sleep(back_after)
-            hass.coord = types.SimpleNamespace(store=store)
-
-        task = asyncio.ensure_future(reload_done())
-        result = await manuals.HomeKeeperTaskPhotoView().get(
-            _PhotoRequest(hass, _Reader([])), "t1", PHOTO_ID
-        )
-        await task
-        return result
-
-    return asyncio.run(run())
-
-
 def _post_photo_with(hass, store, filename, data):
     hass.coord = types.SimpleNamespace(store=store)
     return _post_photo(hass, filename, data)
@@ -660,26 +643,19 @@ def test_a_task_photo_get_during_a_reload_waits_for_the_entry(
 ):
     # Bombadil 14 Dec: a signed URL was minted just before the entry reloaded, and
     # the image request came in the gap. The 404 was a failed request that is no
-    # fault of the photo.
+    # fault of the photo. The wait has its own tests in test_coordinator_lifecycle.py.
     served = _serve_files(monkeypatch)
+    store = _TaskStore({"t1": {"id": "t1"}})
+    _post_photo_with(hass, store, "a.png", _png())
+    hass.coord = None
 
-    result = _get_photo_while_reloading(
-        hass, monkeypatch, reloading=True, back_after=0.2
-    )
+    async def after_reload(hass):
+        return types.SimpleNamespace(store=store)
 
-    assert result[0] == "file"
+    monkeypatch.setattr(manuals, "_coordinator_after_reload", after_reload)
+
+    assert _get_photo(hass, PHOTO_ID)[0] == "file"
     assert served == [(_task_dir(tmp_path) / f"{PHOTO_ID}__a.png").resolve()]
-
-
-def test_a_task_photo_get_with_no_reload_is_404_at_once(hass, tmp_path, monkeypatch):
-    # No entry is on its way back (disabled or removed): there is nothing to wait for.
-    _serve_files(monkeypatch)
-
-    result = _get_photo_while_reloading(
-        hass, monkeypatch, reloading=False, back_after=0.2
-    )
-
-    assert result.status == 404
 
 
 def test_the_sweep_removes_only_the_folders_of_gone_tasks(hass, tmp_path):

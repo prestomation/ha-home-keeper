@@ -14,7 +14,7 @@ Imports Home Assistant only for type checking, so the unit tier runs it as is.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine, Iterator
+from collections.abc import Awaitable, Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
@@ -52,11 +52,14 @@ def caller(context: Context | None) -> Iterator[None]:
         _CALLER.reset(token)
 
 
-def service(handler: ServiceHandler) -> ServiceHandler:
-    """*handler*, run with the context of its service call as the caller."""
+def service(
+    handler: ServiceHandler, ready: Callable[[], Awaitable[object]]
+) -> ServiceHandler:
+    """*handler*, run after *ready* with the context of its call as the caller."""
 
     @wraps(handler)
     async def _with_caller(call: ServiceCall) -> ServiceResponse:
+        await ready()
         with caller(call.context):
             return await handler(call)
 
@@ -64,10 +67,16 @@ def service(handler: ServiceHandler) -> ServiceHandler:
 
 
 class ContextServices:
-    """``hass.services`` that registers each handler with :func:`service`."""
+    """``hass.services`` that registers each handler with :func:`service`.
 
-    def __init__(self, services: ServiceRegistry) -> None:
+    *ready* runs before each call. It waits for an entry that reloads.
+    """
+
+    def __init__(
+        self, services: ServiceRegistry, ready: Callable[[], Awaitable[object]]
+    ) -> None:
         self._services = services
+        self._ready = ready
 
     def async_register(
         self,
@@ -78,7 +87,9 @@ class ContextServices:
         **kwargs: Any,
     ) -> None:
         """Register *handler* as ``hass.services.async_register`` does."""
-        self._services.async_register(domain, name, service(handler), schema, **kwargs)
+        self._services.async_register(
+            domain, name, service(handler, self._ready), schema, **kwargs
+        )
 
 
 def websocket(handler: Callable[..., Any]) -> Callable[..., Any]:

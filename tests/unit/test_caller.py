@@ -59,6 +59,26 @@ def test_the_caller_is_reset_when_the_block_raises():
 # ── services ─────────────────────────────────────────────────────────────────
 
 
+async def _ready() -> None:
+    """The entry is loaded, so there is no wait."""
+
+
+def test_a_service_handler_runs_only_after_the_entry_is_ready():
+    order = []
+
+    async def ready():
+        await asyncio.sleep(0)
+        order.append("ready")
+
+    async def handle(call):
+        order.append("handle")
+
+    services = _Services()
+    caller.ContextServices(services, ready).async_register("home_keeper", "x", handle)
+    asyncio.run(services.registered[0][2](types.SimpleNamespace(context=_Ctx())))
+    assert order == ["ready", "handle"]
+
+
 def test_a_service_handler_runs_with_the_context_of_its_call():
     seen = []
 
@@ -66,7 +86,7 @@ def test_a_service_handler_runs_with_the_context_of_its_call():
         seen.append(caller.current())
         return {"ok": call.data}
 
-    wrapped = caller.service(handle)
+    wrapped = caller.service(handle, _ready)
     ctx = _Ctx("ann")
     call = types.SimpleNamespace(context=ctx, data=1)
 
@@ -91,7 +111,7 @@ def test_the_registrar_wraps_each_handler_and_keeps_the_arguments():
         seen.append(caller.current())
 
     services = _Services()
-    caller.ContextServices(services).async_register(
+    caller.ContextServices(services, _ready).async_register(
         "home_keeper", "add_task", handle, "SCHEMA", supports_response="optional"
     )
 
@@ -112,7 +132,7 @@ def test_the_registrar_passes_no_schema_when_none_is_given():
         return None
 
     services = _Services()
-    caller.ContextServices(services).async_register("home_keeper", "x", handle)
+    caller.ContextServices(services, _ready).async_register("home_keeper", "x", handle)
     assert services.registered[0][3] is None
 
 

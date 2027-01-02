@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b3] - 2027-01-02
+
+### Fixed
+
+- **Actions during reload.** An automation or a script no longer stops with the error "Home Keeper
+  isn't loaded right now" when Home Keeper reloads at that moment, for example 30 seconds after
+  you enable one of its entities. The action now waits for a moment and then runs.
+  Docs: none
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

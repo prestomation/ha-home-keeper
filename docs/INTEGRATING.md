@@ -21,7 +21,7 @@ catalog is in [EVENTS.md](EVENTS.md).
 
 - Guard every call with `hass.services.has_service("home_keeper", "<service>")`, so your
   integration works when Home Keeper is absent.
-- When the Home Keeper config entry reloads or is disabled, a call raises
+- A call waits up to 3 seconds for a reload. With a disabled or failed config entry, it raises
   `HomeAssistantError` with the translation key `integration_not_loaded`. Catch it where a
   failed call must not stop your code, and try again on `home_keeper_register_companions` (§9).
 - Use ids, not names. Each `task_id`, `asset_id`, `part_id` and `document_id` field also

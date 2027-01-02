@@ -76,7 +76,7 @@ def _service_registrations() -> list[tuple[str, str, str]]:
         func = node.func
         if not (isinstance(func, ast.Attribute) and func.attr == "async_register"):
             continue
-        # ``services`` is ``caller.ContextServices(hass.services)`` (#467).
+        # ``services`` is ``caller.ContextServices(hass.services, ...)`` (#467).
         if ast.unparse(func.value) != "services":
             continue
         if len(node.args) < 3 or not isinstance(node.args[1], ast.Constant):

@@ -474,31 +474,15 @@ def _coordinator(hass: HomeAssistant) -> Any:
     return find_coordinator(hass)
 
 
-def _entry_reloading(hass: HomeAssistant) -> bool:
-    """Whether the entry is between unload and setup (lazy import: no cycle)."""
-    from .coordinator import entry_is_reloading
-
-    return entry_is_reloading(hass)
-
-
-# A reload takes tens of milliseconds. No wait when no entry is coming back.
-_RELOAD_WAIT_S = 3.0
-_RELOAD_POLL_S = 0.05
-
-
 async def _coordinator_after_reload(hass: HomeAssistant) -> Any:
-    """The loaded coordinator. During a reload, wait for it, for a short time.
+    """The loaded coordinator, after a reload (lazy import: no cycle).
 
     A signed URL stays valid for 1 hour, so an image can ask for a file in the gap
-    of a reload. Without the wait, the browser gets a 404 for a file that exists.
+    of a reload.
     """
-    coord = _coordinator(hass)
-    waited = 0.0
-    while coord is None and waited < _RELOAD_WAIT_S and _entry_reloading(hass):
-        await asyncio.sleep(_RELOAD_POLL_S)
-        waited += _RELOAD_POLL_S
-        coord = _coordinator(hass)
-    return coord
+    from .coordinator import async_coordinator_after_reload
+
+    return await async_coordinator_after_reload(hass)
 
 
 def _uploader_is_a_real_user(request: web.Request) -> bool:

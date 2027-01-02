@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: f819fbf77776
+source_hash: 695fa4c94ea9
 ---
 
 # Architecture
@@ -68,8 +68,8 @@ deletes, `set_options`, the appliance report, export and import with their HTTP 
 ### Setup
 
 `async_setup` calls `_register_services` 1 time for each Home Assistant run, so services
-stay through reloads. A handler raises `integration_not_loaded` when no entry is loaded.
-Each websocket command calls the same store method as its service twin.
+stay through reloads. A call in a reload waits up to 3 s for the entry, and then a handler raises
+`integration_not_loaded`. Each websocket command calls the same store method as its service twin.
 `async_setup_entry` then runs these steps in order:
 
 1. Load the backend strings, then `HomeKeeperStore`, and apply the set due time
@@ -139,7 +139,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 - **A sidebar panel** over **a dashboard card for administration**: management is a
   full-page activity with forms and pickers, and native cards already do usage well.
 - **Services registered in `async_setup`** over **per-entry services**: a call during a
-  reload gets a clear error, not "action not found".
+  reload waits for the entry and gets its answer, not "action not found".
 - **A live apply when the entity set stays** over **a reload on each options change**: a
   reload makes each entity unavailable in the logbook. Cost: `options._APPLY_STEPS`.
 
