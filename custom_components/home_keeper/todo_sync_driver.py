@@ -60,6 +60,7 @@ from homeassistant.core import (
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
+from .models import StoreClosedError
 from .shopping import normalize_items
 from .todo_items import (
     CAP_DESCRIPTION,
@@ -244,6 +245,10 @@ class TodoSyncDriver(ABC):
                     self._logger.warning(self._unsettled_warning, self._MAX_PASSES)
                 else:
                     self._follow_up_later()
+        except StoreClosedError:
+            # The entry unloaded while this pass was at work. The pass that the next
+            # setup starts reads the lists again.
+            self._logger.debug("The entry unloaded during a to-do list sync")
         except Exception:  # a broken list must never break what triggered us
             self._logger.exception(self._failed_pass_message)
         finally:

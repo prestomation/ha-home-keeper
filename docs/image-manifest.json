@@ -19,6 +19,10 @@
     ]
   },
   "images": {
+    "small-bugs-card.png": {"kind": "evidence"},
+    "small-bugs-mobile-card.png": {"kind": "evidence"},
+    "small-bugs-mobile-part.png": {"kind": "evidence"},
+    "small-bugs-part.png": {"kind": "evidence"},
     "746-before.png": {"kind": "evidence"},
     "746-card-mobile.png": {"kind": "evidence"},
     "746-card.png": {"kind": "evidence"},

@@ -14,7 +14,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, time, tzinfo
 from typing import Any, TypeGuard
 
 from . import due_cause, models, recurrence, schedule_edit
@@ -1091,6 +1091,7 @@ def reanchor_edited_parts(
     tasks: dict[str, dict[str, Any]],
     *,
     now: datetime,
+    due_time: time | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Move a wear part's task when an edit changes ``last_replaced`` (B09-3).
 
@@ -1103,6 +1104,9 @@ def reanchor_edited_parts(
     through an appliance update, so undoing or moving a completion never snaps the
     task back to the part's date. A task keeps its schedule when it has a recorded
     completion at or after the new date, because that completion is newer evidence.
+
+    *due_time* is the set due time. The store fires an event for each task it gets
+    from here, so the date must be the final one.
     """
     old_dates = {
         part.get("id"): part.get("last_replaced")
@@ -1147,6 +1151,7 @@ def reanchor_edited_parts(
         updated = {**task, "last_completed": anchored}
         schedule_edit.after_edit(task, updated, now=now)
         moved[tid] = updated
+    schedule_edit.retime_floating(moved, due_time, now=now)
     return moved
 
 

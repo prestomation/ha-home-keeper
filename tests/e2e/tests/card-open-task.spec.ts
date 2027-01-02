@@ -73,6 +73,18 @@ test.describe('A tap on a card row (#702)', () => {
     expect(errors, errors.join('\n')).toHaveLength(0);
   });
 
+  test('a tap during a load opens the task @responsive', async ({ page }) => {
+    const errors = trackPanelErrors(page);
+    const card = await openCardDashboard(page);
+    await rowOf(card, TASK.fridgeFilter).locator('.hk-name-link').hover();
+    await page.mouse.down();
+    // The load gives the card new data while the button is down.
+    await card.evaluate((c) => (c as unknown as { _refresh(): Promise<void> })._refresh());
+    await page.mouse.up();
+    await expectTaskPage(page, TASK.fridgeFilter, 'Replace fridge filter');
+    expect(errors, errors.join('\n')).toHaveLength(0);
+  });
+
   test('the space around Done does not open or complete the task @responsive', async ({ page }) => {
     const card = await openCardDashboard(page);
     const { rowBox: box, partBox: done } = await scrollAndMeasure(

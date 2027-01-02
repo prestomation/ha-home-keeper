@@ -151,3 +151,92 @@ def test_due_today_on_an_overdue_task_sends_no_second_overdue_push(store):
     assert store._hass.bus.of("home_keeper_task_due_today_set") == []
     fired, _ = transitions.detect_transitions(state, dict(store._tasks), now=NOW)
     assert transitions.auto_crossings(state, fired) == []
+
+
+# ── an event has the due date that the store keeps ───────────────────────────
+
+
+def _wear(last_replaced):
+    return {
+        "id": "p1",
+        "name": "Filter",
+        "type": "wear",
+        "replace_interval": 90,
+        "replace_unit": "days",
+        "last_replaced": last_replaced,
+    }
+
+
+def _furnace(store, **extra):
+    """An appliance with 1 wear item, and the task of that item."""
+    data = {"name": "Furnace", "parts": [_wear("2026-05-01")], **extra}
+    asset = _run(store.add_asset(data))
+    _run(store.reconcile_part_tasks())
+    return asset, next(iter(store._tasks))
+
+
+def _edit(store, asset, parts):
+    _run(store.update_asset(asset["id"], {"parts": parts}))
+
+
+def _owner_edit(store, asset, parts):
+    _run(store.update_managed_asset(asset["id"], parts=parts))
+
+
+def _import(store, asset, parts):
+    record = {**asset, "parts": parts}
+    _run(
+        store.async_import_records(
+            assets_to_write=[(asset["id"], record, False)], tasks_to_write=[]
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("write", "extra"),
+    [
+        (_edit, {}),
+        (_owner_edit, {"managed_by": {"integration": "glue", "display_name": "Glue"}}),
+        (_import, {}),
+    ],
+)
+def test_the_event_of_a_new_replacement_date_has_the_set_due_time(store, write, extra):
+    """The event said 00:00, and the reconcile after it stored 08:00 with no event."""
+    _run(store.async_apply_due_time(EIGHT))
+    asset, task_id = _furnace(store, **extra)
+    part = {**asset["parts"][0], "last_replaced": "2026-06-01"}
+
+    write(store, asset, [part])
+
+    [event] = store._hass.bus.of(UPDATED)
+    assert event["changed_fields"] == ["last_completed", "next_due"]
+    assert event["next_due"] == at(2026, 8, 30, 8).isoformat()
+    _run(store.reconcile_part_tasks())
+    assert store._tasks[task_id]["next_due"] == event["next_due"]
+
+
+@pytest.mark.parametrize("is_new", [True, False])
+def test_the_event_of_an_imported_task_has_the_set_due_time(store, is_new):
+    """``transfer`` builds its records with no set time."""
+    _run(store.async_apply_due_time(EIGHT))
+    task = _floating(store, last_completed=at(2026, 5, 1, 9).isoformat())
+    done = at(2026, 6, 1, 22, 42)
+    record = {
+        **task,
+        "name": "Furnace filter, 16x25",
+        "last_completed": done.isoformat(),
+        "next_due": (done + timedelta(days=90)).isoformat(),
+    }
+    if is_new:
+        store._tasks.clear()
+        store._hass.bus.fired.clear()
+
+    _run(
+        store.async_import_records(
+            assets_to_write=[], tasks_to_write=[(task["id"], record, is_new)]
+        )
+    )
+
+    [event] = store._hass.bus.of("home_keeper_task_created" if is_new else UPDATED)
+    assert event["next_due"] == at(2026, 8, 30, 8).isoformat()
+    assert store._tasks[task["id"]]["next_due"] == event["next_due"]

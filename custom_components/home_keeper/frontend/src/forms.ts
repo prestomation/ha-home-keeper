@@ -2558,6 +2558,8 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   if (next.type !== 'wear') {
     next.replace_interval = null;
     next.replace_unit = null;
+    // Only if the key is there: a merge adds no key to a part that did not have it.
+    if (next.replace_also_every) next.replace_also_every = null;
     if (next.action) next.action = 'replace';
     // A consumable makes no task for a tag to complete, and its form hides the tag
     // fields. Clear them with the schedule, so the part stores no binding the user
@@ -2572,16 +2574,11 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   // below it never appeared and the form looked broken. Nothing is leaked to storage
   // by keeping it, because `assets._normalize_part` writes `replace_unit` only when
   // `replace_interval` is set, whatever the payload says.
-  // The backstop is one half of a counted interval, so it goes when the unit goes back
-  // to a time unit, as in the backend. The words of the user (`use_noun` and
-  // `use_task_name`) stay: nothing shows them until the part counts uses again.
-  //
-  // Guarded on the key already being there. A merge whose contract is "one form, its
-  // own fields" must not grow a part it was not asked to touch — the store would then
-  // read a changed record for an edit that changed nothing.
-  if (!partCountsUses(next)) {
-    if (next.replace_also_every) next.replace_also_every = null;
-  } else if (next.replace_interval != null) {
+  // A part that goes back to a time unit keeps its backstop and the words of the user
+  // (`use_noun`, `use_task_name`) in the draft, so a look at another unit loses nothing.
+  // No surface shows the backstop then (`partCountsUses`), and the backend clears it on
+  // the save.
+  if (partCountsUses(next) && next.replace_interval != null) {
     next.replace_interval = Math.min(next.replace_interval, MAX_USE_TARGET);
   }
   return next;

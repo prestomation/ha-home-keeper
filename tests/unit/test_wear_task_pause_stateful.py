@@ -8,6 +8,8 @@ and completes the tasks. The machine checks after each step:
 2. Its notes, photos and completions are those that the user wrote.
 3. Exactly the tasks that the part needs now are enabled.
 4. A second pass changes nothing.
+5. A new replacement date gives the task its final due date at once, with the set due
+   time. The store fires its event with that date, and the pass after it has no event.
 
 Run just these: `pytest tests/unit -m property`.
 """
@@ -15,10 +17,11 @@ Run just these: `pytest tests/unit -m property`.
 from __future__ import annotations
 
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import hk_reconcile as rc
 import hk_recurrence as recurrence
+import hk_schedule_edit as schedule_edit
 import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -36,7 +39,11 @@ _INTERVALS = {
 }
 
 
-def _asset(interval: tuple[str, int] | None, name: str = "Boiler") -> dict:
+def _asset(
+    interval: tuple[str, int] | None,
+    name: str = "Boiler",
+    last_replaced: str | None = None,
+) -> dict:
     unit, every = interval or (None, None)
     part = {
         "id": "p1",
@@ -44,6 +51,7 @@ def _asset(interval: tuple[str, int] | None, name: str = "Boiler") -> dict:
         "type": "wear",
         "replace_interval": every,
         "replace_unit": unit,
+        "last_replaced": last_replaced,
     }
     return {"id": "a1", "name": name, "parts": [part]}
 
@@ -51,9 +59,13 @@ def _asset(interval: tuple[str, int] | None, name: str = "Boiler") -> dict:
 class WearTaskKeepsContent(RuleBasedStateMachine):
     """1 wear part and the tasks that the reconciler makes for it."""
 
-    @initialize(interval=st.sampled_from(list(_INTERVALS)))
-    def start(self, interval: tuple[str, int] | None) -> None:
+    @initialize(
+        interval=st.sampled_from(list(_INTERVALS)),
+        due_time=st.sampled_from([None, time(8)]),
+    )
+    def start(self, interval: tuple[str, int] | None, due_time: time | None) -> None:
         self.now = _START
+        self.due_time = due_time
         self.interval = interval
         self.asset = _asset(interval)
         self.tasks: dict[str, dict] = {}
@@ -65,6 +77,7 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
         self.tasks, _ = rc.reconcile_part_tasks(
             {"a1": self.asset}, self.tasks, now=self.now
         )
+        schedule_edit.retime_floating(self.tasks, self.due_time, now=self.now)
         self._settle()
         for tid in self.tasks:
             self.written.setdefault(tid, {"notes": "", "photos": [], "done": []})
@@ -76,7 +89,7 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
 
     @rule(interval=st.sampled_from(list(_INTERVALS)), name=st.sampled_from(["A", "B"]))
     def edit_part(self, interval: tuple[str, int] | None, name: str) -> None:
-        after = _asset(interval, name)
+        after = _asset(interval, name, self.asset["parts"][0]["last_replaced"])
         for step in (rc.resume_part_tasks, rc.clear_unreached_limits):
             self.tasks.update(step(self.asset, after, self.tasks, now=self.now))
         self.asset, self.interval = after, interval
@@ -86,6 +99,19 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
     def clear_and_set(self, interval: tuple[str, int]) -> None:
         self.edit_part(None, "A")
         self.edit_part(interval, "A")
+
+    @rule(days=st.integers(0, 400))
+    def set_replacement_date(self, days: int) -> None:
+        day = (self.now - timedelta(days=days)).date().isoformat()
+        after = _asset(self.interval, self.asset["name"], day)
+        moved = rc.reanchor_edited_parts(
+            self.asset, after, self.tasks, now=self.now, due_time=self.due_time
+        )
+        told = {tid: task["next_due"] for tid, task in moved.items()}
+        self.tasks.update(moved)
+        self.asset = after
+        self._pass()
+        assert told == {tid: self.tasks[tid]["next_due"] for tid in told}
 
     @rule(text=st.sampled_from(["", "Turn off the gas", "Use tape"]), data=st.data())
     def write(self, text: str, data: st.DataObject) -> None:

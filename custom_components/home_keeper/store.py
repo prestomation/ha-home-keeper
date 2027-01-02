@@ -1648,7 +1648,9 @@ class HomeKeeperStore:
             return existing
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
-        reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
+        reanchored = _reanchor_edited_parts(
+            existing, merged, self._tasks, now=now, due_time=self._due_time
+        )
         self._tasks.update(reanchored)
         resumed = self._resume_part_tasks(existing, merged)
         # A raised limit clears the task that the old limit made due.
@@ -1769,6 +1771,14 @@ class HomeKeeperStore:
                         ),
                     )
                 )
+        now = dt_util.now()
+        # ``transfer`` builds the records with no set due time. Give it to them before
+        # the events read them.
+        schedule_edit.retime_floating(
+            {task_id: record for task_id, record, _new in tasks_to_write},
+            self._due_time,
+            now=now,
+        )
         for task_id, record, is_new in tasks_to_write:
             existing = self._tasks.get(task_id)
             if existing is not None:
@@ -1805,10 +1815,11 @@ class HomeKeeperStore:
             for tid, task in self._tasks.items()
             if tid not in imported_task_ids
         }
-        now = dt_util.now()
         cleared: dict[str, dict[str, Any]] = {}
         for before, after in merged_assets:
-            reanchored = _reanchor_edited_parts(before, after, untouched, now=now)
+            reanchored = _reanchor_edited_parts(
+                before, after, untouched, now=now, due_time=self._due_time
+            )
             self._tasks.update(reanchored)
             untouched.update(reanchored)
             for task in reanchored.values():
@@ -2406,7 +2417,9 @@ class HomeKeeperStore:
             return asset
         # The owner's edit moves and clears tasks as an edit of the user does.
         now = dt_util.now()
-        reanchored = _reanchor_edited_parts(before, asset, self._tasks, now=now)
+        reanchored = _reanchor_edited_parts(
+            before, asset, self._tasks, now=now, due_time=self._due_time
+        )
         self._tasks.update(reanchored)
         resumed = self._resume_part_tasks(before, asset)
         cleared = _clear_unreached_limits(before, asset, self._tasks, now=now)

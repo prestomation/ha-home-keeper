@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { statusBucket } from '../src/card-filter.ts';
 import { setLanguage } from '../src/i18n.ts';
-import { mergePartForm, partCountsUses, partDependentSchema, partFormData } from '../src/forms.ts';
+import {
+  mergePartForm,
+  partBackstopLabel,
+  partCountsUses,
+  partDependentSchema,
+  partFormData,
+} from '../src/forms.ts';
 import {
   countedProgress,
   countedUses,
@@ -420,6 +426,20 @@ describe('mergePartForm', () => {
     const next = mergePartForm(counted, { replace_unit: 'months' });
     expect(next.use_noun).toBe('wears');
     expect(next.use_task_name).toBe('Wear rain jacket');
+  });
+
+  it('keeps the time backstop when the unit goes to a time unit and back', () => {
+    let part = counted;
+    for (const unit of ['months', 'days', 'uses']) {
+      part = mergePartForm(part, { replace_interval: 25, replace_unit: unit });
+      // While the part counts time, nothing shows the backstop.
+      expect(partBackstopLabel(part) !== '', unit).toBe(unit === 'uses');
+    }
+    expect(part).toMatchObject(counted);
+  });
+
+  it('drops the time backstop with the schedule when the part is no wear item', () => {
+    const next = mergePartForm(counted, { type: 'consumable' });
     expect(next.replace_also_every).toBeNull();
   });
 
