@@ -365,14 +365,15 @@ class SideBySide(RuleBasedStateMachine):
             return
         self._value()
         when = self._earlier(back)
-        # Version 0.40.0 left out an entry that never set the meter, in each move.
-        linked = all("meter_start" in e for _log, e in self._all())
-        same, was = self.same_undo and linked, entry["ts"]
+        was, linked = entry["ts"], [entry, self._all()[-1][1]]
+        same = self.same_undo and all("meter_start" in e for e in linked)
         change = r.move_completion if log == "completions" else r.move_skip
         old.move(self.old, log, was, when.isoformat(), self.now)
         change(self.new, was, when.isoformat(), now=self.now)
         ml.after_move(self.new, log, when.isoformat(), was)
-        if same:
+        # Version 0.40.0 left out an entry that never set the meter. So a move of it, or
+        # a move while it was or becomes the latest one, can differ.
+        if same and "meter_start" in self._all()[-1][1]:
             self._same()
         self._upgrade()
 
@@ -935,6 +936,25 @@ def test_a_move_of_the_latest_entry_leaves_the_state_of_the_meter():
     hand = _plain(0, [at(1, 10), at(3, 30, meter_set=2)])
     hand["count_start"] = {"value": 5, "ts": at(2)["ts"]}
     assert _move(hand, 3, 0) == 2
+
+
+def test_a_move_of_the_only_entry_that_set_the_meter():
+    """The entry keeps the state of the meter when no other one can have it."""
+    task = _plain(0, [at(1), at(3, 100, meter_set=2)])
+    assert _move(task, 3, 0) == 2
+    task = _plain(0, [at(1, 100), at(3, meter_set=200)])
+    assert _move(task, 3, 0) == 200
+    assert _move(task, 1, -2) == 200
+
+
+def test_an_import_over_an_entry_with_a_date_in_the_future():
+    """A Done of today counts after an undo of that entry."""
+    task = _plain(100, [at(48, 500)])
+    ml.date_start(task, START)
+    assert ml.baseline(task) == 500
+    _done(task, 1, 700)
+    delete(task, "completions", at(48)["ts"])
+    assert ml.baseline(task) == 700
 
 
 def test_an_import_from_before_the_log_has_a_time_before_the_start():

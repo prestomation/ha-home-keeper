@@ -218,9 +218,10 @@ def after_move(task: dict[str, Any], log: str, ts: str, old_ts: str) -> None:
     counted = since is None or was >= since
     back = past_others and counted and when < others[-1] <= was
     if back and _value(entry) != entry.get("reading"):
-        value = entry.pop(METER_SET)
+        value = entry[METER_SET]
         items = [item for item in _items(task) if item is not entry]
         if items:
+            del entry[METER_SET]
             items[-1][METER_SET] = value
         else:
             task[COUNT_START] = {**task[COUNT_START], "value": value}
@@ -239,7 +240,7 @@ def after_move(task: dict[str, Any], log: str, ts: str, old_ts: str) -> None:
 def date_start(task: dict[str, Any], now: datetime) -> None:
     """Keep the start of a stored *task* when an import adds old work to its log.
 
-    If no entry set the meter, the start is from now, so no entry of the file moves it.
+    If no entry set the meter, the start is from now, so no old entry moves it.
     Else an entry of the file from before the log does not move it.
     """
     start = task.get(COUNT_START)
@@ -249,7 +250,8 @@ def date_start(task: dict[str, Any], now: datetime) -> None:
     if not items:
         _set_since(task, max(now, _since(task) or now))
     elif "ts" not in start:
-        _set_since(task, _moment(items[0]["ts"]) or now)
+        # An entry can have a date in the future.
+        _set_since(task, min(now, _moment(items[0]["ts"]) or now))
 
 
 def after_edit(task: dict[str, Any], entry: Entry, old: Entry) -> None:

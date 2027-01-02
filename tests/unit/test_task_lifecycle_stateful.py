@@ -827,9 +827,9 @@ class MeterLog(RuleBasedStateMachine):
         goes_back = last is not None and old in items and when < last <= was
         if goes_back and value != reading:
             # The state of the meter stays with the entry that is the latest now.
-            self.values[new] = reading
             left = [key for key in self._items() if key != new]
             if left:
+                self.values[new] = reading
                 self.values[left[-1]] = value
             else:
                 self.start = value
@@ -879,7 +879,7 @@ class MeterLog(RuleBasedStateMachine):
         if not before_items:
             self.since = max(self.now, self.since or self.now)
         elif self.since is None:
-            self.since = self._order(before_items[0])[0]
+            self.since = min(self.now, self._order(before_items[0])[0])
         meter_log.date_start(merged, self.now)
         transfer.apply_history(merged, *files, now=self.now, meter_start=start)
         assert self.task == before
