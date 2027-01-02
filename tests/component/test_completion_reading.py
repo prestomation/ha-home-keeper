@@ -183,22 +183,34 @@ async def test_an_undo_after_a_correction_gives_the_corrected_reading(
 
 @pytest.mark.usefixtures("hk")
 @pytest.mark.parametrize(("by_hand", "after_undo"), [(False, 100), (True, 500)])
-async def test_an_undo_of_a_done_with_no_reading(
-    hass: HomeAssistant, by_hand: bool, after_undo: float
+@pytest.mark.parametrize(
+    ("log", "service", "undo"),
+    [
+        ("completions", "complete_task", "delete_completion"),
+        ("skips", "skip_task", "delete_skip"),
+    ],
+)
+async def test_an_undo_of_an_entry_with_no_reading(
+    hass: HomeAssistant,
+    log: str,
+    service: str,
+    undo: str,
+    by_hand: bool,
+    after_undo: float,
 ) -> None:
-    """The first reading after it belongs to the Done. A number of the user stays."""
+    """The first reading after it belongs to the entry. A number of the user stays."""
     task_id = await _add(
         hass, recurrence_type="sensor", sensor={**USAGE, "baseline": 100}
     )
-    await _call(hass, "complete_task", task_id=task_id)
+    await _call(hass, service, task_id=task_id)
     assert _task(hass, task_id)["sensor"]["baseline"] is None
     if by_hand:
         await _call(hass, "set_task_meter", task_id=task_id, baseline=500)
     else:
         await coordinator(hass).store.set_sensor_baseline(task_id, 500)
-    [entry] = _task(hass, task_id)["completions"]
+    [entry] = _task(hass, task_id)[log]
     assert entry["meter_set"] == (None if by_hand else 500)
-    await _call(hass, "delete_completion", task_id=task_id, ts=entry["ts"])
+    await _call(hass, undo, task_id=task_id, ts=entry["ts"])
     assert _task(hass, task_id)["sensor"]["baseline"] == after_undo
 
 
