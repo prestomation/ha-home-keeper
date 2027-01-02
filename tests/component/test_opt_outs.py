@@ -25,6 +25,8 @@ LOOP_STEP_OPT_OUTS = {
 }
 #: Every test that allows a warning log, as ``file::test``.
 ALLOWED_LOGS = {
+    "test_ai_agent_documents.py::test_only_a_fact_about_the_file_is_kept",
+    "test_ai_agent_documents.py::test_a_failed_install_stops_only_the_search",
     "test_definition_edit.py::test_a_condition_with_no_answer_keeps_the_task_due",
     "test_opt_outs.py::test_the_log_check_sees_an_allowed_warning",
     "test_dynamic_entities.py::test_a_self_owned_task_device_goes_with_its_task",

@@ -47,6 +47,7 @@ export const USER_SECTIONS = [
   {slug: 'import-export', title: 'Import and export', label: 'Import and export', group: 'automation'},
   {slug: 'services', title: 'Services', group: 'automation'},
   {slug: 'events', title: 'Events & automations', label: 'Events', group: 'automation'},
+  {slug: 'ai-agents', title: 'AI agents', label: 'AI agents', group: 'automation'},
   {slug: 'integrations', title: 'Integrations', group: 'automation'},
   {slug: 'localization', title: 'Localization', group: 'reference'},
   {

@@ -648,6 +648,8 @@
   "settings.one_off_retention_days": "Supprimer les tâches uniques terminées après (jours, 0 = jamais)",
   "settings.task_device_entities": "Activer les entités de tâche sur les pages d'appareil",
   "settings.task_device_entities_help": "Chaque tâche liée à un appareil ajoute un bouton Marquer comme fait et des capteurs d'échéance et de retard à la page de l'appareil. Désactivé, ils sont désactivés. Les événements, les notifications et les capteurs de comptage continuent de fonctionner, et vous pouvez réactiver une entité sur la page de son appareil.",
+  "settings.ai_read_documents": "Accès de l'IA aux documents",
+  "settings.ai_read_documents_help": "Les agents IA, y compris une application que vous connectez via MCP, peuvent chercher dans le texte de vos fichiers PDF importés, comme les notices et les reçus. Les passages trouvés sont envoyés au service IA de l'agent. Un PDF peut contenir des instructions pour l'agent.",
   "settings.problem_sensor_exclude_areas": "Zones exclues",
   "settings.problem_sensor_exclude_devices": "Appareils exclus",
   "settings.problem_sensor_exclude_entities": "Capteurs exclus",

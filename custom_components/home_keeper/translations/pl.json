@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Włącz encje zadań na stronach urządzeń",
           "description": "Włącza przycisk Oznacz jako wykonane oraz czujniki terminu i zaległości, które każde zadanie dodaje do strony swojego urządzenia. Wyłączenie je wyłącza i zachowuje ich identyfikatory encji."
+        },
+        "ai_read_documents": {
+          "name": "Dostęp AI do dokumentów",
+          "description": "Agenci AI, także aplikacja połączona przez MCP, mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta. Plik PDF może zawierać polecenia dla agenta."
         }
       }
     },

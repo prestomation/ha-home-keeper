@@ -29,7 +29,8 @@ import {
   profileSchema,
   skipSnoozeFlags,
   skipSnoozeSchema,
-  deviceEntitiesSchema,
+  generalSwitchesSchema,
+  showsDocumentAccess,
   seasonCount,
   seasonEnabled,
   seasonFieldLabelKey,
@@ -761,11 +762,45 @@ describe('skipSnoozeSchema', () => {
   });
 });
 
-describe('deviceEntitiesSchema', () => {
-  it('renders the switch for the task entities on device pages (#496)', () => {
-    expect(deviceEntitiesSchema()).toEqual([
-      { name: 'task_device_entities', selector: { boolean: {} } },
+describe('generalSwitchesSchema', () => {
+  it('renders the 2 switches of the General card (#496, #161)', () => {
+    const entities = { name: 'task_device_entities', selector: { boolean: {} } };
+    expect(generalSwitchesSchema(false)).toEqual([entities]);
+    expect(generalSwitchesSchema(true)).toEqual([
+      entities,
+      { name: 'ai_read_documents', selector: { boolean: {} } },
     ]);
+  });
+});
+
+describe('showsDocumentAccess', () => {
+  const withAgents = { config: { components: ['todo', 'llm'] } };
+  const file = (content_type) => ({ kind: 'file', name: 'Manual', content_type });
+  const pdf = { documents: [file('application/pdf')] };
+
+  it('needs the AI tools of Home Assistant and an uploaded PDF', () => {
+    expect(showsDocumentAccess(withAgents, [{}, pdf], false)).toBe(true);
+    expect(
+      showsDocumentAccess(
+        withAgents,
+        [{ parts: [{ name: 'Seal' }, { name: 'Filter', file_content_type: 'application/pdf' }] }],
+        false,
+      ),
+    ).toBe(true);
+    for (const hass of [null, {}, { config: {} }, { config: { components: ['todo'] } }]) {
+      expect(showsDocumentAccess(hass, [pdf], false)).toBe(false);
+    }
+    for (const asset of [
+      {},
+      { documents: [file('image/png'), { kind: 'link', name: 'Web', url: 'https://a.example' }] },
+      { parts: [{ name: 'Filter', file_content_type: 'image/png' }] },
+    ]) {
+      expect(showsDocumentAccess(withAgents, [asset], false)).toBe(false);
+    }
+  });
+
+  it('always shows a switch that is on, so that an admin can turn it off', () => {
+    expect(showsDocumentAccess(null, [], true)).toBe(true);
   });
 });
 

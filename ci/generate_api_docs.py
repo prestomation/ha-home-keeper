@@ -265,6 +265,30 @@ def render_services(sources: Sources) -> list[str]:
     return lines
 
 
+def render_agent_tools(sources: Sources) -> list[str]:
+    """The tools of an AI agent: the input fields and the reply keys of each one."""
+    return [
+        "## AI agent tools",
+        "",
+        "Home Assistant 2026.8 and later gives these tools to an AI agent that uses",
+        "**Device control**, if the Home Keeper to-do list is exposed to it. See the",
+        f"[AI agents guide]({_SITE}/docs/guide/ai-agents).",
+        "",
+        *_table(
+            ["Tool", "Changes data", "Input", "Reply keys"],
+            [
+                [
+                    f"`{spec.name}`" + (" (only over MCP)" if spec.mcp_only else ""),
+                    "yes" if spec.writes else "no",
+                    ", ".join(f"`{name}`" for name in spec.fields) or "none",
+                    ", ".join(f"`{name}`" for name in spec.reply),
+                ]
+                for spec in sources.surface.AGENT_TOOLS
+            ],
+        ),
+    ]
+
+
 def render_events(sources: Sources) -> list[str]:
     """The event catalog, then one payload table per shape they share."""
     surface = sources.surface
@@ -481,6 +505,7 @@ def render(sources: Sources) -> str:
         "",
         *render_surface_coverage(sources),
         *render_services(sources),
+        *render_agent_tools(sources),
         *render_events(sources),
         *render_triggers(sources),
         *render_device_triggers(sources),

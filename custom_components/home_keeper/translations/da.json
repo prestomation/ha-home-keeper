@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Aktivér opgaveentiteter på enhedssider",
           "description": "Aktiverer knappen Markér som udført og sensorerne for forfald og overskridelse, som hver opgave tilføjer til sin enhedsside. Fra deaktiverer dem og beholder deres entitets-id'er."
+        },
+        "ai_read_documents": {
+          "name": "AI-adgang til dokumenter",
+          "description": "AI-agenter, også en app, som du forbinder via MCP, kan søge i teksten i dine uploadede PDF-filer, for eksempel manualer og kvitteringer. De afsnit, der passer, sendes til agentens AI-tjeneste. En PDF kan indeholde instruktioner til agenten."
         }
       }
     },

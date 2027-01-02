@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Aufgaben-Entitäten auf Geräteseiten aktivieren",
           "description": "Aktiviert die Schaltfläche Erledigt und die Sensoren für Fälligkeit und Überfälligkeit, die jede Aufgabe auf ihrer Geräteseite anlegt. Aus deaktiviert sie und behält ihre Entitäts-IDs."
+        },
+        "ai_read_documents": {
+          "name": "KI-Zugriff auf Dokumente",
+          "description": "KI-Agenten, auch eine App, die du über MCP verbindest, können den Text deiner hochgeladenen PDF-Dateien durchsuchen, zum Beispiel Anleitungen und Belege. Die passenden Textstellen gehen an den KI-Dienst des Agenten. Ein PDF kann Anweisungen an den Agenten enthalten."
         }
       }
     },

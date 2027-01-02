@@ -51,6 +51,7 @@ _RELOAD_TABLE: dict[str, tuple[Any, bool]] = {
     const.OPTION_SHOPPING_LINE_STYLE: ("product_only", False),
     const.OPTION_COST_SUMMARY_PANEL: (False, False),
     const.OPTION_TASK_DEVICE_ENTITIES: (False, False),
+    const.OPTION_AI_READ_DOCUMENTS: (True, False),
     const.OPTION_DISMISSED_COMPANIONS: (["hue"], False),
     const.OPTION_HIDDEN_PANEL_TABS: (["spend"], False),
     const.OPTION_NOTIFICATIONS: (

@@ -2,6 +2,9 @@ Babel
 # The fixed-schedule engine (recurrence.py) expands RRULEs with dateutil. A runtime
 # requirement in manifest.json, so the pure unit lane needs it too.
 python-dateutil
+# document_text.py reads the text of an uploaded PDF. Home Assistant installs
+# it at the first search, so it is not in manifest.json.
+pypdf
 pytest
 pytest-cov
 pytest-timeout

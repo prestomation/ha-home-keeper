@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Taakentiteiten op apparaatpagina's inschakelen",
           "description": "Schakelt de knop Markeren als gedaan en de sensoren voor vervaldatum en achterstand in die elke taak aan de pagina van zijn apparaat toevoegt. Uit schakelt ze uit en behoudt hun entiteit-ID's."
+        },
+        "ai_read_documents": {
+          "name": "AI-toegang tot documenten",
+          "description": "AI-agents, ook een app die je via MCP verbindt, kunnen zoeken in de tekst van je geüploade pdf-bestanden, zoals handleidingen en bonnen. De gevonden passages gaan naar de AI-dienst van de agent. Een pdf kan instructies voor de agent bevatten."
         }
       }
     },

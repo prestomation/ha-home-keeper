@@ -175,9 +175,13 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   automations that are not tied to a device.
 - **Test fake events.** `testing.FakeHomeKeeper` cannot fire the overdue and due-soon
   events.
-- **Voice completion.** "I just changed the furnace filter" through Assist marks the
-  task done, and "what is due this week?" reads the list. No intent platform exists.
-
+- **AI agent tools for administration.** Tools that change appliances, parts, profiles or
+  settings. Home Assistant 2026.11 and later has an administrator tool set, "Home Assistant" (ID
+  `homeassistant`), and its developer docs put such tools there. The maintainer decides then.
+- **More AI agent tools.** Snooze and skip, and a last completion date for a new task.
+- **Text from scans.** The document search of an AI agent cannot read a PDF of pictures. Text
+  recognition needs a large program on the computer of the user.
+- **Completion by voice with no AI.** No intent platform exists.
 - **Remove the 1-link consumable fields.** About 2 months after 0.35.0, remove `asset_id`,
   `part_id` and `quantity` from `home_keeper.set_task_consumable` and its websocket
   command, and make `parts` required (#493). Remove the

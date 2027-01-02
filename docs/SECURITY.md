@@ -103,6 +103,45 @@ Any signed-in user can use these surfaces:
 - Read the spend and purchase totals, from the cost sensors and from
   `home_keeper/get_spend`. They add up the same costs that the 2 reads above give.
 
+- The [AI agent tools](#ai-agent-tools).
+
+## AI agent tools
+
+On Home Assistant 2026.8 and later, an AI agent gets 8 Home Keeper tools. 5 tools read data. The
+other 3 complete a task, check off a step and create a task. An app over MCP also gets a tool for
+document links. They are open. Each person who can talk to the agent can use them, and a voice
+device needs no user. The Home Assistant MCP server gives the same tools to each signed-in user.
+Each user can already do the same in the panel. No tool changes appliance data or settings.
+
+An agent gets the tools only while the Home Keeper to-do list is exposed to its assistant.
+Only an admin can change that.
+
+- **The data leaves the home.** Home Assistant sends each answer of a tool to the AI service of
+  the agent. The tools never send costs, serial numbers, persons or photos.
+  `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
+- **Text can hold instructions.** Words in a name or a note can make an agent complete a task that
+  the user did not name. 1 request can make 5 writes at most with these tools, and the agent must
+  then wait for the next message of the user. No Home Keeper tool deletes or replaces data.
+- **Home Assistant has its own to-do tools.** An agent can also complete a Home Keeper task with
+  `HassListCompleteItem`, where the 2 rules of Home Keeper for a limit and a question do not apply.
+- **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
+  write in the same request. This rule and the limit of 5 writes do not work over MCP, where
+  Home Keeper cannot see when the user sends a new message.
+- **Documents are off at first** because of private data in receipts. Only an admin can change the
+  option `ai_read_documents`. Off means no search and no link for all agents, also over MCP.
+- **Instructions in a document are a risk.** The tool descriptions say that the text is information
+  only, but an agent does not always obey that. The write tools of Home Keeper refuse each write in
+  a request that got a passage. They write again after the next message of the user, and this rule
+  does not work over MCP.
+- **Nothing stops the other tools of the agent after a document.** Examples are the to-do tool of
+  Home Assistant and the tools for lights and locks. Text in a PDF can try to use them.
+- **A document link is a secret for 15 minutes.** It opens 1 file with no login. Only an app over
+  MCP gets it, because a voice agent cannot open a link.
+- **A hostile PDF cannot stop Home Assistant.** A separate process reads each file, with limits on
+  memory, CPU time, pages and text. On macOS, the system can refuse the limit on memory, but the
+  other limits stay.
+- **The text of a PDF stays beside the file.** A delete of the file also deletes its text.
+
 ## Open stock writes
 
 Home Keeper accepts 2 exceptions to the admin-only rule for parts. A user who can complete a

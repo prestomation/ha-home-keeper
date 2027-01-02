@@ -20,3 +20,5 @@ types-PyYAML
 # fixed schedules with dateutil.rrule.
 python-dateutil
 types-python-dateutil
+# pdf_text.py imports it. It ships its own types.
+pypdf

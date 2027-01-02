@@ -6,6 +6,28 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b12] - 2027-01-01
+
+### Added
+
+- **[AI document access](https://prestomation.github.io/ha-home-keeper/docs/guide/ai-agents#ai-document-access).**
+  Your AI agent answers from the PDF manual of an appliance and names the page, and an app over MCP
+  also gets a download link. This is off until you turn on **AI document access** in the settings of
+  the panel, because the text goes to your AI service.
+  (Fixes #161) (Thanks @mdarocha!)
+  Docs: docs/guide/automation/ai-agents.md
+
+## [0.41.0b11] - 2027-01-01
+
+### Added
+
+- **[AI agent tools](https://prestomation.github.io/ha-home-keeper/docs/guide/ai-agents).** On Home
+  Assistant 2026.8 and later, your AI agent can answer questions about your home maintenance and
+  can add a task or mark a task or a step as done. Each agent that can control your devices gets
+  this with the update and sends names, steps, notes, dates and parts to its AI service, until you
+  turn off **Assist** for **Home Keeper Tasks** in **Settings → Voice assistants → Expose**.
+  (Thanks @mdarocha!)
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

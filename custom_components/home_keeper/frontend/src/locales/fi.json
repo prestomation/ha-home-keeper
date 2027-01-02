@@ -627,6 +627,8 @@
   "settings.one_off_retention_days": "Poista valmiit kertaluonteiset tehtävät (päivän kuluttua, 0 = ei koskaan)",
   "settings.task_device_entities": "Ota tehtäväentiteetit käyttöön laitesivuilla",
   "settings.task_device_entities_help": "Jokainen laitteeseen liitetty tehtävä lisää laitesivulle Merkitse tehdyksi -painikkeen sekä erääntymis- ja myöhästymisanturit. Pois päältä poistaa ne käytöstä. Tapahtumat, ilmoitukset ja laskenta-anturit toimivat edelleen, ja voit ottaa yksittäisen entiteetin uudelleen käyttöön sen laitesivulla.",
+  "settings.ai_read_documents": "Tekoälyn pääsy asiakirjoihin",
+  "settings.ai_read_documents_help": "Tekoälyagentit, myös MCP:n kautta yhdistämäsi sovellus, voivat hakea tekstiä lataamistasi PDF-tiedostoista, kuten käyttöohjeista ja kuiteista. Löydetyt kohdat lähetetään agentin tekoälypalveluun. PDF-tiedosto voi sisältää ohjeita agentille.",
   "settings.problem_sensor_exclude_areas": "Poissuljetut alueet",
   "settings.problem_sensor_exclude_devices": "Poissuljetut laitteet",
   "settings.problem_sensor_exclude_entities": "Poissuljetut anturit",

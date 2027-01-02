@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Activar entidades de tarea en las páginas de dispositivo",
           "description": "Activa el botón Marcar como hecha y los sensores de vencimiento y de retraso que cada tarea añade a la página de su dispositivo. Desactivado, los deshabilita y conserva sus ID de entidad."
+        },
+        "ai_read_documents": {
+          "name": "Acceso de la IA a documentos",
+          "description": "Los agentes de IA, también una aplicación que conectas por MCP, pueden buscar en el texto de los archivos PDF que subiste, como manuales y recibos. Los fragmentos encontrados se envían al servicio de IA del agente. Un PDF puede contener instrucciones para el agente."
         }
       }
     },

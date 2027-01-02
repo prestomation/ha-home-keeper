@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Ota tehtäväentiteetit käyttöön laitesivuilla",
           "description": "Ottaa käyttöön Merkitse tehdyksi -painikkeen sekä erääntymis- ja myöhästymisanturit, jotka kukin tehtävä lisää laitteensa sivulle. Pois päältä poistaa ne käytöstä ja säilyttää niiden entiteettitunnukset."
+        },
+        "ai_read_documents": {
+          "name": "Tekoälyn pääsy asiakirjoihin",
+          "description": "Tekoälyagentit, myös MCP:n kautta yhdistämäsi sovellus, voivat hakea tekstiä lataamistasi PDF-tiedostoista, kuten käyttöohjeista ja kuiteista. Löydetyt kohdat lähetetään agentin tekoälypalveluun. PDF-tiedosto voi sisältää ohjeita agentille."
         }
       }
     },

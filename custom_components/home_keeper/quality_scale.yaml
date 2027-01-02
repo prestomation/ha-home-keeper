@@ -39,7 +39,10 @@ rules:
       There are 2 requirements, both released on PyPI from a public source
       repository. Babel (BSD license) gives locale-aware numbers. python-dateutil
       (Apache 2.0 and BSD licenses) expands the RRULE of a fixed schedule, and Home
-      Assistant core installs it too. The other dependencies are HA core http and
+      Assistant core installs it too. The first search of an AI
+      agent in a document installs pypdf (BSD license, pure Python, document_text.py).
+      It is not in the manifest, because a failed download must not stop setup. The
+      other dependencies are HA core http and
       frontend.
   docs-actions:
     status: done
@@ -184,7 +187,8 @@ rules:
       Neither requirement does network I/O. Setup reads the locale data of Babel in
       the executor (backend_i18n.preload and assets.decimal_mark), so the event loop
       uses only cached values. python-dateutil is used only for dateutil.rrule, which
-      is pure computation and reads no files.
+      is pure computation and reads no files. pypdf runs only in a process of its own
+      (document_text.py).
   inject-websession:
     status: exempt
     comment: Makes no HTTP requests; no web session to inject.

@@ -545,6 +545,7 @@ _KNOWN_ISSUES = frozenset(
         150,
         159,
         160,
+        161,
         163,
         164,
         173,
@@ -649,8 +650,8 @@ def test_real_changelog_yields_exactly_the_known_issue_set():
 
 def test_real_changelog_never_yields_a_pull_request_number():
     """No PR number, and no soft reference, may be read as something to close."""
-    # 189/219/222 appear as "(#N)" in the same prose; 161 is "(Related to #161)".
-    assert _KNOWN_ISSUES.isdisjoint({161, 189, 219, 222})
+    # 189/219/222 appear as "(#N)" in the same prose.
+    assert _KNOWN_ISSUES.isdisjoint({189, 219, 222})
 
 
 # --- ci/companion_issues.py: issues that a companion release fixed ---

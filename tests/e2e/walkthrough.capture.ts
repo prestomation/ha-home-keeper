@@ -1121,6 +1121,10 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(panel.locator('#hk-settings-general')).toContainText(
     'Enable task entities on device pages',
   );
+  //    The switch below it lets an AI agent read the uploaded documents (#161).
+  await expect(panel.locator('#hk-settings-general')).toContainText(
+    'AI document access',
+  );
   await page.waitForTimeout(BEAT * 2);
   await expect(panel.locator('#hk-settings-duetime ha-form')).toBeVisible();
   await panel.locator('#hk-settings-duetime').scrollIntoViewIfNeeded();
@@ -1713,6 +1717,10 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   await panel.locator('.hk-index-row[data-section="general"]').click();
   await expect(panel.locator('#hk-settings-general')).toContainText(
     'Enable task entities on device pages',
+  );
+  //    The switch below it lets an AI agent read the uploaded documents (#161).
+  await expect(panel.locator('#hk-settings-general')).toContainText(
+    'AI document access',
   );
   await page.waitForTimeout(BEAT * 2);
   await panel.locator('#settings-back').click();

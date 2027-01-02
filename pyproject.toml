@@ -153,6 +153,10 @@ only_mutate = [
     "custom_components/home_keeper/steps.py",
     "custom_components/home_keeper/card_resource.py",
     "custom_components/home_keeper/resolve.py",
+    # The rules of the AI agent tools. Pure, and driven by tests/unit/test_agent_tools.py
+    # and its property tests; llm.py connects them to Home Assistant.
+    "custom_components/home_keeper/agent_tools.py",
+    "custom_components/home_keeper/document_search.py",
     "custom_components/home_keeper/todo_list.py",
     # The import/export document: what travels, the primary-key ladder, and the
     # chronological history fold. Pure, and covered by the three tests/unit/test_transfer*

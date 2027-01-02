@@ -31,15 +31,35 @@ function routeTo(panel, path) {
 
 /** Boot a panel straight onto the Settings page. Not `mountPanel`, which waits for
  *  the list view's Add button — Settings has no list and no Add. */
-async function mountSettings() {
+async function mountSettings(hass = makeHass()) {
   const panel = document.createElement('home-keeper-panel');
   routeTo(panel, '/settings');
   document.body.appendChild(panel);
-  panel.hass = makeHass();
+  panel.hass = hass;
   const layout = await waitFor(() => panel.shadowRoot?.querySelector('.hk-settings-layout'));
   expect(layout, 'settings layout should render').toBeTruthy();
   return { panel, layout };
 }
+
+describe('Settings — AI document access (#161)', () => {
+  it.each([
+    ['application/pdf', true],
+    ['image/png', false],
+  ])('with an uploaded %s, the switch shows: %s', async (content_type, shown) => {
+    const asset = {
+      id: 'a1',
+      name: 'Dishwasher',
+      kind: 'virtual',
+      documents: [{ id: 'd1', kind: 'file', name: 'Manual', content_type }],
+    };
+    const hass = { ...makeHass({ assets: [asset] }), config: { components: ['llm'] } };
+    const { panel } = await mountSettings(hass);
+    const forms = [...panel.shadowRoot.querySelectorAll('#hk-settings-general ha-form')];
+    const names = forms.flatMap((form) => form.schema.map((field) => field.name));
+    expect(names).toContain('task_device_entities');
+    expect(names.includes('ai_read_documents')).toBe(shown);
+  });
+});
 
 describe('Settings — moving between sections', () => {
   it('keeps the rendered page and re-marks it in place', async () => {

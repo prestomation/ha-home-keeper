@@ -66,7 +66,7 @@ test('capture the task entities switch', async ({ page }) => {
     await openPanel(page);
     await openSettingsSection(panel, 'general');
     const card = panel.locator('#hk-settings-general');
-    await card.locator('ha-switch').click();
+    await card.locator('ha-switch').first().click();
     await expect(card.locator('.hk-save-status.saved')).toBeVisible({ timeout: 30_000 });
     await page.mouse.move(0, 0);
     await page.waitForTimeout(800);

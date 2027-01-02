@@ -346,6 +346,8 @@ export interface Hass {
     external_url?: string | null;
     internal_url?: string | null;
     country?: string | null;
+    // The integrations that Home Assistant runs.
+    components?: string[];
   };
   // Auth token, used to POST a document upload to the Home Keeper HTTP view with an
   // Authorization header (the real `hass` object exposes this; we under-declare it).
@@ -708,6 +710,9 @@ export interface HomeKeeperOptions {
   // Whether the per-task entities on device pages are enabled (#496). Absent reads
   // as true: each install had them before the switch.
   task_device_entities?: boolean;
+  // Whether AI agents, also over MCP, can search the uploaded documents and get a link
+  // to them (#161). Absent reads as false.
+  ai_read_documents?: boolean;
   // The to-do list auto-buy reminders are mirrored onto; '' = mirror off.
   shopping_list_entity: string;
   // How a mirrored reminder's line reads on that list: the reminder's own name, or the

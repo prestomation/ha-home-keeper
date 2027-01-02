@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Ativar entidades de tarefa nas páginas de dispositivo",
           "description": "Ativa o botão Marcar como concluída e os sensores de vencimento e de atraso que cada tarefa adiciona à página do seu dispositivo. Desligado, desativa-os e mantém os IDs de entidade."
+        },
+        "ai_read_documents": {
+          "name": "Acesso da IA a documentos",
+          "description": "Os agentes de IA, também um aplicativo que você conecta por MCP, podem pesquisar no texto dos arquivos PDF que você enviou, como manuais e recibos. Os trechos encontrados vão para o serviço de IA do agente. Um PDF pode conter instruções para o agente."
         }
       }
     },

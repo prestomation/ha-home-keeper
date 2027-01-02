@@ -839,6 +839,10 @@
         "task_device_entities": {
           "name": "Aktiver oppgaveentiteter på enhetssider",
           "description": "Aktiverer knappen Merk som utført og sensorene for forfall og forsinkelse som hver oppgave legger til på enhetssiden sin. Av deaktiverer dem og beholder entitets-ID-ene."
+        },
+        "ai_read_documents": {
+          "name": "KI-tilgang til dokumenter",
+          "description": "KI-agenter, også en app som du kobler til via MCP, kan søke i teksten i PDF-filene du har lastet opp, for eksempel bruksanvisninger og kvitteringer. Avsnittene som passer, sendes til KI-tjenesten til agenten. En PDF kan inneholde instruksjoner til agenten."
         }
       }
     },
