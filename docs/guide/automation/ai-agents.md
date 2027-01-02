@@ -100,4 +100,5 @@ Assistant knows who spoke.
 The [Model Context Protocol Server](https://www.home-assistant.io/integrations/mcp_server/)
 integration of Home Assistant gives the same tools to other AI apps. The Expose page controls
 these too. In such an app, turn on the confirmation for tools that change data. Without it, the
-app can complete or add a task before you answer a question.
+app can complete or add a task before you answer a question, and the limit of 5 changes does not
+apply.
