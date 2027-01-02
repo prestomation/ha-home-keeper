@@ -46,7 +46,8 @@ This file sets the Home Keeper PR body layout (R-03) and the process.
 - **Review the PR before the merge.** Sonnet subagents review each PR for correctness, for
   business rules that model tests can check, and for code that must stay the same as other
   code. The `pre-merge-review` skill (`.claude/skills/pre-merge-review/SKILL.md`) has the
-  steps. No PR merges with an open finding that blocks.
+  steps. Each finding is corrected in the same PR before the merge. The exceptions are in
+  that skill.
 - **Never post on a PR or an issue.** This includes comments, reviews and replies to review
   threads. Put a finding, a decision or an answer to a review bot in the PR body. Repo
   automation that posts from a fixed template is allowed. The PR links the issue with
