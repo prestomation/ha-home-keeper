@@ -187,7 +187,7 @@ def _number(low: int, high: int) -> vol.All:
 
 
 def _tools(coord: HomeKeeperCoordinator) -> list[llm_helper.Tool]:
-    """The 7 tools, the reads first."""
+    """The tools, the reads first."""
 
     def create(home: rules.Home, **args: Any) -> rules.Reply:
         return rules.create_task(home, due_time=coord.store.due_time, **args)

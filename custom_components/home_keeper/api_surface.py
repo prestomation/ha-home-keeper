@@ -1332,7 +1332,7 @@ SURFACE_KINDS: tuple[SurfaceKind, ...] = (
     SurfaceKind(
         "AI agent tools",
         "published",
-        "6 tools in the built-in Device control tool set, on Home Assistant 2026.8 and "
+        "The tools in the built-in Device control tool set, on Home Assistant 2026.8 and "
         "later, while the to-do list is exposed to the agent.",
     ),
     SurfaceKind(
