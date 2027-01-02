@@ -272,3 +272,22 @@ async def test_the_old_name_is_not_for_an_appliance_with_a_name(
     with pytest.raises(ServiceValidationError) as err:
         await _call(hass, "complete_task", task_id=OLD_NAME)
     assert err.value.translation_key == "task_not_found"
+
+
+async def test_a_device_that_comes_back_names_the_tasks_again(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    devices = dr.async_get(hass)
+    devices.async_remove_device(device.id)
+    await hass.async_block_till_done()
+    await coordinator(hass).store.reconcile_part_tasks()
+    assert _names(hass) == {OLD_NAME}
+    back = devices.async_get_or_create(
+        config_entry_id=device.config_entry_id,
+        identifiers={("coffee", "1")},
+        name="Linea Mini",
+    )
+    await hass.async_block_till_done()
+    assert back.id == device.id
+    assert _names(hass) == {"Replace Descaler (Linea Mini)"}
