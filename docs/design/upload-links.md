@@ -50,8 +50,9 @@ a failed upload also uses it. At most `MAX_OPEN_LINKS` (10) are open, each for `
 
 `sign_document_upload_url` is admin-only. It refuses an unknown appliance or part, a part that
 has a file, a full appliance and an empty file name, before it opens a link. The pure
-`assets.upload_refusal` holds these rules, for the service, the route and the panel views. The reply has `url` and `expires_in`,
-as the reply of `sign_document_url`, and also `method` and `max_bytes`.
+`assets.upload_refusal` holds these rules, for the service, the route and the panel views. The
+reply has `url` and `expires_in`, as the reply of `sign_document_url`, and also `method` and
+`max_bytes`.
 
 ### The route
 
