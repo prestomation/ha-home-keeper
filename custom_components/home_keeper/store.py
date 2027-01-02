@@ -2146,12 +2146,14 @@ class HomeKeeperStore:
         if not old_entity_id or not new_entity_id or old_entity_id == new_entity_id:
             return []
         changed: list[dict[str, Any]] = []
+        renamed = False
         for task in self._tasks.values():
+            renamed |= sensor_tasks.rename_meter(task, old_entity_id, new_entity_id)
             binding = task.get("sensor")
             if isinstance(binding, dict) and binding.get("entity_id") == old_entity_id:
                 task["sensor"] = {**binding, "entity_id": new_entity_id}
                 changed.append(task)
-        if not changed:
+        if not changed and not renamed:
             return []
         await self._save()
         for task in changed:

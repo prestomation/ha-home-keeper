@@ -2438,9 +2438,15 @@ export function usageIntervalStats(
     // Seattle, and the backend refuses to compare it against an offset-bearing one at
     // all. Neither is an answer, so both sides drop it.
     //
-    // An entry with `old_meter` has a reading of a different meter.
-    .filter((c) => c.old_meter == null && Number.isFinite(c.reading) && TS_HAS_OFFSET.test(c.ts))
-    .map((c) => ({ ts: c.ts, at: new Date(c.ts).getTime(), reading: c.reading as number }))
+    // An entry with `old_meter` has no reading of this meter. It stays in the list, so
+    // that there is no interval across it: the meter did not see all of the use.
+    .map((c) => ({ ...c, other: c.old_meter != null }))
+    .filter((c) => (c.other || Number.isFinite(c.reading)) && TS_HAS_OFFSET.test(c.ts))
+    .map((c) => ({
+      ts: c.ts,
+      at: new Date(c.ts).getTime(),
+      reading: c.other ? NaN : (c.reading as number),
+    }))
     // The offset test above reads the tail, not the whole stamp, so text that merely
     // ends in one still has to be parsed before it can be ordered.
     .filter((c) => !Number.isNaN(c.at))
@@ -2449,7 +2455,8 @@ export function usageIntervalStats(
   const gaps: number[] = [];
   for (let i = 1; i < dated.length; i += 1) {
     const gap = dated[i].reading - dated[i - 1].reading;
-    if (gap < 0) continue;
+    // Also skips NaN, which each difference with another meter is.
+    if (!(gap >= 0)) continue;
     byTs.set(dated[i].ts, gap);
     gaps.push(gap);
   }

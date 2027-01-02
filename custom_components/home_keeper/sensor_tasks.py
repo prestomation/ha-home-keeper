@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import math
 from datetime import UTC, datetime, timedelta, tzinfo
+from itertools import pairwise
 from typing import Any
 
 from . import due_cause, recurrence, undo_chain
@@ -510,6 +511,21 @@ def meter_id(task: dict[str, Any]) -> str:
     return ":".join(filter(None, (cfg.get("entity_id"), cfg.get("attribute"))))
 
 
+def rename_meter(task: dict[str, Any], old_id: str, new_id: str) -> bool:
+    """Follow a renamed entity in the :data:`OLD_METER` names of *task*.
+
+    Returns whether a name changed.
+    """
+    changed = False
+    for log in ("completions", "skips"):
+        for entry in task.get(log) or []:
+            entity, colon, attribute = str(entry.get(OLD_METER, "")).partition(":")
+            if entity == old_id:
+                entry[OLD_METER] = f"{new_id}{colon}{attribute}"
+                changed = True
+    return changed
+
+
 def change_meter(task: dict[str, Any], before: dict[str, Any]) -> None:
     """Sort the log of *task* after a change of its meter. *before* is the old task.
 
@@ -600,22 +616,25 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
     insertion order, so a back-dated completion sits at the end of the list, and a
     store that has seen a timezone change can hold mixed offsets.
 
-    An entry with :data:`OLD_METER` is left out, because its reading is of a different
-    meter. A negative difference is dropped, because the meter was reset or replaced
-    between the two completions (see :func:`evaluate_usage`) and there is no usage
-    figure to report. A zero difference is kept: two completions at the same reading
-    are 0 units apart, which is a real answer.
+    An entry with :data:`OLD_METER` has no reading of this meter. There is no interval
+    across it, because the meter did not see all of the use. A negative difference is
+    dropped, because the meter was reset or replaced between the two completions (see
+    :func:`evaluate_usage`) and there is no usage figure to report. A zero difference
+    is kept: two completions at the same reading are 0 units apart, which is a real
+    answer.
     """
-    dated: list[tuple[datetime, float]] = []
+    dated: list[tuple[datetime, float | None]] = []
     for entry in task.get("completions", []):
         raw_reading = entry.get("reading")
-        if OLD_METER in entry:
-            continue
-        if isinstance(raw_reading, bool) or not isinstance(raw_reading, (int, float)):
-            continue
-        reading = float(raw_reading)
-        if not math.isfinite(reading):
-            continue
+        reading: float | None = None
+        if OLD_METER not in entry:
+            if isinstance(raw_reading, bool) or not isinstance(
+                raw_reading, (int, float)
+            ):
+                continue
+            reading = float(raw_reading)
+            if not math.isfinite(reading):
+                continue
         raw_ts = entry.get("ts")
         if not raw_ts:
             continue
@@ -636,8 +655,12 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
             continue
         dated.append((when, reading))
     dated.sort(key=lambda pair: pair[0])
-    gaps = [dated[i][1] - dated[i - 1][1] for i in range(1, len(dated))]
-    return [gap for gap in gaps if gap >= 0]
+    readings = [reading for _when, reading in dated]
+    return [
+        now - last
+        for last, now in pairwise(readings)
+        if last is not None and now is not None and now >= last
+    ]
 
 
 # parity: usage_intervals

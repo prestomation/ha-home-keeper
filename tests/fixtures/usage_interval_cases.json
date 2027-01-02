@@ -272,6 +272,56 @@
         }
       ],
       "expected": {}
+    },
+    {
+      "name": "there is no interval across an entry of a different meter",
+      "input": [
+        {
+          "ts": "2026-01-01T00:00:00+00:00",
+          "reading": 100
+        },
+        {
+          "ts": "2026-02-01T00:00:00+00:00",
+          "reading": 150
+        },
+        {
+          "ts": "2026-03-01T00:00:00+00:00",
+          "reading": 7,
+          "old_meter": "sensor.x"
+        },
+        {
+          "ts": "2026-04-01T00:00:00+00:00",
+          "reading": 900
+        },
+        {
+          "ts": "2026-05-01T00:00:00+00:00",
+          "reading": 930
+        }
+      ],
+      "expected": {
+        "last": 30,
+        "average": 40,
+        "shortest": 30,
+        "longest": 50
+      }
+    },
+    {
+      "name": "an entry of a different meter with no reading breaks the interval too",
+      "input": [
+        {
+          "ts": "2026-01-01T00:00:00+00:00",
+          "reading": 100
+        },
+        {
+          "ts": "2026-02-01T00:00:00+00:00",
+          "old_meter": ""
+        },
+        {
+          "ts": "2026-03-01T00:00:00+00:00",
+          "reading": 900
+        }
+      ],
+      "expected": {}
     }
   ]
 }

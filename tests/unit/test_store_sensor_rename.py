@@ -74,3 +74,19 @@ def test_x10_1_nothing_to_rewrite_writes_nothing(store, old, new):
     assert asyncio.run(store.async_repoint_sensor_entity(old, new)) == []
     assert store._store.saves == 0
     assert store._hass.bus.fired == []
+
+
+def test_a_rename_follows_the_old_readings_of_a_task_on_another_sensor(store):
+    task = _sensor_task(store, "sensor.other")
+    task["completions"] = [
+        {"ts": "2026-03-01T00:00:00+00:00", "reading": 5, "old_meter": name}
+        for name in (OLD, f"{OLD}:trip", f"{OLD}x", "")
+    ]
+    assert asyncio.run(store.async_repoint_sensor_entity(OLD, NEW)) == []
+    names = [e["old_meter"] for e in store._tasks[task["id"]]["completions"]]
+    assert names == [NEW, f"{NEW}:trip", f"{OLD}x", ""]
+    # It is bookkeeping: saved, with no event.
+    assert store._store.saves == 1
+    assert store._hass.bus.fired == []
+    assert asyncio.run(store.async_repoint_sensor_entity(OLD, "sensor.z")) == []
+    assert store._store.saves == 1

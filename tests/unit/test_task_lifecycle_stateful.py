@@ -713,7 +713,7 @@ class MeterLog(RuleBasedStateMachine):
         ts = data.draw(st.sampled_from(self.task["completions"]))["ts"]
         self._done(ts, self._reading(known))
 
-    @precondition(lambda self: self.task["sensor"]["baseline"] is None)
+    @precondition(lambda self: self.task["sensor"].get("baseline") is None)
     @rule()
     def the_watcher_reads_the_meter_again(self):
         """Each latest entry with no value gets the first reading after it."""
@@ -842,6 +842,12 @@ class MeterLog(RuleBasedStateMachine):
             self.meter, self.start = entity, self._value()
             self._new_meter()
 
+    @rule()
+    def edit_the_task(self):
+        """An edit with the same meter changes nothing in the log."""
+        edit = {"name": "y", "sensor": {**self.task["sensor"], "target": 200}}
+        self.task = models.merge_update(self.task, edit, now=self.now)
+
     def _new_meter(self):
         usage = {"recurrence_type": "sensor", "sensor": self._binding(self.start)}
         self.task = models.merge_update(self.task, usage, now=self.now)
@@ -856,7 +862,7 @@ class MeterLog(RuleBasedStateMachine):
     @invariant()
     def the_baseline_is_the_value_of_the_last_event(self):
         if hasattr(self, "task"):
-            assert self.task["sensor"]["baseline"] == self._expected()
+            assert self.task["sensor"].get("baseline") == self._expected()
 
     @invariant()
     def each_entry_keeps_the_value_that_it_replaced(self):
@@ -886,13 +892,16 @@ class MeterLog(RuleBasedStateMachine):
     def the_usage_figures_are_of_this_meter_only(self):
         if not hasattr(self, "task"):
             return
-        readings = [
-            (datetime.fromisoformat(e["ts"]), e["reading"])
-            for e in self.task["completions"]
-            if "reading" in e and self.meters[("completions", e["ts"])] == self.meter
-        ]
-        values = [value for _at, value in sorted(readings)]
-        gaps = [b - a for a, b in itertools.pairwise(values) if b >= a]
+        gaps, last = [], None
+        for entry in sorted(
+            self.task["completions"], key=lambda e: datetime.fromisoformat(e["ts"])
+        ):
+            if self.meters[("completions", entry["ts"])] != self.meter:
+                last = None
+            elif "reading" in entry:
+                if last is not None and entry["reading"] >= last:
+                    gaps.append(entry["reading"] - last)
+                last = entry["reading"]
         assert sensor_tasks.usage_intervals(self.task) == gaps
 
     def teardown(self):
@@ -903,7 +912,7 @@ class MeterLog(RuleBasedStateMachine):
             self._delete(*entries[len(entries) // 2])
             self.the_baseline_is_the_value_of_the_last_event()
         by_hand = [e["value"] for e in self.events]
-        assert self.task["sensor"]["baseline"] == [self.start, *by_hand][-1]
+        assert self.task["sensor"].get("baseline") == [self.start, *by_hand][-1]
 
 
 MeterLog.TestCase.settings = TaskLifeCycleAllTypes.TestCase.settings

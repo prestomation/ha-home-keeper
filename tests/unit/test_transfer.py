@@ -325,6 +325,13 @@ def test_an_import_keeps_the_mark_of_an_earlier_meter():
     assert payload["skips"][0]["old_meter"] == "sensor.old"
     assert not plan.problems
 
+    # An empty name is a reading from a time with no meter.
+    out = tr._entry_out(
+        {**old, "old_meter": ""}, when_key="completed_at", allowed=["reading"]
+    )
+    plan = _plan(_doc(tasks=[{"name": "T", "history": [out]}]))
+    assert plan.records[0].payload["completions"][0]["old_meter"] == ""
+
 
 def test_over_the_cap_the_newest_history_is_what_survives():
     # The history cap keeps the tail of the list, so replaying out of order would

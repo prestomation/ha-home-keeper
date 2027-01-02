@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 801f74d1c53f
+source_hash: 0f3cd266ecfd
 ---
 
 # Sensor tasks and problem sensors
