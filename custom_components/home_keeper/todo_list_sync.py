@@ -358,7 +358,7 @@ class TodoListSync(TodoSyncDriver):
 
         def retry(key: str, entity_id: str, feature: TodoListEntityFeature) -> None:
             if key in before and (
-                key not in added or self._supports(entity_id, feature)
+                key not in added or not self._lacks(entity_id, feature)
             ):
                 settled[key] = dict(before[key])
                 failed.add(key)

@@ -616,6 +616,28 @@ def test_a_task_reaches_its_new_list_when_the_old_one_removes_nothing():
     assert store.get_todo_list_items()[KEY]["entity_id"] == LIST
 
 
+def test_a_list_that_goes_away_during_the_pass_is_not_one_with_no_support(caplog):
+    """It has no state, so nothing says what it supports. The entry must stay."""
+    store = _FakeStore({T1: _task()}, _tracked(_entry(entity_id=OTHER)))
+    hass = _FakeHass(
+        {OTHER: [_item()], LIST: []},
+        features=dict.fromkeys((OTHER, LIST), ALL_FEATURES),
+    )
+    read = hass.services.async_call
+
+    async def _read_then_lose(domain, service, data, **kwargs):
+        answer = await read(domain, service, data, **kwargs)
+        if data["entity_id"] == OTHER:
+            hass._states.pop(OTHER, None)
+        return answer
+
+    hass.services.async_call = _read_then_lose
+    _sync(hass, store)
+    assert _services(hass, "add_item") == []
+    assert store.get_todo_list_items() == _tracked(_entry(entity_id=OTHER))
+    assert "does not support" not in caplog.text
+
+
 def test_the_next_line_does_not_wait_for_a_list_that_cannot_tick():
     hass = _FakeHass({LIST: [_item()]}, features=ALL_FEATURES & ~UPDATE)
     done = _task(last_completed="2026-06-15T08:00:00-04:00")

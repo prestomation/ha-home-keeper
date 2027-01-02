@@ -739,6 +739,24 @@ def test_a_line_moves_off_a_list_that_cannot_delete():
     assert store.get_shopping_items()[KEY]["entity_id"] == TARGET
 
 
+def test_a_line_waits_for_an_old_list_that_goes_away_during_the_pass():
+    hass = _FakeHass({TARGET: [], GROCERIES: [_item()]})
+    before = {KEY: {**_on_2_lists()[KEY], "entity_id": GROCERIES}}
+    store = _FakeStore(tasks={"t1": _buy_task()}, items=before)
+    read = hass.services.async_call
+
+    async def _read_then_lose(domain, service, data, **kwargs):
+        answer = await read(domain, service, data, **kwargs)
+        if data["entity_id"] == GROCERIES:
+            hass._states.pop(GROCERIES, None)
+        return answer
+
+    hass.services.async_call = _read_then_lose
+    _sync(hass, store)
+    assert _adds(hass) == []
+    assert store.get_shopping_items() == before
+
+
 def test_a_tick_for_the_last_reminder_buys_nothing_for_the_new_one():
     """The list was away while the part had stock and got low again."""
     hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})

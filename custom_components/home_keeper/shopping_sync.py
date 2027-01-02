@@ -259,7 +259,7 @@ class ShoppingListSync(TodoSyncDriver):
                 "remove_item",
                 {"entity_id": remove.entity_id, "item": [remove.item]},
             )
-            retry = not remove.moved or self._supports(
+            retry = not remove.moved or not self._lacks(
                 remove.entity_id, TodoListEntityFeature.DELETE_TODO_ITEM
             )
             if not ok and retry and remove.key in before:
