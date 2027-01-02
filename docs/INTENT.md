@@ -112,8 +112,8 @@ Take the first answer that fits.
 4. Wait at least 3 days from that comment before you ask about the merge. The person who asked
    for the feature gets this time to try it. Their feedback goes into the same PR. A bug fix
    does not wait.
-5. If nobody answers, the maintainer merges the feature or tests it first. An agent never merges
-   a feature.
+5. If the person says that it works, tell the maintainer at once: the 3 days end. If nobody
+   answers, the maintainer merges the feature or tests it first. An agent never merges a feature.
 6. When the maintainer picks something else, find out which tenet was wrong or missing, and
    correct this file in the same PR.
 
