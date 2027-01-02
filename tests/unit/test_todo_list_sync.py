@@ -769,6 +769,19 @@ def test_the_question_stays_in_an_outage_and_goes_when_the_lines_are_back(monkey
 
 
 @pytest.mark.parametrize("moved", [True, False])
+def test_no_question_about_a_list_that_the_profile_left(monkeypatch, moved):
+    world = _all_gone(monkeypatch)
+    moved_to = [_synced_profile(entity_id="todo.other")] if moved else []
+    world.sync._entry.options = {"profiles": moved_to}
+    world.read([], 0)
+    world.read([], 0)
+    assert world.issues.open == {}
+    world.read([])
+    world.read([])
+    assert (world.store.completed, world.issues.open) == ([], {})
+
+
+@pytest.mark.parametrize("moved", [True, False])
 def test_no_question_about_a_list_that_the_profile_left_in_an_outage(
     monkeypatch, moved
 ):

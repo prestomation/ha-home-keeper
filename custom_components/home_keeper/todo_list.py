@@ -260,8 +260,8 @@ class TodoListPlan:
     for each missing line, and ``read`` is what each list showed in its last good read.
     The next pass needs them too. ``ask`` holds the keys of the marked
     entries that were away for the whole time, so the driver must ask the user. ``left``
-    holds those on a list that nobody can read and that their profile does not use: no
-    answer can do something there, so the driver asks nothing about them.
+    holds those on a list that their profile does not use any more. No answer can do
+    something there (:func:`_means_done`), so the driver asks nothing about them.
 
     ``tracked`` is the bookkeeping map as it will read **once every operation has
     succeeded**. Each op carries the ``key`` it belongs to so the driver can put
@@ -632,6 +632,9 @@ def plan_sync(
             # is added below.
             continue
 
+        if profile is None or _target(profile) != entity_id:
+            plan.left.add(key)
+
         if profile is None or not _target(profile):
             # The profile was deleted, or its list was cleared. Turning a sync
             # off clears what it wrote — leaving the chores behind would strand
@@ -639,7 +642,6 @@ def plan_sync(
             if items is None:
                 if entity_id not in gone:
                     plan.tracked[key] = dict(marked)
-                    plan.left.add(key)
                 continue
             item = resolve_tracked(
                 items,
@@ -668,8 +670,6 @@ def plan_sync(
         if items is None:
             if entity_id == target or entity_id not in gone:
                 plan.tracked[key] = dict(marked)
-                if entity_id != target:
-                    plan.left.add(key)
             continue
 
         item = resolve_tracked(
