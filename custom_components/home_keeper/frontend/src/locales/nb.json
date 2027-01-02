@@ -1118,8 +1118,8 @@
   "steps.tooMany": "En oppgave kan ha opptil {max} trinn.",
   "steps.tooLong": "Et trinn kan ha opptil {max} tegn.",
   "steps.needsText": "Skriv en tekst for hvert trinn, eller fjern det tomme trinnet.",
-  "field.automatic_skip_on": "Automatisk hopp",
-  "field.automatic_skip_at": "Tidspunkt for hopp",
+  "field.automatic_skip_on": "Automatisk overhopping",
+  "field.automatic_skip_at": "Tidspunkt for overhopping",
   "help.automatic_skip_on": "Hvis oppgaven ikke er gjort i tide, hopper Home Keeper over denne datoen og venter på den neste.",
   "form.automaticSkip.next": "Første gang klokken er {time} etter forfallstidspunktet. Neste: forfaller {due}, hoppes over {skipped}.",
   "history.notDoneBy": "Ikke gjort innen {time}"

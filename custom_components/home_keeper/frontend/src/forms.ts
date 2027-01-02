@@ -324,7 +324,7 @@ export function seasonEnabled(task: Partial<Task>): boolean {
 }
 
 /** The time that **Skip at** starts with. */
-const DEFAULT_SKIP_LATE_AT = '09:00';
+const DEFAULT_SKIP_TIME = '09:00';
 
 /**
  * Whether **Automatic skip** is on, from either representation: the flat `automatic_skip_on`
@@ -338,7 +338,7 @@ export function automaticSkipEnabled(task: Partial<Task>): boolean {
 /** The `HH:MM` that the form shows for **Skip at**. A blank box reads as the default. */
 function automaticSkipAt(task: Partial<Task>): string {
   const flat = (task as Record<string, unknown>).automatic_skip_at;
-  return String(flat || task.automatic_skip?.at || DEFAULT_SKIP_LATE_AT).slice(0, 5);
+  return String(flat || task.automatic_skip?.at || DEFAULT_SKIP_TIME).slice(0, 5);
 }
 
 /**

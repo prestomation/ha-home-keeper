@@ -1159,8 +1159,8 @@
   "steps.tooMany": "Uma tarefa pode ter até {max} passos.",
   "steps.tooLong": "Um passo pode ter até {max} caracteres.",
   "steps.needsText": "Digite um texto para cada passo ou remova o passo vazio.",
-  "field.automatic_skip_on": "Pulo automático",
-  "field.automatic_skip_at": "Horário do pulo",
+  "field.automatic_skip_on": "Omissão automática",
+  "field.automatic_skip_at": "Horário da omissão",
   "help.automatic_skip_on": "Se a tarefa não for feita a tempo, o Home Keeper pula esta data e espera a próxima.",
   "form.automaticSkip.next": "A primeira vez que o relógio marca {time} após o horário de vencimento. Próxima: vence {due}, pulada {skipped}.",
   "history.notDoneBy": "Não feita até {time}"

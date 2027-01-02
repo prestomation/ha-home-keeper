@@ -1119,7 +1119,7 @@
   "steps.tooLong": "Een stap kan maximaal {max} tekens hebben.",
   "steps.needsText": "Vul bij elke stap een tekst in of verwijder de lege stap.",
   "field.automatic_skip_on": "Automatisch overslaan",
-  "field.automatic_skip_at": "Tijd van overslaan",
+  "field.automatic_skip_at": "Tijdstip van overslaan",
   "help.automatic_skip_on": "Als de taak niet op tijd is gedaan, slaat Home Keeper deze datum over en wacht op de volgende.",
   "form.automaticSkip.next": "De eerste keer dat het {time} is na de vervaltijd. Volgende: vervalt {due}, overgeslagen {skipped}.",
   "history.notDoneBy": "Niet gedaan vóór {time}"
