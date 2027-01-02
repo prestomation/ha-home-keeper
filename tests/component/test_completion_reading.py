@@ -104,9 +104,7 @@ async def test_a_moved_completion_sends_its_reading(hass: HomeAssistant) -> None
 
 
 @pytest.mark.usefixtures("hk")
-@pytest.mark.parametrize(
-    ("binding", "unit"), [({}, "km"), ({"attribute": "trip"}, "mi")]
-)
+@pytest.mark.parametrize(("binding", "unit"), [({}, "km"), ({"attribute": "trip"}, "")])
 async def test_a_deleted_meter_task_keeps_the_unit_that_the_history_showed(
     hass: HomeAssistant, binding: dict[str, Any], unit: str
 ) -> None:
@@ -126,3 +124,58 @@ async def test_a_deleted_meter_task_keeps_the_unit_that_the_history_showed(
     await _call(hass, "delete_task", task_id=task_id)
     [entry] = coordinator(hass).store.list_assets()[0]["task_history"]
     assert entry["reading_unit"] == unit
+
+
+USAGE = {"entity_id": "sensor.odometer", "mode": "usage", "target": 1000}
+
+
+@pytest.mark.usefixtures("hk")
+async def test_an_old_reading_does_not_move_the_meter_of_a_converted_task(
+    hass: HomeAssistant,
+) -> None:
+    """The store gives each action to the pure rules (``MeterLog`` tests the rules)."""
+    hass.states.async_set("sensor.odometer", "5100")
+    task_id = await _add(
+        hass, recurrence_type="floating", interval=7, unit="days", reading_unit="mm"
+    )
+    for days, reading in ((3, 1.5), (2, 1.25)):
+        when = dt_util.now() - timedelta(days=days)
+        await _call(
+            hass, "complete_task", task_id=task_id, reading=reading, completed_at=when
+        )
+    sensor = {**USAGE, "baseline": 5000}
+    await _call(
+        hass, "update_task", task_id=task_id, recurrence_type="sensor", sensor=sensor
+    )
+    ts = _task(hass, task_id)["completions"][-1]["ts"]
+    await _call(hass, "update_completion", task_id=task_id, ts=ts, reading=1)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 5000
+    await _call(hass, "delete_completion", task_id=task_id, ts=ts)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 5000
+    assert _task(hass, task_id)["next_due"] is None
+
+
+@pytest.mark.usefixtures("hk")
+@pytest.mark.parametrize(
+    ("record", "edit", "delete", "log"),
+    [
+        ("complete_task", "update_completion", "delete_completion", "completions"),
+        ("skip_task", "update_skip", "delete_skip", "skips"),
+    ],
+)
+async def test_an_undo_after_a_correction_gives_the_corrected_reading(
+    hass: HomeAssistant, record: str, edit: str, delete: str, log: str
+) -> None:
+    hass.states.async_set("sensor.odometer", "200")
+    task_id = await _add(
+        hass, recurrence_type="sensor", sensor={**USAGE, "baseline": 0}
+    )
+    for reading in (100, 200):
+        await _call(hass, record, task_id=task_id, reading=reading)
+    first, second = (entry["ts"] for entry in _task(hass, task_id)[log])
+    await _call(hass, edit, task_id=task_id, ts=first, reading=150)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 200
+    await _call(hass, delete, task_id=task_id, ts=second)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 150
+    await _call(hass, delete, task_id=task_id, ts=first)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 0

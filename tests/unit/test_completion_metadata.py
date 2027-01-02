@@ -448,7 +448,7 @@ def test_stored_reading_unit_uses_the_sensor_only_on_a_numeric_task():
     for mode in ("usage", "threshold"):
         meter = _sensor_task(mode)
         meter["reading_unit"] = "km"
-        assert m.stored_reading_unit(meter) == "km"
+        assert m.stored_reading_unit(meter) == ""
         assert m.stored_reading_unit(meter, "mi") == "mi"
         meter["sensor"]["unit"] = "h"
         assert m.stored_reading_unit(meter, "mi") == "h"

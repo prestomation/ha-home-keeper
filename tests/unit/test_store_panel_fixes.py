@@ -166,11 +166,19 @@ def test_598_an_edit_corrects_adds_and_clears_a_reading(
 
 @pytest.mark.parametrize("method", ["update_completion", "update_skip"])
 @pytest.mark.parametrize(
-    ("reading", "baseline"), [(55.0, 70.0), (60.0, 60.0), (None, 70.0)]
+    ("start", "reading", "baseline"),
+    [
+        ({"meter_start": 10.0}, 55.0, 70.0),
+        ({"meter_start": 10.0}, 60.0, 60.0),
+        ({"meter_start": 10.0}, None, 70.0),
+        # The reading is from before the task had this meter.
+        ({}, 60.0, 70.0),
+    ],
 )
 def test_598_only_a_changed_reading_moves_the_meter_start(
     store,  # noqa: F811
     method,
+    start,
     reading,
     baseline,
 ):
@@ -184,6 +192,8 @@ def test_598_only_a_changed_reading_moves_the_meter_start(
     else:
         task["skips"] = []
     task["last_completed"] = TS if method == "update_completion" else None
+    [entry] = [*task["completions"], *task["skips"]]
+    entry.update(start)
     updated = _run(
         getattr(store, method)(task["id"], TS, {"note": "new", "reading": reading})
     )

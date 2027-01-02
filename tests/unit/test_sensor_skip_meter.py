@@ -176,7 +176,8 @@ def test_an_entry_predating_meter_start_falls_back_to_the_previous_reading():
         {"ts": "2026-05-01T00:00:00-04:00", "reading": 24000},
     ]
     task["last_completed"] = "2026-05-01T00:00:00-04:00"
-    assert st.baseline_after_delete(task, {"ts": "x"}, was_latest=True) == (True, 24000)
+    removed = {"ts": "x", "reading": 25000}
+    assert st.baseline_after_delete(task, removed, was_latest=True) == (True, 24000)
 
 
 def test_a_task_with_no_completion_log_at_all_clears_the_baseline():
@@ -184,7 +185,8 @@ def test_a_task_with_no_completion_log_at_all_clears_the_baseline():
     rather than counting from a figure that no longer means anything."""
     task = usage_task()
     del task["completions"]
-    assert st.baseline_after_delete(task, {"ts": "x"}, was_latest=True) == (True, None)
+    removed = {"ts": "x", "reading": 25000}
+    assert st.baseline_after_delete(task, removed, was_latest=True) == (True, None)
 
 
 def test_a_non_usage_task_never_moves_its_baseline():

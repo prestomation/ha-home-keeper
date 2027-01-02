@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: 806979c854f9
+source_hash: ad7a33693b33
 ---
 
 # Completions
@@ -49,7 +49,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
 | `reading` | float | user, or the live sensor of a usage or threshold task |
-| `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
+| `prior_due`, `pruned_moves`, `meter_start`, `meter_set` | internal | store bookkeeping |
 
 `models.normalize_completion_metadata` cleans the user fields. It trims strings, drops blanks,
 refuses a negative or non-finite cost, and refuses a photo that is not http(s) or a site-relative
@@ -66,7 +66,7 @@ A task has `completion_detail` (`none`, `optional`, `required`) and `completion_
 `models.normalize_completion_required_fields` keeps only members of
 `const.COMPLETION_METADATA_FIELDS`, empties the list unless the mode is `required`, and falls back
 to `["note"]`. The form offers only the mode; the panel reads the list, so a per-field editor needs
-no migration. `reading` is never required. The task's `reading_unit` is the text beside each one.
+no migration. `reading` is never required. `models.stored_reading_unit` picks the unit.
 
 ### Completion dialog and one-tap Done
 

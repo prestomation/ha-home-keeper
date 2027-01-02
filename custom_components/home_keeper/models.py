@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, recurrence, schedule_edit
+from . import due_cause, recurrence, schedule_edit, sensor_tasks
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -235,6 +235,7 @@ def normalize_completion_metadata(data: Any) -> dict[str, Any]:
     return result
 
 
+# parity: records_reading
 def task_records_reading(task: Any) -> bool:
     """Whether completing *task* records the live value of its bound sensor.
 
@@ -255,19 +256,19 @@ def task_records_reading(task: Any) -> bool:
     )
 
 
+# parity: reading_unit
 def stored_reading_unit(task: dict[str, Any], sensor_unit: str = "") -> str:
     """The unit of the readings on *task*, or ``""``.
 
-    A numeric sensor task uses the unit of its binding, then *sensor_unit* (what the
-    entity reports now), then its own ``reading_unit``. Each other task uses only its
-    own ``reading_unit``, because the user typed the number. This is the order of
-    ``readingUnit`` in the panel. The archive of a deleted task keeps this text,
-    because no live task is there to ask.
+    A numeric sensor task uses only the unit of its meter: the one of its binding, or
+    else *sensor_unit* (what the entity reports now). Its ``reading_unit`` can be from
+    an earlier type of the task, for a different quantity, and the form hides it. Each
+    other task uses only its own ``reading_unit``, because the user typed the number.
+    The archive of a deleted task keeps this text, because no live task is there to ask.
     """
-    own = task.get("reading_unit") or ""
     if task_records_reading(task):
-        return task["sensor"].get("unit") or sensor_unit or own
-    return own
+        return task["sensor"].get("unit") or sensor_unit
+    return task.get("reading_unit") or ""
 
 
 def normalize_completion_required_fields(value: Any, mode: str) -> list[str]:
@@ -1646,10 +1647,12 @@ def merge_update(
         and old_sensor.get("mode") == SENSOR_MODE_USAGE
         and old_sensor.get("entity_id") == new_sensor.get("entity_id")
         and old_sensor.get("attribute") == new_sensor.get("attribute")
-        and "baseline" not in new_sensor
-        and old_sensor.get("baseline") is not None
     ):
-        new_sensor["baseline"] = old_sensor["baseline"]
+        if "baseline" not in new_sensor and old_sensor.get("baseline") is not None:
+            new_sensor["baseline"] = old_sensor["baseline"]
+    else:
+        # The log keeps meter starts of the old meter. An undo must not use them.
+        sensor_tasks.forget_meter(merged)
     if type_changed:
         # The reason a task is due belongs to its type.
         merged.pop(due_cause.DUE_CAUSE, None)

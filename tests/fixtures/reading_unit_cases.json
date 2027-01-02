@@ -1,0 +1,231 @@
+{
+  "_comment": "Shared cases for the unit beside a meter reading. Python is models.stored_reading_unit, which the archive of a deleted task uses, and TypeScript is utils.readingUnit. live_unit is the unit_of_measurement that the entity reports.",
+  "cases": [
+    {
+      "name": "usage: the binding wins over the entity",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "usage",
+            "unit": "h"
+          },
+          "reading_unit": "mm"
+        },
+        "live_unit": "km"
+      },
+      "expected": "h"
+    },
+    {
+      "name": "usage: the entity when the binding has none",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "usage"
+          },
+          "reading_unit": "mm"
+        },
+        "live_unit": "km"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "usage: no unit of the meter, and never the typed one",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "usage"
+          },
+          "reading_unit": "mm"
+        },
+        "live_unit": null
+      },
+      "expected": ""
+    },
+    {
+      "name": "usage: an empty unit on the binding is none",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "usage",
+            "unit": ""
+          }
+        },
+        "live_unit": "km"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "threshold: the binding wins over the entity",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "threshold",
+            "unit": "h"
+          },
+          "reading_unit": "mm"
+        },
+        "live_unit": "km"
+      },
+      "expected": "h"
+    },
+    {
+      "name": "threshold: the entity when the binding has none",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "threshold"
+          },
+          "reading_unit": "mm"
+        },
+        "live_unit": "km"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "threshold: no unit of the meter, and never the typed one",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "threshold"
+          },
+          "reading_unit": "mm"
+        },
+        "live_unit": null
+      },
+      "expected": ""
+    },
+    {
+      "name": "threshold: an empty unit on the binding is none",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "threshold",
+            "unit": ""
+          }
+        },
+        "live_unit": "km"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "an attribute has no unit of the entity",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "usage",
+            "attribute": "trip"
+          }
+        },
+        "live_unit": "km"
+      },
+      "expected": ""
+    },
+    {
+      "name": "state: only the typed unit",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "state"
+          },
+          "reading_unit": "km"
+        },
+        "live_unit": "°C"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "availability: only the typed unit",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "availability"
+          },
+          "reading_unit": "km"
+        },
+        "live_unit": "°C"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "template: only the typed unit",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "template"
+          },
+          "reading_unit": "km"
+        },
+        "live_unit": "°C"
+      },
+      "expected": "km"
+    },
+    {
+      "name": "state: no typed unit",
+      "input": {
+        "task": {
+          "recurrence_type": "sensor",
+          "sensor": {
+            "entity_id": "sensor.x",
+            "mode": "state"
+          }
+        },
+        "live_unit": "°C"
+      },
+      "expected": ""
+    },
+    {
+      "name": "floating: the typed unit",
+      "input": {
+        "task": {
+          "recurrence_type": "floating",
+          "reading_unit": "km"
+        },
+        "live_unit": null
+      },
+      "expected": "km"
+    },
+    {
+      "name": "null is none",
+      "input": {
+        "task": {
+          "recurrence_type": "floating",
+          "reading_unit": null
+        },
+        "live_unit": null
+      },
+      "expected": ""
+    },
+    {
+      "name": "no unit",
+      "input": {
+        "task": {},
+        "live_unit": null
+      },
+      "expected": ""
+    }
+  ]
+}

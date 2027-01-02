@@ -10,6 +10,9 @@ invariants say:
 3. An undo straight after Done gives back the ``next_due`` from before Done (goal G4).
 4. Every stored date is aware.
 
+A second machine, ``MeterLog``, drives the log of a usage task with readings. It
+compares the baseline of the meter and each ``meter_start`` with a plain list of events.
+
 The plain tests at the end keep each sequence that the machine found as 1 step test.
 
 Run just these: `pytest tests/unit -m property`.
@@ -17,6 +20,7 @@ Run just these: `pytest tests/unit -m property`.
 
 from __future__ import annotations
 
+import itertools
 import os
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -24,6 +28,7 @@ from zoneinfo import ZoneInfo
 import hk_lifecycle as lifecycle
 import hk_models as models
 import hk_recurrence as r
+import hk_sensor_tasks as sensor_tasks
 import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -119,6 +124,12 @@ class TaskLifeCycleAllTypes(RuleBasedStateMachine):
         r.apply_completion(self.task, self.now, now=self.now, due_time=self.due_time)
         self.done_ts = self.task["completions"][-1]["ts"]
         self.before_done = before
+
+    @precondition(lambda self: self.before_done is not None)
+    @rule()
+    def complete_again_at_the_same_instant(self):
+        # The second Done takes the place of the first, so an undo removes both.
+        r.apply_completion(self.task, self.now, now=self.now, due_time=self.due_time)
 
     @rule(minutes=_MINUTES)
     def skip(self, minutes):
@@ -228,6 +239,284 @@ TaskLifeCycleAllTypes.TestCase.settings = settings(
     database=None,
 )
 TestTaskLifeCycleAllTypes = TaskLifeCycleAllTypes.TestCase
+
+
+# ── The meter of a usage task ────────────────────────────────────────────────
+
+_LOGS = ("completions", "skips")
+_FIELDS = ("note", "reading")
+
+
+class MeterLog(RuleBasedStateMachine):
+    """The log of 1 usage task, driven by the pure functions that the store calls.
+
+    The model is a list of events in the order of their effect: each log entry that set
+    the meter, and each time that the user set it by hand. The baseline is the value of
+    the last event, and an entry replaced the value of the event before it. An entry
+    that only fills in the log is in ``logged`` and not in the list.
+
+    Each value is used 1 time only, so 2 events are never equal by accident.
+    """
+
+    @initialize()
+    def add(self):
+        self.values = itertools.count(1)
+        self.now = _START
+        self.start = next(self.values) + 0.25
+        self.events: list[dict] = []
+        self.logged: dict[tuple[str, str], float | None] = {}
+        self.task = models.build_task(
+            {
+                "name": "x",
+                "recurrence_type": "sensor",
+                "sensor": self._binding(self.start),
+            },
+            now=self.now,
+        )
+
+    @staticmethod
+    def _binding(baseline: float) -> dict:
+        return {
+            "entity_id": "sensor.probe",
+            "mode": "usage",
+            "target": 100,
+            "baseline": baseline,
+        }
+
+    def _value(self) -> float:
+        return next(self.values) + 0.25
+
+    def _tick(self, log: str) -> str:
+        """The next moment. A skip is never at the same instant as a completion."""
+        self.now += timedelta(minutes=10)
+        return (self.now + timedelta(seconds=30 * (log == "skips"))).isoformat()
+
+    # ── the model ──
+
+    def _entries(self) -> list[dict]:
+        return [event for event in self.events if event["log"]]
+
+    def _event(self, log: str, ts: str) -> dict | None:
+        return next(
+            (e for e in self._entries() if (e["log"], e["ts"]) == (log, ts)), None
+        )
+
+    def _stamps(self) -> list[str]:
+        return [e["ts"] for log in _LOGS for e in self.task[log]]
+
+    def _expected(self, upto: int | None = None) -> float:
+        events = self.events[:upto]
+        return events[-1]["value"] if events else self.start
+
+    def _model_set(self, event: dict, value: float) -> None:
+        """A new value of the latest entry wins over a later setting by hand."""
+        event["value"] = value
+        if event is self._entries()[-1]:
+            del self.events[self.events.index(event) + 1 :]
+
+    def _model_record(self, log: str, ts: str, value: float) -> None:
+        event = self._event(log, ts)
+        if event:
+            self._model_set(event, value)
+        elif ts == max(self._stamps()):
+            self.logged.pop((log, ts), None)
+            self.events.append({"log": log, "ts": ts, "value": value})
+        else:
+            self.logged[(log, ts)] = value
+
+    def _model_drop(self, log: str, ts: str) -> None:
+        event = self._event(log, ts)
+        if event:
+            self.events.remove(event)
+        else:
+            del self.logged[(log, ts)]
+
+    # ── the store ──
+
+    def _done(self, ts: str, value: float) -> None:
+        before = dict(self.task)
+        when = datetime.fromisoformat(ts)
+        r.apply_completion(self.task, when, now=self.now, metadata={"reading": value})
+        sensor_tasks.record_decision(self.task, "completions", ts, value, before=before)
+        self._model_record("completions", ts, value)
+
+    def _edit(self, log: str, entry: dict, reading: float | None) -> float | None:
+        old = dict(entry)
+        edit = r.update_completion if log == "completions" else r.update_skip
+        edit(self.task, entry["ts"], {"note": "n", "reading": reading}, fields=_FIELDS)
+        return sensor_tasks.edit_reading(self.task, log, entry["ts"], old)
+
+    def _delete(self, log: str, entry: dict) -> None:
+        before = dict(self.task)
+        if log == "completions":
+            r.remove_completion(self.task, entry["ts"], now=self.now)
+        else:
+            r.remove_skip(self.task, entry["ts"])
+        sensor_tasks.delete_decision(self.task, entry, before=before)
+        self._model_drop(log, entry["ts"])
+
+    def _draw(self, data) -> tuple[str, dict]:
+        return data.draw(
+            st.sampled_from([(log, e) for log in _LOGS for e in self.task[log]])
+        )
+
+    has_log = precondition(lambda self: self._stamps())
+
+    # ── the actions ──
+
+    @rule()
+    def done(self):
+        self._done(self._tick("completions"), self._value())
+
+    @rule(back=st.integers(1, 90))
+    def late_done(self, back):
+        self._tick("completions")
+        self._done((self.now - timedelta(minutes=back)).isoformat(), self._value())
+
+    @precondition(lambda self: self.task["completions"])
+    @rule(data=st.data())
+    def second_done_at_the_same_instant(self, data):
+        ts = data.draw(st.sampled_from(self.task["completions"]))["ts"]
+        self._done(ts, self._value())
+
+    @rule()
+    def skip(self):
+        ts, value, before = self._tick("skips"), self._value(), dict(self.task)
+        when = datetime.fromisoformat(ts)
+        r.skip_occurrence(self.task, now=when, metadata={"reading": value})
+        sensor_tasks.record_decision(self.task, "skips", ts, value, before=before)
+        self._model_record("skips", ts, value)
+
+    @has_log
+    @rule(data=st.data())
+    def edit_only_the_note(self, data):
+        log, entry = self._draw(data)
+        assert self._edit(log, entry, entry.get("reading")) is None
+
+    @has_log
+    @rule(data=st.data())
+    def clear_a_reading(self, data):
+        log, entry = self._draw(data)
+        assert self._edit(log, entry, None) is None
+        if (log, entry["ts"]) in self.logged:
+            self.logged[(log, entry["ts"])] = None
+
+    @has_log
+    @rule(data=st.data())
+    def set_or_correct_a_reading(self, data):
+        log, entry = self._draw(data)
+        ts, value, before = entry["ts"], self._value(), self._expected()
+        moved = self._edit(log, entry, value)
+        event = self._event(log, ts)
+        if event:
+            self._model_set(event, value)
+        elif self.logged[(log, ts)] is None and ts == max(self._stamps()):
+            # The first number that the user gives to the latest entry is a reading of
+            # this meter.
+            self._model_record(log, ts, value)
+        else:
+            self.logged[(log, ts)] = value
+        assert moved == (value if self._expected() != before else None)
+
+    @has_log
+    @rule(data=st.data())
+    def delete(self, data):
+        self._delete(*self._draw(data))
+
+    @has_log
+    @rule(data=st.data(), back=st.integers(0, 120))
+    def move(self, data, back):
+        log, entry = self._draw(data)
+        old, before, reading = dict(entry), dict(self.task), entry.get("reading")
+        # A whole number of 10 minutes can be the instant of a different entry.
+        latest = self.now + timedelta(seconds=30 * (log == "skips"))
+        new_ts = (latest - timedelta(minutes=back)).isoformat()
+        change = r.move_completion if log == "completions" else r.move_skip
+        change(self.task, old["ts"], new_ts, now=self.now)
+        sensor_tasks.move_decision(self.task, log, old, new_ts, before=before)
+        [moved] = [e for e in self.task[log] if e["ts"] == new_ts]
+        assert moved.get("reading") == reading
+        if new_ts == old["ts"]:
+            return
+        if new_ts in [e["ts"] for e in before[log]]:
+            self._model_drop(log, new_ts)
+        event = self._event(log, old["ts"])
+        if event is None:
+            self.logged[(log, new_ts)] = self.logged.pop((log, old["ts"]))
+            return
+        others = [e for e in self._entries() if e is not event]
+        was = sum(e["ts"] < old["ts"] for e in others)
+        place = sum(e["ts"] < new_ts for e in others)
+        event["ts"] = new_ts
+        if was != place:
+            self.events.remove(event)
+            at = (
+                len(self.events)
+                if place == len(others)
+                else self.events.index(others[place])
+            )
+            self.events.insert(at, event)
+
+    @rule()
+    def set_the_meter(self):
+        value = self._value()
+        self.task["sensor"]["baseline"] = value
+        self.events.append({"log": None, "ts": None, "value": value})
+
+    @rule()
+    def change_the_type_and_back(self):
+        """A floating task keeps typed readings, and they are not of the meter."""
+        floating = {"recurrence_type": "floating", "interval": 3, "unit": "days"}
+        self.task = models.merge_update(self.task, floating, now=self.now)
+        self.start = self._value()
+        ts, value = self._tick("completions"), self._value()
+        before = dict(self.task)
+        r.apply_completion(
+            self.task, self.now, now=self.now, metadata={"reading": value}
+        )
+        sensor_tasks.record_decision(self.task, "completions", ts, value, before=before)
+        usage = {"recurrence_type": "sensor", "sensor": self._binding(self.start)}
+        self.task = models.merge_update(self.task, usage, now=self.now)
+        self.events = []
+        self.logged = {
+            (log, e["ts"]): e.get("reading") for log in _LOGS for e in self.task[log]
+        }
+
+    # ── the rules ──
+
+    @invariant()
+    def the_baseline_is_the_value_of_the_last_event(self):
+        if hasattr(self, "task"):
+            assert self.task["sensor"]["baseline"] == self._expected()
+
+    @invariant()
+    def each_entry_keeps_the_value_that_it_replaced(self):
+        if not hasattr(self, "task"):
+            return
+        for log in _LOGS:
+            for entry in self.task[log]:
+                event = self._event(log, entry["ts"])
+                if event is None:
+                    assert "meter_start" not in entry
+                    assert entry.get("reading") == self.logged[(log, entry["ts"])]
+                else:
+                    at = self.events.index(event)
+                    assert entry["meter_start"] == self._expected(at)
+                    assert entry.get("reading") in (None, event["value"])
+
+    def teardown(self):
+        """An undo of everything gives the first baseline, or the last one by hand."""
+        if not hasattr(self, "task"):
+            return
+        while entries := [(log, e) for log in _LOGS for e in self.task[log]]:
+            self._delete(*entries[len(entries) // 2])
+            self.the_baseline_is_the_value_of_the_last_event()
+        by_hand = [e["value"] for e in self.events]
+        assert self.task["sensor"]["baseline"] == [self.start, *by_hand][-1]
+
+
+MeterLog.TestCase.settings = TaskLifeCycleAllTypes.TestCase.settings
+TestMeterLog = MeterLog.TestCase
 
 
 # ── Sequences that the machine found ─────────────────────────────────────────

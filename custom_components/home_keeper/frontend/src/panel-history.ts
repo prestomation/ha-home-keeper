@@ -276,14 +276,20 @@ function usageStrip(
   lang?: string,
 ): string {
   if (!usage || !usage.count) return '';
-  const figure = (label: string, value: number): string =>
+  const figure = (label: string, value: number, decimals?: number): string =>
     `<div><span class="hk-eyebrow">${escapeHTML(label)}</span><span class="v">${escapeHTML(
-      formatReading(value, unit, lang),
+      formatReading(value, unit, lang, decimals),
     )}</span></div>`;
   const cells = [figure(t('history.usageLast'), usage.last as number)];
   if (usage.count > 1) {
     cells.push(
-      figure(t('history.usageAverage'), usage.average as number),
+      // The division gives decimals that no reading has: 14,633.333 km says no more than
+      // 14,633.3 km. A small average, such as 0.125 mm, needs them.
+      figure(
+        t('history.usageAverage'),
+        usage.average as number,
+        (usage.average as number) < 100 ? 3 : 1,
+      ),
       figure(t('history.usageShortest'), usage.shortest as number),
       figure(t('history.usageLongest'), usage.longest as number),
     );

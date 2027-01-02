@@ -70,7 +70,6 @@ from .const import (
     ORIGIN_PROBLEM_SENSOR_SYNC,
     ORIGIN_SENSOR_RECOVER,
     SENSOR_MODE_TEMPLATE,
-    SENSOR_MODE_USAGE,
     SIGNAL_DECLARATIVE_SPECS_CHANGED,
     SKIP_ENTRY_FIELDS,
     STORAGE_KEY,
@@ -380,11 +379,9 @@ def _reject_scan_required(task: dict[str, Any], origin: str | None) -> None:
     )
 
 
-def _stored_reading(task: dict[str, Any], log: str, ts: str) -> Any:
-    """The reading on the entry at *ts* in *log* (``completions`` or ``skips``)."""
-    return next(
-        (e.get("reading") for e in task.get(log) or [] if e.get("ts") == ts), None
-    )
+def _log_entry(task: dict[str, Any], log: str, ts: str) -> dict[str, Any] | None:
+    """The entry at *ts* in *log* (``completions`` or ``skips``) of *task*."""
+    return next((e for e in task.get(log) or [] if e.get("ts") == ts), None)
 
 
 def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
@@ -1376,11 +1373,9 @@ class HomeKeeperStore:
         updated = recurrence.skip_occurrence(
             dict(existing), now=now, metadata=clean_metadata, due_time=self._due_time
         )
-        # Record the baseline this skip is about to replace *on the skip*, before the
-        # reset below overwrites it, so deleting the skip restores the meter progress
-        # the user had (see ``delete_skip``). Mirrors ``complete_task``.
-        self._stamp_meter_start(updated, now, entries="skips")
-        self._reset_usage_baseline(updated, reading)
+        sensor_tasks.record_decision(
+            updated, "skips", now.isoformat(), reading, before=existing
+        )
         self._tasks[task_id] = updated
         await self._save()
         _LOGGER.debug("Skipped task %s; next due %s", task_id, updated.get("next_due"))
@@ -3067,16 +3062,9 @@ class HomeKeeperStore:
             metadata=clean_metadata,
             due_time=self._due_time,
         )
-        # Record the baseline this completion is about to replace *on the completion*
-        # (``meter_start``), before the reset below overwrites it. Undoing the
-        # completion then restores exactly the meter progress the user had, rather
-        # than leaving it stranded at zero (see ``delete_completion``).
-        # A completion older than the latest completion or skip only fills in the
-        # log. The meter stays on the baseline that the later decision set (B07-3).
-        latest_decision = recurrence._parse(sensor_tasks.latest_decision_ts(existing))
-        if latest_decision is None or when >= latest_decision:
-            self._stamp_meter_start(updated, when)
-            self._reset_usage_baseline(updated, reading)
+        sensor_tasks.record_decision(
+            updated, "completions", when.isoformat(), reading, before=existing
+        )
         self._tasks[task_id] = updated
         # A task carries at most one reserved source, so exactly one stock side-effect
         # applies: a part-linked completion *consumes* spares, a buy reminder
@@ -3110,8 +3098,8 @@ class HomeKeeperStore:
         **latest** completion of a **usage** sensor task re-anchors ``sensor.baseline``
         to it. That isn't rewinding a schedule, it's keeping a derived value in step
         with the fact it derives from — the baseline is *defined* as the reading at the
-        last completion (see :meth:`_reset_usage_baseline`), so leaving it behind would
-        make the store contradict its own history: "serviced at 45,000" beside a
+        last completion (see ``sensor_tasks.record_decision``), so leaving it behind
+        would make the store contradict its own history: "serviced at 45,000" beside a
         progress bar counting from 48,000. The task may consequently arm on the
         watcher's next tick, which is the correct answer (if the last change really was
         10,000 miles ago, it really is due). ``delete_completion`` moves the baseline
@@ -3132,7 +3120,8 @@ class HomeKeeperStore:
         # A synced problem task's history is owned by the sync, not the user.
         _reject_synced_problem(existing, None)
         clean_metadata = models.normalize_completion_metadata(metadata)
-        old_reading = _stored_reading(existing, "completions", ts)
+        # A copy, because the edit changes the entry in place.
+        old = dict(_log_entry(existing, "completions", ts) or {})
         try:
             updated, _replaced_photo = recurrence.update_completion(
                 dict(existing),
@@ -3142,7 +3131,7 @@ class HomeKeeperStore:
             )
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
-        moved_baseline = self._reanchor_from_completion(updated, ts, old_reading)
+        moved_baseline = sensor_tasks.edit_reading(updated, "completions", ts, old)
         self._tasks[task_id] = updated
         await self._save()
         # NOTE: a replaced/cleared photo's image-upload blob is cleaned up at the
@@ -3155,42 +3144,6 @@ class HomeKeeperStore:
             self._task_event_data(updated, extra=extra),
         )
         return updated
-
-    def _reanchor_from_completion(
-        self, task: dict[str, Any], ts: str, old_reading: Any
-    ) -> float | None:
-        """Move a usage meter's baseline to the reading just edited onto *ts*.
-
-        Only the entry that currently **anchors** the meter — the most recent
-        completion or skip — moves it, so editing an older row is pure bookkeeping and
-        leaves it alone. Returns the new baseline when it moved,
-        else ``None`` — the caller puts that in the event so a listener can see the
-        anchor followed. Clearing a reading is not a re-anchor: the user removed a
-        number, they didn't assert a new one. A reading equal to *old_reading* is not
-        one either: an edit form sends each field back, so an edit of a note must not
-        move a meter that ``set_task_meter`` or a change of the task type set.
-        """
-        cfg = sensor_tasks.sensor_config(task)
-        if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE:
-            return None
-        # Only the entry currently anchoring the meter re-anchors it, and a later skip
-        # may hold that role — correcting the reading on a completion a skip has since
-        # superseded is pure bookkeeping.
-        if ts != sensor_tasks.latest_decision_ts(task):
-            return None
-        entry = next(
-            (c for c in task.get("completions", []) if c.get("ts") == ts), None
-        )
-        reading = (entry or {}).get("reading")
-        if reading in (None, old_reading, cfg.get("baseline")):
-            return None
-        cfg["baseline"] = reading
-        _LOGGER.debug(
-            "Re-anchored usage baseline for task %s to %s from an edited completion",
-            task.get("id"),
-            reading,
-        )
-        return float(reading)
 
     async def delete_completion(
         self, task_id: str, ts: str, *, origin: str | None = None
@@ -3225,10 +3178,6 @@ class HomeKeeperStore:
             # "returns the task", and handing back the live stored dict would make the
             # no-op branch the one place a caller could mutate the store by accident.
             return dict(existing)
-        # A skip resets the meter too, so the anchor is whichever of the two happened
-        # last — undoing a completion that a later skip has since superseded must not
-        # rewind the baseline the skip set.
-        was_latest = ts == sensor_tasks.latest_decision_ts(existing)
         now = dt_util.now()
         # First the date on the part, because a wear task with no completion left
         # counts from it, as it did before its first completion.
@@ -3245,18 +3194,7 @@ class HomeKeeperStore:
             due_time=self._due_time,
             start=self._wear_start(existing),
         )
-        sensor_tasks.unlink_meter_start(updated, removed_entry)
-        # Undoing the anchoring completion of a usage meter restores the baseline it
-        # moved — putting the partial progress the user had back, instead of leaving
-        # the meter stuck at zero. Only the anchoring entry counts, so undoing an
-        # older row leaves the baseline alone.
-        should_set, restored = sensor_tasks.baseline_after_delete(
-            updated, removed_entry, was_latest=was_latest
-        )
-        if should_set:
-            cfg = sensor_tasks.sensor_config(updated)
-            if cfg is not None:
-                cfg["baseline"] = restored
+        sensor_tasks.delete_decision(updated, removed_entry, before=existing)
         # Auto-clear completes a due task with a normal reading, so an undo that made
         # this task due again would only write the same completion once more.
         if (
@@ -3321,7 +3259,9 @@ class HomeKeeperStore:
         when_ts = _qualified_ts(new_ts, now)
         if moved_entry:
             self._restamp_last_replaced(updated, moved_entry, moved_to=when_ts)
-            sensor_tasks.move_meter_start(updated, moved_entry, when_ts)
+            sensor_tasks.move_decision(
+                updated, "completions", moved_entry, when_ts, before=existing
+            )
         self._tasks[task_id] = updated
         await self._save()
         moved = next(
@@ -3363,7 +3303,8 @@ class HomeKeeperStore:
         # A synced problem task's history is owned by the sync, not the user.
         _reject_synced_problem(existing, None)
         clean_metadata = models.normalize_completion_metadata(metadata)
-        old_reading = _stored_reading(existing, "skips", ts)
+        # A copy, because the edit changes the entry in place.
+        old = dict(_log_entry(existing, "skips", ts) or {})
         try:
             updated = recurrence.update_skip(
                 dict(existing),
@@ -3373,7 +3314,7 @@ class HomeKeeperStore:
             )
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
-        moved_baseline = self._reanchor_from_skip(updated, ts, old_reading)
+        moved_baseline = sensor_tasks.edit_reading(updated, "skips", ts, old)
         self._tasks[task_id] = updated
         await self._save()
         extra: dict[str, Any] = {"ts": ts}
@@ -3384,30 +3325,6 @@ class HomeKeeperStore:
             self._task_event_data(updated, extra=extra),
         )
         return updated
-
-    def _reanchor_from_skip(
-        self, task: dict[str, Any], ts: str, old_reading: Any
-    ) -> float | None:
-        """Move a usage meter's baseline to the reading just edited onto skip *ts*.
-
-        The skip twin of :meth:`_reanchor_from_completion`; see it for the reasoning.
-        """
-        cfg = sensor_tasks.sensor_config(task)
-        if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE:
-            return None
-        if ts != sensor_tasks.latest_decision_ts(task):
-            return None
-        entry = next((s for s in task.get("skips", []) if s.get("ts") == ts), None)
-        reading = (entry or {}).get("reading")
-        if reading in (None, old_reading, cfg.get("baseline")):
-            return None
-        cfg["baseline"] = reading
-        _LOGGER.debug(
-            "Re-anchored usage baseline for task %s to %s from an edited skip",
-            task.get("id"),
-            reading,
-        )
-        return float(reading)
 
     async def delete_skip(self, task_id: str, ts: str) -> dict[str, Any]:
         """Remove one skip from a task (undo an accidental or regretted skip).
@@ -3436,16 +3353,8 @@ class HomeKeeperStore:
             # contract is "returns the task", and handing back the live stored dict
             # would make this the one path a caller could mutate the store by accident.
             return dict(existing)
-        was_latest = ts == sensor_tasks.latest_decision_ts(existing)
         updated = recurrence.remove_skip(dict(existing), ts)
-        sensor_tasks.unlink_meter_start(updated, removed_entry)
-        should_set, restored = sensor_tasks.baseline_after_delete(
-            updated, removed_entry, was_latest=was_latest
-        )
-        if should_set:
-            cfg = sensor_tasks.sensor_config(updated)
-            if cfg is not None:
-                cfg["baseline"] = restored
+        sensor_tasks.delete_decision(updated, removed_entry, before=existing)
         self._tasks[task_id] = updated
         await self._save()
         self._fire(
@@ -3476,7 +3385,9 @@ class HomeKeeperStore:
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
         old = next(e for e in existing["skips"] if e.get("ts") == old_ts)
-        sensor_tasks.move_meter_start(updated, old, _qualified_ts(new_ts, now))
+        sensor_tasks.move_decision(
+            updated, "skips", old, _qualified_ts(new_ts, now), before=existing
+        )
         self._tasks[task_id] = updated
         await self._save()
         self._fire(
@@ -3506,50 +3417,6 @@ class HomeKeeperStore:
                 ),
             )
         return asset
-
-    def _stamp_meter_start(
-        self, task: dict[str, Any], when: Any, *, entries: str = "completions"
-    ) -> None:
-        """Record the pre-reset baseline on the log entry at *when*.
-
-        For a usage task, the entry keeps ``meter_start`` — the meter baseline in
-        effect *before* this completion or skip reset it — so undoing it
-        (:meth:`delete_completion` / :meth:`delete_skip`) can put the meter back
-        exactly where it was. Called before :meth:`_reset_usage_baseline` overwrites
-        the baseline. *entries* names the log to stamp into, since both reset the
-        meter for the same reason.
-
-        Internal bookkeeping, deliberately not a ``COMPLETION_*_FIELDS`` metadata
-        key: it is stamped by the store and survives ``update_completion`` (which
-        only touches its ``fields``) and ``move_completion`` (whole-entry).
-        """
-        cfg = sensor_tasks.sensor_config(task)
-        if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE:
-            return
-        ts = when.isoformat()
-        entry = next((c for c in task.get(entries, []) if c.get("ts") == ts), None)
-        if entry is not None:
-            entry["meter_start"] = cfg.get("baseline")
-
-    def _reset_usage_baseline(
-        self, task: dict[str, Any], reading: float | None
-    ) -> None:
-        """Re-anchor a usage sensor task's meter baseline to the reading at completion.
-
-        Completing a usage task ("I changed the oil") resets its counter just as
-        completing a floating task resets its clock: the next arming is measured from
-        the reading at completion. *reading* is resolved once by the caller — the
-        number the completion also recorded in its history entry — so the log and the
-        anchor are the same figure by construction. ``None`` (the bound entity was
-        unavailable, or the caller supplied nothing) clears the baseline so the watcher
-        re-anchors on the first valid reading *after* completion rather than measuring
-        from the now stale pre-completion baseline, which could otherwise immediately
-        re-arm the task if the meter advanced past target while the entity was away.
-        """
-        cfg = sensor_tasks.sensor_config(task)
-        if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE:
-            return
-        cfg["baseline"] = reading
 
     def _stamp_part_replacement(self, task: dict[str, Any], when: Any) -> None:
         """Stamp and draw each part that a completion of *task* replaces.

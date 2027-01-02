@@ -1003,10 +1003,11 @@ describe('formatReading', () => {
   it('trims a padded unit rather than doubling the space', () => {
     expect(formatReading(12, '  h  ', 'en')).toBe('12 h');
   });
-  it('keeps one decimal and no more', () => {
-    // A run-hours sensor reads 661.4166666; one decimal is the resolution a
-    // maintenance interval needs, and the rest is noise.
-    expect(formatReading(661.4166666, 'h', 'en')).toBe('661.4 h');
+  it('keeps 3 decimals at most, or the number that the caller gives', () => {
+    expect(formatReading(1.25, 'mm', 'en')).toBe('1.25 mm');
+    expect(formatReading(0.04, 'mm', 'en')).toBe('0.04 mm');
+    expect(formatReading(661.4166666, 'h', 'en')).toBe('661.417 h');
+    expect(formatReading(661.4166666, 'h', 'en', 1)).toBe('661.4 h');
     expect(formatReading(660, 'h', 'en')).toBe('660 h');
   });
   it('formats a negative and a zero reading', () => {
@@ -1642,14 +1643,15 @@ describe('readingUnit', () => {
     expect(readingUnit({ recurrence_type: 'sensor', sensor }, hass)).toBe('');
   });
 
-  it("uses the sensor's unit first on a task that reads its meter (#598)", () => {
+  it("uses only the sensor's unit on a task that reads its meter (#598)", () => {
     const meter = (entity_id) => ({
       recurrence_type: 'sensor',
       sensor: { entity_id, mode: 'threshold' },
       reading_unit: 'km',
     });
     expect(readingUnit(meter('sensor.coolant'), hass)).toBe('°C');
-    expect(readingUnit(meter('sensor.bare'), hass)).toBe('km');
+    // The typed unit is from an earlier type of the task.
+    expect(readingUnit(meter('sensor.bare'), hass)).toBe('');
   });
 
   it("falls back to the entity's unit when the binding has none", () => {

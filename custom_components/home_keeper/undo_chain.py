@@ -41,6 +41,14 @@ def remove(links: Iterable[Link], removed: Link) -> None:
             following.before = removed.before
 
 
+def correct(links: Iterable[Link], at: datetime, old: Any, new: Any) -> None:
+    """Close the chain after the entry at *at* set *new* and not *old*.
+
+    Only the next entry changes, by the same rule as :func:`remove`.
+    """
+    remove(links, Link(at=at, before=new, after=old))
+
+
 def move(links: Iterable[Link], old: Link, new: Link, current: Any) -> Any:
     """Close the chain after the entry *old* became *new*, and return the value of now.
 

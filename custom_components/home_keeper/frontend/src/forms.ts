@@ -26,6 +26,7 @@ import {
   SNOOZE_PRESETS,
   snoozePresetHours,
   showsReadingBox,
+  taskRecordsReading,
   taskSnoozeHours,
   zonedParts,
   zonedMidnight,
@@ -646,11 +647,10 @@ function consumableFields(
  */
 export function offersReadingUnit(task: Partial<Task>): boolean {
   if (task.managed_by?.locked_fields?.includes('reading_unit')) return false;
-  if (task.recurrence_type === 'sensor') {
-    const flat = (task as Record<string, unknown>).sensor_mode;
-    const mode = flat ?? task.sensor?.mode ?? 'usage';
-    if (mode === 'usage' || mode === 'threshold') return false;
-  }
+  // The form holds the mode in a field of its own, before there is a binding.
+  const flat = (task as Record<string, unknown>).sensor_mode as SensorBinding['mode'];
+  const sensor = { ...task.sensor, mode: flat ?? task.sensor?.mode } as SensorBinding;
+  if (taskRecordsReading({ recurrence_type: task.recurrence_type, sensor })) return false;
   // A stored task with no unit has `null` or no key. A form that the user cleared has the
   // key with no text, and the field must not go away while the user types a new unit.
   const inForm = 'reading_unit' in task && task.reading_unit !== null;

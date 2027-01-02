@@ -629,12 +629,17 @@ export function formatQuantity(value: number, unit?: string | null, lang?: strin
  *
  * An odometer is the case that matters: `163900` is hard to read and `163,900 km` is
  * not, and the grouping separator is a comma in English and a point in German, so the
- * language has to reach the formatter. One decimal at most, the same resolution
- * `round1` keeps, because a maintenance interval does not need more.
+ * language has to reach the formatter. It shows `decimals` decimals at most: 3, because a
+ * tread depth of 1.25 mm is a reading too.
  */
-export function formatReading(value: number, unit?: string | null, lang?: string): string {
+export function formatReading(
+  value: number,
+  unit?: string | null,
+  lang?: string,
+  decimals = 3,
+): string {
   const text = new Intl.NumberFormat(lang || undefined, {
-    maximumFractionDigits: 1,
+    maximumFractionDigits: decimals,
   }).format(value);
   const label = (unit || '').trim();
   return label ? `${text} ${label}` : text;
@@ -833,6 +838,7 @@ export function typedStock(input: {
  * `models.task_records_reading` on the backend. This is about the live value only: the
  * user can type a reading on each task ({@link showsReadingBox}).
  */
+// parity: records_reading
 export function taskRecordsReading(task: Partial<Task> | null | undefined): boolean {
   if (!task || task.recurrence_type !== 'sensor') return false;
   // An absent binding has nothing to read, so check for it before applying
@@ -878,14 +884,15 @@ export function showsUsageIntervals(task: Partial<Task> | null | undefined): boo
  * describe, so that falls through to no label rather than borrowing a wrong one.
  *
  * On each other task the user types the reading, and only the task's own `reading_unit`
- * describes it: a door sensor or a template has nothing to do with that number.
+ * describes it: a door sensor or a template has nothing to do with that number. A meter
+ * without a unit shows none: a `reading_unit` there is from an earlier type of the task.
  */
+// parity: reading_unit
 export function readingUnit(
   task: Partial<Task> | null | undefined,
   hass?: Hass,
 ): string {
-  const own = task?.reading_unit || '';
-  return taskRecordsReading(task) ? sensorUnit(task, hass) || own : own;
+  return taskRecordsReading(task) ? sensorUnit(task, hass) : task?.reading_unit || '';
 }
 
 function sensorUnit(task: Partial<Task> | null | undefined, hass?: Hass): string {

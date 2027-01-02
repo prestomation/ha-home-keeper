@@ -308,4 +308,19 @@ describe('the history of a deleted task', () => {
     // An entry from before this version has no unit.
     expect(groups({})[0].unit).toBeUndefined();
   });
+
+  it('shows the unit beside each reading on the page of the appliance', async () => {
+    const { historyBody } = await import('../src/panel-history.ts');
+    const group = { name: 'Oil', archived: true, completions: [{ ts: TS, reading: 1.25 }] };
+    const text = (unit) => {
+      const root = document.createElement('div');
+      root.innerHTML = historyBody({ _tasks: [], _assets: [], _lang: () => 'en' }, [
+        { ...group, unit },
+      ]);
+      return root.querySelector('.hk-hist-chips').textContent.trim();
+    };
+    expect(text('mm')).toBe('at 1.25 mm');
+    expect(text('<b>')).toBe('at 1.25 <b>');
+    expect(text(undefined)).toBe('at 1.25');
+  });
 });

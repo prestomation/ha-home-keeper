@@ -1232,7 +1232,14 @@ def apply_completion(
     entry: dict = {"ts": ts_iso}
     if metadata:
         entry.update(metadata)
-    if not backfill and _keeps_prior_due(task, rec_type, now=now, due_time=due_time):
+    first: dict = next(
+        (e for e in task.get("completions", []) if e.get("ts") == ts_iso), {}
+    )
+    if PRIOR_DUE in first:
+        # A second Done at the same instant takes the place of the first one. So an
+        # undo must give the due date from before both.
+        entry[PRIOR_DUE] = first[PRIOR_DUE]
+    elif not backfill and _keeps_prior_due(task, rec_type, now=now, due_time=due_time):
         # Keep the due date this completion replaces, so that an undo can put it
         # back (B07-1).
         entry[PRIOR_DUE] = task.get("next_due")
@@ -1255,6 +1262,7 @@ def apply_completion(
         pruned = [
             m for m in moves_before if m not in (task.get("moved_occurrences") or [])
         ]
+        pruned = [*first.get(PRUNED_MOVES, []), *pruned]
         if pruned:
             entry[PRUNED_MOVES] = pruned
     elif rec_type in (REC_TRIGGERED, REC_ONE_OFF, REC_SENSOR, REC_USE):

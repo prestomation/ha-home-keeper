@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: ca52352fd295
+source_hash: b2483b412607
 ---
 
 # Sensor tasks and problem sensors
@@ -59,10 +59,10 @@ or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at D
 ### Usage meters
 
 `sensor_tasks.evaluate_usage` returns `arm`, `rebaseline`, no action or the result of a check. The
-`baseline` is the meter reading at the latest completion or skip, as its history entry records it
-(`store._reset_usage_baseline`). A first reading fills an empty one. `store._stamp_meter_start`
-keeps the old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it, and
-`unlink_meter_start` and `move_meter_start` fix the other entries.
+`baseline` is the reading of the latest decision (completion or skip). A first reading fills an
+empty one. The entry keeps the old one in `meter_start`, and an undo restores it. The rules are in
+`record_decision`, `edit_reading`, `delete_decision` and `move_decision`, and the store only calls
+them. An entry with no `meter_start` never set this meter. `forget_meter` drops it on a new meter.
 
 - **Debounced reset.** 1 reading below the baseline is only a candidate. A second one, from a new
   entity report (`last_reported`), re-anchors the meter.
@@ -147,4 +147,4 @@ or a new name or device, waits for the entities (also after an options change).
 - The `sensor` block keys and mode names, `source.problem_sensor.entity_id` and `problem_notes`.
 - The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
   template variable names, which saved templates use.
-- `reading` and `meter_start` on completion and skip entries, and the task key `due_cause`.
+- `reading`, `meter_start` and `meter_set` on completion and skip entries, and the task key `due_cause`.
