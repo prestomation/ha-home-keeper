@@ -968,6 +968,7 @@ def apply_history(
     stored_skips = list(task.get("skips") or [])
     stored_last = task.get("last_completed")
     stored_due = task.get("next_due")
+    stored_moves = list(task.get("moved_occurrences") or [])
     # The replay adds each document entry at the end of the log, where the cap cuts
     # the oldest *position* and not the oldest *date*. So the stored entries are
     # merged back in by date afterwards, and the cap applies to that merged log.
@@ -1024,6 +1025,9 @@ def apply_history(
     ):
         task["last_completed"] = stored_last
         task["next_due"] = stored_due
+        if stored_moves:
+            # The replay prunes past moves, but the stored due date can be one of them.
+            task["moved_occurrences"] = stored_moves
     return len(history), len(skips)
 
 

@@ -2451,6 +2451,25 @@ def test_a_replayed_entry_gets_no_due_date_that_the_stored_one_did_not_have():
     assert payload["completions"] == [{"ts": ts, "note": "x"}]
 
 
+def test_a_replay_keeps_the_moved_date_that_the_task_still_shows():
+    """The task is late on a moved date. The file has the completion before it."""
+    stored = _task(
+        external_id="filter",
+        recurrence_type="fixed",
+        freq="WEEKLY",
+        interval=1,
+        anchor="2026-02-23T09:00:00-05:00",
+    )
+    done = datetime.fromisoformat("2026-02-23T10:00:00-05:00")
+    tr.recurrence.apply_completion(stored, done, now=done)
+    move = {"from": "2026-03-02T09:00:00-05:00", "to": "2026-03-04T09:00:00-05:00"}
+    stored["moved_occurrences"] = [move]
+    stored["next_due"] = move["to"]
+    payload = _update(stored, [{"completed_at": done.isoformat()}])
+    assert payload["next_due"] == move["to"]
+    assert payload["moved_occurrences"] == [move]
+
+
 @pytest.mark.parametrize(("sent", "reading"), [({}, 10.0), ({"reading": 12}, 12.0)])
 def test_a_replayed_entry_keeps_its_reading_unless_the_file_has_one(sent, reading):
     ts = "2026-03-01T00:00:00-05:00"

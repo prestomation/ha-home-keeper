@@ -11,8 +11,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Fixed
 
 - **Undo after an import.** If you import a file with completions or skips that Home Keeper already
-  has, you can still undo them. The undo gives the spare parts back to the stock, and it puts back
-  the earlier due date, the meter start and the checked steps.
+  has, you can still undo them. An undo of a completion gives the spare parts back to the stock, and
+  the earlier due date comes back.
 
 ## [0.41.0b2] - 2027-01-02
 
