@@ -21,13 +21,13 @@ They read and report. They change no file in the repository and post nothing on 
 4. Check each finding: read the code or run the proof. Drop a wrong one.
 5. The builder corrects each finding in the same pull request, with a test that fails without the
    correction. Nothing waits for a later pull request. After a change of the logic, a reviewer
-   reads that change. The only exception is in "A finding" below.
+   reads that change. The exceptions are in "A finding" below.
 6. Put the findings and their result in the PR body, section "Review before the merge".
 7. Write the SHA of the reviewed head in the PR body. If the head is different at the merge, a
    reviewer first reads the new commits.
-8. This review gives no approval. The merge needs green checks, no open finding, and
-   the approval of the maintainer: for 1 pull request, or as a standing order. Ask the maintainer
-   for the merge only when the corrections are in, read and green.
+8. This review gives no approval. The merge needs green checks, no open finding (but for the
+   exceptions below), and the approval of the maintainer: for 1 pull request, or as a standing
+   order. Ask the maintainer for the merge only when the corrections are in, read and green.
 
 ## Topics
 
@@ -64,4 +64,4 @@ and a copy of code that must stay the same.
   never happens, and its repair makes the code much more complex. The PR body names the case and the
   reason. Lost data, a wrong permission and a leak are never an exception.
 - **A bug in code that the pull request does not touch** is corrected too: in the same pull request
-  if the repair is small, else at once in one of its own.
+  if the repair is small, else at once in a separate pull request.
