@@ -116,8 +116,7 @@ appliance pane. A choice about this screen is in `localStorage` (`LS_*` in `pane
 choice about the person (task layout, intro dismissed) is per user, in HA frontend user data
 (`home_keeper_<pref>`, `api.getTaskLayout`). `panel-styles.STYLES` starts with `--hk-*` tokens on
 `:host`, each mapped to a Home Assistant theme variable. The layout changes at 1150px (sheet
-drawer), 1000px (Settings index) and 700px (bottom tabs, folded filters, stacked rows and parts
-cards).
+drawer), 1000px (Settings index) and 700px (bottom tabs, folded filters, stacked rows).
 
 ### Dashboard card
 
