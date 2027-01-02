@@ -44,9 +44,9 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 
 ## Upload a document from a script or an AI agent
 
-You can add a PDF or an image to an appliance from a script or an AI agent. Use the first way
-for a tool that calls services, such as an agent over MCP. The second way is for a script that
-sends HTTP requests.
+You can add a PDF or an image to an appliance from a script or an AI agent. There are 3 ways.
+For a tool that calls services, such as an agent over MCP, use a file in Home Assistant media or
+a web address. An upload with an access token is for a script that sends HTTP requests.
 
 Each file can be a PDF, PNG, JPEG, WebP, or GIF of 100 MB or less. Each appliance can have 50
 documents or fewer. If you get an error, its message gives the cause.
@@ -78,6 +78,57 @@ outside the media folders gives an error.
 
 Home Keeper copies the file and keeps the original. Open the document in Home Keeper before you
 delete the original.
+
+### A file from a web address
+
+The [Downloader](https://www.home-assistant.io/integrations/downloader/) integration of Home
+Assistant gets the file, and then Home Keeper adds it. Thus a tool that only calls services can
+add a manual that is on the web.
+
+1. Make a folder in the media folder, such as `/media/downloads`.
+2. Add the Downloader integration in **Settings > Devices & services**, and give it that folder.
+3. Make a script with this code, and put your values in `url`, `file`, `asset_id` and `name`. An
+   admin must run it, because both services are for admins only.
+
+```yaml
+sequence:
+  - variables:
+      url: https://example.com/boiler.pdf
+      file: boiler.pdf
+  - parallel:
+      - sequence:
+          - wait_for_trigger:
+              - trigger: event
+                event_type: downloader_download_completed
+                event_data:
+                  url: "{{ url }}"
+              - trigger: event
+                event_type: downloader_download_failed
+                event_data:
+                  url: "{{ url }}"
+            timeout: "00:05:00"
+            continue_on_timeout: false
+          - if: "{{ wait.trigger.event.event_type == 'downloader_download_failed' }}"
+            then:
+              - stop: The download failed.
+                error: true
+          - action: home_keeper.add_asset_document
+            data:
+              asset_id: Boiler
+              document:
+                name: Boiler manual
+              media_content_id: "media-source://media_source/local/downloads/{{ file }}"
+      - action: downloader.download_file
+        data:
+          url: "{{ url }}"
+          filename: "{{ file }}"
+          overwrite: true
+```
+
+- Keep the wait and the download in `parallel`, because some versions of Home Assistant send the
+  event before `download_file` returns.
+- Keep `overwrite: true`. If it is off and the name is there already, Downloader saves the file
+  with another name. The event gives the name from the call, so the script adds the old file.
 
 ### An upload with an access token
 

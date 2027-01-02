@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: 478a1d3ecf50
+source_hash: 9fa6b8d424b1
 ---
 
 # Documents and photos
@@ -76,13 +76,13 @@ Every exit path calls `manuals.async_discard_upload`, also on a client abort. At
 
 ### A file of the media folders
 
-With `media_content_id`, `add_asset_document` copies a file that Home Assistant already has
-(`manuals.async_attach_media_document`). Only ids of `media-source://media_source/` are accepted,
-because another source can fetch a web address (`documents.media_document_refusal`).
-`documents.resolve_media_file` follows each symlink and refuses a path outside `media_dirs`, as
-Home Assistant checks only the text of the path. 1 executor job copies the file in 1 MB reads,
-and `_attach_document` stores it. The copy is a task of its own, so a script that stops leaves
-no file without a record.
+A call of `add_asset_document` has exactly 1 source: `url`, or `media_content_id` for a file that
+Home Assistant has. `documents.document_source` is that rule, and a later source joins it there.
+`manuals.async_attach_media_document` takes only ids of `media-source://media_source/`, because
+another source can fetch a web address. `documents.resolve_media_file` follows each symlink and
+refuses a path outside `media_dirs`, as Home Assistant checks only the text of the path. 1 executor
+job copies the file, and `_attach_document` stores it. The copy is a task of its own, so a script
+that stops leaves no file without a record.
 
 ### File names, including Unicode
 

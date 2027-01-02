@@ -992,7 +992,6 @@ async def _attach_document(
                     hass, asset_id, document_id, entry["id"], safe_name
                 )
             except OSError as err:
-                await async_delete_document(hass, asset_id, document_id, safe_name)
                 rename_error = err
 
     if rename_error is not None:
@@ -1001,6 +1000,7 @@ async def _attach_document(
             "Failed to write document for asset %s: %s", asset_id, rename_error
         )
         await coord.store.remove_asset_document(asset_id, entry["id"])
+        await async_delete_document(hass, asset_id, document_id, safe_name)
         raise _store_failed() from rename_error
 
     # Documents touch neither the device registry nor any entity/task, so

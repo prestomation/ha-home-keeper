@@ -1484,6 +1484,9 @@
     "link_documents_only": {
       "message": "此处只能添加链接类型的文档。"
     },
+    "one_document_source": {
+      "message": "请为文档提供且仅提供 1 个来源：url 或 media_content_id。"
+    },
     "media_not_local": {
       "message": "{media_content_id} 不是 Home Assistant 媒体文件夹中的文件。此类文件的 ID 以 media-source://media_source/ 开头。"
     },

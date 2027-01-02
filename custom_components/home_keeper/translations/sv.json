@@ -1484,6 +1484,9 @@
     "link_documents_only": {
       "message": "Endast länkdokument kan läggas till här."
     },
+    "one_document_source": {
+      "message": "Ange exakt 1 källa för dokumentet: en url eller ett media_content_id."
+    },
     "media_not_local": {
       "message": "{media_content_id} är inte en fil i Home Assistants mediamappar. Id:t för en sådan fil börjar med media-source://media_source/."
     },

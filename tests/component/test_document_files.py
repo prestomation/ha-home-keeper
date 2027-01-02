@@ -660,7 +660,6 @@ async def test_a_user_who_is_not_an_admin_adds_no_media_file(
         "https://example.com/manual.pdf",
         "file:///config/secrets.yaml",
         "/config/secrets.yaml",
-        "",
     ],
 )
 async def test_only_the_media_folders_are_asked(
@@ -789,12 +788,28 @@ async def test_a_full_appliance_takes_no_media_file(
 
 @pytest.mark.parametrize(
     "field",
-    [{"url": "https://e.com"}, {"kind": "link"}, {"filename": "x.pdf"}, {"id": "x"}],
+    [{"kind": "link"}, {"filename": "x.pdf"}, {"id": "x"}],
 )
 async def test_a_media_file_takes_a_name_only(
     hass: HomeAssistant, media: Path, field: dict[str, str]
 ) -> None:
     assert await _refusal(hass, **field) == "media_document_fields"
+
+
+async def test_a_document_has_exactly_1_source(
+    hass: HomeAssistant, media: Path, hass_admin_user: MockUser
+) -> None:
+    both = await _refusal(hass, url="https://e.com")
+    none = await _refusal(hass, "")
+    assert (both, none) == ("one_document_source", "one_document_source")
+    replies = [
+        await _ws_add(hass, hass_admin_user, document={"url": "https://e.com"}),
+        await _ws_add(hass, hass_admin_user, media_content_id=""),
+    ]
+    for reply in replies:
+        assert reply["error"]["code"] == "invalid_asset"
+        assert "exactly 1 source" in reply["error"]["message"]
+    assert _asset(hass).get("documents", []) == []
 
 
 async def test_media_with_no_local_path_is_refused(

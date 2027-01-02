@@ -6,14 +6,19 @@ download → removal deletes the stored copy), plus the upload allowlist.
 """
 
 import json
+import re
 import subprocess
+import threading
 import time
 import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import pytest
 import requests
+import websockets.sync.client
+import yaml
 from conftest import HA_URL, call_service
 from hk_const import MAX_DOCUMENT_BYTES
 
@@ -568,6 +573,92 @@ def test_585_a_media_id_with_no_usable_file_adds_nothing(ha, name):
     after = next(a for a in _assets(ha) if a["id"] == asset["id"])
     assert after.get("documents", []) == []
     assert _incoming_temps() == []
+    call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
+
+
+GUIDE = Path(__file__).parents[2] / "docs" / "guide" / "automation" / "services.md"
+
+
+@pytest.fixture
+def downloader(ha):
+    """The Downloader integration, set up as the guide shows it."""
+    flows = f"{HA_URL}/api/config/config_entries/flow"
+    flow = ha.post(flows, json={"handler": "downloader"}).json()
+    folder = {"download_dir": "/media/downloads"}
+    made = ha.post(f"{flows}/{flow['flow_id']}", json=folder).json()
+    assert made["type"] == "create_entry", made
+    yield
+    entry_id = made["result"]["entry_id"]
+    gone = ha.delete(f"{HA_URL}/api/config/config_entries/entry/{entry_id}")
+    assert gone.status_code == 200
+
+
+@pytest.fixture
+def web():
+    """A web server with pages that a test can change. Another path gives a 404."""
+    pages = {}
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = pages.get(self.path)
+            self.send_response(404 if body is None else 200)
+            self.end_headers()
+            self.wfile.write(body or b"")
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("0.0.0.0", 0), _Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://host.docker.internal:{server.server_port}", pages
+    server.shutdown()
+    server.server_close()
+
+
+def _run_guide_script(ha, asset_id, url, file):
+    """Run the script of the guide with another address, and return the reply."""
+    blocks = re.findall(r"```yaml\n(.*?)```", GUIDE.read_text(encoding="utf-8"), re.S)
+    [block] = [b for b in blocks if "downloader.download_file" in b]
+    script = (
+        block.replace("https://example.com/boiler.pdf", url)
+        .replace("file: boiler.pdf", f"file: {file}")
+        .replace("asset_id: Boiler\n", f"asset_id: {asset_id}\n")
+    )
+    assert all(text in script for text in (url, file, asset_id))
+    address = HA_URL.replace("http://", "ws://") + "/api/websocket"
+    with websockets.sync.client.connect(address) as ws:
+        ws.recv()
+        token = ha.headers["Authorization"].split(" ", 1)[1]
+        ws.send(json.dumps({"type": "auth", "access_token": token}))
+        assert json.loads(ws.recv())["type"] == "auth_ok"
+        command = {"type": "execute_script", **yaml.safe_load(script)}
+        ws.send(json.dumps({"id": 1, **command}))
+        return json.loads(ws.recv(timeout=60))
+
+
+@pytest.mark.usefixtures("downloader")
+def test_585_the_download_script_of_the_guide_adds_a_file_from_the_web(ha, web):
+    """It works on a Home Assistant that waits for the download, and on one that does
+    not. The same name again gives the new file, and a failed download adds nothing."""
+    base, pages = web
+    asset = _provision(ha, f"Boiler {uuid.uuid4().hex[:8]}")
+    file = f"{uuid.uuid4().hex[:8]}.pdf"
+    for body in (PDF_BYTES + b"first", PDF_BYTES + b"second"):
+        pages["/a.pdf"] = body
+        reply = _run_guide_script(ha, asset["id"], f"{base}/a.pdf", file)
+        assert reply["success"], reply
+        found = next(a for a in _assets(ha) if a["id"] == asset["id"])["documents"]
+        document = found[-1]
+        assert document["name"] == "Boiler manual"
+        served = ha.get(
+            f"{HA_URL}/api/home_keeper/document/{asset['id']}/{document['id']}"
+        )
+        assert served.content == body
+    assert len(found) == 2
+    # The file of the last download is still there, and the script must not add it.
+    _run_guide_script(ha, asset["id"], f"{base}/missing.pdf", file)
+    after = next(a for a in _assets(ha) if a["id"] == asset["id"])["documents"]
+    assert after == found
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 

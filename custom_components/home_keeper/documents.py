@@ -14,8 +14,9 @@ import re
 import time
 import unicodedata
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path, PurePath
+from typing import Any
 from urllib.parse import quote
 
 from .assets import AssetValidationError
@@ -195,6 +196,21 @@ LOCAL_MEDIA_PREFIX = "media-source://media_source/"
 
 class OutsideMediaError(AssetValidationError):
     """A path of a media file leads out of the media folders."""
+
+
+def document_source(call: Mapping[str, Any]) -> str | None:
+    """The field that gives the content of a new document, or None.
+
+    *call* is the data of ``add_asset_document``. It must have exactly 1 source: None
+    means that it has none, or more than 1. An empty value is no source. A new source
+    joins ``sources`` here, and each caller then has 1 branch more.
+    """
+    sources = {
+        "url": call["document"].get("url"),
+        "media_content_id": call.get("media_content_id"),
+    }
+    given = [field for field, value in sources.items() if value not in (None, "")]
+    return given[0] if len(given) == 1 else None
 
 
 def media_document_refusal(media_content_id: str, document: dict) -> str | None:

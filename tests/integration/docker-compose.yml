@@ -41,3 +41,8 @@ services:
       - PYTHONASYNCIODEBUG=${HK_DEVMODE:-}
     tmpfs:
       - /tmp
+      # The folder of the Downloader integration, which a test sets up.
+      - /media/downloads
+    extra_hosts:
+      # The small web server of a test runs on the host.
+      - "host.docker.internal:host-gateway"

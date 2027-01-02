@@ -1484,6 +1484,9 @@
     "link_documents_only": {
       "message": "Доступне додавання документів за URL."
     },
+    "one_document_source": {
+      "message": "Вкажіть для документа рівно 1 джерело: url або media_content_id."
+    },
     "media_not_local": {
       "message": "{media_content_id} не є файлом у папках медіа Home Assistant. Ідентифікатор такого файлу починається з media-source://media_source/."
     },

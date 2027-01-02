@@ -1484,6 +1484,9 @@
     "link_documents_only": {
       "message": "Hier können nur Link-Dokumente hinzugefügt werden."
     },
+    "one_document_source": {
+      "message": "Gib für das Dokument genau 1 Quelle an: eine url oder eine media_content_id."
+    },
     "media_not_local": {
       "message": "{media_content_id} ist keine Datei in den Medienordnern von Home Assistant. Die ID einer solchen Datei beginnt mit media-source://media_source/."
     },

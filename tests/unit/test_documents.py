@@ -322,6 +322,24 @@ BOILER = "media-source://media_source/local/manuals/boiler.pdf"
 
 
 @pytest.mark.parametrize(
+    ("document", "media", "source"),
+    [
+        ({"url": "https://e.com"}, {}, "url"),
+        ({"url": "https://e.com"}, {"media_content_id": ""}, "url"),
+        ({"url": "https://e.com"}, {"media_content_id": None}, "url"),
+        ({}, {"media_content_id": BOILER}, "media_content_id"),
+        ({"url": ""}, {"media_content_id": BOILER}, "media_content_id"),
+        ({"url": None}, {"media_content_id": BOILER}, "media_content_id"),
+        ({"url": "https://e.com"}, {"media_content_id": BOILER}, None),
+        ({"name": "Manual"}, {}, None),
+        ({"url": ""}, {"media_content_id": ""}, None),
+    ],
+)
+def test_a_document_has_exactly_1_source(document, media, source):
+    assert d.document_source({"document": document, **media}) == source
+
+
+@pytest.mark.parametrize(
     ("media_content_id", "document", "key"),
     [
         (BOILER, {"name": "Boiler"}, None),

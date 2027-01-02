@@ -28,6 +28,7 @@ from . import (
     declarative_presets,
     deprecations,
     devices,
+    documents,
     manuals,
     models,
     notifier,
@@ -1216,7 +1217,11 @@ async def ws_add_asset_document(
     coord: HomeKeeperCoordinator,
 ) -> None:
     document = dict(msg["document"])
-    if "media_content_id" in msg:
+    source = documents.document_source(msg)
+    if source is None:
+        _err(hass, connection, msg, "invalid_asset", "one_document_source")
+        return
+    if source == "media_content_id":
         try:
             await manuals.async_attach_media_document(
                 hass, coord, msg["asset_id"], msg["media_content_id"], document

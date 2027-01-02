@@ -1484,6 +1484,9 @@
     "link_documents_only": {
       "message": "Tutaj można dodawać tylko dokumenty typu link."
     },
+    "one_document_source": {
+      "message": "Podaj dokładnie 1 źródło dokumentu: url albo media_content_id."
+    },
     "media_not_local": {
       "message": "{media_content_id} nie jest plikiem w folderach multimediów Home Assistant. Identyfikator takiego pliku zaczyna się od media-source://media_source/."
     },

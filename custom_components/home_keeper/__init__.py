@@ -42,6 +42,7 @@ from . import (
     declarative_companion_sync,
     deprecations,
     devices,
+    documents,
     manuals,
     notifications,
     notifier,
@@ -1834,7 +1835,10 @@ def _register_services(hass: HomeAssistant) -> None:
         coord = _coordinator()
         asset_id = _asset_ref(coord, call.data["asset_id"])
         document = dict(call.data["document"])
-        if "media_content_id" in call.data:
+        source = documents.document_source(call.data)
+        if source is None:
+            raise service_error("one_document_source")
+        if source == "media_content_id":
             try:
                 await manuals.async_attach_media_document(
                     hass, coord, asset_id, call.data["media_content_id"], document

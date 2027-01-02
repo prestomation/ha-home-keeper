@@ -1484,6 +1484,9 @@
     "link_documents_only": {
       "message": "Здесь можно добавлять только документы-ссылки."
     },
+    "one_document_source": {
+      "message": "Укажите для документа ровно 1 источник: url или media_content_id."
+    },
     "media_not_local": {
       "message": "{media_content_id} не является файлом из медиапапок Home Assistant. Идентификатор такого файла начинается с media-source://media_source/."
     },
