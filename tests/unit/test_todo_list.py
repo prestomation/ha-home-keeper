@@ -2539,8 +2539,18 @@ def test_a_task_keeps_its_earlier_lines_over_a_completion_and_an_adoption():
         lists={LIST: [_item(uid="old")], OTHER: [_item(uid="new")]},
     )
     assert other.add == []
-    again = _pass_two(tracked=gone, items=[back], **_asked(False))
+    # The new line goes and the old one comes back: it is ours again, and the new one
+    # is the earlier line now.
+    lost["summary"] = "Our words"
+    again = _plan_gone(
+        tracked=_tracked(lost),
+        desired=_desired([_want()]),
+        items=[back],
+        keeps_completed={LIST},
+    )
     assert again.tracked[KEY]["uid"] == "old"
+    assert "adopted" not in again.tracked[KEY]
+    assert again.tracked[KEY]["replaces"] == ["new"]
 
 
 def test_a_line_that_a_person_wrote_again_does_not_end_the_question():

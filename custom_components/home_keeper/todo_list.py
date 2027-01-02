@@ -887,10 +887,11 @@ def plan_sync(
                 claimed.add((target, item_identity(existing)))
                 adopted = _entry(target, existing.get("uid"), want)
                 # An earlier line of ours that came back is ours again.
-                if existing.get("uid") not in earlier:
+                others = [uid for uid in earlier if uid != existing.get("uid")]
+                if len(others) == len(earlier):
                     adopted["adopted"] = True
-                    if earlier:
-                        adopted[REPLACES] = earlier
+                if others:
+                    adopted[REPLACES] = others
                 plan.tracked[key] = adopted
                 continue
             notes = str(want["notes"])

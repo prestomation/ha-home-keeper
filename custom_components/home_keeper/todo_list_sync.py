@@ -53,12 +53,7 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
-from .todo_items import (
-    EMPTY_LIST_GRACE,
-    REPLACES,
-    completed_shown,
-    lists_to_refresh,
-)
+from .todo_items import completed_shown, lists_to_refresh
 from .todo_sync_driver import TodoSyncDriver
 
 if TYPE_CHECKING:
@@ -542,11 +537,5 @@ class TodoListSync(TodoSyncDriver):
                 payload,
             )
             if not ok:
-                entry = settled.pop(add.key, None)
-                if entry and entry.get(REPLACES):
-                    # It still has to know the earlier lines, so it stays, as an add
-                    # that is old enough to be repeated.
-                    added_at = datetime.fromisoformat(str(entry["added_at"]))
-                    old = (added_at - 2 * EMPTY_LIST_GRACE).isoformat()
-                    settled[add.key] = {**entry, "added_at": old}
+                settled.pop(add.key, None)
         return settled
