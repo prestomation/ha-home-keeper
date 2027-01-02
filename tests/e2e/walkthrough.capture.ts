@@ -778,8 +778,17 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     panel.locator('#hk-form-summary-value'),
     'When it changes to on',
   );
+  await page.waitForTimeout(BEAT);
+  // "Is not" fills in the state that the sensor has now, and the summary follows.
+  await pickUntil(
+    page,
+    panel.locator('#hk-task-form ha-select').nth(2),
+    /^Is not$/,
+    panel.locator('#hk-form-summary-value'),
+    'When it is not off',
+  );
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
 
   // Reset by re-opening the panel fresh — closing the create form does a full
   // route change back to /home-keeper that can race a click (the screenshots

@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a8246b398dd
+source_hash: c056d872aa94
 ---
 
 # Sensor tasks and problem sensors
@@ -46,7 +46,7 @@ and the mode fields, and rejects the fields of other modes. The 4 edge modes als
 | --- | --- | --- |
 | `usage` | `target`, `baseline`, `unit`, `also_every`, `combinator` | `reading - baseline >= target`, or the time backstop is due |
 | `threshold` | `comparison`, `value` | the numeric comparison becomes true |
-| `state` | `state` | the state string equals `state` |
+| `state` | 1 of `state`, `not_state` | the state string equals `state`, or is not `not_state` |
 | `availability` | (none) | the entity becomes `unavailable` or `unknown` |
 | `template` | `template` (no `attribute`) | the template renders true |
 
@@ -82,10 +82,9 @@ own "condition met" test, `condition_met`, `crossed_at` and `sensor_tasks.condit
   hold consumes it too (`sensor_tasks._decided_since`).
 - A false condition drops the crossing. With `clear_on_recover` it clears an armed task, but a
   task with a `request` reason only after the condition was true.
-- An indeterminate reading (no state, `unavailable`, `unknown`, or no boolean from a template)
-  decides no action and ends a pending hold (`sensor_tasks._evaluate_indeterminate`).
-- A changed fingerprint (entity, attribute, mode, comparison, value, state, template) discards the
-  carried state, so an edited dormant task arms on a condition that is true.
+- An indeterminate reading (no state, `unavailable`, `unknown`, no boolean from a template, or for
+  `not_state` such a text in an attribute) decides no action and ends a pending hold.
+- A changed fingerprint (a condition field) drops the carried state: an edited task arms if true.
 
 ### The watcher
 
@@ -140,6 +139,7 @@ id. A new or deleted mirror, or a new name or device, waits for the entities.
   readings, so an old crossing cannot replay as a false arm.
 - **A check after an edit** over **a check on each reading**: a dropout or reset takes no date away.
 - **Indeterminate ends the hold** over **keeping the crossing**: no reading is no true condition.
+- **The key `not_state`** over **an operator**: an older version would read "is not" as "is".
 - **Strict boolean templates** over **truthy results**: a number or typo cannot arm or clear.
 
 ## One-way doors

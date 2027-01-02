@@ -88,6 +88,10 @@ class _Home:
                 "async_track_state_change_event",
                 lambda *args: lambda: None,
             )
+            # A hold runs out at the next pass, and not in a timer.
+            patch.setattr(
+                sensor_watcher, "async_track_point_in_time", lambda *args: lambda: None
+            )
             return asyncio.run(make())
 
     async def _make_store(self) -> Any:
@@ -173,9 +177,32 @@ class _Home:
         cfg = self.task["sensor"]
         if state == "unavailable":
             return None
+        if cfg["mode"] == "state":
+            wanted = cfg.get("state", cfg.get("not_state"))
+            return (state == wanted) is ("state" in cfg)
         value = float(cfg["value"])
         reading = float(state)
         return reading > value if cfg["comparison"] == ">" else reading < value
+
+
+def _state_rule(key: str, text: str) -> dict[str, Any]:
+    return {
+        "entity_id": PROBE,
+        "mode": "state",
+        key: text,
+        "clear_on_recover": True,
+    }
+
+
+#: A limit, or a state rule with "is" or "is not".
+_BINDINGS = st.one_of(
+    st.builds(_Home.binding, st.sampled_from("<>"), _LIMITS),
+    st.builds(
+        _state_rule,
+        st.sampled_from(["state", "not_state"]),
+        st.sampled_from(["10", "30"]),
+    ),
+)
 
 
 class DefinitionEdits(RuleBasedStateMachine):
@@ -192,11 +219,10 @@ class DefinitionEdits(RuleBasedStateMachine):
         self.home.set(value)
         self.home.tick()
 
-    @rule(value=_READINGS, comparison=st.sampled_from("<>"), limit=_LIMITS)
-    def edit_with_a_new_reading(self, value, comparison, limit):
+    @rule(value=_READINGS, binding=_BINDINGS)
+    def edit_with_a_new_reading(self, value, binding):
         """A reading that the watcher did not evaluate before the edit."""
         before = self._trace()
-        binding = self.home.binding(comparison, limit)
         same = binding == self.home.task["sensor"]
         self.home.set(value)
         self.home.edit(binding)
@@ -205,27 +231,22 @@ class DefinitionEdits(RuleBasedStateMachine):
             self.home.tick()
             assert self._trace() == before
 
-    @rule(
-        comparison=st.sampled_from("<>"),
-        limit=_LIMITS,
-        restart=st.booleans(),
-    )
-    def edit(self, comparison, limit, restart):
+    @rule(binding=_BINDINGS, restart=st.booleans())
+    def edit(self, binding, restart):
         self.home.tick()
         before = self._trace()
-        self.home.edit(self.home.binding(comparison, limit))
+        self.home.edit(binding)
         if restart:
             self.home.restart()
         self.home.tick()
         assert self._trace() == before
 
-    @rule(value=_READINGS, comparison=st.sampled_from("<>"), limit=_LIMITS)
-    def edit_with_no_reading(self, value, comparison, limit):
+    @rule(value=_READINGS, binding=_BINDINGS)
+    def edit_with_no_reading(self, value, binding):
         """The first reading after the edit completes nothing, whatever it says."""
         self.home.set("unavailable")
         self.home.tick()
         before, due = self._trace(), self.home.due
-        binding = self.home.binding(comparison, limit)
         if binding == self.home.task["sensor"]:
             return
         self.home.edit(binding)

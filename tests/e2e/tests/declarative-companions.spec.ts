@@ -400,8 +400,10 @@ test.describe('Home Keeper panel — declarative companions', () => {
       dialog.locator('[data-decl-section="trigger"] ha-select').first(),
       'State',
     );
-    await expect(trigger.getByText('State to watch for').first()).toBeVisible();
-    await expect(trigger.getByText('Comparison')).toHaveCount(0);
+    await expect(trigger.getByText('State', { exact: true }).nth(1)).toBeVisible();
+    await expect(trigger.getByText('Value', { exact: true })).toHaveCount(0);
+    // "Is not" is stored under its own key, and not beside the state of "is".
+    await chooseHaSelect(trigger.locator('ha-select').nth(1), /^Is not$/);
 
     await dialog.locator('.hk-decl-save').click();
     // A rejected save keeps the dialog up with the backend's message in an alert.
@@ -413,6 +415,8 @@ test.describe('Home Keeper panel — declarative companions', () => {
     const saved = (await listSpecs()).find((s) => s.name === 'E2E mode switch probe');
     expect(saved, 'the companion was not stored').toBeTruthy();
     expect(saved!.trigger.mode).toBe('state');
+    expect(saved!.trigger.not_state).toBe('on');
+    expect(saved!.trigger).not.toHaveProperty('state');
     expect(saved!.trigger).not.toHaveProperty('comparison');
     expect(saved!.trigger).not.toHaveProperty('value');
 

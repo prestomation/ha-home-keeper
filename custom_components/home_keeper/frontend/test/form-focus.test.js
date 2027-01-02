@@ -237,6 +237,30 @@ describe('typing in the task form must not rebuild it (HA hotkeys eat the keystr
   });
 });
 
+describe('"is not" starts from the present state', () => {
+  it('fills the box in place, so the picker keeps the focus', async () => {
+    const hass = makeHass();
+    hass.states = { ...hass.states, 'sensor.printer': { state: 'ready', attributes: {} } };
+    const { panel, addBtn } = await mountPanel('/tasks', hass);
+    addBtn.click();
+    emitChange(await waitForSection(panel, 'recurrence_type'), { recurrence_type: 'sensor' });
+    emitChange(await waitForSection(panel, 'sensor_mode'), {
+      sensor_entity_id: 'sensor.printer',
+      sensor_mode: 'state',
+    });
+    const form = await waitForSection(panel, 'sensor_state_comparison');
+    const input = focusField(form);
+
+    emitChange(form, { sensor_state_comparison: '!=' });
+
+    expect(sectionWith(panel, 'sensor_state')).toBe(form);
+    expect(panel.shadowRoot.activeElement).toBe(input);
+    expect(form.data.sensor_state).toBe('ready');
+    expect(panel._edit.task.sensor_state).toBe('ready');
+    expect(panel.shadowRoot.textContent).toContain('no longer ready');
+  });
+});
+
 describe('typing in the appliance form must not rebuild it', () => {
   it('keeps the identity form and its focused field alive through the first character', async () => {
     const { panel, addBtn } = await mountPanel('/appliances', makeHass());

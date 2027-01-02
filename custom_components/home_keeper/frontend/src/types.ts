@@ -80,7 +80,9 @@ export interface SensorBinding {
   combinator?: SensorCombinator;
   comparison?: SensorComparison;
   value?: number;
+  /** State mode has exactly 1 of these 2: due in `state`, or in any state but `not_state`. */
   state?: string;
+  not_state?: string;
   template?: string;
   for_seconds?: number;
   clear_on_recover?: boolean;

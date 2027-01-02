@@ -1137,7 +1137,9 @@ function recurrenceText(task: Task): string {
     const s = task.sensor;
     if (!s) return t('recurrence.sensor');
     if (s.mode === 'state') {
-      return t('recurrence.sensorState', { state: s.state ?? '' });
+      return s.not_state != null
+        ? t('recurrence.sensorStateNot', { state: s.not_state })
+        : t('recurrence.sensorState', { state: s.state ?? '' });
     }
     if (s.mode === 'threshold') {
       return t('recurrence.sensorThreshold', {

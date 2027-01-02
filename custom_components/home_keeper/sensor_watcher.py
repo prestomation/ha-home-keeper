@@ -196,12 +196,11 @@ def read_sensor_state(hass: HomeAssistant, cfg: dict[str, Any] | None) -> str | 
     """Read the live **state string** a sensor binding points at, or ``None``.
 
     The ``state`` mode's counterpart to :func:`read_sensor_value`: a binary sensor
-    reports ``on``/``off``, which has no numeric reading at all. An attribute value is
-    coerced to ``str`` so an attribute holding a bool/number still compares against the
-    binding's stored state.
+    reports ``on``/``off``, which has no numeric reading at all. An attribute value
+    becomes text (:func:`sensor_tasks.state_text`), so an attribute holding a
+    bool/number still compares against the binding's stored state.
     """
-    raw = _raw_reading(hass, cfg)
-    return None if raw is None else str(raw)
+    return sensor_tasks.state_text(_raw_reading(hass, cfg))
 
 
 def read_availability_status(hass: HomeAssistant, cfg: dict[str, Any] | None) -> str:
@@ -367,8 +366,7 @@ def read_condition(
             return None
         return sensor_tasks.compare(reading, cfg["comparison"], float(cfg["value"]))
     if mode == SENSOR_MODE_STATE:
-        state = read_sensor_state(hass, cfg)
-        return None if state is None else state == cfg.get("state")
+        return sensor_tasks.state_condition(cfg, read_sensor_state(hass, cfg))
     if mode == SENSOR_MODE_AVAILABILITY:
         status = read_availability_status(hass, cfg)
         if status == sensor_tasks.AVAILABILITY_MISSING:

@@ -202,7 +202,7 @@ function sensorProgress(p: PanelHost, task: Task): string {
   // State mode compares strings, so it must read `raw` before the numeric coercion
   // below turns a perfectly good `on` into NaN.
   if (s.mode === 'state') {
-    const cond = `= ${s.state ?? ''}`;
+    const cond = s.not_state != null ? `≠ ${s.not_state}` : `= ${s.state ?? ''}`;
     return raw == null || raw === ''
       ? `${entity} (${cond})`
       : `${entity}: ${String(raw)} (${cond})`;

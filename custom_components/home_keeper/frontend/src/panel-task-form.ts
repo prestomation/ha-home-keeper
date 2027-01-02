@@ -26,6 +26,7 @@ import {
   formRecurrenceSummary,
   isConsumableQtyField,
   pickFormData,
+  presentStateFill,
   seasonCount,
   sensorHintText,
   sensorLive,
@@ -182,11 +183,11 @@ function schemaKeyBesideLinks(task: Partial<Task>): string {
 }
 
 /**
- * Set the new amount fields on the form that holds the consumable picker, in place.
- * `ha-form` keeps the element of each row that stays, so the picker keeps the focus.
+ * Set the present fields and values on the form that holds the field *name*, in place.
+ * `ha-form` keeps the element of each row that stays, so the user keeps the focus.
  * False when there is no such form, and the caller renders the whole drawer.
  */
-function refreshConsumableFields(p: PanelHost): boolean {
+function refreshFormSection(p: PanelHost, name: string): boolean {
   const task = p._edit.task ?? {};
   const section = taskSchemaSections(
     task,
@@ -194,7 +195,7 @@ function refreshConsumableFields(p: PanelHost): boolean {
     documentOptions(p, task),
     p._tags,
     { readOnly: p._readOnly() },
-  ).find((s) => s.fields.some((f) => f.name === 'consumable_links'));
+  ).find((s) => s.fields.some((f) => f.name === name));
   const form = section
     ? (p.shadowRoot?.getElementById(`hk-task-form-${section.key}`) as HaFormElement | null)
     : null;
@@ -419,6 +420,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       const prevSchemaKey = taskFormSchemaKey(p._edit.task ?? {});
       const prevOtherKey = schemaKeyBesideLinks(p._edit.task ?? {});
       const prevDevice = p._edit.task?.device_id ?? '';
+      const before = p._edit.task ?? {};
       // The form is rendered as one `ha-form` per section, so an event carries only
       // the section that changed. Every rule below therefore has to ask whether the
       // field it cares about is even in this snapshot: an unconditional read would
@@ -456,10 +458,10 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         const offered = (task: Partial<Task>): Set<string> =>
           new Set(consumableOptions(p, task).map((o) => o.value));
         const now = offered(p._edit.task);
-        const before = offered({ ...p._edit.task, device_id: prevDevice || null });
+        const offeredBefore = offered({ ...p._edit.task, device_id: prevDevice || null });
         (p._edit.task as Record<string, unknown>).consumable_links = consumableLinkTokens(
           p._edit.task,
-        ).filter((tok) => now.has(tok) || !before.has(tok));
+        ).filter((tok) => now.has(tok) || !offeredBefore.has(tok));
         // The card-link picker is likewise device-scoped — drop chosen links that
         // no longer resolve to the newly-attached appliance.
         const docOpts = documentOptions(p, p._edit.task);
@@ -479,6 +481,13 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         if (live.unit) {
           (p._edit.task as Record<string, unknown>).sensor_unit = live.unit;
         }
+      }
+      // "Is not" starts from the present state of the entity.
+      const stateFill = has('sensor_state_comparison')
+        ? presentStateFill(before, p._edit.task, p._hass)
+        : undefined;
+      if (stateFill !== undefined) {
+        (p._edit.task as Record<string, unknown>).sensor_state = stateFill;
       }
       // Switching the time backstop on with a blank or zeroed interval seeds a
       // working default, so the three fields it reveals describe a real rule
@@ -502,7 +511,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       // set in place on the picker's own form, so the keyboard stays in the picker.
       if (taskFormSchemaKey(p._edit.task ?? {}) !== prevSchemaKey) {
         const onlyLinks = schemaKeyBesideLinks(p._edit.task ?? {}) === prevOtherKey;
-        if (!onlyLinks || !refreshConsumableFields(p)) p._render();
+        if (!onlyLinks || !refreshFormSection(p, 'consumable_links')) p._render();
         else updateFormHints(p);
       } else {
         // The edit didn't change the visible schema, so refresh the live copy in
@@ -511,6 +520,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         // the word (`d` device search, `a` Assist, `e`/`c` quick bar, `m` my-link).
         // Every task kind, not just sensor: the rule summary above the submit
         // button has to track an interval or a unit change too.
+        if (stateFill !== undefined) refreshFormSection(p, 'sensor_state');
         updateFormHints(p);
       }
   };

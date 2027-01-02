@@ -49,6 +49,9 @@ import {
   selSelect,
   selSelectCustom,
   selText,
+  stateComparisonSelector,
+  stateRuleKeys,
+  stateRuleValues,
   type FormField,
 } from './forms';
 import { t, tn } from './i18n';
@@ -72,6 +75,7 @@ import type {
   DeclarativeCompanionPreviewResult,
   EntityKeyList,
   PresetLimit,
+  SensorBinding,
   Task,
 } from './types';
 import {
@@ -118,7 +122,7 @@ export type Trigger = Record<string, unknown> & { mode?: string };
 const TRIGGER_KEYS_BY_MODE: Record<string, readonly string[]> = {
   usage: ['attribute', 'target', 'baseline', 'unit', 'also_every', 'combinator'],
   threshold: ['attribute', 'comparison', 'value', 'for_seconds', 'clear_on_recover'],
-  state: ['attribute', 'state', 'for_seconds', 'clear_on_recover'],
+  state: ['attribute', 'state', 'not_state', 'for_seconds', 'clear_on_recover'],
   availability: ['for_seconds', 'clear_on_recover'],
   template: ['template', 'for_seconds', 'clear_on_recover'],
 };
@@ -155,6 +159,8 @@ export function triggerForMode(trigger: Trigger, nextMode: string): Trigger {
     if (keep.has(key)) next[key] = value;
   }
   for (const [key, value] of Object.entries(TRIGGER_DEFAULTS[nextMode] ?? {})) {
+    // A rule has `state` or `not_state`, and the backend rejects both together.
+    if (key === 'state' && next.not_state !== undefined) continue;
     if (next[key] === undefined) next[key] = value;
   }
   next.mode = nextMode;
@@ -953,7 +959,13 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
       ),
     },
   ];
-  if (mode === 'state') triggerSchema.push({ name: 'state', required: true, selector: selText() });
+  if (mode === 'state') {
+    triggerSchema.push(
+      { name: 'state_comparison', required: true, selector: stateComparisonSelector() },
+      { name: 'state', required: true, selector: selText() },
+    );
+  }
+  const stateRule = stateRuleValues(trig as Partial<SensorBinding>);
   if (mode === 'threshold') {
     triggerSchema.push(
       {
@@ -991,7 +1003,8 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     triggerSchema,
     {
       mode,
-      state: trig.state ?? 'on',
+      state_comparison: stateRule.comparison,
+      state: stateRule.state ?? 'on',
       comparison: trig.comparison ?? '>=',
       value: trig.value,
       target: trig.target,
@@ -1005,7 +1018,11 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     (v) => {
       // Each read is guarded: the section carries only the current mode's fields, so
       // an unguarded read would write `undefined` over a key another mode owns.
-      if ('state' in v) trig.state = String(v.state ?? '');
+      if ('state' in v) {
+        delete trig.state;
+        delete trig.not_state;
+        Object.assign(trig, stateRuleKeys(v.state_comparison, String(v.state ?? '')));
+      }
       if ('comparison' in v) trig.comparison = String(v.comparison ?? '>=');
       if ('value' in v) trig.value = num(v.value);
       if ('target' in v) trig.target = num(v.target);

@@ -3,6 +3,7 @@ import {
   backstopEnabled,
   buildTaskPayload,
   formRecurrenceSummary,
+  presentStateFill,
   sensorHintText,
   taskFormData,
   taskSchema,
@@ -753,10 +754,128 @@ describe('state mode — binary sensors', () => {
     expect(clearing.startsWith(plain)).toBe(true);
   });
 
+  it('offers "is" and "is not" before the state, with "is" as the default', () => {
+    const schema = taskSchema({ recurrence_type: 'sensor', sensor_mode: 'state' });
+    const names = schema.map((f) => f.name);
+    const at = names.indexOf('sensor_state_comparison');
+    expect(names[at + 1]).toBe('sensor_state');
+    expect(schema[at].selector.select.options).toEqual([
+      { value: '==', label: t('opt.sensor_state_comparison.is') },
+      { value: '!=', label: t('opt.sensor_state_comparison.is_not') },
+    ]);
+    expect(taskFormData({ recurrence_type: 'sensor' }).sensor_state_comparison).toBe('==');
+    for (const mode of ['usage', 'threshold', 'availability', 'template']) {
+      const other = taskSchema({ recurrence_type: 'sensor', sensor_mode: mode });
+      expect(other.map((f) => f.name)).not.toContain('sensor_state_comparison');
+    }
+  });
+
+  it('stores "is not" in its own key, and never beside the other one', () => {
+    const live = {
+      name: 'T',
+      recurrence_type: 'sensor',
+      sensor_entity_id: 'sensor.printer',
+      sensor_mode: 'state',
+      sensor_state_comparison: '!=',
+      sensor_state: ' ready ',
+    };
+    const binding = { entity_id: 'sensor.printer', mode: 'state' };
+    expect(buildTaskPayload(live).sensor).toEqual({ ...binding, not_state: 'ready' });
+    const stored = { name: 'T', recurrence_type: 'sensor', sensor: { ...binding, not_state: 'ready' } };
+    expect(buildTaskPayload(stored).sensor).toEqual({ ...binding, not_state: 'ready' });
+    expect(buildTaskPayload({ ...stored, sensor_state_comparison: '==' }).sensor).toEqual({
+      ...binding,
+      state: 'ready',
+    });
+    const data = taskFormData(stored);
+    expect([data.sensor_state_comparison, data.sensor_state]).toEqual(['!=', 'ready']);
+  });
+
+  it('says an "is not" rule in words, above the button and in the list', () => {
+    const live = {
+      recurrence_type: 'sensor',
+      sensor_mode: 'state',
+      sensor_state_comparison: '!=',
+      sensor_state: 'ready',
+    };
+    expect(sensorHintText(live)).toBe(t('hint.sensor.stateNot', { state: 'ready' }));
+    expect(sensorHintText({ ...live, sensor_for: 600 })).toBe(
+      t('hint.sensor.stateNotFor', { state: 'ready', seconds: 600 }),
+    );
+    expect(sensorHintText({ ...live, sensor_state: ' ' })).toBe('');
+    expect(
+      recurrenceSummary({
+        recurrence_type: 'sensor',
+        sensor: { entity_id: 'sensor.printer', mode: 'state', not_state: 'ready' },
+      }),
+    ).toBe(t('recurrence.sensorStateNot', { state: 'ready' }));
+  });
+
   it('stays quiet until a state is entered', () => {
     expect(
       sensorHintText({ recurrence_type: 'sensor', sensor_mode: 'state', sensor_state: '  ' }),
     ).toBe('');
+  });
+});
+
+// ── the present state of an "is not" rule ────────────────────────────────────
+
+describe('presentStateFill', () => {
+  const hass = {
+    states: {
+      'sensor.printer': { state: 'ready', attributes: { mode: 'eco', lid: true, temp: 21 } },
+      'sensor.washer': { state: 'idle', attributes: {} },
+      'sensor.off': { state: 'unavailable', attributes: { mode: 'eco' } },
+      'sensor.no_mode': { state: 'ready', attributes: { mode: 'unknown' } },
+    },
+  };
+  const is = (over = {}) => ({ sensor_entity_id: 'sensor.printer', sensor_state: 'on', ...over });
+  const isNot = (over = {}) => is({ sensor_state_comparison: '!=', ...over });
+  const fill = (before, after) => presentStateFill(before, after, hass);
+
+  it('fills the present state when the user selects "is not"', () => {
+    expect(fill(is(), isNot())).toBe('ready');
+    expect(fill(is({ sensor_state: '' }), isNot({ sensor_state: '' }))).toBe('ready');
+    // No state was typed yet, so the box shows the default.
+    expect(fill({ sensor_entity_id: 'sensor.printer' }, isNot({ sensor_state: undefined }))).toBe('ready');
+  });
+
+  it('reads the attribute, and only a value that the panel can write as text', () => {
+    const at = (name) => fill(is({ sensor_attribute: name }), isNot({ sensor_attribute: name }));
+    expect(at('mode')).toBe('eco');
+    expect(at('lid')).toBe('True');
+    expect(at('temp')).toBe('');
+    expect(at('missing')).toBe('');
+  });
+
+  it('leaves an empty box when there is no present state', () => {
+    const gone = { sensor_entity_id: 'sensor.gone' };
+    const off = { sensor_entity_id: 'sensor.off' };
+    const noMode = { sensor_entity_id: 'sensor.no_mode', sensor_attribute: 'mode' };
+    for (const source of [gone, off, { ...off, sensor_attribute: 'mode' }, noMode]) {
+      expect(fill(is(source), isNot(source))).toBe('');
+    }
+    expect(presentStateFill(is(), isNot(), undefined)).toBe('');
+  });
+
+  it('keeps a text that the user typed or saved', () => {
+    expect(fill(is({ sensor_state: 'error' }), isNot({ sensor_state: 'error' }))).toBeUndefined();
+    const sensor = { entity_id: 'sensor.printer', mode: 'state', state: 'on' };
+    expect(fill({ sensor }, { sensor, sensor_state_comparison: '!=' })).toBeUndefined();
+  });
+
+  it('follows the entity while the box holds the state of the last one', () => {
+    const other = { sensor_entity_id: 'sensor.washer' };
+    expect(fill(isNot({ sensor_state: 'ready' }), isNot({ sensor_state: 'ready', ...other }))).toBe('idle');
+    expect(fill(isNot({ sensor_state: '' }), isNot({ sensor_state: '', ...other }))).toBe('idle');
+    expect(fill(isNot({ sensor_state: 'error' }), isNot({ sensor_state: 'error', ...other }))).toBeUndefined();
+    const mode = { sensor_attribute: 'mode' };
+    expect(fill(isNot({ sensor_state: 'ready' }), isNot({ sensor_state: 'ready', ...mode }))).toBe('eco');
+  });
+
+  it('does nothing for "is", and nothing while the user types', () => {
+    expect(fill(isNot(), is())).toBeUndefined();
+    expect(fill(isNot({ sensor_state: 'r' }), isNot({ sensor_state: '' }))).toBeUndefined();
   });
 });
 

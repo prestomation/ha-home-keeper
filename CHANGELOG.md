@@ -6,6 +6,15 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b20] - 2027-01-02
+
+### Added
+
+- **[Is not rule](https://prestomation.github.io/ha-home-keeper/docs/guide/sensor-tasks#when-you-know-only-the-normal-state).**
+  Get a task when an entity leaves its normal state, such as a printer that is not *ready*.
+  In the **State** mode of a task or a declarative companion, set **Comparison** to **Is not**.
+  (Thanks @gbasedow!)
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.41.0b2"
+PANEL_VERSION = "0.41.0b20"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -540,8 +540,12 @@ SENSOR_MODE_THRESHOLD = "threshold"  # arm on a numeric crossing of value
 # ``state`` compares the entity's *state string* rather than a number, which is what
 # makes a binary sensor usable at all: "water tank low" / "battery almost empty"
 # report ``on``/``off``, never a figure. It is not binary-only — any state-y entity
-# works (``vacuum.x == "docked"``, ``sensor.washer == "finished"``).
+# works (``vacuum.x == "docked"``, ``sensor.washer == "finished"``). The key
+# ``not_state`` in place of ``state`` turns it around: due when the entity has any other
+# state.
 SENSOR_MODE_STATE = "state"
+# A reading of ``not_state`` with one of these texts is no state.
+NO_STATE_TEXTS = ("unavailable", "unknown")
 # ``availability`` inverts the "no reading = do nothing" policy the other three modes
 # share: it arms *because* the entity is ``unavailable``/``unknown`` (or a bound
 # ``attribute`` is missing) for at least ``for_seconds``. This is the mode a

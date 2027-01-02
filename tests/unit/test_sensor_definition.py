@@ -39,6 +39,7 @@ METER = {"mode": "usage", "target": 5}
         {"comparison": "<"},
         {"value": 50},
         {"state": "on"},
+        {"not_state": "on"},
         {"template": "{{ true }}"},
         {"target": 100},
         {"also_every": {"interval": 1, "unit": "months"}},
@@ -59,7 +60,7 @@ def test_progress_and_the_hold_are_not_in_the_definition(change):
 
 def test_a_task_of_another_type_has_an_empty_definition():
     floating = {**_task(**AUTO, target=1), "recurrence_type": "floating"}
-    assert s.definition(floating) == ((None,) * 7, None, None, None, False)
+    assert s.definition(floating) == ((None,) * 8, None, None, None, False)
 
 
 def test_auto_clears_reads_the_binding_of_a_sensor_task_only():

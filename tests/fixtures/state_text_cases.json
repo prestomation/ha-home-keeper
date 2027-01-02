@@ -1,0 +1,35 @@
+{
+  "_comment": "Shared cases for the text that the state mode compares. Python (sensor_tasks.state_text) makes it from the raw state or attribute. TypeScript (forms.stateText) makes the same text to fill the state box. A number, a list and a mapping are not here: the panel leaves those for the user to type, because JSON does not keep the form that Python writes.",
+  "cases": [
+    {
+      "name": "a state",
+      "input": "ready",
+      "expected": "ready"
+    },
+    {
+      "name": "a boolean attribute that is true",
+      "input": true,
+      "expected": "True"
+    },
+    {
+      "name": "a boolean attribute that is false",
+      "input": false,
+      "expected": "False"
+    },
+    {
+      "name": "text that looks like a number",
+      "input": "21.0",
+      "expected": "21.0"
+    },
+    {
+      "name": "an empty attribute",
+      "input": "",
+      "expected": ""
+    },
+    {
+      "name": "no value",
+      "input": null,
+      "expected": null
+    }
+  ]
+}

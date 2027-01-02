@@ -397,6 +397,111 @@ function formBaseline(task: Partial<Task>): unknown {
   return rebound && Number(raw) === Number(stored.baseline) ? undefined : raw;
 }
 
+/** The state that a new state rule starts with. `on` is the state that means "something
+ *  needs doing" for a binary sensor (water tank low, battery almost empty, leak). */
+const DEFAULT_TRIGGER_STATE = 'on';
+
+/** The choice before the state: "is" and "is not", written as the threshold's `==`, `!=`. */
+export const STATE_IS = '==';
+export const STATE_IS_NOT = '!=';
+
+/** The options of that choice, for the task form and the companion dialog. */
+export function stateComparisonSelector(): Record<string, unknown> {
+  return selSelect([
+    { value: STATE_IS, label: t('opt.sensor_state_comparison.is') },
+    { value: STATE_IS_NOT, label: t('opt.sensor_state_comparison.is_not') },
+  ]);
+}
+
+/** The choice and the state that a binding holds, as the 2 form values. */
+export function stateRuleValues(
+  binding: Partial<Pick<SensorBinding, 'state' | 'not_state'>> | null | undefined,
+): { comparison: string; state: string | undefined } {
+  return binding?.not_state != null
+    ? { comparison: STATE_IS_NOT, state: binding.not_state }
+    : { comparison: STATE_IS, state: binding?.state };
+}
+
+/** The 2 form values as the 1 key that the binding stores. */
+export function stateRuleKeys(
+  comparison: unknown,
+  state: string,
+): Pick<SensorBinding, 'state' | 'not_state'> {
+  return comparison === STATE_IS_NOT ? { not_state: state } : { state };
+}
+
+/** The state rule of a task: the live form values, else the stored binding. */
+function taskStateRule(task: Partial<Task>): { comparison: string; state: string | undefined } {
+  const sd = task as Record<string, unknown>;
+  const stored = stateRuleValues(task.sensor);
+  return {
+    comparison: String(sd.sensor_state_comparison ?? stored.comparison),
+    state: (sd.sensor_state as string | undefined) ?? stored.state,
+  };
+}
+
+/**
+ * A raw state or attribute value as the text that the backend compares
+ * (`sensor_tasks.state_text`), or undefined if the panel cannot know that text. Python
+ * writes `True` for a boolean. It writes `21.0` for a float that arrives here as `21`, so
+ * a number, a list and a mapping are left for the user to type.
+ */
+// parity: state_text
+export function stateText(raw: unknown): string | undefined {
+  if (typeof raw === 'string') return raw;
+  if (typeof raw === 'boolean') return raw ? 'True' : 'False';
+  return undefined;
+}
+
+/** The texts that are no state for an "is not" rule. */
+const NO_STATE_TEXTS = ['', 'unavailable', 'unknown'];
+
+/** What a state rule of *task* reads now, or undefined when it reads no state. */
+function presentState(hass: Hass | undefined, task: Partial<Task>): string | undefined {
+  const { entityId, attribute } = sensorSource(task);
+  const live = hass?.states?.[entityId];
+  if (!live || NO_STATE_TEXTS.includes(live.state)) return undefined;
+  const text = stateText(attribute ? live.attributes?.[attribute] : live.state)?.trim();
+  return text && !NO_STATE_TEXTS.includes(text) ? text : undefined;
+}
+
+/** The entity and the attribute that the form reads now. */
+function sensorSource(task: Partial<Task>): { entityId: string; attribute: string } {
+  const sd = task as Record<string, unknown>;
+  return {
+    entityId: String(sd.sensor_entity_id ?? task.sensor?.entity_id ?? ''),
+    attribute: String(
+      flatSensor(sd, 'sensor_attribute', task.sensor?.attribute) ?? '',
+    ).trim(),
+  };
+}
+
+/**
+ * The text for the state box after an edit of an "is not" rule, or undefined to leave it.
+ *
+ * A user of "is not" often knows only the present state, so the box gets it when they
+ * select "is not", and again when they then pick another entity or attribute. It is
+ * empty when there is no present state. A text that the user typed or saved stays.
+ */
+export function presentStateFill(
+  before: Partial<Task>,
+  after: Partial<Task>,
+  hass: Hass | undefined,
+): string | undefined {
+  const rule = taskStateRule(after);
+  if (rule.comparison !== STATE_IS_NOT) return undefined;
+  const text = rule.state ?? DEFAULT_TRIGGER_STATE;
+  const chosen = taskStateRule(before).comparison !== STATE_IS_NOT;
+  const from = sensorSource(before);
+  const to = sensorSource(after);
+  if (!chosen && from.entityId === to.entityId && from.attribute === to.attribute) return undefined;
+  // What the form put there itself: the first value, or the state of the old entity.
+  const own = chosen
+    ? text === DEFAULT_TRIGGER_STATE && after.sensor?.state !== text
+    : text === presentState(hass, before);
+  return text.trim() && !own ? undefined : (presentState(hass, after) ?? '');
+}
+
 /**
  * Whether a state-mode binding points at a `binary_sensor`, from either representation.
  *
@@ -410,13 +515,8 @@ function formBaseline(task: Partial<Task>): unknown {
  * attribute's value is what gets compared, and that's arbitrary even on a binary sensor.
  */
 export function isBinarySensorBinding(task: Partial<Task>): boolean {
-  const sd = task as Record<string, unknown>;
-  const attribute = String(
-    flatSensor(sd, 'sensor_attribute', task.sensor?.attribute) ?? '',
-  ).trim();
-  if (attribute) return false;
-  const entityId = String(sd.sensor_entity_id ?? task.sensor?.entity_id ?? '');
-  return entityId.startsWith('binary_sensor.');
+  const { entityId, attribute } = sensorSource(task);
+  return !attribute && entityId.startsWith('binary_sensor.');
 }
 
 /**
@@ -822,6 +922,11 @@ export function taskSchemaSections(
             ]
           : sensorMode === 'state'
           ? [
+              {
+                name: 'sensor_state_comparison',
+                required: true,
+                selector: stateComparisonSelector(),
+              } as FormField,
               // A binary sensor only ever reports on/off, so offer those directly
               // rather than making the user type a magic word. Any other entity keeps
               // free text so `docked` / `finished` stay reachable.
@@ -1269,10 +1374,8 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     sensor_target: sd.sensor_target ?? task.sensor?.target ?? undefined,
     sensor_value: sd.sensor_value ?? task.sensor?.value ?? undefined,
     sensor_comparison: sd.sensor_comparison ?? task.sensor?.comparison ?? '>=',
-    // Seeded to `on` because a binary sensor is what this mode is for, and `on` is the
-    // state that means "something needs doing" for every device class that matters
-    // here (water tank low, battery almost empty, leak detected).
-    sensor_state: sd.sensor_state ?? task.sensor?.state ?? 'on',
+    sensor_state_comparison: taskStateRule(task).comparison,
+    sensor_state: taskStateRule(task).state ?? DEFAULT_TRIGGER_STATE,
     // Off by default, except in availability mode: `normalize_sensor` defaults *that*
     // mode's flag to True (a device coming back is the recovery signal), so a box
     // seeded unchecked would misreport what the backend would store, and — since the
@@ -1557,7 +1660,8 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
       // binding, which the backend rejects as "not valid for an availability-mode
       // sensor task".
       if (mode === 'state') {
-        sensor.state = String(sd.sensor_state ?? task.sensor?.state ?? '').trim();
+        const rule = taskStateRule(task);
+        Object.assign(sensor, stateRuleKeys(rule.comparison, String(rule.state ?? '').trim()));
       } else if (mode === 'template') {
         sensor.template = String(sd.sensor_template ?? task.sensor?.template ?? '').trim();
       } else if (mode !== 'availability') {
@@ -1836,12 +1940,17 @@ export function sensorHintText(
       : base;
 
   if (mode === 'state') {
-    const state = String(sd.sensor_state ?? task.sensor?.state ?? '').trim();
+    const rule = taskStateRule(task);
+    const state = String(rule.state ?? '').trim();
     if (!state) return '';
+    const held = { state, seconds: forSeconds };
+    if (rule.comparison === STATE_IS_NOT) {
+      return withRecovery(
+        forSeconds > 0 ? t('hint.sensor.stateNotFor', held) : t('hint.sensor.stateNot', { state }),
+      );
+    }
     return withRecovery(
-      forSeconds > 0
-        ? t('hint.sensor.stateFor', { state, seconds: forSeconds })
-        : t('hint.sensor.state', { state }),
+      forSeconds > 0 ? t('hint.sensor.stateFor', held) : t('hint.sensor.state', { state }),
     );
   }
 

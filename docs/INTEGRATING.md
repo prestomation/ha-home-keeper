@@ -161,12 +161,12 @@ arms the task itself (`home_keeper_task_triggered`). The task starts dormant.
 # Threshold: due when the reading crosses the comparison for for_seconds.
 "sensor": {"entity_id": "sensor.airflow", "mode": "threshold",
            "comparison": "<", "value": 60, "for_seconds": 120}
+"sensor": {"entity_id": "sensor.printer", "mode": "state", "not_state": "ready"}  # or "state"
 ```
 
-The `also_every` backstop applies also when the entity is unavailable.
-`home_keeper.set_task_meter` moves the baseline. A completion records the live value as
-`reading`. To mirror earlier work, send `reading` on `complete_task`, and send it again on
-each `update_completion`, which clears a key that you omit.
+The `also_every` backstop also runs while the entity is unavailable. `set_task_meter` moves the
+baseline. A completion records the live value as `reading`. To mirror earlier work, send `reading`
+on `complete_task`, and again on each `update_completion`, which clears a key that you omit.
 
 ### Task chips
 

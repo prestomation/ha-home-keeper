@@ -28,6 +28,8 @@ Three modes:
   robot vacuum's "water tank low" or a device's ``battery_almost_empty`` report
   ``on``/``off``, so the numeric modes can never see them. Because it compares the
   state *string* it is not binary-only — ``vacuum.x == "docked"`` works the same way.
+  With ``not_state`` the condition is ``entity state != not_state``: the entity left the
+  1 state that the user knows (:func:`state_condition`).
 
 ``threshold`` and ``state`` differ only in how "is the condition true right now" is
 computed, so the edge machinery they share — rising-edge detection, the hold timer,
@@ -52,6 +54,7 @@ from typing import Any
 
 from . import due_cause, recurrence, undo_chain
 from .const import (
+    NO_STATE_TEXTS,
     REC_SENSOR,
     SENSOR_CMP_EQ,
     SENSOR_CMP_GE,
@@ -150,6 +153,33 @@ def compare(reading: float, comparison: str, value: float) -> bool:
     if comparison == SENSOR_CMP_NE:
         return reading != value
     raise ValueError(f"unknown comparison: {comparison!r}")
+
+
+# parity: state_text
+def state_text(raw: Any) -> str | None:
+    """A raw state or attribute value as the text that the ``state`` mode compares.
+
+    An attribute can hold a number, a boolean or a list, and those compare as Python
+    writes them: ``21.0``, ``True``, ``['a', 'b']``. ``None`` is no value.
+    """
+    return None if raw is None else str(raw)
+
+
+def state_condition(cfg: dict[str, Any], state: str | None) -> bool | None:
+    """Whether *state* meets a ``state``-mode binding, or ``None`` if it cannot say.
+
+    ``None`` for no state, so a dropout never makes an "is not" task due. For
+    ``not_state``, an attribute that is empty or holds ``unavailable`` or ``unknown`` is
+    no value either. "Is" compares those as text, as it always did. A binding with
+    neither key comes from a newer version or a changed file, and it decides nothing.
+    """
+    if state is None:
+        return None
+    if cfg.get("state") is not None:
+        return bool(state == cfg["state"])
+    if cfg.get("not_state") is None or state in ("", *NO_STATE_TEXTS):
+        return None
+    return bool(state != cfg["not_state"])
 
 
 def latest_decision_ts(task: dict[str, Any]) -> str | None:
@@ -537,6 +567,7 @@ def condition_fingerprint(task: dict[str, Any]) -> tuple[Any, ...]:
         cfg.get("comparison"),
         cfg.get("value"),
         cfg.get("state"),
+        cfg.get("not_state"),
         # A ``template`` binding keeps its whole condition in this one string, so
         # leaving it out would make every template edit invisible here — exactly the
         # "below 20%" to "below 50%" bug the docstring describes, with no other field
@@ -836,7 +867,7 @@ def evaluate_state(
 ) -> dict[str, Any]:
     """Decide the action for a ``state`` task and return the next edge state.
 
-    The condition is ``state == cfg["state"]`` — a plain string comparison, which is
+    The condition is :func:`state_condition` — a plain string comparison, which is
     what lets a binary sensor (``on``/``off``) drive a task at all. See
     :func:`_evaluate_edge` for the edge/hold semantics and the returned shape.
 
@@ -848,14 +879,15 @@ def evaluate_state(
     """
     cfg = sensor_config(task)
     assert cfg is not None
-    if state is None:
+    met = state_condition(cfg, state)
+    if met is None:
         return _evaluate_indeterminate(
             condition_met_prev=condition_met_prev, crossed_at=crossed_at
         )
     return _evaluate_edge(
         task,
         cfg,
-        met=state == cfg["state"],
+        met=met,
         condition_met_prev=condition_met_prev,
         crossed_at=crossed_at,
         now=now,
