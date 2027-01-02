@@ -15,7 +15,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 5ac7b2c0af3d
+source_hash: 9fc3b11cfd08
 ---
 
 # To-do, calendar and list sync
