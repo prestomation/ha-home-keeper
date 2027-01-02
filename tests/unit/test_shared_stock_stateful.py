@@ -155,7 +155,8 @@ class SharedStock(RuleBasedStateMachine):
         """An undo must not add a number in the old unit to the stock of these parts.
 
         But a user who gave no amount gets no question, so an undo moves the 1 that the
-        completion took, or that the purchase added. The same is true for the first unit of a stock.
+        completion took, or that the purchase added. The same is true for the first unit
+        of a stock.
         """
         if assets_model.same_unit(old, new) or not old:
             return
@@ -237,6 +238,8 @@ class SharedStock(RuleBasedStateMachine):
 
         fields = {"stock": stock, "reorder_at": reorder_at, "stock_unit": unit}
         fields |= {"create_buy_task": True, "stock_source": None}
+        # A link removes it, as the other buy settings.
+        fields["restock_quantity"] = _RESTOCK[key]
         if amount:
             fields["consume_quantity"] = amount
         self.do(self.edit(key, **fields), apply)
