@@ -40,7 +40,7 @@ from functools import lru_cache
 from typing import Any
 
 from . import assets as assets_model
-from . import models, reconcile, recurrence, resolve, task_photos
+from . import models, reconcile, recurrence, resolve, steps, task_photos
 from .const import (
     ASSET_KIND_EXISTING,
     COMPLETION_ENTRY_FIELDS,
@@ -162,6 +162,7 @@ EXCLUDED_STORE_KEYS: tuple[tuple[str, str], ...] = (
         "problem_notes",
         "keyed by a live entity_id, which names nothing on another install",
     ),
+    ("problem_steps", "the same"),
     (
         "shopping_items",
         "bookkeeping for a mirror on someone else's to-do list, rebuilt by the sync",
@@ -388,7 +389,8 @@ def _entry_out(
         value = entry.get(key)
         if value not in (None, ""):
             out[key] = value
-    return out
+    # Written by Home Keeper at the Done or the Skip, and read by an undo (#658).
+    return {**out, **steps.log_record(entry)}
 
 
 def _task_out(
@@ -953,6 +955,10 @@ def apply_history(
     occurrence was passed over then, and running its schedule math against today's
     clock would invent a date nobody ever saw.
 
+    The replay does not clear the steps of the task. A new task has them as the file has
+    them, and a stored task keeps its own checks (``steps.for_import``). Each entry
+    keeps the step record that the file gives it.
+
     No event is fired for any of this, by design. Backfilling a decade is not a
     decade of completions happening now, and firing one per entry would replay
     through notifications and to-do sync as if it were.
@@ -972,6 +978,7 @@ def apply_history(
             {k: v for k, v in entry.items() if k != "completed_at"},
             allow_reading=records_reading,
         )
+        metadata.update(steps.log_record(entry))
         events.append((when, True, metadata))
     for entry in skips:
         when = _iso(entry["skipped_at"], tz=now.tzinfo)
@@ -979,6 +986,7 @@ def apply_history(
             {k: v for k, v in entry.items() if k != "skipped_at"},
             allow_reading=records_reading,
         )
+        metadata.update(steps.log_record(entry))
         events.append((when, False, metadata))
     # Sort on the timestamp alone (never on the metadata dict, which is unorderable);
     # a completion and a skip at the same instant keep their relative document order.
@@ -1974,6 +1982,9 @@ def _plan_task(
     try:
         if matched is not None:
             matcher.claimed.add(matched)
+            if "steps" in payload:
+                sent = steps.for_import(payload["steps"], stored[matched])
+                payload = {**payload, "steps": sent}
             merged = models.merge_update(stored[matched], payload, now=now)
             counted = apply_history(merged, history, skip_entries, now=now)
             return (
@@ -2213,7 +2224,8 @@ def _entries(
                 )
             )
             continue
-        for unknown in sorted(set(entry) - {when_key} - set(allowed)):
+        known = {when_key, *steps.LOG_KEYS, *allowed}
+        for unknown in sorted(set(entry) - known):
             problems.append(
                 Problem(
                     section=section,

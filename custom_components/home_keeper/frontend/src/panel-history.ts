@@ -16,6 +16,7 @@ import { confirmDestructive, openCompletionEdit, openMoveCompletion } from './pa
 import type { PanelHost } from './panel-host';
 import { MDI_DELETE, MDI_EDIT, MDI_MOVE_DATE } from './panel-icons';
 import type { HistoryGroup } from './panel-types';
+import { stepCountText } from './steps';
 import type { Completion, Skip } from './types';
 import {
   completionStats,
@@ -321,6 +322,11 @@ function completionMeta(
       `<span class="hk-hist-delta">${escapeHTML(
         t('completion.usageInterval', { value: formatReading(interval, unit, lang) }),
       )}</span>`,
+    );
+  // What was done of the checklist when the task was completed or skipped.
+  if (c.steps_total)
+    bits.push(
+      escapeHTML(stepCountText({ done: c.steps_checked?.length ?? 0, total: c.steps_total })),
     );
   if (c.cost != null) bits.push(escapeHTML(formatCost(p._hass, c.cost)));
   if (c.who) bits.push(escapeHTML(t('completion.by', { who: personName(p._hass, c.who) })));

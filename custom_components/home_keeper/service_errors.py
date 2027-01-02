@@ -37,8 +37,11 @@ def _not_found(
     part_id: str | None,
     document_id: str | None,
     photo_id: str | None = None,
+    step_id: str | None = None,
 ) -> ServiceValidationError | None:
     """The not-found error for a ``KeyError``, innermost record first."""
+    if step_id is not None:
+        return service_error("unknown_step", step_id=step_id)
     if photo_id is not None:
         return service_error("unknown_task_photo", photo_id=photo_id)
     if asset_id is not None and part_id is not None:
@@ -60,6 +63,7 @@ def store_errors(
     part_id: str | None = None,
     document_id: str | None = None,
     photo_id: str | None = None,
+    step_id: str | None = None,
 ) -> Iterator[None]:
     """Translate the exceptions of a store call into localized service errors.
 
@@ -70,6 +74,8 @@ def store_errors(
       the appliance exists before the call (B02-6).
     * ``photo_id`` gives ``unknown_task_photo``. The same rule: the handler checks
       the task first.
+    * ``step_id`` gives ``unknown_step``. The same rule: the handler checks the task
+      first.
     * ``asset_id`` alone gives ``asset_not_found``.
     * ``task_id`` gives ``task_not_found``.
 
@@ -84,6 +90,7 @@ def store_errors(
             part_id=part_id,
             document_id=document_id,
             photo_id=photo_id,
+            step_id=step_id,
         )
         if error is None:
             raise

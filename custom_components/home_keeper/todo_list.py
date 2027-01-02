@@ -108,6 +108,7 @@ from .todo_items import (
     STATUS_NEEDS_ACTION,
     UNCONFIRMED_GRACE,
     ItemIndex,
+    absent_from,
     find_open,
     hold_absent,
     item_identity,
@@ -219,10 +220,14 @@ class RemoveOp:
 
 @dataclass(frozen=True)
 class CompleteOp:
-    """Complete a Home Keeper task because its item was ticked off (or vanished)."""
+    """Complete a Home Keeper task because its item was ticked off (or vanished).
+
+    *at* is the time of the first read without the item, or ``None`` for now.
+    """
 
     key: str
     task_id: str
+    at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -483,11 +488,11 @@ def plan_sync(
         plan.tracked[key], plan.absent[key] = kept
         return True
 
-    def complete(key: str, task_id: str) -> None:
+    def complete(key: str, task_id: str, at: datetime | None = None) -> None:
         settled.add(key)
         if task_id not in completing:
             completing.add(task_id)
-            plan.complete.append(CompleteOp(key, task_id))
+            plan.complete.append(CompleteOp(key, task_id, at))
 
     for key in sorted(tracked):
         entry = tracked[key]
@@ -554,6 +559,9 @@ def plan_sync(
             sync = profile["sync"]
             if (
                 want is not None
+                # A person who leaves a broken list for another one did not complete
+                # the tasks on it.
+                and entity_id == target
                 and entry.get("uid")
                 and sync["two_way"]
                 and sync["vanish_as_completed"]
@@ -564,7 +572,8 @@ def plan_sync(
                     entry.get("last_completed"), want["last_completed"]
                 )
             ):
-                complete(key, task_id)
+                since = absent.get(key)
+                complete(key, task_id, absent_from(since=since, uptime=uptime, now=now))
             continue
 
         identity = item_identity(item)

@@ -2,22 +2,28 @@
 
 The real driver (``todo_list_sync.TodoListSync``) runs against 2 fake lists and real
 tasks. In any order, people tick, delete, rename and write lines. The lists go away,
-come back, give no items or only some of them for 1 read, show a new line late, and
-refuse a call. Home Keeper restarts, completes a task itself, and gets another list for
-the profile. The machine checks:
+come back, give no items or only some of them for some minutes, give an old answer from
+memory, show a new line late, and fail a read, a refresh or a change. Home Keeper
+restarts, completes a task itself, and gets another list for the profile. The machine
+checks:
 
 1. **No completion without an action of a person.** A task completes from a list only
    if a person ticked its line there, or deleted it where that means "done".
 2. Home Keeper never puts a second open line for a task on a list.
-3. When the lists behave again, each tick has completed its task, and the list of the
-   profile has each task.
+3. When the lists behave again, each check-off has completed its task 1 time, and the
+   list of the profile has each task.
 
 A wrong read just before an add hides the ticked line of the last time. If a person then
 deletes or renames the new line before Home Keeper saw it, that old tick counts. The
 machine reads this as an action of that person.
 
-A wrong read lasts for 1 read, because that is the limit of the rule
-(``todo_items.hold_absent``): a list that shows nothing for 5 minutes reads as empty.
+A list can show a line from memory after a person deleted it. If Home Keeper sees that
+line for the first time then, the "late" deletion counts, also after a completion in
+Home Keeper.
+
+Wrong answers last for less than 5 minutes, because that is the limit of the rule
+(``todo_items.hold_absent``): a server that shows nothing for 5 minutes reads as empty.
+A list that is wrong for longer is one that the person leaves for the other list.
 
 Run just these: `pytest tests/unit -m property`.
 """
@@ -29,6 +35,7 @@ import logging
 import os
 import sys
 import types
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -57,36 +64,81 @@ START = datetime(2026, 6, 15, 9, 0, tzinfo=timezone(timedelta(hours=-4)))
 OTHERS = types.SimpleNamespace(
     domain="todo", platform="local_todo", unique_id="x", config_entry_id="c"
 )
-SWEEP = timedelta(minutes=5)
+SWEEP, POLL = timedelta(minutes=5), timedelta(minutes=30)
+NO_TIME = timedelta(0)
+# What can fail 1 time. "silent" is a refresh that fails with no error, each time.
+SERVICES = (
+    "add_item",
+    "remove_item",
+    "update_item",
+    "get_items",
+    "update_entity",
+    "silent",
+)
 OPEN, DONE = tm.STATUS_NEEDS_ACTION, tm.STATUS_COMPLETED
 
 
-class _List:
-    """1 list of another integration, and what goes wrong with it."""
+# What a wrong answer shows of the lines. Each one can also be right by chance.
+SHAPES: dict[str, Callable[[list[Any]], list[Any]]] = {
+    "empty": lambda shown: [],
+    "each second": lambda shown: shown[1::2],
+    "the others": lambda shown: shown[::2],
+    "first only": lambda shown: shown[:1],
+    "first page": lambda shown: shown[: len(shown) // 2],
+    "last only": lambda shown: shown[-1:],
+}
 
-    def __init__(self, *, drops_ticked: bool) -> None:
+
+class _List:
+    """1 list of another integration, and what goes wrong with it.
+
+    With *poll*, its entity asks the server only each 30 minutes, and ``get_items``
+    gives what it has in memory. With *skips*, it asks only "did something change?",
+    and does a full read after 3 times "no", as CalDAV does.
+    """
+
+    def __init__(self, *, drops_ticked: bool, poll: bool, skips: bool) -> None:
         self.lines: list[dict[str, Any]] = []
         self.drops_ticked = drops_ticked
         self.away = False
-        # What the next read leaves out: nothing, each line, or each second one.
-        self.glitch = ""
-        # The last read was wrong. The next one is right.
+        # The server gives wrong answers, 1 of ``SHAPES``: for this time from the next
+        # question, and until this moment.
+        self.shape, self.wrong_for, self.wrong_until = "empty", NO_TIME, START
+        # The last answer that Home Keeper got was wrong.
         self.was_wrong = False
-        self.lag = timedelta(0)
+        self.lag = NO_TIME
         self.fail: set[str] = set()
+        self.poll, self.skips = poll, skips
+        self.memory: tuple[list[dict[str, Any]], bool] = ([], False)
+        self.read_at: datetime | None = None
+        self.skips_left, self.known = 0, ""
+        # Home Assistant moves this when the entity reports its state.
+        self.reported = 0
 
-    def read(self, now: datetime) -> list[dict[str, Any]]:
-        shown = [
+    def ask_server(self, now: datetime) -> None:
+        truth = [
             {k: line[k] for k in ("uid", "summary", "status", "due", "description")}
             for line in self.lines
             if line["shows_at"] <= now
             and not (self.drops_ticked and line["status"] == DONE)
         ]
-        glitch, self.glitch = self.glitch, ""
-        self.was_wrong = bool(glitch)
-        if glitch == "empty":
-            return []
-        return shown[1::2] if glitch == "partial" else shown
+        if self.skips and self.skips_left and repr(truth) == self.known:
+            self.skips_left -= 1
+            self.read_at = now
+            return
+        self.skips_left, self.known = 3, repr(truth)
+        if self.wrong_for:
+            self.wrong_for, self.wrong_until = NO_TIME, now + self.wrong_for
+        answer = SHAPES[self.shape](truth) if now < self.wrong_until else truth
+        self.memory, self.read_at = (answer, answer != truth), now
+
+    def read(self, now: datetime) -> list[dict[str, Any]]:
+        if not self.poll or self.read_at is None or now - self.read_at >= POLL:
+            # The scheduled read. A list with no poll gets each change at once.
+            self.skips_left = self.skips_left if self.poll else 0
+            self.ask_server(now)
+        answer, self.was_wrong = self.memory
+        return [dict(item) for item in answer]
 
 
 class _Services:
@@ -99,11 +151,18 @@ class _Services:
         world = self._world
         entity_id = data["entity_id"]
         fake = world.lists[entity_id]
-        if service == "get_items":
-            return {entity_id: {"items": fake.read(world.now)}}
+        if service == "update_entity" and "silent" in fake.fail:
+            # Home Assistant only logs the error. The entity reports no state.
+            return None
         if service in fake.fail:
             fake.fail.discard(service)
             raise RuntimeError("the service of the list failed")
+        if service == "get_items":
+            return {entity_id: {"items": fake.read(world.now)}}
+        if service == "update_entity":
+            fake.ask_server(world.now)
+            fake.reported += 1
+            return None
         if service == "add_item":
             world.write_line(entity_id, data["item"], ours=True, due=data["due_date"])
         elif service == "remove_item":
@@ -113,6 +172,9 @@ class _Services:
             line["status"] = data.get("status", line["status"])
             line["summary"] = data.get("rename", line["summary"])
             line["due"] = data.get("due_date", line["due"])
+        # A list reads itself again after a change that came from Home Assistant.
+        fake.skips_left = 0
+        fake.ask_server(world.now)
         return None
 
 
@@ -133,11 +195,14 @@ class _Store(_FakeStore):
 
     world: TodoListSyncWorld
 
-    async def complete_task(self, task_id, *, origin=None):
+    async def complete_task(self, task_id, completed_at=None, *, origin=None):
         assert origin == ORIGIN
         name = self._tasks[task_id]["name"]
-        assert self.world.acts.pop(task_id, None), f"nobody completed {name!r}"
-        self.world.finish(task_id)
+        late = task_id in self.world.late
+        self.world.late.discard(task_id)
+        acted = self.world.acts.pop(task_id, None)
+        assert acted or late, f"nobody completed {name!r}"
+        self.world.finish(task_id, completed_at)
         return {}
 
 
@@ -148,16 +213,26 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         two_way=st.sampled_from([True, True, False]),
         vanish=st.sampled_from([True, True, False]),
         drops_ticked=st.booleans(),
+        poll=st.booleans(),
+        skips=st.booleans(),
     )
-    def start(self, two_way: bool, vanish: bool, drops_ticked: bool) -> None:
+    def start(
+        self, two_way: bool, vanish: bool, drops_ticked: bool, poll: bool, skips: bool
+    ) -> None:
         self.now, self.uptime = START, 50.0
         self.two_way, self.vanish = two_way, vanish
-        self.lists = {k: _List(drops_ticked=drops_ticked) for k in (A, B)}
+        self.lists = {
+            k: _List(drops_ticked=drops_ticked, poll=poll, skips=skips) for k in (A, B)
+        }
         self.target = A
         self.made = 0
         self.broken: list[str] = []
         # Each task that a person completed on a list since its last completion.
         self.acts: dict[str, bool] = {}
+        # The tasks with such an action that Home Keeper can see too late: see "late".
+        self.late: set[str] = set()
+        # The tasks that must complete because of that, when the lists behave again.
+        self.expected: set[str] = set()
         # Fixed ids: the planner goes through them in order.
         self.tasks: dict[str, dict[str, Any]] = {}
         for number, name in enumerate(NAMES):
@@ -195,6 +270,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         return types.SimpleNamespace(
             state="unavailable" if self.lists[entity_id].away else "0",
             attributes={"supported_features": ALL_FEATURES},
+            last_reported=self.lists[entity_id].reported,
         )
 
     def write_line(
@@ -208,6 +284,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             if twins:
                 # The driver survives each error of a list, so ``sync`` raises it.
                 self.broken.append(f"a second line for {name!r} on {entity_id}")
+        if same or not ours:
+            # The text can find the other line, so the first one is not "gone".
+            self.expected.discard(task_id)
         self.made += 1
         fake.lines.append(
             {
@@ -228,9 +307,10 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             }
         )
 
-    def finish(self, task_id: str) -> None:
-        recurrence.apply_completion(self.tasks[task_id], self.now, now=self.now)
+    def finish(self, task_id: str, at: datetime | None = None) -> None:
+        recurrence.apply_completion(self.tasks[task_id], at or self.now, now=self.now)
         self.acts.pop(task_id, None)
+        self.expected.discard(task_id)
 
     def _open(self, entity_id: str) -> list[dict[str, Any]]:
         return [line for line in self.lists[entity_id].lines if line["status"] == OPEN]
@@ -242,6 +322,20 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def _act(self, task_id: str) -> None:
         if self.two_way:
             self.acts[task_id] = True
+
+    def _expect(self, entity_id: str, line: dict[str, Any], *, gone: bool) -> None:
+        """Home Keeper knows this line, so what a person did to it must arrive."""
+        task_id = line["task"]
+        entry = self.store.get_todo_list_items().get(tm.sync_key("m1", task_id), {})
+        known = entry.get("uid") == line["uid"] and entity_id == self.target
+        alone = [x["task"] for x in self._open(entity_id)].count(task_id) == 0
+        done = tm.completed_since(
+            entry.get("last_completed"), self.tasks[task_id]["last_completed"]
+        )
+        if entry.get("uid") != line["uid"] and self.lists[entity_id].poll:
+            self.late.add(task_id)
+        if self.two_way and (self.vanish or not gone) and known and alone and not done:
+            self.expected.add(task_id)
 
     # ── Home Keeper ──────────────────────────────────────────────────────────
 
@@ -300,9 +394,30 @@ class TodoListSyncWorld(RuleBasedStateMachine):
 
     @rule(entity_id=st.sampled_from([A, B, ""]))
     def another_list(self, entity_id: str) -> None:
+        if entity_id and self.lists[entity_id].wrong_until > self.now + SWEEP:
+            return  # a person does not take a broken list
+        if entity_id != self.target:
+            self.expected.clear()
         self.target = entity_id
         self.entry.options = self._options()
         self.sync()
+
+    @precondition(lambda self: self.target)
+    @rule()
+    def leaves_a_broken_list(self) -> None:
+        """A server that is empty for hours, so the person takes the other list."""
+        other = B if self.target == A else A
+        if self.lists[other].wrong_until > self.now:
+            return
+        fake = self.lists[self.target]
+        fake.shape, fake.wrong_until = "empty", self.now + timedelta(hours=3)
+        fake.skips_left, fake.read_at = 0, None
+        for line in fake.lines:
+            # Home Keeper cannot remove it there. A return to this list can add another
+            # one, while the entity still has the empty answer in memory.
+            line["unsure"] = True
+        self.another_list(other)
+        self.sweeps(2)
 
     @rule(name=st.sampled_from(NAMES))
     def completed_in_home_keeper(self, name: str) -> None:
@@ -314,9 +429,10 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     @precondition(lambda self: self._visible())
     @rule(data=st.data())
     def tick(self, data: st.DataObject) -> None:
-        _, line = data.draw(st.sampled_from(self._visible()))
+        entity_id, line = data.draw(st.sampled_from(self._visible()))
         line["status"] = DONE
         self._act(line["task"])
+        self._expect(entity_id, line, gone=self.lists[entity_id].drops_ticked)
 
     @precondition(lambda self: self._visible())
     @rule(data=st.data())
@@ -325,6 +441,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.lists[entity_id].lines.remove(line)
         if self.vanish or line["blind"]:
             self._act(line["task"])
+        self._expect(entity_id, line, gone=True)
 
     @precondition(lambda self: self._visible())
     @rule(data=st.data())
@@ -347,11 +464,15 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.lists[entity_id].away = away
 
     @rule(
-        entity_id=st.sampled_from([A, B]), glitch=st.sampled_from(["empty", "partial"])
+        entity_id=st.sampled_from([A, B]),
+        shape=st.sampled_from(sorted(SHAPES)),
+        minutes=st.sampled_from([1, 4]),
     )
-    def gives_a_wrong_answer_once(self, entity_id: str, glitch: str) -> None:
-        if not self.lists[entity_id].was_wrong:
-            self.lists[entity_id].glitch = glitch
+    def gives_wrong_answers(self, entity_id: str, shape: str, minutes: int) -> None:
+        """For less than 5 minutes, and 1 right answer before the next time."""
+        fake = self.lists[entity_id]
+        if not fake.was_wrong and fake.wrong_until <= self.now:
+            fake.shape, fake.wrong_for = shape, timedelta(minutes=minutes)
 
     @rule(entity_id=st.sampled_from([A, B]), minutes=st.sampled_from([0, 3, 15]))
     def shows_new_lines_late(self, entity_id: str, minutes: int) -> None:
@@ -359,7 +480,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
 
     @rule(
         entity_id=st.sampled_from([A, B]),
-        service=st.sampled_from(["add_item", "remove_item", "update_item"]),
+        service=st.sampled_from(SERVICES),
     )
     def refuses_a_call(self, entity_id: str, service: str) -> None:
         self.lists[entity_id].fail.add(service)
@@ -369,9 +490,11 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     @rule()
     def all_is_well_again(self) -> None:
         for fake in self.lists.values():
-            fake.away, fake.glitch, fake.lag = False, "", timedelta(0)
+            fake.away, fake.lag = False, NO_TIME
+            fake.wrong_for, fake.wrong_until = NO_TIME, self.now
             fake.fail.clear()
-        self.sweeps(8)
+        self.sweeps(14)
+        assert not self.expected, "a check-off did not complete its task"
         if not self.target:
             return
         for task_id, task in self.tasks.items():

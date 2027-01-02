@@ -130,6 +130,8 @@ def hk_options() -> dict[str, Any]:
 async def family(hass: HomeAssistant) -> FamilyList:
     """The list of the household, there before Home Keeper reads it."""
     hass.config.components.add("http")
+    # For the action ``homeassistant.update_entity``.
+    assert await async_setup_component(hass, "homeassistant", {})
     assert await async_setup_component(hass, "todo", {})
     entity = FamilyList()
     await hass.data[DATA_COMPONENT].async_add_entities([entity])
@@ -223,3 +225,89 @@ async def test_a_deleted_line_comes_back_after_a_burst(
     await hass.async_block_till_done()
     assert family.open_uids() == ["line-3"]
     assert _completions(hass, task_id) == 1
+
+
+class CachedList(FamilyList):
+    """A list that asks its server only sometimes, and that skips full reads.
+
+    ``get_items`` gives what the entity has in memory, as for CalDAV or Google Tasks.
+    """
+
+    entity_id = "todo.cached"
+    _attr_name = "Cached"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.server: list[TodoItem] = []
+        self.skips, self.asked = 3, 0
+        self.error: Exception | None = None
+
+    async def async_create_todo_item(self, item: TodoItem) -> None:
+        await super().async_create_todo_item(item)
+        self.server = list(self._attr_todo_items)
+
+    async def async_update(self) -> None:
+        self.asked += 1
+        if self.error is not None:
+            raise self.error
+        if self.skips:
+            self.skips -= 1
+            return
+        self._attr_todo_items = list(self.server)
+
+    def gives_no_items(self) -> None:
+        """The last read of the server was wrong."""
+        self._attr_todo_items = []
+        self.async_write_ha_state()
+
+
+@pytest.mark.parametrize("outcome", ["wrong", "gone", "error"])
+async def test_only_a_new_answer_of_the_server_completes_a_task(
+    hass: HomeAssistant,
+    family: FamilyList,
+    hk: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    outcome: str,
+) -> None:
+    cached = CachedList()
+    await hass.data[DATA_COMPONENT].async_add_entities([cached])
+    profile = hk.options["profiles"][0]
+    to_cached = {"entity_id": cached.entity_id, "vanish_as_completed": True}
+    hass.config_entries.async_update_entry(
+        hk,
+        options={"profiles": [profile | {"sync": profile["sync"] | to_cached}]},
+    )
+    reply = await hass.services.async_call(
+        DOMAIN,
+        "add_task",
+        {"name": NAME, "recurrence_type": "floating", "interval": 1, "unit": "days"},
+        blocking=True,
+        return_response=True,
+    )
+    await hass.async_block_till_done()
+    sync = coordinator(hass).todo_list_sync
+    assert sync is not None
+    await sync.async_sync(force=True)
+    assert cached.open_uids() == ["line-1"]
+    assert cached.asked == 0
+
+    if outcome == "gone":
+        cached.server = []
+    if outcome == "error":
+        cached.error = OSError("the server is down")
+    cached.gives_no_items()
+    await hass.async_block_till_done()
+    assert cached.asked == 0
+    later = time.monotonic() + ABSENT_GRACE.total_seconds()
+    monkeypatch.setattr(
+        todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
+    )
+    await sync.async_sync(force=True)
+    await hass.async_block_till_done()
+    assert cached.asked == (1 if outcome == "error" else 4)
+    task_id = str(reply["task_id"])
+    assert _completions(hass, task_id) == (1 if outcome == "gone" else 0)
+    if outcome == "error":
+        assert "Update for todo.cached fails" in caplog.text
+        caplog.clear()

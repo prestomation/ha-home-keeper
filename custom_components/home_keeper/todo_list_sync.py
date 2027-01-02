@@ -49,6 +49,7 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
+from .todo_items import lists_to_refresh
 from .todo_sync_driver import TodoSyncDriver
 
 _LOGGER = logging.getLogger(__name__)
@@ -195,7 +196,13 @@ class TodoListSync(TodoSyncDriver):
             for profile in profiles.synced_profiles(synced)
         }
         to_read = todo_list.lists_to_read(tracked, synced)
-        items_by_entity = await self._read_lists(to_read, targets=targets)
+        # Before the reads: the plan must not end a hold that this asked no list about.
+        uptime = time.monotonic()
+        items_by_entity = await self._read_lists(
+            to_read,
+            targets=targets,
+            refresh=lists_to_refresh(tracked, absent=self._absent, uptime=uptime),
+        )
         if self._stopped:
             return False
         capabilities = {
@@ -208,7 +215,7 @@ class TodoListSync(TodoSyncDriver):
             items_by_entity=items_by_entity,
             capabilities=capabilities,
             now=now,
-            uptime=time.monotonic(),
+            uptime=uptime,
             absent=self._absent,
             gone=self._gone_lists(to_read),
         )
@@ -250,7 +257,9 @@ class TodoListSync(TodoSyncDriver):
         completed = False
         for op in plan.complete:
             try:
-                await store.complete_task(op.task_id, origin=ORIGIN_TODO_SYNC)
+                await store.complete_task(
+                    op.task_id, completed_at=op.at, origin=ORIGIN_TODO_SYNC
+                )
             except KeyError:
                 # Deleted while the pass was in flight; its item is somebody else's
                 # record now and there is nothing left to sync.

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Collection, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 __all__ = [
@@ -336,6 +336,32 @@ def add_unconfirmed(
         return False
 
 
+def lists_to_refresh(
+    tracked: dict[str, dict[str, Any]], *, absent: dict[str, float], uptime: float
+) -> set[str]:
+    """The lists on which this pass can conclude that a line is gone.
+
+    ``todo.get_items`` gives what the entity has in memory. Most lists ask their server
+    only each 1 to 30 minutes, so 2 reads can be 1 old answer. The driver must get a new
+    answer from these lists before it reads them, or leave them out of the pass.
+    """
+    return {
+        str(tracked[key].get("entity_id") or "")
+        for key, since in absent.items()
+        if key in tracked and uptime - since >= ABSENT_GRACE.total_seconds()
+    }
+
+
+def absent_from(*, since: float | None, uptime: float, now: datetime) -> datetime:
+    """The wall time of the first read without a line, for its completion.
+
+    Worked out from the clock that never jumps. *now* can be corrected after the start
+    of a device, so a stored wall time can be wrong by years.
+    """
+    away = timedelta(seconds=uptime - since) if since is not None else timedelta(0)
+    return (now.astimezone(UTC) - away).astimezone(now.tzinfo)
+
+
 def hold_absent(
     entry: dict[str, Any],
     *,
@@ -345,15 +371,16 @@ def hold_absent(
 ) -> tuple[dict[str, Any], float] | None:
     """What to keep for a tracked line that is not on its list in this read.
 
-    The 1 rule of both syncs for "absent". ``None`` means that the line is gone.
+    The 1 rule of the profile sync for "absent". ``None`` means that the line is gone.
     Otherwise the line can still come back, so the planner keeps the entry, plans
     nothing for it, and gives the float back as *since* on the next pass.
 
     *since* is the *uptime* of the first read without the line, or ``None`` when the
-    last read showed it. Both are seconds on a clock that never jumps: a device with
-    no clock battery corrects its wall clock soon after the start, which is also when
-    a list can be empty by mistake. They are not stored, so a restart starts the time
-    again and can never make a line gone sooner.
+    last read showed it. The read that ends the hold needs a new answer from the list
+    (:func:`lists_to_refresh`). Both are seconds on a clock that never jumps: a device
+    with no clock battery corrects its wall clock soon after the start, which is also
+    when a list can be empty by mistake. They are not stored, so a restart starts the
+    time again and can never make a line gone sooner.
 
     An entry with no uid points at a line that no pass saw yet, or at a list that gives
     no uids. The line can be late, so it counts as gone only when its add is old enough

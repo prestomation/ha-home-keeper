@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: b7a84d4f791e
+source_hash: eaa9c755e810
 ---
 
 # To-do, calendar and list sync
@@ -103,8 +103,9 @@ item is ticked off. When the task is due again, a new item goes next to it. Adds
   `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
   completion, gets a new open item.
 - **Vanish.** `todo_items.hold_absent` holds an absent item until no read shows it for
-  `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Then, with both
-  toggles on and a captured `uid`, the task completes. Otherwise the item is added again.
+  `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Before the last
+  read, `_refresh` gets a new answer: 4 `update_entity` calls, as CalDAV skips 3. Then, with both
+  toggles on, a `uid` and the same target, the task completes. Otherwise the item is added again.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
@@ -136,8 +137,7 @@ too warns. An options change moves the watch (`_watch_lists`). A pass follows af
 ## Trade-offs
 
 - **A sync inside a profile** over **a sync record**: a sync never points at a missing filter.
-- **A wall-clock grace** over **a pass count or a forced refresh**: a pass count runs out in
-  milliseconds. A forced refresh costs a round trip and still races the background refresh.
+- **A wall-clock grace** over **a pass count**: a pass count runs out in milliseconds.
 - **Vanish means done, with a uid only** over **vanish means deleted**: Todoist needs it.
 - **Retry** over **compensating writes**: a failed call keeps its entry, so no item is orphaned.
 

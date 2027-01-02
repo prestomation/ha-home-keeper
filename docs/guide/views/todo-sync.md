@@ -79,9 +79,10 @@ There are 2 options under the list picker, and both are on by default.
   then ignores check-offs and date changes on the list.
 - **Treat removed items as completed**: some services, such as Todoist, hide completed
   items from Home Assistant. With this on, an item that stays off the list for 5 minutes
-  counts as completed, so a check-off there completes the task after 5 to 10 minutes. If
-  your list keeps completed items, as a Local To-do list does, turn it off. A removed item
-  is then added again after 5 to 10 minutes.
+  counts as completed, so a check-off there completes the task after 5 to 10 minutes. The
+  completion gets the time when the item was first missing. If your list keeps completed
+  items, as a Local To-do list does, turn it off. A removed item is then added again after
+  5 to 10 minutes.
 
 #### CalDAV and Nextcloud
 

@@ -42,6 +42,8 @@ OLD_ISO = "2026-05-01T08:00:00-04:00"
 # The clock of the absence, in seconds: any value, because only a difference counts.
 UPTIME = 5000.0
 GRACE_S = tm.ABSENT_GRACE.total_seconds()
+# The first read without the line, for a line that is away for the whole grace.
+GONE_AT = NOW - tm.ABSENT_GRACE
 
 BOTH = frozenset({tm.CAP_DUE_DATE, tm.CAP_DESCRIPTION})
 CAPS = {LIST: BOTH, OTHER: BOTH, GHOST: BOTH}
@@ -387,6 +389,13 @@ def test_desired_by_sync_carries_a_task_without_notes_as_an_empty_description():
     del task["notes"]
     wanted = tm.desired_by_sync([_synced_profile()], [task], now=NOW)
     assert wanted[M1][T1]["notes"] == ""
+
+
+def test_desired_by_sync_does_not_carry_the_steps():
+    steps = [{"id": "a", "text": "Drain", "done": True}]
+    wanted = tm.desired_by_sync([_synced_profile()], [_task()], now=NOW)
+    with_steps = tm.desired_by_sync([_synced_profile()], [_task(steps=steps)], now=NOW)
+    assert with_steps == wanted
 
 
 def test_desired_by_sync_carries_the_completion_stamp_it_binds_against():
@@ -855,7 +864,7 @@ def test_a_vanished_item_completes_the_task_when_the_sync_opted_in():
     # Todoist's todo entity drops a completed item rather than reporting it, so
     # for a sync that opted in this is how a tick reaches Home Keeper at all.
     plan = _plan_gone(tracked=_tracked(), desired=_desired([_want()]), items=[])
-    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
     assert plan.add == [] and plan.remove == [] and plan.update == []
     assert plan.tracked == {}
 
@@ -1064,7 +1073,7 @@ def test_b10_3_a_vanished_item_with_no_new_completion_still_completes_the_task()
         desired=_desired([_want(last_completed=OLD_ISO)]),
         items=[],
     )
-    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
 
 
 def test_b10_3_two_profiles_ticking_one_task_complete_it_once():
@@ -1093,7 +1102,7 @@ def test_b10_3_two_profiles_whose_lines_vanish_together_complete_the_task_once()
         desired={M1: {T1: _want()}, M2: {T1: _want()}},
         lists={LIST: [], OTHER: []},
     )
-    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
     assert plan.add == [] and plan.tracked == {}
 
 
@@ -1147,7 +1156,7 @@ def test_the_line_counts_as_gone_at_the_end_of_the_grace_and_not_before():
     # The time keeps running from the first read without the line.
     assert early.absent == {KEY: 100.0} and early.tracked == _tracked()
     done = _pass(100.0, 100.0 + GRACE_S)
-    assert done.complete == [tm.CompleteOp(KEY, T1)]
+    assert done.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
     assert done.absent == {} and done.tracked == {}
 
 
@@ -1838,7 +1847,7 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
     ]
     assert plan.complete == [
         tm.CompleteOp("m1:c", "c"),
-        tm.CompleteOp("m1:e", "e"),
+        tm.CompleteOp("m1:e", "e", GONE_AT),
     ]
     assert plan.add == [
         # By due date, then by name.

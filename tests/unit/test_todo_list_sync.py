@@ -195,6 +195,8 @@ class _FakeHAStore:
 
 todo_list_sync = _load_module()
 store_mod = _load_store()
+# Each save sends a signal, and the real dispatcher needs more than a fake ``hass``.
+store_mod.async_dispatcher_send = lambda *args: None
 ORIGIN = sys.modules["hk.const"].ORIGIN_TODO_SYNC
 TaskValidationError = sys.modules["hk.models"].TaskValidationError
 profiles = sys.modules["hk.profiles"]
@@ -348,6 +350,7 @@ class _FakeHass(FakeTodoHass):
                 attributes={
                     "supported_features": by_entity.get(entity_id, ALL_FEATURES)
                 },
+                last_reported=0,
             )
             for entity_id in lists
             if entity_id not in missing
@@ -576,6 +579,102 @@ def test_a_restart_starts_the_time_of_a_missing_line_again(monkeypatch):
         _sync(_FakeHass({LIST: []}), store)
         uptime[0] += 3600
     assert store.completed == []
+
+
+def _absent_twice(monkeypatch, *, tracked=None, on_refresh=None, **hass_args):
+    """2 reads without the line, 5 minutes apart. Gives the store and the services."""
+    uptime = _clock(monkeypatch)
+    store = _FakeStore({T1: _task()}, _tracked() if tracked is None else tracked)
+    hass = _FakeHass(**({"lists": {LIST: []}} | hass_args))
+    if on_refresh is not None:
+        hass.services.on_refresh = lambda entity_id: on_refresh(hass, entity_id)
+    sync, _ = _build(hass, store)
+    for _ in range(2):
+        asyncio.run(sync.async_sync(force=True))
+        uptime[0] += 300
+    return store, hass.services
+
+
+def test_the_read_that_confirms_gets_a_new_answer(monkeypatch):
+    store, services = _absent_twice(monkeypatch)
+    assert services.refreshes == [LIST] * 4
+    assert store.completed == [(T1, ORIGIN)]
+
+
+def _shows_the_line(hass, _entity_id):
+    hass.services._lists[LIST] = [_item()]
+    return True
+
+
+def test_an_old_answer_in_memory_completes_nothing(monkeypatch):
+    """The list asks its server each 30 minutes, and the last answer was empty."""
+    store, _ = _absent_twice(
+        monkeypatch,
+        on_refresh=_shows_the_line,
+    )
+    assert store.completed == []
+    assert store.get_todo_list_items() == _tracked()
+
+
+def _raises(_hass, _entity_id):
+    raise RuntimeError("the server is down")
+
+
+def _goes_unavailable(hass, entity_id):
+    hass._states[entity_id].state = "unavailable"
+    return True
+
+
+def _goes_away(hass, entity_id):
+    hass._states[entity_id].last_reported += 1
+    del hass._states[entity_id]
+    return False
+
+
+def _last_one_fails(hass, _entity_id):
+    return len(hass.services.refreshes) < 4
+
+
+@pytest.mark.parametrize(
+    "refresh",
+    [lambda *_: False, _raises, _goes_unavailable, _goes_away, _last_one_fails],
+)
+def test_a_refresh_that_fails_completes_nothing(monkeypatch, refresh):
+    store, _ = _absent_twice(monkeypatch, on_refresh=refresh)
+    assert store.completed == []
+    assert store.get_todo_list_items() == _tracked()
+
+
+def test_a_refresh_that_never_ends_completes_nothing(monkeypatch):
+    monkeypatch.setattr(sys.modules["hk.todo_sync_driver"], "REFRESH_TIMEOUT", 0.01)
+    hass = _FakeHass({LIST: []})
+    call = hass.services.async_call
+
+    async def _hangs(domain, service, data, **kwargs):
+        if service == "update_entity":
+            await asyncio.sleep(30)
+        return await call(domain, service, data, **kwargs)
+
+    hass.services.async_call = _hangs
+    sync, _ = _build(hass, _FakeStore({T1: _task()}, _tracked()))
+    assert asyncio.run(sync._refresh(LIST)) is False
+
+
+def test_the_time_of_a_check_off_is_the_first_read_without_the_line(monkeypatch):
+    """A check-off at 23:57 must not count for the next day."""
+    store, _ = _absent_twice(monkeypatch)
+    assert store.completed_at == NOW - timedelta(minutes=5)
+
+
+def test_a_line_that_is_gone_from_the_old_list_completes_nothing(monkeypatch):
+    """A person who leaves a broken list for another one completed nothing."""
+    store, services = _absent_twice(
+        monkeypatch,
+        tracked=_tracked(_entry(entity_id=OTHER)),
+        lists={OTHER: [], LIST: []},
+    )
+    assert store.completed == []
+    assert [data["entity_id"] for _, data in services.calls] == [LIST]
 
 
 def test_the_next_line_waits_until_the_old_one_is_ticked_off():
