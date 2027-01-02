@@ -7,6 +7,7 @@ compares the crossing with the events of the real store.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from typing import Any
 
@@ -166,10 +167,12 @@ class StockEvents(RuleBasedStateMachine):
 
 
 StockEvents.TestCase.settings = settings(
-    max_examples=300,
+    # Fixed in CI. `HK_STATEFUL_EXAMPLES` lets a developer search longer by hand.
+    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "300")),
     stateful_step_count=15,
     deadline=None,
-    derandomize=True,
+    # `HK_STATEFUL_SEARCH=1` draws new sequences on each run for a long search.
+    derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
     database=None,
 )
 TestStockEvents = StockEvents.TestCase
