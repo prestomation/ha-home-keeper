@@ -103,6 +103,10 @@
           "name": "Liens de carte",
           "description": "Liens d'appareil à afficher sur la ligne de carte de tableau de bord de cette tâche — une liste d'objets (asset_id, entry_id) pointant vers les liens de document ou de métadonnées d'un appareil. Généralement défini depuis l'éditeur de tâches du panneau."
         },
+        "steps": {
+          "name": "Étapes",
+          "description": "Les étapes de la tâche, dans l'ordre, chacune avec un texte et un id et un indent facultatifs. Omettez l'id d'une nouvelle étape. Réglez indent sur 1 pour placer une étape sous celle du dessus."
+        },
         "task_chips": {
           "name": "Puces de tâche",
           "description": "Puces de métadonnées fournies par l'intégration, affichées dans la liste des tâches et la carte du tableau de bord — une liste d'objets (label, icon?, url?). Non modifiable par l'utilisateur dans le panneau."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Liens de carte",
           "description": "Liens d'appareil à afficher sur la ligne de carte de tableau de bord de cette tâche (remplace l'ensemble actuel) — une liste d'objets (asset_id, entry_id). Généralement défini depuis l'éditeur de tâches du panneau."
+        },
+        "steps": {
+          "name": "Étapes",
+          "description": "Remplace les étapes de la tâche par cette liste, dans l'ordre. Envoyez l'id d'une étape enregistrée pour qu'elle reste cochée et garde son retrait. Réglez indent sur 1 ou 0 pour le modifier."
         },
         "task_chips": {
           "name": "Puces de tâche",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Origine",
           "description": "Marqueur libre facultatif renvoyé dans l'événement home_keeper_task_skipped, afin qu'une intégration contributrice puisse reconnaître et ignorer l'omission qu'elle a déclenchée (prévention des boucles). Home Keeper ne l'interprète pas."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Cocher une étape",
+      "description": "Coche 1 étape d'une tâche, ou la décoche. Pour une étape avec des sous-étapes, cela s'applique à toutes ses sous-étapes. La tâche reste ouverte jusqu'à ce que vous la terminiez.",
+      "fields": {
+        "task_id": {
+          "name": "Nom ou ID de la tâche",
+          "description": "L'id ou le nom de la tâche."
+        },
+        "step_id": {
+          "name": "Texte ou ID de l'étape",
+          "description": "Le texte ou l'id de l'étape. Utilisez l'id si 2 étapes ont le même texte."
+        },
+        "done": {
+          "name": "Terminé",
+          "description": "Activé coche l'étape. Désactivé la décoche."
+        },
+        "origin": {
+          "name": "Origine",
+          "description": "Un marqueur que l'événement home_keeper_task_step_checked répète. Une intégration s'en sert pour ignorer ses propres changements."
         }
       }
     },
@@ -1235,6 +1265,7 @@
               "task_triggered": "Tâche déclenchée",
               "task_snoozed": "Tâche reportée",
               "task_skipped": "Tâche ignorée",
+              "task_step_checked": "Étape de tâche cochée",
               "task_due_today_set": "Tâche prévue aujourd'hui",
               "task_skip_updated": "Omission mise à jour",
               "task_skip_removed": "Omission supprimée",
@@ -1313,6 +1344,10 @@
     "task_skipped": {
       "name": "Tâche ignorée",
       "description": "Se déclenche quand une tâche est ignorée."
+    },
+    "task_step_checked": {
+      "name": "Étape de tâche cochée",
+      "description": "Se déclenche quand une étape d'une tâche est cochée ou décochée."
     },
     "task_due_today_set": {
       "name": "Tâche prévue aujourd'hui",
@@ -1508,6 +1543,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Plusieurs étapes de la tâche ont le texte {name}. Utilisez plutôt un id : {ids}"
+    },
+    "unknown_step": {
+      "message": "La tâche n'a pas d'étape {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

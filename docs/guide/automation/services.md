@@ -8,7 +8,9 @@ all services and their fields.
 ## Tasks
 
 - `home_keeper.add_task`, `update_task`, `delete_task`, and `list_tasks` create, change,
-  delete, and list tasks. `list_tasks` returns a response.
+  delete, and list tasks. `list_tasks` returns a response. `add_task` and `update_task`
+  take a `steps` list.
+- `check_step` checks off 1 [task step](../tasks/task-steps.md), or clears its check.
 - `complete_task` completes a task. To record it for an earlier time, set `completed_at`. You
   can also give `note`, `cost`, `photo`, and `who`.
 - `update_completion` changes the details of the completion that you name in `ts`.
@@ -55,7 +57,9 @@ documents or fewer. If you get an error, its message gives the cause.
    install, the folder is `/media`. In other installs, it is the folder `media` in the
    configuration folder. To copy a PDF, use a file share such as the Samba app, or use the
    Terminal app. The upload button of the Media page takes images, video, and audio.
-2. As an admin, call `home_keeper.add_asset_document`. Give the name or id of the appliance in
+2. Wait until the copy to the media folder is complete. Home Keeper takes the file as it is at the
+   time of the call, so a partial copy gives a document that is cut off. As an admin, call
+   `home_keeper.add_asset_document`. Give the name or id of the appliance in
    `asset_id`, and give the document a `name`:
 
    ```yaml
@@ -72,13 +76,21 @@ is the path in it. For a folder that you set with `media_dirs` in `configuration
 name in place of `local`. The file itself must be inside a media folder. A symlink to a file
 outside the media folders gives an error.
 
-Home Keeper copies the file and keeps the original. You can then delete the original.
+Home Keeper copies the file and keeps the original. Open the document in Home Keeper before you
+delete the original.
 
 ### An upload with an access token
 
 1. Get a
    [long-lived access token](https://developers.home-assistant.io/docs/auth_api/)
    of an admin. You make it on your profile page, on the **Security** tab.
+
+   The token gives full admin access to Home Assistant. Keep it secret, and do not put it in a
+   shared script or a chat. Delete the token on the same tab when you no longer use it.
+
+   If you do not trust the network, set `HA_URL` to an `https` address, because an `http` address
+   sends the token as readable text.
+
 2. Set the address of Home Assistant and the token:
 
    ```bash

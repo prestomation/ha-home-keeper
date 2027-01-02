@@ -53,6 +53,7 @@ from . import (
     recurrence,
     sensor_tasks,
     shopping,
+    steps,
     tag_listener,
     transfer,
     transfer_http,
@@ -112,6 +113,7 @@ from .resolve import (
     resolve_asset_id,
     resolve_document_id,
     resolve_part_id,
+    resolve_step_id,
     resolve_task_id,
 )
 from .schema_validators import finite_float
@@ -151,6 +153,16 @@ CARD_LINK_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Required("entry_id"): cv.string,
+    }
+)
+# One step in a task's ``steps``. A step with no ``id`` is new. ``done`` is not a key
+# here: ``check_step`` is the 1 way to check off a step (#658).
+STEP_INDENT = vol.All(vol.Coerce(int), vol.Range(min=0, max=1))
+STEP_SCHEMA = vol.Schema(
+    {
+        vol.Optional("id"): vol.Any(None, cv.string),
+        vol.Required("text"): cv.string,
+        vol.Optional("indent"): STEP_INDENT,
     }
 )
 TASK_CHIP_SCHEMA = vol.Schema(
@@ -226,6 +238,8 @@ ADD_TASK_SCHEMA = vol.Schema(
         vol.Optional("source"): dict,
         vol.Optional("managed_by"): dict,
         vol.Optional("task_chips"): vol.All(cv.ensure_list, [TASK_CHIP_SCHEMA]),
+        # The checklist of the task, in order. Validated by models.normalize_steps.
+        vol.Optional("steps"): vol.All(cv.ensure_list, [STEP_SCHEMA]),
     }
 )
 UPDATE_TASK_SCHEMA = vol.Schema(
@@ -267,9 +281,22 @@ UPDATE_TASK_SCHEMA = vol.Schema(
         vol.Optional("enabled"): cv.boolean,
         vol.Optional("source"): dict,
         vol.Optional("task_chips"): vol.All(cv.ensure_list, [TASK_CHIP_SCHEMA]),
+        # The checklist of the task, in order. Validated by models.normalize_steps.
+        vol.Optional("steps"): vol.All(cv.ensure_list, [STEP_SCHEMA]),
     }
 )
 TASK_ID_SCHEMA = vol.Schema({vol.Required("task_id"): cv.string})
+# Check off 1 step, or clear its check. ``done`` is the new value, never "the opposite",
+# so the same call 2 times gives the same result. ``step_id`` takes the id or the text
+# of the step. ``origin`` comes back in home_keeper_task_step_checked, to prevent loops.
+CHECK_STEP_SCHEMA = vol.Schema(
+    {
+        vol.Required("task_id"): cv.string,
+        vol.Required("step_id"): cv.string,
+        vol.Required("done"): cv.boolean,
+        vol.Optional("origin"): cv.string,
+    }
+)
 # Arm a condition-driven (triggered) task so it reads as due-now. The owner-facing
 # counterpart to complete_task (which clears it back to dormant). See INTEGRATING.md.
 TRIGGER_TASK_SCHEMA = vol.Schema({vol.Required("task_id"): cv.string})
@@ -763,7 +790,13 @@ def _entry_schema(fields: list[str], when_key: str) -> vol.Schema:
     for schema in (COMPLETE_TASK_SCHEMA.schema, SKIP_TASK_SCHEMA.schema):
         for marker, validator in schema.items():
             known[str(marker.schema)] = validator
-    entry: dict[Any, Any] = {vol.Required(when_key): cv.string}
+    entry: dict[Any, Any] = {
+        vol.Required(when_key): cv.string,
+        # The step record that Home Keeper writes at a Done or a Skip (#658).
+        vol.Optional(steps.STEPS_CHECKED): [cv.string],
+        vol.Optional(steps.STEPS_TOTAL): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional(steps.STEPS_GROUPS_CHECKED): [cv.string],
+    }
     for name in fields:
         entry[vol.Optional(name)] = known[name]
     return vol.Schema(entry)
@@ -798,6 +831,16 @@ TRANSFER_TASK_RECORD_SCHEMA = vol.Schema(
             _entry_schema(COMPLETION_ENTRY_FIELDS, "completed_at")
         ],
         vol.Optional("skips"): [_entry_schema(SKIP_ENTRY_FIELDS, "skipped_at")],
+        # The steps with their checks. ``add_task`` takes no ``done``, but a document
+        # carries it so that a restore in the middle of a job keeps the checks.
+        vol.Optional("steps"): [
+            {
+                vol.Optional("id"): cv.string,
+                vol.Required("text"): cv.string,
+                vol.Optional("done"): cv.boolean,
+                vol.Optional("indent"): STEP_INDENT,
+            }
+        ],
         # A fixed task's moved dates. No service takes them: ``move_occurrence`` is the
         # 1 way to move a date, but a document carries the list so a backup keeps it.
         vol.Optional("moved_occurrences"): [
@@ -1609,6 +1652,20 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         await coord.async_request_refresh()
 
+    async def handle_check_step(call: ServiceCall) -> None:
+        coord = _coordinator()
+        task_id = _task_ref(coord, call.data["task_id"])
+        task = coord.store.get_task(task_id)
+        if task is None:
+            raise service_error("task_not_found", task_id=task_id)
+        step_id = _ref("step", resolve_step_id, task, call.data["step_id"])
+        with _store_errors(step_id=step_id):
+            await coord.store.check_step(
+                task_id, step_id, call.data["done"], origin=call.data.get("origin")
+            )
+        # A step is no entity and moves no date, so a refresh is enough.
+        await coord.async_request_refresh()
+
     async def handle_set_due_today(call: ServiceCall) -> None:
         coord = _coordinator()
         task_id = _task_ref(coord, call.data["task_id"])
@@ -1991,6 +2048,7 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, "snooze_task", handle_snooze_task, SNOOZE_TASK_SCHEMA
     )
     services.async_register(DOMAIN, "skip_task", handle_skip_task, SKIP_TASK_SCHEMA)
+    services.async_register(DOMAIN, "check_step", handle_check_step, CHECK_STEP_SCHEMA)
     services.async_register(
         DOMAIN, "move_occurrence", handle_move_occurrence, MOVE_OCCURRENCE_SCHEMA
     )

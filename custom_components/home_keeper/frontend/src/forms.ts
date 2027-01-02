@@ -11,6 +11,7 @@ import {
   withSimpleChange,
   type SimpleFreq,
 } from './rrule';
+import { stepIndent, taskSteps } from './steps';
 import {
   COMPANION_KEY_DECLARATIVE_PREFIX,
   COMPANION_KEY_PROBLEM_SENSORS,
@@ -1439,6 +1440,9 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     // all year (F02-4). Copy each window, so the copy shares no object with the
     // source task.
     active_season: seasonWindows(task).map((w) => ({ ...w })),
+    // The copy starts with the same steps, none of them done. The form has no control
+    // for them.
+    steps: taskSteps(task).map((s) => ({ text: s.text, indent: stepIndent(s) })),
   };
   if (sensor) seed.sensor = sensor;
   return seed as Partial<Task>;
@@ -1656,6 +1660,9 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   // Card links likewise apply to every kind and always round-trip — an empty array
   // clears the selection on update. Convert the form's tokens back to references.
   payload.card_links = cardLinksFromTokens(cardLinkTokens(task));
+  // Only a copy of a task sends steps from this form. An edit leaves them out, so the
+  // backend keeps the stored list with its checks.
+  if (!task.id && task.steps?.length) payload.steps = task.steps;
   // Which fields a `required` task makes mandatory. The form has a capture-*mode*
   // picker and no control for this list, so it is carried rather than edited — but it
   // still has to be *sent*, because a creation has no stored task to fall back on.
