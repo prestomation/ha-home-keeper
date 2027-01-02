@@ -8,6 +8,8 @@ and completes the tasks. The machine checks after each step:
 2. Its notes, photos and completions are those that the user wrote.
 3. Exactly the tasks that the part needs now are enabled.
 4. A second pass changes nothing.
+5. A new replacement date gives the task its final due date at once, with the set due
+   time. The store fires its event with that date, and the pass after it has no event.
 
 Run just these: `pytest tests/unit -m property`.
 """
@@ -15,7 +17,7 @@ Run just these: `pytest tests/unit -m property`.
 from __future__ import annotations
 
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import hk_reconcile as rc
 import hk_recurrence as recurrence
@@ -36,7 +38,11 @@ _INTERVALS = {
 }
 
 
-def _asset(interval: tuple[str, int] | None, name: str = "Boiler") -> dict:
+def _asset(
+    interval: tuple[str, int] | None,
+    name: str = "Boiler",
+    last_replaced: str | None = None,
+) -> dict:
     unit, every = interval or (None, None)
     part = {
         "id": "p1",
@@ -44,6 +50,7 @@ def _asset(interval: tuple[str, int] | None, name: str = "Boiler") -> dict:
         "type": "wear",
         "replace_interval": every,
         "replace_unit": unit,
+        "last_replaced": last_replaced,
     }
     return {"id": "a1", "name": name, "parts": [part]}
 
@@ -51,9 +58,13 @@ def _asset(interval: tuple[str, int] | None, name: str = "Boiler") -> dict:
 class WearTaskKeepsContent(RuleBasedStateMachine):
     """1 wear part and the tasks that the reconciler makes for it."""
 
-    @initialize(interval=st.sampled_from(list(_INTERVALS)))
-    def start(self, interval: tuple[str, int] | None) -> None:
+    @initialize(
+        interval=st.sampled_from(list(_INTERVALS)),
+        due_time=st.sampled_from([None, time(8)]),
+    )
+    def start(self, interval: tuple[str, int] | None, due_time: time | None) -> None:
         self.now = _START
+        self.due_time = due_time
         self.interval = interval
         self.asset = _asset(interval)
         self.tasks: dict[str, dict] = {}
@@ -63,7 +74,7 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
     def _pass(self) -> None:
         self.now += timedelta(hours=1)
         self.tasks, _ = rc.reconcile_part_tasks(
-            {"a1": self.asset}, self.tasks, now=self.now
+            {"a1": self.asset}, self.tasks, now=self.now, due_time=self.due_time
         )
         self._settle()
         for tid in self.tasks:
@@ -76,7 +87,7 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
 
     @rule(interval=st.sampled_from(list(_INTERVALS)), name=st.sampled_from(["A", "B"]))
     def edit_part(self, interval: tuple[str, int] | None, name: str) -> None:
-        after = _asset(interval, name)
+        after = _asset(interval, name, self.asset["parts"][0]["last_replaced"])
         for step in (rc.resume_part_tasks, rc.clear_unreached_limits):
             self.tasks.update(step(self.asset, after, self.tasks, now=self.now))
         self.asset, self.interval = after, interval
@@ -86,6 +97,25 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
     def clear_and_set(self, interval: tuple[str, int]) -> None:
         self.edit_part(None, "A")
         self.edit_part(interval, "A")
+
+    @rule(days=st.integers(0, 400))
+    def set_replacement_date(self, days: int) -> None:
+        day = (self.now - timedelta(days=days)).date().isoformat()
+        after = _asset(self.interval, self.asset["name"], day)
+        before = {tid: task["next_due"] for tid, task in self.tasks.items()}
+        moved = rc.reanchor_edited_parts(
+            self.asset, after, self.tasks, now=self.now, due_time=self.due_time
+        )
+        told = {tid: task["next_due"] for tid, task in moved.items()}
+        if self.due_time is not None:
+            # A past date too: an overdue task has the set time.
+            for tid, due in told.items():
+                if due != before[tid]:
+                    assert datetime.fromisoformat(due).time() == self.due_time
+        self.tasks.update(moved)
+        self.asset = after
+        self._pass()
+        assert told == {tid: self.tasks[tid]["next_due"] for tid in told}
 
     @rule(text=st.sampled_from(["", "Turn off the gas", "Use tape"]), data=st.data())
     def write(self, text: str, data: st.DataObject) -> None:
@@ -102,7 +132,7 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
             self.now += timedelta(hours=1)
             task = self.tasks[tid]
             self.tasks[tid] = recurrence.apply_completion(
-                dict(task), self.now, now=self.now
+                dict(task), self.now, now=self.now, due_time=self.due_time
             )
             self.written[tid]["done"].append(self.now.isoformat())
             self._settle()
@@ -129,9 +159,18 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
             assert (replace["next_due"] is not None) is reached
 
     @invariant()
+    def a_measured_date_has_the_set_time(self) -> None:
+        for task in self.tasks.values():
+            part_date = self.asset["parts"][0]["last_replaced"]
+            measured = task["last_completed"] and task["recurrence_type"] == "floating"
+            if self.due_time and measured and part_date:
+                due = datetime.fromisoformat(task["next_due"])
+                assert due.time() == self.due_time, task
+
+    @invariant()
     def a_second_pass_changes_nothing(self) -> None:
         again, changed = rc.reconcile_part_tasks(
-            {"a1": self.asset}, self.tasks, now=self.now
+            {"a1": self.asset}, self.tasks, now=self.now, due_time=self.due_time
         )
         assert not changed
         assert again == self.tasks

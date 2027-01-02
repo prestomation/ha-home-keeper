@@ -135,6 +135,16 @@ LAST_REPLACED_BEFORE: Final = "last_replaced_before"
 MAX_CONSUMABLE_LINKS: Final = 20
 
 
+# What the part reconcile tells in ``changed_fields`` of a task, beside ``enabled``.
+_RECONCILED_FIELDS: Final = (
+    "source",
+    "next_due",
+    "recurrence_type",
+    "interval",
+    "unit",
+)
+
+
 def _check_moment(value: Any, field: str, *, tz: tzinfo | None = None) -> None:
     """Raise ``TaskValidationError`` if *value* is a datetime outside the window.
 
@@ -1648,8 +1658,7 @@ class HomeKeeperStore:
             return existing
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
-        reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
-        self._tasks.update(reanchored)
+        reanchored = self._reanchor_parts(existing, merged, self._tasks, now)
         resumed = self._resume_part_tasks(existing, merged)
         # A raised limit clears the task that the old limit made due.
         cleared = _clear_unreached_limits(existing, merged, self._tasks, now=now)
@@ -1658,8 +1667,7 @@ class HomeKeeperStore:
         await self._delete_dropped_part_files(
             asset_id, existing.get("parts"), merged.get("parts")
         )
-        self._fire_reanchored(reanchored)
-        for event_type, data in resumed:
+        for event_type, data in [*reanchored, *resumed]:
             self._fire(event_type, data)
         self._fire_cleared(cleared)
         changed = _changed_fields(existing, merged)
@@ -1671,15 +1679,30 @@ class HomeKeeperStore:
         self._emit_stock_crossings(existing, merged)
         return merged
 
-    def _fire_reanchored(self, reanchored: dict[str, dict[str, Any]]) -> None:
-        """Announce each task that an edit of its part's replacement date moved."""
-        for task in reanchored.values():
-            self._fire(
-                EVENT_TASK_UPDATED,
-                self._task_event_data(
-                    task, extra={"changed_fields": ["last_completed", "next_due"]}
-                ),
-            )
+    def _reanchor_parts(
+        self,
+        before: dict[str, Any],
+        after: dict[str, Any],
+        tasks: dict[str, dict[str, Any]],
+        now: datetime,
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Move each of *tasks* whose part has a new replacement date in this edit.
+
+        Each writer of ``parts`` fires the returned ``(event type, data)`` pairs after
+        its save.
+        """
+        moved = _reanchor_edited_parts(
+            before, after, tasks, now=now, due_time=self._due_time
+        )
+        pairs = []
+        for task_id, task in moved.items():
+            old = self._tasks[task_id]
+            fields = ["last_completed", "next_due"]
+            fields += [key for key in ("interval", "unit") if old.get(key) != task[key]]
+            data = self._task_event_data(task, extra={"changed_fields": fields})
+            pairs.append((EVENT_TASK_UPDATED, data))
+        self._tasks.update(moved)
+        return pairs
 
     def _resume_part_tasks(
         self, before: dict[str, Any], after: dict[str, Any]
@@ -1769,6 +1792,14 @@ class HomeKeeperStore:
                         ),
                     )
                 )
+        now = dt_util.now()
+        # ``transfer`` builds the records with no set due time. Give it to them before
+        # the events read them.
+        schedule_edit.retime_floating(
+            {task_id: record for task_id, record, _new in tasks_to_write},
+            self._due_time,
+            now=now,
+        )
         for task_id, record, is_new in tasks_to_write:
             existing = self._tasks.get(task_id)
             if existing is not None:
@@ -1805,22 +1836,11 @@ class HomeKeeperStore:
             for tid, task in self._tasks.items()
             if tid not in imported_task_ids
         }
-        now = dt_util.now()
         cleared: dict[str, dict[str, Any]] = {}
         for before, after in merged_assets:
-            reanchored = _reanchor_edited_parts(before, after, untouched, now=now)
-            self._tasks.update(reanchored)
-            untouched.update(reanchored)
-            for task in reanchored.values():
-                events_to_fire.append(
-                    (
-                        EVENT_TASK_UPDATED,
-                        self._task_event_data(
-                            task,
-                            extra={"changed_fields": ["last_completed", "next_due"]},
-                        ),
-                    )
-                )
+            events_to_fire.extend(self._reanchor_parts(before, after, untouched, now))
+            # The limits below read the moved tasks.
+            untouched = {task_id: self._tasks[task_id] for task_id in untouched}
             events_to_fire.extend(self._resume_part_tasks(before, after))
             limits_cleared = _clear_unreached_limits(before, after, untouched, now=now)
             self._tasks.update(limits_cleared)
@@ -2406,8 +2426,7 @@ class HomeKeeperStore:
             return asset
         # The owner's edit moves and clears tasks as an edit of the user does.
         now = dt_util.now()
-        reanchored = _reanchor_edited_parts(before, asset, self._tasks, now=now)
-        self._tasks.update(reanchored)
+        reanchored = self._reanchor_parts(before, asset, self._tasks, now)
         resumed = self._resume_part_tasks(before, asset)
         cleared = _clear_unreached_limits(before, asset, self._tasks, now=now)
         self._tasks.update(cleared)
@@ -2415,8 +2434,7 @@ class HomeKeeperStore:
         await self._delete_dropped_part_files(
             asset_id, before.get("parts"), asset.get("parts")
         )
-        self._fire_reanchored(reanchored)
-        for event_type, data in resumed:
+        for event_type, data in [*reanchored, *resumed]:
             self._fire(event_type, data)
         self._fire_cleared(cleared)
         self._fire(
@@ -2561,11 +2579,8 @@ class HomeKeeperStore:
             use_name_template=resolve_use_task_naming(language),
             language=language,
             now=dt_util.now(),
+            due_time=self._due_time,
         )
-        # The pure reconciler measures a wear-part task from ``last_replaced`` with
-        # no set due time. Snap its future dates here (#438).
-        if schedule_edit.retime_floating(new_tasks, self._due_time, now=dt_util.now()):
-            changed = True
         if changed:
             # A part-derived task dropped here means its wear part was removed while
             # the appliance remains; preserve its history on the appliance. (Deleting
@@ -2579,9 +2594,8 @@ class HomeKeeperStore:
             await self._save()
             # Wear-part tasks are created/removed here, bypassing add_task/delete_task,
             # so fire their lifecycle events directly (else this whole class of task is
-            # silent to automations). Reconcile-time *edits* are intentionally not fired
-            # as updates — they're internal churn (name/interval re-derivation), not a
-            # user action.
+            # silent to automations). A new name, device or area is not fired as an
+            # update, because the event of the appliance says it.
             for task in removed:
                 self._fire(EVENT_TASK_DELETED, self._task_event_data(task))
             for tid, task in new_tasks.items():
@@ -2589,7 +2603,9 @@ class HomeKeeperStore:
                     self._fire(EVENT_TASK_CREATED, self._task_event_data(task))
             # A consumable link whose part was removed is cleared by the reconcile (the
             # task survives with its other links); announce the source change. A paused
-            # task leaves the to-do list and its entities go, so announce that too.
+            # task leaves the to-do list and its entities go, so announce that too. And
+            # a new interval of the part can move the due date: the last event of a task
+            # must have the date that the store keeps.
             for tid, task in new_tasks.items():
                 old = old_tasks.get(tid)
                 if old is None:
@@ -2597,8 +2613,9 @@ class HomeKeeperStore:
                 fields = []
                 if old.get("enabled", True) != task.get("enabled", True):
                     fields.append("enabled")
-                if old.get("source") != task.get("source"):
-                    fields.append("source")
+                fields += [
+                    key for key in _RECONCILED_FIELDS if old.get(key) != task.get(key)
+                ]
                 if fields:
                     self._fire(
                         EVENT_TASK_UPDATED,

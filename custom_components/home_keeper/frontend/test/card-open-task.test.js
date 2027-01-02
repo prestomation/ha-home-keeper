@@ -82,7 +82,7 @@ async function mount({ admin = true, row = {} } = {}) {
     expect(el, sel).toBeTruthy();
     return el;
   };
-  return { q, calls };
+  return { card, q, calls };
 }
 
 const click = (el, init = {}) =>
@@ -172,6 +172,48 @@ describe('a tap on a card row (#702)', () => {
     meta.dispatchEvent(down);
     click(meta, { detail: 1, clientX: 12, clientY: 10 });
     expect(location.pathname).toBe(PAGE);
+  });
+});
+
+describe('a tap during a load', () => {
+  /** Press the control, let *load* run, then release on the element that is there now. As
+   *  in a browser, the click comes only if that is still the pressed element. */
+  async function tapDuring({ card, q }, sel, load) {
+    const pressed = q(sel);
+    pressed.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+    await load(card);
+    window.dispatchEvent(new MouseEvent('pointerup'));
+    await new Promise((r) => setTimeout(r, 20));
+    if (pressed.isConnected) click(pressed);
+  }
+
+  it.each(['.hk-name-link', '.hk-meta'])('on %s opens the task page', async (sel) => {
+    const page = await mount();
+    await tapDuring(page, sel, (card) => card._refresh());
+    expect(location.pathname).toBe(PAGE);
+  });
+
+  it('on Done completes the task', async () => {
+    const page = await mount();
+    await tapDuring(page, '.hk-done', (card) => card._refresh());
+    expect(page.calls).toContain('home_keeper/complete_task');
+  });
+
+  it('shows the new data after the tap, or when the card leaves the page', async () => {
+    const { card, q } = await mount();
+    for (const end of [
+      () => window.dispatchEvent(new MouseEvent('pointerup')),
+      () => card.remove(),
+    ]) {
+      const row = q('.hk-row');
+      q('.hk-meta').dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, composed: true }),
+      );
+      await card._refresh();
+      expect(row.isConnected).toBe(true);
+      end();
+      await vi.waitFor(() => expect(row.getRootNode()).not.toBe(card.shadowRoot));
+    }
   });
 });
 

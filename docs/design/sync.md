@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 46212660e8ee
+source_hash: 1e8815b3a83a
 ---
 
 # To-do, calendar and list sync
@@ -130,8 +130,8 @@ reconcile. `shopping-preview.ts` is the panel copy of `shopping.buy_tasks_by_par
 The first pass waits for Home Assistant to start. After a task event or a settle, a pass reads the
 lists only if `needs_pass` finds drift. A list state change and the 5-minute sweep force a read;
 only the sweep sees a task fall due or a hold end. A burst can use the budget with a change still
-unread, so 1 follow-up run starts after `FOLLOW_UP_DELAY`. Only a follow-up that uses its budget
-too warns. An options change moves the watch (`_watch_lists`). A pass follows after the start.
+unread, so 1 follow-up run starts after `FOLLOW_UP_DELAY`. Only a follow-up that uses its budget too
+warns. An options change moves the watch (`_watch_lists`). An unload ends a pass with no error.
 
 ## Trade-offs
 

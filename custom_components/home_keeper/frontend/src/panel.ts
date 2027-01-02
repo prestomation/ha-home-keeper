@@ -14,6 +14,7 @@ import {
   consumableFormSeed,
   consumableLinksFromForm,
   partLinksKey,
+  partsToSave,
   duplicateTaskSeed,
   seasonFieldLabelKey,
   type FormField,
@@ -2222,7 +2223,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       this._render();
       return;
     }
-    const parts = (a.parts || []).filter((p) => p.name && p.name.trim());
+    const parts = partsToSave(a.parts);
     // Drop half-finished metadata rows (no label) so they don't fail validation.
     const metadata = (a.metadata || []).filter((m) => m.label && m.label.trim());
     // For a saved appliance, documents are managed live (their own backend calls), so

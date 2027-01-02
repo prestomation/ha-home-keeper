@@ -199,6 +199,7 @@ store_mod = _load_store()
 store_mod.async_dispatcher_send = lambda *args: None
 ORIGIN = sys.modules["hk.const"].ORIGIN_TODO_SYNC
 TaskValidationError = sys.modules["hk.models"].TaskValidationError
+StoreClosedError = sys.modules["hk.models"].StoreClosedError
 profiles = sys.modules["hk.profiles"]
 
 
@@ -588,6 +589,28 @@ def test_a_pass_never_raises_into_the_mutation_that_triggered_it(caplog):
     with caplog.at_level("ERROR"):
         _sync(hass, store)  # no exception escapes
     assert "to-do list sync failed" in caplog.text
+
+
+def test_an_unload_during_the_writes_of_a_pass_is_not_an_error(caplog, call_later):
+    """A settings save that reloads the entry closes the store while a pass writes.
+
+    The pass of the new entry reads the lists again, so nothing is lost.
+    """
+    hass = _FakeHass({LIST: [_item(status="completed")]})
+    store = _FakeStore(tasks={T1: _task()}, items=_tracked())
+    sync, _ = _build(hass, store)
+
+    async def _closed(*args, **kwargs):
+        sync._async_stop()
+        raise StoreClosedError("closed")
+
+    store.complete_task = _closed
+    with caplog.at_level("WARNING"):
+        asyncio.run(sync.async_sync(force=True))
+    assert caplog.records == []
+    assert sync._running is False
+    assert call_later.waiting == []
+    assert store.get_todo_list_items() == _tracked()
 
 
 def test_a_list_that_refuses_every_call_costs_only_a_log_line():

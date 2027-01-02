@@ -65,6 +65,7 @@ import {
 } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
 import { DataSubscription, PUSH_WAIT_MS } from './data-subscription';
+import { PressHold } from './press-hold';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
 import {
   NO_OVERLAY,
@@ -633,6 +634,9 @@ export class HomeKeeperCard extends HTMLElement {
     }, PUSH_WAIT_MS);
   });
 
+  // Holds the redraw after a load while a finger is on the card, so that no tap is lost.
+  private _hold = new PressHold(this, () => this._renderAfterRefresh());
+
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
   static async getConfigElement(): Promise<HTMLElement> {
     await ensureHaComponents();
@@ -720,6 +724,7 @@ export class HomeKeeperCard extends HTMLElement {
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._inPicker = isInCardPicker(this);
+    this._hold.start();
     if (this._loaded || this._refreshing) this._push.miss();
     void this._push.update(this._hass);
     void this._boot();
@@ -729,6 +734,7 @@ export class HomeKeeperCard extends HTMLElement {
     this._confirmHandle?.close();
     this._confirmHandle = null;
     this._push.stop();
+    this._hold.stop();
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -826,7 +832,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._refreshing = null;
       this._live = refreshStep(this._live, { type: 'done', ok, now: Date.now(), echoMs: 0 });
     }
-    this._renderAfterRefresh();
+    this._hold.ask();
     this._loadIfPending();
   }
 
@@ -1142,7 +1148,7 @@ export class HomeKeeperCard extends HTMLElement {
     void ensureMarkdown(2000).then((ok) => {
       // Never while the form or a dialog is open: the render would take the field
       // that has the keyboard away. The next render upgrades the notes.
-      if (ok && !this._busy()) this._render();
+      if (ok && !this._busy()) this._hold.ask();
     });
   }
 

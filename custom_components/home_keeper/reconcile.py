@@ -14,7 +14,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, time, tzinfo
 from typing import Any, TypeGuard
 
 from . import due_cause, models, recurrence, schedule_edit
@@ -824,6 +824,7 @@ def reconcile_part_tasks(
     use_name_template: str = _DEFAULT_USE_NAME_TEMPLATE,
     language: str | None = None,
     now: datetime,
+    due_time: time | None = None,
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     """Compute the task map derived from wear parts.
 
@@ -854,6 +855,9 @@ def reconcile_part_tasks(
     interval, or it no longer counts uses. The task holds notes, photos and a history
     that the user wrote, so it stays, disabled. :func:`resume_part_tasks` enables it
     again. Only a part that is gone takes its tasks with it.
+
+    *due_time* is the set due time. Each date that this function makes has it, also an
+    overdue one.
     """
     result = dict(tasks)
 
@@ -928,7 +932,9 @@ def reconcile_part_tasks(
         if before.get("enabled", True):
             updates["enabled"] = False
         if updates:
-            result[tid] = models.merge_update(before, updates, now=now)
+            result[tid] = models.merge_update(
+                before, updates, now=now, due_time=due_time
+            )
             changed = True
 
     # Create or update the rest.
@@ -970,9 +976,8 @@ def reconcile_part_tasks(
                 **_tag_fields(part, role),
             }
             if rec_type == REC_FLOATING:
-                payload["interval"] = part["replace_interval"]
-                payload["unit"] = part["replace_unit"]
-            task = models.build_task(payload, now=now)
+                payload.update(_task_interval(part))
+            task = models.build_task(payload, now=now, due_time=due_time)
             if rec_type == REC_TRIGGERED:
                 # ``build_task`` creates a triggered task **armed**: compute_next_due
                 # returns ``now`` for it (the re-arm contract). A counted wear item
@@ -989,7 +994,7 @@ def reconcile_part_tasks(
                 # silently hidden for a cycle.
                 task["last_completed"] = anchored
                 task["next_due"] = recurrence.compute_next_due(
-                    task, now=now
+                    task, now=now, due_time=due_time
                 ).isoformat()
             result[task["id"]] = task
             changed = True
@@ -1005,12 +1010,12 @@ def reconcile_part_tasks(
                 # a floating task becomes triggered and vice versa.
                 updates["recurrence_type"] = rec_type
             if rec_type == REC_FLOATING:
-                if before.get("interval") != part["replace_interval"]:
-                    updates["interval"] = part["replace_interval"]
-                if before.get("unit") != part["replace_unit"]:
-                    updates["unit"] = part["replace_unit"]
+                interval = _task_interval(part).items()
+                updates.update({k: v for k, v in interval if before.get(k) != v})
             merged = (
-                models.merge_update(before, updates, now=now) if updates else before
+                models.merge_update(before, updates, now=now, due_time=due_time)
+                if updates
+                else before
             )
             if (
                 rec_type == REC_TRIGGERED
@@ -1038,7 +1043,7 @@ def reconcile_part_tasks(
                     # would raise for a use task and arm a replacement task that has
                     # earned nothing.
                     merged["next_due"] = recurrence.compute_next_due(
-                        merged, now=now
+                        merged, now=now, due_time=due_time
                     ).isoformat()
             if (
                 anchored
@@ -1056,7 +1061,7 @@ def reconcile_part_tasks(
                 ) > datetime.fromisoformat(last):
                     merged = {**merged, "last_completed": anchored}
                     merged["next_due"] = recurrence.compute_next_due(
-                        merged, now=now
+                        merged, now=now, due_time=due_time
                     ).isoformat()
             if merged is not before:
                 result[existing_tid] = merged
@@ -1085,12 +1090,20 @@ def reconcile_part_tasks(
     return result, changed
 
 
+def _task_interval(part: dict[str, Any]) -> dict[str, Any]:
+    """The interval that *part* gives its floating task: none for a counted part."""
+    if not part.get("replace_interval") or part_counts_uses(part):
+        return {}
+    return {"interval": part["replace_interval"], "unit": part["replace_unit"]}
+
+
 def reanchor_edited_parts(
     before: dict[str, Any],
     after: dict[str, Any],
     tasks: dict[str, dict[str, Any]],
     *,
     now: datetime,
+    due_time: time | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Move a wear part's task when an edit changes ``last_replaced`` (B09-3).
 
@@ -1103,13 +1116,17 @@ def reanchor_edited_parts(
     through an appliance update, so undoing or moving a completion never snaps the
     task back to the part's date. A task keeps its schedule when it has a recorded
     completion at or after the new date, because that completion is newer evidence.
+
+    *due_time* is the set due time. The store fires an event for each task it gets
+    from here, so the date must be the final one. For the same reason the task also
+    takes the interval of the part in *after*.
     """
     old_dates = {
         part.get("id"): part.get("last_replaced")
         for part in before.get("parts") or []
         if isinstance(part, dict)
     }
-    edited: dict[Any, str] = {}
+    edited: dict[Any, tuple[str, dict[str, Any]]] = {}
     for part in after.get("parts") or []:
         part_id = part.get("id")
         # A new part has no task yet; the reconcile anchors it when it creates one.
@@ -1119,7 +1136,7 @@ def reanchor_edited_parts(
             continue
         anchored = qualify_iso(part.get("last_replaced"), now.tzinfo)
         if anchored:
-            edited[part_id] = anchored
+            edited[part_id] = (anchored, _task_interval(part))
 
     moved: dict[str, dict[str, Any]] = {}
     if not edited:
@@ -1128,9 +1145,10 @@ def reanchor_edited_parts(
         src = part_source(task)
         if not src or src.get("manual") or src.get("asset_id") != after.get("id"):
             continue
-        anchored = edited.get(src.get("part_id"))
-        if anchored is None:
+        edit = edited.get(src.get("part_id"))
+        if edit is None:
             continue
+        anchored, interval = edit
         if task.get("recurrence_type") != REC_FLOATING:
             continue
         if part_role(task) != PART_ROLE_REPLACE:
@@ -1144,8 +1162,8 @@ def reanchor_edited_parts(
             continue
         if task.get("last_completed") == anchored:
             continue
-        updated = {**task, "last_completed": anchored}
-        schedule_edit.after_edit(task, updated, now=now)
+        updated = {**task, **interval, "last_completed": anchored}
+        schedule_edit.after_edit(task, updated, now=now, due_time=due_time)
         moved[tid] = updated
     return moved
 

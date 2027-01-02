@@ -6,6 +6,24 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b20] - 2027-01-02
+
+### Fixed
+
+- **Card taps during refresh.** A tap on a task name, on **Done** or on another control of the
+  dashboard card now works even if the card gets new data at that moment.
+  Docs: none
+- **Due time in events.** After an edit of a wear item, the event of its task has the same due date
+  as the task, with the due time from **Settings**. The event of an imported task with a future date
+  has that due time too. Before, an event could have an old date or the time 00:00.
+  Docs: none
+- **False sync error.** If Home Keeper reloads after you save the settings, a to-do list sync that
+  runs at that moment no longer writes an error in the log.
+  Docs: none
+- **Kept time limit.** A wear item keeps its interval and its time limit in the form when you change
+  the unit to uses or months and back.
+  Docs: none
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added
