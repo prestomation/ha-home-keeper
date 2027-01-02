@@ -108,4 +108,40 @@ test.describe('typing a part quantity keeps the field and the drawer where they 
     // Leave the seed alone.
     await panel.locator('#a-cancel').click();
   });
+
+  test('a tap on a field stops the late scroll to the part', async ({ page }) => {
+    // The panel scrolls to the opened part again after 300 ms. The test holds the page
+    // clock, so the tap always comes before that. With reduced motion the scroll is not
+    // animated, so its effect shows at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    await openPanel(page);
+    const panel = page.locator('home-keeper-panel').first();
+    await gotoTab(panel, 'appliances');
+    await panel.locator(`.detail-open[data-detail-id="${ASSET.waterHeater}"]`).click();
+    const edit = panel.locator('#part-edit-1');
+    await expect(edit).toBeVisible();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+
+    await edit.click();
+    // Enough for the first scroll, which waits for a frame.
+    await page.clock.runFor(100);
+    const stock = panel
+      .locator('#hk-asset-form details.hk-part[data-idx="1"]')
+      .locator('ha-selector-number input')
+      .nth(1);
+    await stock.click();
+    await expect(stock).toBeFocused();
+    // The position on the screen, and not `scrollTop`: the rows above the field can still
+    // grow, and the browser then changes `scrollTop` to keep the field in place.
+    const top = async () => Math.round((await stock.boundingBox())!.y);
+    const before = await top();
+
+    await page.clock.runFor(1000);
+    expect(await top(), 'the field must not move').toBe(before);
+
+    await page.clock.resume();
+    // Leave the seed alone.
+    await panel.locator('#a-cancel').click();
+  });
 });

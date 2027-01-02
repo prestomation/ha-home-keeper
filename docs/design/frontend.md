@@ -7,9 +7,9 @@ implements:
   - custom_components/home_keeper/frontend/src/refresh-machine.ts
   - custom_components/home_keeper/frontend/src/data-subscription.ts
   - custom_components/home_keeper/frontend/src/overlay-state.ts
+  - custom_components/home_keeper/frontend/src/press-machine.ts
   - custom_components/home_keeper/frontend/src/panel-host.ts
-  - custom_components/home_keeper/frontend/src/panel-chips.ts
-  - custom_components/home_keeper/frontend/src/panel-controls.ts
+  - custom_components/home_keeper/frontend/src/panel-c*.ts
   - custom_components/home_keeper/frontend/src/panel-detail.ts
   - custom_components/home_keeper/frontend/src/panel-i*.ts
   - custom_components/home_keeper/frontend/src/panel-list*.ts
@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 90f2f23f431d
+source_hash: d1149c66072c
 ---
 
 # Frontend
@@ -108,15 +108,15 @@ push. For 2 s after its own load, a new state is its echo, but a push is not.
 
 ### Task layouts, the list bar, preferences and styles
 
-Tasks draws Rows, Tiles or a Board (`task-layout.ts`, `panel-lists.ts`). Above it,
-`panel-controls.taskBar` draws a sticky bar: Search, Filters, the spend button, Add, and a chip for
-each active filter (`list-bar.ts`). A sentinel observer marks a pinned bar `data-stuck`. `_render`
-keeps the scroll of the board and the appliance pane. A choice about this screen is per browser
-(`localStorage`, `LS_*` in `panel-types.ts`). A choice about the person (task layout, intro
-dismissed) is per user, in HA frontend user data (`home_keeper_<pref>`, `api.getTaskLayout`).
-`panel-styles.STYLES` starts with `--hk-*` tokens on `:host`, each mapped to a Home Assistant theme
-variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Settings index) and
-700px (bottom tabs, folded filters, stacked rows and parts cards).
+Tasks draws Rows, Tiles or a Board (`task-layout.ts`, `panel-lists.ts`). A press and hold on a card
+(`press-machine.ts`) goes on through a refresh. Above it, `panel-controls.taskBar` draws a sticky
+bar: Search, Filters, the spend button, Add, and a chip for each active filter (`list-bar.ts`). A
+sentinel observer marks a pinned bar `data-stuck`. `_render` keeps the scroll of the board and the
+appliance pane. A choice about this screen is in `localStorage` (`LS_*` in `panel-types.ts`). A
+choice about the person (task layout, intro dismissed) is per user, in HA frontend user data
+(`home_keeper_<pref>`, `api.getTaskLayout`). `panel-styles.STYLES` starts with `--hk-*` tokens on
+`:host`, each mapped to a Home Assistant theme variable. The layout changes at 1150px (sheet
+drawer), 1000px (Settings index) and 700px (bottom tabs, folded filters, stacked rows).
 
 ### Dashboard card
 

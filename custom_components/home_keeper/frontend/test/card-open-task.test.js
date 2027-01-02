@@ -57,7 +57,7 @@ const task = {
 };
 const PAGE = '/home-keeper/tasks/t%201';
 
-async function mount({ admin = true, row = {} } = {}) {
+async function mount({ admin = true, row = {}, others = [] } = {}) {
   const card = document.createElement('home-keeper-card');
   card.setConfig({ type: 'custom:home-keeper-card', show_notes: true, show_labels: true });
   document.body.appendChild(card);
@@ -73,7 +73,7 @@ async function mount({ admin = true, row = {} } = {}) {
       if (msg.type === 'home_keeper/get_assets') {
         return { assets: [{ id: 'a1', name: 'Dishwasher', device_id: 'dev1' }] };
       }
-      return { tasks: [{ ...task, ...row }] };
+      return { tasks: [{ ...task, ...row }, ...others] };
     },
   };
   await vi.waitFor(() => expect(card.shadowRoot.querySelector('.hk-row')).toBeTruthy());
@@ -161,6 +161,137 @@ describe('a tap on a card row (#702)', () => {
       expect(calls.includes('home_keeper/complete_task')).toBe(sel === '.hk-done');
     },
   );
+
+  describe('a press on a button of the row', () => {
+    const SNOOZE = '.hk-defer-snooze';
+    const pointer = (type, pointerId = 1) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, composed: true }), { pointerId });
+    /** Press the Snooze button, with a refresh that replaces it unless *refresh* is off. */
+    async function press({ refresh = true, others = [] } = {}) {
+      const { q } = await mount({ others });
+      const card = document.querySelector('home-keeper-card');
+      const hints = vi.fn();
+      card.addEventListener('hass-notification', hints);
+      vi.useFakeTimers();
+      const button = q(SNOOZE);
+      button.dispatchEvent(pointer('pointerdown'));
+      if (refresh) {
+        card._render();
+        expect(button.isConnected, 'the render must replace the button').toBe(false);
+      }
+      return { q, card, hints, button };
+    }
+    afterEach(() => vi.useRealTimers());
+
+    it.each(['pointerup', 'pointercancel'])('%s after a refresh stops the hint', async (end) => {
+      const { hints } = await press();
+      window.dispatchEvent(pointer(end));
+      vi.advanceTimersByTime(600);
+      expect(hints).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])('a hold shows the hint and does nothing (refresh: %s)', async (refresh) => {
+      const { q, card, hints } = await press({ refresh });
+      // A second finger somewhere else does not end the hold.
+      window.dispatchEvent(pointer('pointerup', 2));
+      q(SNOOZE).dispatchEvent(pointer('pointerleave', 2));
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
+      // A touch sends this between the release and the click.
+      q(SNOOZE).dispatchEvent(pointer('pointerleave'));
+      expect(hints).toHaveBeenCalledTimes(1);
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(false);
+      // The next tap is a new press.
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('a hold stops only the click of its own button', async () => {
+      const { q, card } = await press({ refresh: false, others: [{ ...task, id: 't2' }] });
+      vi.advanceTimersByTime(600);
+      // A second finger taps Skip while the first one holds Snooze.
+      q('.hk-defer-skip').dispatchEvent(pointer('pointerdown', 2));
+      click(q('.hk-defer-skip'));
+      expect(card._isOpen('skip')).toBe(true);
+      window.dispatchEvent(pointer('pointerup'));
+      click(q(`${SNOOZE}[data-id="t 1"]`));
+      expect(card._isOpen('snooze')).toBe(false);
+    });
+
+    it('a hold does not stop the same button of another task', async () => {
+      const { q, card } = await press({ refresh: false, others: [{ ...task, id: 't2' }] });
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
+      click(q(`${SNOOZE}[data-id="t2"]`));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('a hold does not stop another button of the same task', async () => {
+      const { q, card } = await press({ refresh: false });
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
+      click(q('.hk-defer-skip'));
+      expect(card._isOpen('skip')).toBe(true);
+    });
+
+    it.each([
+      ['a click with no press acts after a short wait', 'pointerup', 400],
+      ['a click acts at once after a cancel, which gives no click', 'pointercancel', 0],
+    ])('%s', async (_name, end, wait) => {
+      // A mouse that holds a button through a refresh gives no click. Voice control and
+      // a screen reader send a click with no pointer and no key.
+      const { q, card } = await press();
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer(end));
+      vi.advanceTimersByTime(wait);
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('forgets the press when the card goes away', async () => {
+      const off = vi.spyOn(window, 'removeEventListener');
+      const { card, hints } = await press();
+      off.mockClear();
+      card.remove();
+      expect(off.mock.calls.map(([type]) => type)).toContain('pointerup');
+      vi.advanceTimersByTime(600);
+      expect(hints).not.toHaveBeenCalled();
+    });
+
+    it('a pointer that leaves the button stops the hint', async () => {
+      const { hints, button } = await press({ refresh: false });
+      button.dispatchEvent(pointer('pointerleave'));
+      vi.advanceTimersByTime(600);
+      expect(hints).not.toHaveBeenCalled();
+    });
+
+    it.each(['pointerdown', 'keydown'])('%s after a hold with no click acts again', async (next) => {
+      const { q, card } = await press();
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
+      // A touch screen gives each touch a new id.
+      q(SNOOZE).dispatchEvent(pointer(next, 2));
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('listens on the window only during the press', async () => {
+      const on = vi.spyOn(window, 'addEventListener');
+      const off = vi.spyOn(window, 'removeEventListener');
+      const { button } = await press({ refresh: false });
+      const pointers = (spy) =>
+        spy.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([type, fn]) => [type, fn]);
+      expect(pointers(on)).toHaveLength(2);
+      off.mockClear();
+      window.dispatchEvent(pointer('pointerup'));
+      expect(pointers(off)).toEqual(pointers(on));
+      // A second press with no release between starts 1 timer, not 2.
+      button.dispatchEvent(pointer('pointerdown'));
+      button.dispatchEvent(pointer('pointerdown'));
+      expect(vi.getTimerCount()).toBe(1);
+    });
+  });
 
   it('a drag over the text selects it and does not open the task page', async () => {
     const { q } = await mount();
