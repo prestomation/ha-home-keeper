@@ -14,7 +14,7 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: 7963e147f7eb
+source_hash: cfd55859d2cd
 ---
 
 # Coordinator and entities
@@ -53,9 +53,9 @@ refresh is also the clock for time-based work. The platforms publish entities on
    coordinator fires them, stores the state, and passes `transitions.auto_crossings` on.
 5. `companions.async_reconcile` runs, and the shopping and to-do list syncs schedule a sweep.
 
-`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes), as the base class polls
-only while an entity listens. Handlers refresh after a change. Entities share a walk over all tasks
-through `pass_memo.PassMemo.once`: 1 update makes each value 1 time and keeps none.
+`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes). The base class has no
+interval: it polls only while an entity listens. Handlers refresh after a change. Entities share a
+value that more than 1 read needs through `pass_memo.PassMemo.once`, for 1 update only.
 
 ### Edge state and the silent baseline
 
@@ -136,7 +136,7 @@ the calendar and the [cost](cost-summary.md) sensors. The all-tasks sensor is al
   that Home Keeper does not own, because Home Assistant reads them from `config_entries`.
 - **A new entity** for a name change over a live rename: Home Assistant caches entity names.
 - **Diff the data** over a change list from each store method: no write path can forget it.
-- **Pure `task_counts.py`** over counts in the entity: it uses the `profiles` filter of the panel.
+- **Pure `task_counts.py`** over counts in the entity: tests need no Home Assistant.
 - **Disable in the registry** over no entities: ids stay and 1 can come back. Cost: "+N disabled".
 
 ## One-way doors

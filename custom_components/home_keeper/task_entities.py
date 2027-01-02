@@ -74,6 +74,21 @@ def _shares_companion_on_device(
     return False
 
 
+def companion_tasks_by_device(
+    tasks: Iterable[dict[str, Any]],
+) -> dict[Any, list[dict[str, Any]]]:
+    """The declarative companion tasks on each device id.
+
+    :func:`entity_name_prefix` needs only the tasks of this kind on the device of its
+    task. 1 walk over all tasks gives them for every task.
+    """
+    found: dict[Any, list[dict[str, Any]]] = {}
+    for task in tasks:
+        if declarative_source(task) is not None:
+            found.setdefault(task.get("device_id"), []).append(task)
+    return found
+
+
 def entity_name_prefix(
     task: dict[str, Any],
     device_name: str | None,
@@ -87,9 +102,10 @@ def entity_name_prefix(
     entity_ids (#377). Any other task uses its name without the device name at its start
     or end, or its whole name when nothing else is left. The caller adds the ``": "``.
 
-    *tasks* is every task. When one companion has more than one enabled task on the
-    device, as a printer preset has one per ink, the companion name is the same on
-    each, so each task uses its own name as any other task does (B15-1).
+    *tasks* is every task, or the :func:`companion_tasks_by_device` of the device. When
+    one companion has more than one enabled task on the device, as a printer preset has
+    one per ink, the companion name is the same on each, so each task uses its own name
+    as any other task does (B15-1).
     """
     companion = companion_name(task)
     if companion is not None and not _shares_companion_on_device(task, tasks):

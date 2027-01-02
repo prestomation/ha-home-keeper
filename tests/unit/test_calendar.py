@@ -845,3 +845,24 @@ def test_the_event_builds_1_calendar_event(monkeypatch):
     monkeypatch.setattr(cal, "CalendarEvent", counting)
     assert _entity(_many_tasks(now)).event.summary == "Floating 0"
     assert built == ["Floating 0"]
+
+
+def test_an_event_that_ends_during_an_update_gives_the_next_one(monkeypatch) -> None:
+    """Home Assistant reads the event again for its alarms. An old one gets none."""
+    la = ZoneInfo("America/Los_Angeles")
+    clock = [datetime(2026, 6, 13, 8, 59, tzinfo=la)]
+    monkeypatch.setattr(cal.dt_util, "now", lambda: clock[0])
+    tasks = {
+        str(hour): {
+            "id": str(hour),
+            "name": str(hour),
+            "recurrence_type": "floating",
+            "next_due": datetime(2026, 6, 13, hour, tzinfo=la).isoformat(),
+        }
+        for hour in (8, 12)
+    }
+    entity = _entity(tasks)
+    with entity.coordinator.memo.during_pass():
+        assert entity.event.summary == "8"
+        clock[0] += timedelta(minutes=2)
+        assert entity.event.summary == "12"

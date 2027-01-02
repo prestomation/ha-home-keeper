@@ -140,7 +140,11 @@ class HomeKeeperCalendarEntity(
         1 event is built for the soonest. Home Assistant reads this property 3 times
         for each state write, so an update of the coordinator shares the answer.
         """
-        return self.coordinator.memo.once("calendar_event", self._soonest_event)
+        event = self.coordinator.memo.once("calendar_event", self._soonest_event)
+        if event is not None and event.end_datetime_local <= dt_util.now():
+            # It ended during the update. Home Assistant sets its alarms from this read.
+            return self._soonest_event()
+        return event
 
     def _soonest_event(self) -> CalendarEvent | None:
         now = dt_util.now()

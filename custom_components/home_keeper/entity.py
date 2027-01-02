@@ -45,6 +45,7 @@ from . import assets as asset_model
 from .const import DOMAIN, OPTION_TASK_DEVICE_ENTITIES, SIGNAL_PART_STOCK_CHANGED
 from .coordinator import HomeKeeperCoordinator
 from .task_entities import (
+    companion_tasks_by_device,
     entity_name_prefix,
     entity_set_key,
     task_entity_unique_id,
@@ -62,8 +63,14 @@ def task_name_prefix(
     """
     if device is None:
         return ""
+    companions = coordinator.memo.once(
+        "companion_tasks",
+        lambda: companion_tasks_by_device(coordinator.data.values()),
+    )
     label = entity_name_prefix(
-        task, device.name_by_user or device.name, coordinator.data.values()
+        task,
+        device.name_by_user or device.name,
+        companions.get(task.get("device_id"), ()),
     )
     return f"{label}: " if label else ""
 

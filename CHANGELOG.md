@@ -10,7 +10,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Shorter pause after changes.** In a home with thousands of tasks, Home Assistant stops for less
+- **Shorter pause after changes.** In a home with thousands of tasks, Home Assistant pauses for less
   time when you add or change a task.
   Docs: none
 

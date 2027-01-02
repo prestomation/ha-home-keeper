@@ -11,12 +11,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import ExitStack
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.home_keeper import cost_summary
+from custom_components.home_keeper import cost_summary, entity, notifier
 from custom_components.home_keeper.calendar import HomeKeeperCalendarEntity
 from custom_components.home_keeper.todo import HomeKeeperTodoListEntity
 
@@ -27,6 +28,8 @@ from .conftest import coordinator
 def walks() -> Iterator[dict[str, MagicMock]]:
     """Count each walk over all the tasks, and let it run."""
     targets = {
+        "companions": (entity, "companion_tasks_by_device"),
+        "filter": (notifier, "effective_filter_tasks"),
         "spend": (cost_summary, "spend_records"),
         "event": (HomeKeeperCalendarEntity, "_soonest_event"),
         "items": (HomeKeeperTodoListEntity, "_items"),
@@ -42,16 +45,30 @@ def walks() -> Iterator[dict[str, MagicMock]]:
         }
 
 
+@pytest.fixture
+def hk_options() -> dict[str, Any]:
+    """2 profiles, so 3 count sensors read the tasks."""
+    return {
+        "profiles": [
+            {"id": key, "name": key, "filter": {"status": "all"}} for key in ("a", "b")
+        ]
+    }
+
+
 async def test_an_update_walks_over_the_tasks_once_for_each_value(
     hass: HomeAssistant, hk, walks
 ) -> None:
-    await coordinator(hass).async_refresh()
-    await hass.async_block_till_done()
-    assert {name: mock.call_count for name, mock in walks.items()} == {
-        "spend": 1,
-        "event": 1,
-        "items": 1,
-    }
+    coord = coordinator(hass)
+    device_id = coord.store.list_assets()[0]["device_id"]
+    for task in coord.store.list_tasks()[:2]:
+        task["device_id"] = device_id
+    await coord.async_refresh_entities()
+    for mock in walks.values():
+        mock.reset_mock()
+
+    coord.async_update_listeners()
+    counts = {name: mock.call_count for name, mock in walks.items()}
+    assert counts == dict.fromkeys(walks, 1)
 
 
 async def test_the_next_update_shows_a_changed_task(hass: HomeAssistant, hk) -> None:

@@ -405,8 +405,12 @@ class HomeKeeperTaskCountSensor(CoordinatorEntity[HomeKeeperCoordinator], Sensor
         ``dt_util.now()`` — local time, never ``utcnow()``, because ``due_today`` is a
         calendar date in the user's own zone.
         """
-        tasks = notifier.effective_filter_tasks(
-            self.hass, list(self.coordinator.data.values())
+        # Each count sensor reads the same tasks, and only its filter is different.
+        tasks = self.coordinator.memo.once(
+            "filter_tasks",
+            lambda: notifier.effective_filter_tasks(
+                self.hass, list(self.coordinator.data.values())
+            ),
         )
         return task_counts.count_tasks(tasks, self._task_filter(), now=dt_util.now())
 

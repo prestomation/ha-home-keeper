@@ -6,6 +6,8 @@ from typing import Any
 
 import hk_task_entities as te
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 DEVICE = "Dishwasher Leak Sensor"
 
@@ -104,6 +106,37 @@ def test_b15_1_the_companion_name_stays_when_the_other_task_is_not_a_sibling() -
         _task("Descale"),  # not a companion task
     ]
     assert te.entity_name_prefix(black, "Printer", others) == "Printer"
+
+
+@pytest.mark.property
+@given(
+    rows=st.lists(
+        st.tuples(
+            st.sampled_from(["dev1", "dev2", None]),  # device
+            st.sampled_from(["s1", "s2", None]),  # companion, or none
+            st.booleans(),  # enabled
+        ),
+        max_size=8,
+    )
+)
+def test_the_companion_tasks_of_the_device_give_the_same_prefix(rows) -> None:
+    """The group of 1 device says the same as a walk over all tasks."""
+    tasks = [
+        _ink_task(
+            f"t{i}",
+            f"ink {i}",
+            device_id=device,
+            enabled=enabled,
+            source={"declarative_companion": {"spec_id": spec}} if spec else {},
+        )
+        for i, (device, spec, enabled) in enumerate(rows)
+    ]
+    groups = te.companion_tasks_by_device(tasks)
+    for task in tasks:
+        near = groups.get(task["device_id"], ())
+        assert te.entity_name_prefix(task, "Printer", near) == te.entity_name_prefix(
+            task, "Printer", tasks
+        )
 
 
 def test_b15_1_a_task_with_no_source_block_is_not_a_sibling() -> None:
