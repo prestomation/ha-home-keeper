@@ -294,7 +294,8 @@ def write_output(task: dict[str, Any]) -> None:
         entry[METER_START] = value
         if id(entry) in items:
             value = _value(entry)
-    if value is not None or "baseline" in cfg:
+    # ``None`` after a change of the meter goes in an export: the log has readings.
+    if value is not None or "baseline" in cfg or "ts" in task[COUNT_START]:
         cfg["baseline"] = value
 
 

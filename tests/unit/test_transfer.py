@@ -290,6 +290,19 @@ def test_a_meter_that_waits_for_its_sensor_waits_after_an_import():
     assert meter_log.baseline(plan.records[0].payload) is None
 
 
+def test_a_new_meter_with_no_start_has_none_after_an_import():
+    """The first meter came back, so its older reading is of this meter again."""
+    sensor = {"mode": "usage", "entity_id": "sensor.a", "target": 5}
+    task = {**_task(recurrence_type="sensor", sensor=sensor), "id": "t"}
+    task["completions"] = [{"ts": "2026-03-09T00:00:00+00:00", "reading": 100.0}]
+    for entity in ("sensor.b", "sensor.a"):
+        sent = {"sensor": {**sensor, "entity_id": entity}}
+        task = tr.models.merge_update(task, sent, now=NOW)
+    meter_log.write_output(task)
+    plan = _plan(tr.build_document([task], [], now=NOW))
+    assert meter_log.baseline(plan.records[0].payload) is None
+
+
 def test_an_import_with_no_reading_keeps_the_number_for_the_undo():
     merged = _import_over(_metered(200.0, 0.0, 100.0, 200.0), (1, {}))
     assert merged["completions"][0]["meter_set"] == 100.0

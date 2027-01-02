@@ -361,6 +361,12 @@ def test_a_start_by_hand_stays_when_a_date_in_the_future_is_corrected():
     task = _plain(0, [at(900, 500), at(901)])
     ml.set_start(task, 600, START)
     assert task["completions"] == [at(900, 500, meter_set=600), at(901)]
+    # The edit of a task does the same, and it does not change the stored task.
+    stored = _plain(0, [at(900, 500)])
+    edited = {**stored, "sensor": {**stored["sensor"], "baseline": 600}}
+    ml.change_meter(edited, stored, START)
+    assert edited["completions"] == [at(900, 500, meter_set=600)]
+    assert stored["completions"] == [at(900, 500)]
     assert ml.baseline(task) == 600
     delete(task, "completions", at(900)["ts"])
     assert ml.baseline(task) == 600
