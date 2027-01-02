@@ -162,7 +162,7 @@ decimals.
 
 ![The same part on the appliance page, its chips reading "In stock: 750 ml" and "Uses 250 ml per completion"](../../images/47b-panel-part-measured-chips.png)
 
-##### Share 1 stock
+##### Shared stock
 
 A part can use the stock of another part, on the same appliance or on a different one. For
 example, the water filter on your tap can take its cartridges from the stock of the filter

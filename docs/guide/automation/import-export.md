@@ -105,7 +105,7 @@ A record also takes these fields:
 | `external_id` | both | Your own name for the record. See below. |
 | `area` | tasks, appliances, parts | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
-| `stock_source` | parts | The part whose [stock](../appliances/appliances.md#share-1-stock) this part uses. It has an `asset_id` and a `part_id`. Export and import keep this link. In a file that you write, give an `id` to each part that holds the stock of other parts. |
+| `stock_source` | parts | The part whose [stock](../appliances/appliances.md#shared-stock) this part uses. It has an `asset_id` and a `part_id`. Export and import keep this link. In a file that you write, give an `id` to each part that holds the stock of other parts. |
 | `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
 | `steps` | tasks | The [checklist](../tasks/task-steps.md), in order. Each step needs `text`, and can add `id`, `done` and `indent`. The import calculates the check of a step with sub-steps from them. History entries keep `steps_checked`, `steps_total` and `steps_groups_checked`. |
