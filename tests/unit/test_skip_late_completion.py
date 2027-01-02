@@ -3,6 +3,7 @@
 Each test is on a weekly task for Monday at 09:00. January 5, 12, 19 and 26 are Mondays.
 """
 
+import copy
 import types
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -297,6 +298,24 @@ def test_a_move_of_an_early_done_date_to_an_earlier_day_shows_that_day():
     _done(task, at(2))
     r.move_occurrence(task, at(12), at(4), now=at(3))
     assert _due(task) == at(4)
+
+
+def test_a_move_of_an_early_done_date_to_its_own_day_changes_nothing():
+    task = _mondays()
+    _done(task, at(2))
+    before = copy.deepcopy(task)
+    assert r.move_occurrence(task, at(5), at(5), now=at(3)) == (before, at(5), None)
+
+
+@pytest.mark.parametrize(("moved", "due"), [(at(19), at(26)), (at(26), at(19))])
+def test_a_move_out_of_the_season_does_not_bring_back_an_early_done_date(moved, due):
+    task = _mondays()
+    task["active_season"] = {"start": "01-10", "end": "03-31"}
+    task["next_due"] = at(12).isoformat()
+    _done(task, at(2))
+    assert _due(task) == at(19)
+    r.move_occurrence(task, moved, at(6), now=at(3))
+    assert _due(task) == due
 
 
 # ── undo ─────────────────────────────────────────────────────────────────────

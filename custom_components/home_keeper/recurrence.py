@@ -885,6 +885,8 @@ def move_occurrence(
     )
     if not is_rule_occurrence(anchor, rule, occurrence):
         raise ValueError(f"{occurrence.isoformat()} is not a date of this schedule")
+    if previous_to is None and _instant(to) == _instant(occurrence):
+        return task, occurrence, None  # Nothing moves.
     others = [
         (m, pair) for m, pair in rows if _instant(pair[0]) != _instant(occurrence)
     ]
@@ -932,8 +934,14 @@ def move_occurrence(
         # The shown date is the one that moved, or the new date comes first. A
         # snooze or due-today is not on the schedule, so it keeps its date. The dates
         # before the shown one are done or skipped, so they do not come back.
-        new = min(to, next_task_occurrence(task, after=max(now, shown)))
-        task["next_due"] = clamp_season(new, task).isoformat()
+        new = shown
+        if not _is_occurrence(task, anchor, shown):
+            after = max(now, shown)
+            new = clamp_season(next_task_occurrence(task, after=after), task)
+        season = task.get("active_season")
+        if not season or in_season(to, season):
+            new = min(to, new)
+        task["next_due"] = new.isoformat()
     return task, occurrence, previous_to
 
 
