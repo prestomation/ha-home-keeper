@@ -324,7 +324,7 @@ export function stepsPayload(
 }
 
 /** A row of a save while 2 users edit: it names its group, and not its place below it. */
-type StepItem = Omit<StepRow, 'indent'> & { parent?: string };
+export type StepItem = Omit<StepRow, 'indent'> & { parent?: string };
 
 /** *rows* with the key of the group in place of the indent. */
 export function stepItems(rows: StepRow[]): StepItem[] {

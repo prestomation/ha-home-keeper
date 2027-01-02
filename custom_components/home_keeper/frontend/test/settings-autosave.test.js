@@ -698,6 +698,25 @@ describe('Settings: an option that a second user changed', () => {
     expect(options.notifications[0].name).toBe('Mine');
   });
 
+  it('sends the name that the user put back after the answer was lost', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    const { callWS } = hass;
+    let lost = 0;
+    hass.callWS = async (msg) => {
+      const answer = await callWS(msg);
+      if (msg.type !== 'home_keeper/set_options' || lost) return answer;
+      lost += 1;
+      throw new Error('no connection');
+    };
+    edit(panel, 0, { name: 'Wrong' });
+    await waitFor(() => lost);
+    expect(options.notifications[0].name).toBe('Wrong');
+    edit(panel, 0, { name: 'Bins' });
+    await waitFor(() => options.notifications[0].name === 'Bins');
+    expect(options.notifications[0].name).toBe('Bins');
+  });
+
   it('sends a change that failed with the next change', async () => {
     const { hass, options } = makeHass([notification('n1', 'Bins')]);
     const panel = await mountSettings(hass);

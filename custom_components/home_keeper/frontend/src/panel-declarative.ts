@@ -492,9 +492,14 @@ async function saveDeclarative(p: PanelHost, draft: DeclarativeCompanion): Promi
   const { opened } = p._declDialog;
   try {
     if (opened) {
-      const changes = await changesToSend(opened, draft, async () =>
-        (await api.listDeclarativeCompanions(hass)).find((x) => x.id === opened.id),
+      const attempts = (p._declDialog.attempts ??= []);
+      const changes = await changesToSend(
+        opened,
+        draft,
+        async () => (await api.listDeclarativeCompanions(hass)).find((x) => x.id === opened.id),
+        attempts,
       );
+      attempts.push({ form: structuredClone(draft), sent: changes });
       await api.updateDeclarativeCompanion(hass, opened.id, changes);
     } else {
       // The backend assigns the id.

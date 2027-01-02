@@ -169,16 +169,83 @@ export function changedFields<T extends object>(opened: T, edited: T, newest: T)
   return changes as Partial<T>;
 }
 
+/** A save that got no good answer: what the form held, and the fields that it sent. */
+export interface Attempt<T = object> {
+  form: T;
+  sent: Partial<T>;
+}
+
+/** Whether the store has the *sent* value. The store adds an id to a new item, and can add
+ *  more fields. `key` and `parent` name a step that had no id yet, so they can differ. */
+function holds(stored: unknown, sent: unknown): boolean {
+  if (Array.isArray(sent) && Array.isArray(stored)) {
+    return sent.length === stored.length && sent.every((item, i) => holds(stored[i], item));
+  }
+  if (!isBlock(sent) || !isBlock(stored)) return sameValue(stored, sent);
+  const isNew = !sent.id;
+  return Object.keys(sent).every(
+    (key) => (isNew && (key === 'key' || key === 'parent')) || sameValue(stored[key], sent[key]),
+  );
+}
+
+/** *list* with the ids that the store gave to the new items of *sent*. */
+function withStoredIds(list: unknown, sent: unknown, stored: unknown): unknown {
+  if (!Array.isArray(list) || !Array.isArray(sent) || !Array.isArray(stored)) return list;
+  const used = new Set<number>();
+  const keys = new Map<unknown, unknown>();
+  const items = list.map((item) => {
+    if (!isBlock(item) || item.id) return item;
+    const at = sent.findIndex((x, i) => !used.has(i) && sameValue(x, item));
+    const now = stored[at];
+    if (!isBlock(now) || !now.id) return item;
+    used.add(at);
+    if (item.key) keys.set(item.key, now.key);
+    return { ...item, id: now.id, ...(item.key ? { key: now.key } : {}) };
+  });
+  return items.map((item) =>
+    isBlock(item) && keys.has(item.parent) ? { ...item, parent: keys.get(item.parent) } : item,
+  );
+}
+
+/**
+ * The 2 sides of a save after a failed one. The failed save can be in the store, because only
+ * its answer was lost. For each field that the store has as it was sent, the user starts from
+ * that value. So a value that the user puts back is a change, and a new item is there 1 time.
+ */
+export function afterFailedSaves<T extends object>(
+  opened: T,
+  edited: T,
+  newest: T,
+  attempts: readonly Attempt<T>[],
+): { opened: T; edited: T } {
+  const from = { ...opened } as Values;
+  const to = { ...edited } as Values;
+  const now = newest as Values;
+  for (const { form, sent } of attempts as readonly Attempt<Values>[]) {
+    for (const [key, value] of Object.entries(sent)) {
+      if (!holds(now[key], value)) continue;
+      from[key] = withStoredIds(form[key], value, now[key]);
+      if (key in to) to[key] = withStoredIds(to[key], value, now[key]);
+    }
+  }
+  return { opened: from as T, edited: to as T };
+}
+
 /**
  * The update that a form sends. *readNewest* reads the record again, and runs only if the
- * user changed a list or a block, because a plain value needs no newer one.
+ * user changed a list or a block, or if a save failed before. A plain value needs no newer one.
  */
 export async function changesToSend<T extends object>(
   opened: T,
   edited: T,
   readNewest: () => Promise<T | undefined>,
+  attempts: readonly Attempt<T>[] = [],
 ): Promise<Partial<T>> {
   const own = changedFields(opened, edited, opened);
-  if (!Object.values(own).some((value) => typeof value === 'object' && value !== null)) return own;
-  return changedFields(opened, edited, (await readNewest()) ?? opened);
+  const plain = !Object.values(own).some((value) => typeof value === 'object' && value !== null);
+  if (plain && !attempts.length) return own;
+  const newest = await readNewest();
+  if (!newest) return own;
+  const sides = afterFailedSaves(opened, edited, newest, attempts);
+  return changedFields(sides.opened, sides.edited, newest);
 }

@@ -42,7 +42,7 @@ import {
   pickFormData,
   selText,
 } from './forms';
-import { changedFields } from './form-changes';
+import { changesToSend } from './form-changes';
 import { t, tn } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import { confirmDestructive } from './panel-dialogs';
@@ -507,8 +507,20 @@ export async function updateDocument(
         p._assetEdit.asset!.documents = list;
       }
     },
-    remote: (hass, assetId) => 
-      api.updateAssetDocument(hass, assetId, docId, changedFields<typeof changes>(doc, changes, changes)),
+    remote: async (hass, assetId) => {
+      const attempts = p._assetEdit.docEditDraft ? (p._assetEdit.docEditDraft.attempts ??= []) : [];
+      const fields = await changesToSend<typeof changes>(
+        doc,
+        changes,
+        async () =>
+          (await api.getAssets(hass))
+            .find((x) => x.id === assetId)
+            ?.documents?.find((x) => x.id === docId),
+        attempts,
+      );
+      attempts.push({ form: changes, sent: fields });
+      return api.updateAssetDocument(hass, assetId, docId, fields);
+    },
     done: () => {
       p._assetEdit.editingDocId = undefined;
       p._assetEdit.docEditDraft = undefined;

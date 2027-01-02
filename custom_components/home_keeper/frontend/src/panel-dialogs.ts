@@ -28,7 +28,7 @@ import {
 } from './forms';
 import { mountConfirm } from './confirm-dialog';
 import { makeDialog } from './dialogs';
-import { replay } from './form-changes';
+import { afterFailedSaves, replay } from './form-changes';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
@@ -161,8 +161,12 @@ async function submitCompletion(p: PanelHost, button?: Element | null): Promise<
           // newest values with the change of the user on them (`form-changes.ts`).
           const stored = (await api.getTasks(hass)).find((x) => x.id === task.id);
           const newest = stored?.completions?.find((x) => x.ts === c.ts);
-          const data = newest ? replay(c.opened, c.data, completionData(newest)) : c.data;
-          await api.updateCompletion(hass, task.id, c.ts, data as typeof c.data);
+          const now = newest && completionData(newest);
+          const attempts = (c.attempts ??= []);
+          const from = now && afterFailedSaves(c.opened ?? {}, c.data, now, attempts);
+          const data = (from ? replay(from.opened, c.data, now) : c.data) as typeof c.data;
+          attempts.push({ form: c.data, sent: data });
+          await api.updateCompletion(hass, task.id, c.ts, data);
         } else {
           await api.completeTask(hass, task.id, c.data, c.data.completedAt);
         }

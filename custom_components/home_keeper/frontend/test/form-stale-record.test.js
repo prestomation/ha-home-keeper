@@ -40,7 +40,7 @@ const ASSET = {
 /** A hass over a store that keeps each field that an update leaves out. */
 function storeHass() {
   // `linkError` fails the next write of the part links.
-  const store = { task: structuredClone(TASK), asset: structuredClone(ASSET), linkError: false };
+  const store = { task: structuredClone(TASK), asset: structuredClone(ASSET), linkError: false, lost: '' };
   const sent = [];
   const base = makeHass();
   const hass = {
@@ -53,20 +53,28 @@ function storeHass() {
         return Promise.resolve({ assets: [structuredClone(asset)] });
       }
       if (/update_(task|asset|completion|skip)$|set_task_consumable/.test(msg.type)) sent.push(msg);
+      // `lost` names a command that the store runs, but whose answer does not come back.
+      const answer = (value) => {
+        if (store.lost !== msg.type) return Promise.resolve(value);
+        store.lost = '';
+        return Promise.reject(new Error('Connection lost'));
+      };
       if (msg.type === 'home_keeper/update_task') {
         Object.assign(task, structuredClone(msg.updates));
-        return Promise.resolve({ task: structuredClone(task) });
+        return answer({ task: structuredClone(task) });
       }
       if (msg.type === 'home_keeper/update_asset') {
         Object.assign(asset, structuredClone(msg.updates));
-        return Promise.resolve({ asset: structuredClone(asset) });
+        asset.parts = asset.parts.map((p, i) => (p.id ? p : { ...p, id: `new${i}` }));
+        return answer({ asset: structuredClone(asset) });
       }
       if (msg.type.endsWith('set_task_consumable')) {
         if (store.linkError) {
           store.linkError = false;
           return Promise.reject(new Error('the part is gone'));
         }
-        return Promise.resolve({ task });
+        task.source = { parts: structuredClone(msg.parts) };
+        return answer({ task });
       }
       return base.callWS(msg);
     },
@@ -162,6 +170,90 @@ describe('a second Save with the start of a meter', () => {
     change(10);
     await save('#f-save');
     expect(store.task.sensor.baseline).toBe(10);
+  });
+});
+
+describe('a second Save after the answer of the first one was lost', () => {
+  it('sends the name and the meter start that the user put back (task)', async () => {
+    const { store, panel, q, save } = await openForm('/tasks', 't1', '#hk-task-form-basics');
+    store.lost = 'home_keeper/update_task';
+    panel._edit.task = { ...panel._edit.task, name: 'Wrong', sensor_baseline: 80 };
+    q('#f-save').click();
+    await waitFor(() => panel._edit.error);
+    expect(store.task).toMatchObject({ name: 'Wrong', sensor: { baseline: 80 } });
+    panel._edit.task = { ...panel._edit.task, name: 'Oil change', sensor_baseline: 10 };
+    await save('#f-save');
+    expect(store.task).toMatchObject({ name: 'Oil change', sensor: { baseline: 10 } });
+  });
+
+  it('removes the part link that the user removed again', async () => {
+    const { store, panel, q, save } = await openForm('/tasks', 't1', '#hk-task-form-basics');
+    store.lost = 'home_keeper/set_task_consumable';
+    const links = (tokens) => emitChange(q('#hk-task-form-placement'), { consumable_links: tokens });
+    links(['a1:oil', 'a1:filter']);
+    q('#f-save').click();
+    await waitFor(() => panel._edit.error);
+    expect(store.task.source.parts).toHaveLength(2);
+    links(['a1:oil']);
+    await save('#f-save');
+    await waitFor(() => store.task.source.parts.length === 1);
+    expect(store.task.source.parts).toEqual([{ asset_id: 'a1', part_id: 'oil' }]);
+  });
+
+  it('sends the name that the user put back, and adds a new part 1 time (appliance)', async () => {
+    const { store, panel, q, save } = await openForm('/appliances', 'a1', '#hk-asset-form');
+    store.lost = 'home_keeper/update_asset';
+    const { asset } = panel._assetEdit;
+    asset.name = 'Van';
+    asset.parts = [...asset.parts, { name: 'belt', type: 'consumable' }];
+    q('#a-save').click();
+    await waitFor(() => panel._assetEdit.error);
+    expect(store.asset.name).toBe('Van');
+    panel._assetEdit.asset.name = 'Car';
+    await save('#a-save');
+    expect(store.asset.name).toBe('Car');
+    expect(store.asset.parts.map((p) => p.name)).toEqual(['oil', 'filter', 'belt']);
+  });
+});
+
+describe.each([
+  ['task', '/tasks', 't1', 'notes'],
+  ['asset', '/appliances', 'a1', 'details'],
+])('the note editor of a detail page (%s)', (kind, path, id, tab) => {
+  const open = async () => {
+    const made = storeHass();
+    const { panel } = await mountPanel(path, made.hass);
+    const q = (selector) => panel.shadowRoot.querySelector(selector);
+    panel._view = path.slice(1);
+    panel._detail = { kind, id, tab };
+    panel._render();
+    await waitFor(() => q('.d-note-edit'));
+    q('.d-note-edit').click();
+    await waitFor(() => q('.d-note-input'));
+    return { ...made, q, press: () => q('.d-note-save').click() };
+  };
+
+  it('sends nothing if the user changed nothing, and shows the newer note', async () => {
+    const { store, sent, q, press } = await open();
+    store[kind].notes = 'new note';
+    press();
+    expect(await waitFor(() => !q('.d-note-input') && q('.d-note-edit'))).toBeTruthy();
+    expect(sent).toEqual([]);
+    expect(store[kind].notes).toBe('new note');
+  });
+
+  it('sends the text that the user put back after the answer was lost', async () => {
+    const { store, sent, q, press } = await open();
+    store.lost = `home_keeper/update_${kind}`;
+    q('.d-note-input').value = 'wrong';
+    press();
+    await waitFor(() => store.lost === '');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store[kind].notes).toBe('wrong');
+    q('.d-note-input').value = 'old note';
+    press();
+    await waitFor(() => !q('.d-note-input'));
+    expect(sent.map((m) => m.updates)).toEqual([{ notes: 'wrong' }, { notes: 'old note' }]);
   });
 });
 

@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FIELD_GROUPS,
+  afterFailedSaves,
   changedFields,
   changesToSend,
   replay,
@@ -352,6 +353,77 @@ describe('changesToSend', () => {
     expect(await changesToSend({ labels: ['a'] }, { labels: ['a', 'b'] }, gone)).toEqual({
       labels: ['a', 'b'],
     });
+  });
+});
+
+describe('a save after a failed one', () => {
+  const list = fc.uniqueArray(fc.constantFrom(...IDS), { maxLength: 4 });
+  const row = fc.record({ name: fc.constantFrom('x', 'y', 'z'), stock: fc.constantFrom(0, 1) });
+  const rows = (ids) => list.chain((chosen) => fc.tuple(...chosen.map((id) => row.map((r) => ({ id, ...r })))).chain((old) =>
+    fc.array(row, { maxLength: ids }).map((added) => [...old, ...added.map((r, i) => ({ ...r, name: `new${i}` }))])));
+  const form = (added) => fc.record({ name: scalar, labels: list, tag_id: scalar, require_tag_scan: fc.boolean(), parts: rows(added) });
+
+  /** The store: it gives an id to a new part, and keeps each field that is not sent. */
+  const store = (record, changes) => {
+    let n = 0;
+    const next = { ...record, ...structuredClone(changes) };
+    next.parts = next.parts.map((p) => (p.id ? p : { ...p, id: `s${(n += 1)}`, type: 'consumable' }));
+    return next;
+  };
+  const plain = (r) => ({ ...r, name: r.name || null, tag_id: r.tag_id || null, parts: r.parts.map(({ name, stock }) => ({ name, stock })) });
+
+  it('stores the last form, also if the reply was lost or the save was refused (model)', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        form(0),
+        fc.array(fc.tuple(form(2), fc.constantFrom('reply lost', 'refused')), { maxLength: 3 }),
+        fc.nat(3),
+        fc.string(),
+        async (opened, tries, last, notes) => {
+          // The last form can be a form that failed, or the record as it was at the opening.
+          const final = [opened, ...tries.map(([f]) => f)][last % (tries.length + 1)];
+          let stored = { ...structuredClone(opened), notes: 'old' };
+          const attempts = [];
+          const save = async (edited, result) => {
+            const changes = await changesToSend(opened, edited, async () => stored, attempts);
+            attempts.push({ form: edited, sent: changes });
+            if (result !== 'refused') stored = store(stored, changes);
+          };
+          for (const [edited, result] of tries) await save(edited, result);
+          stored.notes = notes; // Another user.
+          await save(final, 'answered');
+          expect(plain(stored)).toEqual({ ...plain(final), notes });
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+
+  it('keeps the newer value of another user if the failed save was refused', async () => {
+    const attempts = [{ form: { name: 'b' }, sent: { name: 'b' } }];
+    const send = (edited, stored) =>
+      changesToSend({ name: 'a' }, { name: edited }, async () => ({ name: stored }), attempts);
+    expect(await send('a', 'c')).toEqual({});
+    expect(await send('a', 'b')).toEqual({ name: 'a' });
+    expect(await send('b', 'c')).toEqual({ name: 'b' });
+  });
+
+  const stepRow = (id, indent, text = id) => ({ key: id, id, text, indent });
+  it('gives a new step and its sub-steps the ids of the store', () => {
+    const form = [stepRow('a', 0), { key: 'n1', text: 'N', indent: 0 }, { key: 'n2', text: 'S', indent: 1 }];
+    const stored = [stepRow('a', 0), stepRow('7', 0, 'N'), stepRow('8', 1, 'S')];
+    const sent = { steps: stepItems(form) };
+    const edited = { steps: [...sent.steps, { key: 'n3', text: 'T', parent: 'n1' }] };
+    const from = afterFailedSaves({ steps: stepItems([stepRow('a', 0)]) }, edited, { steps: stepItems(stored) }, [
+      { form: sent, sent },
+    ]);
+    expect(stepItemRows(from.edited.steps).map((x) => [x.id, x.text, x.indent])).toEqual([
+      ['a', 'a', 0],
+      ['7', 'N', 0],
+      ['8', 'S', 1],
+      [undefined, 'T', 1],
+    ]);
+    expect(changedFields(from.opened, sent, from.opened).steps).toBeDefined();
   });
 });
 

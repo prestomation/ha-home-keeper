@@ -10,8 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Overwritten newer values.** A save in a form of the panel changes only what you edited. A note,
-  a label or a stock count that changed while the form was open stays.
+- **Overwritten newer values.** A save in a form or a note of the panel changes only what you
+  edited. A note, a label or a stock count that changed while the form was open stays. If a save
+  fails and you put the old value back, the next save stores it.
 - **Visible Save button.** **Save** stays in view when you scroll the form of a task or an
   appliance.
 - **Tag scan switch.** **Required tag scan** now shows only after you select a tag.

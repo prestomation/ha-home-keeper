@@ -9,6 +9,7 @@
  * mutation surface; that half is covered by the e2e specs.
  */
 
+import type { Attempt } from './form-changes';
 import { haDateTimeToIso, isoToHaDateTime, skipSnoozeFlags } from './forms';
 import { t } from './i18n';
 import type { Skip, Task, UpcomingOccurrence } from './types';
@@ -208,6 +209,7 @@ export interface SkipState {
   /** The stored data as the dialog opened on it. A save puts the change from it on the
    *  newest data. Absent for a new skip. */
   opened?: SkipData;
+  attempts?: Attempt<SkipData>[];
   error?: string;
 }
 

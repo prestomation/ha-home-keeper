@@ -7,9 +7,11 @@
  * panel, so they stay here rather than widening the shared surface.
  */
 
+import type { Attempt } from './form-changes';
 import type { StagedPhoto } from './photo-staging';
-import type { StepRow } from './steps';
+import type { StepItem, StepRow } from './steps';
 import type {
+  PartLink,
   Asset,
   Completion,
   DeclarativeCompanion,
@@ -29,6 +31,8 @@ export interface DeclarativeDialogState {
   draft: DeclarativeCompanion | null;
   /** The stored companion as it was at the opening (`form-changes.ts`). */
   opened?: DeclarativeCompanion;
+  /** The saves that failed since the opening (`form-changes.ts`). */
+  attempts?: Attempt<DeclarativeCompanion>[];
   error?: string;
   /** Whether **More filters** is open. Unset until the user toggles it, so the
    *  default (open when a filter in it is set) applies on the first render. */
@@ -48,6 +52,7 @@ export interface StepEditState {
   rows: StepRow[];
   /** The rows as the editor opened on them. Save sends the differences from them. */
   opened: StepRow[];
+  attempts?: Attempt<{ steps: StepItem[] }>[];
   /** The text in the "Add a step" box. */
   add: string;
   /** Why the last add or Save did not work. */
@@ -69,6 +74,9 @@ export interface EditState {
   task: Partial<Task> | null;
   /** The saved task as the form opened on it. A save sends the differences from it. */
   opened?: Task;
+  /** The saves that failed since then: of the task, and of its part links. */
+  attempts?: Attempt<Partial<Task>>[];
+  linkAttempts?: Attempt<{ links: PartLink[] }>[];
   error?: string;
   /** Set when a save fails, so the next render scrolls the error into view once. */
   revealError?: boolean;
@@ -81,6 +89,7 @@ export interface AssetEditState {
   asset: Partial<Asset> | null;
   /** The saved appliance as the form opened on it. A save sends the differences from it. */
   opened?: Asset;
+  attempts?: Attempt<Partial<Asset>>[];
   error?: string;
   // Optional "Learn more" link shown beside the error (e.g. the docs for a proxy 413).
   errorLink?: string;
@@ -109,7 +118,12 @@ export interface AssetEditState {
   // Add link, or any other render, does not clear it (F08-1). Cleared when it is added.
   docDraft?: { name: string; url: string };
   // The same for the inline editor of document `id`. Cleared on Save and on Cancel.
-  docEditDraft?: { id: string; name: string; url: string };
+  docEditDraft?: {
+    id: string;
+    name: string;
+    url: string;
+    attempts?: Attempt<{ name: string; url?: string }>[];
+  };
 }
 
 /** Progress of the in-flight upload. `key` scopes it to the control that started it:
@@ -153,6 +167,7 @@ export interface CompletionDialogState {
   };
   /** The data of a past completion as it was at the opening (`form-changes.ts`). */
   opened?: CompletionDialogState['data'];
+  attempts?: Attempt<CompletionDialogState['data']>[];
   required: string[];
   error?: string;
 }

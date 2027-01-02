@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 93dfee9f56e6
+source_hash: bb33649d0499
 ---
 
 # Frontend
@@ -72,15 +72,15 @@ each admin-only control from a non-admin. Entry files check the registry before 
 ### Panel: one element, flat regions
 
 `panel.ts` holds the `HomeKeeperPanel` class: `set hass`, `set route`, `_render`, `_hydrate`, the
-lifecycle callbacks and the form lifecycles. Each other region is a flat `panel-*.ts` module of free
-functions over `PanelHost` (`panel-host.ts`). `_hydrate` calls the `wireXxx(p, root)` of each region
-in a fixed order. `_render` rebuilds the shadow tree from strings, so each user value goes through
-`utils.escapeHTML`. Panel and card restore the focused control after it. Each section of the task
-form gets only its own fields (`forms.pickFormData`). A changed `forms.taskFormSchemaKey` renders
-the drawer again. `dialogs.makeDialog` builds each dialog. A late answer for a replaced draft is
-ignored (`draft-step.ts`). A save puts only the changes of the user on the newest record
-(`form-changes.ts`). Fields that depend on each other go together (`FIELD_GROUPS`). A list keeps the
-newest order, or that of the user if the user moved an item, and an item that 1 side added goes
+lifecycle callbacks and the forms. Each other region is a flat `panel-*.ts` module of functions over
+`PanelHost`. `_hydrate` calls the `wireXxx(p, root)` of each region in a fixed order. `_render`
+builds strings, so each user value goes through `utils.escapeHTML`. Panel and card then restore the
+focus. Each section of the task form gets only its own fields (`forms.pickFormData`). A changed
+`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog.
+`draft-step.ts` ignores a late answer for a replaced draft. A save puts only the changes of the user
+on the newest record (`form-changes.ts`). Fields that depend on each other go together
+(`FIELD_GROUPS`). After a failed save, a sent field that the store has counts as saved. A list keeps
+the newest order, or that of the user if the user moved an item, and an item that 1 side added goes
 directly after the item before it there. `overlay-state.ts` stacks the open overlays with their
 openers, also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a
 close gives the keyboard back to its opener. Every action that loses data asks in

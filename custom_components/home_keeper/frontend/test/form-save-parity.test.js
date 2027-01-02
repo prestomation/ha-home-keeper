@@ -10,8 +10,6 @@ import { blank, functionsOf, matching } from './destructive-scan-lib.js';
 
 /** An update that sends no form. The key is `file::function::call`, with the reason. */
 const ALLOW = {
-  'panel.ts::_saveNote::updateTask': 'The note editor has 1 field, and sends only that field.',
-  'panel.ts::_saveNote::updateAsset': 'The note editor has 1 field, and sends only that field.',
   'panel.ts::_enableTask::updateTask': 'A button that turns the task on. It has no form.',
 };
 

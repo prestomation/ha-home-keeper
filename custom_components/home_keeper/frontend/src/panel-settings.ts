@@ -23,7 +23,7 @@
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
 import { BUILT_IN_ALL_TASKS_ID, profileHasAnyTask, profileLabel } from './card-filter';
-import { changesToSend, withChange } from './form-changes';
+import { type Attempt, changesToSend, withChange } from './form-changes';
 import {
   coerceCost,
   companionOptions,
@@ -854,7 +854,10 @@ function paintSaveStatus(p: PanelHost, cardId: string): void {
 const optionWrites = new WeakMap<PanelHost, QueuedWrite>();
 
 /** Per host: the value that each option had before a write that failed. */
-const failedFrom = new WeakMap<PanelHost, Partial<HomeKeeperOptions>>();
+const failedFrom = new WeakMap<
+  PanelHost,
+  { unsaved: Partial<HomeKeeperOptions>; attempts: Attempt<Partial<HomeKeeperOptions>>[] }
+>();
 
 /**
  * Send an options write through the host's queue (X12-2).
@@ -882,21 +885,26 @@ function queuedSetOptions(
   }
   let failed = failedFrom.get(p);
   if (!failed) {
-    failed = {};
+    failed = { unsaved: {}, attempts: [] };
     failedFrom.set(p, failed);
   }
-  const unsaved = failed;
+  const { unsaved, attempts } = failed;
   return queue(async () => {
     const before = { ...shown, ...unsaved };
     const changes = await changesToSend(
       before,
       value,
       async () => (await api.getOptions(hass)).options,
+      attempts,
     );
     const keys = Object.keys(changes) as (keyof HomeKeeperOptions)[];
     for (const key of keys) Object.assign(unsaved, { [key]: before[key] });
+    attempts.push({ form: value, sent: { ...changes } });
     const merged = await api.setOptions(hass, changes);
-    for (const key of keys) delete unsaved[key];
+    for (const key of keys) {
+      delete unsaved[key];
+      for (const { sent } of attempts) delete sent[key];
+    }
     return merged;
   });
 }

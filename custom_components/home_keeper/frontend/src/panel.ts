@@ -9,7 +9,7 @@ import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
 import { SIGNED_URL_REFRESH_MS, SignedUrlCache, assetFileRefs } from './documents';
 import { TaskPhotoUrlCache, coverOriginalRefs, coverRefs, detailRefs } from './task-photos';
-import { changesToSend, replay } from './form-changes';
+import { type Attempt, changesToSend } from './form-changes';
 import {
   buildAssetPayload,
   buildTaskPayload,
@@ -1721,7 +1721,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   private async _saveTaskForm(): Promise<void> {
     if (!this._hass || !this._edit.task) return;
-    const task = this._edit.task;
+    let task = this._edit.task;
     if (!task.name || !String(task.name).trim()) {
       this._edit.error = t('error.nameRequired');
       this._render();
@@ -1733,7 +1733,6 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // finishes the save it belongs to, but it never touches the draft that is open now.
     const draft = this._edit;
     const { opened } = draft;
-    const sent = structuredClone(task) as Task;
     const draftId = this._taskDraft.current;
     const isOpenDraft = (): boolean => {
       this._taskDraft = draftStep(this._taskDraft, { type: 'answer', draftId });
@@ -1743,20 +1742,35 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       let saved: Task;
       if (opened) {
         const now = new Date();
+        const attempts = (draft.attempts ??= []);
+        const readTask = async (): Promise<Task | undefined> =>
+          (await api.getTasks(hass)).find((x) => x.id === opened.id);
+        // The payload leaves out the start of a meter that is the stored one. If a failed save
+        // stored a start, compare with that one.
+        const starts = attempts.map(({ sent }) => sent.sensor?.baseline);
+        if (starts.some((start) => start != null)) {
+          const sensor = (await readTask())?.sensor;
+          if (sensor && starts.includes(sensor.baseline)) task = { ...task, sensor };
+        }
+        const form = buildTaskPayload(task, now);
         const changes = await changesToSend(
           buildTaskPayload(opened, now),
-          buildTaskPayload(task, now),
+          form,
           async () => {
-            const newest = (await api.getTasks(hass)).find((x) => x.id === opened.id);
+            const newest = await readTask();
             return newest && buildTaskPayload(newest, now);
           },
+          attempts,
         );
+        attempts.push({ form, sent: changes });
+        const sent = structuredClone(task) as Task;
         saved = await api.updateTask(hass, opened.id, changes);
         // If the link step below throws, the form stays open. The next save then starts
         // from what this one stored, so a value that the user puts back is a change too.
         // The payload compares the start of a meter with the stored one, so both get it.
         draft.opened = { ...sent, sensor: saved.sensor };
         draft.task = { ...draft.task, sensor: saved.sensor };
+        draft.attempts = [];
       } else {
         saved = await api.addTask(hass, buildTaskPayload(task));
         // Record the task immediately: if the link step below throws, the form stays
@@ -1768,13 +1782,17 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       // which update_task doesn't touch). Only call when they actually changed: the
       // desired list vs. the saved task's current links. A wear part's own task
       // takes no list, so its form offers none and sends none.
-      const desired = replay(
-        consumableLinks(opened ?? {}),
-        consumableLinksFromForm(task),
-        consumableLinks(saved),
-      ) as PartLink[];
-      if (partLinksKey(desired) !== partLinksKey(consumableLinks(saved))) {
-        await api.setTaskConsumables(this._hass, saved.id, desired);
+      const linkForm = { links: consumableLinksFromForm(task) };
+      const linkAttempts = (draft.linkAttempts ??= []);
+      const { links } = await changesToSend(
+        { links: consumableLinks(opened ?? {}) },
+        linkForm,
+        async () => ({ links: consumableLinks(saved) }),
+        linkAttempts,
+      );
+      if (links && partLinksKey(links) !== partLinksKey(consumableLinks(saved))) {
+        linkAttempts.push({ form: linkForm, sent: { links } });
+        await api.setTaskConsumables(this._hass, saved.id, links);
       }
       // Photos picked in the New task form upload now that the task has an id. A
       // failed photo does not undo the task: the form closes, and the task page opens
@@ -1842,15 +1860,32 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * (the store also mirrors a problem-sensor task's note into the durable,
    * entity-keyed side-store so it outlives the mirror) and `update_asset` for an
    * appliance (`merge_update` carries every unmentioned field through). On failure
-   * the editor stays open with the typed text so the user can retry.
+   * the editor stays open with the typed text so the user can retry. A text that the
+   * user did not change is not sent, because a service can have a newer one.
    */
-  private async _saveNote(target: NoteTarget, notes: string): Promise<void> {
-    if (!this._hass) return;
+  private async _saveNote(
+    target: NoteTarget,
+    opened: string,
+    notes: string,
+    attempts: Attempt<{ notes?: string }>[],
+  ): Promise<void> {
+    const hass = this._hass;
+    if (!hass) return;
+    const isTask = target.kind === 'task';
     try {
-      if (target.kind === 'task') {
-        await api.updateTask(this._hass, target.id, { notes });
-      } else {
-        await api.updateAsset(this._hass, target.id, { notes });
+      const changes = await changesToSend<{ notes?: string }>(
+        { notes: opened },
+        { notes },
+        async () => {
+          const records = isTask ? await api.getTasks(hass) : await api.getAssets(hass);
+          return records.find((x) => x.id === target.id);
+        },
+        attempts,
+      );
+      if ('notes' in changes) {
+        attempts.push({ form: { notes }, sent: changes });
+        if (isTask) await api.updateTask(hass, target.id, changes);
+        else await api.updateAsset(hass, target.id, changes);
       }
       this._setNoteEdit(null);
       await this._refresh();
@@ -1937,8 +1972,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       .querySelector('.d-note-cancel')
       ?.addEventListener('click', () => this._closeNoteEditor());
     const input = root.querySelector<HTMLTextAreaElement>('.d-note-input');
+    const opened = input?.value ?? '';
+    const attempts: Attempt<{ notes?: string }>[] = [];
     root.querySelector('.d-note-save')?.addEventListener('click', () => {
-      void this._saveNote(target, input?.value ?? '');
+      void this._saveNote(target, opened, input?.value ?? '', attempts);
     });
     const host = root.querySelector<HTMLElement>('.d-note-preview');
     if (!input || !host) return;
@@ -2263,11 +2300,15 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     };
     try {
       if (opened) {
+        const form = buildAssetPayload(a);
+        const attempts = (this._assetEdit.attempts ??= []);
         const changes = await changesToSend(
           buildAssetPayload(opened),
-          buildAssetPayload(a),
+          form,
           async () => (await api.getAssets(hass)).find((x) => x.id === opened.id),
+          attempts,
         );
+        attempts.push({ form: structuredClone(form), sent: changes });
         await api.updateAsset(hass, opened.id, changes);
       } else {
         await api.addAsset(hass, buildAssetPayload(a));

@@ -418,14 +418,18 @@ async function saveSteps(p: PanelHost, edit: StepEditState, button?: Element): P
       if (!p._hass) return;
       try {
         const hass = p._hass;
+        const form = { steps: stepItems(edit.rows) };
+        const attempts = (edit.attempts ??= []);
         const { steps } = await changesToSend(
           { steps: stepItems(edit.opened) },
-          { steps: stepItems(edit.rows) },
+          form,
           async () => {
             const task = (await api.getTasks(hass)).find((x) => x.id === edit.taskId);
             return task && { steps: stepItems(stepRows(taskSteps(task))) };
           },
+          attempts,
         );
+        if (steps) attempts.push({ form, sent: { steps } });
         if (steps) await api.saveSteps(hass, edit.taskId, stepsPayload(stepItemRows(steps)));
         // Another page can be open when the answer comes.
         if (p._stepEdit === edit) closeStepEditor(p);
