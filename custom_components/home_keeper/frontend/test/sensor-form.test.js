@@ -804,6 +804,9 @@ describe('state mode — binary sensors', () => {
       t('hint.sensor.stateNotFor', { state: 'ready', seconds: 600 }),
     );
     expect(sensorHintText({ ...live, sensor_state: ' ' })).toBe('');
+    expect(sensorHintText({ ...live, sensor_state_comparison: '==' })).toBe(
+      t('hint.sensor.state', { state: 'ready' }),
+    );
     expect(
       recurrenceSummary({
         recurrence_type: 'sensor',
