@@ -7,17 +7,22 @@ a buy task. ``test_todo_list_sync.py`` has the rule for 1 sync.
 from __future__ import annotations
 
 import asyncio
+import os
 import types
+from datetime import timedelta
 
 import hk_todo_gone as tg
 import pytest
 from fakes import FakeIssues, questions
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from test_shopping_sync import ORIGIN as BOUGHT
 from test_shopping_sync import _buy_task, _plain_clock, shopping_sync  # noqa: F401
 from test_todo_list_sync import (
     ISSUE,
     LIST,
     M1,
+    NOW,
     ORIGIN,
     T1,
     _build,
@@ -60,6 +65,14 @@ class _World:
         self.buys = shopping_sync.ShoppingListSync(
             self.hass, self.tasks._entry, coordinator
         )
+
+    def use_shopping_list(self):
+        """The buy task is on the shopping list setting, not in the profile."""
+        options = self.tasks._entry.options
+        options["shopping_list_entity"] = LIST
+        sync = options["profiles"][0]["sync"]
+        sync["include_buy_tasks"] = False
+        return sync
 
     def read(self, *items, seconds=300):
         """Both syncs read the list, and show that it has *items*."""
@@ -301,3 +314,156 @@ def test_lines_gone(entry, counts):
     tracked = {"k": {"entity_id": LIST, "summary": "Other", **entry}}
     gone = tg.lines_gone(tracked, {LIST: [_item("Here", uid="here")]})
     assert gone == ({LIST: [tracked["k"]]} if counts else {})
+
+
+def test_a_mark_stays_while_the_option_is_off(monkeypatch):
+    """The buy task of the shopping list means nothing when it is gone, so it counts
+    only for a short time. The line of the task must not complete it after that."""
+    world = _World(monkeypatch)
+    sync = world.use_shopping_list()
+    world.read(TASK_LINE, BUY_LINE)
+    for _ in range(3):
+        world.read()
+    assert world.store._shopping[BUY]["dismissed"] is True
+    world.hass.services.get_items_error = RuntimeError("offline")
+    for on in (False, True):
+        sync["vanish_as_completed"] = on
+        world.read()
+    world.hass.services.get_items_error = None
+    for _ in range(3):
+        world.read()
+    assert world.store.completed == []
+    assert world.question() == [f"- {TASK_LINE['summary']}"]
+
+
+def test_a_buy_task_whose_line_never_came_counts_for_nothing(monkeypatch):
+    world = _World(monkeypatch, uid=None, added_at="2026-06-01T00:00:00-04:00")
+    for _ in range(3):
+        world.read(TASK_LINE)
+    for _ in range(2):
+        world.read()
+    assert world.store.completed == [(T1, ORIGIN)]
+    assert world.question() is None
+
+
+def test_2_lines_with_the_same_text_are_2_lines():
+    """The line that is there is the one of the entry with its uid."""
+    first = {"entity_id": LIST, "summary": "Here", "uid": None}
+    tracked = {"a": first, "b": {**first, "uid": "here"}}
+    found = tg.lines_gone(tracked, {LIST: [_item("Here", uid="here")]})
+    assert found == {LIST: [first]}
+
+
+class _Home(_World):
+    """Both syncs on a list that keeps what they write. No person checks off a line."""
+
+    def __init__(self, monkeypatch, tasks: int, *, shopping_list: bool) -> None:
+        super().__init__(monkeypatch)
+        self.now = NOW
+        for module in (todo_list_sync, shopping_sync):
+            clock = types.SimpleNamespace(now=lambda: self.now)
+            monkeypatch.setattr(module, "dt_util", clock)
+        if tasks == 2:
+            self.store._tasks["t2"] = _task("t2", name="Sweep the chimney")
+        self.sync = self.tasks._entry.options["profiles"][0]["sync"]
+        if shopping_list:
+            self.use_shopping_list()
+        self.lost: list[dict] = []
+        self.uids = 0
+        self.lines = [TASK_LINE, BUY_LINE]
+        self._serve()
+        for _ in range(2):
+            self.passes(300)
+
+    def _serve(self) -> None:
+        services = self.hass.services
+        services._lists[LIST] = self.lines
+        call = services.async_call
+
+        async def async_call(domain, service, data, **kwargs):
+            answer = await call(domain, service, data, **kwargs)
+            if service == "add_item":
+                self.adds(data["item"])
+            elif service == "remove_item":
+                items = data["item"]
+                gone = items if isinstance(items, list) else [items]
+                self.lines[:] = [x for x in self.lines if x["uid"] not in gone]
+            return answer
+
+        services.async_call = async_call
+
+    def adds(self, summary: str) -> None:
+        self.uids += 1
+        self.lines.append(_item(summary, uid=f"new{self.uids}"))
+
+    def passes(self, seconds: int) -> None:
+        self.uptime += seconds
+        self.now += timedelta(seconds=seconds)
+        for sync in (self.tasks, self.buys):
+            asyncio.run(sync.async_sync(force=True))
+
+    def step(self, name: str) -> None:
+        options = self.tasks._entry.options
+        if name == "lose":
+            # 1 line that goes reads as a check-off, so the list must have 2 or more.
+            store = self.store
+            entries = [*store._todo_list_items.values(), *store._shopping.values()]
+            if len({x["uid"] for x in self.lines} & {e["uid"] for e in entries}) > 1:
+                self.lost, self.lines[:] = list(self.lines), []
+        elif name == "come back":
+            self.lines.extend(self.lost)
+            self.lost = []
+        elif name in ("offline", "online"):
+            error = RuntimeError(name) if name == "offline" else None
+            self.hass.services.get_items_error = error
+        elif name == "milk":
+            self.adds("Milk")
+        elif name == "restart":
+            self.uptime = 10.0
+            entry, coordinator = self.tasks._entry, self.tasks._coordinator
+            self.tasks = todo_list_sync.TodoListSync(self.hass, entry, coordinator)
+            self.buys = shopping_sync.ShoppingListSync(self.hass, entry, coordinator)
+            self.tasks._started = self.buys._started = True
+        elif name == "shopping list":
+            on = options.get("shopping_list_entity")
+            options["shopping_list_entity"] = "" if on else LIST
+        else:
+            self.sync[name] = not self.sync[name]
+
+
+_STEPS = [
+    "lose",
+    "come back",
+    "offline",
+    "online",
+    "milk",
+    "restart",
+    "shopping list",
+    "vanish_as_completed",
+    "two_way",
+    "include_buy_tasks",
+]
+
+
+@settings(
+    # Fixed in CI. ``HK_STATEFUL_EXAMPLES`` lets a developer search longer by hand.
+    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "150")),
+    derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
+    deadline=None,
+)
+@given(
+    tasks=st.sampled_from([1, 2]),
+    shopping_list=st.booleans(),
+    steps=st.lists(
+        st.tuples(st.sampled_from(_STEPS), st.sampled_from([0, 300, 4000])),
+        max_size=14,
+    ),
+)
+def test_no_person_did_something_so_nothing_is_completed(tasks, shopping_list, steps):
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        home = _Home(monkeypatch, tasks, shopping_list=shopping_list)
+        for name, seconds in steps:
+            home.step(name)
+            home.passes(seconds)
+            home.passes(0)
+            assert home.store.completed == []

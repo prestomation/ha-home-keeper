@@ -109,15 +109,19 @@ Both sync options under the list picker are on by default.
   does. This applies after a completed item was on the list for 5 minutes.
 
 If the option is off or has no effect, a removed item is added again after 5 to 10 minutes.
+A removed buy task stays off the list.
 
 #### When 2 or more tasks are gone from a list
 
 If 2 or more tasks are gone from a list, and none of the items that it showed before are
-left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets the question
+left, Home Keeper does not complete them. Buy tasks count too. After 5 to 10 minutes, an admin gets the question
 **Tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
 
 - **Complete them**: you checked off all of them.
 - **Put them back**: the list lost them. Home Keeper adds them again.
+
+The question does not include a buy task if its removal does not mean "completed". Such a buy
+task stays off the list.
 
 If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
 again. The question goes away when each task is completed or back on the list.

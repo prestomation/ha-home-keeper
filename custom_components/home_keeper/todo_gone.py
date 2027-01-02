@@ -27,6 +27,7 @@ from .todo_items import (
     hold_absent,
     item_identity,
     resolve_tracked,
+    uids_held,
 )
 
 __all__ = [
@@ -54,7 +55,8 @@ class Missing:
     *gone_at* marks the entry for the question to the user. The mark is set in the first
     read and is stored, so that a restart, or a person who completes 1 of the tasks in
     Home Keeper, does not turn 2 missing lines into 1. A marked line never completes its
-    task with no answer, also when other lines come back.
+    task with no answer, also when other lines come back. The mark stays until the line
+    is back or the entry goes, because an option can go off and on again.
     """
 
     key: str
@@ -187,7 +189,10 @@ def lines_gone(
     off some time ago (``dismissed``).
     """
     gone: dict[str, list[dict[str, Any]]] = {}
-    for entry in tracked.values():
+    claimed: set[tuple[str, str]] = set()
+    uids = uids_held(tracked)
+    for key in sorted(tracked):
+        entry = tracked[key]
         entity_id = str(entry.get("entity_id") or "")
         items = items_by_entity.get(entity_id)
         if items is None or entry.get(NOT_ADDED) or entry.get("dismissed"):
@@ -197,11 +202,14 @@ def lines_gone(
             entity_id=entity_id,
             uid=entry.get("uid"),
             summary=str(entry.get("summary") or ""),
-            claimed=set(),
+            claimed=claimed,
             older=entry.get("older"),
+            taken=uids.get(entity_id, ()),
         )
         if line is None:
             gone.setdefault(entity_id, []).append(entry)
+        else:
+            claimed.add((entity_id, item_identity(line)))
     return gone
 
 

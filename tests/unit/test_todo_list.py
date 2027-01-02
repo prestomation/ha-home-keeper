@@ -2428,10 +2428,10 @@ def test_a_restart_and_a_completion_in_home_keeper_keep_the_question():
     plan = _pass_two(tracked=_marked(_two()), desired=wanted)
     assert plan.complete == []
     assert plan.tracked[KEY2] == _marked(_two())[KEY2]
-    # The line of the task that is done needs no answer.
-    assert tm.GONE_AT not in plan.tracked[KEY]
+    # The line of the task that is done needs no answer, and gets a new line.
     later = _pass_two(plan, seconds=GRACE_S, desired=wanted)
     assert (later.complete, later.ask) == ([], {KEY2})
+    assert tm.GONE_AT not in later.tracked[KEY]
 
 
 def test_a_single_line_that_is_gone_completes_with_no_question():
@@ -2683,16 +2683,20 @@ def test_a_missing_line_on_a_list_that_shows_completed_items_was_removed():
     assert [op.key for op in plan.add] == [KEY, KEY2]
     # What the sync learns during the question takes the question back.
     learned = _pass_two(tracked=_marked(_two()), keeps_completed={LIST})
-    assert learned.tracked == _two()
+    later = _pass_two(learned, seconds=GRACE_S, keeps_completed={LIST})
+    assert (later.complete, learned.ask, later.ask) == ([], set(), set())
+    assert [op.key for op in later.add] == [KEY, KEY2]
+    assert all(tm.GONE_AT not in entry for entry in later.tracked.values())
 
 
 @pytest.mark.parametrize("sync", [{"two_way": False}, {"vanish_as_completed": False}])
 def test_no_question_when_a_missing_line_means_nothing(sync):
     synced = [_synced_profile(**sync)]
-    plan = _pass_two(tracked=_marked(_two()), synced=synced)
-    assert plan.tracked == _two()
-    unread = _pass_two(tracked=_marked(_two()), synced=synced, lists={})
-    assert unread.tracked == _two()
+    marked = _marked(_two())
+    # The mark stays while the line is gone: the option can go on again.
+    for lists in ({LIST: []}, {}):
+        plan = _pass_two(tracked=marked, synced=synced, lists=lists)
+        assert (plan.tracked, plan.ask, plan.complete) == (marked, set(), [])
 
 
 def test_2_profiles_on_1_list_are_counted_together():

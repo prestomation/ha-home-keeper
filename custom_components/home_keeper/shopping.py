@@ -564,7 +564,7 @@ def plan_sync(
         if items is None:
             gone_lines.unread(key)
             if entity_id == target or entity_id not in gone:
-                plan.tracked[key] = dict(marked if done else entry)
+                plan.tracked[key] = dict(marked)
             continue
         if entry.get(NOT_ADDED):
             # The add failed, so there is no line to find. A reminder that is still
@@ -595,9 +595,8 @@ def plan_sync(
                         # The entry goes, so the reminder gets a new line.
                         replaces[key] = replaced_by_next(entry)
                     continue
-                verbatim = {k: v for k, v in tracked[key].items() if k != GONE_AT}
                 kept = hold_absent(
-                    verbatim, since=absent.get(key), uptime=uptime, now=now
+                    tracked[key], since=absent.get(key), uptime=uptime, now=now
                 )
                 if kept is not None:
                     plan.tracked[key], plan.absent[key] = kept
@@ -615,9 +614,7 @@ def plan_sync(
                 and entity_id == target
                 and (same_task or task_id is None)
             ):
-                plan.tracked[key] = dict(entry)
-                if entry.get("uid"):
-                    plan.tracked[key]["dismissed"] = True
+                plan.tracked[key] = {**entry, "dismissed": True}
             continue
 
         # The line is on the list, so an earlier deletion counts no more.

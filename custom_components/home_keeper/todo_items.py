@@ -259,7 +259,7 @@ def resolve_tracked(
     return by_summary[0] if by_summary else None
 
 
-def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
+def uids_held(tracked: Mapping[str, dict[str, Any]]) -> dict[str, set[str]]:
     """The uids that the tracked entries hold, or held before, by list."""
     held: dict[str, set[str]] = {}
     for entry in tracked.values():

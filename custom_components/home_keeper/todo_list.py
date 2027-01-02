@@ -561,7 +561,7 @@ def plan_sync(
             # them somewhere nothing updates them any more.
             if items is None:
                 if entity_id not in gone:
-                    plan.tracked[key] = dict(entry)
+                    plan.tracked[key] = dict(marked)
                 continue
             item = resolve_tracked(
                 items,
@@ -574,7 +574,7 @@ def plan_sync(
             )
             if item is None:
                 gone_lines.is_gone(key, entity_id)
-                held(key, entry)
+                held(key, marked)
                 continue
             claimed.add((entity_id, item_identity(item)))
             if item_is_open(item) and not entry.get("adopted"):
@@ -588,7 +588,7 @@ def plan_sync(
         done = entity_id not in keeps_completed and _means_done(entry, profile, want)
         if items is None:
             if entity_id == target or entity_id not in gone:
-                plan.tracked[key] = dict(marked if done else entry)
+                plan.tracked[key] = dict(marked)
             continue
 
         item = resolve_tracked(
@@ -617,7 +617,7 @@ def plan_sync(
                     entity_id, Missing(key, task_id, entry, marked.get(GONE_AT))
                 )
             else:
-                held(key, entry, target=target)
+                held(key, marked, target=target)
             continue
 
         identity = item_identity(item)

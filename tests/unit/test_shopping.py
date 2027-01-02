@@ -1705,7 +1705,8 @@ def test_a_line_never_seen_on_the_list_does_not_count_as_bought():
         now=NOW, tracked=tracked, desired=wanted, items_by_entity={TARGET: []}
     )
     assert plan.complete == []
-    assert plan.tracked == tracked
+    # It counts as a line of the list no more.
+    assert plan.tracked == {KEY: {**tracked[KEY], "dismissed": True}}
 
 
 @pytest.mark.parametrize(
