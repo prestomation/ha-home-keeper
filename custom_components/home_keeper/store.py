@@ -1654,22 +1654,26 @@ class HomeKeeperStore:
         # A raised limit clears the task that the old limit made due.
         cleared = _clear_unreached_limits(existing, merged, self._tasks, now=now)
         self._tasks.update(cleared)
+
+        def announce() -> None:
+            self._fire_reanchored(reanchored)
+            for event_type, data in resumed:
+                self._fire(event_type, data)
+            self._fire_cleared(cleared)
+            changed = _changed_fields(existing, merged)
+            if changed:
+                self._fire(
+                    EVENT_ASSET_UPDATED,
+                    events.asset_event_data(merged, extra={"changed_fields": changed}),
+                )
+            self._emit_stock_crossings(existing, merged)
+
         await self._save_then(
             lambda: self._delete_dropped_part_files(
                 asset_id, existing.get("parts"), merged.get("parts")
-            )
+            ),
+            announce,
         )
-        self._fire_reanchored(reanchored)
-        for event_type, data in resumed:
-            self._fire(event_type, data)
-        self._fire_cleared(cleared)
-        changed = _changed_fields(existing, merged)
-        if changed:
-            self._fire(
-                EVENT_ASSET_UPDATED,
-                events.asset_event_data(merged, extra={"changed_fields": changed}),
-            )
-        self._emit_stock_crossings(existing, merged)
         return merged
 
     def _fire_reanchored(self, reanchored: dict[str, dict[str, Any]]) -> None:
@@ -1833,17 +1837,19 @@ class HomeKeeperStore:
                     asset_id, parts_before, parts_after
                 )
 
-        await self._save_then(delete_files)
+        def announce() -> None:
+            # Fire only once the batch is on disk: a listener that reads the store back
+            # (the to-do sync does) must not see a half-applied import.
+            for event_type, data in events_to_fire:
+                self._fire(event_type, data)
+            self._fire_cleared(cleared)
+
+        await self._save_then(delete_files, announce)
         _LOGGER.debug(
             "Imported %d appliances and %d tasks",
             len(assets_to_write),
             len(tasks_to_write),
         )
-        # Fire only once the batch is on disk: a listener that reads the store back
-        # (the to-do sync does) must not see a half-applied import.
-        for event_type, data in events_to_fire:
-            self._fire(event_type, data)
-        self._fire_cleared(cleared)
 
     async def _mutate_task_photos(self, task_id: str, op: _AssetOp) -> Any:
         """Run *op* against a task's photos, then save and fire ``task_updated``.
@@ -2088,16 +2094,20 @@ class HomeKeeperStore:
             changed_field="parts",
         )
 
-    async def _save_then(self, delete: Callable[[], Awaitable[None]]) -> None:
-        """Save, then *delete* the files that no record names now.
+    async def _save_then(
+        self, delete: Callable[[], Awaitable[None]], announce: Callable[[], None]
+    ) -> None:
+        """Save, *delete* the files that no record names now, then fire the events.
 
-        Both run to their end, so a caller that stops leaves no file behind.
+        All 3 run to their end, so a caller that stops leaves no file behind and hides
+        no change from a listener.
         """
         from . import manuals  # lazy: manuals -> devices would cycle at load
 
         async def work() -> None:
             await self._save()
             await delete()
+            announce()
 
         await manuals.async_run_to_end(self._hass, work(), "save and delete files")
 
@@ -2471,18 +2481,22 @@ class HomeKeeperStore:
         resumed = self._resume_part_tasks(before, asset)
         cleared = _clear_unreached_limits(before, asset, self._tasks, now=now)
         self._tasks.update(cleared)
+
+        def announce() -> None:
+            self._fire_reanchored(reanchored)
+            for event_type, data in resumed:
+                self._fire(event_type, data)
+            self._fire_cleared(cleared)
+            self._fire(
+                EVENT_ASSET_UPDATED,
+                events.asset_event_data(asset, extra={"changed_fields": changed}),
+            )
+
         await self._save_then(
             lambda: self._delete_dropped_part_files(
                 asset_id, before.get("parts"), asset.get("parts")
-            )
-        )
-        self._fire_reanchored(reanchored)
-        for event_type, data in resumed:
-            self._fire(event_type, data)
-        self._fire_cleared(cleared)
-        self._fire(
-            EVENT_ASSET_UPDATED,
-            events.asset_event_data(asset, extra={"changed_fields": changed}),
+            ),
+            announce,
         )
         return asset
 
@@ -2551,19 +2565,22 @@ class HomeKeeperStore:
         # Drop any uploaded-document blobs the appliance owned (best-effort cleanup).
         from . import manuals  # lazy import: avoids a load-time import cycle
 
+        def announce() -> None:
+            # The appliance and the wear-part tasks it owned are both gone.
+            for task in dropped:
+                self._fire(EVENT_TASK_DELETED, self._task_event_data(task))
+            # A surviving manual-link task lost its consumable: its source changed.
+            for task in unlinked:
+                self._fire(
+                    EVENT_TASK_UPDATED,
+                    self._task_event_data(task, extra={"changed_fields": ["source"]}),
+                )
+            self._fire(EVENT_ASSET_DELETED, events.asset_event_data(asset))
+
         await self._save_then(
-            lambda: manuals.async_delete_asset_documents(self._hass, asset_id)
+            lambda: manuals.async_delete_asset_documents(self._hass, asset_id),
+            announce,
         )
-        # The appliance and the wear-part tasks it owned are both gone — announce each.
-        for task in dropped:
-            self._fire(EVENT_TASK_DELETED, self._task_event_data(task))
-        # A surviving manual-link task lost its consumable — announce the source change.
-        for task in unlinked:
-            self._fire(
-                EVENT_TASK_UPDATED,
-                self._task_event_data(task, extra={"changed_fields": ["source"]}),
-            )
-        self._fire(EVENT_ASSET_DELETED, events.asset_event_data(asset))
         return asset
 
     async def archive_asset(self, asset_id: str) -> dict[str, Any] | None:

@@ -1125,7 +1125,12 @@ async def test_a_caller_that_stops_leaves_files_and_records_that_agree(
         name = "b.pdf" if action == "rename" else "a.pdf"
         return _upload(hass, client, kind, b"new", name)
 
+    fired = [
+        async_capture_events(hass, f"home_keeper_{name}")
+        for name in ("asset_updated", "asset_deleted", "task_updated")
+    ]
     await _stop_at(hass, point, _call)
+    assert sum(map(len, fired)) >= 1
     stored = _stored(hass)
     assert stored == _recorded(hass)
     assert len(stored) == (0 if action in ("remove", "delete", "drop") else added)
@@ -1179,6 +1184,80 @@ async def test_a_caller_that_stops_gets_its_whole_import(
     assert sorted(_stored(hass).values()) == sorted(before.values())
     assert _stored(hass) == _recorded(hass)
     assert _files_under(transfer_runner.runs_root(hass)) == []
+
+
+async def test_a_second_removal_of_a_photo_does_not_give_its_id_back(
+    hass: HomeAssistant, client
+) -> None:
+    """The first removal still deletes the files of that id."""
+    assert (await _upload(hass, client, "photo")).status == 200
+    task, store = _task(hass), coordinator(hass).store
+    photo_id = task["photos"][0]["id"]
+    with _pause_at(hass, "record") as (reached, go):
+        removal = asyncio.ensure_future(store.remove_task_photo(task["id"], photo_id))
+        await reached.wait()
+        with pytest.raises(KeyError):
+            await store.remove_task_photo(task["id"], photo_id)
+        assert (task["id"], photo_id) in manuals._photo_uploads(hass)
+        go.set()
+        await removal
+    assert manuals._photo_uploads(hass) == set()
+
+
+@pytest.mark.parametrize(
+    ("error", "logged"),
+    [(KeyError("x"), False), (OSError(28, "No space left on device"), True)],
+)
+@pytest.mark.allowed_log("Failed after the caller stopped", reason="the disk is full")
+async def test_an_error_after_the_caller_stops_is_in_the_log(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    error: Exception,
+    logged: bool,
+) -> None:
+    """A wrong input is the error of a caller that is gone, so it is no log."""
+    go = asyncio.Event()
+
+    async def _work() -> None:
+        await go.wait()
+        raise error
+
+    run = asyncio.ensure_future(manuals.async_run_to_end(hass, _work(), "test"))
+    await asyncio.sleep(0)
+    run.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await run
+    go.set()
+    await hass.async_block_till_done()
+    bad = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert [("No space left" in text) for text in bad] == [True] * logged
+
+
+async def test_an_import_that_stops_in_the_extract_leaves_nothing(
+    hass: HomeAssistant, hk, tmp_path: Path
+) -> None:
+    """The thread goes on after the cancel, so the cleanup waits for it."""
+    started, go = asyncio.Event(), threading.Event()
+
+    def _slow(_zip: Path, root: Path) -> None:
+        hass.loop.call_soon_threadsafe(started.set)
+        go.wait(5)
+        root.mkdir(parents=True)
+        (root / "a.pdf").write_bytes(PDF)
+
+    with patch.object(transfer_runner.transfer_bundle, "safe_extract", _slow):
+        run = asyncio.ensure_future(
+            transfer_runner.async_import_bundle(
+                hass, coordinator(hass), tmp_path / "x.zip", {}
+            )
+        )
+        await started.wait()
+        run.cancel()
+        await asyncio.sleep(0.05)
+        go.set()
+        with pytest.raises(asyncio.CancelledError):
+            await run
+    assert list(transfer_runner.runs_root(hass).iterdir()) == []
 
 
 @pytest.mark.parametrize("seed", range(6))

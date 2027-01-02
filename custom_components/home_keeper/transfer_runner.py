@@ -1118,11 +1118,23 @@ async def async_import_bundle(
     """
     run_dir = await async_new_run(hass)
     root = run_dir / "bundle"
+
+    def _extract() -> str:
+        transfer_bundle.safe_extract(zip_path, root)
+        return transfer_bundle.read_document_text(root)
+
+    extract = asyncio.ensure_future(hass.async_add_executor_job(_extract))
     try:
-        await hass.async_add_executor_job(transfer_bundle.safe_extract, zip_path, root)
-        text = await hass.async_add_executor_job(
-            transfer_bundle.read_document_text, root
-        )
+        await asyncio.wait({extract})
+    except asyncio.CancelledError:
+        # Nothing is imported yet, so the import can stop here. The thread does not
+        # stop, and it would write again into a folder that is gone.
+        await asyncio.wait({extract})
+        extract.exception()
+        await async_remove_run(hass, run_dir)
+        raise
+    try:
+        text = extract.result()
     except transfer_bundle.BundleError as err:
         await async_remove_run(hass, run_dir)
         return transfer.merge_reports(
@@ -1132,7 +1144,6 @@ async def async_import_bundle(
             sections={},
         )
     except BaseException:
-        # Also for a cancel: nothing is imported yet, so the import can stop here.
         await async_remove_run(hass, run_dir)
         raise
     payload = {key: value for key, value in data.items() if key != "bundle"}

@@ -206,7 +206,20 @@ async def async_run_to_end[T](
     *work* also deletes its own temp files: the caller can be gone before it ends.
     """
     task = hass.async_create_task(work, f"home_keeper {name}")
-    return await asyncio.shield(task)
+
+    def _log_lost_error(done: asyncio.Task[T]) -> None:
+        # Nobody is left to get the error. An error of the input needs no log.
+        err = None if done.cancelled() else done.exception()
+        if err and not isinstance(err, _INPUT_ERRORS):
+            _LOGGER.error("Failed after the caller stopped (%s): %r", name, err)
+
+    try:
+        # A cancel of ``wait`` does not stop *task*. ``shield`` would log each error.
+        await asyncio.wait({task})
+    except asyncio.CancelledError:
+        task.add_done_callback(_log_lost_error)
+        raise
+    return task.result()
 
 
 def _rmtree(path: Path) -> None:
@@ -387,6 +400,9 @@ def reserved_photo(hass: HomeAssistant, task_id: str, photo_id: str) -> Iterator
     An upload and a removal hold it while the files and the record do not agree.
     """
     uploads = _photo_uploads(hass)
+    if (task_id, photo_id) in uploads:
+        yield  # Only the first holder gives the id back.
+        return
     uploads.add((task_id, photo_id))
     try:
         yield
@@ -856,6 +872,10 @@ class AttachError(Exception):
     def response(self, hass: HomeAssistant, view: HomeAssistantView) -> web.Response:
         text = resolve_exception(hass.config.language, self.key, **self.placeholders)
         return view.json_message(text, self.status)
+
+
+#: What a caller gets for a wrong input or a closed store (see ``async_run_to_end``).
+_INPUT_ERRORS = (AttachError, KeyError, ValueError, StoreClosedError)
 
 
 def _require_target(coord: Any, asset_id: str, part_id: str | None = None) -> None:
