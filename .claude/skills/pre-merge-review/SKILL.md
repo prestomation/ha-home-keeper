@@ -5,9 +5,10 @@ description: Review a pull request with Sonnet subagents before it is merged, fo
 
 # Review before a merge
 
-Each pull request gets this review before its merge, in Home Keeper and in each repository in the
-"Scope" section of the [coordinator skill](../coordinator/SKILL.md). The reviewers are Sonnet
-subagents. They read and report. They change no file in the repository and post nothing on GitHub.
+Each pull request gets this review before its merge: in Home Keeper, in each companion (Library,
+Media, Car Keeper, Battery Notes, Bambu Lab) and in the other repositories of the maintainer, such
+as the scanner, Pawsistant, Signal Lights and the template. The reviewers are Sonnet subagents.
+They read and report. They change no file in the repository and post nothing on GitHub.
 
 ## Steps
 
@@ -24,9 +25,8 @@ subagents. They read and report. They change no file in the repository and post 
    that can follow stays there, and the coordinator adds it to the backlog.
 7. Write the SHA of the reviewed head in the PR body. If the head is different at the merge, a
    reviewer first reads the new commits.
-8. This review gives no approval. The merge needs what
-   [pr-workflow.md](../../../.amazonq/rules/pr-workflow.md#branches-checks-and-merges) requires,
-   and no open finding that blocks.
+8. This review gives no approval. The merge needs green checks, no open finding that blocks, and
+   the approval of the maintainer: for 1 pull request, or as a standing order.
 
 ## Topics
 
@@ -35,9 +35,10 @@ subagents. They read and report. They change no file in the repository and post 
    unload, empty and very large input, time zones and old stored data.
 2. **Shift left.** Each business rule is in the pure core, where a fast test finds a break of it.
    - Name each rule in the Home Assistant layer or the frontend that could be pure.
-   - Each state machine has the model tests that
-     [testing.md](../../../.amazonq/rules/testing.md#property-based-tests) requires. Name the exact
-     transition, event or rule that is missing.
+   - Each state machine has a model test, in Python (Hypothesis stateful) and in the frontend
+     ([testing.md](../../../.amazonq/rules/testing.md#property-based-tests)). It runs the real
+     transition functions against a simple model. Name the exact transition, event or rule that is
+     missing.
    - Find tests that cannot fail, and rules that always hold but have no property test.
    - Make 3 to 5 small breaks of the most important rules in a copy. Report each break that no test
      finds.
