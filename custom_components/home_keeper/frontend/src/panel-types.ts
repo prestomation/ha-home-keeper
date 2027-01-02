@@ -143,6 +143,8 @@ export interface CompletionDialogState {
     who?: string;
     reading?: number;
   };
+  /** The user opened the reading box of a task that does not show it at once. */
+  readingOpen?: boolean;
   required: string[];
   error?: string;
 }
@@ -177,6 +179,8 @@ export interface HistoryGroup {
   taskId?: string;
   assetId?: string;
   archivedTaskId?: string;
+  /** The unit of the readings of an archived group, which has no live task to ask. */
+  unit?: string;
 }
 /** How the list view buckets rows; `status`/`device`/`integration` apply to tasks only. */
 export type GroupBy = 'none' | 'status' | 'area' | 'device' | 'integration';

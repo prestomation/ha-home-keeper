@@ -75,6 +75,7 @@ export function completionGroupsFor(
       archived: true,
       assetId: asset.id,
       archivedTaskId: entry.task_id,
+      unit: entry.reading_unit,
     });
   }
   const lastTs = (g: HistoryGroup): number =>
@@ -209,9 +210,9 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
   // update_completion works on tasks, not an appliance's archived history).
   const editTask = !group.archived ? group.taskId : undefined;
   // The unit for any meter readings in this group, resolved once rather than per
-  // row. An archived group has no live task, so its rows show a bare number.
+  // row. An archived group has no live task, so it uses the unit stored with it.
   const task = group.taskId ? p._tasks.find((x) => x.id === group.taskId) : undefined;
-  const unit = readingUnit(task, p._hass);
+  const unit = group.unit ?? readingUnit(task, p._hass);
   // An archived group has no live task to ask, so it keeps the bare readings it has
   // always shown.
   const usage = showsUsageIntervals(task) ? usageIntervalStats(group.completions) : undefined;
@@ -222,7 +223,9 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
       const skip = kind === 'skip';
       // What the delete confirmation says about this entry besides its date: the task,
       // the reading and note, and the person.
-      const detail = historyEntryDetail(c, unit, p._lang());
+      // A reading of a different meter can be in a different unit.
+      const entryUnit = c.old_meter != null ? '' : unit;
+      const detail = historyEntryDetail(c, entryUnit, p._lang());
       const entryAttrs =
         `data-detail="${escapeHTML(detail)}" data-task="${escapeHTML(group.name)}" ` +
         `data-who="${escapeHTML(c.who ? personName(p._hass, c.who) : '')}"`;
@@ -255,7 +258,7 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
             <span class="when">${escapeHTML(relativeDay(d))}</span>
             <span class="hk-hist-actions">${moveBtn}${editBtn}${delBtn}</span>
           </div>
-          ${completionMeta(p, c, unit, p._lang(), skip ? undefined : usage?.byTs.get(c.ts))}
+          ${completionMeta(p, c, entryUnit, p._lang(), skip ? undefined : usage?.byTs.get(c.ts))}
         </li>`;
     })
     .join('');
@@ -276,14 +279,20 @@ function usageStrip(
   lang?: string,
 ): string {
   if (!usage || !usage.count) return '';
-  const figure = (label: string, value: number): string =>
+  const figure = (label: string, value: number, decimals?: number): string =>
     `<div><span class="hk-eyebrow">${escapeHTML(label)}</span><span class="v">${escapeHTML(
-      formatReading(value, unit, lang),
+      formatReading(value, unit, lang, decimals),
     )}</span></div>`;
   const cells = [figure(t('history.usageLast'), usage.last as number)];
   if (usage.count > 1) {
     cells.push(
-      figure(t('history.usageAverage'), usage.average as number),
+      // The division gives decimals that no reading has: 14,633.333 km says no more than
+      // 14,633.3 km. A small average, such as 0.125 mm, needs them.
+      figure(
+        t('history.usageAverage'),
+        usage.average as number,
+        (usage.average as number) < 100 ? 3 : 1,
+      ),
       figure(t('history.usageShortest'), usage.shortest as number),
       figure(t('history.usageLongest'), usage.longest as number),
     );
@@ -296,8 +305,7 @@ function usageStrip(
  *
  * `unit` is resolved once per history group by the caller rather than looked up
  * here: a `Completion` is a bare history entry and knows nothing about the sensor
- * it came from, and an archived group has no live task to ask at all (its rows then
- * show a bare number, which is still the figure that matters). `interval` is the same
+ * it came from, and an archived group has no live task to ask at all. `interval` is the same
  * arrangement for the usage since the previous completion, which a single entry cannot
  * know either.
  */

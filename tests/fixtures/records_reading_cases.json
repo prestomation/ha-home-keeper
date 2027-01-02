@@ -1,0 +1,107 @@
+{
+  "_comment": "Shared cases for whether a completion records the live value of the sensor. Python is models.task_records_reading, TypeScript is utils.taskRecordsReading.",
+  "cases": [
+    {
+      "name": "usage reads a number",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": {
+          "entity_id": "sensor.x",
+          "mode": "usage"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "threshold reads a number",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": {
+          "entity_id": "sensor.x",
+          "mode": "threshold"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "state reads no number",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": {
+          "entity_id": "sensor.x",
+          "mode": "state"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "availability reads no number",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": {
+          "entity_id": "sensor.x",
+          "mode": "availability"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "template reads no number",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": {
+          "entity_id": "sensor.x",
+          "mode": "template"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "no mode is usage",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": {
+          "entity_id": "sensor.x"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "no binding",
+      "input": {
+        "recurrence_type": "sensor"
+      },
+      "expected": false
+    },
+    {
+      "name": "null binding",
+      "input": {
+        "recurrence_type": "sensor",
+        "sensor": null
+      },
+      "expected": false
+    },
+    {
+      "name": "a binding kept from an earlier type",
+      "input": {
+        "recurrence_type": "floating",
+        "sensor": {
+          "mode": "usage"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "triggered",
+      "input": {
+        "recurrence_type": "triggered"
+      },
+      "expected": false
+    },
+    {
+      "name": "no type",
+      "input": {},
+      "expected": false
+    }
+  ]
+}

@@ -55,6 +55,7 @@ def _load_store() -> types.ModuleType:
     install_ha_stubs()
     watcher = types.ModuleType("hk.sensor_watcher")
     watcher.read_sensor_value = lambda *args, **kwargs: None
+    watcher.read_sensor_unit = lambda *args, **kwargs: ""
     manuals = types.ModuleType("hk.manuals")
 
     async def _delete_documents(hass: object, asset_id: str) -> None:
@@ -284,7 +285,7 @@ def test_completing_a_linked_task_takes_the_links_quantity(store):
     task = _task(store)
     _run(store.set_task_consumable(task["id"], asset["id"], part["id"], quantity=2))
 
-    _run(store.complete_task(task["id"]))
+    _run(store.complete_task(task["id"], NOW - timedelta(hours=1)))
     assert part["stock"] == 2, "the link's quantity, not the part's single spare"
 
     # The second completion crosses the reorder threshold and says so once.

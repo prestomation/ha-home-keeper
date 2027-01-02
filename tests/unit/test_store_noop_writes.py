@@ -91,6 +91,28 @@ def test_the_steps_of_a_problem_task_come_back_with_its_next_mirror(store):  # n
     assert store._problem_steps == {}
 
 
+def test_an_undo_puts_back_the_steps_of_the_latest_entry_only(store):  # noqa: F811
+    """At 1 instant, a skip is before a completion."""
+    at, older = "2026-03-02T00:00:00+00:00", "2026-03-01T00:00:00+00:00"
+
+    def undo(log, entries):
+        task = _task(store, steps=[{"id": "a", "text": "Drain"}])
+        entry = {"ts": at, "steps_checked": ["a"], "steps_total": 1}
+        task.update(completions=[], skips=[], last_completed=None)
+        task.update(entries)
+        task[log] = [entry]
+        if task["completions"]:
+            task["last_completed"] = task["completions"][0]["ts"]
+        name = "delete_completion" if log == "completions" else "delete_skip"
+        _run(getattr(store, name)(task["id"], at))
+        (step,) = store._tasks[task["id"]]["steps"]
+        return step["done"]
+
+    assert undo("skips", {"completions": [{"ts": older}]}) is True
+    assert undo("skips", {"completions": [{"ts": at}]}) is False
+    assert undo("completions", {"skips": [{"ts": at}]}) is True
+
+
 def updated_steps(task: dict) -> list[dict]:
     """The steps as the editor sends them."""
     return [{k: v for k, v in s.items() if k != "done"} for s in task["steps"]]

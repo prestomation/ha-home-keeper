@@ -5,7 +5,7 @@ Before this, skipping a meter task was a no-op that bounced straight back: it cl
 target exceeded and re-armed the task on the very next watcher tick. Fixing it takes
 two halves, and only doing the first leaves the bug half-alive — with the default
 ``combinator: "any"``, an elapsed time backstop re-arms the task no matter where the
-meter stands. These tests pin both halves and the undo path.
+meter stands. These tests pin both halves. ``test_meter_log.py`` has the undo path.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -145,53 +145,3 @@ def test_a_corrupt_stamp_does_not_hide_the_good_ones_after_it():
     task["last_completed"] = "not a date"
     task["skips"] = [{"ts": "2026-07-01T00:00:00-04:00"}]
     assert st.latest_decision_ts(task) == "2026-07-01T00:00:00-04:00"
-
-
-# ── undo ────────────────────────────────────────────────────────────────────
-
-
-def test_deleting_the_anchoring_skip_restores_the_meter_it_moved():
-    """Otherwise the partial progress the user had stays lost at the skip's reading."""
-    out = skip(usage_task(), reading=30000)
-    removed = out["skips"][0]
-    after = r.remove_skip(dict(out), removed["ts"])
-    should_set, restored = st.baseline_after_delete(after, removed, was_latest=True)
-    assert (should_set, restored) == (True, 25000)
-
-
-def test_deleting_an_older_skip_leaves_the_meter_alone():
-    task = skip(usage_task(), now=datetime(2026, 6, 1, tzinfo=TZ), reading=27000)
-    older = task["skips"][0]
-    task = skip(task, now=datetime(2026, 7, 1, tzinfo=TZ), reading=29000)
-    after = r.remove_skip(dict(task), older["ts"])
-    # The later skip is the anchor now, so undoing the older row is bookkeeping only.
-    assert st.baseline_after_delete(after, older, was_latest=False) == (False, None)
-
-
-def test_an_entry_predating_meter_start_falls_back_to_the_previous_reading():
-    """A completion stamped before ``meter_start`` existed carries no baseline to
-    restore, so the anchor falls back to the reading on the completion now latest."""
-    task = usage_task()
-    task["completions"] = [
-        {"ts": "2026-05-01T00:00:00-04:00", "reading": 24000},
-    ]
-    task["last_completed"] = "2026-05-01T00:00:00-04:00"
-    assert st.baseline_after_delete(task, {"ts": "x"}, was_latest=True) == (True, 24000)
-
-
-def test_a_task_with_no_completion_log_at_all_clears_the_baseline():
-    """Nothing left to measure from, so the watcher re-anchors on its next reading
-    rather than counting from a figure that no longer means anything."""
-    task = usage_task()
-    del task["completions"]
-    assert st.baseline_after_delete(task, {"ts": "x"}, was_latest=True) == (True, None)
-
-
-def test_a_non_usage_task_never_moves_its_baseline():
-    task = usage_task()
-    task["sensor"]["mode"] = "threshold"
-    out = skip(task, reading=30000)
-    assert st.baseline_after_delete(out, out["skips"][0], was_latest=True) == (
-        False,
-        None,
-    )

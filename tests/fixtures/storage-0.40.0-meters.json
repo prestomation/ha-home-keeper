@@ -1,0 +1,911 @@
+{
+ "made_by": "version 0.40.0, with its services",
+ "now": "2026-08-18T22:00:00-07:00",
+ "storage": {
+  "tasks": {
+   "ac61d504-858f-485d-87a3-b1bd77e4ee0d": {
+    "id": "ac61d504-858f-485d-87a3-b1bd77e4ee0d",
+    "created": "2026-08-01T10:00:00-07:00",
+    "last_completed": null,
+    "completions": [],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "never_done",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.never_done",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 5000.0
+    },
+    "next_due": null
+   },
+   "39bce504-49d3-4099-a269-84d7a1f58782": {
+    "id": "39bce504-49d3-4099-a269-84d7a1f58782",
+    "created": "2026-08-01T18:00:00-07:00",
+    "last_completed": "2026-08-10T13:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-05T18:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-10T05:00:00-07:00",
+      "reading": 6300.0,
+      "meter_start": 5600.0
+     },
+     {
+      "ts": "2026-08-10T13:00:00-07:00",
+      "cost": 12.5,
+      "reading": 6900.0,
+      "meter_start": 6300.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "plain",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.plain",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6900.0
+    },
+    "next_due": null
+   },
+   "4c902aca-3581-48d6-bf32-cdc9b6bb3597": {
+    "id": "4c902aca-3581-48d6-bf32-cdc9b6bb3597",
+    "created": "2026-08-02T02:00:00-07:00",
+    "last_completed": "2026-08-06T03:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-06T03:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "by_hand",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.by_hand",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 5900.0
+    },
+    "next_due": null
+   },
+   "2044d941-05b2-40c1-889c-7a60a326a0b6": {
+    "id": "2044d941-05b2-40c1-889c-7a60a326a0b6",
+    "created": "2026-08-02T10:00:00-07:00",
+    "last_completed": "2026-08-06T12:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-06T12:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "replaced",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.replaced",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 15.0
+    },
+    "next_due": null
+   },
+   "5b01d0d0-98a8-4c38-af11-b3902ef3f5d2": {
+    "id": "5b01d0d0-98a8-4c38-af11-b3902ef3f5d2",
+    "created": "2026-08-02T18:00:00-07:00",
+    "last_completed": "2026-08-14T15:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-06T21:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-14T15:00:00-07:00",
+      "meter_start": 5600.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "unavailable",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.unavailable",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6400.0
+    },
+    "next_due": null
+   },
+   "ef03c7eb-d648-4bf2-be01-ee7fbc880567": {
+    "id": "ef03c7eb-d648-4bf2-be01-ee7fbc880567",
+    "created": "2026-08-03T02:00:00-07:00",
+    "last_completed": "2026-08-14T23:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-07T06:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-14T23:00:00-07:00",
+      "meter_start": 5600.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "waits",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.waits",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": null
+    },
+    "next_due": null
+   },
+   "cdc721c7-1541-4b81-b95a-152ec1fa39de": {
+    "id": "cdc721c7-1541-4b81-b95a-152ec1fa39de",
+    "created": "2026-08-03T10:00:00-07:00",
+    "last_completed": "2026-08-15T15:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-07T15:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-15T15:00:00-07:00",
+      "reading": 6800.0,
+      "meter_start": 6300.0
+     }
+    ],
+    "skips": [
+     {
+      "ts": "2026-08-15T07:00:00-07:00",
+      "note": "away",
+      "reading": 6300.0,
+      "meter_start": 5600.0
+     },
+     {
+      "ts": "2026-08-15T23:00:00-07:00",
+      "reading": 6900.0,
+      "meter_start": 6800.0
+     }
+    ],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "skips",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.skips",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6900.0
+    },
+    "next_due": null
+   },
+   "2b79e0c4-6899-48ff-850e-fef174c4e868": {
+    "id": "2b79e0c4-6899-48ff-850e-fef174c4e868",
+    "created": "2026-08-03T18:00:00-07:00",
+    "last_completed": "2026-08-11T05:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-08T00:00:00-07:00",
+      "reading": 5650.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-10T21:00:00-07:00",
+      "reading": 6300.0,
+      "meter_start": 5600.0
+     },
+     {
+      "ts": "2026-08-11T05:00:00-07:00",
+      "reading": 6950.0,
+      "meter_start": 6300.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "edited",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.edited",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6950.0
+    },
+    "next_due": null
+   },
+   "2b2e3bcc-6b5a-4e68-8ea7-8106ccf7da5f": {
+    "id": "2b2e3bcc-6b5a-4e68-8ea7-8106ccf7da5f",
+    "created": "2026-08-04T02:00:00-07:00",
+    "last_completed": "2026-08-11T21:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-08T09:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-11T13:00:00-07:00",
+      "reading": 6300.0,
+      "meter_start": 5600.0
+     },
+     {
+      "ts": "2026-08-11T21:00:00-07:00",
+      "cost": 12.5,
+      "reading": 6900.0,
+      "meter_start": 6300.0
+     },
+     {
+      "ts": "2026-08-11T14:00:00-07:00",
+      "reading": 6350.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "late",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.late",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6900.0
+    },
+    "next_due": null
+   },
+   "4f7ba0bc-ff89-4aee-85e2-eff9ad6a162a": {
+    "id": "4f7ba0bc-ff89-4aee-85e2-eff9ad6a162a",
+    "created": "2026-08-04T10:00:00-07:00",
+    "last_completed": "2026-08-12T05:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-08T18:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-12T05:00:00-07:00",
+      "reading": 6300.0,
+      "meter_start": 6900.0
+     },
+     {
+      "ts": "2026-08-08T19:00:00-07:00",
+      "cost": 12.5,
+      "reading": 6900.0,
+      "meter_start": 5600.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "moved",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.moved",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6300.0
+    },
+    "next_due": null
+   },
+   "8a0e8dca-ee1b-419f-bbc8-772787825828": {
+    "id": "8a0e8dca-ee1b-419f-bbc8-772787825828",
+    "created": "2026-08-04T18:00:00-07:00",
+    "last_completed": "2026-08-09T03:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-09T03:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "due",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.due",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 5600.0
+    },
+    "next_due": "2026-08-17T17:00:00-07:00",
+    "due_cause": {
+     "kind": "limit",
+     "next_due": "2026-08-17T17:00:00-07:00"
+    }
+   },
+   "c7ffaff6-d2db-4ccc-86dc-824527217911": {
+    "id": "c7ffaff6-d2db-4ccc-86dc-824527217911",
+    "created": "2026-08-05T02:00:00-07:00",
+    "last_completed": "2026-08-13T05:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-09T12:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0,
+      "meter_start": 5000.0
+     },
+     {
+      "ts": "2026-08-13T05:00:00-07:00",
+      "cost": 12.5,
+      "reading": 6900.0,
+      "meter_start": 5600.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "deleted",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.deleted",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6900.0
+    },
+    "next_due": null
+   },
+   "19dacc07-0562-4d83-a484-c85310fa22a0": {
+    "id": "19dacc07-0562-4d83-a484-c85310fa22a0",
+    "created": "2026-08-05T10:00:00-07:00",
+    "last_completed": "2026-08-13T21:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-09T21:00:00-07:00",
+      "note": "first",
+      "reading": 5600.0
+     },
+     {
+      "ts": "2026-08-13T13:00:00-07:00",
+      "reading": 6300.0
+     },
+     {
+      "ts": "2026-08-13T21:00:00-07:00",
+      "cost": 12.5,
+      "reading": 6900.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "older_version",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.older_version",
+     "mode": "usage",
+     "target": 1000.0,
+     "unit": "km",
+     "baseline": 6900.0
+    },
+    "next_due": null
+   },
+   "3c0c2fe4-57b1-40e8-bf26-10bce185b16d": {
+    "id": "3c0c2fe4-57b1-40e8-bf26-10bce185b16d",
+    "created": "2026-08-17T18:00:00-07:00",
+    "last_completed": "2026-08-18T01:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-18T01:00:00-07:00",
+      "reading": 58.0
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "threshold",
+    "notes": "",
+    "recurrence_type": "sensor",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "sensor": {
+     "entity_id": "sensor.airflow",
+     "mode": "threshold",
+     "comparison": "<",
+     "value": 60.0
+    },
+    "next_due": null
+   },
+   "99d66546-b23e-4cf9-a908-44a6d3bf3d9f": {
+    "id": "99d66546-b23e-4cf9-a908-44a6d3bf3d9f",
+    "created": "2026-08-18T08:00:00-07:00",
+    "last_completed": "2026-08-18T15:00:00-07:00",
+    "completions": [
+     {
+      "ts": "2026-08-18T15:00:00-07:00",
+      "prior_due": "2026-08-18T08:00:00-07:00"
+     }
+    ],
+    "skips": [],
+    "source": null,
+    "managed_by": null,
+    "external_id": "",
+    "labels": [],
+    "card_links": [],
+    "task_chips": [],
+    "tag_id": null,
+    "require_tag_scan": false,
+    "snooze_hours": null,
+    "name": "floating",
+    "notes": "",
+    "recurrence_type": "floating",
+    "device_id": null,
+    "area_id": null,
+    "enabled": true,
+    "completion_detail": "none",
+    "completion_required_fields": [],
+    "active_season": null,
+    "interval": 3,
+    "unit": "months",
+    "next_due": "2026-11-18T15:00:00-08:00"
+   }
+  },
+  "assets": {}
+ },
+ "expected": {
+  "never_done": {
+   "id": "ac61d504-858f-485d-87a3-b1bd77e4ee0d",
+   "start": 5000.0,
+   "next_due": null,
+   "undo": {}
+  },
+  "plain": {
+   "id": "39bce504-49d3-4099-a269-84d7a1f58782",
+   "start": 6900.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-05T18:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-10T05:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-10T13:00:00-07:00": {
+     "start": 6300.0,
+     "next_due": null
+    }
+   }
+  },
+  "by_hand": {
+   "id": "4c902aca-3581-48d6-bf32-cdc9b6bb3597",
+   "start": 5900.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-06T03:00:00-07:00": {
+     "start": 5000.0,
+     "next_due": null
+    }
+   }
+  },
+  "replaced": {
+   "id": "2044d941-05b2-40c1-889c-7a60a326a0b6",
+   "start": 15.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-06T12:00:00-07:00": {
+     "start": 5000.0,
+     "next_due": null
+    }
+   }
+  },
+  "unavailable": {
+   "id": "5b01d0d0-98a8-4c38-af11-b3902ef3f5d2",
+   "start": 6400.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-06T21:00:00-07:00": {
+     "start": 6400.0,
+     "next_due": null
+    },
+    "2026-08-14T15:00:00-07:00": {
+     "start": 5600.0,
+     "next_due": null
+    }
+   }
+  },
+  "waits": {
+   "id": "ef03c7eb-d648-4bf2-be01-ee7fbc880567",
+   "start": null,
+   "next_due": null,
+   "undo": {
+    "2026-08-07T06:00:00-07:00": {
+     "start": null,
+     "next_due": null
+    },
+    "2026-08-14T23:00:00-07:00": {
+     "start": 5600.0,
+     "next_due": null
+    }
+   }
+  },
+  "skips": {
+   "id": "cdc721c7-1541-4b81-b95a-152ec1fa39de",
+   "start": 6900.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-07T15:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-15T15:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-15T07:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-15T23:00:00-07:00": {
+     "start": 6800.0,
+     "next_due": null
+    }
+   }
+  },
+  "edited": {
+   "id": "2b79e0c4-6899-48ff-850e-fef174c4e868",
+   "start": 6950.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-08T00:00:00-07:00": {
+     "start": 6950.0,
+     "next_due": null
+    },
+    "2026-08-10T21:00:00-07:00": {
+     "start": 6950.0,
+     "next_due": null
+    },
+    "2026-08-11T05:00:00-07:00": {
+     "start": 6300.0,
+     "next_due": null
+    }
+   }
+  },
+  "late": {
+   "id": "2b2e3bcc-6b5a-4e68-8ea7-8106ccf7da5f",
+   "start": 6900.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-08T09:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-11T13:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-11T21:00:00-07:00": {
+     "start": 6300.0,
+     "next_due": null
+    },
+    "2026-08-11T14:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    }
+   }
+  },
+  "moved": {
+   "id": "4f7ba0bc-ff89-4aee-85e2-eff9ad6a162a",
+   "start": 6300.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-08T18:00:00-07:00": {
+     "start": 6300.0,
+     "next_due": null
+    },
+    "2026-08-12T05:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-08T19:00:00-07:00": {
+     "start": 6300.0,
+     "next_due": null
+    }
+   }
+  },
+  "due": {
+   "id": "8a0e8dca-ee1b-419f-bbc8-772787825828",
+   "start": 5600.0,
+   "next_due": "2026-08-17T17:00:00-07:00",
+   "undo": {
+    "2026-08-09T03:00:00-07:00": {
+     "start": 5000.0,
+     "next_due": "2026-08-17T17:00:00-07:00"
+    }
+   }
+  },
+  "deleted": {
+   "id": "c7ffaff6-d2db-4ccc-86dc-824527217911",
+   "start": 6900.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-09T12:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-13T05:00:00-07:00": {
+     "start": 5600.0,
+     "next_due": null
+    }
+   }
+  },
+  "older_version": {
+   "id": "19dacc07-0562-4d83-a484-c85310fa22a0",
+   "start": 6900.0,
+   "next_due": null,
+   "undo": {
+    "2026-08-09T21:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-13T13:00:00-07:00": {
+     "start": 6900.0,
+     "next_due": null
+    },
+    "2026-08-13T21:00:00-07:00": {
+     "start": 6300.0,
+     "next_due": null
+    }
+   }
+  },
+  "threshold": {
+   "id": "3c0c2fe4-57b1-40e8-bf26-10bce185b16d",
+   "start": null,
+   "next_due": null,
+   "undo": {
+    "2026-08-18T01:00:00-07:00": {
+     "start": null,
+     "next_due": null
+    }
+   }
+  },
+  "floating": {
+   "id": "99d66546-b23e-4cf9-a908-44a6d3bf3d9f",
+   "start": null,
+   "next_due": "2026-11-18T15:00:00-08:00",
+   "undo": {
+    "2026-08-18T15:00:00-07:00": {
+     "start": null,
+     "next_due": "2026-08-18T08:00:00-07:00"
+    }
+   }
+  }
+ }
+}

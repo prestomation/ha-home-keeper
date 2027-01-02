@@ -26,6 +26,8 @@ import {
   round1,
   SNOOZE_PRESETS,
   snoozePresetHours,
+  showsReadingBox,
+  taskRecordsReading,
   taskSnoozeHours,
   zonedParts,
   zonedMidnight,
@@ -639,6 +641,23 @@ function consumableFields(
   ];
 }
 
+/**
+ * Whether the task form has the **Reading unit** field. It is there after the first
+ * reading, or when the task has a unit. A task that reads its meter from a sensor has
+ * the unit of that sensor.
+ */
+export function offersReadingUnit(task: Partial<Task>): boolean {
+  if (task.managed_by?.locked_fields?.includes('reading_unit')) return false;
+  // The form holds the mode in a field of its own, before there is a binding.
+  const flat = (task as Record<string, unknown>).sensor_mode as SensorBinding['mode'];
+  const sensor = { ...task.sensor, mode: flat ?? task.sensor?.mode } as SensorBinding;
+  if (taskRecordsReading({ recurrence_type: task.recurrence_type, sensor })) return false;
+  // A stored task with no unit has `null` or no key. A form that the user cleared has the
+  // key with no text, and the field must not go away while the user types a new unit.
+  const inForm = 'reading_unit' in task && task.reading_unit !== null;
+  return inForm || showsReadingBox(task);
+}
+
 export function taskSchemaSections(
   task: Partial<Task>,
   consumables: { value: string; label: string }[] = [],
@@ -1037,6 +1056,7 @@ export function taskSchemaSections(
           } as FormField,
         ]
       : []),
+    ...(offersReadingUnit(task) ? [{ name: 'reading_unit', selector: selText() } as FormField] : []),
   ];
 
   // One section per active-season window, each holding the same two rows. A window
@@ -1319,6 +1339,9 @@ export function taskFormData(task: Partial<Task>): Record<string, unknown> {
     // task) or the flat token strings the form mutates onto the edit state.
     card_links: cardLinkTokens(task),
     completion_detail: task.completion_detail ?? 'none',
+    // Only when the form shows it. The card gives all of this data back on each change,
+    // and a key for a hidden field would show the field (`offersReadingUnit`).
+    ...(offersReadingUnit(task) ? { reading_unit: task.reading_unit ?? '' } : {}),
   };
 }
 
@@ -1371,6 +1394,8 @@ export function taskFormSchemaKey(task: Partial<Task> | Record<string, unknown>)
     d.recurrence_type === 'fixed' && d.freq === 'MONTHLY'
       ? anchorDay((task as Partial<Task>).anchor)?.toISOString() ?? null
       : null,
+    // The answer for On completion shows or hides the unit of the readings.
+    offersReadingUnit(task as Partial<Task>),
   ]);
 }
 
@@ -1436,6 +1461,7 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     completion_required_fields: [...(task.completion_required_fields ?? [])],
     ...consumableFormSeed(task),
     snooze_hours: taskSnoozeHours(task),
+    reading_unit: task.reading_unit ?? null,
     // The season is part of the rule. Without it, a copy of a seasonal task is due
     // all year (F02-4). Copy each window, so the copy shares no object with the
     // source task.
@@ -1654,6 +1680,8 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   // empty choice sends null and clears it. A task kind whose form has no such field
   // (a triggered task) sends back the stored value, so a save does not clear it.
   payload.snooze_hours = snoozeHoursFromForm(task.snooze_hours);
+  // The unit of the readings round-trips in the same way, also when the form hides it.
+  payload.reading_unit = (task.reading_unit ?? '').trim() || null;
   // Labels apply to every task kind (including triggered) and always round-trip,
   // so an empty array correctly clears a task's labels on update.
   payload.labels = Array.isArray(task.labels) ? task.labels : [];

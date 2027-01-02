@@ -629,12 +629,17 @@ export function formatQuantity(value: number, unit?: string | null, lang?: strin
  *
  * An odometer is the case that matters: `163900` is hard to read and `163,900 km` is
  * not, and the grouping separator is a comma in English and a point in German, so the
- * language has to reach the formatter. One decimal at most, the same resolution
- * `round1` keeps, because a maintenance interval does not need more.
+ * language has to reach the formatter. It shows `decimals` decimals at most: 3, because a
+ * tread depth of 1.25 mm is a reading too.
  */
-export function formatReading(value: number, unit?: string | null, lang?: string): string {
+export function formatReading(
+  value: number,
+  unit?: string | null,
+  lang?: string,
+  decimals = 3,
+): string {
   const text = new Intl.NumberFormat(lang || undefined, {
-    maximumFractionDigits: 1,
+    maximumFractionDigits: decimals,
   }).format(value);
   const label = (unit || '').trim();
   return label ? `${text} ${label}` : text;
@@ -829,11 +834,11 @@ export function typedStock(input: {
  * Whether completing `task` records the bound sensor's reading.
  *
  * True for a sensor task in a *numeric* mode — `usage` or `threshold`. A `state`
- * binding compares a string (`on`, `docked`), so there is no number to log. Mirrors
- * `models.task_records_reading` on the backend; both exist so the panel can decide
- * whether to offer the field without a round trip, and both are the single place the
- * scope is written down, so widening it later is one line on each side.
+ * binding compares a string (`on`, `docked`), so there is no number to read. Mirrors
+ * `models.task_records_reading` on the backend. This is about the live value only: the
+ * user can type a reading on each task ({@link showsReadingBox}).
  */
+// parity: records_reading
 export function taskRecordsReading(task: Partial<Task> | null | undefined): boolean {
   if (!task || task.recurrence_type !== 'sensor') return false;
   // An absent binding has nothing to read, so check for it before applying
@@ -841,6 +846,19 @@ export function taskRecordsReading(task: Partial<Task> | null | undefined): bool
   if (!task.sensor) return false;
   const mode = task.sensor.mode ?? 'usage';
   return mode === 'usage' || mode === 'threshold';
+}
+
+/**
+ * Whether a dialog shows the reading box of `task` at once. It does for a task that
+ * reads a meter, has a unit for its readings, or has a reading in its history. On each
+ * other task a link opens the box, so the dialog stays short.
+ */
+export function showsReadingBox(task: Partial<Task>): boolean {
+  return (
+    taskRecordsReading(task) ||
+    !!task.reading_unit ||
+    [...(task.completions ?? []), ...(task.skips ?? [])].some((e) => e.reading != null)
+  );
 }
 
 /**
@@ -864,11 +882,20 @@ export function showsUsageIntervals(task: Partial<Task> | null | undefined): boo
  * backend model — so fall back to the bound entity's `unit_of_measurement`. An
  * `attribute` binding reads an arbitrary attribute whose unit the entity does not
  * describe, so that falls through to no label rather than borrowing a wrong one.
+ *
+ * On each other task the user types the reading, and only the task's own `reading_unit`
+ * describes it: a door sensor or a template has nothing to do with that number. A meter
+ * without a unit shows none: a `reading_unit` there is from an earlier type of the task.
  */
+// parity: reading_unit
 export function readingUnit(
   task: Partial<Task> | null | undefined,
   hass?: Hass,
 ): string {
+  return taskRecordsReading(task) ? sensorUnit(task, hass) : task?.reading_unit || '';
+}
+
+function sensorUnit(task: Partial<Task> | null | undefined, hass?: Hass): string {
   const s = task?.sensor;
   if (!s) return '';
   if (s.unit) return s.unit;
@@ -2395,7 +2422,7 @@ const TS_HAS_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
  * rule that keeps a skip out of the completion tally and the cadence.
  */
 export function usageIntervalStats(
-  completions?: { ts: string; reading?: number }[],
+  completions?: Pick<Completion, 'ts' | 'reading' | 'old_meter'>[],
 ): UsageIntervalStats {
   // Stryker disable next-line ArrayDeclaration: equivalent — the stand-in entry the
   // mutator puts in the empty fallback has no numeric `reading`, so the filter below
@@ -2410,8 +2437,16 @@ export function usageIntervalStats(
     // viewer's own zone, so the same history would order differently in Berlin and in
     // Seattle, and the backend refuses to compare it against an offset-bearing one at
     // all. Neither is an answer, so both sides drop it.
-    .filter((c) => Number.isFinite(c.reading) && TS_HAS_OFFSET.test(c.ts))
-    .map((c) => ({ ts: c.ts, at: new Date(c.ts).getTime(), reading: c.reading as number }))
+    //
+    // An entry with `old_meter` has no reading of this meter. It stays in the list, so
+    // that there is no interval across it: the meter did not see all of the use.
+    .map((c) => ({ ...c, other: c.old_meter != null }))
+    .filter((c) => (c.other || Number.isFinite(c.reading)) && TS_HAS_OFFSET.test(c.ts))
+    .map((c) => ({
+      ts: c.ts,
+      at: new Date(c.ts).getTime(),
+      reading: c.other ? NaN : (c.reading as number),
+    }))
     // The offset test above reads the tail, not the whole stamp, so text that merely
     // ends in one still has to be parsed before it can be ordered.
     .filter((c) => !Number.isNaN(c.at))
@@ -2420,7 +2455,8 @@ export function usageIntervalStats(
   const gaps: number[] = [];
   for (let i = 1; i < dated.length; i += 1) {
     const gap = dated[i].reading - dated[i - 1].reading;
-    if (gap < 0) continue;
+    // Also skips NaN, which each difference with another meter is.
+    if (!(gap >= 0)) continue;
     byTs.set(dated[i].ts, gap);
     gaps.push(gap);
   }

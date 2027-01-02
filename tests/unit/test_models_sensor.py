@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
+import hk_meter_log as ml
 import hk_models as m
 import pytest
 from asserts import raises_exactly
@@ -117,7 +118,7 @@ def test_update_sensor_target_does_not_rearm():
     )
     # Simulate the watcher having armed it and stamped a baseline.
     task["next_due"] = NOW.isoformat()
-    task["sensor"]["baseline"] = 1000
+    ml.watcher_start(task, 1000)
     updated = m.merge_update(
         task,
         {"sensor": {"entity_id": "sensor.odo", "mode": "usage", "target": 20000}},
@@ -279,7 +280,7 @@ def test_adding_a_backstop_preserves_the_accumulated_baseline():
         },
         now=NOW,
     )
-    task["sensor"]["baseline"] = 660
+    ml.watcher_start(task, 660)
     updated = m.merge_update(
         task,
         {

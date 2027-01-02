@@ -34,7 +34,11 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import (
     CALLBACK_TYPE,
     Event,
@@ -190,6 +194,18 @@ def read_sensor_value(hass: HomeAssistant, cfg: dict[str, Any] | None) -> float 
     evaluation rather than arm on bad data.
     """
     return sensor_tasks.parse_reading(_raw_reading(hass, cfg))
+
+
+def read_sensor_unit(hass: HomeAssistant, cfg: dict[str, Any] | None) -> str:
+    """The unit that the bound entity reports, or ``""``.
+
+    The unit of the entity does not describe an ``attribute``, so that gives ``""``.
+    """
+    entity_id = (cfg or {}).get("entity_id")
+    if not cfg or not entity_id or cfg.get("attribute"):
+        return ""
+    state = hass.states.get(entity_id)
+    return str(state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) or "") if state else ""
 
 
 def read_sensor_state(hass: HomeAssistant, cfg: dict[str, Any] | None) -> str | None:

@@ -263,3 +263,17 @@ def test_a_done_clears_the_steps_and_an_undo_checks_them_again(hk):
     for ts, left in ((earlier, ["b"]), (entry["ts"], ["a", "b"])):
         _call(hk, "delete_completion", task_id=task_id, ts=ts)
         assert _checked(hk, task_id) == left
+
+
+def test_a_second_done_at_the_same_instant_draws_the_part_1_time(hk):
+    """Like the real store, so a companion can test a repeated event."""
+    task_id = _add_prep(hk)
+    part = {"id": "p1", "name": "Filter", "stock": 4}
+    hk.assets["a1"] = {"id": "a1", "name": "Heater", "parts": [part]}
+    hk.tasks[task_id]["source"] = {"parts": [{"asset_id": "a1", "part_id": "p1"}]}
+    ts = "2026-03-01T09:00:00+00:00"
+    for _ in range(2):
+        _call(hk, "complete_task", task_id=task_id, completed_at=ts)
+    assert part["stock"] == 3
+    _call(hk, "delete_completion", task_id=task_id, ts=ts)
+    assert part["stock"] == 4

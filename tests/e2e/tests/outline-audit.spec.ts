@@ -130,6 +130,17 @@ const VIEWS: View[] = [
     },
   },
   {
+    name: 'Task page, Done dialog with the meter reading',
+    url: WATER_FILTER,
+    before: async (page) => {
+      await panel(page).locator('.hk-detail-actions .hk-split-caret').click();
+      await panel(page).locator('.hk-defer-details').click();
+      await dialogOpen(page);
+      await panel(page).locator('.hk-add-reading').click();
+      await expect(panel(page).locator('.hk-reading-form input')).toBeVisible();
+    },
+  },
+  {
     name: 'Task page, History',
     url: `/home-keeper/tasks/${TASK.fridgeFilter}/history`,
     before: async (page) => {

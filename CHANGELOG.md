@@ -6,6 +6,37 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b16] - 2027-01-01
+
+### Added
+
+- **[Completion meter readings](https://prestomation.github.io/ha-home-keeper/docs/guide/completions#record-a-meter-reading).**
+  Record the number on a meter, such as the odometer of a car, on each completion or skip of a task.
+  The history shows it with the reading unit of the task, such as km.
+  (Fixes #598) (Thanks @Tomblarom!)
+  Docs: docs/guide/tasks/completions.md, docs/guide/tasks/snooze-and-skip.md, docs/guide/automation/import-export.md
+
+### Changed
+
+- **Meter start by hand.** A start that you set for a usage meter after this update stays when you
+  edit or delete a completion or skip from before it. Until now, such an edit or delete could replace
+  your start.
+
+### Fixed
+
+- **Corrected readings after undo.** When you correct a meter reading and then delete the completion
+  or skip after it, the usage meter now starts from the corrected reading. The same is true when an
+  import corrects the reading.
+- **Old readings on new meters.** When you change a task to a usage task or to a different sensor,
+  its older readings no longer move the start of the new meter. The last and average interval now use
+  only the readings of the new meter.
+- **Repeated completions and stock.** A second completion of a task at exactly the same time no longer
+  takes the part from the stock again.
+- **Small decimals in history.** The history now shows a meter reading with up to 3 decimals, such as
+  1.25 mm.
+- **Moved completion readings.** When you move a completion to a different date, its
+  `home_keeper_task_completed` event now has the meter reading.
+
 ## [0.41.0b3] - 2027-01-02
 
 ### Fixed

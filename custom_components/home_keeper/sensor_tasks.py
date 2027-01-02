@@ -48,9 +48,10 @@ from __future__ import annotations
 
 import math
 from datetime import UTC, datetime, timedelta, tzinfo
+from itertools import pairwise
 from typing import Any
 
-from . import due_cause, recurrence, undo_chain
+from . import due_cause, meter_log, recurrence
 from .const import (
     REC_SENSOR,
     SENSOR_CMP_EQ,
@@ -198,6 +199,16 @@ def is_latest_decision(task: dict[str, Any], when: datetime) -> bool:
     return latest is None or when >= latest
 
 
+def is_latest_entry(task: dict[str, Any], log: str, ts: str) -> bool:
+    """Whether the entry at *ts* in *log* is the latest Done or Skip of *task*.
+
+    At 1 instant, a skip is before a completion. An undo of the latest entry puts back
+    what that entry reset: the meter and the steps.
+    """
+    after = log == "skips" and meter_log.entry_at(task, "completions", ts) is not None
+    return ts == latest_decision_ts(task) and not after
+
+
 def backstop_due(
     task: dict[str, Any], cfg: dict[str, Any], *, tz: tzinfo | None = None
 ) -> datetime | None:
@@ -234,106 +245,6 @@ def backstop_due(
         return None
 
 
-def baseline_after_delete(
-    task: dict[str, Any],
-    removed_entry: dict[str, Any] | None,
-    *,
-    was_latest: bool,
-) -> tuple[bool, float | None]:
-    """Decide a usage meter's baseline after a completion **or skip** is undone.
-
-    Completing a usage task moves ``sensor.baseline`` forward to the completion
-    reading (see ``store._reset_usage_baseline``), so undoing that completion must
-    put the baseline back where it was — otherwise the partial progress the user had
-    (3,000 of 10,000 miles) stays lost at zero. Skipping does the same thing for the
-    same reason (a skipped oil change starts its next 5,000 miles from here), so
-    undoing a skip restores it the same way. Only whichever entry currently *anchors*
-    the meter matters; undoing an older row either way is pure bookkeeping and leaves
-    the baseline alone.
-
-    *task* is the task **after** the entry was removed (it no longer appears in
-    ``completions``/``skips``); *removed_entry* is the entry that was deleted; and
-    *was_latest* is whether that entry was the meter anchor before removal — the
-    caller knows which list it came from, so it decides.
-
-    Returns ``(should_set, new_baseline)``:
-
-    * ``(False, None)`` — leave ``sensor.baseline`` untouched (not a usage task, or
-      an older row was undone).
-    * ``(True, value)`` — set ``sensor.baseline`` to *value*. The value is the
-      baseline the undone completion had replaced, recorded on it as ``meter_start``
-      when it was completed. A completion recorded before that field existed has no
-      ``meter_start``; fall back to the now-latest remaining completion's ``reading``
-      (which is what the baseline would have been anchored to), or ``None`` when no
-      completion remains — clearing the baseline so the watcher re-anchors on its
-      next valid reading rather than measuring from a stale figure.
-    """
-    cfg = sensor_config(task)
-    if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE or not was_latest:
-        return (False, None)
-    if removed_entry is not None and "meter_start" in removed_entry:
-        return (True, removed_entry.get("meter_start"))
-    # Backward compatibility: an entry stamped before ``meter_start`` existed. The
-    # baseline was anchored to the reading at the previous completion, which is the
-    # latest one still in the history now.
-    latest_ts = task.get("last_completed")
-    latest = next(
-        (c for c in task.get("completions", []) if c.get("ts") == latest_ts), None
-    )
-    return (True, (latest or {}).get("reading"))
-
-
-def _meter_links(
-    task: dict[str, Any],
-) -> list[tuple[dict[str, Any], undo_chain.Link]]:
-    """Each completion and skip of *task* that reset the meter, with its link."""
-    entries = [*(task.get("completions") or []), *(task.get("skips") or [])]
-    return [(entry, meter_link(entry)) for entry in entries if "meter_start" in entry]
-
-
-def meter_link(entry: dict[str, Any]) -> undo_chain.Link:
-    """The meter start that *entry* replaced, and the reading that it set."""
-    return undo_chain.Link(
-        at=datetime.fromisoformat(entry["ts"]),
-        before=entry["meter_start"],
-        after=entry.get("reading"),
-    )
-
-
-def _store_meter_links(
-    linked: list[tuple[dict[str, Any], undo_chain.Link]],
-) -> None:
-    for entry, link in linked:
-        entry["meter_start"] = link.before
-
-
-def unlink_meter_start(task: dict[str, Any], removed: dict[str, Any]) -> None:
-    """Close the chain of meter starts after *removed* left the log of *task*."""
-    if "meter_start" not in removed:
-        return
-    linked = _meter_links(task)
-    undo_chain.remove([link for _entry, link in linked], meter_link(removed))
-    _store_meter_links(linked)
-
-
-def move_meter_start(task: dict[str, Any], old: dict[str, Any], new_ts: str) -> None:
-    """Close the chain of meter starts after the entry *old* moved to *new_ts*.
-
-    *task* holds the moved entry. The baseline of the meter moves too, when the entry
-    was the latest one or is the latest one now.
-    """
-    cfg = sensor_config(task)
-    if cfg is None or cfg.get("mode") != SENSOR_MODE_USAGE or "meter_start" not in old:
-        return
-    linked = _meter_links(task)
-    moved = next(link for entry, link in linked if entry["ts"] == new_ts)
-    others = [link for _entry, link in linked if link is not moved]
-    cfg["baseline"] = undo_chain.move(
-        others, meter_link(old), moved, cfg.get("baseline")
-    )
-    _store_meter_links(linked)
-
-
 def usage_intervals(task: dict[str, Any]) -> list[float]:
     """The usage recorded between consecutive completions of *task*, oldest first.
 
@@ -351,19 +262,25 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
     insertion order, so a back-dated completion sits at the end of the list, and a
     store that has seen a timezone change can hold mixed offsets.
 
-    A negative difference is dropped, because the meter was reset or replaced between
-    the two completions (see :func:`evaluate_usage`) and there is no usage figure to
-    report. A zero difference is kept: two completions at the same reading are 0 units
-    apart, which is a real answer.
+    An entry with :data:`meter_log.OLD_METER` has no reading of this meter. There is no
+    interval across it, because the meter did not see all of the use. A negative
+    difference is dropped, because the meter was reset or replaced between the two
+    completions (see :func:`evaluate_usage`) and there is no usage figure to report. A
+    zero difference is kept: two completions at the same reading are 0 units apart,
+    which is a real answer.
     """
-    dated: list[tuple[datetime, float]] = []
+    dated: list[tuple[datetime, float | None]] = []
     for entry in task.get("completions", []):
         raw_reading = entry.get("reading")
-        if isinstance(raw_reading, bool) or not isinstance(raw_reading, (int, float)):
-            continue
-        reading = float(raw_reading)
-        if not math.isfinite(reading):
-            continue
+        reading: float | None = None
+        if meter_log.OLD_METER not in entry:
+            if isinstance(raw_reading, bool) or not isinstance(
+                raw_reading, (int, float)
+            ):
+                continue
+            reading = float(raw_reading)
+            if not math.isfinite(reading):
+                continue
         raw_ts = entry.get("ts")
         if not raw_ts:
             continue
@@ -384,8 +301,12 @@ def usage_intervals(task: dict[str, Any]) -> list[float]:
             continue
         dated.append((when, reading))
     dated.sort(key=lambda pair: pair[0])
-    gaps = [dated[i][1] - dated[i - 1][1] for i in range(1, len(dated))]
-    return [gap for gap in gaps if gap >= 0]
+    readings = [reading for _when, reading in dated]
+    return [
+        now - last
+        for last, now in pairwise(readings)
+        if last is not None and now is not None and now >= last
+    ]
 
 
 # parity: usage_intervals
@@ -449,9 +370,7 @@ def evaluate_usage(
     a year still needs its annual service). With no reading, the meter half simply can't
     be met and the baseline is left alone.
     """
-    cfg = sensor_config(task)
-    assert cfg is not None
-    raw_baseline = cfg.get("baseline")
+    raw_baseline = meter_log.baseline(task)
     if reading is not None:
         if raw_baseline is None:
             return {
@@ -498,7 +417,7 @@ def usage_condition(
     """
     cfg = sensor_config(task)
     assert cfg is not None
-    baseline = cfg.get("baseline")
+    baseline = meter_log.baseline(task)
     usage_met: bool | None = None
     if reading is not None:
         usage_met = baseline is not None and reading - float(baseline) >= float(

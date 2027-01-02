@@ -30,6 +30,7 @@ LOOP_STEP_OPT_OUTS = {
 #: Every test that allows a warning log, as ``file::test``.
 ALLOWED_LOGS = {
     "test_definition_edit.py::test_a_condition_with_no_answer_keeps_the_task_due",
+    "test_meter_conversion.py::test_it_keeps_its_start_and_its_log",
     "test_opt_outs.py::test_the_log_check_sees_an_allowed_warning",
     "test_dynamic_entities.py::test_a_self_owned_task_device_goes_with_its_task",
 }

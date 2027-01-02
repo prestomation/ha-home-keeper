@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 97da99d1c473
+source_hash: 42cfc16c79ae
 ---
 
 # Task model and recurrence
@@ -71,7 +71,7 @@ panel and the dashboard card the Snooze, Skip and Due today actions and the sche
   (`models._same_schedule_value`), so a rename keeps a snooze and a finished one-off done. A fixed
   or floating task then follows [Edit of a schedule](#edit-of-a-schedule).
 - A legacy `freq` or `interval` edit rewrites the rule. A new rule keeps or drops each move.
-- Labels, card links, chips, `external_id`, the tag and `snooze_hours` change only if sent.
+- Labels, links, chips, `external_id`, tag, `snooze_hours` and `reading_unit` change only if sent.
 
 ### Edit of a schedule
 

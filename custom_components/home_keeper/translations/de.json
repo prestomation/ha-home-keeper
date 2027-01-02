@@ -123,6 +123,10 @@
           "name": "Verschiebedauer",
           "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Der Dialog Verschieben startet mit dieser Dauer, und die Schaltfläche Verschieben einer Benachrichtigung verwendet sie. Leer lassen für die üblichen Dauern."
         },
+        "reading_unit": {
+          "name": "Einheit des Zählerstands",
+          "description": "Die Einheit, die der Verlauf neben einem Zählerstand dieser Aufgabe anzeigt, zum Beispiel km, höchstens 16 Zeichen. Leer lassen für keine Einheit. Eine Verbrauchs- oder Schwellenaufgabe zeigt die Einheit ihres Sensors an."
+        },
         "source": {
           "name": "Quelle",
           "description": "Undurchsichtige Herkunftsangabe, die der Integration gehört, die die Aufgabe erstellt hat. Home Keeper speichert und gibt sie unverändert zurück und wertet sie nie aus. Siehe docs/INTEGRATING.md."
@@ -229,6 +233,10 @@
           "name": "Verschiebedauer",
           "description": "Stunden, um die Verschieben diese Aufgabe verschiebt. Einen leeren Wert senden, um wieder die üblichen Dauern zu verwenden."
         },
+        "reading_unit": {
+          "name": "Einheit des Zählerstands",
+          "description": "Die Einheit, die der Verlauf neben einem Zählerstand dieser Aufgabe anzeigt, zum Beispiel km, höchstens 16 Zeichen. Leer lassen für keine Einheit. Eine Verbrauchs- oder Schwellenaufgabe zeigt die Einheit ihres Sensors an."
+        },
         "source": {
           "name": "Quelle",
           "description": "Undurchsichtige Herkunftsangabe, die der Integration gehört, die die Aufgabe erstellt hat. Jeder Namensraum ersetzt den gespeicherten Namensraum mit demselben Namen. Ein Namensraum mit dem Wert null wird entfernt. Siehe docs/INTEGRATING.md."
@@ -303,13 +311,13 @@
         },
         "reading": {
           "name": "Zählerstand",
-          "description": "Bei einer Sensoraufgabe im Verbrauchs- oder Schwellenmodus der Wert des gebundenen Sensors zum Zeitpunkt der Arbeit. Ohne Angabe liest Home Keeper den Sensor live aus. Bei Rückdatierung ausdrücklich angeben, da der Zähler inzwischen weitergelaufen ist. Bei einer Verbrauchsaufgabe wird daraus zugleich der neue Startwert."
+          "description": "Die Zahl auf einem Zähler, als die Arbeit erledigt wurde, zum Beispiel auf einem Kilometerzähler. Jede Aufgabe nimmt einen Wert an, und der Verlauf zeigt ihn an. Bei einer Sensoraufgabe im Verbrauchs- oder Schwellenmodus kann er entfallen, dann liest Home Keeper den Sensor aus. Den Wert angeben, wenn completed_at in der Vergangenheit liegt, da der Zähler inzwischen weitergelaufen ist. Bei einer Verbrauchsaufgabe beginnt die Zählung außerdem wieder bei dieser Zahl."
         }
       }
     },
     "update_completion": {
       "name": "Erledigung aktualisieren",
-      "description": "Ändert die Metadaten (Notiz, Kosten, Foto, Wer) einer bereits erfassten Erledigung, die anhand ihres Zeitstempels bestimmt wird. Ändert weder den Zeitplan noch das Fälligkeitsdatum.",
+      "description": "Ändert die Metadaten (Notiz, Kosten, Foto, Wer, Zählerstand) einer bereits erfassten Erledigung, die anhand ihres Zeitstempels bestimmt wird. Ändert weder den Zeitplan noch das Fälligkeitsdatum.",
       "fields": {
         "task_id": {
           "name": "Aufgabenname oder -ID",
@@ -337,7 +345,7 @@
         },
         "reading": {
           "name": "Zählerstand",
-          "description": "Neuer Sensorwert für diese Erledigung (weglassen oder leer lassen, um ihn zu entfernen). Nur bei einer Sensoraufgabe im Verbrauchs- oder Schwellenmodus gültig."
+          "description": "Neuer Zählerstand für diese Erledigung (weglassen oder leer lassen, um ihn zu entfernen)."
         }
       }
     },
@@ -405,7 +413,7 @@
         },
         "reading": {
           "name": "Zählerstand",
-          "description": "Der Wert des verknüpften Sensors zum Zeitpunkt des Überspringens, bei einer Verbrauchsaufgabe."
+          "description": "Die Zahl auf einem Zähler zum Zeitpunkt des Überspringens. Ist dieses Feld bei einer Verbrauchs- oder Schwellenaufgabe leer, liest Home Keeper den Sensor aus."
         },
         "origin": {
           "name": "Ursprung",
@@ -1118,7 +1126,7 @@
         },
         "reading": {
           "name": "Zählerstand",
-          "description": "Der Wert des verknüpften Sensors zum Zeitpunkt des Überspringens, bei einer Verbrauchsaufgabe."
+          "description": "Die Zahl auf einem Zähler zum Zeitpunkt des Überspringens (weglassen oder leer lassen, um sie zu entfernen)."
         }
       }
     },

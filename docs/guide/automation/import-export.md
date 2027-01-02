@@ -105,14 +105,16 @@ A record also takes these fields:
 | `external_id` | both | Your own name for the record. See below. |
 | `area` | both | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
-| `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
-| `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
+| `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`, `reading`. |
+| `skips` | tasks | Past skips. Each entry needs `skipped_at`, and can add `note`, `who`, `reading`. |
 | `steps` | tasks | The [checklist](../tasks/task-steps.md), in order. Each step needs `text`, and can add `id`, `done` and `indent`. The import calculates the check of a step with sub-steps from them. History entries keep `steps_checked`, `steps_total` and `steps_groups_checked`. |
 | `parent_asset_id` | appliances | The appliance this one sits under, by `external_id`, name, or id. List a parent before its children. An appliance cannot sit under itself, through one link or a chain of them. |
 | `archived` | appliances | `true` for an archived appliance. On an update, `false` restores an archived appliance. |
 
-A `reading` on any other task is an error. Preview names any entry field it does not
-read, then ignores it.
+Each task takes a `reading` on an entry. To show a unit beside each reading, such as km, add
+`reading_unit` to the task record. An export also writes `old_meter` on an entry with a
+reading from a different sensor than the one of today, and the import keeps it. Preview names
+any entry field it does not read, then ignores it.
 
 Dates can be a plain `2026-03-04` or a full timestamp. History is read in date order,
 whatever order you write it in.

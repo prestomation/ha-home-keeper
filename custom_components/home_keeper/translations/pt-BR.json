@@ -123,6 +123,10 @@
           "name": "Duração do adiamento",
           "description": "Horas que Adiar move esta tarefa. A janela Adiar começa nesta duração, e o botão Adiar de uma notificação a usa. Deixe vazio para usar as durações habituais."
         },
+        "reading_unit": {
+          "name": "Unidade da leitura",
+          "description": "A unidade que o histórico mostra ao lado de uma leitura do medidor desta tarefa, como km, com no máximo 16 caracteres. Deixe vazio para não mostrar unidade. Uma tarefa de uso ou de limite mostra a unidade do seu sensor."
+        },
         "source": {
           "name": "Origem",
           "description": "Procedência opaca de propriedade da integração que criou a tarefa. O Home Keeper a armazena e a repassa textualmente e nunca a inspeciona. Consulte docs/INTEGRATING.md."
@@ -229,6 +233,10 @@
           "name": "Duração do adiamento",
           "description": "Horas que Adiar move esta tarefa. Envie um valor vazio para voltar às durações habituais."
         },
+        "reading_unit": {
+          "name": "Unidade da leitura",
+          "description": "A unidade que o histórico mostra ao lado de uma leitura do medidor desta tarefa, como km, com no máximo 16 caracteres. Deixe vazio para não mostrar unidade. Uma tarefa de uso ou de limite mostra a unidade do seu sensor."
+        },
         "source": {
           "name": "Origem",
           "description": "Procedência opaca de propriedade da integração que criou a tarefa. Cada namespace substitui o namespace armazenado com o mesmo nome. Um namespace com o valor null é removido. Consulte docs/INTEGRATING.md."
@@ -303,13 +311,13 @@
         },
         "reading": {
           "name": "Leitura do medidor",
-          "description": "Para uma tarefa de sensor em modo de uso ou limite, o valor do sensor vinculado quando o trabalho foi feito. Se omitido, o Home Keeper lê o sensor ao vivo. Informe explicitamente ao retroagir a data, porque o medidor já avançou. Em uma tarefa de uso, também passa a ser a nova leitura inicial."
+          "description": "O número em um medidor quando o trabalho foi feito, como em um hodômetro. Toda tarefa aceita um, e o histórico o mostra. Em uma tarefa de sensor em modo de uso ou limite, omita-o e o Home Keeper lê o sensor. Envie-o quando completed_at estiver no passado, porque o medidor já avançou. Em uma tarefa de uso, a contagem também recomeça a partir desse número."
         }
       }
     },
     "update_completion": {
       "name": "Atualizar conclusão",
-      "description": "Altera os metadados (nota, custo, foto, quem) de uma conclusão já registrada, identificada pelo seu carimbo de data/hora. Não altera a programação nem a data de vencimento.",
+      "description": "Altera os metadados (nota, custo, foto, quem, leitura do medidor) de uma conclusão já registrada, identificada pelo seu carimbo de data/hora. Não altera a programação nem a data de vencimento.",
       "fields": {
         "task_id": {
           "name": "Nome ou ID da tarefa",
@@ -337,7 +345,7 @@
         },
         "reading": {
           "name": "Leitura do medidor",
-          "description": "Nova leitura do sensor para esta conclusão (omita ou deixe em branco para apagá-la). Válida apenas para uma tarefa de sensor em modo de uso ou limite."
+          "description": "Nova leitura do medidor para esta conclusão (omita ou deixe em branco para apagá-la)."
         }
       }
     },
@@ -405,7 +413,7 @@
         },
         "reading": {
           "name": "Leitura do medidor",
-          "description": "O valor do sensor vinculado no momento da omissão, para uma tarefa por uso."
+          "description": "O número em um medidor no momento da omissão. Se este campo estiver vazio em uma tarefa de uso ou de limite, o Home Keeper lê o sensor."
         },
         "origin": {
           "name": "Origem",
@@ -1118,7 +1126,7 @@
         },
         "reading": {
           "name": "Leitura do medidor",
-          "description": "O valor do sensor vinculado no momento da omissão, para uma tarefa por uso."
+          "description": "O número em um medidor no momento da omissão (omita ou deixe em branco para apagá-lo)."
         }
       }
     },

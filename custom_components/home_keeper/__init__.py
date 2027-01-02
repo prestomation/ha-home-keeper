@@ -221,6 +221,9 @@ ADD_TASK_SCHEMA = vol.Schema(
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
+        # The text beside a reading on this task's completions and skips, such as "km".
+        # A usage or threshold task shows the unit of its sensor in place of this one.
+        vol.Optional("reading_unit"): vol.Any(None, cv.string),
         # Restrict a floating/fixed task to one or more date ranges each year. A list
         # of ``{"start": "MM-DD", "end": "MM-DD"}`` windows; a single window may be
         # passed as one object, and ``None`` clears the season. Validated by
@@ -272,6 +275,8 @@ UPDATE_TASK_SCHEMA = vol.Schema(
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
+        # See ADD_TASK_SCHEMA: ``None`` clears the unit of the readings.
+        vol.Optional("reading_unit"): vol.Any(None, cv.string),
         # See ADD_TASK_SCHEMA: ``None`` clears the season, one object is one window.
         vol.Optional("active_season"): vol.Any(
             None, dict, vol.All([dict], vol.Length(max=MAX_SEASON_WINDOWS))
@@ -425,7 +430,7 @@ DELETE_TASK_SCHEMA = vol.Schema(
 )
 # ``origin`` is a free-form marker the caller passes so it can recognise (and ignore)
 # the completion event it triggered. Home Keeper only echoes it back in the event.
-# The metadata fields (note/cost/photo/who) are the optional per-completion context;
+# The metadata fields (note/cost/photo/who/reading) are the optional context;
 # ``photo`` is an image URL and ``who`` a person entity id.
 COMPLETE_TASK_SCHEMA = vol.Schema(
     {
@@ -436,9 +441,9 @@ COMPLETE_TASK_SCHEMA = vol.Schema(
         vol.Optional("cost"): vol.Coerce(float),
         vol.Optional("photo"): cv.string,
         vol.Optional("who"): cv.string,
-        # The bound sensor's value at the moment the work was done. Only meaningful
-        # for a sensor task; Home Keeper reads it live when the caller omits it, so
-        # pass it explicitly when back-dating (the meter has moved since).
+        # The number on a meter when the work was done. Each task takes one. For a
+        # usage or threshold task, Home Keeper reads the sensor when the caller omits
+        # it, so pass it when back-dating (the meter has moved since).
         vol.Optional("reading"): vol.Coerce(float),
     }
 )
@@ -485,7 +490,7 @@ DELETE_ARCHIVED_COMPLETION_SCHEMA = vol.Schema(
 
 # The completion keys shared by complete_task / update_completion, lifted out of a
 # service call's data into the ``metadata`` mapping the store expects. Includes the
-# captured ``reading`` — the store decides whether the task may carry one.
+# ``reading``, which each task takes.
 _COMPLETION_METADATA_KEYS = tuple(COMPLETION_ENTRY_FIELDS)
 _SKIP_METADATA_KEYS = tuple(SKIP_ENTRY_FIELDS)
 

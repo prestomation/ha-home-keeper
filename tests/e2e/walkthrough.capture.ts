@@ -1664,7 +1664,20 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
     phoneFutureActions.locator('.hk-defer-menu .hk-defer-due-today'),
   ).toBeHidden();
   await page.waitForTimeout(BEAT);
+  // 4a. A meter reading on a completion (#598): the link in the Done dialog opens the
+  //     box, and the history shows the number.
+  await phoneFutureActions.locator('.hk-split-caret').click();
+  await phoneFutureActions.locator('.hk-defer-details').click();
+  const readingDialog = panel.locator('ha-dialog[open]');
+  await readingDialog.locator('.hk-add-reading').click();
+  const readingBox = readingDialog.locator('.hk-reading-form input');
+  await expect(readingBox).toBeVisible();
+  await readingBox.fill('71271');
+  await page.waitForTimeout(BEAT * 2);
+  await readingDialog.getByRole('button', { name: 'Mark done' }).click();
+  await expect(readingDialog).toHaveCount(0);
   await openTaskTab(panel, 'history');
+  await expect(panel.locator('.hk-hist-list li').first()).toContainText('71,271');
   await page.waitForTimeout(BEAT * 2);
   await panel.locator('#back-btn').click();
   await expect(panel.locator('#hk-list')).toBeVisible();

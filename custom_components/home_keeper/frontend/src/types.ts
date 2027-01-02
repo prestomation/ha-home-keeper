@@ -99,11 +99,14 @@ export interface Completion {
   cost?: number;
   photo?: string;
   who?: string;
-  /** The bound sensor's value when a sensor task was completed — "the odometer read
-   *  45,000". Captured by the backend rather than typed, and correctable from the
-   *  history row; on a usage task, editing it on the latest completion re-anchors
-   *  the meter. Absent on non-sensor tasks and on history predating the feature. */
+  /** The number on a meter when the work was done — "the odometer read 45,000". The
+   *  backend captures it from the sensor of a numeric sensor task, and the user types
+   *  it on each other task. Correctable from the history row; on a usage task, editing
+   *  it on the latest completion re-anchors the meter. */
   reading?: number;
+  /** The meter of this reading, if the task reads a different one now. Empty for a
+   *  reading from a time with no meter. */
+  old_meter?: string;
   /** The ids of the steps that were checked, and how many steps counted. A step with
    *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];
@@ -124,10 +127,12 @@ export interface Skip {
   ts: string;
   note?: string;
   who?: string;
-  /** The bound sensor's value when a usage task was skipped. Skipping resets the
-   *  meter just as completing does, so this is the reading the next interval counts
-   *  from. */
+  /** The number on a meter at the skip. Skipping a usage task resets its meter just as
+   *  completing does, so there this is the reading the next interval counts from. */
   reading?: number;
+  /** The meter of this reading, if the task reads a different one now. Empty for a
+   *  reading from a time with no meter. */
+  old_meter?: string;
   /** The ids of the steps that were checked, and how many steps counted. A step with
    *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];
@@ -204,6 +209,8 @@ export interface Task {
   // How long Snooze moves this task, in whole hours. The snooze dialog opens on it
   // and a notification's Snooze button uses it. Null/absent = the usual lengths.
   snooze_hours?: number | null;
+  // The unit beside a typed reading in the history, such as "km". Null/absent = none.
+  reading_unit?: string | null;
   active_season?: Array<{ start: string; end: string }> | { start: string; end: string } | null;
   // Which metadata fields a `required` task makes mandatory. The panel gates a
   // required completion by reading this list (not a hard-coded field), so a future
@@ -531,6 +538,8 @@ export interface TaskHistoryEntry {
   task_name: string;
   part_id?: string | null;
   completions: { ts: string }[];
+  /** The unit of the readings. Absent on an entry from an older version. */
+  reading_unit?: string;
   archived_at?: string;
 }
 

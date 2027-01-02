@@ -89,6 +89,20 @@
       "min_cases": 8
     },
     {
+      "id": "records_reading",
+      "python": "custom_components/home_keeper/models.py::task_records_reading",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::taskRecordsReading",
+      "cases": "tests/fixtures/records_reading_cases.json",
+      "min_cases": 10
+    },
+    {
+      "id": "reading_unit",
+      "python": "custom_components/home_keeper/models.py::stored_reading_unit",
+      "typescript": "custom_components/home_keeper/frontend/src/utils.ts::readingUnit",
+      "cases": "tests/fixtures/reading_unit_cases.json",
+      "min_cases": 14
+    },
+    {
       "id": "step_counts",
       "python": "custom_components/home_keeper/steps.py::step_counts",
       "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepCounts",

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import hk_assets as assets
+import hk_models as models
 import hk_notifications as notifications
 import hk_profiles as profiles
 import hk_reconcile as reconcile
@@ -64,6 +65,15 @@ def _usage(case: dict[str, Any], _data: dict[str, Any]) -> dict[str, float]:
     return sensor_tasks.usage_interval_stats(task)
 
 
+def _reading_unit(case: dict[str, Any], _data: dict[str, Any]) -> str:
+    given = case["input"]
+    # `sensor_watcher.read_sensor_unit` needs Home Assistant, and it gives no unit for
+    # an attribute.
+    binding = given["task"].get("sensor") or {}
+    live = "" if binding.get("attribute") else given["live_unit"] or ""
+    return models.stored_reading_unit(given["task"], live)
+
+
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
@@ -76,6 +86,8 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "buy_task": lambda c, _d: reconcile.buy_source(c["input"]) is not None,
     "use_count": _use_count,
     "usage_intervals": _usage,
+    "records_reading": lambda c, _d: models.task_records_reading(c["input"]),
+    "reading_unit": _reading_unit,
     "step_counts": lambda c, _d: steps.step_counts(c["input"]),
     "step_targets": lambda c, _d: steps.step_targets(c["steps"], c["input"]),
     "step_checks": lambda c, _d: [

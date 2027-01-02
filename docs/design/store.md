@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: 604037ef5c5e
+source_hash: e0256ff0219b
 ---
 
 # Store
@@ -61,12 +61,12 @@ The last 4 maps are bookkeeping outside the task, because it must outlive the ta
 
 `store.load` reads each section if it is a dict and uses an empty dict if not. A new section needs
 no version bump. `declarative_companions.normalize_declarative_companion` checks each declarative
-spec again. A spec that fails is dropped with a warning, so the setup does not fail.
+spec again, and drops one that fails with a warning.
 
 Then load runs idempotent shims: `models.clamp_task_datetimes`, `models.drop_malformed_link_ids`,
 `assets.migrate_legacy_part_numbers`, `assets.migrate_documents_from_manual_url`,
-`_clean_relationship_links`, `models.migrate_legacy_fixed_schedule` and `reconcile.adopt_part_tags`.
-It saves once if a shim changed data. A new optional field needs no shim: readers use `.get()`.
+`_clean_relationship_links`, `models.migrate_legacy_fixed_schedule`, `_convert_meter` (an error
+keeps the start) and `reconcile.adopt_part_tags`. It saves once if a shim changed data.
 
 ### The mutation shape
 
@@ -93,7 +93,7 @@ bookkeeping setters (which also skip an unchanged save), `set_sensor_baseline` w
   and meter baseline. `lifecycle.ALLOWED` gates each action by recurrence type and phase. A delete
   calls `_archive_task_history`. The due time (`async_apply_due_time`) goes to each recurrence call.
 - **History:** `complete_task` and the edit, move and delete methods for completions and skips. They
-  re-anchor the schedule and meter, draw or return part stock and correct `last_replaced`.
+  re-anchor the schedule, draw or return part stock and correct `last_replaced`.
 - **Appliances:** CRUD, archive, ownership, stock (`_emit_stock_event`), files (`_mutate_asset`).
 - **Task photos:** add, remove and set the cover through `_mutate_task_photos`. `_save`
   removes the photo folder of each task that it dropped ([task-photos](task-photos.md)).

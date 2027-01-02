@@ -99,6 +99,30 @@ describe('history — the usage between completions', () => {
     ]);
   });
 
+  it('shows a small average with its decimals', async () => {
+    const readings = [0, 0.1, 0.25].map((reading, i) => ({ ...COMPLETIONS[i], reading }));
+    const figures = stripFigures(await history(meterTask({ completions: readings })));
+    expect(figures.map(([, value]) => value)).toEqual(['0.15 km', '0.125 km', '0.1 km', '0.15 km']);
+    const hundred = [0, 50, 200.5].map((reading, i) => ({ ...COMPLETIONS[i], reading }));
+    const large = stripFigures(await history(meterTask({ completions: hundred })));
+    expect(large[1][1]).toBe('100.3 km');
+    const exact = [0, 0, 200].map((reading, i) => ({ ...COMPLETIONS[i], reading }));
+    expect(stripFigures(await history(meterTask({ completions: exact })))[1][1]).toBe('100 km');
+  });
+
+  it('leaves the entries of an earlier meter out of the count, with no unit', async () => {
+    const old = [
+      { ts: '2021-03-12T09:00:00Z', reading: 1.5, old_meter: '' },
+      { ts: '2022-03-12T09:00:00Z', reading: 1.25, old_meter: 'sensor.hours' },
+    ];
+    const root = await history(meterTask({ completions: [...old, ...COMPLETIONS] }));
+    expect(stripFigures(root)[0]).toEqual(['Last interval', '13,700 km']);
+    expect(stripFigures(root)[3]).toEqual(['Longest interval', '15,400 km']);
+    const chips = [...root.querySelectorAll('.hk-hist-chips')].map((el) => el.textContent.trim());
+    expect(chips.slice(-3)).toEqual(['at 120,000 km', 'at 1.25', 'at 1.5']);
+    expect(root.querySelector('[data-detail="at 1.5"]')).not.toBeNull();
+  });
+
   it('shows the last interval alone when there is only one', async () => {
     // The average, the shortest and the longest of a single number are all that same
     // number, and printing it four times says less than printing it once.

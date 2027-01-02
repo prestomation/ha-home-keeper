@@ -38,7 +38,7 @@ from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-from . import due_cause, models
+from . import due_cause, meter_log, models
 from .backend_i18n import resolve_string
 from .const import (
     DOMAIN,
@@ -818,6 +818,8 @@ def merge_sensor_binding(existing: Any, fresh: dict[str, Any]) -> dict[str, Any]
     if (
         existing.get("mode") != SENSOR_MODE_USAGE
         or fresh.get("mode") != SENSOR_MODE_USAGE
+        # A different attribute is a different meter.
+        or existing.get("attribute") != fresh.get("attribute")
     ):
         return fresh
     baseline = existing.get("baseline")
@@ -1020,14 +1022,17 @@ def reconcile_declarative_tasks(
         ]
         for field, value in owned:
             if task.get(field) != value:
+                before = {**task}
+                task[field] = value
                 if field == "sensor":
                     # The key of a match is a registry id, so a new entity id is a
                     # rename and not an edit of the limit.
-                    old = task.get("sensor")
+                    old = before.get("sensor")
                     if isinstance(old, dict):
                         old = {**old, "entity_id": value.get("entity_id")}
                     due_cause.mark_edited(task, old, value)
-                task[field] = value
+                    # With a different attribute or mode, the count starts again.
+                    meter_log.change_meter(task, {**before, "sensor": old}, now)
                 task_changed = True
         # A task this companion paused (see :func:`pause_spec_tasks`) runs again, unless
         # the person switched this one task off themselves — that choice has no

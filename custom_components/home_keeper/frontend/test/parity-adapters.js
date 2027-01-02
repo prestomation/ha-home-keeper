@@ -13,6 +13,8 @@ import {
   isBuyTask,
   isMonitoredDormant,
   normalizeIcon,
+  readingUnit,
+  taskRecordsReading,
   taskSnoozeHours,
   usageIntervalStats,
   usesSinceReplacement,
@@ -46,6 +48,15 @@ export const ADAPTERS = {
   buy_task: (c) => isBuyTask(c.input),
   use_count: (c) => usesSinceReplacement(c.input.use, c.input.replace ?? undefined),
   usage_intervals: (c) => usage(c.input),
+  records_reading: (c) => taskRecordsReading(c.input),
+  reading_unit: (c) =>
+    readingUnit(c.input.task, {
+      states: {
+        'sensor.x': {
+          attributes: c.input.live_unit ? { unit_of_measurement: c.input.live_unit } : {},
+        },
+      },
+    }),
   step_counts: (c) => stepCounts(c.input),
   step_targets: (c) => stepTargets(c.steps, c.input),
   step_checks: (c) => settled(c.input).map((s) => s.done === true),

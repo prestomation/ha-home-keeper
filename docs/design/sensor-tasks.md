@@ -3,20 +3,20 @@ title: Sensor tasks and problem sensors
 summary: Tasks that arm from a live entity reading, and tasks that mirror problem binary sensors.
 implements:
   - custom_components/home_keeper/due_cause.py
+  - custom_components/home_keeper/meter_log.py
   - custom_components/home_keeper/sensor_tasks.py
   - custom_components/home_keeper/sensor_watcher.py
   - custom_components/home_keeper/template_context.py
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a8246b398dd
+source_hash: 03009595ba26
 ---
 
 # Sensor tasks and problem sensors
 
-2 features let entities decide when a task is due. A **sensor task** (`const.REC_SENSOR`) is bound
-to 1 entity by a user. A **problem-sensor mirror** is a `triggered` task for each problem
-`binary_sensor`. Each is a pure decision module plus a driver with listeners.
+A **sensor task** (`const.REC_SENSOR`) is bound to 1 entity by a user. A **problem-sensor mirror**
+is a `triggered` task for each problem `binary_sensor`. Each is a pure module plus a driver.
 
 ## Goals
 
@@ -58,11 +58,12 @@ or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at D
 
 ### Usage meters
 
-`sensor_tasks.evaluate_usage` returns `arm`, `rebaseline`, no action or the result of a check. The
-`baseline` is the meter reading at the latest completion or skip, as its history entry records it
-(`store._reset_usage_baseline`). A first reading fills an empty one. `store._stamp_meter_start`
-keeps the old baseline on the entry, and `sensor_tasks.baseline_after_delete` restores it, and
-`unlink_meter_start` and `move_meter_start` fix the other entries.
+`sensor_tasks.evaluate_usage` returns `arm`, `rebaseline`, no action or the result of a check.
+`meter_log.baseline` calculates the start: the value of the latest Done or Skip with a reading, or
+of `count_start` (`{value, ts}`, the first start or one set by hand) if that is later. A new or
+moved latest entry from before `ts` moves `ts` back, so it counts. `meter_set` is the value of an
+entry if not its reading, and `old_meter` names a different meter. `write_output` writes `baseline`
+and `meter_start` for the API and older versions. Only `convert`, at load, reads them.
 
 - **Debounced reset.** 1 reading below the baseline is only a candidate. A second one, from a new
   entity report (`last_reported`), re-anchors the meter.
@@ -135,11 +136,10 @@ id. A new or deleted mirror, or a new name or device, waits for the entities.
 
 ## Trade-offs
 
-- **The edit settles the task** over **a mark for the watcher**: 1 save holds the result or `check`.
-- **Edge state in `hass.data`** over **stored edge state**: a restart re-baselines from live
-  readings, so an old crossing cannot replay as a false arm.
+- **Edge state in `hass.data`** over **stored edge state**: an old crossing cannot arm a task.
 - **A check after an edit** over **a check on each reading**: a dropout or reset takes no date away.
 - **Indeterminate ends the hold** over **keeping the crossing**: no reading is no true condition.
+- **A calculated start** over **a stored one**: no change of the log can leave it wrong.
 - **Strict boolean templates** over **truthy results**: a number or typo cannot arm or clear.
 
 ## One-way doors
@@ -147,4 +147,4 @@ id. A new or deleted mirror, or a new name or device, waits for the entities.
 - The `sensor` block keys and modes, `source.problem_sensor`, `problem_notes` and `problem_steps`.
 - The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
   template variable names, which saved templates use.
-- `reading` and `meter_start` on completion and skip entries, and the task key `due_cause`.
+- Entry `reading`, `meter_start`, `meter_set`, `old_meter`, and task `due_cause`, `count_start`.

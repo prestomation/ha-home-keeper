@@ -152,19 +152,15 @@ def test_a_completion_photo_over_the_url_limit_is_refused():
     with pytest.raises(
         models.TaskValidationError, match=r"^photo must be at most 2048"
     ):
-        models.normalize_completion_metadata({"photo": LONG_URL}, allow_reading=False)
-    kept = models.normalize_completion_metadata(
-        {"photo": LONG_URL[:-1]}, allow_reading=False
-    )
+        models.normalize_completion_metadata({"photo": LONG_URL})
+    kept = models.normalize_completion_metadata({"photo": LONG_URL[:-1]})
     assert kept["photo"] == LONG_URL[:-1]
 
 
 def test_a_completion_who_over_the_entity_id_limit_is_refused():
     with pytest.raises(models.TaskValidationError, match=r"^who must be at most 255"):
-        models.normalize_completion_metadata({"who": LONG_ID}, allow_reading=False)
-    kept = models.normalize_completion_metadata(
-        {"who": LONG_ID[:-1]}, allow_reading=False
-    )
+        models.normalize_completion_metadata({"who": LONG_ID})
+    kept = models.normalize_completion_metadata({"who": LONG_ID[:-1]})
     assert kept["who"] == LONG_ID[:-1]
 
 

@@ -260,23 +260,17 @@ def test_merge_update_can_change_capture_mode():
 
 # ── the captured meter reading ───────────────────────────────────────────────
 #
-# ``reading`` is the bound sensor's value at completion time. It rides the same
-# metadata plumbing as note/cost/photo/who but is *captured*, not asked for, so it
-# sits in its own const list and is gated on the task actually having a sensor.
+# ``reading`` is the number on a meter when the work was done. Home Keeper captures it
+# from a numeric sensor, and a person can type it on each other task (#598). It rides
+# the same metadata plumbing as note/cost/photo/who.
 
 
-def test_reading_is_rejected_unless_the_task_has_a_numeric_binding():
-    # Silently dropping it would let a caller believe a floating task's history
-    # recorded a meter it has no sensor to read. Same discipline as _reject_fields.
-    with raises_exactly(
-        m.TaskValidationError,
-        "reading is only valid for a sensor task with a numeric binding",
-    ):
-        m.normalize_completion_metadata({"reading": 45000})
+def test_reading_needs_no_sensor():
+    assert m.normalize_completion_metadata({"reading": 45000}) == {"reading": 45000.0}
 
 
-def test_reading_is_kept_when_allowed():
-    out = m.normalize_completion_metadata({"reading": "45000.5"}, allow_reading=True)
+def test_reading_is_a_number_from_text():
+    out = m.normalize_completion_metadata({"reading": "45000.5"})
     assert out == {"reading": 45000.5}
 
 
@@ -284,17 +278,12 @@ def test_reading_allows_zero_and_negative_values():
     # A brand-new hour meter reads 0; a net-energy or temperature sensor goes below
     # it. Unlike ``cost`` there is deliberately no >= 0 floor — ``sensor.baseline``,
     # the number this has to stay comparable with, has none either.
-    assert m.normalize_completion_metadata({"reading": 0}, allow_reading=True) == {
-        "reading": 0.0
-    }
-    assert m.normalize_completion_metadata({"reading": -12.5}, allow_reading=True) == {
-        "reading": -12.5
-    }
+    assert m.normalize_completion_metadata({"reading": 0}) == {"reading": 0.0}
+    assert m.normalize_completion_metadata({"reading": -12.5}) == {"reading": -12.5}
 
 
 def test_blank_reading_drops_the_key_rather_than_raising():
-    # A blank form field is "no reading", not "a reading on a task that can't have
-    # one" — so it must not trip the gate even when readings are disallowed.
+    # A blank form field is "no reading".
     assert m.normalize_completion_metadata({"reading": "", "note": "x"}) == {
         "note": "x"
     }
@@ -307,17 +296,16 @@ def test_reading_rejects_non_numeric_and_infinite_values():
     # NaN would serialize to null on the JSON round-trip and compares False against
     # every baseline, so it has to fail at the edge rather than persist.
     with raises_exactly(m.TaskValidationError, "reading must be a number"):
-        m.normalize_completion_metadata({"reading": "abc"}, allow_reading=True)
+        m.normalize_completion_metadata({"reading": "abc"})
     for bad in (float("nan"), float("inf")):
         with raises_exactly(m.TaskValidationError, "reading must be a finite number"):
-            m.normalize_completion_metadata({"reading": bad}, allow_reading=True)
+            m.normalize_completion_metadata({"reading": bad})
 
 
 def test_reading_is_not_requirable():
     # COMPLETION_METADATA_FIELDS doubles as the allowlist for a task's
-    # ``completion_required_fields``. A captured field must stay out of it: the user
-    # is never asked for a reading, and on a task with no sensor one can never
-    # arrive at all — a required-but-unfillable field is an uncompletable task.
+    # ``completion_required_fields``. A reading must stay out of it: it is always
+    # optional, so a task that has no meter at hand can always be completed.
     assert "reading" not in const.COMPLETION_METADATA_FIELDS
     assert "reading" in const.COMPLETION_ENTRY_FIELDS
     assert m.normalize_completion_required_fields(["reading"], "required") == ["note"]
@@ -416,71 +404,58 @@ def test_a_non_mapping_input_yields_no_metadata():
         assert m.normalize_completion_metadata(junk) == {}
 
 
-# ── F10-1: editing an entry after the task stopped recording readings ────────
-#
-# A usage task logs completions with a reading, then becomes a floating task (or its
-# sensor mode becomes state). The edit dialog sends the stored reading back with a
-# changed note. That must save, and the stored reading must stay on the entry.
-
-_READING_ERROR = "reading is only valid for a sensor task with a numeric binding"
+# ── reading_unit: the unit of the readings (#598) ────────────────────────────
 
 
-def test_f10_1_an_unchanged_reading_is_accepted_and_kept():
-    out = m.normalize_entry_edit_metadata(
-        {"reading": 55, "note": "new note"}, allow_reading=False, stored_reading=55.0
-    )
-    assert out == {"reading": 55.0, "note": "new note"}
+def test_reading_unit_is_trimmed_text_or_none():
+    assert m.normalize_reading_unit("  km ") == "km"
+    for blank in (None, "", "   "):
+        assert m.normalize_reading_unit(blank) is None
 
 
-def test_f10_1_an_absent_reading_keeps_the_stored_one():
-    out = m.normalize_entry_edit_metadata(
-        {"note": "x"}, allow_reading=False, stored_reading=55.0
-    )
-    assert out == {"note": "x", "reading": 55.0}
-    blank = m.normalize_entry_edit_metadata(
-        {"reading": "", "note": "x"}, allow_reading=False, stored_reading=55.0
-    )
-    assert blank == {"note": "x", "reading": 55.0}
+def test_reading_unit_has_the_limit_of_the_sensor_unit():
+    assert const.MAX_SENSOR_UNIT_LEN == 16
+    assert m.normalize_reading_unit("x" * 16) == "x" * 16
+    with raises_exactly(
+        m.TaskValidationError, "reading_unit must be at most 16 characters"
+    ):
+        m.normalize_reading_unit("x" * 17)
 
 
-def test_f10_1_a_changed_reading_is_refused():
-    with raises_exactly(m.TaskValidationError, _READING_ERROR):
-        m.normalize_entry_edit_metadata(
-            {"reading": 56}, allow_reading=False, stored_reading=55.0
-        )
+def test_reading_unit_must_be_text():
+    for bad in (5, ["km"], True, {}):
+        with raises_exactly(m.TaskValidationError, "reading_unit must be text"):
+            m.normalize_reading_unit(bad)
 
 
-def test_f10_1_a_reading_on_an_entry_that_had_none_is_refused():
-    with raises_exactly(m.TaskValidationError, _READING_ERROR):
-        m.normalize_entry_edit_metadata(
-            {"reading": 0}, allow_reading=False, stored_reading=None
-        )
+def test_build_task_stores_the_reading_unit():
+    assert _floating_task()["reading_unit"] is None
+    task = m.build_task({"name": "Oil change", "reading_unit": " km "}, now=NOW)
+    assert task["reading_unit"] == "km"
 
 
-def test_f10_1_no_reading_stays_no_reading():
-    assert m.normalize_entry_edit_metadata(
-        {"note": "x"}, allow_reading=False, stored_reading=None
-    ) == {"note": "x"}
-    assert (
-        m.normalize_entry_edit_metadata(None, allow_reading=False, stored_reading=None)
-        == {}
-    )
+def test_merge_update_sets_keeps_and_clears_the_reading_unit():
+    task = m.merge_update(_floating_task(), {"reading_unit": "km"}, now=NOW)
+    assert task["reading_unit"] == "km"
+    assert m.merge_update(task, {"name": "X"}, now=NOW)["reading_unit"] == "km"
+    assert m.merge_update(task, {"reading_unit": ""}, now=NOW)["reading_unit"] is None
+    # A task stored before the field existed stays without it.
+    old = {k: v for k, v in task.items() if k != "reading_unit"}
+    assert "reading_unit" not in m.merge_update(old, {"name": "X"}, now=NOW)
 
 
-def test_f10_1_a_task_that_records_readings_edits_them_as_before():
-    # The stored value does not matter here: the user can see and change the box.
-    out = m.normalize_entry_edit_metadata(
-        {"reading": "60", "note": "x"}, allow_reading=True, stored_reading=55.0
-    )
-    assert out == {"reading": 60.0, "note": "x"}
-    cleared = m.normalize_entry_edit_metadata(
-        {"note": "x"}, allow_reading=True, stored_reading=55.0
-    )
-    assert cleared == {"note": "x"}
-
-
-def test_f10_1_the_other_fields_are_still_cleaned():
-    with raises_exactly(m.TaskValidationError, "cost must be >= 0"):
-        m.normalize_entry_edit_metadata(
-            {"reading": 55, "cost": -1}, allow_reading=False, stored_reading=55.0
-        )
+def test_stored_reading_unit_uses_the_sensor_only_on_a_numeric_task():
+    for mode in ("usage", "threshold"):
+        meter = _sensor_task(mode)
+        meter["reading_unit"] = "km"
+        assert m.stored_reading_unit(meter) == ""
+        assert m.stored_reading_unit(meter, "mi") == "mi"
+        meter["sensor"]["unit"] = "h"
+        assert m.stored_reading_unit(meter, "mi") == "h"
+    state = {**_sensor_task("state"), "reading_unit": "km"}
+    state["sensor"]["unit"] = "h"
+    assert m.stored_reading_unit(state, "mi") == "km"
+    assert m.stored_reading_unit({}, "mi") == ""
+    assert m.stored_reading_unit({"reading_unit": "km"}) == "km"
+    assert m.stored_reading_unit({"reading_unit": None}) == ""
+    assert m.stored_reading_unit({}) == ""

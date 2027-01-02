@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, recurrence, schedule_edit
+from . import due_cause, meter_log, recurrence, schedule_edit
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -186,23 +186,20 @@ def _finite_float(value: Any, field: str) -> float:
     return result
 
 
-def normalize_completion_metadata(
-    data: Any, *, allow_reading: bool = False
-) -> dict[str, Any]:
+def normalize_completion_metadata(data: Any) -> dict[str, Any]:
     """Clean optional per-completion metadata into a dict of non-empty keys.
 
-    Accepts a mapping with any of ``note`` / ``cost`` / ``photo`` / ``who`` and
-    returns only the keys that carry a value: strings are stripped (blanks dropped),
-    ``cost`` is coerced to a non-negative ``float``, and ``photo`` / ``who`` are
-    opaque id strings (an image-upload id and a ``person`` entity id respectively).
+    Accepts a mapping with any of ``note`` / ``cost`` / ``photo`` / ``who`` /
+    ``reading`` and returns only the keys that carry a value: strings are stripped
+    (blanks dropped), ``cost`` is coerced to a non-negative ``float``, and ``photo`` /
+    ``who`` are opaque id strings (an image-upload id and a ``person`` entity id
+    respectively).
     The result is what gets merged into a completion's history entry, so an empty
     input yields an empty dict (a plain timestamped completion). Pure — no HA imports.
 
-    ``allow_reading`` opts in to the captured ``reading`` key — the bound sensor's
-    value at completion time. It is off by default and a disallowed ``reading``
-    **raises** rather than being dropped, mirroring :func:`_reject_fields`: silently
-    discarding it would let a caller believe a floating task's history recorded a
-    meter it has no sensor to read. Unlike ``cost`` there is no ``>= 0`` floor — a
+    ``reading`` is the number on a meter when the work was done. Each task takes one:
+    only the *capture* of a live value is for a numeric sensor task (see
+    :func:`task_records_reading`). Unlike ``cost`` there is no ``>= 0`` floor. A
     net-energy or temperature sensor legitimately reads below zero, and
     ``sensor.baseline`` (the number this has to stay comparable with) has none either.
     """
@@ -211,10 +208,6 @@ def normalize_completion_metadata(
     result: dict[str, Any] = {}
     reading = data.get("reading")
     if reading is not None and reading != "":
-        if not allow_reading:
-            raise TaskValidationError(
-                "reading is only valid for a sensor task with a numeric binding"
-            )
         result["reading"] = _finite_float(reading, "reading")
     note = str(data.get("note") or "").strip()
     if note:
@@ -246,43 +239,14 @@ def normalize_completion_metadata(
     return result
 
 
-def normalize_entry_edit_metadata(
-    data: Any, *, allow_reading: bool, stored_reading: Any
-) -> dict[str, Any]:
-    """Clean the metadata for an edit of a logged completion or skip.
-
-    When the task records readings, this is :func:`normalize_completion_metadata`.
-    When it does not (its type or sensor mode changed after the entry was logged), the
-    entry can still keep the reading it has. An edit form sends that reading back, so a
-    reading equal to *stored_reading* is not a change, and an absent one does not
-    clear it: the reading box is not shown for this task, so the user cannot mean to
-    clear it. Only a new, different reading is refused (F10-1).
-    """
-    if allow_reading:
-        return normalize_completion_metadata(data, allow_reading=True)
-    rest = dict(data) if isinstance(data, dict) else {}
-    reading = rest.pop("reading", None)
-    changed = reading is not None and reading != ""
-    if changed and (
-        stored_reading is None or _finite_float(reading, "reading") != stored_reading
-    ):
-        raise TaskValidationError(
-            "reading is only valid for a sensor task with a numeric binding"
-        )
-    result = normalize_completion_metadata(rest)
-    if stored_reading is not None:
-        result["reading"] = stored_reading
-    return result
-
-
+# parity: records_reading
 def task_records_reading(task: Any) -> bool:
-    """Whether completing *task* should record the bound sensor's reading.
+    """Whether completing *task* records the live value of its bound sensor.
 
     True for a sensor task in a **numeric** mode (``usage`` or ``threshold``). A
     ``state`` binding compares a string (``on`` / ``docked``), so there is no number
-    to log. This is the single gate for the whole feature — the store consults it
-    before capturing, the metadata normalizer before accepting, and the panel before
-    offering the field — so widening it later (a future numeric mode) is one line.
+    to capture. This gate is for the capture only: a reading that the caller types is
+    valid on each task (:func:`normalize_completion_metadata`).
     Pure — takes a plain task dict, no HA imports.
     """
     if not isinstance(task, dict) or task.get("recurrence_type") != REC_SENSOR:
@@ -294,6 +258,21 @@ def task_records_reading(task: Any) -> bool:
         SENSOR_MODE_USAGE,
         SENSOR_MODE_THRESHOLD,
     )
+
+
+# parity: reading_unit
+def stored_reading_unit(task: dict[str, Any], sensor_unit: str = "") -> str:
+    """The unit of the readings on *task*, or ``""``.
+
+    A numeric sensor task uses only the unit of its meter: the one of its binding, or
+    else *sensor_unit* (what the entity reports now). Its ``reading_unit`` can be from
+    an earlier type of the task, for a different quantity, and the form hides it. Each
+    other task uses only its own ``reading_unit``, because the user typed the number.
+    The archive of a deleted task keeps this text, because no live task is there to ask.
+    """
+    if task_records_reading(task):
+        return task["sensor"].get("unit") or sensor_unit
+    return task.get("reading_unit") or ""
 
 
 def normalize_completion_required_fields(value: Any, mode: str) -> list[str]:
@@ -640,6 +619,18 @@ def _link_id(value: Any, field: str) -> str | None:
     if not isinstance(value, str):
         raise TaskValidationError(f"{field} must be text")
     return value
+
+
+def normalize_reading_unit(value: Any) -> str | None:
+    """Normalize a task's ``reading_unit``, the text beside its readings (``km``).
+
+    ``None`` or blank text means no unit. The limit is the one of ``sensor.unit``.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TaskValidationError("reading_unit must be text")
+    return _at_most(value.strip(), MAX_SENSOR_UNIT_LEN, "reading_unit") or None
 
 
 def normalize_snooze_hours(value: Any) -> int | None:
@@ -1542,8 +1533,12 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         "require_tag_scan": require_tag_scan,
         # How long Snooze moves this task, in hours, or None for the usual lengths.
         "snooze_hours": normalize_snooze_hours(data.get("snooze_hours")),
+        # The unit of the readings on this task's completions and skips, or None.
+        "reading_unit": normalize_reading_unit(data.get("reading_unit")),
         **fields,
     }
+    if (usage := meter_log.usage_binding(task)) is not None:
+        task[meter_log.COUNT_START] = {"value": usage.get("baseline")}
     seed = data.get("last_completed")
     if seed not in (None, ""):
         # Recording the seed as a completion both stamps last_completed and lets the
@@ -1719,33 +1714,13 @@ def merge_update(
         merged.pop("rrule", None)
         merged.pop("moved_occurrences", None)
 
-    # Preserve a usage meter's accumulated baseline across edits. The panel's edit
-    # payload rebuilds the ``sensor`` binding from form fields and sends ``baseline``
-    # only when the user changed the box, so without this a plain rename or target
-    # tweak would drop it and the watcher would re-anchor to the current reading —
-    # silently resetting "12,000 of 15,000" to zero. Carry the old baseline forward
-    # only when the binding still points at the same entity in usage mode and the
-    # update didn't set one explicitly; changing the entity (a genuinely new meter)
-    # re-baselines.
-    #
-    # The old binding must be a usage binding of a sensor task that reads the same
-    # quantity: the same entity and the same attribute. A different attribute is a
-    # different meter, and a sensor block kept from before a type change is stale
-    # (B08-5).
-    new_sensor = merged.get("sensor")
-    old_sensor = existing.get("sensor")
-    if (
-        isinstance(new_sensor, dict)
-        and new_sensor.get("mode") == SENSOR_MODE_USAGE
-        and old_type == REC_SENSOR
-        and isinstance(old_sensor, dict)
-        and old_sensor.get("mode") == SENSOR_MODE_USAGE
-        and old_sensor.get("entity_id") == new_sensor.get("entity_id")
-        and old_sensor.get("attribute") == new_sensor.get("attribute")
-        and "baseline" not in new_sensor
-        and old_sensor.get("baseline") is not None
-    ):
-        new_sensor["baseline"] = old_sensor["baseline"]
+    # The panel's edit payload rebuilds the ``sensor`` binding from form fields and
+    # sends ``baseline`` only when the user changed the box. So with no baseline in it,
+    # a plain rename or target tweak keeps the start of the count: "12,000 of 15,000"
+    # must not go back to zero. A different entity or attribute is a different meter,
+    # and a sensor block kept from before a type change is stale (B08-5).
+    meter_log.change_meter(merged, existing, now)
+    new_sensor, old_sensor = merged.get("sensor"), existing.get("sensor")
     if type_changed:
         # The reason a task is due belongs to its type.
         merged.pop(due_cause.DUE_CAUSE, None)
@@ -1801,6 +1776,9 @@ def merge_update(
         ):
             hours = MAX_SNOOZE_HOURS
         merged["snooze_hours"] = normalize_snooze_hours(hours)
+    # So does the unit of the readings.
+    if "reading_unit" in updates:
+        merged["reading_unit"] = normalize_reading_unit(updates["reading_unit"])
     # Checked against the *merged* task rather than the payload: requiring a scan with
     # no tag to scan would lock the task out of every completion surface, and that
     # state is reachable by clearing the tag alone (leaving the flag standing) just as

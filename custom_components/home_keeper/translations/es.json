@@ -123,6 +123,10 @@
           "name": "Duración de Posponer",
           "description": "Horas que Posponer mueve esta tarea. El diálogo Posponer empieza con esta duración y el botón Posponer de una notificación la usa. Déjalo vacío para usar las duraciones habituales."
         },
+        "reading_unit": {
+          "name": "Unidad de la lectura",
+          "description": "La unidad que el historial muestra junto a una lectura del contador de esta tarea, como km, de 16 caracteres como máximo. Déjalo vacío para no mostrar ninguna unidad. Una tarea de uso o de umbral muestra la unidad de su sensor."
+        },
         "source": {
           "name": "Fuente",
           "description": "Procedencia opaca que pertenece a la integración que creó la tarea. Home Keeper la almacena y la devuelve tal cual y nunca la inspecciona. Consulta docs/INTEGRATING.md."
@@ -229,6 +233,10 @@
           "name": "Duración de Posponer",
           "description": "Horas que Posponer mueve esta tarea. Envía un valor vacío para volver a las duraciones habituales."
         },
+        "reading_unit": {
+          "name": "Unidad de la lectura",
+          "description": "La unidad que el historial muestra junto a una lectura del contador de esta tarea, como km, de 16 caracteres como máximo. Déjalo vacío para no mostrar ninguna unidad. Una tarea de uso o de umbral muestra la unidad de su sensor."
+        },
         "source": {
           "name": "Fuente",
           "description": "Procedencia opaca que pertenece a la integración que creó la tarea. Cada espacio de nombres sustituye al espacio de nombres guardado con el mismo nombre. Un espacio de nombres con el valor null se elimina. Consulta docs/INTEGRATING.md."
@@ -303,13 +311,13 @@
         },
         "reading": {
           "name": "Lectura del contador",
-          "description": "Para una tarea de sensor en modo uso o umbral, el valor del sensor vinculado cuando se hizo el trabajo. Si lo omites, Home Keeper lee el sensor en directo. Indícalo explícitamente al registrar una fecha pasada, porque el contador ya ha avanzado. En una tarea de uso también pasa a ser la nueva lectura inicial."
+          "description": "El número que marcaba un contador cuando se hizo el trabajo, como un cuentakilómetros. Todas las tareas admiten uno y el historial lo muestra. En una tarea de sensor en modo uso o umbral, omítelo y Home Keeper lee el sensor. Envíalo cuando completed_at esté en el pasado, porque el contador ya ha avanzado. En una tarea de uso, la cuenta también vuelve a empezar desde este número."
         }
       }
     },
     "update_completion": {
       "name": "Actualizar finalización",
-      "description": "Modifica los metadatos (nota, coste, foto, quién) de una finalización ya registrada, identificada por su marca de tiempo. No cambia la programación ni la fecha de vencimiento.",
+      "description": "Modifica los metadatos (nota, coste, foto, quién, lectura del contador) de una finalización ya registrada, identificada por su marca de tiempo. No cambia la programación ni la fecha de vencimiento.",
       "fields": {
         "task_id": {
           "name": "Nombre o ID de la tarea",
@@ -337,7 +345,7 @@
         },
         "reading": {
           "name": "Lectura del contador",
-          "description": "Nueva lectura del sensor para esta realización (omítela o déjala vacía para borrarla). Solo es válida en una tarea de sensor en modo uso o umbral."
+          "description": "Nueva lectura del contador para esta realización (omítela o déjala vacía para borrarla)."
         }
       }
     },
@@ -405,7 +413,7 @@
         },
         "reading": {
           "name": "Lectura del contador",
-          "description": "El valor del sensor vinculado en el momento de la omisión, para una tarea de uso."
+          "description": "El número que marcaba un contador en el momento de la omisión. Si este campo está vacío en una tarea de uso o de umbral, Home Keeper lee el sensor."
         },
         "origin": {
           "name": "Origen",
@@ -1118,7 +1126,7 @@
         },
         "reading": {
           "name": "Lectura del contador",
-          "description": "El valor del sensor vinculado en el momento de la omisión, para una tarea de uso."
+          "description": "El número que marcaba un contador en el momento de la omisión (omítelo o déjalo vacío para borrarlo)."
         }
       }
     },

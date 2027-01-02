@@ -304,7 +304,7 @@ export interface CompletionMetadata {
   cost?: number;
   photo?: string;
   who?: string;
-  /** A sensor task's meter reading for this completion. Numeric like `cost`, so it
+  /** The meter reading of this completion, on each type of task. Numeric like `cost`, so it
    *  needs the same `!= null` treatment — a genuine reading of 0 (a fresh hour
    *  meter) is falsy and a truthiness check would silently drop it. */
   reading?: number;

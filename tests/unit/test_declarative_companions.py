@@ -859,12 +859,40 @@ def test_reconcile_seeds_a_baseline_the_companion_states_only_on_a_fresh_task():
     assert new_tasks[tid]["sensor"]["baseline"] == 900.0
 
 
+def test_reconcile_starts_the_count_again_on_another_attribute():
+    """And an older reading does not count. A renamed entity changes nothing."""
+    spec = _normalized_spec()
+    key, m = _usage_match("sensor.printer", spec["id"])
+    stored, _ops, _changed = dc.reconcile_declarative_tasks(
+        spec, {key: m}, {}, _rendered(key), config_entry_id=ENTRY, now=NOW
+    )
+    tid = next(iter(stored))
+    stored[tid]["completions"] = [{"ts": NOW.isoformat(), "reading": 1000.0}]
+    dc.meter_log.write_output(stored[tid])
+
+    def reconciled(**sensor):
+        match = {**m, "sensor": {**m["sensor"], **sensor}}
+        tasks, _ops, _changed = dc.reconcile_declarative_tasks(
+            spec, {key: match}, stored, _rendered(key), config_entry_id=ENTRY, now=NOW
+        )
+        return tasks[tid]
+
+    renamed = reconciled(entity_id="sensor.printer_2")
+    assert renamed["sensor"]["baseline"] == 1000.0
+    assert renamed["completions"] == stored[tid]["completions"]
+    other = reconciled(attribute="color_pages")
+    assert dc.meter_log.baseline(other) is None
+    assert other["completions"][0]["old_meter"] == "sensor.printer"
+
+
 def test_merge_sensor_binding_takes_the_fresh_block_when_there_is_nothing_to_keep():
     fresh = {"entity_id": "sensor.a", "mode": "usage", "target": 10}
     # No stored binding at all, a stored one in another mode, and one with no anchor.
     assert dc.merge_sensor_binding(None, fresh) == fresh
     assert dc.merge_sensor_binding({"mode": "state", "baseline": 5}, fresh) == fresh
     assert dc.merge_sensor_binding({"mode": "usage"}, fresh) == fresh
+    other = {"mode": "usage", "attribute": "trip", "baseline": 5}
+    assert dc.merge_sensor_binding(other, fresh) == fresh
 
 
 def test_reconcile_deletes_orphaned_tasks():

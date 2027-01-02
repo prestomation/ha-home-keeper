@@ -60,9 +60,17 @@ from .const import (
 PRIOR_DUE = "prior_due"
 """Completion entry key: the ``next_due`` of a fixed task before that completion.
 
-Store bookkeeping like ``meter_start``, not metadata. :func:`remove_completion` puts
+Store bookkeeping like ``meter_set``, not metadata. :func:`remove_completion` puts
 it back when the completion is undone. It does not travel in an export, because
 ``next_due`` does not travel either.
+"""
+
+LAST_REPLACED_BEFORE = "last_replaced_before"
+STOCK_KEYS = (LAST_REPLACED_BEFORE, "stock_drawn", "stock_added", "buy_level")
+"""Keys on a completion entry: what the Done did to the parts of the task.
+
+The store writes them, and its undo reads them. A second Done at the same instant takes
+the place of the first one, so it keeps them and does nothing to the parts.
 """
 
 PRUNED_MOVES = "pruned_moves"
@@ -1232,7 +1240,15 @@ def apply_completion(
     entry: dict = {"ts": ts_iso}
     if metadata:
         entry.update(metadata)
-    if not backfill and _keeps_prior_due(task, rec_type, now=now, due_time=due_time):
+    first: dict = next(
+        (e for e in task.get("completions", []) if e.get("ts") == ts_iso), {}
+    )
+    entry.update({key: first[key] for key in STOCK_KEYS if key in first})
+    if PRIOR_DUE in first:
+        # A second Done at the same instant takes the place of the first one. So an
+        # undo must give the due date from before both.
+        entry[PRIOR_DUE] = first[PRIOR_DUE]
+    elif not backfill and _keeps_prior_due(task, rec_type, now=now, due_time=due_time):
         # Keep the due date this completion replaces, so that an undo can put it
         # back (B07-1).
         entry[PRIOR_DUE] = task.get("next_due")
@@ -1255,6 +1271,7 @@ def apply_completion(
         pruned = [
             m for m in moves_before if m not in (task.get("moved_occurrences") or [])
         ]
+        pruned = [*first.get(PRUNED_MOVES, []), *pruned]
         if pruned:
             entry[PRUNED_MOVES] = pruned
     elif rec_type in (REC_TRIGGERED, REC_ONE_OFF, REC_SENSOR, REC_USE):
@@ -1293,8 +1310,8 @@ def skip_occurrence(
     deliberately *not* doing the thing.
 
     The skip is still logged, in its own ``skips`` list — same ``ts``-keyed entry shape
-    as a completion, carrying the same optional *metadata* (``note``/``who``, plus
-    ``reading`` for a meter task) — so the panel can show it in history and the user
+    as a completion, carrying the same optional *metadata* (``note``/``who``/
+    ``reading``) — so the panel can show it in history and the user
     can amend or undo it. Keeping the two lists apart is what makes "a skip is not a
     completion" true by construction rather than by filtering at eighteen call sites.
 
@@ -1689,9 +1706,8 @@ def remove_skip(task: dict, ts: str) -> dict:
     Undoes a skip. Unlike :func:`remove_completion` there is nothing to re-derive:
     skips never set ``last_completed``, and ``next_due`` was advanced by the skip at
     the time rather than computed from the log, so re-deriving it here would be
-    guesswork about a schedule the user may have since moved on from. Restoring a
-    usage meter's baseline *is* real state and is the store's job (it holds the
-    ``meter_start`` the skip recorded). A no-op when *ts* is not present.
+    guesswork about a schedule the user may have since moved on from. The start of a
+    usage meter comes from the log (``meter_log``). A no-op when *ts* is not present.
 
     A one-off is the exception. Its due date is known, and a skip sends it dormant
     with no completion. So when the last skip of a one-off that has no completion is

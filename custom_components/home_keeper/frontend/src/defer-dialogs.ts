@@ -26,6 +26,7 @@ import { makeDialog } from './dialogs';
 import type { FormField, HaFormElement } from './forms';
 import { selDate, selDateTime, selSelect, selText } from './forms';
 import { t } from './i18n';
+import { appendReadingField } from './reading-field';
 import type { Hass, Task } from './types';
 import type { SnoozePresetId } from './utils';
 import {
@@ -34,7 +35,6 @@ import {
   formatOccurrenceTime,
   guardWrite,
   setBtnWeight,
-  taskRecordsReading,
 } from './utils';
 
 /**
@@ -615,8 +615,7 @@ export async function submitSnooze(
 }
 
 /**
- * Build the skip dialog into *mountTo* — the note, who, and (for a usage task) the
- * meter reading.
+ * Build the skip dialog into *mountTo* — the note, who and the meter reading.
  *
  * No duration: a skip advances to the next occurrence and that is the whole of it.
  * The same dialog amends an already-logged skip, which is why the title and the
@@ -647,29 +646,36 @@ export function renderSkipDialog(
     { name: 'skipNote', selector: selText(true) },
     { name: 'skipWho', selector: selText() },
   ];
-  // Only a metered task has a reading to record; asking every task for one would be
-  // a field with no meaning attached. Bare number selector like the completion
-  // dialog's: a reading can be 0 or negative, so it takes no minimum.
-  if (taskRecordsReading(s.task)) {
-    schema.push({ name: 'skipReading', selector: { number: { mode: 'box', step: 'any' } } });
-  }
   const form = host.makeForm(
     schema,
-    { skipNote: s.data.note ?? '', skipWho: s.data.who ?? '', skipReading: s.data.reading ?? '' },
+    { skipNote: s.data.note ?? '', skipWho: s.data.who ?? '' },
     (value) => {
-      const reading = Number(value.skipReading);
       s.data = {
+        ...s.data,
         note: String(value.skipNote ?? '') || undefined,
         who: String(value.skipWho ?? '') || undefined,
-        reading:
-          value.skipReading === '' || value.skipReading == null || Number.isNaN(reading)
-            ? undefined
-            : reading,
       };
       s.error = undefined;
     },
   );
   body.appendChild(form);
+  appendReadingField(body, {
+    name: 'skipReading',
+    task: s.task,
+    hass: host.hass(),
+    value: s.data.reading,
+    otherMeter: s.task.skips?.some((e) => e.ts === s.ts && e.old_meter != null),
+    noLink: !editing,
+    open: s.readingOpen,
+    onOpen: () => {
+      s.readingOpen = true;
+    },
+    onChange: (reading) => {
+      s.data = { ...s.data, reading };
+      s.error = undefined;
+    },
+    makeForm: (schema, data, onChange) => host.makeForm(schema, data, onChange),
+  });
 
   errorAlert(body, s.error);
   footerButtons(

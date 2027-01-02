@@ -45,6 +45,7 @@ import {
   personName,
   randomId,
   readingUnit,
+  showsReadingBox,
   recurrenceSummary,
   relativeDay,
   resolveSnoozePreset,
@@ -1002,10 +1003,11 @@ describe('formatReading', () => {
   it('trims a padded unit rather than doubling the space', () => {
     expect(formatReading(12, '  h  ', 'en')).toBe('12 h');
   });
-  it('keeps one decimal and no more', () => {
-    // A run-hours sensor reads 661.4166666; one decimal is the resolution a
-    // maintenance interval needs, and the rest is noise.
-    expect(formatReading(661.4166666, 'h', 'en')).toBe('661.4 h');
+  it('keeps 3 decimals at most, or the number that the caller gives', () => {
+    expect(formatReading(1.25, 'mm', 'en')).toBe('1.25 mm');
+    expect(formatReading(0.04, 'mm', 'en')).toBe('0.04 mm');
+    expect(formatReading(661.4166666, 'h', 'en')).toBe('661.417 h');
+    expect(formatReading(661.4166666, 'h', 'en', 1)).toBe('661.4 h');
     expect(formatReading(660, 'h', 'en')).toBe('660 h');
   });
   it('formats a negative and a zero reading', () => {
@@ -1595,6 +1597,26 @@ describe('taskRecordsReading', () => {
   });
 });
 
+describe('showsReadingBox (#598)', () => {
+  it('shows the box for a meter, a unit or an earlier reading', () => {
+    const meter = { recurrence_type: 'sensor', sensor: { entity_id: 'x', mode: 'usage' } };
+    expect(showsReadingBox(meter)).toBe(true);
+    expect(showsReadingBox({ reading_unit: 'km' })).toBe(true);
+    expect(showsReadingBox({ completions: [{ ts: 'a' }, { ts: 'b', reading: 0 }] })).toBe(true);
+    expect(showsReadingBox({ skips: [{ ts: 'a', reading: 5 }] })).toBe(true);
+  });
+
+  it('keeps the dialog short for each other task', () => {
+    expect(showsReadingBox({})).toBe(false);
+    expect(showsReadingBox({ recurrence_type: 'floating', reading_unit: null })).toBe(false);
+    expect(
+      showsReadingBox({ reading_unit: '', completions: [{ ts: 'a' }], skips: [{ ts: 'b' }] }),
+    ).toBe(false);
+    const state = { recurrence_type: 'sensor', sensor: { entity_id: 'x', mode: 'state' } };
+    expect(showsReadingBox(state)).toBe(false);
+  });
+});
+
 describe('readingUnit', () => {
   const hass = {
     states: {
@@ -1605,6 +1627,7 @@ describe('readingUnit', () => {
 
   it("prefers the usage binding's own unit label", () => {
     const task = {
+      recurrence_type: 'sensor',
       sensor: { entity_id: 'sensor.coolant', mode: 'usage', unit: 'h' },
     };
     // The label the user typed wins over the entity's — that is the whole point of
@@ -1612,9 +1635,28 @@ describe('readingUnit', () => {
     expect(readingUnit(task, hass)).toBe('h');
   });
 
+  it("uses the task's own unit for the readings that the user types (#598)", () => {
+    expect(readingUnit({ recurrence_type: 'floating', reading_unit: 'km' })).toBe('km');
+    const sensor = { entity_id: 'sensor.coolant', mode: 'state' };
+    expect(readingUnit({ recurrence_type: 'sensor', sensor, reading_unit: 'km' }, hass)).toBe('km');
+    // The unit of a sensor that only starts the task does not describe the typed number.
+    expect(readingUnit({ recurrence_type: 'sensor', sensor }, hass)).toBe('');
+  });
+
+  it("uses only the sensor's unit on a task that reads its meter (#598)", () => {
+    const meter = (entity_id) => ({
+      recurrence_type: 'sensor',
+      sensor: { entity_id, mode: 'threshold' },
+      reading_unit: 'km',
+    });
+    expect(readingUnit(meter('sensor.coolant'), hass)).toBe('°C');
+    // The typed unit is from an earlier type of the task.
+    expect(readingUnit(meter('sensor.bare'), hass)).toBe('');
+  });
+
   it("falls back to the entity's unit when the binding has none", () => {
     // A threshold binding carries no `unit` at all — it is usage-only in the model.
-    const task = { sensor: { entity_id: 'sensor.coolant', mode: 'threshold' } };
+    const task = { recurrence_type: 'sensor', sensor: { entity_id: 'sensor.coolant', mode: 'threshold' } };
     expect(readingUnit(task, hass)).toBe('°C');
   });
 
@@ -1622,6 +1664,7 @@ describe('readingUnit', () => {
     // An arbitrary attribute's unit is not described by the entity's own
     // unit_of_measurement, so borrowing it would label the number wrongly.
     const task = {
+      recurrence_type: 'sensor',
       sensor: { entity_id: 'sensor.coolant', mode: 'threshold', attribute: 'humidity' },
     };
     expect(readingUnit(task, hass)).toBe('');
@@ -1630,20 +1673,20 @@ describe('readingUnit', () => {
   it('returns nothing when there is no task, binding, entity or unit', () => {
     expect(readingUnit(undefined, hass)).toBe('');
     expect(readingUnit({}, hass)).toBe('');
-    expect(readingUnit({ sensor: { entity_id: 'sensor.gone' } }, hass)).toBe('');
-    expect(readingUnit({ sensor: { entity_id: 'sensor.bare' } }, hass)).toBe('');
-    expect(readingUnit({ sensor: { entity_id: 'sensor.coolant' } }, undefined)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.gone' } }, hass)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.bare' } }, hass)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.coolant' } }, undefined)).toBe('');
   });
 });
 
 describe('readingUnit — entities without attributes', () => {
   it('returns nothing when the entity carries no attributes at all', () => {
     const hass = { states: { 'sensor.x': { state: '5' } } };
-    expect(readingUnit({ sensor: { entity_id: 'sensor.x' } }, hass)).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.x' } }, hass)).toBe('');
   });
 
   it('returns nothing when hass has no states map', () => {
-    expect(readingUnit({ sensor: { entity_id: 'sensor.x' } }, {})).toBe('');
+    expect(readingUnit({ recurrence_type: 'sensor', sensor: { entity_id: 'sensor.x' } }, {})).toBe('');
   });
 });
 

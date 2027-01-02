@@ -402,7 +402,10 @@ class FakeHomeKeeper:
         # Completing a task linked to a consumable draws the spares off the part, at
         # Home Keeper's own chokepoint — so it happens whatever the ``origin`` is, and
         # a glue can assert on the count rather than on its own bookkeeping.
-        self._stamp_part_replacement(updated, when)
+        # A second Done at the same instant draws nothing more, like the real store.
+        repeat = any(e.get("ts") == when.isoformat() for e in task["completions"])
+        if not repeat:
+            self._stamp_part_replacement(updated, when)
         self.hass.bus.async_fire(
             EVENT_TASK_COMPLETED, events.completion_event_data(updated, when, origin)
         )

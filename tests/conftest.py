@@ -39,6 +39,7 @@ _PURE_MODULES = (
     # Why a task is due. Imports only ``const``, and ``recurrence`` imports it.
     "due_cause",
     # The values that a completion replaced. Imports nothing.
+    "meter_log",
     "undo_chain",
     "recurrence",
     "schedule_edit",

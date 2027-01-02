@@ -70,8 +70,8 @@ Wednesday. A change of this setting does not move a snooze that you made before.
 ## Skips in the history
 
 Skips appear in the task history, listed apart from completions, so they do not add to the
-completion count or the average interval. Each one can have a note and the person who
-decided to skip.
+completion count or the average interval. Each one can have a note, the person who decided to
+skip, and a [meter reading](completions.md#record-a-meter-reading).
 
 <img src="../../images/53-panel-skip-in-history.png" alt="A task's history with a skipped occurrence marked as skipped, sitting between two completions" width="820">
 

@@ -35,6 +35,7 @@ import { dialogCoverEl } from './panel-photo-markup';
 import { openStepsQuestion, withOpenChecks } from './steps';
 import { coverOf } from './task-photos';
 import type { Completion, Hass, Task } from './types';
+import { appendReadingField } from './reading-field';
 import { guardWrite, setBtnWeight, taskRecordsReading, toast } from './utils';
 
 // ── completion dialog lifecycle ─────────────────────────────────────────────
@@ -365,18 +366,6 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
     { name: 'cost', required: req.has('cost'), selector: selMoney() },
     { name: 'who', required: req.has('who'), selector: selEntity({ domain: 'person' }) },
   );
-  // A sensor task in a numeric mode also logs where its meter stood. Home Keeper
-  // fills this in from the live sensor, so it is never *required* — but it is
-  // editable, which matters twice: back-dating records today's reading (the meter
-  // has moved since the work was done), and on a usage task correcting it on the
-  // latest completion re-anchors the meter itself. Bare number selector, like the
-  // form's starting-reading box: a reading can be 0 or negative.
-  const live = taskRecordsReading(c.task) ? sensorLive(p._hass, c.task) : null;
-  if (live)
-    schema.push({
-      name: 'reading',
-      selector: { number: { mode: 'box', step: 'any' } },
-    });
   // A completion note renders as Markdown in the history list, so it gets the same
   // live preview as every other notes field.
   let notePreview: MarkdownPreview | null = null;
@@ -387,9 +376,6 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
       note: c.data.note ?? '',
       cost: c.data.cost ?? undefined,
       who: c.data.who ?? undefined,
-      // Logging a new completion pre-fills the live reading (that *is* where the
-      // meter stands); editing shows what was recorded at the time.
-      reading: c.data.reading ?? (editing ? undefined : live?.reading),
     },
     (value) => {
       p._completion.data = {
@@ -398,8 +384,6 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
         note: (value.note as string) || undefined,
         cost: value.cost == null || value.cost === '' ? undefined : Number(value.cost),
         who: (value.who as string) || undefined,
-        reading:
-          value.reading == null || value.reading === '' ? undefined : Number(value.reading),
       };
       p._completion.error = undefined;
       notePreview?.update(String(value.note ?? ''));
@@ -410,6 +394,29 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
   const cover = editing ? null : dialogCoverEl(p, c.task);
   if (cover) body.appendChild(cover);
   body.appendChild(form);
+  // A sensor task in a numeric mode logs where its meter stood, and Home Keeper fills
+  // that in from the live sensor. It is editable, which matters twice: back-dating
+  // records today's reading (the meter has moved since the work was done), and on a
+  // usage task correcting it on the latest completion re-anchors the meter itself. On
+  // each other task the user can type a reading, and it is a part of the history only.
+  const live =
+    !editing && taskRecordsReading(c.task) ? sensorLive(p._hass, c.task).reading : undefined;
+  appendReadingField(body, {
+    name: 'reading',
+    task: c.task,
+    hass: p._hass,
+    value: c.data.reading ?? live,
+    otherMeter: c.task.completions?.some((e) => e.ts === c.ts && e.old_meter != null),
+    open: c.readingOpen,
+    onOpen: () => {
+      p._completion.readingOpen = true;
+    },
+    onChange: (reading) => {
+      p._completion.data = { ...p._completion.data, reading };
+      p._completion.error = undefined;
+    },
+    makeForm: (s, data, onChange) => p._makeForm(s, data, onChange),
+  });
   notePreview = p._attachNotePreview(body, String(c.data.note ?? ''));
 
   // Photo upload via HA's native picture-upload. When the element is not loaded

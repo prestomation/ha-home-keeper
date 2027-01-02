@@ -164,9 +164,9 @@ arms the task itself (`home_keeper_task_triggered`). The task starts dormant.
 ```
 
 The `also_every` backstop applies also when the entity is unavailable.
-`home_keeper.set_task_meter` moves the baseline. A completion records the live value as
-`reading`. To mirror earlier work, send `reading` on `complete_task`, and send it again on
-each `update_completion`, which clears a key that you omit.
+`home_keeper.set_task_meter` moves the baseline. Each task takes a `reading`, and `reading_unit`
+is the text beside it. A usage or threshold task records the live value. To mirror earlier work,
+send `reading` on `complete_task` and each `update_completion`. An update clears an omitted key.
 
 ### Task chips
 

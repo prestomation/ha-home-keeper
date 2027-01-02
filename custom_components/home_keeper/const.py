@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.41.0b3"
+PANEL_VERSION = "0.41.0b16"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -627,14 +627,12 @@ COMPLETION_DETAIL_MODES = [
 # storage migration. v1 derives it from the mode (required -> ["note"]).
 COMPLETION_METADATA_FIELDS = ["note", "cost", "photo", "who"]
 
-# Completion fields Home Keeper *captures* rather than asks for: ``reading`` is the
-# bound sensor's value at the moment a sensor task was completed ("the odometer read
-# 45,000"). Deliberately NOT in COMPLETION_METADATA_FIELDS, which doubles as the
-# allowlist for ``completion_required_fields``: a task can't demand a number the user
-# never types, and a floating task with no sensor at all could otherwise be marked as
-# requiring one and become uncompletable from the panel. Editable after the fact (a
-# back-dated completion records today's reading, so it often needs correcting) — just
-# never mandatory.
+# Completion fields that are always optional: ``reading`` is the number on a meter when
+# the work was done ("the odometer read 45,000"). Home Keeper captures it from a numeric
+# sensor task, and the user can type it on every task. Deliberately NOT in
+# COMPLETION_METADATA_FIELDS, which doubles as the allowlist for
+# ``completion_required_fields``: a completion must never wait for a meter that is not
+# at hand.
 COMPLETION_CAPTURED_FIELDS = ["reading"]
 
 # Every key a completion history entry may carry beside its mandatory ``ts``. This is
@@ -643,9 +641,9 @@ COMPLETION_CAPTURED_FIELDS = ["reading"]
 COMPLETION_ENTRY_FIELDS = [*COMPLETION_METADATA_FIELDS, *COMPLETION_CAPTURED_FIELDS]
 
 # Every key a *skip* entry may carry beside its mandatory ``ts``. A skip answers "why
-# did this occurrence go by?", so it takes the note and the person, plus the meter
-# ``reading`` it was taken at. It has no ``cost`` or ``photo``: nothing was bought and
-# there is nothing to show — a narrower list, not an oversight.
+# did this occurrence go by?", so it takes the note and the person, plus the
+# ``reading`` of a meter at that moment. It has no ``cost`` or ``photo``: nothing was
+# bought and there is nothing to show — a narrower list, not an oversight.
 SKIP_ENTRY_FIELDS = ["note", "who", "reading"]
 
 # Floating interval units.
