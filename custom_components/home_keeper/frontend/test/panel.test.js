@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as fc from 'fast-check';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { HomeKeeperPanel } from '../src/panel.ts';
 
 // The panel waits for HA's lazy components before first paint. Register
@@ -2123,6 +2124,29 @@ describe('Task layouts', () => {
     expect(layoutSelect(panel).value).toBe('tiles');
   });
 
+  /** A pointer event. jsdom has no `PointerEvent` with these fields. */
+  const pointer = (type, pointerId, pointerType = 'mouse') =>
+    Object.assign(new MouseEvent(type, { bubbles: true, composed: true }), {
+      pointerId,
+      pointerType,
+    });
+
+  /** Press the card of task t2, with a fake clock. `opened` lists the pages that open. */
+  async function holdOn(layout, pointerType) {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+    const { panel } = await mountAt(layout);
+    const card = () => panel.shadowRoot.querySelector('.hk-press[data-id="t2"]');
+    await vi.waitFor(() => expect(card()).toBeTruthy());
+    const opened = [];
+    panel._openDetail = (_kind, id) => opened.push(id);
+    card().dispatchEvent(pointer('pointerdown', 1, pointerType));
+    return { panel, opened };
+  }
+
   it('opens the action sheet on a press, offering only what the task can take', async () => {
     const { panel } = await mountAt('tiles');
     await waitFor(() => tiles(panel).length === 3);
@@ -2214,6 +2238,93 @@ describe('Task layouts', () => {
     }
   });
 
+  it('opens the page of a press that lasts 500 ms, after any sequence', async () => {
+    const { panel, opened } = await holdOn('tiles');
+    window.dispatchEvent(pointer('pointerup', 1));
+    const all = panel._tasks;
+    const card = (id) => panel.shadowRoot.querySelector(`.hk-press[data-id="${id}"]`);
+    // The model holds the pressed task, the time of the press, the tasks that are there
+    // and the pages that must open. `card` and `opened` are the real panel.
+    const command = (name, check, run) => ({
+      check,
+      run: async (m) => {
+        await run(m);
+        expect(opened).toEqual(m.opens);
+        expect(card('t1').classList.contains('hk-pressing')).toBe(m.held === 't1');
+        expect(card('t2')?.classList.contains('hk-pressing') ?? false).toBe(
+          m.held === 't2' && m.there,
+        );
+      },
+      toString: () => name,
+    });
+    const down = (id) =>
+      command(
+        `down ${id}`,
+        (m) => !m.down && (id !== 't2' || m.there),
+        (m) => {
+          Object.assign(m, { down: true, held: id, at: m.now });
+          card(id).dispatchEvent(pointer('pointerdown', 1));
+        },
+      );
+    const up = command(
+      'up',
+      (m) => m.down,
+      (m) => {
+        Object.assign(m, { down: false, held: null });
+        window.dispatchEvent(pointer('pointerup', 1));
+      },
+    );
+    const wait = command(
+      'wait',
+      () => true,
+      async (m) => {
+        m.now += 200;
+        if (m.held && m.now - m.at >= 500) {
+          if (m.held !== 't2' || m.there) m.opens.push(m.held);
+          m.held = null;
+        }
+        await vi.advanceTimersByTimeAsync(200);
+      },
+    );
+    const redraw = command(
+      'redraw',
+      () => true,
+      () => panel._render(),
+    );
+    const toggle = command(
+      'delete or restore t2',
+      () => true,
+      (m) => {
+        m.there = !m.there;
+        panel._tasks = m.there ? all : all.filter((x) => x.id !== 't2');
+        panel._render();
+      },
+    );
+    vi.useFakeTimers();
+    const commands = [down('t1'), down('t2'), up, wait, redraw, toggle].map((c) => fc.constant(c));
+    await fc.assert(
+      fc.asyncProperty(fc.commands(commands, { size: 'medium' }), async (cmds) => {
+        window.dispatchEvent(pointer('pointerup', 1));
+        panel._tasks = all;
+        panel._render();
+        opened.length = 0;
+        const model = { down: false, held: null, at: 0, now: 0, there: true, opens: [] };
+        await fc.asyncModelRun(() => ({ model, real: panel }), cmds);
+      }),
+      { numRuns: 20 },
+    );
+  }, 60_000);
+
+  it('opens nothing for a card that a refresh put in a closed group', async () => {
+    const { panel, opened } = await holdOn('tiles');
+    const group = document.createElement('details');
+    const card = panel.shadowRoot.querySelector('.hk-press[data-id="t2"]');
+    card.replaceWith(group);
+    group.append(card);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(opened).toEqual([]);
+  });
+
   for (const layout of ['tiles', 'board']) {
     const cardOf = (panel, id) => panel.shadowRoot.querySelector(`.hk-press[data-id="${id}"]`);
 
@@ -2222,6 +2333,7 @@ describe('Task layouts', () => {
       try {
         const { panel } = await mountAt(layout);
         await vi.waitFor(() => expect(cardOf(panel, 't2')).toBeTruthy());
+        history.replaceState(null, '', '/home-keeper/tasks');
         const old = cardOf(panel, 't2');
         old.dispatchEvent(new Event('pointerdown'));
         await panel._refresh();
@@ -2258,6 +2370,72 @@ describe('Task layouts', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it(`opens nothing when the panel goes away during a hold in the ${layout}`, async () => {
+      const { panel, opened } = await holdOn(layout);
+      panel.remove();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(opened).toEqual([]);
+    });
+
+    it(`opens nothing under a dialog that opens during a hold in the ${layout}`, async () => {
+      const { panel, opened } = await holdOn(layout);
+      cardOf(panel, 't2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(panel._isOpen('actionSheet')).toBe(true);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(opened).toEqual([]);
+      expect(panel._isOpen('actionSheet')).toBe(true);
+    });
+
+    it(`ends a hold only with its own pointer and its own card in the ${layout}`, async () => {
+      const { panel, opened } = await holdOn(layout);
+      window.dispatchEvent(pointer('pointerup', 2));
+      cardOf(panel, 't1').dispatchEvent(pointer('pointerleave', 1));
+      cardOf(panel, 't1').dispatchEvent(new MouseEvent('contextmenu'));
+      await vi.advanceTimersByTimeAsync(600);
+      expect(opened).toEqual(['t2']);
+    });
+
+    it(`ends the first hold when a second one starts in the ${layout}`, async () => {
+      const { panel, opened } = await holdOn(layout);
+      await vi.advanceTimersByTimeAsync(300);
+      cardOf(panel, 't1').dispatchEvent(pointer('pointerdown', 2));
+      expect(cardOf(panel, 't2').classList.contains('hk-pressing')).toBe(false);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(opened).toEqual([]);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(opened).toEqual(['t1']);
+    });
+
+    it(`ends a hold when the mouse moves beside the card in the ${layout}`, async () => {
+      const { panel, opened } = await holdOn(layout);
+      await panel._refresh();
+      const at = (el) => el.dispatchEvent(pointer('pointermove', 1));
+      at(cardOf(panel, 't2'));
+      expect(cardOf(panel, 't2').classList.contains('hk-pressing')).toBe(true);
+      at(cardOf(panel, 't1'));
+      expect(cardOf(panel, 't2').classList.contains('hk-pressing')).toBe(false);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(opened).toEqual([]);
+    });
+
+    it(`keeps a touch that sends its moves to another element in the ${layout}`, async () => {
+      const { opened } = await holdOn(layout, 'touch');
+      document.body.dispatchEvent(pointer('pointermove', 1, 'touch'));
+      await vi.advanceTimersByTimeAsync(600);
+      expect(opened).toEqual(['t2']);
+    });
+
+    it(`listens on the window only during a hold in the ${layout}`, async () => {
+      const on = vi.spyOn(window, 'addEventListener');
+      const off = vi.spyOn(window, 'removeEventListener');
+      const pointers = (spy) =>
+        spy.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([, fn]) => fn);
+      await holdOn(layout);
+      window.dispatchEvent(pointer('pointerup', 1));
+      expect(pointers(on)).toHaveLength(3);
+      for (const fn of pointers(on)) expect(pointers(off)).toContain(fn);
     });
 
     it(`opens nothing if the task is deleted during a hold in the ${layout}`, async () => {

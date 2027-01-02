@@ -80,6 +80,21 @@ async function pick(panel: Locator, menu: string, value: string): Promise<void> 
   await panel.locator(`select[data-seg-select="${menu}"]`).selectOption(value);
 }
 
+/**
+ * Put the mouse on *card*, with no scroll before the press.
+ *
+ * A scroll docks the list bar at the top, and the bar then changes its height. The cards
+ * move about 20 px after `hover` is done, and the press lands beside the card. A high
+ * viewport shows each card with no scroll. `hover` waits until the card is the element
+ * that gets the pointer, because the launch screen of Home Assistant covers the panel
+ * while it fades out.
+ */
+async function aimAt(page: Page, card: Locator): Promise<void> {
+  await page.setViewportSize({ width: DESKTOP.width, height: 2400 });
+  await card.hover();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+}
+
 /** Open the panel already in `layout`, the way a returning user arrives in it. */
 async function openPanelIn(page: Page, layout: string): Promise<Locator> {
   await openPanel(page);
@@ -383,10 +398,7 @@ test.describe('Home Keeper panel — task list layouts', () => {
 
     const tile = panel.locator(`.hk-tile[data-id="${TASK.waterFilter}"]`);
     await expect(tile).toBeVisible();
-    // Home Assistant's launch screen covers the panel while it fades out, and the tile
-    // under it already counts as visible. A raw mouse press goes to the launch screen
-    // then. `hover` waits until the tile is the element that gets the pointer.
-    await tile.hover();
+    await aimAt(page, tile);
     await page.mouse.down();
     // The page opens while the button is still down, so wait for the page and not for a
     // fixed time.
@@ -406,7 +418,7 @@ test.describe('Home Keeper panel — task list layouts', () => {
       const errors = trackPanelErrors(page);
       const panel = await openPanelIn(page, layout);
       const card = panel.locator(`.hk-press[data-id="${TASK.waterFilter}"]`);
-      await card.hover();
+      await aimAt(page, card);
       await page.mouse.down();
       // The refresh draws every card again while the button is down.
       await panel.evaluate((el) => (el as unknown as { _refresh(): Promise<void> })._refresh());
