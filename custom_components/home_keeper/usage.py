@@ -23,6 +23,8 @@ from .const import SENSOR_MODE_USAGE, UNIT_USES
 USAGE_KEY = "usage"
 """The key that a reply adds to a task or a part. It is never stored."""
 
+_READ_ONLY_PART_KEYS = (USAGE_KEY, "file_name", "file_content_type", "file_size")
+
 Reader = Callable[[dict[str, Any]], float | None]
 """Reads the live value of a ``sensor`` block, or ``None`` when there is none."""
 
@@ -60,15 +62,8 @@ def meter_usage(
     target = sensor_tasks.parse_reading(cfg.get("target"))
     if target is None or target <= 0:
         return None
-    reading = read(cfg)
-    baseline = sensor_tasks.parse_reading(cfg.get("baseline"))
-    consumed = (
-        max(0.0, reading - baseline)
-        if reading is not None and baseline is not None
-        else None
-    )
     return _usage(
-        consumed,
+        sensor_tasks.meter_consumed(read(cfg), cfg.get("baseline")),
         target,
         cfg.get("unit") or None,
         sensor_tasks.backstop_due(task, cfg, tz=tz),
@@ -150,13 +145,19 @@ def assets_with_usage(
     ]
 
 
-def without_usage(value: Any) -> Any:
-    """*value* with no ``usage`` key, for a caller that sends a listed part back.
+def sendable_part(value: Any) -> Any:
+    """A part of ``list_assets`` as the part schema takes it.
 
-    The part schema refuses a key that it does not know. A script that reads the parts
-    of ``list_assets``, changes 1 field and sends them to ``update_asset`` must keep
-    working. Any other value goes to the schema as it is.
+    A script reads the parts, changes 1 field and sends them to ``update_asset``. The
+    reply has keys that the schema refuses: ``usage`` and the 3 file fields are
+    read-only, and ``None`` is a field with no value. A part list reads a missing field
+    the same as an empty one, so all of them are dropped. A value that is no part goes
+    to the schema as it is.
     """
     if not isinstance(value, dict):
         return value
-    return {key: item for key, item in value.items() if key != USAGE_KEY}
+    return {
+        key: item
+        for key, item in value.items()
+        if key not in _READ_ONLY_PART_KEYS and item is not None
+    }
