@@ -270,7 +270,8 @@ describe('a tap on a card row (#702)', () => {
       const { q, card } = await press();
       vi.advanceTimersByTime(600);
       window.dispatchEvent(pointer('pointerup'));
-      q(SNOOZE).dispatchEvent(pointer(next));
+      // A touch screen gives each touch a new id.
+      q(SNOOZE).dispatchEvent(pointer(next, 2));
       click(q(SNOOZE));
       expect(card._isOpen('snooze')).toBe(true);
     });

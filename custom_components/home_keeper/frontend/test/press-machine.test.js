@@ -131,10 +131,10 @@ const Held = step(
 );
 
 describe('model', () => {
-  it('agrees with the pointers on the screen', () => {
+  it('agrees with the pointers on the screen', async () => {
     const id = fc.constantFrom(...IDS);
     const pointer = fc.constantFrom(...POINTERS);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.commands([
           fc.tuple(pointer, id, fc.boolean()).map((a) => Down(...a)),
@@ -174,6 +174,27 @@ describe('holdStep', () => {
     ['a second press with no release', [press1, timer, { ...press1, key: 'b' }], [hold('pressed', 'b')]],
   ])('after %s', (_name, events, state) => {
     expect(run(...events)).toEqual(state);
+  });
+
+  // Finger 2 presses button b first. The events of finger 1 on button a do not touch it.
+  const press2 = { type: 'down', key: 'b', pointer: 2 };
+  const timer2 = { type: 'timer', pointer: 2 };
+  const up2 = { type: 'up', pointer: 2 };
+  it.each([
+    ['a press and a hold', [press2], [press1, timer], 'pressed', [hold('held')]],
+    ['a cancel', [press2], [press1, { type: 'cancel', pointer: 1 }], 'pressed', []],
+    ['a new press', [press2, timer2, up2], [press1], 'released', [hold('pressed')]],
+    ['the end of the wait', [press2, timer2, up2], [press1, timer, up, timer], 'released', []],
+    ['a key', [press2, timer2, up2], [{ type: 'key', key: 'a' }], 'released', []],
+  ])('keeps the press of another finger after %s', (_name, before, events, phase, own) => {
+    expect(run(...before, ...events)).toEqual([hold(phase, 'b', 2), ...own]);
+  });
+
+  it('forgets each release of a button at a key on it', () => {
+    // Both fingers hold the button before the first release.
+    const both = run(press1, { ...press1, pointer: 2 }, timer, timer2, up, up2);
+    expect(both).toEqual([hold('released'), hold('released', 'a', 2)]);
+    expect(holdStep(both, { type: 'key', key: 'a' })).toEqual([]);
   });
 
   it('finds the press of a pointer', () => {
@@ -273,22 +294,26 @@ const ToolClick = act(
 );
 
 describe('model of the card buttons', () => {
-  it('stops only the click that ends a hold', () => {
+  it('stops only the click that ends a hold', async () => {
     const pointer = fc.constantFrom(...POINTERS);
     const key = fc.constantFrom(...IDS);
     const bool = fc.boolean();
-    fc.assert(
+    await fc.assert(
       fc.property(
-        fc.commands([
-          fc.tuple(pointer, key).map((a) => Press(...a)),
-          pointer.map((a) => Hint(a)),
-          pointer.map((a) => Leave(a)),
-          fc.tuple(pointer, bool, bool).map((a) => Release(...a)),
-          pointer.map((a) => Cancel(a)),
-          pointer.map((a) => WaitEnds(a)),
-          key.map((a) => KeyClick(a)),
-          key.map((a) => ToolClick(a)),
-        ]),
+        // Short lists find few breaks, because a break needs 2 presses.
+        fc.commands(
+          [
+            fc.tuple(pointer, key).map((a) => Press(...a)),
+            pointer.map((a) => Hint(a)),
+            pointer.map((a) => Leave(a)),
+            fc.tuple(pointer, bool, bool).map((a) => Release(...a)),
+            pointer.map((a) => Cancel(a)),
+            pointer.map((a) => WaitEnds(a)),
+            key.map((a) => KeyClick(a)),
+            key.map((a) => ToolClick(a)),
+          ],
+          { size: '+1' },
+        ),
         (commands) => {
           const model = () => ({ on: {}, owed: { 1: null, 2: null } });
           fc.modelRun(() => ({ model: model(), real: { s: [] } }), commands);
