@@ -34,12 +34,34 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 ## Appliances
 
 - `add_asset`, `update_asset`, `delete_asset`, and `list_assets` manage appliances.
+- `update_part` changes some fields of 1 part.
 - `adjust_part_stock` changes the stock of a part.
 - `add_asset_document`, `update_asset_document`, and `remove_asset_document` manage links to
   manuals, warranties, and receipts. To upload a file, use the panel.
 - `export_appliance_report` returns the appliance report.
 
 `list_assets` and `export_appliance_report` return a response.
+
+With `update_part`, the fields that you do not send keep their values. An empty value clears a
+field. If the part cannot use a value, such as a unit with no interval, you get an
+error and nothing changes.
+
+If you clear `last_replaced`, the part has no date. A task with a time interval keeps its last
+done and due dates. If a part counts uses and also has a time limit, the limit starts on the last
+done date or the last skip of the replacement task. If that task has no such date, the limit
+starts on the day that Home Keeper created the task.
+
+Only admins can use this service. If an integration manages the appliance, you can change only
+the stock fields. A change of a different field gives an error. This example changes the interval
+of the part "Descaler" to 70:
+
+```yaml
+action: home_keeper.update_part
+data:
+  asset_id: Coffee machine
+  part_id: Descaler
+  replace_interval: 70
+```
 
 ## Import and export
 

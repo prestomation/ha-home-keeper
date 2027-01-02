@@ -663,6 +663,108 @@
         }
       }
     },
+    "update_part": {
+      "name": "Atualizar peça",
+      "description": "Altera alguns campos de 1 peça de um eletrodoméstico. Os campos que não estão na chamada mantêm os valores, e um valor vazio limpa um campo.",
+      "fields": {
+        "asset_id": {
+          "name": "Nome ou ID do ativo",
+          "description": "O id do eletrodoméstico ao qual a peça pertence. O nome também funciona. O painel mostra o id."
+        },
+        "part_id": {
+          "name": "Nome ou ID da peça",
+          "description": "O id da peça a alterar. O nome também funciona. O painel mostra o id."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Novo nome da peça. Não pode ficar vazio."
+        },
+        "part_number": {
+          "name": "Nº da peça",
+          "description": "O número da peça do fabricante ou do vendedor."
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "consumable ou wear. Não pode ficar vazio."
+        },
+        "vendor": {
+          "name": "Fornecedor",
+          "description": "Onde você compra a peça."
+        },
+        "cost": {
+          "name": "Custo",
+          "description": "O custo da peça."
+        },
+        "url": {
+          "name": "URL do produto",
+          "description": "O endereço web da página do produto, com http ou https."
+        },
+        "notes": {
+          "name": "Notas",
+          "description": "Notas em texto livre sobre a peça."
+        },
+        "replace_interval": {
+          "name": "Trocar a cada",
+          "description": "O intervalo de um item de desgaste. Se você o limpar, replace_unit e replace_also_every também são limpos."
+        },
+        "replace_unit": {
+          "name": "Unidade",
+          "description": "days, weeks, months ou uses. Um intervalo novo sem unidade conta em meses, e uses conta usos (máx. 250)."
+        },
+        "replace_also_every": {
+          "name": "Também a cada",
+          "description": "Um limite de tempo junto de um intervalo em usos, com interval e unit. Funciona apenas com uses."
+        },
+        "last_replaced": {
+          "name": "Última troca",
+          "description": "A data da última troca. Não pode estar no futuro. Se você a limpar, uma tarefa com um intervalo de tempo mantém as suas datas."
+        },
+        "action": {
+          "name": "Ação",
+          "description": "A ação que dá nome à tarefa de manutenção."
+        },
+        "use_noun": {
+          "name": "Contar os usos como",
+          "description": "A palavra no plural para os usos de um item de desgaste contado, como caminhadas."
+        },
+        "use_task_name": {
+          "name": "Nome da tarefa de uso",
+          "description": "O nome da tarefa de uso de um item de desgaste contado."
+        },
+        "tag_id": {
+          "name": "Etiqueta NFC/RFID",
+          "description": "O id da etiqueta que conclui a tarefa de um item de desgaste. Para limpar a etiqueta, defina também require_tag_scan como false."
+        },
+        "require_tag_scan": {
+          "name": "Exigir leitura da etiqueta para concluir",
+          "description": "A tarefa do item de desgaste só é concluída após a leitura da etiqueta."
+        },
+        "stock": {
+          "name": "Estoque",
+          "description": "A quantidade de peças de reserva que você tem."
+        },
+        "reorder_at": {
+          "name": "Reabastecer em",
+          "description": "A peça está baixa quando o estoque é igual ou inferior a esta quantidade."
+        },
+        "stock_unit": {
+          "name": "Unidade do estoque",
+          "description": "Em que o estoque é contado, como ml."
+        },
+        "consume_quantity": {
+          "name": "Consumo por conclusão",
+          "description": "O estoque que 1 conclusão consome. O padrão é 1."
+        },
+        "restock_quantity": {
+          "name": "Quantidade de reposição",
+          "description": "O estoque que a tarefa de compra adiciona quando você a conclui."
+        },
+        "create_buy_task": {
+          "name": "Criar tarefa de compra automaticamente",
+          "description": "Adiciona uma tarefa de compra enquanto a peça está baixa. Precisa de reorder_at."
+        }
+      }
+    },
     "update_managed_asset": {
       "name": "Atualizar eletrodoméstico gerenciado",
       "description": "Atualizar o nome e a lista de peças de um eletrodoméstico que outra integração gerencia. Os campos de estoque de cada peça não mudam.",
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "O valor de {field} não combina com o intervalo e a unidade desta peça. Nada mudou."
     },
     "complete_failed": {
       "message": "{error}"

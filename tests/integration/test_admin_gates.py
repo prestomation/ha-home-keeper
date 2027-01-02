@@ -207,6 +207,7 @@ _ADMIN_ONLY_CALLS: dict[str, dict] = {
     },
     "add_asset": {"name": "Should not exist"},
     "update_asset": {"asset_id": "x", "name": "Renamed"},
+    "update_part": {"asset_id": "x", "part_id": "x", "stock": 1},
     "update_managed_asset": {"asset_id": "x", "name": "Renamed"},
     "delete_asset": {"asset_id": "x"},
     "archive_asset": {"asset_id": "x"},

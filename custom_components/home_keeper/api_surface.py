@@ -219,6 +219,7 @@ SERVICES: tuple[ServiceSpec, ...] = (
     ServiceSpec("list_profiles", response="only"),
     ServiceSpec("add_asset", admin_only=True),
     ServiceSpec("update_asset", admin_only=True),
+    ServiceSpec("update_part", admin_only=True),
     ServiceSpec("update_managed_asset", admin_only=True),
     ServiceSpec("delete_asset", admin_only=True),
     ServiceSpec("archive_asset", admin_only=True),

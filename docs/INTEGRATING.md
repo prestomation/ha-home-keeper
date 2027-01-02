@@ -193,12 +193,12 @@ A locked `parts` splits each part: the owner keys are yours, the stock keys are 
 | `replace_interval`, `replace_unit`, `replace_also_every`, `action` | `consume_quantity`, `create_buy_task` |
 | `use_noun`, `use_task_name`, `last_replaced`, `carried_uses` | `restock_quantity` |
 
-`update_asset` writes only user keys, on parts that exist. To write owner keys, call
-`home_keeper.update_managed_asset` (admin-only, your appliances only) with `asset_id`, an
-optional `name`, and the full `parts` list. Parts match on `id`. A part without a known `id`
-is new and starts at `stock: null`. Do not send `stock`, because Home Keeper drops it. A part
-you leave out is removed only if it tracks no stock. To name the devices that use shared
-stock, write a "Used by" line in the part `notes`.
+`update_asset` and `update_part` write only user keys on your parts. `update_part` gives an
+error for an owner key change. To write owner keys, call `home_keeper.update_managed_asset`
+(admin-only, your appliances only) with `asset_id`, an optional `name`, and the full `parts`
+list. Parts match on `id`. A part without a known `id` is new and starts at `stock: null`. Do
+not send `stock`, because Home Keeper drops it. A part you leave out is removed only if it
+tracks no stock. To show which devices use shared stock, add a "Used by" line to part `notes`.
 
 ### Stock and `source`
 

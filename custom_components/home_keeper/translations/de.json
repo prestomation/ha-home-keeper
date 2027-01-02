@@ -663,6 +663,108 @@
         }
       }
     },
+    "update_part": {
+      "name": "Teil aktualisieren",
+      "description": "Einige Felder von 1 Teil eines Geräts ändern. Felder, die nicht im Aufruf stehen, behalten ihre Werte, und ein leerer Wert löscht ein Feld.",
+      "fields": {
+        "asset_id": {
+          "name": "Asset-Name oder -ID",
+          "description": "Die ID des Geräts, zu dem das Teil gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
+        },
+        "part_id": {
+          "name": "Teilename oder -ID",
+          "description": "Die ID des Teils, das geändert werden soll. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Neuer Name des Teils. Er darf nicht leer sein."
+        },
+        "part_number": {
+          "name": "Teilenr.",
+          "description": "Die Teilenummer des Herstellers oder Verkäufers."
+        },
+        "type": {
+          "name": "Typ",
+          "description": "consumable oder wear. Der Typ darf nicht leer sein."
+        },
+        "vendor": {
+          "name": "Anbieter",
+          "description": "Wo du das Teil kaufst."
+        },
+        "cost": {
+          "name": "Kosten",
+          "description": "Die Kosten des Teils."
+        },
+        "url": {
+          "name": "Produkt-URL",
+          "description": "Die Webadresse der Produktseite mit http oder https."
+        },
+        "notes": {
+          "name": "Notizen",
+          "description": "Freitextnotizen zum Teil."
+        },
+        "replace_interval": {
+          "name": "Ersetzen alle",
+          "description": "Das Intervall eines Verschleißteils. Wenn du es löschst, werden auch replace_unit und replace_also_every gelöscht."
+        },
+        "replace_unit": {
+          "name": "Einheit",
+          "description": "days, weeks, months oder uses. Ein neues Intervall ohne Einheit zählt in Monaten, und uses zählt Nutzungen (max. 250)."
+        },
+        "replace_also_every": {
+          "name": "Auch alle",
+          "description": "Eine Zeitgrenze neben einem Intervall in Nutzungen, mit interval und unit. Funktioniert nur mit uses."
+        },
+        "last_replaced": {
+          "name": "Zuletzt ersetzt",
+          "description": "Das Datum des letzten Austauschs. Es darf nicht in der Zukunft liegen. Wenn du es löschst, behält eine Aufgabe mit einem Zeitintervall ihre Termine."
+        },
+        "action": {
+          "name": "Aktion",
+          "description": "Die Aktion, nach der die Wartungsaufgabe benannt ist."
+        },
+        "use_noun": {
+          "name": "Nutzungen zählen als",
+          "description": "Das Wort im Plural für die Nutzungen eines gezählten Verschleißteils, etwa Wanderungen."
+        },
+        "use_task_name": {
+          "name": "Name der Nutzungsaufgabe",
+          "description": "Der Name der Nutzungsaufgabe eines gezählten Verschleißteils."
+        },
+        "tag_id": {
+          "name": "NFC-/RFID-Tag",
+          "description": "Die ID des Tags, das die Aufgabe eines Verschleißteils abschließt. Um das Tag zu löschen, setze auch require_tag_scan auf false."
+        },
+        "require_tag_scan": {
+          "name": "Zum Abschließen Tag-Scan verlangen",
+          "description": "Die Aufgabe des Verschleißteils wird erst nach einem Scan des Tags abgeschlossen."
+        },
+        "stock": {
+          "name": "Bestand",
+          "description": "Die Menge an Ersatzteilen, die du hast."
+        },
+        "reorder_at": {
+          "name": "Nachbestellen bei",
+          "description": "Das Teil ist knapp, wenn der Bestand bei oder unter dieser Menge liegt."
+        },
+        "stock_unit": {
+          "name": "Bestandseinheit",
+          "description": "Worin der Bestand gezählt wird, etwa ml."
+        },
+        "consume_quantity": {
+          "name": "Verbrauch pro Abschluss",
+          "description": "Der Bestand, den 1 Abschluss verbraucht. Der Standard ist 1."
+        },
+        "restock_quantity": {
+          "name": "Nachbestellmenge",
+          "description": "Der Bestand, den die Kaufaufgabe beim Abschließen hinzufügt."
+        },
+        "create_buy_task": {
+          "name": "Kaufaufgabe automatisch erstellen",
+          "description": "Eine Kaufaufgabe hinzufügen, solange das Teil knapp ist. Benötigt reorder_at."
+        }
+      }
+    },
     "update_managed_asset": {
       "name": "Verwaltetes Gerät aktualisieren",
       "description": "Den Namen und die Teileliste eines Geräts aktualisieren, das eine andere Integration verwaltet. Die Bestandsfelder jedes Teils ändern sich nicht.",
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Der Wert von {field} passt nicht zum Intervall und zur Einheit dieses Teils. Es wurde nichts geändert."
     },
     "complete_failed": {
       "message": "{error}"
