@@ -1169,7 +1169,7 @@ export const STYLES = `
   }
   .hk-part-place ha-icon { --mdc-icon-size: 16px; flex: none; color: var(--hk-ink-2); }
   .hk-part-place.inherited { color: var(--hk-ink-2); }
-  /* The form of the dependent fields is below the hint of "Stock from". */
+  /* The form of the dependent fields is below the hint of "Stock source". */
   .hk-part-body > ha-form ~ ha-form { display: block; margin-top: 16px; }
   .hk-part-share {
     display: flex; align-items: flex-start; gap: 4px; margin-top: 2px;

@@ -176,11 +176,11 @@ on your fridge.
 
 1. Open the appliance, and select **Edit**.
 2. In **Parts**, open the part that is to use the other stock.
-3. In **Stock from**, select the part that holds the stock, such as **Filter (Fridge)**.
+3. In **Stock source**, select the part that holds the stock, such as **Filter (Fridge)**.
 4. Set **Used per completion**, the amount that 1 completion of this part takes.
 5. Select **Save**.
 
-**Stock from** shows when there is another stock to select. A part that holds the stock of
+**Stock source** shows when there is another stock to select. A part that holds the stock of
 other parts keeps its own stock. If the part has its own count or location, a dialog asks you
 first. **Save** then removes the count and the location.
 
@@ -192,7 +192,7 @@ the task.
 To stop sharing, select **This part** and enter a count. The part keeps its **Used per completion**
 and the unit of that amount.
 
-![The part form in the appliance drawer, with another part selected in Stock from](../../images/589a-panel-shared-stock-form.png)
+![The part form in the appliance drawer, with another part selected in Stock source](../../images/589a-panel-shared-stock-form.png)
 
 The part that holds the stock keeps the count, reorder-at number, unit, buy settings and
 location. It also has the 1 stock number entity, low-stock sensor, Buy task and low-stock
@@ -200,13 +200,13 @@ event for all the parts that share it. Each appliance keeps its own replacement 
 its own **last replaced** date.
 
 The page of each part shows the shared count. A line under the part starts with
-**Uses the stock of** or **Holds the stock of**. It then names the other parts, such as
+**Stock source** or **Shared with**. It then names the other parts, such as
 **Filter (Fridge)**. Select a name to open that part.
 
 ![The appliance page Parts tab, with the shared count and the line that names the part that holds the stock](../../images/589b-panel-shared-stock.png)
 
 Before you remove a part that holds the stock of other parts, or delete its appliance, open
-each of those parts. In **Stock from**, select another stock or **This part**, and save. A
+each of those parts. In **Stock source**, select another stock or **This part**, and save. A
 dialog names the parts that use the stock.
 
 You can also share stock with the parts of an appliance that
@@ -380,7 +380,7 @@ edit the appliance or add parts to it. You can change these fields on each part:
 - **Stock unit** and **Used per completion**
 - **Restock quantity** and **Auto-create buy task**
 - **Area** and **Place**
-- **Stock from**
+- **Stock source**
 
 The integration also controls the order of the parts.
 

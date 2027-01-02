@@ -2294,7 +2294,11 @@ def _settle_old_amounts(
         raw = records[record.index].get("parts") or []
         for part, sent in zip(record.payload["parts"], raw, strict=False):
             # `_drop_counts_of_shared_stock` can keep the stored amount instead.
-            stated = assets_model.normalize_link_quantity(sent.get("consume_quantity"))
+            try:
+                amount = sent.get("consume_quantity")
+                stated = assets_model.normalize_link_quantity(amount)
+            except assets_model.AssetValidationError:
+                continue
             if stated == part.get("consume_quantity"):
                 given.add((record.record_id, part["id"]))
     moved = assets_model.parts_with_new_unit(stored, after)

@@ -923,8 +923,9 @@ function partBox(
     const unitNow = stockUnitOf(draft(), before);
     // An amount in ml must not become the same number of bottles.
     const amount = before.consume_quantity;
-    // A part that stops to share keeps its amount, so it also gets the unit of the amount.
-    const leaves = before.stock_source && 'stock_from' in sent && !source && amount != null;
+    // A part that stops to share keeps its amount and those of its tasks, so it also gets
+    // their unit.
+    const leaves = before.stock_source && 'stock_from' in sent && !source;
     const value = leaves ? { ...sent, stock_unit: unitNow } : sent;
     const clears =
       source != null &&

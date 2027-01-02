@@ -739,6 +739,20 @@ def test_an_old_file_and_a_new_unit_do_not_keep_the_old_amount(store, units):
     assert _planned(plan, "Mower")["parts"][0]["consume_quantity"] is None
 
 
+@pytest.mark.parametrize("amount", ["abc", 0])
+def test_an_old_file_with_a_bad_amount_keeps_the_stored_amount(store, units, amount):
+    cellar, mower = units
+    document = tr.build_document([], [mower], now=NOW)
+    part = document["appliances"][0]["parts"][0]
+    del part["stock_source"]
+    part |= {"stock": 3, "consume_quantity": amount}
+    fuel = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 2}
+    _edit(store, mower, {**fuel, "stock_source": _link(cellar)})
+    plan = _plan(document, [store.get_asset(x["id"]) for x in (cellar, mower)])
+    assert plan.ok
+    assert _planned(plan, "Mower")["parts"][0]["consume_quantity"] == 2
+
+
 def test_an_old_file_does_not_bring_back_an_amount_in_the_old_unit(store, units):
     cellar, mower = units
     document = tr.build_document([], [mower], now=NOW)

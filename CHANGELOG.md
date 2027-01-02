@@ -10,9 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[Shared part stock](https://prestomation.github.io/ha-home-keeper/docs/guide/appliances#shared-stock).**
+- **[Shared stock](https://prestomation.github.io/ha-home-keeper/docs/guide/appliances#shared-stock).**
   Let 2 or more appliances use the spares of 1 part, such as a filter that fits the fridge and the
-  tap. Select the part in **Stock from**, and each completion takes its own amount from the 1 count,
+  tap. Select the part in **Stock source**, and each completion takes its own amount from the 1 count,
   with 1 low-stock alert for all of them. (Fixes #589) (Thanks @sbelongie!)
   Docs: docs/guide/appliances/appliances.md, docs/guide/appliances/parts-overview.md
 

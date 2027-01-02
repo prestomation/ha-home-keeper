@@ -198,7 +198,7 @@ describe('the pages', () => {
     const calls = [];
     const panel = await mount('/appliances/a2', '.hk-part-share', { calls });
     const row = panel.shadowRoot.querySelector('[data-part-row="p2"]');
-    expect(shares(row)).toEqual(['Uses the stock of: Filter <1> (Fridge)']);
+    expect(shares(row)).toEqual(['Stock source: Filter <1> (Fridge)']);
     expect(row.querySelector('.hk-part-share a').dataset.partId).toBe('p1');
     expect(row.querySelector('.hk-part-place').textContent).toContain('Shelf 2');
     const stock = row.querySelector('.hk-stock');
@@ -215,7 +215,7 @@ describe('the pages', () => {
 
   it('shows who uses the stock, and does not offer a delete that will fail', async () => {
     const panel = await mount('/appliances/a1', '.hk-part-share');
-    expect(shares(panel.shadowRoot)).toEqual(['Holds the stock of: Cartridge (Tap)']);
+    expect(shares(panel.shadowRoot)).toEqual(['Shared with: Cartridge (Tap)']);
     panel.shadowRoot.querySelector('.d-del').click();
     expect(dialog()).toContain('Filter <1> holds the stock of: Cartridge (Tap).');
     expect(buttons()).toHaveLength(1);
@@ -360,6 +360,18 @@ describe('the appliance form', () => {
     expect(await saved(panel, calls)).toMatchObject([
       { stock_source: null, stock: 900, stock_unit: 'bottles', consume_quantity: 250 },
     ]);
+  });
+
+  it('keeps the amount of a task when its part stops to share', async () => {
+    const calls = [];
+    const linked = { ...FUEL, stock: null, stock_unit: '', consume_quantity: null };
+    linked.stock_source = { asset_id: 'a1', part_id: 'p7' };
+    const panel = await edit('/appliances/a2', { assets: shed([linked]), calls });
+    const parts = [{ asset_id: 'a2', part_id: 'p8', quantity: 4 }];
+    panel._tasks = [{ id: 't1', name: 'Refuel', source: { parts } }];
+    emitChange(form(panel, 0), { stock_from: 'own' });
+    // No question: the save goes out.
+    expect(await saved(panel, calls)).toMatchObject([{ stock_source: null, stock_unit: 'bottles' }]);
   });
 
   it('asks before a save that changes the unit of a stock, and names each old amount', async () => {
