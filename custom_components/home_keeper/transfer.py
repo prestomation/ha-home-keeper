@@ -1027,13 +1027,11 @@ def apply_history(
     task["skips"] = _merge_log(stored_skips, task.get("skips") or [])
     if isinstance(task.get("sensor"), dict):
         task["sensor"] = dict(task["sensor"])
-    for log, entries, replayed in (
-        ("completions", stored_completions, done),
-        ("skips", stored_skips, skipped),
-    ):
-        for entry in sorted(entries, key=lambda e: datetime.fromisoformat(e["ts"])):
-            if entry["ts"] in replayed:
-                sensor_tasks.keep_meter(task, log, entry["ts"], entry)
+    sensor_tasks.keep_meter(
+        task,
+        [("completions", e) for e in stored_completions if e["ts"] in done]
+        + [("skips", e) for e in stored_skips if e["ts"] in skipped],
+    )
     replayed_last = task.get("last_completed")
     if stored_last and (
         not replayed_last

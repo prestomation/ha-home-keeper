@@ -104,8 +104,9 @@ export interface Completion {
    *  it on each other task. Correctable from the history row; on a usage task, editing
    *  it on the latest completion re-anchors the meter. */
   reading?: number;
-  /** True for an entry from before the task got the meter that it reads now. */
-  old_meter?: boolean;
+  /** The meter of this reading, if the task reads a different one now. Empty for a
+   *  reading from a time with no meter. */
+  old_meter?: string;
   /** The ids of the steps that were checked, and how many steps counted. A step with
    *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];
@@ -129,8 +130,9 @@ export interface Skip {
   /** The number on a meter at the skip. Skipping a usage task resets its meter just as
    *  completing does, so there this is the reading the next interval counts from. */
   reading?: number;
-  /** True for an entry from before the task got the meter that it reads now. */
-  old_meter?: boolean;
+  /** The meter of this reading, if the task reads a different one now. Empty for a
+   *  reading from a time with no meter. */
+  old_meter?: string;
   /** The ids of the steps that were checked, and how many steps counted. A step with
    *  sub-steps does not count. Absent on an entry of a task that had no steps. */
   steps_checked?: string[];

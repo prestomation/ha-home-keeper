@@ -1728,22 +1728,15 @@ def merge_update(
     new_sensor = merged.get("sensor")
     old_sensor = existing.get("sensor")
     if (
-        merged["recurrence_type"] == REC_SENSOR
-        and isinstance(new_sensor, dict)
-        and new_sensor.get("mode") == SENSOR_MODE_USAGE
+        isinstance(new_sensor, dict)
+        and isinstance(old_sensor, dict)
+        and sensor_tasks.meter_id(existing)
+        and sensor_tasks.meter_id(existing) == sensor_tasks.meter_id(merged)
+        and "baseline" not in new_sensor
+        and old_sensor.get("baseline") is not None
     ):
-        if (
-            old_type == REC_SENSOR
-            and isinstance(old_sensor, dict)
-            and old_sensor.get("mode") == SENSOR_MODE_USAGE
-            and old_sensor.get("entity_id") == new_sensor.get("entity_id")
-            and old_sensor.get("attribute") == new_sensor.get("attribute")
-        ):
-            if "baseline" not in new_sensor and old_sensor.get("baseline") is not None:
-                new_sensor["baseline"] = old_sensor["baseline"]
-        else:
-            # The entries in the log are from before this meter.
-            sensor_tasks.forget_meter(merged)
+        new_sensor["baseline"] = old_sensor["baseline"]
+    sensor_tasks.change_meter(merged, existing)
     if type_changed:
         # The reason a task is due belongs to its type.
         merged.pop(due_cause.DUE_CAUSE, None)

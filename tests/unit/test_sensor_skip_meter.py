@@ -320,9 +320,27 @@ def test_a_start_by_hand_stops_the_first_reading_after_a_later_done():
 
 def test_an_old_entry_is_not_the_reading_before_a_legacy_one():
     """The legacy entry set the baseline, and the one before it is of another meter."""
-    old = {"ts": NOW.isoformat(), "reading": 1.5, "old_meter": True}
+    old = {"ts": NOW.isoformat(), "reading": 1.5, "old_meter": ""}
     task = {**usage_task(), "completions": [old], "last_completed": old["ts"]}
     removed = {"ts": "x", "reading": 25000}
     assert st.baseline_after_delete(task, removed, was_latest=True) == (True, None)
     same = {**old, "reading": 25000}
     assert st.baseline_after_delete(task, same, was_latest=True) == (False, None)
+
+
+def test_each_reading_keeps_the_meter_that_it_is_from():
+    """The attribute is a part of the meter, and the first meter comes back."""
+    task = {**usage_task(), "completions": [{"ts": "a", "reading": 1}]}
+    other = {**task, "sensor": {**task["sensor"], "attribute": "trip"}}
+    st.change_meter(other, task)
+    assert other["completions"] == [
+        {"ts": "a", "reading": 1, "old_meter": "sensor.odometer"}
+    ]
+    assert task["completions"] == [{"ts": "a", "reading": 1}]
+    other["completions"].append({"ts": "b", "reading": 2, "meter_start": 1})
+    back = {**task, "completions": other["completions"]}
+    st.change_meter(back, other)
+    assert back["completions"] == [
+        {"ts": "a", "reading": 1},
+        {"ts": "b", "reading": 2, "old_meter": "sensor.odometer:trip"},
+    ]

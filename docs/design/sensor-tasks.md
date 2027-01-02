@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 6887de8b7486
+source_hash: 41acda444385
 ---
 
 # Sensor tasks and problem sensors
@@ -62,7 +62,7 @@ or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at D
 `baseline` is the reading of the latest Done or Skip. A first reading fills an empty one. The entry
 keeps the old one in `meter_start` for an undo. The store only calls the rules: `record_decision`,
 `edit_reading`, `delete_decision`, `move_decision`. An import calls `keep_meter`. On a new meter,
-`forget_meter` marks each entry `old_meter`, and these stay out of the count.
+`change_meter` puts the old one in `old_meter` of each entry, and these stay out of the count.
 
 - **Debounced reset.** 1 reading below the baseline is only a candidate. A second one, from a new
   entity report (`last_reported`), re-anchors the meter.

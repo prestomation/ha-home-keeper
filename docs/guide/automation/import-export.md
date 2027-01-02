@@ -112,8 +112,8 @@ A record also takes these fields:
 | `archived` | appliances | `true` for an archived appliance. On an update, `false` restores an archived appliance. |
 
 Each task takes a `reading` on an entry. To show a unit beside each reading, such as km, add
-`reading_unit` to the task record. An export also writes `old_meter: true` on an entry
-from before the task got its present sensor, and the import keeps it. Preview names any entry field it does not read, then
+`reading_unit` to the task record. An export also writes `old_meter` on an entry with a
+reading from a different sensor than the one of today, and the import keeps it. Preview names any entry field it does not read, then
 ignores it.
 
 Dates can be a plain `2026-03-04` or a full timestamp. History is read in date order,

@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: 739db7615fc6
+source_hash: eaed1af7dd97
 ---
 
 # Completions
@@ -49,7 +49,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `cost` | float, 0 or more | user |
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
-| `reading`, `old_meter` | float, `true` | user, or the live sensor; `true`: of an earlier meter |
+| `reading`, `old_meter` | float, text | user or live sensor; the meter, if it is not that of now |
 | `steps_checked`, `steps_total`, `steps_groups_checked` | ids, count, ids | the [steps](task-steps.md) that Done cleared |
 | `prior_due`, `pruned_moves`, `meter_start`, `meter_set` | internal | store bookkeeping |
 

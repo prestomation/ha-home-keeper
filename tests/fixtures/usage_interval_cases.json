@@ -234,12 +234,12 @@
         {
           "ts": "2026-01-01T00:00:00+00:00",
           "reading": 1.5,
-          "old_meter": true
+          "old_meter": ""
         },
         {
           "ts": "2026-02-01T00:00:00+00:00",
           "reading": 3,
-          "old_meter": true
+          "old_meter": "sensor.x"
         },
         {
           "ts": "2026-03-01T00:00:00+00:00",
@@ -263,12 +263,12 @@
         {
           "ts": "2026-01-01T00:00:00+00:00",
           "reading": 1,
-          "old_meter": true
+          "old_meter": ""
         },
         {
           "ts": "2026-02-01T00:00:00+00:00",
           "reading": 2,
-          "old_meter": true
+          "old_meter": "sensor.x"
         }
       ],
       "expected": {}

@@ -74,14 +74,16 @@ from .const import (
 METER_SET = "meter_set"
 # The bookkeeping of a log entry for its meter.
 METER_KEYS = ("meter_start", METER_SET)
-# The key of a log entry from before the task got the meter that it reads now. Its
-# reading is of a different quantity, so it stays out of the count. An export has it.
+# The key of a log entry with a reading of a different meter than the one that the task
+# reads now. Its value names that meter (see :func:`meter_id`), so the key goes away
+# again when the task gets that meter back. The entry stays out of the count.
 OLD_METER = "old_meter"
 
 
 def meter_record(entry: dict[str, Any]) -> dict[str, Any]:
-    """The :data:`OLD_METER` mark of a log *entry*, or ``{}`` if it has none."""
-    return {OLD_METER: True} if entry.get(OLD_METER) is True else {}
+    """The :data:`OLD_METER` key of a log *entry*, or ``{}`` if it has none."""
+    meter = entry.get(OLD_METER)
+    return {OLD_METER: meter} if isinstance(meter, str) else {}
 
 
 ACTION_ARM = "arm"  # set next_due = now and fire EVENT_TASK_TRIGGERED
@@ -430,24 +432,36 @@ def edit_reading(
     return float(reading)
 
 
-def keep_meter(task: dict[str, Any], log: str, ts: str, stored: dict[str, Any]) -> None:
-    """Keep the meter bookkeeping of *stored*, which an import replaced at *ts*.
+def keep_meter(
+    task: dict[str, Any], replaced: list[tuple[str, dict[str, Any]]]
+) -> None:
+    """Keep the meter bookkeeping of the entries that an import replaced in *task*.
 
-    A different reading in the document corrects the entry, as :func:`edit_reading`
-    does. But the document has a baseline of its own. So the baseline of the task moves
-    only if it is still the reading that the import replaced.
+    *replaced* is the log name and the stored entry for each one. A different reading in
+    the document corrects the chain, as :func:`edit_reading` does. But the document has
+    a baseline of its own. So the baseline of the task moves only if it is still the
+    reading that the import replaced.
     """
-    entry = _entry_at(task, log, ts)
-    if entry is None:
-        return
-    entry.update({k: stored[k] for k in (*METER_KEYS, OLD_METER) if k in stored})
+    # Each entry gets its stored start first, because a correction changes the start of
+    # the next entry, which can be in the document too.
+    for log, stored in replaced:
+        entry = _entry_at(task, log, stored["ts"])
+        if entry is not None:
+            entry.pop(OLD_METER, None)
+            keys = (*METER_KEYS, OLD_METER)
+            entry.update({key: stored[key] for key in keys if key in stored})
     cfg = _usage_config(task)
-    if cfg is None or "meter_start" not in entry:
+    if cfg is None:
         return
-    baseline = cfg.get("baseline")
-    edit_reading(task, log, ts, stored)
-    if baseline != _meter_value(stored):
-        cfg["baseline"] = baseline
+    for log, stored in sorted(
+        replaced, key=lambda pair: datetime.fromisoformat(pair[1]["ts"])
+    ):
+        if "meter_start" not in stored:
+            continue
+        baseline = cfg.get("baseline")
+        edit_reading(task, log, stored["ts"], stored)
+        if baseline != _meter_value(stored):
+            cfg["baseline"] = baseline
 
 
 def delete_decision(
@@ -488,18 +502,34 @@ def move_decision(
     move_meter_start(task, old, new_ts)
 
 
-def forget_meter(task: dict[str, Any]) -> None:
-    """Mark each log entry of *task* as :data:`OLD_METER`. The task has a new meter now.
+def meter_id(task: dict[str, Any]) -> str:
+    """Which meter a usage *task* reads: its entity and attribute, else ``""``."""
+    cfg = _usage_config(task)
+    if cfg is None:
+        return ""
+    return ":".join(filter(None, (cfg.get("entity_id"), cfg.get("attribute"))))
 
-    The meter starts go away, because an undo of an old entry must not put one of them
-    on the new meter. The logs are new lists, so the caller's original does not change.
+
+def change_meter(task: dict[str, Any], before: dict[str, Any]) -> None:
+    """Sort the log of *task* after a change of its meter. *before* is the old task.
+
+    The entries of the old meter get :data:`OLD_METER`. The entries of the new one, from
+    an earlier time, lose it. The meter starts go away, because an undo of an old entry
+    must not put one of them on the new meter. The logs are new lists, so *before* does
+    not change.
     """
+    old, new = meter_id(before), meter_id(task)
+    if old == new:
+        return
     for log in ("completions", "skips"):
-        if task.get(log):
-            task[log] = [
-                {**{k: v for k, v in e.items() if k not in METER_KEYS}, OLD_METER: True}
-                for e in task[log]
-            ]
+        entries = []
+        for entry in task.get(log) or []:
+            meter = entry.get(OLD_METER, old)
+            entry = {k: v for k, v in entry.items() if k not in METER_KEYS}
+            entry.pop(OLD_METER, None)
+            entries.append(entry if meter == new else {**entry, OLD_METER: meter})
+        if entries:
+            task[log] = entries
 
 
 def _meter_links(

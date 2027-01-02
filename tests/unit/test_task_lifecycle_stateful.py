@@ -572,7 +572,8 @@ class MeterLog(RuleBasedStateMachine):
     that only fills in the log is in ``logged`` and not in the list. An entry with no
     reading has the value None until the watcher gives the first reading after it.
 
-    An entry from before a change of the meter is in ``old``, and it moves nothing.
+    ``meters`` has the meter of each entry, and ``""`` for a time with no meter. An
+    entry of another meter moves nothing and is in no usage figure.
 
     Each value is used 1 time only, so 2 events are never equal by accident. 1 of the
     first values is 0, which is a reading like each other one.
@@ -586,7 +587,8 @@ class MeterLog(RuleBasedStateMachine):
         self.events: list[dict] = []
         self.logged: dict[tuple[str, str], float | None] = {}
         self.cleared: set[tuple[str, str]] = set()
-        self.old: set[tuple[str, str]] = set()
+        self.meter = "sensor.probe"
+        self.meters: dict[tuple[str, str], str] = {}
         self.task = models.build_task(
             {
                 "name": "x",
@@ -596,10 +598,9 @@ class MeterLog(RuleBasedStateMachine):
             now=self.now,
         )
 
-    @staticmethod
-    def _binding(baseline: float) -> dict:
+    def _binding(self, baseline: float) -> dict:
         return {
-            "entity_id": "sensor.probe",
+            "entity_id": self.meter,
             "mode": "usage",
             "target": 100,
             "baseline": baseline,
@@ -642,7 +643,7 @@ class MeterLog(RuleBasedStateMachine):
 
     def _model_record(self, log: str, ts: str, value: float | None) -> None:
         self.cleared.discard((log, ts))
-        self.old.discard((log, ts))
+        self.meters[(log, ts)] = self.meter
         event = self._event(log, ts)
         if event:
             if value is not None or event is self._entries()[-1]:
@@ -655,7 +656,7 @@ class MeterLog(RuleBasedStateMachine):
 
     def _model_drop(self, log: str, ts: str) -> None:
         self.cleared.discard((log, ts))
-        self.old.discard((log, ts))
+        del self.meters[(log, ts)]
         event = self._event(log, ts)
         if event:
             self.events.remove(event)
@@ -742,7 +743,7 @@ class MeterLog(RuleBasedStateMachine):
     @rule(data=st.data())
     def clear_a_reading(self, data):
         log, entry = self._draw(data)
-        if (log, entry["ts"]) in self.old:
+        if self.meters[(log, entry["ts"])] != self.meter:
             self.logged[(log, entry["ts"])] = None
         elif entry.get("reading") is not None:
             self.cleared.add((log, entry["ts"]))
@@ -760,7 +761,7 @@ class MeterLog(RuleBasedStateMachine):
             self._model_set(event, value)
         elif (
             self.logged[(log, ts)] is None
-            and (log, ts) not in self.old
+            and self.meters[(log, ts)] == self.meter
             and ts == max(self._stamps())
         ):
             # The first number that the user gives to the latest entry is a reading of
@@ -792,10 +793,10 @@ class MeterLog(RuleBasedStateMachine):
             return
         if new_ts in [e["ts"] for e in before[log]]:
             self._model_drop(log, new_ts)
-        for marks in (self.cleared, self.old):
-            if (log, old["ts"]) in marks:
-                marks.remove((log, old["ts"]))
-                marks.add((log, new_ts))
+        self.meters[(log, new_ts)] = self.meters.pop((log, old["ts"]))
+        if (log, old["ts"]) in self.cleared:
+            self.cleared.remove((log, old["ts"]))
+            self.cleared.add((log, new_ts))
         event = self._event(log, old["ts"])
         if event is None:
             self.logged[(log, new_ts)] = self.logged.pop((log, old["ts"]))
@@ -831,11 +832,21 @@ class MeterLog(RuleBasedStateMachine):
             self.task, self.now, now=self.now, metadata={"reading": value}
         )
         sensor_tasks.record_decision(self.task, "completions", ts, value, before=before)
+        self.meters[("completions", ts)] = ""
+        self._new_meter()
+
+    @rule(entity=st.sampled_from(["sensor.probe", "sensor.other"]))
+    def change_the_sensor(self, entity):
+        """A wrong sensor and back: the old entries count again."""
+        if entity != self.meter:
+            self.meter, self.start = entity, self._value()
+            self._new_meter()
+
+    def _new_meter(self):
         usage = {"recurrence_type": "sensor", "sensor": self._binding(self.start)}
         self.task = models.merge_update(self.task, usage, now=self.now)
         self.events = []
         self.cleared = set()
-        self.old = {(log, e["ts"]) for log in _LOGS for e in self.task[log]}
         self.logged = {
             (log, e["ts"]): e.get("reading") for log in _LOGS for e in self.task[log]
         }
@@ -866,7 +877,10 @@ class MeterLog(RuleBasedStateMachine):
                 assert shown == value
                 if key in self.cleared:
                     assert "reading" not in entry
-                assert entry.get("old_meter", False) is (key in self.old)
+                meter = self.meters[key]
+                assert entry.get("old_meter") == (
+                    None if meter == self.meter else meter
+                )
 
     @invariant()
     def the_usage_figures_are_of_this_meter_only(self):
@@ -875,7 +889,7 @@ class MeterLog(RuleBasedStateMachine):
         readings = [
             (datetime.fromisoformat(e["ts"]), e["reading"])
             for e in self.task["completions"]
-            if "reading" in e and ("completions", e["ts"]) not in self.old
+            if "reading" in e and self.meters[("completions", e["ts"])] == self.meter
         ]
         values = [value for _at, value in sorted(readings)]
         gaps = [b - a for a, b in itertools.pairwise(values) if b >= a]

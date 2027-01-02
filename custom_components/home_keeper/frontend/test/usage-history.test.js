@@ -112,8 +112,8 @@ describe('history — the usage between completions', () => {
 
   it('leaves the entries of an earlier meter out of the count, with no unit', async () => {
     const old = [
-      { ts: '2021-03-12T09:00:00Z', reading: 1.5, old_meter: true },
-      { ts: '2022-03-12T09:00:00Z', reading: 1.25, old_meter: true },
+      { ts: '2021-03-12T09:00:00Z', reading: 1.5, old_meter: '' },
+      { ts: '2022-03-12T09:00:00Z', reading: 1.25, old_meter: 'sensor.hours' },
     ];
     const root = await history(meterTask({ completions: [...old, ...COMPLETIONS] }));
     expect(stripFigures(root)[0]).toEqual(['Last interval', '13,700 km']);

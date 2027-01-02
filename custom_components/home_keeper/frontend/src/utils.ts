@@ -2438,8 +2438,8 @@ export function usageIntervalStats(
     // Seattle, and the backend refuses to compare it against an offset-bearing one at
     // all. Neither is an answer, so both sides drop it.
     //
-    // An entry with `old_meter` is from before the task got its meter.
-    .filter((c) => !c.old_meter && Number.isFinite(c.reading) && TS_HAS_OFFSET.test(c.ts))
+    // An entry with `old_meter` has a reading of a different meter.
+    .filter((c) => c.old_meter == null && Number.isFinite(c.reading) && TS_HAS_OFFSET.test(c.ts))
     .map((c) => ({ ts: c.ts, at: new Date(c.ts).getTime(), reading: c.reading as number }))
     // The offset test above reads the tail, not the whole stamp, so text that merely
     // ends in one still has to be parsed before it can be ordered.

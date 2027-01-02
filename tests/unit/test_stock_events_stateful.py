@@ -304,3 +304,15 @@ def test_a_second_done_at_the_same_instant_takes_the_part_1_time(home):
     home.do(home.store.delete_completion(home.task_id, first.isoformat()))
     assert home.part["stock"] == 4
     assert home.part["last_replaced"] is None
+
+
+def test_a_second_done_of_a_reminder_keeps_the_level_of_the_part():
+    home = _bought_and_still_low()
+    (task,) = home.reminders
+    (first,) = task["completions"]
+    # With no settle pass after it, because that pass fills in a level that is gone.
+    _run(home.store.complete_task(task["id"], datetime.fromisoformat(first["ts"])))
+    (again,) = home.reminders[0]["completions"]
+    assert again["buy_level"] == first["buy_level"]
+    assert home.part["stock"] == 1
+    assert home.open_reminders == []

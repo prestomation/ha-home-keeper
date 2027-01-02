@@ -120,6 +120,8 @@ interval is left out.
 
 If you change the task to a different sensor, the count starts again with that sensor. The
 history keeps each older reading, with no unit. The intervals use only the new readings.
+If you go back to the first sensor, its readings count again. The same is true if you
+change the task to a different type and back.
 
 The completion dialog fills in the reading from the sensor. To record work that you did
 earlier, set **Completed at** and type the reading from that date.

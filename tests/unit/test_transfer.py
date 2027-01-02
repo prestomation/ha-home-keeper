@@ -261,7 +261,28 @@ def test_an_import_that_corrects_a_reading_corrects_the_meter(
     assert stored == before
 
 
-def test_an_import_keeps_the_meter_start_of_the_document():
+def test_an_import_of_the_full_log_corrects_the_next_entry_too():
+    """The usual way: export, correct 1 number and import. The next entry is a skip."""
+    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
+    stored["skips"] = [stored["completions"].pop()]
+    history = [
+        {"completed_at": "2026-03-01", "reading": 100.0},
+        {"completed_at": "2026-03-02", "reading": 250.0},
+    ]
+    skips = [{"skipped_at": "2026-03-03", "reading": 300.0}]
+    merged = dict(stored)
+    tr.apply_history(merged, history, skips, now=datetime(2026, 3, 9, tzinfo=UTC))
+    assert _starts(merged) == [0.0, 100.0]
+    assert merged["skips"][0]["meter_start"] == 250.0
+
+    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
+    full = [(1, {"reading": 150.0}), (2, {"reading": 250.0}), (3, {"reading": 350.0})]
+    merged = _import_over(stored, *full)
+    assert _starts(merged) == [0.0, 150.0, 250.0]
+    assert merged["sensor"]["baseline"] == 350.0
+
+
+def test_an_import_keeps_the_baseline_of_the_document():
     stored = _metered(700.0, 0.0, 100.0, 200.0)
     merged = _import_over(stored, (2, {"reading": 250.0}))
     assert merged["sensor"]["baseline"] == 700.0
@@ -275,28 +296,33 @@ def test_an_import_with_no_reading_keeps_the_number_for_the_undo():
 
 def test_an_import_keeps_the_mark_of_an_earlier_meter():
     """In a stored log, and in an export."""
-    old = {"ts": "2026-03-01T00:00:00+00:00", "reading": 1.5, "old_meter": True}
+    old = {"ts": "2026-03-01T00:00:00+00:00", "reading": 1.5, "old_meter": "sensor.old"}
     stored = {**_metered(5000.0), "completions": [old]}
     merged = _import_over(stored, (1, {"reading": 2.5}))
     assert merged["completions"] == [{**old, "reading": 2.5}]
     assert merged["sensor"]["baseline"] == 5000.0
 
+    # The stored entry knows best. A backup can be from the time of a wrong sensor.
+    stored = _metered(100.0, 0.0, 100.0)
+    fields = {"reading": 100.0, "old_meter": "sensor.km"}
+    assert _import_over(stored, (1, fields))["completions"] == stored["completions"]
+
     out = tr._entry_out(old, when_key="completed_at", allowed=["reading"])
-    assert out == {"completed_at": old["ts"], "reading": 1.5, "old_meter": True}
+    assert out == {"completed_at": old["ts"], "reading": 1.5, "old_meter": "sensor.old"}
     plan = _plan(
         _doc(
             tasks=[
                 {
                     "name": "T",
                     "history": [out],
-                    "skips": [{"skipped_at": "2026-03-02", "old_meter": True}],
+                    "skips": [{"skipped_at": "2026-03-02", "old_meter": "sensor.old"}],
                 }
             ]
         )
     )
     payload = plan.records[0].payload
-    assert payload["completions"][0]["old_meter"] is True
-    assert payload["skips"][0]["old_meter"] is True
+    assert payload["completions"][0]["old_meter"] == "sensor.old"
+    assert payload["skips"][0]["old_meter"] == "sensor.old"
     assert not plan.problems
 
 

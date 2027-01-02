@@ -223,8 +223,8 @@ function historyGroup(p: PanelHost, group: HistoryGroup, showHead: boolean): str
       const skip = kind === 'skip';
       // What the delete confirmation says about this entry besides its date: the task,
       // the reading and note, and the person.
-      // A reading of an earlier meter is in a different unit, and nothing says which.
-      const entryUnit = c.old_meter ? '' : unit;
+      // A reading of a different meter can be in a different unit.
+      const entryUnit = c.old_meter != null ? '' : unit;
       const detail = historyEntryDetail(c, entryUnit, p._lang());
       const entryAttrs =
         `data-detail="${escapeHTML(detail)}" data-task="${escapeHTML(group.name)}" ` +
