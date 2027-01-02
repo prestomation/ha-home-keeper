@@ -70,6 +70,7 @@ Bookkeeping (persisted by the store, silently) is a flat map
 ``{"entity_id", "uid", "summary", "due", "last_completed", "added_at"}``.
 ``added_at`` stamps when an item was added but not yet seen on the list, and is
 dropped the moment one is resolved; it is what bounds the hold described above.
+``older`` goes with it: the uids of the lines that read the same when we added ours.
 ``summary`` is the title Home Keeper last wrote. When an item with a uid reads
 differently, someone renamed it on the list: the entry then holds the item's own title
 and ``user_named: True``, and the sync stops renaming that item.
@@ -99,6 +100,7 @@ from . import profiles
 from .notifications import is_completion_blocked
 from .reconcile import buy_source
 from .todo_items import (
+    ABSENT_GRACE,
     CAP_DESCRIPTION,
     CAP_DUE_DATE,
     STATUS_COMPLETED,
@@ -106,17 +108,20 @@ from .todo_items import (
     UNCONFIRMED_GRACE,
     ItemIndex,
     find_open,
+    hold_absent,
     item_identity,
     item_is_open,
     order_key,
     resolve_tracked,
     same_text,
+    uids_held,
+    uids_reading,
 )
 from .todo_items import add_unconfirmed as _add_unconfirmed
-from .todo_items import added_stamp as _added_stamp
 from .transitions import DUE_SOON_WINDOW
 
 __all__ = [
+    "ABSENT_GRACE",
     "CAP_DESCRIPTION",
     "CAP_DUE_DATE",
     "STATUS_COMPLETED",
@@ -232,6 +237,9 @@ class RescheduleOp:
 class TodoListPlan:
     """Everything one sync pass wants done.
 
+    ``absent`` says since when each held line is off its list. The next pass needs it
+    (see ``todo_items.hold_absent``).
+
     ``tracked`` is the bookkeeping map as it will read **once every operation has
     succeeded**. Each op carries the ``key`` it belongs to so the driver can put
     an entry back when its call fails: a remove that did not happen must stay
@@ -245,6 +253,7 @@ class TodoListPlan:
     complete: list[CompleteOp] = field(default_factory=list)
     reschedule: list[RescheduleOp] = field(default_factory=list)
     tracked: dict[str, dict[str, Any]] = field(default_factory=dict)
+    absent: dict[str, float] = field(default_factory=dict)
 
 
 def completed_since(snapshot: str | None, last_completed: str | None) -> bool:
@@ -407,6 +416,8 @@ def plan_sync(
     items_by_entity: dict[str, list[dict[str, Any]]],
     capabilities: dict[str, frozenset[str]],
     now: datetime,
+    uptime: float,
+    absent: dict[str, float],
     gone: frozenset[str] = frozenset(),
 ) -> TodoListPlan:
     """Decide what every sync wants done this pass.
@@ -421,6 +432,11 @@ def plan_sync(
     its bookkeeping is carried forward untouched. An unreadable list is not an
     empty one, and that distinction is what stops a broken to-do integration from
     quietly deleting a sync's memory of what it put there.
+
+    *absent* is ``absent`` of the last plan, and *uptime* is the clock that it uses. A
+    line that is not on its list is held until ``todo_items.hold_absent`` says that it
+    is gone. Until then this pass does not complete its task, add it again or forget
+    it. A list that could not be read drops out of ``absent``, so the time starts again.
 
     *gone* names the lists that do not exist at all any more: no state and no
     entity registry entry (the entity was renamed, or its integration removed). An
@@ -449,6 +465,7 @@ def plan_sync(
     indexes = {
         entity_id: ItemIndex(live) for entity_id, live in items_by_entity.items()
     }
+    uids = uids_held(tracked)
     # Keys pass one has finished with, which pass two must not put back on the
     # list. Only inbound completions land here: the household ticked the item off
     # and a second copy would undo exactly what they just did.
@@ -457,6 +474,13 @@ def plan_sync(
     completing: set[str] = set()
     # Tasks this pass already reschedules: one date per task, the first one read.
     rescheduling: set[str] = set()
+
+    def held(key: str, entry: dict[str, Any]) -> bool:
+        kept = hold_absent(entry, since=absent.get(key), uptime=uptime, now=now)
+        if kept is None:
+            return False
+        plan.tracked[key], plan.absent[key] = kept
+        return True
 
     def complete(key: str, task_id: str) -> None:
         settled.add(key)
@@ -486,11 +510,15 @@ def plan_sync(
                 uid=entry.get("uid"),
                 summary=summary,
                 claimed=claimed,
+                older=entry.get("older") or (),
+                taken=uids.get(entity_id, ()),
             )
-            if item is not None:
-                claimed.add((entity_id, item_identity(item)))
-                if item_is_open(item) and not entry.get("adopted"):
-                    plan.remove.append(RemoveOp(key, entity_id, item_identity(item)))
+            if item is None:
+                held(key, entry)
+                continue
+            claimed.add((entity_id, item_identity(item)))
+            if item_is_open(item) and not entry.get("adopted"):
+                plan.remove.append(RemoveOp(key, entity_id, item_identity(item)))
             continue
 
         target = _target(profile)
@@ -508,45 +536,34 @@ def plan_sync(
             uid=entry.get("uid"),
             summary=summary,
             claimed=claimed,
+            older=entry.get("older") or (),
+            taken=uids.get(entity_id, ()),
         )
         if item is None:
-            # The item is not on the list any more. Providers like Todoist drop a
-            # completed item rather than reporting it, so for a sync that opted
-            # in this is how a tick reaches Home Keeper at all. It is uid-gated:
-            # an entry that never captured one has no proof its add ever landed,
-            # and completing a task on the strength of a write we cannot confirm
-            # is the one mistake there is no undo for.
-            if want is None:
+            # Not in this read. That is no proof that the line is gone, or that an
+            # add failed, so the entry is held **verbatim**: for an entry with no uid
+            # the summary is the handle, and it has to keep saying what we wrote.
+            if held(key, entry):
                 continue
-            if entry.get("uid"):
-                sync = profile["sync"]
-                if (
-                    sync["two_way"]
-                    and sync["vanish_as_completed"]
-                    and not want["blocked"]
-                    # Completed in Home Keeper already: the line going away is
-                    # that completion, not a second one.
-                    and not completed_since(
-                        entry.get("last_completed"), want["last_completed"]
-                    )
-                ):
-                    complete(key, task_id)
-                continue
-            if _add_unconfirmed(entry, now=now):
-                # The hold is up. Whatever happened to that add, waiting longer
-                # will not tell us, and a task with no item is worse than a
-                # second one — fall through so pass two puts a fresh line on.
-                continue
-            # Added, not seen back yet. The add call already answered whether it
-            # landed; a list that cannot show it yet does not overrule that.
-            # Holding the key here is the whole mechanism — pass two skips a key
-            # already in ``tracked`` — and the entry is carried over *verbatim*
-            # because for a uid-less entry the summary is the handle: it has to
-            # keep saying what we wrote, not what we now want, or a task renamed
-            # while its item was invisible would never match it again.
-            held = dict(entry)
-            held["added_at"] = _added_stamp(entry, now=now)
-            plan.tracked[key] = held
+            # The line is gone. Providers like Todoist drop a completed item rather
+            # than reporting it, so for a sync that opted in this is how a tick
+            # reaches Home Keeper at all. It is uid-gated: an entry that never
+            # captured one has no proof its add ever landed, so pass two puts a fresh
+            # line on. A task with no item is worse than a second one.
+            sync = profile["sync"]
+            if (
+                want is not None
+                and entry.get("uid")
+                and sync["two_way"]
+                and sync["vanish_as_completed"]
+                and not want["blocked"]
+                # Completed in Home Keeper already: the line going away is that
+                # completion, not a second one.
+                and not completed_since(
+                    entry.get("last_completed"), want["last_completed"]
+                )
+            ):
+                complete(key, task_id)
             continue
 
         identity = item_identity(item)
@@ -738,7 +755,10 @@ def plan_sync(
             # the summary is a perfectly good handle for
             # ``update_item``/``remove_item``. The stamp starts the hold that keeps
             # a list too slow to show the new item from earning a second one.
-            plan.tracked[key] = _entry(target, None, want, added_at=now.isoformat())
+            fresh = _entry(target, None, want, added_at=now.isoformat())
+            if older := uids_reading(items, name):
+                fresh["older"] = older
+            plan.tracked[key] = fresh
     # A completion moves the date itself, so a move read in the same pass adds
     # nothing to it.
     plan.reschedule[:] = [op for op in plan.reschedule if op.task_id not in completing]

@@ -12,8 +12,10 @@ until the hold of 20 minutes was over (``todo_items.UNCONFIRMED_GRACE``).
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Callable
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -32,7 +34,9 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
 )
 
+from custom_components.home_keeper import todo_list_sync
 from custom_components.home_keeper.const import DOMAIN
+from custom_components.home_keeper.todo_items import ABSENT_GRACE
 from custom_components.home_keeper.todo_sync_driver import (
     FOLLOW_UP_DELAY,
     TodoSyncDriver,
@@ -197,12 +201,25 @@ async def test_a_tick_on_the_next_line_counts_after_a_burst(
 
 
 async def test_a_deleted_line_comes_back_after_a_burst(
-    hass: HomeAssistant, family: FamilyList, hk: MockConfigEntry
+    hass: HomeAssistant,
+    family: FamilyList,
+    hk: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     task_id = await _add_and_tick_at_once(hass, family)
     await _let_the_burst_end(hass)
 
     await family.async_delete_todo_items(["line-2"])
+    await hass.async_block_till_done()
+    # The line can still come back, so Home Keeper waits before it adds another one.
+    assert family.open_uids() == []
+    sync = coordinator(hass).todo_list_sync
+    assert sync is not None
+    later = time.monotonic() + ABSENT_GRACE.total_seconds()
+    monkeypatch.setattr(
+        todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
+    )
+    await sync.async_sync(force=True)
     await hass.async_block_till_done()
     assert family.open_uids() == ["line-3"]
     assert _completions(hass, task_id) == 1

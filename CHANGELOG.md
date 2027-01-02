@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b2] - 2027-01-02
+
+### Fixed
+
+- **False task completions.** A synced to-do list that is empty or incomplete for a moment no
+  longer completes tasks that you did not check off. A check-off in Todoist now completes the
+  task after 5 to 10 minutes.
+
 ## [0.41.0b1] - 2027-01-01
 
 ### Added

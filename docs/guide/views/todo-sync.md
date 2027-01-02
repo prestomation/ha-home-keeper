@@ -62,7 +62,8 @@ each item an ID, as Local To-do does. If you rename an item that Home Keeper add
 Keeper keeps your name.
 
 Some tasks cannot be completed from a to-do list. If you check off one of these, it comes
-back at the next sync:
+back at the next sync. On a list that hides completed items, it comes back after 5 to 10
+minutes. These are the tasks:
 
 - A task that requires an [NFC tag](../tasks/nfc-tags.md) scan.
 - A [synced problem sensor](../tasks/triggered-tasks.md#sync-problem-binary-sensors-as-tasks),
@@ -77,9 +78,10 @@ There are 2 options under the list picker, and both are on by default.
 - **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
   then ignores check-offs and date changes on the list.
 - **Treat removed items as completed**: some services, such as Todoist, hide completed
-  items from Home Assistant. With this on, an item that disappears from the list counts as
-  completed. If your list keeps completed items, as a Local To-do list does, turn it off.
-  A removed item is then added again at the next sync.
+  items from Home Assistant. With this on, an item that stays off the list for 5 minutes
+  counts as completed, so a check-off there completes the task after 5 to 10 minutes. If
+  your list keeps completed items, as a Local To-do list does, turn it off. A removed item
+  is then added again after 5 to 10 minutes.
 
 #### CalDAV and Nextcloud
 

@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 46212660e8ee
+source_hash: dcac92856b64
 ---
 
 # To-do, calendar and list sync
@@ -82,11 +82,10 @@ a move. When the item is not needed, the entry goes and the item stays. Due date
 `CAP_DESCRIPTION`), or each pass rewrites them.
 
 The `add_item` service returns no uid, so a new entry has `uid: None` and `added_at`. The CalDAV
-entity shows a new item late. A pass that cannot find the item carries the entry forward verbatim,
-because the summary is its only handle. When `todo_items.add_unconfirmed` is true, after
-`todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll), the item is added
-again. `todo_items.added_stamp` replaces a bad or future stamp, so a hold ends. During a hold, a
-ticked item with the same summary is not a tick.
+entity shows a new item late, so a pass that cannot find the item keeps the entry verbatim. The item
+is added again after `todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll).
+`todo_items.added_stamp` replaces a bad or future stamp, so a hold ends. During a hold, a ticked
+item with the same summary is not a tick, and never if its uid is in `older`.
 
 ### Profile sync
 
@@ -103,8 +102,9 @@ item is ticked off. When the task is due again, a new item goes next to it. Adds
 - **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
   `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
   completion, gets a new open item.
-- **Vanish.** With both toggles on and a captured `uid`, the task completes (Todoist drops
-  completed items). Otherwise the item is added again.
+- **Vanish.** `todo_items.hold_absent` holds an absent item until no read shows it for
+  `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Then, with both
+  toggles on and a captured `uid`, the task completes. Otherwise the item is added again.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date

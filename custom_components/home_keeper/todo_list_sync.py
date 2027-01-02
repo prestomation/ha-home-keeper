@@ -24,6 +24,7 @@ driver only supplies the inputs it needs.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime
 from typing import Any, ClassVar
 
@@ -207,8 +208,11 @@ class TodoListSync(TodoSyncDriver):
             items_by_entity=items_by_entity,
             capabilities=capabilities,
             now=now,
+            uptime=time.monotonic(),
+            absent=self._absent,
             gone=self._gone_lists(to_read),
         )
+        self._absent = plan.absent
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
@@ -343,9 +347,12 @@ class TodoListSync(TodoSyncDriver):
         """Run the plan and return the bookkeeping that actually holds.
 
         *before* is what was tracked going in: an operation that fails restores its
-        entry from there, so the next pass retries rather than forgetting.
+        entry from there, so the next pass retries rather than forgetting. The add
+        with the same key waits for that retry. Otherwise the old line and the new
+        one are both open, and 1 entry cannot point at 2 lines.
         """
         settled = {key: dict(entry) for key, entry in plan.tracked.items()}
+        failed: set[str] = set()
         for remove in plan.remove:
             ok = await self._call(
                 remove.entity_id,
@@ -355,6 +362,7 @@ class TodoListSync(TodoSyncDriver):
             )
             if not ok and remove.key in before:
                 settled[remove.key] = dict(before[remove.key])
+                failed.add(remove.key)
         for update in plan.update:
             data: dict[str, Any] = {
                 "entity_id": update.entity_id,
@@ -380,7 +388,10 @@ class TodoListSync(TodoSyncDriver):
             )
             if not ok and update.key in before:
                 settled[update.key] = dict(before[update.key])
+                failed.add(update.key)
         for add in plan.add:
+            if add.key in failed:
+                continue
             payload: dict[str, Any] = {"entity_id": add.entity_id, "item": add.summary}
             if add.due is not None:
                 payload["due_date"] = add.due

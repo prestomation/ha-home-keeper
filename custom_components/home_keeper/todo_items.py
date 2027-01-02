@@ -21,10 +21,12 @@ branch is unit-testable without an HA runtime (see
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Collection
 from datetime import datetime, timedelta
 from typing import Any
 
 __all__ = [
+    "ABSENT_GRACE",
     "CAP_DESCRIPTION",
     "CAP_DUE_DATE",
     "STATUS_COMPLETED",
@@ -34,11 +36,14 @@ __all__ = [
     "add_unconfirmed",
     "added_stamp",
     "find_open",
+    "hold_absent",
     "item_identity",
     "item_is_open",
     "order_key",
     "resolve_tracked",
     "same_text",
+    "uids_held",
+    "uids_reading",
 ]
 
 # ``TodoItemStatus`` values, as the ``todo.get_items`` response spells them.
@@ -68,6 +73,18 @@ CAP_DESCRIPTION = "description"
 # mutation nor a list state change and so wakes nothing by itself. That sweep has to
 # stay unconditional for this to repair at all; its docstring says so.
 UNCONFIRMED_GRACE = timedelta(minutes=20)
+
+# How long a line that Home Keeper saw before must stay off the list before it counts
+# as gone. A list can give no items, or only some of them, for 1 read: during a slow
+# start, or after an error of its service. Each line that is missing then would read as
+# a check-off, and a wrong completion cannot be told from a real one later.
+#
+# It is the time from the first read without the line to the last one, with no read in
+# between that shows it, so it needs 2 reads at least. The sweep reads the lists every
+# ``coordinator.SCAN_INTERVAL``, so a real check-off completes the task in 5 to 10
+# minutes. There is 1 time for all cases. A shorter time for a few missing lines would
+# not help a list with 1 or 2 tasks, which is then empty or half empty.
+ABSENT_GRACE = timedelta(minutes=5)
 
 
 def _text_key(text: str) -> str:
@@ -184,6 +201,8 @@ def resolve_tracked(
     uid: Any,
     summary: str,
     claimed: set[tuple[str, str]],
+    older: Collection[str] = (),
+    taken: Collection[str] = (),
 ) -> dict[str, Any] | None:
     """Find the live item a tracked entry points at.
 
@@ -198,6 +217,13 @@ def resolve_tracked(
     the same text can take its place: the list recreated our line under a new uid.
     A ticked-off item with the same text is some earlier record, never ours, and
     reading it as our line turns a deleted item into a completed task (B09-1).
+
+    *older* are the uids that read the same when we added our line
+    (:func:`uids_reading`), so none of them is our line.
+
+    *taken* are the uids that all entries hold (:func:`uids_held`). The text never
+    finds one of those: with 2 tasks of the same name, a missing line of the first
+    would take the line of the second, and the second would read as gone.
     """
     index = _index(items)
     bound = isinstance(uid, str) and bool(uid)
@@ -205,12 +231,39 @@ def resolve_tracked(
         for item in index.by_uid.get(uid, ()):
             if (entity_id, item_identity(item)) not in claimed:
                 return item
-    by_summary = _by_text(index, entity_id=entity_id, summary=summary, claimed=claimed)
+    by_summary = [
+        item
+        for item in _by_text(
+            index, entity_id=entity_id, summary=summary, claimed=claimed
+        )
+        if item.get("uid") not in older and item.get("uid") not in taken
+    ]
     if by_summary and item_is_open(by_summary[0]):
         return by_summary[0]
     if bound:
         return None
     return by_summary[0] if by_summary else None
+
+
+def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
+    """The uids that the tracked entries hold, by list."""
+    held: dict[str, set[str]] = {}
+    for entry in tracked.values():
+        if entry.get("uid"):
+            entity_id = str(entry.get("entity_id") or "")
+            held.setdefault(entity_id, set()).add(str(entry["uid"]))
+    return held
+
+
+def uids_reading(items: list[dict[str, Any]] | ItemIndex, summary: str) -> list[str]:
+    """The uids of all items that read as *summary*, ticked off or not.
+
+    Taken when Home Keeper adds a line with that text. The new line has no uid yet,
+    and if it never shows, for example because someone renamed or deleted it first,
+    the ticked-off line of the last time would read as a tick on it.
+    """
+    found = _index(items).by_text.get(_text_key(summary), ())
+    return [str(item["uid"]) for item in found if item.get("uid")]
 
 
 def find_open(
@@ -271,3 +324,34 @@ def add_unconfirmed(
         return now - datetime.fromisoformat(str(stamped)) > grace
     except (TypeError, ValueError):
         return False
+
+
+def hold_absent(
+    entry: dict[str, Any],
+    *,
+    since: float | None,
+    uptime: float,
+    now: datetime,
+) -> tuple[dict[str, Any], float] | None:
+    """What to keep for a tracked line that is not on its list in this read.
+
+    The 1 rule of both syncs for "absent". ``None`` means that the line is gone.
+    Otherwise the line can still come back, so the planner keeps the entry, plans
+    nothing for it, and gives the float back as *since* on the next pass.
+
+    *since* is the *uptime* of the first read without the line, or ``None`` when the
+    last read showed it. Both are seconds on a clock that never jumps: a device with
+    no clock battery corrects its wall clock soon after the start, which is also when
+    a list can be empty by mistake. They are not stored, so a restart starts the time
+    again and can never make a line gone sooner.
+
+    A line with no uid was never seen on the list, so it can also be late. It counts as
+    gone only when its add is old enough too (:func:`add_unconfirmed`).
+    """
+    first = uptime if since is None else since
+    gone = uptime - first >= ABSENT_GRACE.total_seconds()
+    if entry.get("uid"):
+        return None if gone else (dict(entry), first)
+    if gone and add_unconfirmed(entry, now=now):
+        return None
+    return {**entry, "added_at": added_stamp(entry, now=now)}, first
