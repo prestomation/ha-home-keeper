@@ -553,6 +553,9 @@ export class HomeKeeperCard extends HTMLElement {
   /** The open form and dialogs, and where the keyboard goes when one closes
    *  (`overlay-state.ts`, the same rules as the panel). */
   private _overlay: OverlayState = NO_OVERLAY;
+  /** The button whose hold just showed its hint. The click of that release does nothing,
+   *  also on the button that a refresh drew in its place. */
+  private _explained: string | null = null;
 
   private _isOpen(kind: OverlayKind): boolean {
     return isOpen(this._overlay, kind);
@@ -1706,35 +1709,41 @@ export class HomeKeeperCard extends HTMLElement {
     ): void => {
       root.querySelectorAll<HTMLElement>(cls).forEach((b) => {
         (b as HTMLElement & { path?: string }).path = icon;
+        const key = `${cls} ${b.dataset.id}`;
         let timer: number | undefined;
-        let explained = false;
+        let pointer: number | undefined;
         // No pointermove here: a finger never holds perfectly still, so cancelling on
         // movement would make the hold near-impossible on the surface it exists for.
         // A scroll sends pointercancel, which is the signal that actually means it.
         const cancel = (): void => {
-          if (timer !== undefined) window.clearTimeout(timer);
-          timer = undefined;
-          for (const evt of ['pointerup', 'pointercancel']) window.removeEventListener(evt, cancel);
+          window.clearTimeout(timer);
+          for (const evt of ['pointerup', 'pointercancel']) window.removeEventListener(evt, release);
         };
-        b.addEventListener('pointerdown', () => {
+        // Only the pointer that started the press ends it, not a second finger.
+        const release = (e: Event): void => {
+          if ((e as PointerEvent).pointerId === pointer) cancel();
+        };
+        b.addEventListener('pointerdown', (e) => {
           cancel();
-          explained = false;
+          this._explained = null;
+          pointer = (e as PointerEvent).pointerId;
           // On the window, because a refresh can replace this button before the release.
-          for (const evt of ['pointerup', 'pointercancel']) window.addEventListener(evt, cancel);
+          for (const evt of ['pointerup', 'pointercancel']) window.addEventListener(evt, release);
           timer = window.setTimeout(() => {
-            explained = true;
+            this._explained = key;
             toast(this, pressKey ? t(pressKey) : `${t(labelKey)} — ${t(hintKey)}`);
           }, LONG_PRESS_MS);
         });
-        for (const evt of ['pointerup', 'pointerleave', 'pointercancel']) {
-          b.addEventListener(evt, cancel);
-        }
+        b.addEventListener('pointerleave', release);
+        // A key press is a new question, so an old hold does not stop it.
+        b.addEventListener('keydown', () => {
+          this._explained = null;
+        });
         b.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (explained) {
-            explained = false;
-            return;
-          }
+          const held = this._explained === key;
+          this._explained = null;
+          if (held) return;
           const task = this._tasks.find((x) => x.id === b.dataset.id);
           if (task) open(task);
         });

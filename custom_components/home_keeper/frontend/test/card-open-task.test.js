@@ -162,27 +162,80 @@ describe('a tap on a card row (#702)', () => {
     },
   );
 
-  it.each([
-    ['a tap', 'pointerup', 0],
-    ['a scroll', 'pointercancel', 0],
-    ['a hold', 'none', 1],
-  ])('%s on a button that a refresh replaces shows the hint only for the hold', async (_name, end, hints) => {
-    const { q } = await mount();
-    vi.useFakeTimers();
-    try {
+  describe('a press on a button of the row', () => {
+    const SNOOZE = '.hk-defer-snooze';
+    const pointer = (type, pointerId = 1) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, composed: true }), { pointerId });
+    /** Press the Snooze button, with a refresh that replaces it unless *refresh* is off. */
+    async function press({ refresh = true } = {}) {
+      const { q } = await mount();
       const card = document.querySelector('home-keeper-card');
-      const toasts = vi.fn();
-      card.addEventListener('hass-notification', toasts);
-      const button = q('.hk-defer-snooze');
-      button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
-      card._render();
-      expect(button.isConnected, 'the render must replace the button').toBe(false);
-      window.dispatchEvent(new Event(end));
-      vi.advanceTimersByTime(600);
-      expect(toasts).toHaveBeenCalledTimes(hints);
-    } finally {
-      vi.useRealTimers();
+      const hints = vi.fn();
+      card.addEventListener('hass-notification', hints);
+      vi.useFakeTimers();
+      const button = q(SNOOZE);
+      button.dispatchEvent(pointer('pointerdown'));
+      if (refresh) {
+        card._render();
+        expect(button.isConnected, 'the render must replace the button').toBe(false);
+      }
+      return { q, card, hints, button };
     }
+    afterEach(() => vi.useRealTimers());
+
+    it.each(['pointerup', 'pointercancel'])('%s after a refresh stops the hint', async (end) => {
+      const { hints } = await press();
+      window.dispatchEvent(pointer(end));
+      vi.advanceTimersByTime(600);
+      expect(hints).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])('a hold shows the hint and does nothing (refresh: %s)', async (refresh) => {
+      const { q, card, hints } = await press({ refresh });
+      // A second finger somewhere else does not end the hold.
+      window.dispatchEvent(pointer('pointerup', 2));
+      q(SNOOZE).dispatchEvent(pointer('pointerleave', 2));
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
+      expect(hints).toHaveBeenCalledTimes(1);
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(false);
+      // The next tap is a new press.
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('a pointer that leaves the button stops the hint', async () => {
+      const { hints, button } = await press({ refresh: false });
+      button.dispatchEvent(pointer('pointerleave'));
+      vi.advanceTimersByTime(600);
+      expect(hints).not.toHaveBeenCalled();
+    });
+
+    it.each(['pointerdown', 'keydown'])('%s after a hold with no click acts again', async (next) => {
+      const { q, card } = await press();
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
+      q(SNOOZE).dispatchEvent(pointer(next));
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('listens on the window only during the press', async () => {
+      const on = vi.spyOn(window, 'addEventListener');
+      const off = vi.spyOn(window, 'removeEventListener');
+      const { button } = await press({ refresh: false });
+      const pointers = (spy) =>
+        spy.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([type, fn]) => [type, fn]);
+      expect(pointers(on)).toHaveLength(2);
+      off.mockClear();
+      window.dispatchEvent(pointer('pointerup'));
+      expect(pointers(off)).toEqual(pointers(on));
+      // A second press with no release between starts 1 timer, not 2.
+      button.dispatchEvent(pointer('pointerdown'));
+      button.dispatchEvent(pointer('pointerdown'));
+      expect(vi.getTimerCount()).toBe(1);
+    });
   });
 
   it('a drag over the text selects it and does not open the task page', async () => {
