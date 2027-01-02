@@ -720,6 +720,7 @@ export class HomeKeeperCard extends HTMLElement {
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._inPicker = isInCardPicker(this);
+    if (this._loaded || this._refreshing) this._push.miss();
     void this._push.update(this._hass);
     void this._boot();
   }

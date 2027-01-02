@@ -46,6 +46,12 @@ export class DataSubscription {
     if (!this._run) await this._subscribe(conn);
   }
 
+  /** The data on screen is from before the subscription, so the first message counts as a
+   *  change. */
+  miss(): void {
+    this._missed = true;
+  }
+
   /** End the subscription. A later `update` starts a new one. */
   stop(): void {
     if (!this._conn) return;

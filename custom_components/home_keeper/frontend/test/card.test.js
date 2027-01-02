@@ -1362,6 +1362,24 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     expect(gets).toBe(2);
   });
 
+  it('shows a change that came after its load and before it was on the page', async () => {
+    let gets = 0;
+    const conn = connection();
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => card._loaded);
+    expect(gets).toBe(1);
+    document.body.appendChild(card);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(2);
+    card.remove();
+  });
+
   it('subscribes only on the page', async () => {
     const conn = connection();
     const card = document.createElement('home-keeper-card');
