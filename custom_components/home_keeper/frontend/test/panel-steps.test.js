@@ -70,7 +70,6 @@ async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
   const hass = {
     // A message comes at once, and then after each change.
     connection: {
-      subscribeEvents: async () => () => {},
       subscribeMessage: async (cb) => {
         pushes.push(cb);
         cb({});
@@ -288,6 +287,25 @@ describe('the Steps tab', () => {
     expect(boxes(all)).toBe('-xooo');
   });
 
+  it('keeps its boxes after the echo of its own load', async () => {
+    const { panel, q, all, elsewhere } = await mount(GROUP);
+    await panel._refresh();
+    const box = q('[data-step-check="r"]');
+    // In the echo window, so no load starts.
+    const entity = { entity_id: 'todo.home_keeper_tasks', state: '1', last_updated: 'x', attributes: {} };
+    panel.hass = { ...panel.hass, states: { 'todo.home_keeper_tasks': entity } };
+    elsewhere('r', true);
+    await waitFor(() => boxes(all) === '-xoox');
+    expect(q('[data-step-check="r"]')).toBe(box);
+  });
+
+  it('shows the new text of a step that another person changed', async () => {
+    const { q, elsewhere } = await mount(GROUP);
+    const steps = GROUP.steps.map((s) => (s.id === 'r' ? { ...s, text: 'Sand' } : s));
+    elsewhere('r', true, { steps });
+    await waitFor(() => q('.hk-step:has([data-step-check="r"]) span').textContent === 'Sand');
+  });
+
   it('draws the page again when a load changes more than checks', async () => {
     const { q, elsewhere, all } = await mount(GROUP);
     const box = q('[data-step-check="r"]');
@@ -319,7 +337,8 @@ describe('the Steps tab', () => {
     const before = loads();
     tap('b');
     elsewhere('r', true);
-    await new Promise((r) => setTimeout(r, 20));
+    // Longer than the wait of a push.
+    await new Promise((r) => setTimeout(r, 400));
     expect(loads()).toBe(before);
     await answer(0);
     await waitFor(() => boxes(all) === '-xxox');
