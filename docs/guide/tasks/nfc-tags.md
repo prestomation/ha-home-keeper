@@ -14,7 +14,7 @@ The **Done** button keeps working. If the same tag is scanned twice within 10 se
 task is completed once.
 
 If a task must be completed only by a scan, turn on
-**Require a tag scan to complete**, which shows after you select a tag. This
+**Required tag scan**, which shows after you select a tag. This
 blocks **Done** in the panel, on the card, on the to-do list, and in notifications, and the
 device page has no **Mark done** button for the task.
 

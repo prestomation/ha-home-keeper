@@ -323,6 +323,41 @@ export function stepsPayload(
   return rows.map(({ id, text, indent }) => ({ ...(id && { id }), text: text.trim(), indent }));
 }
 
+/** A row of a save while 2 users edit: it names its group, and not its place below it. */
+type StepItem = Omit<StepRow, 'indent'> & { parent?: string };
+
+/** *rows* with the key of the group in place of the indent. */
+export function stepItems(rows: StepRow[]): StepItem[] {
+  let group: string | undefined;
+  return rows.map(({ key, id, text, indent }) => {
+    if (indent === 0) group = key;
+    return { key, ...(id && { id }), text: text.trim(), ...(indent === 1 && group && { parent: group }) };
+  });
+}
+
+/**
+ * The rows of *items*: each sub-step directly below its group. A sub-step of a group that is
+ * gone goes to the first level, and so does a group that became a sub-step of another one.
+ */
+export function stepItemRows(items: StepItem[]): StepRow[] {
+  const keys = new Set(items.map((item) => item.key));
+  const groups = new Set(items.map((item) => item.parent));
+  const isTop = ({ key, parent }: StepItem): boolean =>
+    !parent || !keys.has(parent) || groups.has(key);
+  const row = ({ key, id, text }: StepItem, indent: 0 | 1): StepRow => ({
+    key,
+    ...(id && { id }),
+    text,
+    indent,
+  });
+  return items
+    .filter(isTop)
+    .flatMap((top) => [
+      row(top, 0),
+      ...items.filter((x) => !isTop(x) && x.parent === top.key).map((x) => row(x, 1)),
+    ]);
+}
+
 /** The stored steps that Save would remove. */
 export function removedSteps(steps: TaskStep[], rows: StepRow[]): TaskStep[] {
   const kept = new Set(rows.map((r) => r.id));

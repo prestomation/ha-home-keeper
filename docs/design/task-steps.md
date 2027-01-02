@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: 954b0be0600b
+source_hash: 8a76b2400c83
 ---
 
 # Task steps
@@ -131,12 +131,12 @@ complete at once.
 ## Trade-offs
 
 - **A whole-list edit plus a service for 1 check** over a service for each edit: the editor saves 1
-  time, and a check never races with the text. The editor puts its changes on the newest list
-  (`form-changes.ts`). Cost: for 2 edits of the same step at the same time, the last Save wins.
+  time, and a check never races with the text. Save puts its changes on the newest list
+  (`form-changes.ts`), and a sub-step stays with its group. Of 2 edits of 1 step, the last wins.
 - **Ids on the log entry** over a copy of the steps: the history stays small. Cost: an undo cannot
   bring back a step that a user removed.
-- **A flat list with an indent** over nested steps: 1 list holds the order, and a step keeps its id
-  when it moves. Cost: the group of a step comes from its position.
+- **A flat list with an indent** over nested steps: 1 list holds the order, and a moved step keeps
+  its id. Cost: the group of a step comes from its position.
 - **The stored list holds the calculated `done` of a group step** over a value added to each reply:
   each reader of a task gets it. Cost: a new writer of `steps` must call `settled`.
 

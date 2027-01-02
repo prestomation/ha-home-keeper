@@ -14,6 +14,7 @@ import {
   deferVerbs,
   emptySkipState,
   emptySnoozeState,
+  skipData,
   snoozeStateFor,
   type DeferVerbs,
 } from './defer';
@@ -64,7 +65,8 @@ export function openSkip(p: PanelHost, task: Task, ts?: string): void {
   p._skip = {
     task,
     ts,
-    data: entry ? { note: entry.note, who: entry.who, reading: entry.reading } : {},
+    data: entry ? skipData(entry) : {},
+    opened: entry && skipData(entry),
   };
   p._openOverlay('skip');
   p._render();

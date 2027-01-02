@@ -27,6 +27,8 @@ import {
   stepCountText,
   stepCounts,
   stepIndent,
+  stepItemRows,
+  stepItems,
   stepRows,
   stepRowsProblem,
   stepsPayload,
@@ -417,14 +419,14 @@ async function saveSteps(p: PanelHost, edit: StepEditState, button?: Element): P
       try {
         const hass = p._hass;
         const { steps } = await changesToSend(
-          { steps: stepsPayload(edit.opened) },
-          { steps: stepsPayload(edit.rows) },
+          { steps: stepItems(edit.opened) },
+          { steps: stepItems(edit.rows) },
           async () => {
             const task = (await api.getTasks(hass)).find((x) => x.id === edit.taskId);
-            return task && { steps: stepsPayload(stepRows(taskSteps(task))) };
+            return task && { steps: stepItems(stepRows(taskSteps(task))) };
           },
         );
-        if (steps) await api.saveSteps(hass, edit.taskId, steps);
+        if (steps) await api.saveSteps(hass, edit.taskId, stepsPayload(stepItemRows(steps)));
         // Another page can be open when the answer comes.
         if (p._stepEdit === edit) closeStepEditor(p);
         await p._refresh();

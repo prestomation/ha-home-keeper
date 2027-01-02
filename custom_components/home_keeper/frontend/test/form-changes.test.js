@@ -1,8 +1,16 @@
 // A save sends only what the user changed, put on the newest record (form-changes.ts).
 import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { changedFields, changesToSend, replay, sameValue } from '../src/form-changes.ts';
+import {
+  FIELD_GROUPS,
+  changedFields,
+  changesToSend,
+  replay,
+  sameValue,
+  withChange,
+} from '../src/form-changes.ts';
 import { buildAssetPayload, buildTaskPayload, lockedTaskFields, pickFormData, taskFormData, taskSchema } from '../src/forms.ts';
+import { stepItemRows, stepItems } from '../src/steps.ts';
 import { setTimeZone } from '../src/utils.ts';
 
 const IDS = ['a', 'b', 'c', 'd'];
@@ -105,12 +113,21 @@ describe('sameValue', () => {
 });
 
 describe('replay', () => {
-  it('keeps the order of the user, and puts new items of others at the end', () => {
+  it('puts an item that 1 side added after the item before it there', () => {
+    // The user moved an item, so the order of the user stays.
     expect(replay(['a', 'b'], ['b', 'a', 'mine'], ['a', 'b', 'other'])).toEqual([
       'b',
+      'other',
       'a',
       'mine',
-      'other',
+    ]);
+    // The user moved nothing, so the newest order stays.
+    expect(replay(['a', 'b', 'c'], ['mine', 'a', 'x', 'y', 'c'], ['c', 'b', 'a'])).toEqual([
+      'mine',
+      'c',
+      'a',
+      'x',
+      'y',
     ]);
   });
 
@@ -149,6 +166,172 @@ describe('replay', () => {
     });
     expect(replay(null, edited, opened)).toBe(edited);
     expect(replay(opened, null, opened)).toBeNull();
+  });
+});
+
+describe('the order of a list that 2 users change', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  const list = (names) =>
+    fc.shuffledSubarray(names).chain((kept) =>
+      fc.tuple(...kept.map((id) => fc.constantFrom('x', 'y').map((text) => ({ id, text })))),
+    );
+  const names = (items) => items.map((x) => x.id);
+  const only = (items, keep) => items.filter((id) => keep.includes(id));
+
+  it('is the order of the user if the user moved an item, and else the newest (model)', () => {
+    fc.assert(
+      fc.property(list(ids), list([...ids, 'm1', 'm2']), list([...ids, 't1', 't2']), (opened, edited, newest) => {
+        // An id that 2 users made is never the same, so a new item is in 1 list only.
+        const [was, mine, now] = [opened, edited, newest].map(names);
+        fc.pre(ids.every((id) => was.includes(id) || !(mine.includes(id) && now.includes(id))));
+        if (sameValue(opened, edited)) return;
+        const result = names(replay(opened, edited, newest));
+        expect(new Set(result).size).toBe(result.length);
+        const moved = only(was, mine).join() !== only(mine, was).join();
+        const base = moved ? mine : now;
+        expect(only(result, base)).toEqual(only(base, result));
+        // Each item that only the other side has is directly after the item before it.
+        const other = only(moved ? now : mine, result);
+        other.forEach((id, i) => {
+          if (!base.includes(id)) expect(result[result.indexOf(id) - 1]).toBe(other[i - 1]);
+        });
+      }),
+    );
+  });
+});
+
+describe('the steps of a task that 2 users change', () => {
+  const step = (id, indent = 0, text = id) => ({ key: id, id, text, indent });
+  it('sees no edit in a space at the end of a text', () => {
+    expect(stepItems([step('a', 0, 'x ')])).toEqual(stepItems([step('a', 0, 'x')]));
+  });
+
+  const save = (...lists) => stepItemRows(replay(...lists.map(stepItems)));
+  const show = (rows) => rows.map((r) => (r.indent ? '-' : '') + r.key).join(' ');
+  /** The group of each sub-step. */
+  const groups = (rows) => new Map(stepItems(rows).map((x) => [x.key, x.parent]));
+
+  it('puts a new sub-step of another user under its own step', () => {
+    const was = [step('a'), step('b'), step('c')];
+    const now = [step('a'), step('a1', 1), step('b'), step('c')];
+    expect(show(save(was, [step('a', 0, 'A'), step('b'), step('c')], now))).toBe('a -a1 b c');
+    expect(show(save(was, [step('c'), step('a'), step('b')], now))).toBe('c a -a1 b');
+    expect(show(save(was, [step('a'), step('new'), step('b'), step('c')], now))).toBe('a -a1 new b c');
+    // Its step is gone, so it is a step of the first level.
+    expect(show(save(was, [step('b'), step('c')], now))).toBe('a1 b c');
+    // Its step is now a sub-step, and a sub-step has no steps below it.
+    expect(show(save(was, [step('a'), step('b', 1), step('c')], [...was, step('c1', 1)]))).toBe(
+      'a -b c -c1',
+    );
+    const under = [step('a'), step('b'), step('b1', 1), step('c')];
+    expect(show(save(was, [step('a'), step('b', 1), step('c')], under))).toBe('a b -b1 c');
+  });
+
+  const rows = (names) =>
+    fc
+      .shuffledSubarray(names)
+      .chain((ids) =>
+        fc.tuple(
+          ...ids.map((id, i) => fc.nat({ max: i ? 1 : 0 }).map((indent) => step(id, indent))),
+        ),
+      );
+
+  it('reads the rows back as they are (model)', () => {
+    fc.assert(
+      fc.property(rows(['a', 'b', 'c', 'd']), (list) => {
+        expect(stepItemRows(stepItems(list))).toEqual(list);
+      }),
+    );
+  });
+
+  it('keeps each step 1 time, and each new sub-step under its step (model)', () => {
+    const old = ['a', 'b', 'c', 'd'];
+    fc.assert(
+      fc.property(rows(old), rows([...old, 'm']), rows([...old, 't']), (was, mine, now) => {
+        const has = (list, id) => list.some((r) => r.key === id);
+        fc.pre(old.every((id) => has(was, id) || !(has(mine, id) && has(now, id))));
+        const result = save(was, mine, now);
+        const items = replay(stepItems(was), stepItems(mine), stepItems(now));
+        expect(result.map((r) => r.key).sort()).toEqual(items.map((x) => x.key).sort());
+        expect(result[0]?.indent ?? 0).toBe(0);
+        const after = groups(result);
+        for (const [id, source] of [
+          ['m', mine],
+          ['t', now],
+        ]) {
+          const parent = groups(source).get(id);
+          if (!has(source, id) || !parent) continue;
+          expect(after.get(id)).toBe(has(result, parent) ? parent : undefined);
+        }
+      }),
+    );
+  });
+});
+
+describe('fields that have a meaning only together', () => {
+  const two = (group) => fc.record(Object.fromEntries(group.map((key) => [key, fc.nat(2)])));
+
+  it('all come from the form if the user changed 1 of them, and else none (model)', () => {
+    for (const group of FIELD_GROUPS) {
+      fc.assert(
+        fc.property(two(group), two(group), two(group), fc.nat(), (opened, edited, newest, name) => {
+          const mine = !sameValue(opened, edited);
+          const now = { ...newest, name };
+          const sent = changedFields(opened, edited, now);
+          for (const key of group) {
+            // `type` and `value` are in 2 groups, so look only at the fields of this one.
+            expect(sent[key]).toBe(mine ? edited[key] : undefined);
+          }
+          // The same rule in an item of a list, such as a part.
+          const item = (x, text) => [{ ...x, id: 'i', name: text }];
+          expect(replay(item(opened, 0), item(edited, 0), item(newest, name))).toEqual(
+            mine ? item(edited, name) : item(newest, name),
+          );
+        }),
+      );
+    }
+  });
+
+  it('keeps the schedule of the user whole, and a note of another user', () => {
+    const opened = { interval: 3, unit: 'weeks', recurrence_type: 'floating', notes: 'old' };
+    const newest = { recurrence_type: 'fixed', rrule: 'FREQ=MONTHLY', notes: 'new' };
+    expect(changedFields(opened, { ...opened, interval: 5 }, newest)).toEqual({
+      recurrence_type: 'floating',
+      interval: 5,
+      unit: 'weeks',
+    });
+  });
+
+  it('takes the meter of the form and not the mode of another user', () => {
+    const usage = (target) => ({ sensor: { mode: 'usage', entity_id: 'sensor.a', target } });
+    const state = { sensor: { mode: 'state', entity_id: 'sensor.a', state: 'on' } };
+    expect(changedFields(usage(300), usage(500), state)).toEqual(usage(500));
+  });
+
+  it('clears the scan with the tag, also if the scan was off at first', () => {
+    const opened = { tag_id: 't', require_tag_scan: false };
+    const edited = { tag_id: null, require_tag_scan: false };
+    expect(changedFields(opened, edited, { tag_id: 't', require_tag_scan: true })).toEqual(edited);
+  });
+
+  it('drops a field of the group that the form does not have', () => {
+    const part = { id: 'p', name: 'Oil', replace_interval: 90, replace_unit: 'days' };
+    const counted = { ...part, replace_unit: 'uses', replace_also_every: { interval: 1 }, stock: 4 };
+    expect(replay([part], [{ ...part, replace_interval: 60 }], [counted])).toEqual([
+      { ...part, replace_interval: 60, stock: 4 },
+    ]);
+  });
+});
+
+describe('withChange', () => {
+  it('changes 1 row, and keeps what another user changed in it', () => {
+    const row = { id: '1', name: 'a', channel: 'x' };
+    const other = { id: '2', name: 'b', channel: 'x' };
+    const newest = [{ ...row, channel: 'theirs' }, other];
+    expect(withChange(newest, row, { ...row, name: 'mine' })).toEqual([
+      { id: '1', name: 'mine', channel: 'theirs' },
+      other,
+    ]);
   });
 });
 

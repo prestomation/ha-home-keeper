@@ -11,7 +11,7 @@
 
 import { haDateTimeToIso, isoToHaDateTime, skipSnoozeFlags } from './forms';
 import { t } from './i18n';
-import type { Task, UpcomingOccurrence } from './types';
+import type { Skip, Task, UpcomingOccurrence } from './types';
 import type { BtnWeight, SnoozePresetId } from './utils';
 import {
   DEFAULT_SNOOZE_PRESET,
@@ -204,8 +204,19 @@ export interface SkipState {
   busy?: boolean;
   task: Task | null;
   ts?: string;
-  data: { note?: string; who?: string; reading?: number };
+  data: SkipData;
+  /** The stored data as the dialog opened on it. A save puts the change from it on the
+   *  newest data. Absent for a new skip. */
+  opened?: SkipData;
   error?: string;
+}
+
+/** What the skip dialog edits. */
+export type SkipData = { note?: string; who?: string; reading?: number };
+
+/** The fields of a logged skip that the dialog edits. */
+export function skipData({ note, who, reading }: Skip): SkipData {
+  return { note, who, reading };
 }
 
 export const emptySnoozeState = (): SnoozeState => ({

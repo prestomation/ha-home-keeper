@@ -80,7 +80,7 @@ test.describe('a tag on a wear item', () => {
     // The scan switch comes with a tag: with none there is nothing to scan.
     const scan = anode
       .locator('ha-selector-boolean')
-      .filter({ hasText: 'Require a tag scan to complete' });
+      .filter({ hasText: 'Required tag scan' });
     await expect(scan).toHaveCount(0);
     await anode.locator('.hk-part-dep').evaluate((form: any) => {
       const value = { ...form.data, part_tag_id: 'e2e-form-tag' };

@@ -651,6 +651,25 @@ describe('Settings: an option that a second user changed', () => {
     expect(options.notifications.map((n) => n.name)).toEqual(['Mine', 'Theirs']);
   });
 
+  it('keeps the change of a second user in the same row, at each later edit', async () => {
+    const { hass, options } = makeHass([notification('n1', 'Bins')]);
+    const panel = await mountSettings(hass);
+    options.notifications = [{ ...notification('n1', 'Bins'), channel: 'Theirs' }];
+    options.profiles = [{ ...PROFILE, filter: { ...PROFILE.filter, labels: ['garage'] } }];
+    edit(panel, 0, { name: 'Mine' });
+    await waitFor(() => options.notifications[0].name === 'Mine');
+    edit(panel, 0, { urgency: 'critical' });
+    await waitFor(() => options.notifications[0].urgency === 'critical');
+    expect(options.notifications[0]).toMatchObject({ name: 'Mine', channel: 'Theirs' });
+
+    const form = panel.shadowRoot.querySelector('#hk-profiles .hk-item-body > ha-form');
+    change(form, { name: 'Mine' });
+    await waitFor(() => options.profiles[0].name === 'Mine');
+    change(form, { name: 'Mine 2' });
+    await waitFor(() => options.profiles[0].name === 'Mine 2');
+    expect(options.profiles[0].filter.labels).toEqual(['garage']);
+  });
+
   it('saves a value that the user changes and then changes back', async () => {
     const { hass, options } = makeHass([notification('n1', 'Bins')]);
     const panel = await mountSettings(hass);

@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: aa699777c701
+source_hash: 7738d137e71a
 ---
 
 # Frontend
@@ -73,18 +73,18 @@ each admin-only control from a non-admin. Entry files check the registry before 
 
 `panel.ts` holds the `HomeKeeperPanel` class: `set hass`, `set route`, `_render`, `_hydrate`, the
 lifecycle callbacks and the form lifecycles. Each other region is a flat `panel-*.ts` module of free
-functions over `PanelHost` (`panel-host.ts`), such as `panel-steps.stepsSection`. A region that adds
-listeners exports `wireXxx(p, root)`; `_hydrate` calls these in a fixed order. `_render` rebuilds
-the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. Panel and
-card record the focused control and restore it after the rebuild. The task form has sections
-(`forms.taskSchemaSections`), and each gets only its own fields (`forms.pickFormData`). A changed
-`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog, and
-`ha-components.ts` loads the Home Assistant parts. Each form numbers its draft (`draft-step.ts`); a
-late save answer for a replaced draft is ignored. A save puts only the changes of the user on the
-newest record (`form-changes.ts`). `overlay-state.ts` stacks the open overlays with their openers,
-also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a close gives
-the keyboard back to its opener. Every action that loses data asks in `confirm-dialog.ts`
-(`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route change closes it.
+functions over `PanelHost` (`panel-host.ts`). `_hydrate` calls the `wireXxx(p, root)` of each region
+in a fixed order. `_render` rebuilds the shadow tree from strings, so each user value goes through
+`utils.escapeHTML`. Panel and card restore the focused control after it. Each section of the task
+form gets only its own fields (`forms.pickFormData`). A changed `forms.taskFormSchemaKey` renders
+the drawer again. `dialogs.makeDialog` builds each dialog. A late answer for a replaced draft is
+ignored (`draft-step.ts`). A save puts only the changes of the user on the newest record
+(`form-changes.ts`). Fields that depend on each other go together (`FIELD_GROUPS`). A list keeps the
+newest order, or that of the user if the user moved an item, and an item that 1 side added goes
+directly after the item before it there. `overlay-state.ts` stacks the open overlays with their
+openers, also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a
+close gives the keyboard back to its opener. Every action that loses data asks in
+`confirm-dialog.ts` (`confirmDestructive`; card: `mountConfirm`). A route change closes it.
 
 ### Routes
 
@@ -121,14 +121,14 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 ### Dashboard card
 
 `card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`home_keeper/subscribe`, as the panel does. A tap on the left of
-a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
-toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
-[photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one
-delivery path per install: a Lovelace resource in storage mode, else `frontend.add_extra_js_url`.
-Both at once race the element registry. `card_resource.plan_card_resource` matches rows on the URL
-path without the `?v=` token and plans the changes that leave exactly one row. Write `res_type`,
-read `type`. Only `async_remove_entry` removes the panel and card registrations.
+`home_keeper/subscribe`, as the panel does. A tap on the left of a row opens the task page
+(`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A toggle beats
+`startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show [photos](task-photos.md). A
+short card scrolls its form. `card.async_register_card` uses one delivery path per install: a
+Lovelace resource in storage mode, else `frontend.add_extra_js_url`. Both at once race the element
+registry. `card_resource.plan_card_resource` matches rows on the URL path without the `?v=` token
+and plans the changes that leave exactly one row. Write `res_type`, read `type`. Only
+`async_remove_entry` removes the panel and card registrations.
 
 ### Translations
 

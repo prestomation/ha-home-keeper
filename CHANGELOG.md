@@ -6,17 +6,17 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.41.0b23] - 2027-01-02
+## [0.41.0b25] - 2027-01-02
 
 ### Fixed
 
-- **Old values after a save.** A save in a form of the panel changes only what you edited. A note,
+- **Overwritten newer values.** A save in a form of the panel changes only what you edited. A note,
   a label or a stock count that changed while the form was open stays.
-- **Title bar of long forms.** **Save** stays in view when you scroll the form of a task or an
+- **Visible Save button.** **Save** stays in view when you scroll the form of a task or an
   appliance.
-- **Tag scan switch.** **Require a tag scan to complete** now shows only after you select a tag.
+- **Tag scan switch.** **Required tag scan** now shows only after you select a tag.
   With no tag, the save turned it off and gave no message.
-- **Fields of an integration.** The form of a task that an integration made shows the fields that
+- **Locked integration fields.** The form of a task that an integration made shows the fields that
   only the integration can change, and names the integration.
   Docs: none
 

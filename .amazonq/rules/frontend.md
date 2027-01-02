@@ -134,7 +134,7 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - A failed action shows inline next to its control and in a `_toast(...)`.
 - **An edit form sends only what the user changed.** Keep the record as it was at the opening and
   send `form-changes.changesToSend`. Never send a whole record or list: a completion, a service or
-  a second user can change it while the form is open.
+  a second user can change it while the form is open. Dependent fields go in `FIELD_GROUPS`.
 - **Guard each write button with `guardWrite`**, so a double press sends 1 request. A
   control that saves on each tap merges the taps into 1 save (`stock-stepper.ts`).
 - **A busy dialog waits for a call with a time limit** (`utils.withTimeout`), so a call that

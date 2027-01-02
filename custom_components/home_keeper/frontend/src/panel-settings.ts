@@ -23,7 +23,7 @@
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
 import { BUILT_IN_ALL_TASKS_ID, profileHasAnyTask, profileLabel } from './card-filter';
-import { changesToSend, replay } from './form-changes';
+import { changesToSend, withChange } from './form-changes';
 import {
   coerceCost,
   companionOptions,
@@ -1319,11 +1319,6 @@ function persistDebounced(
   buildList: () => Profile[] | Notification[],
 ): void {
   p._debounce(`${key}:${itemId}`, () => void persistOptionList(p, key, buildList(), false));
-}
-
-/** *list* with the change of 1 row from *shown* to *edited* on its newest value. */
-function withChange<T extends { id: string }>(list: T[], shown: T, edited: T): T[] {
-  return list.map((x) => (x.id === edited.id ? (replay(shown, edited, x) as T) : x));
 }
 
 // ── profiles ────────────────────────────────────────────────────────────────

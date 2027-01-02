@@ -19,10 +19,12 @@ import {
   occurrenceOrigin,
   offersLaterDates,
   pickOccurrence,
+  skipData,
   snoozeHintText,
   snoozeTarget,
 } from './defer';
 import { makeDialog } from './dialogs';
+import { replay } from './form-changes';
 import type { FormField, HaFormElement } from './forms';
 import { selDate, selDateTime, selSelect, selText } from './forms';
 import { t } from './i18n';
@@ -696,8 +698,13 @@ export async function submitSkip(
     s,
     async () => {
       try {
-        if (s.ts != null) await api.updateSkip(hass, task.id, s.ts, s.data);
-        else await api.skipTask(hass, task.id, s.data);
+        if (s.ts != null) {
+          // The command replaces all the fields, as for a completion (`panel-dialogs.ts`).
+          const stored = (await api.getTasks(hass)).find((x) => x.id === task.id);
+          const newest = stored?.skips?.find((x) => x.ts === s.ts);
+          const data = newest ? replay(s.opened, s.data, skipData(newest)) : s.data;
+          await api.updateSkip(hass, task.id, s.ts, data as SkipState['data']);
+        } else await api.skipTask(hass, task.id, s.data);
         close();
         await host.refresh();
       } catch (err) {

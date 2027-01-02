@@ -1600,7 +1600,7 @@ test('capture the appliances, parts and stock', async () => {
   await openPart(anodePart);
   const anodeTagToggle = anodePart
     .locator('ha-selector-boolean')
-    .filter({ hasText: 'Require a tag scan' });
+    .filter({ hasText: 'Required tag scan' });
   await expect(anodeTagToggle).toBeVisible({ timeout: 10_000 });
   await expect(anodePart.locator('.hk-part-preview .hk-form-summary-fact')).toContainText([
     /Due every 12 months/,
@@ -3013,7 +3013,7 @@ test('capture the phone layout', async () => {
   await openPart(anodePartPhone);
   const anodeTagTogglePhone = anodePartPhone
     .locator('ha-selector-boolean')
-    .filter({ hasText: 'Require a tag scan' });
+    .filter({ hasText: 'Required tag scan' });
   await expect(anodeTagTogglePhone).toBeVisible({ timeout: 10_000 });
   await centre(anodeTagTogglePhone);
   await page.mouse.move(0, 0);

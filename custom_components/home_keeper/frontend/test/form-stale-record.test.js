@@ -1,6 +1,7 @@
 // A record changes while its edit form is open: a completion, a service or a second user.
 // A save must send only the change of the user of the form, and keep the rest.
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { openSkip } from '../src/panel-defer.ts';
 import { openCompletionEdit } from '../src/panel-dialogs.ts';
 import { definePanelStubs, emitChange, makeHass, mountPanel, waitFor } from './panel-harness.js';
 
@@ -38,7 +39,8 @@ const ASSET = {
 
 /** A hass over a store that keeps each field that an update leaves out. */
 function storeHass() {
-  const store = { task: structuredClone(TASK), asset: structuredClone(ASSET) };
+  // `linkError` fails the next write of the part links.
+  const store = { task: structuredClone(TASK), asset: structuredClone(ASSET), linkError: false };
   const sent = [];
   const base = makeHass();
   const hass = {
@@ -50,7 +52,7 @@ function storeHass() {
       if (msg.type === 'home_keeper/get_assets') {
         return Promise.resolve({ assets: [structuredClone(asset)] });
       }
-      if (/update_(task|asset|completion)$|set_task_consumable/.test(msg.type)) sent.push(msg);
+      if (/update_(task|asset|completion|skip)$|set_task_consumable/.test(msg.type)) sent.push(msg);
       if (msg.type === 'home_keeper/update_task') {
         Object.assign(task, structuredClone(msg.updates));
         return Promise.resolve({ task: structuredClone(task) });
@@ -59,7 +61,13 @@ function storeHass() {
         Object.assign(asset, structuredClone(msg.updates));
         return Promise.resolve({ asset: structuredClone(asset) });
       }
-      if (msg.type.endsWith('set_task_consumable')) return Promise.resolve({ task });
+      if (msg.type.endsWith('set_task_consumable')) {
+        if (store.linkError) {
+          store.linkError = false;
+          return Promise.reject(new Error('the part is gone'));
+        }
+        return Promise.resolve({ task });
+      }
       return base.callWS(msg);
     },
   };
@@ -117,6 +125,57 @@ describe('the task form', () => {
     await save('#f-save');
     await waitFor(() => sent.length > 1);
     expect(sent[1].parts).toEqual([link('oil', 2), link('filter')]);
+  });
+});
+
+describe('a second Save after the part links failed', () => {
+  it('sends the value that the user put back, and the links again', async () => {
+    const { store, sent, panel, q, save } = await openForm('/tasks', 't1', '#hk-task-form-basics');
+    store.linkError = true;
+    emitChange(q('#hk-task-form-basics'), { name: 'Wrong name' });
+    emitChange(q('#hk-task-form-placement'), { consumable_links: ['a1:oil', 'a1:filter'] });
+    q('#f-save').click();
+    await waitFor(() => panel._edit.error);
+    expect(store.task.name).toBe('Wrong name');
+    store.task.notes = 'new note';
+    emitChange(q('#hk-task-form-basics'), { name: 'Oil change' });
+    await save('#f-save');
+    expect(store.task).toMatchObject({ name: 'Oil change', notes: 'new note' });
+    const links = sent.filter((m) => m.parts).map((m) => m.parts.map((x) => x.part_id));
+    expect(links).toEqual([
+      ['oil', 'filter'],
+      ['oil', 'filter'],
+    ]);
+  });
+});
+
+describe('a second Save with the start of a meter', () => {
+  it('sends the start that the user put back', async () => {
+    const { store, panel, q, save } = await openForm('/tasks', 't1', '#hk-task-form-basics');
+    store.linkError = true;
+    const change = (sensor_baseline) => Object.assign(panel._edit.task, { sensor_baseline });
+    change(80);
+    emitChange(q('#hk-task-form-placement'), { consumable_links: ['a1:oil', 'a1:filter'] });
+    q('#f-save').click();
+    await waitFor(() => panel._edit.error);
+    expect(store.task.sensor.baseline).toBe(80);
+    change(10);
+    await save('#f-save');
+    expect(store.task.sensor.baseline).toBe(10);
+  });
+});
+
+describe('the dialog of a past skip', () => {
+  it('keeps the name that a service wrote while the dialog was open', async () => {
+    const { store, sent, panel, q } = await openForm('/tasks', 't1', '#hk-task-form-basics');
+    const ts = '2026-09-01T10:00:00+00:00';
+    openSkip(panel, { ...store.task, skips: [{ ts, note: 'old', who: 'Ann' }] }, ts);
+    store.task.skips = [{ ts, note: 'old', who: 'Ben' }];
+    await waitFor(() => q('#hk-dialog-host [slot="primaryAction"]'));
+    panel._skip.data = { ...panel._skip.data, note: 'new' };
+    q('#hk-dialog-host [slot="primaryAction"]').click();
+    await waitFor(() => sent.length);
+    expect(sent[0]).toMatchObject({ ts, metadata: { note: 'new', who: 'Ben' } });
   });
 });
 

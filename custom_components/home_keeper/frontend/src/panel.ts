@@ -1733,6 +1733,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // finishes the save it belongs to, but it never touches the draft that is open now.
     const draft = this._edit;
     const { opened } = draft;
+    const sent = structuredClone(task) as Task;
     const draftId = this._taskDraft.current;
     const isOpenDraft = (): boolean => {
       this._taskDraft = draftStep(this._taskDraft, { type: 'answer', draftId });
@@ -1751,6 +1752,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           },
         );
         saved = await api.updateTask(hass, opened.id, changes);
+        // If the link step below throws, the form stays open. The next save then starts
+        // from what this one stored, so a value that the user puts back is a change too.
+        // The payload compares the start of a meter with the stored one, so both get it.
+        draft.opened = { ...sent, sensor: saved.sensor };
+        draft.task = { ...draft.task, sensor: saved.sensor };
       } else {
         saved = await api.addTask(hass, buildTaskPayload(task));
         // Record the task immediately: if the link step below throws, the form stays
