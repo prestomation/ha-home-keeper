@@ -626,6 +626,16 @@ def test_a_task_that_an_older_version_changed_is_converted_again():
     assert ml.baseline(task) == 5
 
 
+def test_a_new_conversion_removes_the_old_mark():
+    """The older version moved the start back to the reading of the entry."""
+    task = converted(usage(150, [at(1, 100, meter_start=0)]))
+    assert task["completions"][0]["meter_set"] == 150
+    task["sensor"]["baseline"] = 100
+    assert ml.convert(task) is True
+    assert "meter_set" not in task["completions"][0]
+    assert ml.baseline(task) == 100
+
+
 def test_a_task_that_cannot_be_converted_keeps_its_start():
     task = usage(60, [at(1, 100)])
     ml.keep_start(task, START + timedelta(hours=2))
