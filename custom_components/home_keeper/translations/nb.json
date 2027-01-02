@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Forhåndsinnstillingene ble ikke registrert: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Alle oppgaver er borte fra {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Alle oppgaver er borte fra {list}",
+            "description": "Disse oppgavene er ikke lenger på gjøremålslisten {list}:\n\n{tasks}\n\nHar du fullført dem?",
+            "menu_options": {
+              "complete": "Marker som fullført",
+              "put_back": "Legg dem tilbake på listen"
+            }
+          }
+        }
+      }
+    }
   }
 }

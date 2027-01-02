@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Пресеты не зарегистрированы: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Все задачи исчезли из списка {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Все задачи исчезли из списка {list}",
+            "description": "Этих задач больше нет в списке дел {list}:\n\n{tasks}\n\nВы их выполнили?",
+            "menu_options": {
+              "complete": "Отметить как выполненные",
+              "put_back": "Вернуть в список"
+            }
+          }
+        }
+      }
+    }
   }
 }

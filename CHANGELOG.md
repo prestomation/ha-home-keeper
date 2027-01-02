@@ -12,7 +12,13 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **False task completions.** A synced to-do list that is empty or incomplete for a moment no
   longer completes tasks that you did not check off. A check-off in Todoist now completes the
-  task after 5 to 10 minutes.
+  task after 5 to 10 minutes. If all tasks are gone from a list at once, Home Keeper asks you
+  whether you completed them.
+
+### Changed
+
+- **Removed to-do items.** If you delete a task from a synced list that shows completed items,
+  such as a Local To-do list, the task comes back on the list. Before, this completed the task.
 
 ## [0.41.0b2] - 2027-01-02
 

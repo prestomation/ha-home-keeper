@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "De voorinstellingen zijn niet geregistreerd: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Alle taken zijn verdwenen van {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Alle taken zijn verdwenen van {list}",
+            "description": "Deze taken staan niet meer op de takenlijst {list}:\n\n{tasks}\n\nHeb je ze voltooid?",
+            "menu_options": {
+              "complete": "Markeren als voltooid",
+              "put_back": "Terugzetten op de lijst"
+            }
+          }
+        }
+      }
+    }
   }
 }

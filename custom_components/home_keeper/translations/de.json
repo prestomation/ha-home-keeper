@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Die Vorlagen wurden nicht registriert: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Alle Aufgaben fehlen auf {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Alle Aufgaben fehlen auf {list}",
+            "description": "Diese Aufgaben stehen nicht mehr auf der To-do-Liste {list}:\n\n{tasks}\n\nHast du sie erledigt?",
+            "menu_options": {
+              "complete": "Als erledigt markieren",
+              "put_back": "Wieder auf die Liste setzen"
+            }
+          }
+        }
+      }
+    }
   }
 }

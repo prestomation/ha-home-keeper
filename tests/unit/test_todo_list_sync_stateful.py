@@ -8,7 +8,9 @@ restarts, completes a task itself, and gets another list for the profile. The ma
 checks:
 
 1. **No completion without an action of a person.** A task completes from a list only
-   if a person ticked its line there, or deleted it where that means "done".
+   if a person ticked its line there, deleted it where that means "done", or answered
+   the question of Home Keeper. This also holds for a list that is empty for hours by
+   mistake, if 2 or more lines were open.
 2. Home Keeper never puts a second open line for a task on a list.
 3. When the lists behave again, each check-off has completed its task 1 time, and the
    list of the profile has each task.
@@ -43,6 +45,7 @@ import hk_models as models
 import hk_recurrence as recurrence
 import hk_todo_list as tm
 import pytest
+from fakes import FakeIssues
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, initialize, precondition, rule
@@ -247,6 +250,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self._saved = [
             (module, "dt_util", module.dt_util),
             (module, "time", module.time),
+            (module, "ir", module.ir),
             (sibling, "er", sibling.er),
             (driver, "er", driver.er),
         ]
@@ -271,6 +275,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             state="unavailable" if self.lists[entity_id].away else "0",
             attributes={"supported_features": ALL_FEATURES},
             last_reported=self.lists[entity_id].reported,
+            name=entity_id,
         )
 
     def write_line(
@@ -288,6 +293,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             # The text can find the other line, so the first one is not "gone".
             self.expected.discard(task_id)
         self.made += 1
+        # An empty list reads the same as a wrong answer, but the new line is hidden.
+        wrong = fake.was_wrong or fake.wrong_until > self.now
         fake.lines.append(
             {
                 "uid": f"u{self.made}",
@@ -302,7 +309,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 # on a list that a wrong read hid, can cause another one.
                 # The read before the add was wrong, so it hid older lines as well.
                 "blind": ours and fake.was_wrong,
-                "unsure": bool(same) or (ours and fake.was_wrong),
+                "unsure": bool(same) or (ours and wrong),
                 "shows_at": self.now + (fake.lag if ours else timedelta(0)),
             }
         )
@@ -334,7 +341,11 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         )
         if entry.get("uid") != line["uid"] and self.lists[entity_id].poll:
             self.late.add(task_id)
-        if self.two_way and (self.vanish or not gone) and known and alone and not done:
+        # On a list that shows ticked lines, a line that is gone was not ticked.
+        hides = self.vanish and self.lists[entity_id].drops_ticked
+        # A line that a list hid for hours can have another line in its place.
+        means_done = hides or not (gone or line["unsure"])
+        if self.two_way and means_done and known and alone and not done:
             self.expected.add(task_id)
 
     # ── Home Keeper ──────────────────────────────────────────────────────────
@@ -342,6 +353,50 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def sync(self) -> None:
         asyncio.run(self.driver.async_sync(force=True))
         assert self.broken == []
+        for entity_id in self.store.get_todo_lists():
+            assert not self.lists[entity_id].drops_ticked
+
+    def _answer(self, *, completed: bool) -> None:
+        """A person answers each question that Home Keeper has now."""
+        for entity_id in sorted(self.driver._issues):
+            for key in self.driver._ask:
+                task_id = key.removeprefix("m1:")
+                if completed:
+                    self._act(task_id)
+                else:
+                    self.expected.discard(task_id)
+            # The list can show the old lines again later.
+            for line in self.lists[entity_id].lines:
+                line["unsure"] = True
+            asyncio.run(self.driver.async_answer(entity_id, completed=completed))
+            assert self.broken == []
+
+    @precondition(lambda self: self.driver._issues)
+    @rule(completed=st.booleans())
+    def answers(self, completed: bool) -> None:
+        self._answer(completed=completed)
+
+    @precondition(lambda self: self.target)
+    @rule()
+    def is_empty_for_hours(self) -> None:
+        """Nothing tells that the answer is wrong. 2 lines or more were open."""
+        fake = self.lists[self.target]
+        if fake.wrong_until > self.now:
+            return
+        fake.away, fake.lag, fake.wrong_for = False, NO_TIME, NO_TIME
+        fake.fail.clear()
+        fake.skips_left, fake.read_at = 0, None
+        self.sync()
+        shown = {x["uid"] for x in self._open(self.target) if x["shows_at"] <= self.now}
+        tracked = self.store.get_todo_list_items().values()
+        if sum(entry["uid"] in shown for entry in tracked) < 2:
+            return
+        for line in fake.lines:
+            # Home Keeper adds a task again that it cannot find.
+            line["unsure"] = True
+        fake.shape, fake.wrong_until = "empty", self.now + timedelta(hours=3)
+        fake.skips_left, fake.read_at = 0, None
+        self.sync()
 
     @rule(minutes=st.sampled_from([0, 1, 4]))
     def a_pass(self, minutes: int) -> None:
@@ -379,6 +434,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             states=types.SimpleNamespace(get=self._state),
             services=_Services(self),
         )
+        todo_list_sync.ir = FakeIssues()
         self.entry = types.SimpleNamespace(options=self._options())
         self.driver = _Driver(hass, self.entry, _FakeCoordinator(self.store))
         self.driver._started = True
@@ -494,6 +550,10 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             fake.wrong_for, fake.wrong_until = NO_TIME, self.now
             fake.fail.clear()
         self.sweeps(14)
+        if self.driver._issues:
+            self._answer(completed=True)
+            self.sweeps(3)
+        assert not self.driver._issues
         assert not self.expected, "a check-off did not complete its task"
         if not self.target:
             return

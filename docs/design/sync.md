@@ -7,12 +7,13 @@ implements:
   - custom_components/home_keeper/todo_list.py
   - custom_components/home_keeper/todo_list_sync.py
   - custom_components/home_keeper/todo_sync_driver.py
+  - custom_components/home_keeper/repairs.py
   - custom_components/home_keeper/calendar.py
   - custom_components/home_keeper/shopping.py
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: eaa9c755e810
+source_hash: f1d2789582ea
 ---
 
 # To-do, calendar and list sync
@@ -99,20 +100,21 @@ summary, due, last_completed, added_at}`, plus `user_named` and `adopted`. When
 `todo_list.completed_since` finds a newer `last_completed`, Home Keeper completed the task, so the
 item is ticked off. When the task is due again, a new item goes next to it. Adds use `order_key`.
 
-- **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
-  `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
-  completion, gets a new open item.
+- **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. Else
+  the entry freezes. A task that is blocked or refuses the completion gets a new open item.
 - **Vanish.** `todo_items.hold_absent` holds an absent item until no read shows it for
   `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Before the last
-  read, `_refresh` gets a new answer: 4 `update_entity` calls, as CalDAV skips 3. Then, with both
-  toggles on, a `uid` and the same target, the task completes. Otherwise the item is added again.
+  read, `_refresh` gets a new answer: 4 `update_entity` calls, as CalDAV skips 3. If `_means_done`
+  then allows it, the task completes, at the time of the first read. Else the item is added again.
+  On a list that shows completed items (`completed_shown`), an absent item never completes a task.
+- **All gone.** If 2 or more items of a list are absent and no item of the first such read is left,
+  nothing completes. The entries get `gone_at` (see `_Missing`), and a repair issue asks the user.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
   gives a `RescheduleOp`. `todo_list._live_date` reads a datetime in the local zone, except a
-  midnight. The driver calls `store.snooze_task`, which sets any date and changes only `next_due`.
-  `todo_list.reschedule_until` keeps the local time of day. A completion in the same pass wins. If
-  the snooze fails, the next pass writes the task date back.
+  midnight. `store.snooze_task` then changes only `next_due`, at the same local time of day. A
+  completion in the same pass wins. If the snooze fails, the next pass writes the task date back.
 - **Profile removed.** A deleted or switched-off profile removes its open items from the list.
 
 ### Shopping list mirror
@@ -123,21 +125,19 @@ sets the title: the reminder name or the part name. `shopping.line_for` puts the
 description, or in brackets after the title. A tick completes the reminder with
 `ORIGIN_SHOPPING_LIST`. A deleted line stays deleted. A note that a person wrote is kept
 (`user_described`). `coordinator.async_settle_buy_tasks` runs the mirror before and after the
-reconcile. `shopping-preview.ts` is the panel copy of `shopping.buy_tasks_by_part` and
-`shopping.line_for`, for the Settings preview.
+reconcile. `shopping-preview.ts` is the panel copy of both functions, for the Settings preview.
 
 ### When a pass runs
 
 The first pass waits for Home Assistant to start. After a task event or a settle, a pass reads the
 lists only if `needs_pass` finds drift. A list state change and the 5-minute sweep force a read;
-only the sweep sees a task fall due or a hold end. A burst can use the budget with a change still
-unread, so 1 follow-up run starts after `FOLLOW_UP_DELAY`. Only a follow-up that uses its budget
-too warns. An options change moves the watch (`_watch_lists`). A pass follows after the start.
+only the sweep sees a task fall due or a hold end. If a burst uses the budget, 1 follow-up run
+starts after `FOLLOW_UP_DELAY`. An options change moves the watch (`_watch_lists`).
 
 ## Trade-offs
 
 - **A sync inside a profile** over **a sync record**: a sync never points at a missing filter.
-- **A wall-clock grace** over **a pass count**: a pass count runs out in milliseconds.
+- **A question** over **a longer grace**: an outage can last for longer than each grace.
 - **Vanish means done, with a uid only** over **vanish means deleted**: Todoist needs it.
 - **Retry** over **compensating writes**: a failed call keeps its entry, so no item is orphaned.
 
@@ -147,4 +147,4 @@ too warns. An options change moves the watch (`_watch_lists`). A pass follows af
 - Options `shopping_list_entity` and `shopping_line_style` (`with_verb`, `product_only`).
 - Origins `home_keeper_todo_sync` and `home_keeper_shopping_list` in event payloads.
 - Unique ids `home_keeper_tasks`, `home_keeper_calendar`; calendar event `uid`; to-do item order.
-- Storage keys `todo_list_items` and `shopping_items` and their entry fields.
+- Storage keys `todo_list_items`, `todo_lists` and `shopping_items` and their entry fields.

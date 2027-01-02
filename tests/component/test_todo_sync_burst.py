@@ -27,6 +27,7 @@ from homeassistant.components.todo import (
 )
 from homeassistant.components.todo.const import DATA_COMPONENT
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
@@ -311,3 +312,86 @@ async def test_only_a_new_answer_of_the_server_completes_a_task(
     if outcome == "error":
         assert "Update for todo.cached fails" in caplog.text
         caplog.clear()
+
+
+@pytest.fixture
+async def real_http(hass: HomeAssistant) -> Any:
+    """The web server, for the API of the repair issues. ``hk`` replaces it later."""
+    assert await async_setup_component(hass, "http", {})
+    return hass.http
+
+
+@pytest.mark.parametrize("answer", ["complete", "put_back"])
+async def test_the_user_answers_when_all_tasks_are_gone(
+    hass: HomeAssistant,
+    real_http: Any,
+    family: FamilyList,
+    hk: MockConfigEntry,
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: str,
+) -> None:
+    """The list loses 2 tasks at once, and a repair issue asks what that means."""
+    hass.http = real_http
+    assert await async_setup_component(hass, "repairs", {})
+    profile = hk.options["profiles"][0]
+    sync_all = profile["sync"] | {"vanish_as_completed": True}
+    hass.config_entries.async_update_entry(
+        hk, options={"profiles": [profile | {"sync": sync_all}]}
+    )
+    names = [NAME, "Sweep the chimney"]
+    task_ids = []
+    for name in names:
+        reply = await hass.services.async_call(
+            DOMAIN,
+            "add_task",
+            {
+                "name": name,
+                "recurrence_type": "floating",
+                "interval": 1,
+                "unit": "days",
+            },
+            blocking=True,
+            return_response=True,
+        )
+        task_ids.append(str(reply["task_id"]))
+    await hass.async_block_till_done()
+    sync = coordinator(hass).todo_list_sync
+    assert sync is not None
+    await sync.async_sync(force=True)
+    assert len(family.open_uids()) == 2
+
+    family._attr_todo_items = []
+    await sync.async_sync(force=True)
+    later = time.monotonic() + ABSENT_GRACE.total_seconds()
+    monkeypatch.setattr(
+        todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
+    )
+    await sync.async_sync(force=True)
+    await hass.async_block_till_done()
+    assert [_completions(hass, task_id) for task_id in task_ids] == [0, 0]
+    issue_id = f"todo_list_tasks_gone_{LIST}"
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_placeholders == {
+        "list": "Family",
+        "tasks": f"- {NAME}\n- Sweep the chimney",
+    }
+
+    client = await hass_client()
+    flow = await (
+        await client.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+    ).json()
+    assert flow["menu_options"] == ["complete", "put_back"]
+    assert flow["description_placeholders"] == issue.translation_placeholders
+    url = f"/api/repairs/issues/fix/{flow['flow_id']}"
+    done = await (await client.post(url, json={"next_step_id": answer})).json()
+    assert done["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    count = 1 if answer == "complete" else 0
+    assert [_completions(hass, task_id) for task_id in task_ids] == [count, count]
+    assert len(family.open_uids()) == 2

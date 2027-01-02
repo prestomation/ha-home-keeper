@@ -352,6 +352,33 @@ def lists_to_refresh(
     }
 
 
+def completed_shown(
+    items_by_entity: dict[str, list[dict[str, Any]]],
+    *,
+    since: dict[tuple[str, str], float],
+    uptime: float,
+) -> tuple[dict[tuple[str, str], float], set[str]]:
+    """Since when each completed line shows, and the lists that keep such lines.
+
+    A list that keeps them shows each check-off, so a missing line on it was removed. 1
+    read is no proof: an entity can show its own change until its server hides the line.
+    """
+    shown = {
+        (entity_id, item_identity(item)): since.get(
+            (entity_id, item_identity(item)), uptime
+        )
+        for entity_id, items in items_by_entity.items()
+        for item in items
+        if not item_is_open(item)
+    }
+    keeps = {
+        entity_id
+        for (entity_id, _), first in shown.items()
+        if uptime - first >= ABSENT_GRACE.total_seconds()
+    }
+    return shown, keeps
+
+
 def absent_from(*, since: float | None, uptime: float, now: datetime) -> datetime:
     """The wall time of the first read without a line, for its completion.
 

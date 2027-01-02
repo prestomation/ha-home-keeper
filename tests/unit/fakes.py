@@ -174,3 +174,20 @@ class FakeTodoHass:
     def async_create_task(self, coro) -> None:
         self.tasks.append(coro)
         coro.close()
+
+
+class FakeIssues:
+    """The issue registry: the repair issues that the user can see, by id."""
+
+    IssueSeverity = types.SimpleNamespace(WARNING="warning")
+
+    def __init__(self) -> None:
+        self.open: dict[str, dict] = {}
+
+    def async_create_issue(self, _hass, domain, issue_id, **issue) -> None:
+        assert domain == "home_keeper"
+        self.open[issue_id] = issue
+
+    def async_delete_issue(self, _hass, domain, issue_id) -> None:
+        assert domain == "home_keeper"
+        del self.open[issue_id]

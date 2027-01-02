@@ -78,11 +78,24 @@ There are 2 options under the list picker, and both are on by default.
 - **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
   then ignores check-offs and date changes on the list.
 - **Treat removed items as completed**: some services, such as Todoist, hide completed
-  items from Home Assistant. With this on, an item that stays off the list for 5 minutes
+  items from Home Assistant. With this on, an item that stays off such a list for 5 minutes
   counts as completed, so a check-off there completes the task after 5 to 10 minutes. The
-  completion gets the time when the item was first missing. If your list keeps completed
-  items, as a Local To-do list does, turn it off. A removed item is then added again after
-  5 to 10 minutes.
+  completion gets the time when the item was first missing. An item that you delete, or
+  move to another project, also counts as completed.
+
+If this option is off, or if the list shows completed items, as a Local To-do list does, a
+removed item is added again after 5 to 10 minutes.
+
+#### When all tasks are gone from a list
+
+If 2 or more tasks are gone at once and the list has no other items left, Home Keeper does
+not complete them. After 5 to 10 minutes, an admin gets the question **All tasks are gone**
+in **Settings → System → Repairs**. Select 1 of these answers:
+
+- **Complete them**: you checked off all of them.
+- **Put them back**: the list lost them. Home Keeper adds them again.
+
+If the tasks come back on the list, the question goes away.
 
 #### CalDAV and Nextcloud
 

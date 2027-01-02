@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Пресети не зареєстровано: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Усі завдання зникли зі списку {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Усі завдання зникли зі списку {list}",
+            "description": "Цих завдань більше немає у списку справ {list}:\n\n{tasks}\n\nВи їх виконали?",
+            "menu_options": {
+              "complete": "Позначити як виконані",
+              "put_back": "Повернути до списку"
+            }
+          }
+        }
+      }
+    }
   }
 }

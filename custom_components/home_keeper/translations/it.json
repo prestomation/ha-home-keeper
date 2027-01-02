@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Le preimpostazioni non sono state registrate: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Tutte le attività sono sparite da {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Tutte le attività sono sparite da {list}",
+            "description": "Queste attività non sono più nella lista di cose da fare {list}:\n\n{tasks}\n\nLe hai completate?",
+            "menu_options": {
+              "complete": "Segnale come completate",
+              "put_back": "Rimettile nella lista"
+            }
+          }
+        }
+      }
+    }
   }
 }

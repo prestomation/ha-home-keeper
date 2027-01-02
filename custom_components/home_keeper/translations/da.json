@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Forudindstillingerne blev ikke registreret: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Alle opgaver er væk fra {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Alle opgaver er væk fra {list}",
+            "description": "Disse opgaver er ikke længere på opgavelisten {list}:\n\n{tasks}\n\nHar du fuldført dem?",
+            "menu_options": {
+              "complete": "Markér som fuldført",
+              "put_back": "Sæt dem tilbage på listen"
+            }
+          }
+        }
+      }
+    }
   }
 }

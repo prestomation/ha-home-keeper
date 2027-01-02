@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Förinställningarna registrerades inte: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Alla uppgifter är borta från {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Alla uppgifter är borta från {list}",
+            "description": "De här uppgifterna finns inte längre på att göra-listan {list}:\n\n{tasks}\n\nHar du slutfört dem?",
+            "menu_options": {
+              "complete": "Markera som slutförda",
+              "put_back": "Lägg tillbaka dem på listan"
+            }
+          }
+        }
+      }
+    }
   }
 }

@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "No s'han registrat els predefinits: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Totes les tasques han desaparegut de {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Totes les tasques han desaparegut de {list}",
+            "description": "Aquestes tasques ja no són a la llista de tasques {list}:\n\n{tasks}\n\nLes has completat?",
+            "menu_options": {
+              "complete": "Marca-les com a completades",
+              "put_back": "Torna-les a posar a la llista"
+            }
+          }
+        }
+      }
+    }
   }
 }

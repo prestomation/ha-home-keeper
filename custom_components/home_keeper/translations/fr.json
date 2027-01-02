@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Les préréglages n'ont pas été enregistrés : {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Toutes les tâches ont disparu de {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Toutes les tâches ont disparu de {list}",
+            "description": "Ces tâches ne sont plus dans la liste de tâches {list} :\n\n{tasks}\n\nLes avez-vous terminées ?",
+            "menu_options": {
+              "complete": "Les marquer comme terminées",
+              "put_back": "Les remettre dans la liste"
+            }
+          }
+        }
+      }
+    }
   }
 }

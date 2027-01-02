@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Esiasetuksia ei rekisteröity: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Kaikki tehtävät ovat kadonneet listalta {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Kaikki tehtävät ovat kadonneet listalta {list}",
+            "description": "Nämä tehtävät eivät ole enää tehtävälistalla {list}:\n\n{tasks}\n\nTeitkö ne valmiiksi?",
+            "menu_options": {
+              "complete": "Merkitse valmiiksi",
+              "put_back": "Palauta ne listalle"
+            }
+          }
+        }
+      }
+    }
   }
 }

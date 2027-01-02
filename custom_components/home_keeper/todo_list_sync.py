@@ -26,15 +26,18 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from homeassistant.components.todo import TodoListEntityFeature
-from homeassistant.core import Event, callback
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from . import notifier, profiles, todo_list
 from .const import (
+    DOMAIN,
     EVENT_TASK_COMPLETED,
     EVENT_TASK_CREATED,
     EVENT_TASK_DELETED,
@@ -49,10 +52,22 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
-from .todo_items import lists_to_refresh
+from .todo_items import completed_shown, lists_to_refresh
 from .todo_sync_driver import TodoSyncDriver
 
+if TYPE_CHECKING:
+    from .coordinator import HomeKeeperCoordinator
+
 _LOGGER = logging.getLogger(__name__)
+
+# The translation key of the repair issue about a list whose lines are all gone.
+ISSUE_TASKS_GONE = "todo_list_tasks_gone"
+
+
+def gone_issue_id(entity_id: str) -> str:
+    """The id of the repair issue about 1 list."""
+    return f"{ISSUE_TASKS_GONE}_{entity_id}"
+
 
 # Every store mutation that can change which tasks a profile surfaces, or what a
 # synced item should say. A pass off one of these is *not* forced — ``needs_pass``
@@ -92,6 +107,23 @@ class TodoListSync(TodoSyncDriver):
         "in step with the tasks synced onto it"
     )
 
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        coordinator: HomeKeeperCoordinator,
+    ) -> None:
+        super().__init__(hass, entry, coordinator)
+        # What the next plan needs of the last one (``todo_list.TodoListPlan``), and
+        # since when each completed line shows (``todo_items.completed_shown``).
+        self._shown: dict[str, set[str]] = {}
+        self._completed: dict[tuple[str, str], float] = {}
+        # The bookkeeping keys and the lists that the user has a question about, and
+        # the answer for a list until the next pass.
+        self._ask: set[str] = set()
+        self._issues: set[str] = set()
+        self._answers: dict[str, bool] = {}
+
     # ── lifecycle ────────────────────────────────────────────────────────────
     @callback
     def async_start_listeners(self) -> None:
@@ -103,6 +135,7 @@ class TodoListSync(TodoSyncDriver):
         """
         self._entry.async_on_unload(self._async_stop)
         self._entry.async_on_unload(self._unwatch_lists)
+        self._entry.async_on_unload(self._take_back_questions)
         self._rewatch_lists()
         for event_name in _TASK_EVENTS:
             self._entry.async_on_unload(
@@ -196,18 +229,26 @@ class TodoListSync(TodoSyncDriver):
             for profile in profiles.synced_profiles(synced)
         }
         to_read = todo_list.lists_to_read(tracked, synced)
+        # A list that the user has a question about is not asked again and again.
+        unasked = {key: entry for key, entry in tracked.items() if key not in self._ask}
         # Before the reads: the plan must not end a hold that this asked no list about.
         uptime = time.monotonic()
         items_by_entity = await self._read_lists(
             to_read,
             targets=targets,
-            refresh=lists_to_refresh(tracked, absent=self._absent, uptime=uptime),
+            refresh=lists_to_refresh(unasked, absent=self._absent, uptime=uptime),
         )
         if self._stopped:
             return False
         capabilities = {
             entity_id: self._capabilities(entity_id) for entity_id in items_by_entity
         }
+        self._completed, keeps = completed_shown(
+            items_by_entity, since=self._completed, uptime=uptime
+        )
+        lists = {k: v for k, v in store.get_todo_lists().items() if k in to_read}
+        lists |= {entity_id: {"shows_completed": True} for entity_id in sorted(keeps)}
+        answers, self._answers = self._answers, {}
         plan = todo_list.plan_sync(
             synced=synced,
             tracked=tracked,
@@ -218,8 +259,11 @@ class TodoListSync(TodoSyncDriver):
             uptime=uptime,
             absent=self._absent,
             gone=self._gone_lists(to_read),
+            shown=self._shown,
+            keeps_completed=[k for k, v in lists.items() if v.get("shows_completed")],
+            answers=answers,
         )
-        self._absent = plan.absent
+        self._absent, self._shown = plan.absent, plan.shown
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
@@ -229,7 +273,13 @@ class TodoListSync(TodoSyncDriver):
         # everything that wakes off it — the task events it fires, the sweep on the
         # refresh — re-enters this class. What they find should be what this pass
         # concluded, not what the one before it did.
-        await store.async_set_todo_list_items(settled)
+        await store.async_set_todo_list_items(settled, lists)
+        self._ask = {
+            key
+            for key, entry in settled.items()
+            if todo_list.GONE_AT in entry and (key in plan.ask or key in self._ask)
+        }
+        self._ask_user(settled)
         if not completed:
             if rescheduled:
                 # A snooze moves only next_due, so a refresh is enough — the same
@@ -241,6 +291,47 @@ class TodoListSync(TodoSyncDriver):
         # goes through the same single decision point rather than a bare refresh.
         await self._coordinator.async_settle_buy_tasks()
         return True
+
+    # ── the question ─────────────────────────────────────────────────────────
+    @callback
+    def _ask_user(self, tracked: dict[str, dict[str, Any]]) -> None:
+        """Ask about each list whose lines are all gone, and take back old questions.
+
+        1 repair issue for each list. It is not stored: after a restart, the marks in
+        the bookkeeping bring it back when a new answer of the list shows the same.
+        """
+        gone: dict[str, set[str]] = {}
+        for key in self._ask:
+            entry = tracked[key]
+            gone.setdefault(entry["entity_id"], set()).add(str(entry["summary"]))
+        for entity_id in self._issues - gone.keys():
+            ir.async_delete_issue(self._hass, DOMAIN, gone_issue_id(entity_id))
+        for entity_id, names in gone.items():
+            state = self._hass.states.get(entity_id)
+            ir.async_create_issue(
+                self._hass,
+                DOMAIN,
+                gone_issue_id(entity_id),
+                data={"entity_id": entity_id},
+                is_fixable=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_TASKS_GONE,
+                translation_placeholders={
+                    "list": state.name if state is not None else entity_id,
+                    "tasks": "\n".join(f"- {name}" for name in sorted(names)),
+                },
+            )
+        self._issues = set(gone)
+
+    async def async_answer(self, entity_id: str, *, completed: bool) -> None:
+        """Do what the user said about the lines that are all gone from a list."""
+        self._answers[entity_id] = completed
+        await self.async_sync(force=True)
+
+    @callback
+    def _take_back_questions(self) -> None:
+        self._ask = set()
+        self._ask_user({})
 
     async def _complete_tasks(self, plan: todo_list.TodoListPlan) -> bool:
         """Complete the tasks whose items the household ticked off.

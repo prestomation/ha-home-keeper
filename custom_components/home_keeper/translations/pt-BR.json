@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "As predefinições não foram registradas: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Todas as tarefas sumiram de {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Todas as tarefas sumiram de {list}",
+            "description": "Estas tarefas não estão mais na lista de tarefas {list}:\n\n{tasks}\n\nVocê as concluiu?",
+            "menu_options": {
+              "complete": "Marcar como concluídas",
+              "put_back": "Colocar de volta na lista"
+            }
+          }
+        }
+      }
+    }
   }
 }

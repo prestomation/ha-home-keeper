@@ -1558,5 +1558,22 @@
     "invalid_preset_rows": {
       "message": "Předvolby nebyly registrovány: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Ze seznamu {list} zmizely všechny úkoly",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ze seznamu {list} zmizely všechny úkoly",
+            "description": "Tyto úkoly už nejsou na seznamu úkolů {list}:\n\n{tasks}\n\nDokončili jste je?",
+            "menu_options": {
+              "complete": "Označit jako dokončené",
+              "put_back": "Vrátit je na seznam"
+            }
+          }
+        }
+      }
+    }
   }
 }
