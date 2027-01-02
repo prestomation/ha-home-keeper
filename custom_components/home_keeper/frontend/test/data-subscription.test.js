@@ -149,6 +149,19 @@ describe('DataSubscription', () => {
     expect(conn.subs.map((s) => s.ended)).toEqual([1, 1]);
   });
 
+  it('does not try again after a stop', async () => {
+    for (const refuseFirst of [true, false]) {
+      const { push, conn } = start();
+      void push.update(hass(conn));
+      if (refuseFirst) await conn.subs[0].refuse();
+      await Promise.resolve();
+      push.stop();
+      if (!refuseFirst) await conn.subs[0].refuse();
+      await vi.advanceTimersByTimeAsync(SUBSCRIBE_RETRY_MS);
+      expect(conn.subs).toHaveLength(1);
+    }
+  });
+
   it('needs a connection that can subscribe', async () => {
     const { push } = start();
     await push.update(undefined);

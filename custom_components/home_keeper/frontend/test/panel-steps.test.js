@@ -271,6 +271,7 @@ describe('the Steps tab', () => {
     const { panel, elsewhere, loads } = await mount(GROUP);
     const before = loads();
     elsewhere('r', true);
+    await new Promise((r) => setTimeout(r, 50));
     await panel._refresh();
     await new Promise((r) => setTimeout(r, 400));
     expect(loads()).toBe(before + 1);
