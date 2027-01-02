@@ -52,7 +52,7 @@ _COMMAND = re.compile(
     r"^(?:auto-)?(?!start (?:date|day|month|time)$)"
     r"(add|allow|also|attach|clear|confirm|create|delete|enable|exclude|filter|hide"
     r"|include|keep|limit|notify|read|remove|require|reset|rotate|save|send|set|show"
-    r"|skip|start|sync|track|treat|turn)(?! (?:button|timestamp)$) ",
+    r"|skip|start|sync|track|treat|turn)(?! (?:button|time|timestamp)$) ",
     re.IGNORECASE,
 )
 # 1 word that is only a verb or an adjective does not say what the item is: "Include".
@@ -563,6 +563,7 @@ def test_the_scan_finds_a_label_that_is_not_a_name(label):
         "Work order",
         "Use task name",
         "Skip button",
+        "Skip time",
         "Start month",
         "All groups closed",
     ],
