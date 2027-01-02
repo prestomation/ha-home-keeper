@@ -31,7 +31,12 @@ export class DataSubscription {
    *  update is not enough. */
   private _retry?: number;
 
-  constructor(private readonly _onChange: () => void) {}
+  /** *onChange* runs at once. *load* runs after `PUSH_WAIT_MS`, if the subscription did not
+   *  end before that. */
+  constructor(
+    private readonly _onChange: () => void,
+    private readonly _load: () => void,
+  ) {}
 
   /** Keep 1 subscription on the connection of *hass*. Call it on each `hass` update, but
    *  not while the element is off the page. */
@@ -71,6 +76,13 @@ export class DataSubscription {
     if (this._conn) void this._subscribe(this._conn);
   };
 
+  private _changed(): void {
+    this._onChange();
+    window.setTimeout(() => {
+      if (this._conn) this._load();
+    }, PUSH_WAIT_MS);
+  }
+
   private async _subscribe(conn: Connection): Promise<void> {
     const run = {};
     this._run = run;
@@ -83,7 +95,7 @@ export class DataSubscription {
         () => {
           if (this._run !== run) return;
           this._missed = false;
-          if (!skip) this._onChange();
+          if (!skip) this._changed();
           skip = false;
         },
         { type: 'home_keeper/subscribe' },

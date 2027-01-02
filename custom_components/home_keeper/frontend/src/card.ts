@@ -625,13 +625,10 @@ export class HomeKeeperCard extends HTMLElement {
   private _confirmHandle: ConfirmHandle | null = null;
   // The refresh signal for each change of the data, for every user, also for a rename, a
   // snooze (F09-3) or the check of a step (#658).
-  private _push = new DataSubscription(() => {
-    this._live = refreshStep(this._live, { type: 'change' });
-    // The card loads the data itself after its own action, so wait for that load.
-    window.setTimeout(() => {
-      if (this.isConnected) this._loadIfPending();
-    }, PUSH_WAIT_MS);
-  });
+  private _push = new DataSubscription(
+    () => (this._live = refreshStep(this._live, { type: 'change' })),
+    () => this._loadIfPending(),
+  );
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
   static async getConfigElement(): Promise<HTMLElement> {
@@ -707,11 +704,17 @@ export class HomeKeeperCard extends HTMLElement {
       busy: !this._loaded,
       now: Date.now(),
     });
-    this._loadIfPending();
+    // The state can come before the answer of the card's own command, and the card then
+    // loads the data itself. So wait, as for a push.
+    if (this._loadDue()) window.setTimeout(() => this._loadIfPending(), PUSH_WAIT_MS);
+  }
+
+  private _loadDue(): boolean {
+    return shouldLoad(this._live, !this._loaded, Date.now());
   }
 
   private _loadIfPending(): void {
-    if (shouldLoad(this._live, !this._loaded, Date.now())) void this._refresh();
+    if (this._loadDue()) void this._refresh();
   }
   get hass(): Hass | undefined {
     return this._hass;

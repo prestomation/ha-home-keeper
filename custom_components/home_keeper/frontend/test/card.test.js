@@ -1349,7 +1349,8 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     card.hass = { language: 'en', user: { is_admin: true }, connection: conn, callWS };
     await waitFor(() => sr(card)?.querySelector('.hk-row'));
     expect(gets).toBe(1);
-    // The push of the save, and the load after the own action of the card.
+    // The entity state and the push of the save, and the load after the own action of the card.
+    card.hass = { ...card.hass, states: statePush() };
     conn.callbacks[0]({});
     await new Promise((r) => setTimeout(r, 50));
     await card._refresh();
@@ -1377,6 +1378,25 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     document.body.appendChild(card);
     await new Promise((r) => setTimeout(r, 400));
     expect(gets).toBe(2);
+    card.remove();
+  });
+
+  it('loads again for a push during the load that started before it was on the page', async () => {
+    const answers = [];
+    const conn = connection();
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    const callWS = (msg) =>
+      msg.type === 'home_keeper/get_tasks'
+        ? new Promise((r) => answers.push(() => r({ tasks: sampleTasks })))
+        : Promise.resolve({});
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => answers.length === 1);
+    // The connection gives its first message at once: a change can have come before it.
+    document.body.appendChild(card);
+    answers[0]();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(answers).toHaveLength(2);
     card.remove();
   });
 

@@ -1,6 +1,6 @@
 /** The push for a change of the Home Keeper data: `data-subscription.ts`. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DataSubscription, SUBSCRIBE_RETRY_MS } from '../src/data-subscription.ts';
+import { DataSubscription, PUSH_WAIT_MS, SUBSCRIBE_RETRY_MS } from '../src/data-subscription.ts';
 
 /** A connection whose answers wait for `open(n)` or `refuse(n)`. */
 function connection() {
@@ -33,12 +33,34 @@ const hass = (conn) => ({ connection: conn });
 
 function start() {
   const changed = vi.fn();
-  return { changed, push: new DataSubscription(changed), conn: connection() };
+  const load = vi.fn();
+  return { changed, load, push: new DataSubscription(changed, load), conn: connection() };
 }
 
 describe('DataSubscription', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it('loads after the wait, and not after it ended', async () => {
+    const { changed, load, push, conn } = start();
+    let message;
+    conn.subscribeMessage = async (cb) => {
+      message = cb;
+      cb({});
+      return () => {};
+    };
+    await push.update({ connection: conn });
+    message({});
+    expect(changed).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(PUSH_WAIT_MS - 1);
+    expect(load).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(load).toHaveBeenCalledTimes(1);
+    message({});
+    push.stop();
+    vi.advanceTimersByTime(PUSH_WAIT_MS);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 
   it('has 1 subscription, and tells each message after the first one', async () => {
     const { changed, push, conn } = start();

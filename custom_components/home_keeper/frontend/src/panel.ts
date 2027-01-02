@@ -115,7 +115,7 @@ import {
 } from './panel-tabs';
 import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
-import { DataSubscription, PUSH_WAIT_MS } from './data-subscription';
+import { DataSubscription } from './data-subscription';
 import {
   changeWaits,
   INITIAL_REFRESH,
@@ -547,10 +547,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   /** The push for a change that no entity state shows, such as the check of a step by
    *  another person (#658). The card uses the same one. */
-  private _push = new DataSubscription(() => {
-    this._live = refreshStep(this._live, { type: 'change' });
-    window.setTimeout(() => this._loadIfDue(), PUSH_WAIT_MS);
-  });
+  private _push = new DataSubscription(
+    () => (this._live = refreshStep(this._live, { type: 'change' })),
+    () => this._loadIfDue(),
+  );
 
   /** True when a live refresh must wait: the panel is not up, or the user is busy. A tap
    *  on a step that waits for its answer loads the data itself. */
