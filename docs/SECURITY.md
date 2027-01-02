@@ -120,8 +120,10 @@ Only an admin can change that.
   the agent. The tools never send costs, serial numbers, persons or photos.
   `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
 - **Text can hold instructions.** Words in a name or a note can make an agent complete a task that
-  the user did not name. 1 request can make 5 writes at most, and the agent must then wait for the
-  next message of the user. No tool deletes or replaces data.
+  the user did not name. 1 request can make 5 writes at most with these tools, and the agent must
+  then wait for the next message of the user. No Home Keeper tool deletes or replaces data.
+- **Home Assistant has its own to-do tools.** An agent can also complete a Home Keeper task with
+  `HassListCompleteItem`, where the 2 rules of Home Keeper for a limit and a question do not apply.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
   write in the same request. This rule and the limit of 5 writes do not work over MCP, where
   Home Keeper cannot see when the user sends a new message.
@@ -136,8 +138,8 @@ Only an admin can change that.
 - **A document link is a secret for 15 minutes.** It opens 1 file with no login. Only an app over
   MCP gets it, because a voice agent cannot open a link.
 - **A hostile PDF cannot stop Home Assistant.** A separate process reads each file, with limits on
-  memory, CPU time, pages and text. The text stays beside the file, and a delete of the file also
-  deletes it.
+  memory, CPU time, pages and text. macOS can refuse the limit on memory, and the other limits then
+  stay. The text stays beside the file, and a delete of the file also deletes it.
 
 ## Open stock writes
 

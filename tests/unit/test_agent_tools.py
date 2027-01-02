@@ -1009,6 +1009,52 @@ def test_the_full_name_of_a_closed_task_is_not_a_longer_open_name(closed: str) -
         assert tools.complete_task(home, **call).write == {"task_id": shed["id"]}
 
 
+def test_a_step_of_a_task_with_a_longer_name_is_a_question() -> None:
+    plain = _once("Winterize", 1, steps=[{"text": "Cover grill"}])
+    boat = _once("Winterize boat", 1, steps=[{"text": "Drain hose"}])
+    home = _home(plain, boat)
+    reply = tools.check_step(home, task="winterize", step="drain hose")
+    assert reply.asked and reply.write is None
+    assert [row["task_id"] for row in reply.data["choices"]] == [boat["id"]]
+    # With no task, the words for the step can be the name of a task too.
+    empty = _once("Winterize", 1)
+    assert tools.check_step(_home(empty, boat), step="winterize").asked
+    pump = _once("Garden", 1, steps=[{"text": "Winterize pump"}])
+    assert tools.check_step(_home(empty, pump), step="winterize").asked
+    assert tools.check_step(_home(empty, pump), step="winterize", task="garden").write
+    for call in (
+        {"task": "winterize boat", "step": "drain hose"},
+        {"task": "boat", "step": "hose"},
+        {"step": "drain hose"},
+        {"task_id": boat["id"], "step": "hose"},
+    ):
+        reply = tools.check_step(home, **call)
+        assert reply.write and reply.write["task_id"] == boat["id"]
+
+
+def test_the_name_of_an_archived_appliance_is_not_a_longer_active_name() -> None:
+    old = _asset("Dishwasher", manufacturer="Bosch") | {"archived_at": _ago(5)}
+    cabin = _asset("Dishwasher cabin", manufacturer="Bosch")
+    home = _home(old, cabin)
+    for said in ("dishwasher", "bosch dishwasher"):
+        reply = tools.create_task(home, name="Salt", due="2027-02-01", appliance=said)
+        assert reply.asked and reply.write is None
+        assert [r["appliance_id"] for r in reply.data["choices"]] == [cabin["id"]]
+    for call in (
+        {"appliance": "cabin"},
+        {"appliance": "dishwasher cabin"},
+        {"appliance": "dishwasher cabin bosch"},
+        {"appliance_id": cabin["id"]},
+    ):
+        assert tools.create_task(home, name="Salt", due="2027-02-01", **call).write
+
+
+def test_a_name_with_no_word_names_nothing() -> None:
+    assert not tools.names_another("", ["Oven"], ["⚙️"])
+    assert tools.names_another("oven", ["Oven door"], ["Oven", "Oven door"])
+    assert not tools.names_another("oven", ["Oven door"], ["Oven door"])
+
+
 def test_the_appliance_is_a_part_of_the_full_name() -> None:
     off = _once("Clean filter", 1, device_id="device-Dryer") | {"enabled": False}
     lint = _once("Clean lint filter", 1, device_id="device-Dryer")

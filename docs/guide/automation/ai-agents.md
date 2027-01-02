@@ -74,8 +74,9 @@ open until you say that it is done. If you complete a task that has open steps, 
 completes it at once and tells you which steps were open. To go back, delete the completion in
 the history of the task, and the checks come back.
 
-The agent can make up to 5 changes for 1 message from you. Then it must tell you what it changed,
-and ask you if it must go on.
+The agent can make up to 5 changes with the Home Keeper tools for 1 message from you. Then it must
+tell you what it changed, and ask you if it must go on. Home Assistant also gives the agent its own
+to-do tools, and these have no limit.
 
 A task with **Require tag scan** still needs its tag. The agent cannot complete it.
 
@@ -105,7 +106,7 @@ service. If your AI model runs at home, the data stays at home.
 | Names, areas, steps, due dates and history dates of tasks | Costs |
 | Completion notes, and the note of 1 appliance | Serial numbers |
 | Name, brand, model and dates of appliances | Persons |
-| Part numbers and stock | Photos |
+| Names, numbers, stock and last replacement dates of parts | Photos |
 | Names of documents and passages from PDF files, if an admin turned this on | |
 
 A note and a step go to the AI service as you wrote them, so keep a password or a door code out

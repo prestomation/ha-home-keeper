@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Accesso dell'IA ai documenti",
-          "description": "Gli agenti IA, anche un'app che colleghi tramite MCP, possono cercare nel testo dei file PDF che hai caricato, come manuali e ricevute. I passaggi trovati vengono inviati al servizio IA dell'agente."
+          "description": "Gli agenti IA, anche un'app che colleghi tramite MCP, possono cercare nel testo dei file PDF che hai caricato, come manuali e ricevute. I passaggi trovati vengono inviati al servizio IA dell'agente. Un PDF può contenere istruzioni per l'agente."
         }
       }
     },

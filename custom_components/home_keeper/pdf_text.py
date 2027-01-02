@@ -25,25 +25,32 @@ MAX_PAGES = 600
 MAX_CHARS = 1_500_000
 
 
-def limit_process() -> None:
-    """Set the limits of this process, and let Home Assistant go first."""
+def limit_process() -> list[str]:
+    """Set the limits of this process, and let Home Assistant go first.
+
+    The result names each limit that the system refuses.
+    """
     import resource
 
-    for kind, limits in (
-        (resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES)),
+    refused = []
+    for name, kind, limits in (
+        ("memory", resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES)),
         # The first number gives SIGXCPU, which differs from a stop by the system. The
         # second one gives SIGKILL.
-        (resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS + 5)),
-        (resource.RLIMIT_CORE, (0, 0)),
+        ("CPU time", resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS + 5)),
+        ("core file", resource.RLIMIT_CORE, (0, 0)),
     ):
         # A system can refuse a limit: macOS has none on memory. The others and the
         # timeout of Home Assistant still stop a bad file.
-        with contextlib.suppress(OSError, ValueError):
+        try:
             resource.setrlimit(kind, limits)
+        except (OSError, ValueError):
+            refused.append(name)
     os.nice(10)
     with contextlib.suppress(OSError):
         # If the computer has no memory left, Linux stops this process first.
         Path("/proc/self/oom_score_adj").write_text("1000", "ascii")
+    return refused
 
 
 def read_pages(path: str) -> dict[str, Any]:
@@ -72,7 +79,7 @@ def read_pages(path: str) -> dict[str, Any]:
 
 def main(path: str, library: str) -> None:
     """Print the text of the PDF at *path*. *library* is the folder that has pypdf."""
-    limit_process()
+    refused = limit_process()
     if library not in sys.path:
         sys.path.append(library)
     try:
@@ -81,6 +88,8 @@ def main(path: str, library: str) -> None:
         result = {"error": "no_reader"}
     except Exception:  # the parser raises many types for a bad file
         result = {"error": "unreadable"}
+    if refused:
+        result["refused_limits"] = refused
     json.dump(result, sys.stdout)
 
 

@@ -47,6 +47,7 @@ def _run(tmp_path: Path, data: bytes, limits: str = "") -> Any:
 
 def test_the_text_of_each_page(tmp_path: Path) -> None:
     result = _run(tmp_path, MANUAL)
+    assert set(result) == {"pages", "total_pages"}
     assert result["total_pages"] == 4
     assert [page.splitlines()[0] for page in result["pages"]] == [
         "Dishwasher DW 500",
@@ -170,7 +171,8 @@ def test_a_system_that_refuses_a_limit_still_reads(tmp_path: Path, error: str) -
         "assert resource.getrlimit(resource.RLIMIT_CPU)[0] == pdf_text.MAX_CPU_SECONDS"
     )
     done = _process(tmp_path, MANUAL, limits)
-    assert json.loads(done.stdout)["total_pages"] == 4
+    result = json.loads(done.stdout)
+    assert (result["total_pages"], result["refused_limits"]) == (4, ["memory"])
     assert done.returncode == 0
 
 

@@ -649,7 +649,7 @@
   "settings.task_device_entities": "Activar entidades de tarea en las páginas de dispositivo",
   "settings.task_device_entities_help": "Cada tarea en un dispositivo añade un botón Marcar como hecha y sensores de vencimiento y de retraso a la página del dispositivo. Desactivado, se deshabilitan. Los eventos, las notificaciones y los sensores de recuento siguen funcionando, y puedes volver a habilitar una entidad en la página de su dispositivo.",
   "settings.ai_read_documents": "Acceso de la IA a documentos",
-  "settings.ai_read_documents_help": "Los agentes de IA, también una aplicación que conectas por MCP, pueden buscar en el texto de los archivos PDF que subiste, como manuales y recibos. Los fragmentos encontrados se envían al servicio de IA del agente.",
+  "settings.ai_read_documents_help": "Los agentes de IA, también una aplicación que conectas por MCP, pueden buscar en el texto de los archivos PDF que subiste, como manuales y recibos. Los fragmentos encontrados se envían al servicio de IA del agente. Un PDF puede contener instrucciones para el agente.",
   "settings.problem_sensor_exclude_areas": "Áreas excluidas",
   "settings.problem_sensor_exclude_devices": "Dispositivos excluidos",
   "settings.problem_sensor_exclude_entities": "Sensores excluidos",

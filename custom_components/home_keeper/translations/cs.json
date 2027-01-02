@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Přístup AI k dokumentům",
-          "description": "Agenti AI, i aplikace připojená přes MCP, mohou prohledávat text nahraných souborů PDF, například návodů a účtenek. Nalezené úryvky se odešlou do služby AI daného agenta."
+          "description": "Agenti AI, i aplikace připojená přes MCP, mohou prohledávat text nahraných souborů PDF, například návodů a účtenek. Nalezené úryvky se odešlou do služby AI daného agenta. Soubor PDF může obsahovat pokyny pro agenta."
         }
       }
     },

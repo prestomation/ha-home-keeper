@@ -366,6 +366,25 @@ async def test_only_a_fact_about_the_file_is_kept(
     assert ("error" in again) is kept
 
 
+async def test_a_refused_limit_is_in_the_debug_log_only(
+    hass: HomeAssistant,
+    documents: Path,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("DEBUG")
+    asset_id = _asset_id(hass, "Waschmaschine")
+    entry = await _add(hass, "Waschmaschine", "Manual")
+    answer = {"pages": ["E15"], "total_pages": 1}
+    reader = tmp_path / "reader.py"
+    reader.write_text(f"print({json.dumps(answer | {'refused_limits': ['memory']})!r})")
+    with patch.object(document_text.pdf_text, "__file__", str(reader)):
+        assert await _read(hass, asset_id, entry["id"]) == answer
+    assert "The system refused limits of the PDF reader: ['memory']" in caplog.text
+    (saved,) = _texts(documents)
+    assert "refused_limits" not in saved.read_text("utf-8")
+
+
 async def test_a_new_file_during_the_reading(
     hass: HomeAssistant, documents: Path
 ) -> None:

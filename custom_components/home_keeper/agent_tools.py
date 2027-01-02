@@ -220,6 +220,20 @@ def is_name(search: str | None, name: str) -> bool:
     return sorted(words(search)) == sorted(words(name))
 
 
+def names_another(said: str | None, found: Iterable[str], known: Iterable[str]) -> bool:
+    """Whether *said* is the full name of a different thing than the one that was found.
+
+    *found* has the names of the match, and *known* the names of all things, also of
+    those that are not open. The rule of each tool: the full name of a thing means only
+    that thing. If it cannot do the action, the user must choose.
+    """
+    return (
+        bool(words(said))
+        and not any(is_name(said, name) for name in found)
+        and any(is_name(said, name) for name in known)
+    )
+
+
 def has_all(search: str | None, text: str) -> bool:
     """Whether *text* has each word of *search*. A search with no word fits nothing."""
     have = words(text)
@@ -296,6 +310,10 @@ class Home:
         """The text that a search for *task* reads: its name and its appliance."""
         appliance = self.appliance(task)
         return f"{task['name']} {appliance['name'] if appliance else ''}"
+
+    def names(self, *tasks: Record) -> list[str]:
+        """The full names of *tasks*, each one with and without its appliance."""
+        return [name for task in tasks for name in (task["name"], self.label(task))]
 
     def day(self, moment: str | None) -> date | None:
         """The local date of a stored time."""
@@ -625,11 +643,6 @@ def _just_done(home: Home, task: Record) -> bool:
     )
 
 
-def _is_full(said: str | None, task: Record, home: Home) -> bool:
-    """Whether *said* is the full name of *task*, with or without its appliance."""
-    return is_name(said, task["name"]) or is_name(said, home.label(task))
-
-
 def complete_task(
     home: Home,
     *,
@@ -645,6 +658,7 @@ def complete_task(
     """
     pool = [item for item in home.tasks.values() if is_listed(item)]
     others = [item for item in home.tasks.values() if not is_listed(item)]
+    known = home.names(*home.tasks.values())
 
     def choices(items: Iterable[Record]) -> list[Record]:
         return [{"task_id": item["id"], **home.row(item)} for item in items]
@@ -661,18 +675,17 @@ def complete_task(
         if _enabled(item)
         and _just_done(home, item)
         and (item["id"] == task_id or has_all(task, home.label(item)))
+        and not names_another(task, home.names(item), known)
     ]
-    named = [item for item in done if _is_full(task, item, home)]
-    full = [item for item in hits if _is_full(task, item, home)]
+
+    def has_name(item: Record) -> bool:
+        return any(is_name(task, name) for name in home.names(item))
+
+    named = [item for item in done if has_name(item)]
     if named and not task_id:
         # An open task with the same full name gives a question.
-        hits = named[:1] + full
-    elif (
-        hits
-        and not task_id
-        and not full
-        and any(_is_full(task, item, home) for item in others)
-    ):
+        hits = named[:1] + [item for item in hits if has_name(item)]
+    elif hits and not task_id and names_another(task, home.names(*hits), known):
         # "Clean gutters" is done or disabled, and only "Clean gutters on the shed" is
         # open. The words are the full name of the first one, so the user must choose.
         return _ask(
@@ -727,6 +740,7 @@ def check_step(
         if (not task_id or item["id"] == task_id)
         and (not task or has_all(task, home.label(item)))
     ]
+    fixed = bool(task or task_id)
     closed = [item for item in fits if not _enabled(item) or _finished(item)]
     pool = [hit for item in fits if item not in closed for hit in _step_hits(item)]
 
@@ -763,19 +777,18 @@ def check_step(
     if len(hits) > 1:
         return _ask("Which step is it?", choices(hits))
     if hits and not step_id:
-        # As in complete_task: the words are the full name of a task or a step that is
-        # not open, and only a longer name is open.
-        found = hits[0]["of"]
-        old = [hit for item in closed for hit in _step_hits(item)]
+        text = hits[0]["step"]["text"]
+        mine = home.names(hits[0]["of"])
+        tasks = home.names(*home.tasks.values())
+        old = [hit["step"]["text"] for item in closed for hit in _step_hits(item)]
         if (
-            any(_is_full(task, item, home) for item in closed)
-            and not _is_full(task, found, home)
-        ) or (
-            any(is_name(step, hit["step"]["text"]) for hit in old)
-            and not is_name(step, hits[0]["step"]["text"])
+            names_another(task, mine, tasks)
+            or names_another(step, [text], old)
+            # With no task, the words for the step can be the name of a task.
+            or (not fixed and names_another(step, [text, *mine], tasks))
         ):
             return _ask(
-                "The task or step with this name is not open. Is it this one?",
+                "A different task or step has exactly this name. Is it this one?",
                 choices(hits),
             )
     if not hits:
@@ -831,6 +844,18 @@ def _find_appliance(
             return _ask(
                 "No appliance has all of these words. Is it one of these?",
                 choices(close),
+            )
+        known = [
+            name
+            for asset in home.assets.values()
+            for name in (asset["name"], _asset_label(asset))
+        ]
+        if hits and names_another(
+            appliance, [hits[0]["name"], _asset_label(hits[0])], known
+        ):
+            return _ask(
+                "The appliance with this name is in the archive. Is it this one?",
+                choices(hits),
             )
     if not hits:
         return _wrong(missing)

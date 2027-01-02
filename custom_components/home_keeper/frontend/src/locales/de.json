@@ -628,7 +628,7 @@
   "settings.task_device_entities": "Aufgaben-Entitäten auf Geräteseiten aktivieren",
   "settings.task_device_entities_help": "Jede Aufgabe an einem Gerät legt auf der Geräteseite eine Schaltfläche Erledigt sowie Sensoren für Fälligkeit und Überfälligkeit an. Aus deaktiviert sie. Ereignisse, Benachrichtigungen und die Zählsensoren funktionieren weiter, und du kannst einzelne Entitäten auf ihrer Geräteseite wieder aktivieren.",
   "settings.ai_read_documents": "KI-Zugriff auf Dokumente",
-  "settings.ai_read_documents_help": "KI-Agenten, auch eine App, die du über MCP verbindest, können den Text deiner hochgeladenen PDF-Dateien durchsuchen, zum Beispiel Anleitungen und Belege. Die passenden Textstellen gehen an den KI-Dienst des Agenten.",
+  "settings.ai_read_documents_help": "KI-Agenten, auch eine App, die du über MCP verbindest, können den Text deiner hochgeladenen PDF-Dateien durchsuchen, zum Beispiel Anleitungen und Belege. Die passenden Textstellen gehen an den KI-Dienst des Agenten. Ein PDF kann Anweisungen an den Agenten enthalten.",
   "settings.problem_sensor_exclude_areas": "Ausgeschlossene Bereiche",
   "settings.problem_sensor_exclude_devices": "Ausgeschlossene Geräte",
   "settings.problem_sensor_exclude_entities": "Ausgeschlossene Sensoren",

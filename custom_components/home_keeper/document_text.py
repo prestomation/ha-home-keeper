@@ -161,6 +161,8 @@ async def _run_reader(path: Path, library: str) -> dict[str, Any]:
                 "The reader of PDF files stopped with code %s", process.returncode
             )
         return {"error": UNREADABLE if too_large else SLOW}
+    if refused := result.pop("refused_limits", None):
+        _LOGGER.debug("The system refused limits of the PDF reader: %s", refused)
     if "pages" in result and not any(page.strip() for page in result["pages"]):
         return {"error": NO_TEXT}
     return result

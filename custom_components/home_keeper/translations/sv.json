@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "AI-åtkomst till dokument",
-          "description": "AI-agenter, även en app som du ansluter via MCP, kan söka i texten i dina uppladdade PDF-filer, till exempel manualer och kvitton. De avsnitt som passar skickas till agentens AI-tjänst."
+          "description": "AI-agenter, även en app som du ansluter via MCP, kan söka i texten i dina uppladdade PDF-filer, till exempel manualer och kvitton. De avsnitt som passar skickas till agentens AI-tjänst. En PDF kan innehålla instruktioner till agenten."
         }
       }
     },

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/document_text.py
   - custom_components/home_keeper/pdf_text.py
 related: [events-api, store, recurrence, architecture, documents-photos, task-steps]
-source_hash: 2d4b435f9cc8
+source_hash: 32595444a8ba
 ---
 
 # AI agent tools
@@ -66,7 +66,7 @@ with no spaces, such as Chinese, matches inside a name.
 - 1 match: the write happens.
 - 2 or more matches: the reply has `ask_user` and up to 5 `choices` with their ids. This is
   also the result if the words are the full name of 1 of them.
-- 1 longer name, and the words are the full name of a task that is done or disabled: it asks.
+- 1 match, but the words are the full name of a different thing (`names_another`): it asks.
 - No match: `near` finds names that share a word, and the tool asks. It never writes.
 
 A new task asks if `similar` finds an active task: 1 name has all words of the other, or half

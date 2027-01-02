@@ -670,7 +670,7 @@
   "settings.task_device_entities": "Włącz encje zadań na stronach urządzeń",
   "settings.task_device_entities_help": "Każde zadanie przypisane do urządzenia dodaje do strony urządzenia przycisk Oznacz jako wykonane oraz czujniki terminu i zaległości. Wyłączenie je wyłącza. Zdarzenia, powiadomienia i czujniki liczników działają dalej, a pojedynczą encję możesz ponownie włączyć na stronie jej urządzenia.",
   "settings.ai_read_documents": "Dostęp AI do dokumentów",
-  "settings.ai_read_documents_help": "Agenci AI, także aplikacja połączona przez MCP, mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta.",
+  "settings.ai_read_documents_help": "Agenci AI, także aplikacja połączona przez MCP, mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta. Plik PDF może zawierać polecenia dla agenta.",
   "settings.problem_sensor_exclude_areas": "Wykluczone obszary",
   "settings.problem_sensor_exclude_devices": "Wykluczone urządzenia",
   "settings.problem_sensor_exclude_entities": "Wykluczone czujniki",
