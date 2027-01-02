@@ -16,6 +16,14 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   Home Assistant shows a repair notice if the choice cannot work. (Fixes #660) (Thanks @amundsf84!)
   Docs: docs/guide/tasks/completion-actions.md
 
+## [0.41.0b1] - 2027-01-01
+
+### Added
+
+- **[Built-in task profile](https://prestomation.github.io/ha-home-keeper/docs/guide/profiles).**
+  The profile **All tasks** is always there for notifications, the task list and dashboard
+  cards. To add use tasks to a profile of your own, turn on **Include use tasks**.
+
 ## [0.40.0] - 2026-12-31
 
 ### Added

@@ -12,19 +12,19 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 82c3899db182
+source_hash: 46212660e8ee
 ---
 
 # To-do, calendar and list sync
 
-Home Keeper shows its tasks as 1 native to-do list and 1 calendar. 2 syncs write to lists that
-other integrations own: a profile syncs its tasks onto 1 external list, and the buy reminders go
-onto 1 shopping list. Both syncs read changes back. Each is a pure planner and an HA driver.
+Home Keeper shows its tasks as 1 native to-do list and 1 calendar. 2 syncs write to external lists:
+a profile syncs its tasks onto 1 list, and the buy reminders go onto 1 list. Both read changes back.
 
 ## Goals
 
-- **G1. Native surfaces.** Every live task is a to-do item and a calendar event. A tick on
-  the item completes the task through the recurrence engine.
+- **G1. Native surfaces.** Every live task is a to-do item and a calendar event. The built-in
+  profile "All tasks" has this to-do list as its list. A tick on the item completes the task
+  through the recurrence engine.
 - **G2. Profile sync.** A profile puts the tasks it selects on 1 external list. A tick, a
   vanish or a date change on that list comes back into Home Keeper.
 - **G3. Hold, never duplicate.** An add that the list cannot show yet is held, not sent
@@ -53,77 +53,77 @@ id. It declares only `UPDATE_TODO_ITEM`. A tick calls `store.complete_task`, the
 description goes to `name` and `notes` by `store.update_task`. A `TaskValidationError` becomes a
 translated `HomeAssistantError`. The store gets the `entity_id` for the logbook.
 
-The read-only `calendar.HomeKeeperCalendarEntity` makes 1-hour events, `uid` `{task_id}_{start}`.
-It shows no `triggered` or `sensor` task. Each other task is 1 event at a readable `next_due`.
-`calendar._fixed_events` expands a `fixed` task with its moves, inside its `active_season`.
-The dates from now to `next_due` are left out (`calendar._due_ahead`); a snooze or a due today
-is its own event. `event` builds 1 event, the soonest. Range queries run in an executor thread.
+The read-only `calendar.HomeKeeperCalendarEntity` makes 1-hour events, `uid` `{task_id}_{start}`. It
+shows no `triggered` or `sensor` task. Each other task is 1 event at a readable `next_due`.
+`calendar._fixed_events` expands a `fixed` task with its moves, inside its `active_season`. The
+dates from now to `next_due` are left out (`calendar._due_ahead`); a snooze or a due today is its
+own event. `event` builds 1 event, the soonest. Range queries run in an executor thread.
 
 ### Pure planners and HA drivers
 
 `todo_list.py` and `shopping.py` plan, with the shared item rules of `todo_items.py`.
-`todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds
-ops plus the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op.
-The base class `todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard and the
-4-pass budget (`_run_passes`), `_read_lists`, `_gone_lists`, `_call`, `_capabilities` and
-`_warn_once`. A list that is unavailable or does not answer is left out of the snapshot.
-The planner then keeps its entries, so an unreadable list never reads as an empty one.
-No driver syncs onto Home Keeper's own entity (`shopping_sync.own_todo_entity_ids`).
+`todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds ops plus
+the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op. The base class
+`todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard and the 4-pass budget (`_run_passes`),
+`_read_lists`, `_gone_lists`, `_call`, `_capabilities` and `_warn_once`. A list that is unavailable
+or does not answer is left out of the snapshot. The planner then keeps its entries, so an unreadable
+list never reads as an empty one. No driver writes to our own list (`own_todo_entity_ids`).
 
 ### Item matching and the hold
 
-`todo_items.resolve_tracked` finds the item of an entry by `uid` first, then by summary,
-an open item before a ticked one. Text compares by `todo_items.same_text`, which ignores case
-and white space, and an exact text wins. A `claimed` set spans the whole plan, so 2 entries never
-share 1 item. A planner adopts an open item with the same text (`todo_items.find_open`) before it
-adds one, and marks the entry `adopted: True`. Home Keeper changes only items it added: a tick on
-an adopted item still counts, but it is never removed, ticked off, renamed or rewritten, and its
-date is never a move. When the item is not needed, the entry goes and the item stays. Due date
-and description (by `same_text`) are written and compared only when the list supports them
-(`CAP_DUE_DATE`, `CAP_DESCRIPTION`), or each pass rewrites them.
+`todo_items.resolve_tracked` finds the item of an entry by `uid` first, then by summary, an open
+item before a ticked one. Text compares by `todo_items.same_text`, which ignores case and white
+space, and an exact text wins. A `claimed` set spans the whole plan, so 2 entries never share 1
+item. A planner adopts an open item with the same text (`todo_items.find_open`) before it adds one,
+and marks the entry `adopted: True`. Home Keeper changes only items it added: a tick on an adopted
+item still counts, but it is never removed, ticked off, renamed or rewritten, and its date is never
+a move. When the item is not needed, the entry goes and the item stays. Due date and description (by
+`same_text`) are written and compared only when the list supports them (`CAP_DUE_DATE`,
+`CAP_DESCRIPTION`), or each pass rewrites them.
 
-The `add_item` service returns no uid, so a new entry has `uid: None` and `added_at`. The
-CalDAV entity shows a new item late. A pass that cannot find the item carries the entry
-forward verbatim, because the summary is its only handle. When `todo_items.add_unconfirmed`
-is true, after `todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV
-poll), the item is added again. `todo_items.added_stamp` replaces a bad or future stamp, so
-a hold ends. During a hold, a ticked item with the same summary is not a tick.
+The `add_item` service returns no uid, so a new entry has `uid: None` and `added_at`. The CalDAV
+entity shows a new item late. A pass that cannot find the item carries the entry forward verbatim,
+because the summary is its only handle. When `todo_items.add_unconfirmed` is true, after
+`todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll), the item is added
+again. `todo_items.added_stamp` replaces a bad or future stamp, so a hold ends. During a hold, a
+ticked item with the same summary is not a tick.
 
 ### Profile sync
 
 A sync is a profile: its `sync` block is `{entity_id, two_way, vanish_as_completed}` from
-`profiles.normalize_sync`. Both toggles default on; `entity_id: ""` is off.
-`todo_list.desired_by_sync` gives the wanted tasks of a profile (name, local due date, notes,
-`last_completed`, `blocked`), minus the buy reminders of the mirror. The store key `todo_list_items`
-maps `todo_list.sync_key` (profile id, task id) to
-`{entity_id, uid, summary, due, last_completed, added_at}`, plus `user_named` and `adopted`. When
+`profiles.normalize_sync`. Both toggles default on; `entity_id: ""` is off. The built-in profile is
+not stored, so no sync runs for it. A use task has no date: its want has `due: ""`, and a date that
+someone puts on its item is cleared. `todo_list.desired_by_sync` gives the wanted tasks of a profile
+(name, local due date, notes, `last_completed`, `blocked`), minus the buy reminders of the mirror.
+The store key `todo_list_items` maps `todo_list.sync_key` (profile id, task id) to `{entity_id, uid,
+summary, due, last_completed, added_at}`, plus `user_named` and `adopted`. When
 `todo_list.completed_since` finds a newer `last_completed`, Home Keeper completed the task, so the
 item is ticked off. When the task is due again, a new item goes next to it. Adds use `order_key`.
 
-- **Tick.** With `two_way` on, the driver calls `store.complete_task` with
-  `ORIGIN_TODO_SYNC`. With `two_way` off, the entry freezes. A completion-blocked task, or
-  a task that refuses the completion, gets a new open item.
+- **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
+  `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
+  completion, gets a new open item.
 - **Vanish.** With both toggles on and a captured `uid`, the task completes (Todoist drops
   completed items). Otherwise the item is added again.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
-- **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted
-  date gives a `RescheduleOp`. `todo_list._live_date` reads a datetime in the local zone,
-  except a midnight. The driver calls `store.snooze_task`, which sets any date and changes
-  only `next_due`. `todo_list.reschedule_until` keeps the local time of day. A completion in
-  the same pass wins. If the snooze fails, the next pass writes the task date back.
+- **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
+  gives a `RescheduleOp`. `todo_list._live_date` reads a datetime in the local zone, except a
+  midnight. The driver calls `store.snooze_task`, which sets any date and changes only `next_due`.
+  `todo_list.reschedule_until` keeps the local time of day. A completion in the same pass wins. If
+  the snooze fails, the next pass writes the task date back.
 - **Profile removed.** A deleted or switched-off profile removes its open items from the list.
 
 ### Shopping list mirror
 
-The `shopping_list_entity` option names the list. `shopping.buy_tasks_by_part` keys each
-reminder by `shopping.part_key`, because each low episode makes a new reminder. The
-`shopping_line_style` option sets the title: the reminder name or the part name.
-`shopping.line_for` puts the amount in the description, or in brackets after the title.
-A tick completes the reminder with `ORIGIN_SHOPPING_LIST`. A deleted line stays deleted.
-A note that a person wrote is kept (`user_described`). `coordinator.async_settle_buy_tasks`
-runs the mirror before and after the reconcile. `shopping-preview.ts` is the panel copy of
-`shopping.buy_tasks_by_part` and `shopping.line_for`, for the Settings preview.
+The `shopping_list_entity` option names the list. `shopping.buy_tasks_by_part` keys each reminder by
+`shopping.part_key`, because each low episode makes a new reminder. The `shopping_line_style` option
+sets the title: the reminder name or the part name. `shopping.line_for` puts the amount in the
+description, or in brackets after the title. A tick completes the reminder with
+`ORIGIN_SHOPPING_LIST`. A deleted line stays deleted. A note that a person wrote is kept
+(`user_described`). `coordinator.async_settle_buy_tasks` runs the mirror before and after the
+reconcile. `shopping-preview.ts` is the panel copy of `shopping.buy_tasks_by_part` and
+`shopping.line_for`, for the Settings preview.
 
 ### When a pass runs
 

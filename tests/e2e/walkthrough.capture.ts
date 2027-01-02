@@ -1334,7 +1334,17 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   //     custom-panel element a few seconds after a page settles, and a fresh panel
   //     starts with every row folded, so an unguarded tour can record the group
   //     quietly closing itself.
-  const syncedProfile = profilesCard.locator('.hk-item-card').first();
+  //
+  // The built-in "All tasks" is the first row. It opens to say what it selects and
+  // which list it has.
+  const builtInProfile = profilesCard.locator('.hk-item-card').first();
+  await expect(builtInProfile.locator('.hk-item-name')).toHaveText('All tasks');
+  await builtInProfile.locator('> .hk-item-header').click();
+  await page.waitForTimeout(BEAT * 2);
+  const syncedProfile = profilesCard
+    .locator('.hk-item-card')
+    .filter({ hasText: 'Household chores' })
+    .first();
   const openSyncedProfile = async (): Promise<void> => {
     const header = syncedProfile.locator('> .hk-item-header');
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
