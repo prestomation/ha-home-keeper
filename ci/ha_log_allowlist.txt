@@ -54,3 +54,9 @@
 
 # test_profile_buy_tasks.py sends the deprecated filter key, on purpose.
 \[custom_components\.home_keeper\] The\ exclude_shopping\ key\ in\ the\ filter\ of\ a\ Home\ Keeper\ profile\ is\ deprecated\ and\ will\ be\ removed\ in\ a\ later\ release\.\ Send\ `buy_tasks`\ instead:\ `include`,\ `exclude`\ or\ `only`\.
+
+# test_shopping_sync.py and test_profile_buy_tasks.py send the 2 deprecated shopping options, on purpose.
+\[custom_components\.home_keeper\] The\ shopping_list_entity\ and\ shopping_line_style\ options\ of\ Home\ Keeper\ are\ deprecated\ and\ will\ be\ removed\ in\ a\ later\ release\.\ Send\ `profiles`\ instead:\ set\ the\ list\ and\ the\ text\ style\ in\ the\ `sync`\ block\ of\ a\ profile\.
+
+# test_profile_buy_tasks.py sends profiles without "Shopping", on purpose: the profile must stay.
+\[custom_components\.home_keeper\] Home\ Keeper\ got\ a\ `profiles`\ list\ without\ the\ profile\ Shopping,\ and\ kept\ that\ profile\.\ This\ is\ deprecated:\ a\ later\ release\ deletes\ the\ profile\.\ To\ keep\ it,\ add\ it\ to\ the\ list\.\ To\ delete\ it,\ send\ `shopping_list_entity:\ ""`\ in\ the\ same\ call\.

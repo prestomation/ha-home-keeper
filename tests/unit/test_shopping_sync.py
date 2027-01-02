@@ -344,6 +344,29 @@ def test_a_pass_never_raises_into_whatever_triggered_it():
 # ── guards ────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.parametrize("unloaded", [True, False])
+def test_a_pass_that_an_unload_stops_logs_no_error(caplog, unloaded):
+    """A reload closes the store during a pass. The next start runs a full pass."""
+    hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
+    items = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    entry = types.SimpleNamespace(options={"shopping_list_entity": TARGET})
+    coordinator = FakeSyncCoordinator(
+        _CompletingStore(tasks={"t1": _buy_task()}, items=items)
+    )
+    sync = shopping_sync.ShoppingListSync(hass, entry, coordinator)
+
+    async def _closed():
+        if unloaded:
+            sync._async_stop()
+        raise sys.modules["hk.models"].StoreClosedError("closed")
+
+    coordinator.async_settle_buy_tasks = _closed
+    asyncio.run(sync.async_sync(force=True))
+    errors = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert len(errors) == (0 if unloaded else 1)
+    assert sync._running is False
+
+
 def test_home_keepers_own_list_is_refused(registry):
     # Mirroring our own list onto itself is a loop, and ours accepts no new
     # items anyway — so the pass must not even read it.
