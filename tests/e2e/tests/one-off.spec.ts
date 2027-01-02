@@ -1,5 +1,6 @@
 import { test, expect, Locator } from '@playwright/test';
 import {
+  chooseMenuItem,
   deleteTask,
   expectAbsentFromActiveSurfaces,
   expectOnTodoList,
@@ -84,7 +85,7 @@ test.describe('Home Keeper panel — one-off tasks', () => {
     await expect(panel.locator('#hk-task-form')).toBeVisible();
     // Switch the recurrence dropdown to One-off; a single datetime (Due) field appears.
     await panel.locator('#hk-task-form ha-select').first().click();
-    await page.getByRole('menuitem', { name: /Just once/ }).first().click();
+    await chooseMenuItem(page, /Just once/);
     await expect(panel.locator('#hk-task-form ha-selector-datetime').first()).toBeVisible();
   });
 
@@ -99,7 +100,7 @@ test.describe('Home Keeper panel — one-off tasks', () => {
     await expect(panel.locator('#hk-task-form')).toBeVisible();
     await fillText(panel.locator('#hk-task-form'), 0, NAME);
     await panel.locator('#hk-task-form ha-select').first().click();
-    await page.getByRole('menuitem', { name: /Just once/ }).first().click();
+    await chooseMenuItem(page, /Just once/);
     await panel.locator('#f-save').click();
 
     // It shows up as a one-off, still actionable.

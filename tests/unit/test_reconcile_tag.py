@@ -204,9 +204,10 @@ def test_switching_back_to_months_moves_the_tag_back():
         tasks,
     )
     assert changed is True
-    task = _only(tasks)
-    assert task["id"] == replace_id
-    assert _binding(task) == ("jacket-tag", True)
+    roles = _by_role(tasks)
+    assert roles["replace"]["id"] == replace_id
+    assert _binding(roles["replace"]) == ("jacket-tag", True)
+    assert _binding(roles["use"]) == (None, False)
 
 
 @HAND_LINKS

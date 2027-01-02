@@ -33,7 +33,7 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   its own season. `test_r4b` pins the defect as a strict xfail. Decide which side is
   wrong, and check other `MM-DD` boundaries (see `docs/design/recurrence.md`).
 - **Fixed season that never meets its grid.** When the grid does not meet the season in
-  `MAX_EXPAND_ITERATIONS`, `_clamp_season` returns a date outside the season.
+  `MAX_EXPAND_ITERATIONS`, `clamp_season` returns a date outside the season.
 - **`set_due_today` on an overdue task.** The service does not refuse an overdue task.
   A call moves the due date later and clears the overdue state. The panel and the card
   hide the action, so only a service call can do this.

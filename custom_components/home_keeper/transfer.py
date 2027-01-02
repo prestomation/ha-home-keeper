@@ -76,6 +76,11 @@ EXCLUDED_TASK_KEYS: tuple[tuple[str, str], ...] = (
         "the occurrence a snooze moved; it has a meaning only next to `next_due`, "
         "which does not travel",
     ),
+    (
+        "due_cause",
+        "why the task is due; it has a meaning only next to `next_due`, which does "
+        "not travel",
+    ),
     ("last_completed", "derived from the history, restated by replaying it"),
     ("completions", "re-shaped as `history`, keyed like the complete_task service"),
     ("skips", "re-shaped as `skips`, keyed like the completion entries"),

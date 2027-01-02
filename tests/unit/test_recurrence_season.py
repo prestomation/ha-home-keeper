@@ -537,7 +537,7 @@ def test_a_season_regrid_holds_the_local_hour_across_dst():
     in the same zone as the schedule or the clamped date reads at the stored offset's
     wall clock instead of the local one.
 
-    It gets one by construction rather than by being told: ``_clamp_season`` is only
+    It gets one by construction rather than by being told: ``clamp_season`` is only
     ever handed a ``next_due`` that came *out* of the grid, so the season start it
     derives inherits that zone. This pins that chain — a reviewer flagged it as safe
     but subtle, and nothing else asserts on it.

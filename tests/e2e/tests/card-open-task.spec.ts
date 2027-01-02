@@ -19,6 +19,24 @@ const atPath = (path: string) => (url: URL) => url.pathname === path;
 const pageOf = (id: string) => `${PANEL_URL}/tasks/${id}`;
 const rowOf = (card: Locator, id: string) => card.locator(`.hk-row[data-task-id="${id}"]`);
 
+/**
+ * Scroll to *part* of the row of a task, and return the box of the row and of the part.
+ * This is 1 step in the page and starts from the card, which stays. With more steps, the
+ * card can draw its rows again between them, for example after a change of a task, and
+ * then the element is gone.
+ */
+const scrollAndMeasure = (card: Locator, id: string, part: string) =>
+  card.evaluate(
+    (c, [rowSel, partSel]) => {
+      const row = c.shadowRoot!.querySelector(rowSel)!;
+      const el = row.querySelector(partSel)!;
+      el.scrollIntoView({ block: 'nearest' });
+      const boxOf = (e: Element) => e.getBoundingClientRect().toJSON() as DOMRect;
+      return { rowBox: boxOf(row), partBox: boxOf(el) };
+    },
+    [`.hk-row[data-task-id="${id}"]`, part],
+  );
+
 async function expectTaskPage(page: Page, id: string, name: string): Promise<void> {
   await page.waitForURL(atPath(pageOf(id)));
   await expect(page.locator('home-keeper-panel .hk-detail-title')).toContainText(name);
@@ -57,10 +75,11 @@ test.describe('A tap on a card row (#702)', () => {
 
   test('the space around Done does not open or complete the task @responsive', async ({ page }) => {
     const card = await openCardDashboard(page);
-    const row = rowOf(card, TASK.fridgeFilter);
-    await row.scrollIntoViewIfNeeded();
-    const done = (await row.locator('.hk-done').boundingBox())!;
-    const box = (await row.boundingBox())!;
+    const { rowBox: box, partBox: done } = await scrollAndMeasure(
+      card,
+      TASK.fridgeFilter,
+      '.hk-done',
+    );
     const before = (await listTasks()).find((t) => t.id === TASK.fridgeFilter)!;
     // Below Done, and in the gap between Done and the edge of the row.
     await page.mouse.click(done.x + done.width / 2, box.y + box.height - 2);
@@ -94,9 +113,7 @@ test.describe('A tap on a card row (#702)', () => {
 
   test('a text selection stays on the dashboard', async ({ page }) => {
     const card = await openCardDashboard(page);
-    const meta = rowOf(card, TASK.fridgeFilter).locator('.hk-meta');
-    await meta.scrollIntoViewIfNeeded();
-    const box = (await meta.boundingBox())!;
+    const { partBox: box } = await scrollAndMeasure(card, TASK.fridgeFilter, '.hk-meta');
     await page.mouse.move(box.x + 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + 100, box.y + box.height / 2, { steps: 5 });

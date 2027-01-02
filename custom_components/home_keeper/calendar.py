@@ -179,7 +179,7 @@ class HomeKeeperCalendarEntity(
         after = now - EVENT_DURATION
         try:
             if season:
-                # The first occurrence inside the season. ``_clamp_season`` uses the
+                # The first occurrence inside the season. ``clamp_season`` uses the
                 # same walk, so the calendar and ``next_due`` agree (B07-9). A
                 # schedule that can never land in one (every 12 months from January,
                 # with a March season) exhausts the bound and leaves the task off the

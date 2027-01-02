@@ -35,6 +35,7 @@ import {
   ensureMarkdown,
   markdownBlock,
   markdownReady,
+  upgradeMarkdown,
   wireMarkdown,
   type MarkdownPreview,
 } from './markdown';
@@ -59,6 +60,8 @@ import {
   teardownOverlay,
 } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
+import { createHaForm } from './dialogs';
+import { ensureHaComponents } from './ha-components';
 import { REQUIRED_COMPONENTS } from './panel-icons';
 import {
   adoptPatchedList,
@@ -531,6 +534,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** The open dialogs, forms, sheets and menus, and where the keyboard goes when one
    *  closes. `overlay-state.ts` holds the rules. */
   _overlay: OverlayState = NO_OVERLAY;
+  /** Counts the overlays that opened, so a load can see that 1 opened while it ran. */
+  private _overlayOpens = 0;
+  /** True when a load ended under an open overlay, and its render waits for the close. */
+  private _renderWaits = false;
 
   /** Whether the overlay *kind* is open. */
   _isOpen(kind: OverlayKind): boolean {
@@ -553,6 +560,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   /** Mark *kind* open. *opener*, or else the control that has the keyboard now, is
    *  its opener. */
   _openOverlay(kind: OverlayKind, opener?: HTMLElement): void {
+    this._overlayOpens++;
     const active = opener ?? (this.shadowRoot?.activeElement as HTMLElement | null) ?? null;
     this._overlay = overlayStep(this._overlay, {
       type: 'open',
@@ -565,13 +573,31 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    * Mark *kind* closed. The next render gives the keyboard back to its opener. A
    * close with no render calls `_flushOverlayFocus`. With *keyboard* false, the
    * keyboard stays where it is: the user moved it, for example with a click outside.
-   * When the last overlay closes, a change that waited loads now.
+   * When the last overlay closes, a change that waited loads now, and a render that
+   * waited runs. Most closes render at once, and then no render waits any more.
    */
   _closeOverlay(kind: OverlayKind, keyboard = true): void {
     if (!this._isOpen(kind)) return;
     this._overlay = overlayStep(this._overlay, { type: 'close', kind });
     if (!keyboard) this._overlay = overlayStep(this._overlay, { type: 'focused' });
-    if (!this._busy()) this._loadIfDue();
+    if (this._busy()) return;
+    this._loadIfDue();
+    if (this._renderWaits) {
+      queueMicrotask(() => {
+        if (this._renderWaits && !this._busy()) this._render();
+      });
+    }
+  }
+
+  /**
+   * Render after a load that started when `_overlayOpens` was *opens*. If the user opened
+   * an overlay since then, the render waits until it closes: it would replace the form,
+   * with the menu that is open in it and the choice that the user just made. An overlay
+   * that was open at the start asked for the load, so it gets the render.
+   */
+  private _renderAfterLoad(opens: number): void {
+    if (this._busy() && this._overlayOpens !== opens) this._renderWaits = true;
+    else this._render();
   }
 
   /** The selector that the last close asks the keyboard to go to, taken once. */
@@ -714,10 +740,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     const key = `${detail.kind}:${detail.id}`;
     if (this._detailLookup === key) return;
     this._detailLookup = key;
+    const opens = this._overlayOpens;
     void this._refresh().finally(() => {
       if (this._detailLookup !== key) return;
       this._detailLookup = null;
-      this._render();
+      this._renderAfterLoad(opens);
     });
   }
 
@@ -1338,15 +1365,15 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   private async _init(): Promise<void> {
     // Best-effort: let HA's lazy components register before first paint.
+    // A companion tab loads after the first render, so it finds them too.
     await Promise.all(
-      REQUIRED_COMPONENTS.map((n) =>
-        Promise.race([
-          customElements.whenDefined(n),
-          new Promise((r) => setTimeout(r, 4000)),
-        ]),
+      [ensureHaComponents(), ...REQUIRED_COMPONENTS.map((n) => customElements.whenDefined(n))].map(
+        (ready) => Promise.race([ready, new Promise((r) => setTimeout(r, 4000))]),
       ),
     );
-    this._render();
+    // The data can be on the page before the components are. They upgrade in place, and
+    // a second render would remove what the user did since the first one.
+    if (!this._renderedShell) this._render();
     if (this._hass && !this._loaded && !this._refreshing) void this._refresh();
   }
 
@@ -1501,6 +1528,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._refreshing = (async () => {
       try {
         const wasLoaded = this._loaded;
+        const opens = this._overlayOpens;
         await this._reload();
         // The suggestion dialog opens on the first load only, never after an action's
         // refresh: a modal must not land in the middle of what the user is doing.
@@ -1511,7 +1539,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           this._navigate({ view: 'tasks', detail: null }, true);
           this._applyLocation({ view: 'tasks', detail: null });
         }
-        this._render();
+        // The first load replaces the spinner, so its render never waits.
+        if (wasLoaded) this._renderAfterLoad(opens);
+        else this._render();
       } finally {
         this._refreshing = null;
         // A change that came while this load ran, or before a load that failed, is
@@ -2419,33 +2449,19 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   }
 
   /**
-   * Keep trying to register HA's lazy `<ha-markdown>` until it sticks, re-rendering
-   * once it does so notes upgrade from the escaped-text fallback to real Markdown.
+   * Keep trying to register HA's lazy `<ha-markdown>` until it sticks. Then change the
+   * notes on the page from the escaped-text fallback to real Markdown, in place.
    *
-   * The retry matters for a cold deep-link to `/home-keeper`: `window.loadCardHelpers`
-   * is installed by HA's Lovelace chunk, so it can be absent at first paint and appear
-   * later once the user has visited a dashboard. Each attempt is a cheap no-op when
-   * the helper is still missing, and `markdownReady()` short-circuits it forever after
-   * the element registers — so this cannot loop.
-   *
-   * The registration attempt outlives a single render (it awaits a lazy chunk load), so
-   * the callback checks `isConnected` before re-rendering: without that, unmounting
-   * while one is in flight would rebuild the whole panel — forms, previews and their
-   * debounce timers — onto a detached element that nothing will ever tear down again.
+   * Home Assistant 2027.1 has `window.loadCardHelpers` on each page. Before that, a cold
+   * deep-link to `/home-keeper` has it only after the user visited a dashboard, so each
+   * full render tries again. That is a cheap no-op while the helper is missing.
    */
   private _ensureMarkdown(): void {
     if (markdownReady()) return;
-    void ensureMarkdown().then((ok) => {
-      if (!ok || !this.isConnected) return;
-      // Never mid-edit: this resolves a lazy chunk load later, so a user who opened a
-      // form and started typing would have the field replaced under them — focus falls
-      // back to `<body>` and HA's global one-letter shortcuts start eating the word.
-      // Nothing is lost by waiting: each live preview re-checks `markdownReady()` when
-      // it paints, so the open form upgrades on the next keystroke, and the panel-wide
-      // upgrade lands on the next render.
-      if (this._busy()) return;
-      this._render();
-    });
+    // A render here would remove what the user did while the chunk loaded: a form, the
+    // focus, an import preview. So only the notes on the page change. A live preview
+    // checks `markdownReady()` each time it paints.
+    void ensureMarkdown().then(() => upgradeMarkdown(this.shadowRoot));
   }
 
   /** Whether the side drawer holds a form right now. Narrower than `_busy`:
@@ -2483,6 +2499,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // again the listeners and the re-sign timer that unmount took off (F01-6).
     // `connectedCallback` renders again when the panel is attached again.
     if (!this.shadowRoot || !this.isConnected) return;
+    this._renderWaits = false;
     // The open deferral menu points at markup this render may replace, and holds
     // document-level dismiss handlers, so it comes down before the rebuild.
     this._closeDeferMenu();
@@ -3281,7 +3298,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       computeHelper?: (s: { name: string }) => string;
     },
   ): HaFormElement {
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = schema;
     form.data = data;

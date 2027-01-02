@@ -1372,6 +1372,38 @@ STOCK_OUT = "out"
 STOCK_RESTOCKED = "restocked"
 
 
+def stock_crossing(before: dict, after: dict) -> str:
+    """Classify the change from the part *before* to the part *after* as 1 transition.
+
+    The 1 rule behind each stock event. It compares the status of the 2 records
+    (:func:`part_stock_status`), so a new count and a new ``reorder_at`` both cross.
+    A part that was not counted before has no level to cross from. A part that goes
+    from out to low got better but is still low, so it reports nothing.
+    """
+    old, new = part_stock_status(before), part_stock_status(after)
+    if new == old or STATUS_UNTRACKED in (old, new):
+        return STOCK_NONE
+    if new == STATUS_OUT:
+        return STOCK_OUT
+    if new == STATUS_LOW:
+        return STOCK_LOW if old == STATUS_OK else STOCK_NONE
+    return STOCK_RESTOCKED if part_has_reorder(after) else STOCK_NONE
+
+
+def stock_crossings(before: list[dict], after: list[dict]) -> list[tuple[str, dict]]:
+    """The ``(transition, part)`` of each part that an edit of a part list moved.
+
+    Parts match by id. A part that the edit adds or removes crosses nothing.
+    """
+    old = {part.get("id"): part for part in before}
+    found = [
+        (stock_crossing(old[part.get("id")], part), part)
+        for part in after
+        if part.get("id") in old
+    ]
+    return [(crossing, part) for crossing, part in found if crossing != STOCK_NONE]
+
+
 def stock_transition(old: float, new: float, reorder_at: float | None) -> str:
     """Classify a stock change from *old* to *new* as a single edge transition.
 
@@ -1384,15 +1416,10 @@ def stock_transition(old: float, new: float, reorder_at: float | None) -> str:
     Quantities may be fractional; a draw-down that lands *below* zero is clamped by
     the callers, so ``<= 0`` and ``== 0`` mean the same thing here.
     """
-    if new <= 0 and old > 0:
-        return STOCK_OUT
-    if reorder_at is None:
-        return STOCK_NONE
-    if new <= reorder_at and old > reorder_at:
-        return STOCK_LOW
-    if new > reorder_at and old <= reorder_at:
-        return STOCK_RESTOCKED
-    return STOCK_NONE
+    return stock_crossing(
+        {"stock": old, "reorder_at": reorder_at},
+        {"stock": new, "reorder_at": reorder_at},
+    )
 
 
 def consume_part_stock(part: dict, *, quantity: float | None = None) -> str:
