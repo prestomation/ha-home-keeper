@@ -1805,8 +1805,8 @@ def merge_part_update(
       caller did not know about, so :func:`_merge_parts` keeps the stored date. The
       task of a time interval keeps its dates, because no date is no evidence of a new
       one (:func:`reconcile.reanchor_edited_parts`). The time limit of a counted part
-      starts at the last completion or skip of its task, else at the creation of the
-      task (``reconcile.replacement_backstop_due``).
+      starts at the last done date or skip of its task (``reconcile.cycle_start``),
+      else at the creation of the task.
     * A value that the part cannot use is refused: a unit with no interval, or a time
       limit beside an interval that does not count uses. A list drops it.
     * An empty ``replace_unit`` is refused while the part has an interval. A list reads
