@@ -1561,11 +1561,11 @@
   },
   "issues": {
     "todo_list_tasks_gone": {
-      "title": "Alla uppgifter är borta från {list}",
+      "title": "Uppgifter är borta från {list}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Alla uppgifter är borta från {list}",
+            "title": "Uppgifter är borta från {list}",
             "description": "De här uppgifterna finns inte längre på att-göra-listan {list}:\n\n{tasks}\n\nHar du slutfört dem?\n\nDu kan också slutföra uppgifterna i Home Keeper eller lägga till posterna på listan igen. Då försvinner frågan.",
             "menu_options": {
               "complete": "Markera som slutförda",

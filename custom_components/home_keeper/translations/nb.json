@@ -1561,11 +1561,11 @@
   },
   "issues": {
     "todo_list_tasks_gone": {
-      "title": "Alle oppgaver er borte fra {list}",
+      "title": "Oppgaver er borte fra {list}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Alle oppgaver er borte fra {list}",
+            "title": "Oppgaver er borte fra {list}",
             "description": "Disse oppgavene er ikke lenger på oppgavelisten {list}:\n\n{tasks}\n\nHar du fullført dem?\n\nDu kan også fullføre oppgavene i Home Keeper eller legge elementene til på listen igjen. Da forsvinner dette spørsmålet.",
             "menu_options": {
               "complete": "Marker som fullført",

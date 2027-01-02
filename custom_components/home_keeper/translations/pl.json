@@ -1561,11 +1561,11 @@
   },
   "issues": {
     "todo_list_tasks_gone": {
-      "title": "Wszystkie zadania zniknęły z listy {list}",
+      "title": "Zadania zniknęły z listy {list}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Wszystkie zadania zniknęły z listy {list}",
+            "title": "Zadania zniknęły z listy {list}",
             "description": "Tych zadań nie ma już na liście zadań {list}:\n\n{tasks}\n\nCzy zostały ukończone?\n\nMożesz też ukończyć zadania w Home Keeper lub ponownie dodać pozycje do listy. Wtedy to pytanie zniknie.",
             "menu_options": {
               "complete": "Oznacz jako ukończone",

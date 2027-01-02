@@ -53,7 +53,7 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
-from .todo_items import completed_shown, lists_to_refresh
+from .todo_items import REPLACES, completed_shown, lists_to_refresh
 from .todo_sync_driver import TodoSyncDriver
 
 if TYPE_CHECKING:
@@ -123,6 +123,7 @@ class TodoListSync(TodoSyncDriver):
         # What the next plan needs of the last one (``todo_list.TodoListPlan``), and
         # since when each completed line shows (``todo_items.completed_shown``).
         self._shown: dict[str, set[str]] = {}
+        self._read: dict[str, set[str]] = {}
         self._completed: dict[tuple[str, str], float] = {}
         # The bookkeeping keys and the lists that the user has a question about, and
         # the answer for a list until the next pass.
@@ -273,11 +274,13 @@ class TodoListSync(TodoSyncDriver):
             absent=self._absent,
             gone=self._gone_lists(to_read),
             shown=self._shown,
+            read=self._read,
             keeps_completed=[k for k, v in lists.items() if v.get("shows_completed")],
             answers=answers,
             asked=self._ask,
         )
         self._absent, self._shown = plan.absent, plan.shown
+        self._read = plan.read
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
@@ -537,5 +540,7 @@ class TodoListSync(TodoSyncDriver):
                 payload,
             )
             if not ok:
-                settled.pop(add.key, None)
+                entry = settled.pop(add.key, None)
+                if entry and entry.get(REPLACES):
+                    settled[add.key] = {**entry, todo_list.NOT_ADDED: True}
         return settled

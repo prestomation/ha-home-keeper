@@ -169,6 +169,9 @@ def _plan(
 
 def _plan_gone(**kw):
     """A pass in which each missing line has been off its list for the full grace."""
+    lists = kw.get("lists") or {LIST: kw.get("items", [])}
+    read = {k: {item["uid"] for item in items} for k, items in lists.items()}
+    kw = {"read": read, **kw}
     return _plan(absent=dict.fromkeys(kw["tracked"], UPTIME - GRACE_S), **kw)
 
 
@@ -1845,6 +1848,7 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
                 _item("Rake up the leaves", "i9"),
             ],
         },
+        read={LIST: {"ia"}},
         capabilities=CAPS,
         now=NOW,
     )
@@ -2364,6 +2368,7 @@ def _pass_two(plan=None, *, seconds=0.0, items=(), now=NOW, **more):
             "items": list(items),
             "absent": plan.absent if plan else {},
             "shown": plan.shown if plan else {},
+            "read": plan.read if plan else {LIST: {item["uid"] for item in items}},
             "uptime": UPTIME + seconds,
             "now": now,
             **more,
@@ -2375,7 +2380,7 @@ def test_all_lines_gone_at_once_ask_and_never_complete():
     first = _pass_two()
     assert first.tracked == _marked(_two())
     assert (first.complete, first.add, first.ask) == ([], [], set())
-    assert first.shown == {LIST: set()}
+    assert first.shown == {KEY: set(), KEY2: set()}
     early = _pass_two(first, seconds=GRACE_S - 1)
     assert early.ask == set()
     later = _pass_two(early, seconds=GRACE_S, now=NOW + tm.ABSENT_GRACE)
@@ -2389,7 +2394,7 @@ def test_an_item_that_stayed_proves_that_the_others_are_done():
     """A person ticks 2 tasks, and their own line is still on the list."""
     theirs = _item("Milk", uid="milk")
     first = _pass_two(items=[theirs])
-    assert first.shown == {LIST: {"milk"}}
+    assert first.shown == {KEY: {"milk"}, KEY2: {"milk"}}
     assert first.tracked == _two()
     plan = _pass_two(first, seconds=GRACE_S, items=[theirs])
     assert plan.complete == [
@@ -2410,7 +2415,7 @@ def test_an_item_that_is_newer_proves_nothing():
 def test_lines_that_go_one_after_the_other_are_asked_together():
     first = _pass_two(items=[_item("Sweep the chimney", uid="i2")])
     assert first.tracked == _two()
-    assert first.shown == {LIST: {"i2"}}
+    assert first.shown == {KEY: {"i2"}}
     second = _pass_two(first, seconds=GRACE_S)
     assert second.complete == []
     assert second.ask == {KEY}
@@ -2437,15 +2442,64 @@ def test_a_single_line_that_is_gone_completes_with_no_question():
     assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
 
 
-def test_a_list_that_shows_some_lines_again_works_so_the_wait_starts_again():
+def test_a_line_that_comes_back_is_no_proof_for_the_others():
+    """The list can still be wrong, so the question stays for the other line."""
     chimney = _item("Sweep the chimney", uid="i2")
     marked = _pass_two(tracked=_marked(_two()), absent=dict.fromkeys(_two(), 1.0))
     back = _pass_two(marked, seconds=GRACE_S, items=[chimney])
-    assert back.complete == []
-    assert back.tracked == _two()
-    assert back.absent == {KEY: UPTIME + GRACE_S}
-    done = _pass_two(back, seconds=2 * GRACE_S, items=[chimney])
+    later = _pass_two(back, seconds=3 * GRACE_S, items=[chimney])
+    for plan in (back, later):
+        assert (plan.complete, plan.add, plan.ask) == ([], [], {KEY})
+        assert plan.tracked == {KEY: _marked(_two())[KEY], KEY2: _two()[KEY2]}
+
+
+def test_after_a_restart_an_item_that_is_there_proves_nothing():
+    """It can be newer than the lines that are gone."""
+    milk = _item("Milk", uid="milk")
+    first = _pass_two(items=[milk], read={})
+    assert first.tracked == _marked(_two())
+    plan = _pass_two(first, seconds=GRACE_S, items=[milk])
+    assert (plan.complete, plan.ask) == ([], {KEY, KEY2})
+    # 1 line is not a loss of all lines, so it needs no proof.
+    alone = {"tracked": {KEY: _entry()}, "desired": _desired([_want()])}
+    first = _pass_two(items=[milk], read={}, **alone)
+    assert first.tracked == alone["tracked"]
+    done = _pass_two(first, seconds=GRACE_S, items=[milk], desired=alone["desired"])
     assert done.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
+
+
+def test_an_item_that_came_when_the_lines_went_proves_nothing():
+    milk = _item("Milk", uid="milk")
+    seen = _pass_two(items=[_item(), _item("Sweep the chimney", uid="i2")])
+    assert seen.read == {LIST: {"i1", "i2"}}
+    away = _pass_two(seen, lists={})
+    assert away.read == seen.read
+    lost = _pass_two(away, items=[milk])
+    later = _pass_two(lost, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_a_failed_add_is_tried_again_and_takes_back_its_earlier_line():
+    entry = {**_entry(uid=None), "replaces": ["old"], tm.NOT_ADDED: True}
+    wants = _desired([_want()])
+    assert tm.needs_pass(
+        tracked=_tracked(entry), desired=wants, synced=[_synced_profile()]
+    )
+    again = _plan(tracked=_tracked(entry), desired=wants, items=[])
+    assert [op.key for op in again.add] == [KEY]
+    assert again.tracked[KEY]["replaces"] == ["old"]
+    assert tm.NOT_ADDED not in again.tracked[KEY]
+    back = _plan(tracked=_tracked(entry), desired=wants, items=[_item(uid="old")])
+    assert (back.add, back.tracked) == ([], {KEY: _entry(uid="old")})
+    # A line of a person stays the line of that person.
+    typed = _plan(tracked=_tracked(entry), desired=wants, items=[_item(uid="typed")])
+    assert typed.add == []
+    assert typed.tracked[KEY]["adopted"] is True
+    # A list that cannot be read, and a task that is not wanted any more.
+    same = _plan(tracked=_tracked(entry), desired=wants, lists={})
+    assert same.tracked == _tracked(entry)
+    gone = _plan(tracked=_tracked(entry), desired=_desired([]), items=[])
+    assert (gone.tracked, gone.add, gone.absent) == ({}, [], {})
 
 
 def test_the_answer_completes_the_tasks_or_puts_them_back():
@@ -2503,6 +2557,11 @@ def test_old_lines_that_come_back_after_put_them_back_go_away():
         k: f"new-{k}" for k in (KEY, KEY2)
     }
     assert plan.add == []
+    # The list can show the new lines first, and the old ones much later.
+    bound = _pass_two(no, lists={LIST: new})
+    assert bound.tracked[KEY]["replaces"] == [_two()[KEY]["uid"]]
+    later = _pass_two(bound, lists={LIST: old + new})
+    assert len(later.remove) == len(old)
 
 
 def test_a_task_keeps_its_earlier_lines_over_a_completion_and_an_adoption():
@@ -2551,21 +2610,6 @@ def test_a_task_keeps_its_earlier_lines_over_a_completion_and_an_adoption():
     assert again.tracked[KEY]["uid"] == "old"
     assert "adopted" not in again.tracked[KEY]
     assert again.tracked[KEY]["replaces"] == ["new"]
-
-
-def test_a_line_that_a_person_wrote_again_does_not_end_the_question():
-    """Only the same line proves that the list works again."""
-    tracked = {**_marked(_two()), "m1:t3": {**_entry(uid="i3", summary="C")}}
-    tracked["m1:t3"][tm.GONE_AT] = NOW_ISO
-    wants = _desired([_want(), _want("t2", "Sweep the chimney"), _want("t3", "C")])
-    typed = _pass_two(tracked=tracked, desired=wants, items=[_item(uid="typed")])
-    later = _pass_two(typed, seconds=GRACE_S, desired=wants, items=[_item(uid="typed")])
-    assert (later.complete, later.ask) == ([], {KEY2, "m1:t3"})
-    same = _pass_two(tracked=tracked, desired=wants, items=[_item()])
-    assert tm.GONE_AT not in same.tracked[KEY2]
-    later = _pass_two(same, seconds=GRACE_S, desired=wants, items=[_item()])
-    assert later.ask == set()
-    assert [op.task_id for op in later.complete] == ["t2", "t3"]
 
 
 def _asked(completed):

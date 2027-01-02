@@ -11,7 +11,8 @@ checks:
    if a person ticked its line there, deleted it where that means "done", or answered
    the question of Home Keeper. This also holds for a list that is empty for hours by
    mistake, if 2 or more lines were open.
-2. Home Keeper never puts a second open line for a task on a list.
+2. Home Keeper never puts a second open line for a task on a list. When the lists behave
+   again, a task has at most 1 open line of the lines that Home Keeper ever knew.
 3. When the lists behave again, each check-off has completed its task 1 time, and the
    list of the profile has each task.
 
@@ -37,7 +38,8 @@ import logging
 import os
 import sys
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -62,6 +64,8 @@ pytestmark = pytest.mark.property
 
 A, B = "todo.family", "todo.chores"
 NAMES = ("Water plants", "Clean filter", "Check smoke alarm")
+SENSOR = "Change the battery"
+COMPANION_MANAGED_BY = {"integration": "home_keeper", "completion_blocked": True}
 START = datetime(2026, 6, 15, 9, 0, tzinfo=timezone(timedelta(hours=-4)))
 # The registry entry of a list of another integration.
 OTHERS = types.SimpleNamespace(
@@ -77,6 +81,7 @@ SERVICES = (
     "get_items",
     "update_entity",
     "silent",
+    "no adds",
 )
 OPEN, DONE = tm.STATUS_NEEDS_ACTION, tm.STATUS_COMPLETED
 
@@ -110,6 +115,7 @@ class _List:
         # The last answer that Home Keeper got was wrong.
         self.was_wrong = False
         self.newest = 0
+        self.some: set[str] = set()
         self.lag = NO_TIME
         self.fail: set[str] = set()
         self.poll, self.skips = poll, skips
@@ -137,7 +143,10 @@ class _List:
         if now < self.wrong_until:
             # A list that lost its items can still show the lines that are newer.
             new = [item for item in truth if int(item["uid"][1:]) > self.newest]
-            answer = new if self.shape == "new" else SHAPES[self.shape](truth)
+            some = [item for item in truth if item["uid"] in self.some]
+            answer = {"new": new, "some": some}.get(self.shape)
+            if answer is None:
+                answer = SHAPES[self.shape](truth)
         self.memory, self.read_at = (answer, answer != truth), now
 
     def read(self, now: datetime) -> list[dict[str, Any]]:
@@ -162,6 +171,8 @@ class _Services:
         if service == "update_entity" and "silent" in fake.fail:
             # Home Assistant only logs the error. The entity reports no state.
             return None
+        if service == "add_item" and "no adds" in fake.fail:
+            raise RuntimeError("the list takes no new items")
         if service in fake.fail:
             fake.fail.discard(service)
             raise RuntimeError("the service of the list failed")
@@ -223,9 +234,18 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         drops_ticked=st.booleans(),
         poll=st.booleans(),
         skips=st.booleans(),
+        tasks=st.sampled_from([1, 2, 3, 3, 3]),
+        sensor=st.booleans(),
     )
     def start(
-        self, two_way: bool, vanish: bool, drops_ticked: bool, poll: bool, skips: bool
+        self,
+        two_way: bool,
+        vanish: bool,
+        drops_ticked: bool,
+        poll: bool,
+        skips: bool,
+        tasks: int,
+        sensor: bool,
     ) -> None:
         self.now, self.uptime = START, 50.0
         self.two_way, self.vanish = two_way, vanish
@@ -235,6 +255,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.target = A
         self.made = 0
         self.broken: list[str] = []
+        # The uids of the lines that Home Keeper must be able to find again.
+        self.known: set[str] = set()
         # Each task that a person completed on a list since its last completion.
         self.acts: dict[str, bool] = {}
         # The tasks with such an action that Home Keeper can see too late: see "late".
@@ -243,10 +265,15 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.expected: set[str] = set()
         # Fixed ids: the planner goes through them in order.
         self.tasks: dict[str, dict[str, Any]] = {}
-        for number, name in enumerate(NAMES):
+        for number, name in enumerate(NAMES[:tasks]):
             spec = {"name": name, "interval": 3, "unit": "days"}
             task = {**models.build_task(spec, now=START), "id": f"t{number}"}
             self.tasks[task["id"]] = task
+        if sensor:
+            # Only its sensor completes it, so a tick on its line does nothing.
+            spec = {"name": SENSOR, "interval": 3, "unit": "days"}
+            task = {**models.build_task(spec, now=START), "id": "sensor"}
+            self.tasks["sensor"] = {**task, "managed_by": COMPANION_MANAGED_BY}
         self.all_tasks = dict(self.tasks)
         self.by_name = {task["name"]: task["id"] for task in self.tasks.values()}
         self.store = _Store(self.tasks)
@@ -288,17 +315,26 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self, entity_id: str, name: str, *, ours: bool, due: str | None = None
     ) -> None:
         fake = self.lists[entity_id]
-        task_id = self.by_name[name]
+        task_id = self.by_name.get(name)
         same = [line for line in self._open(entity_id) if line["task"] == task_id]
         if ours:
             twins = [line for line in same if line["ours"] and not line["unsure"]]
             if twins:
                 # The driver survives each error of a list, so ``sync`` raises it.
                 self.broken.append(f"a second line for {name!r} on {entity_id}")
+            held = any(line["empty_until"] > self.now for line in same)
+            if held and not fake.memory[0]:
+                self.broken.append(f"{name!r} is added again to an empty list")
         if same or not ours:
             # The text can find the other line, so the first one is not "gone".
             self.expected.discard(task_id)
         self.made += 1
+        if ours:
+            # It looks for the new line by its text, so it must find this one later. A
+            # new line that it never saw before this one is lost for it.
+            if all(line["uid"] in self.known for line in same):
+                self.known.add(f"u{self.made}")
+            self.known -= {line["uid"] for line in same if not line["seen"]}
         # An empty list reads the same as a wrong answer, but the new line is hidden.
         wrong = fake.was_wrong or fake.wrong_until > self.now
         fake.lines.append(
@@ -315,6 +351,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 # on a list that a wrong read hid, can cause another one.
                 # The read before the add was wrong, so it hid older lines as well.
                 "blind": ours and fake.was_wrong,
+                # A list with no items gets a repeated add only after a day.
+                "seen": False,
+                "empty_until": self.now + timedelta(hours=23 if ours else 0),
                 "unsure": bool(same) or (ours and wrong),
                 "shows_at": self.now + (fake.lag if ours else timedelta(0)),
             }
@@ -332,7 +371,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
 
     def _visible(self) -> list[tuple[str, dict[str, Any]]]:
         """The lines that a person can see in the to-do app: all of them."""
-        return [(k, line) for k in (A, B) for line in self._open(k)]
+        return [(k, line) for k in (A, B) for line in self._open(k) if line["task"]]
 
     def _act(self, task_id: str) -> None:
         if self.two_way:
@@ -341,7 +380,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def _expect(self, entity_id: str, line: dict[str, Any], *, gone: bool) -> None:
         """Home Keeper knows this line, so what a person did to it must arrive."""
         task_id = line["task"]
-        if task_id not in self.tasks:
+        if task_id not in self.tasks or task_id == "sensor":
             return
         entry = self.store.get_todo_list_items().get(tm.sync_key("m1", task_id), {})
         known = entry.get("uid") == line["uid"] and entity_id == self.target
@@ -363,16 +402,43 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def sync(self) -> None:
         asyncio.run(self.driver.async_sync(force=True))
         assert self.broken == []
+        for key, entry in self.store.get_todo_list_items().items():
+            if entry["uid"] and entry["uid"] not in self.known:
+                # It found a lost line by the text, and not the line that it added last.
+                self.known -= {
+                    line["uid"]
+                    for _, line in self._visible()
+                    if key == f"m1:{line['task']}" and not line["seen"]
+                }
+            # An adopted line is the line of a person for Home Keeper.
+            if entry.get("adopted"):
+                self.known.discard(entry["uid"])
+            else:
+                self.known.add(entry["uid"])
+        for _, line in self._visible():
+            entry = self.store.get_todo_list_items().get(f"m1:{line['task']}", {})
+            if entry.get("uid"):
+                # It found a line of this task, so the next add is a first add.
+                line["empty_until"] = self.now
+                line["seen"] |= entry["uid"] == line["uid"]
         for entity_id in self.store.get_todo_lists():
             assert not self.lists[entity_id].drops_ticked
 
     def _answer(self, *, completed: bool) -> None:
         """A person answers each question that Home Keeper has now."""
         for entity_id in sorted(self.driver._issues):
-            for key in self.driver._ask:
-                task_id = key.removeprefix("m1:")
-                if completed:
+            before = set(self.acts)
+            asked = [key.removeprefix("m1:") for key in self.driver._ask]
+            fake = self.lists[entity_id]
+            there = {line["uid"] for line in self._open(entity_id)}
+            if fake.wrong_until > self.now or fake.wrong_for:
+                there.clear()
+            for task_id in asked:
+                entry = self.store.get_todo_list_items()[tm.sync_key("m1", task_id)]
+                if completed and entry["uid"] not in there:
                     self._act(task_id)
+                    # The line is done for Home Keeper, also if it comes back later.
+                    self.known -= {entry["uid"], *entry.get("replaces", ())}
                 else:
                     self.expected.discard(task_id)
             # The list can show the old lines again later.
@@ -380,6 +446,10 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 line["unsure"] = True
             asyncio.run(self.driver.async_answer(entity_id, completed=completed))
             assert self.broken == []
+            if entity_id not in self.driver._answers:
+                # It counts only for the lines that were still gone.
+                for task_id in set(asked) - before:
+                    self.acts.pop(task_id, None)
 
     @precondition(lambda self: self.driver._issues)
     @rule(completed=st.booleans())
@@ -402,8 +472,15 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.sync()
 
     @precondition(lambda self: self.target)
-    @rule(hours=st.sampled_from([3, 100]), shape=st.sampled_from(["empty", "new"]))
-    def is_empty_for_hours(self, hours: int, shape: str) -> None:
+    @rule(
+        hours=st.sampled_from([3, 100]),
+        shape=st.sampled_from(["empty", "new"]),
+        milk=st.booleans(),
+        restarts=st.booleans(),
+    )
+    def is_empty_for_hours(
+        self, hours: int, shape: str, milk: bool, restarts: bool
+    ) -> None:
         """Nothing tells that the answer is wrong. 2 lines or more were open."""
         fake = self.lists[self.target]
         if fake.wrong_until > self.now:
@@ -421,8 +498,39 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             line["unsure"] = True
         fake.shape, fake.wrong_until = shape, self.now + timedelta(hours=hours)
         fake.newest = self.made
+        if milk:
+            self.write_line(self.target, "Milk", ours=False)
+        if restarts:
+            self.restart()
         fake.skips_left, fake.read_at = 0, None
         self.sync()
+
+    @precondition(lambda self: self.driver._issues and self.target)
+    @rule(data=st.data(), empty_again=st.booleans())
+    def shows_some_lines_again(self, data: st.DataObject, empty_again: bool) -> None:
+        """The list is still wrong, but not empty: that completes none of the others."""
+        fake = self.lists[self.target]
+        if fake.wrong_until <= self.now:
+            return
+        uids = [line["uid"] for line in self._open(self.target)]
+        fake.some = {uid for uid in uids if data.draw(st.booleans())}
+        # A list that hides 1 line and shows others reads as a check-off of that line.
+        # Only the lines in the question are safe from that.
+        entries = self.store.get_todo_list_items().values()
+        fake.some |= {entry["uid"] for entry in entries if tm.GONE_AT not in entry}
+        # It does not hide a new line while it shows the older one.
+        fake.some |= {line["uid"] for line in fake.lines if not line["seen"]}
+        fake.shape, fake.skips_left, fake.read_at = "some", 0, None
+        self.sweeps(3)
+        entries = self.store.get_todo_list_items().values()
+        if empty_again and sum(bool(entry["uid"]) for entry in entries) > 1:
+            fake.shape, fake.skips_left, fake.read_at = "empty", 0, None
+            self.sync()
+
+    @rule(entity_id=st.sampled_from([A, B]))
+    def someone_adds_milk(self, entity_id: str) -> None:
+        """An item that is no task."""
+        self.write_line(entity_id, "Milk", ours=False)
 
     @rule(minutes=st.sampled_from([0, 1, 4]))
     def a_pass(self, minutes: int) -> None:
@@ -450,6 +558,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         for entity_id in (A, B):
             for line in self._open(entity_id):
                 line["unsure"] |= line["uid"] not in seen
+                line["empty_until"] = self.now
 
     @rule(reboot=st.booleans(), minutes=st.sampled_from([0, 2, 30]))
     def restart(self, reboot: bool = False, minutes: int = 0) -> None:
@@ -492,6 +601,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 if entry["uid"] not in there:
                     self._act(key.removeprefix("m1:"))
         asyncio.run(self.store.async_set_todo_list_items(old, {}))
+        self.known.clear()
         self.restart()
 
     def _options(self) -> dict[str, Any]:
@@ -509,6 +619,16 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             return  # a person does not take a broken list
         if entity_id != self.target:
             self.expected.clear()
+            self.known.clear()
+            for _, line in self._visible():
+                line["empty_until"] = self.now
+            fake = self.lists.get(entity_id)
+            if fake and (fake.was_wrong or fake.wrong_for):
+                # Known limit: the bookkeeping of the earlier time on this list is gone,
+                # and a wrong answer hides its ticked lines from the add. Such a line
+                # can read as a tick on a new line that the list shows too late.
+                done = [line["task"] for line in fake.lines if line["status"] == DONE]
+                self.late |= {task_id for task_id in done if task_id}
         self.target = entity_id
         self.entry.options = self._options()
         self.sync()
@@ -533,7 +653,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     @rule(name=st.sampled_from(NAMES))
     def completed_in_home_keeper(self, name: str) -> None:
         self._wait(timedelta(seconds=1))
-        if self.by_name[name] in self.tasks:
+        if self.by_name.get(name) in self.tasks:
             self.finish(self.by_name[name])
 
     # ── people ───────────────────────────────────────────────────────────────
@@ -619,11 +739,20 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             # A new line that nobody saw on an empty list (``EMPTY_LIST_GRACE``).
             self._wait(timedelta(days=1))
             self.sweeps(3)
+        # A list with "skips" can hold an old answer for 2 hours.
+        self.lists[self.target].skips_left, self.lists[self.target].read_at = 0, None
+        self.sweeps(2)
         for task_id, task in self.tasks.items():
             lines = [x for x in self._open(self.target) if x["task"] == task_id]
             # With two-way sync off, a ticked line stays as it is, with no new one.
             if self.two_way:
                 assert lines, f"{task['name']!r} is not on the list"
+            known = [
+                line["uid"]
+                for line in lines
+                if line["uid"] in self.known and line["summary"] == task["name"]
+            ]
+            assert len(known) < 2, f"{task['name']!r} is on the list {len(known)} times"
 
 
 TodoListSyncWorld.TestCase.settings = settings(
@@ -633,3 +762,75 @@ TodoListSyncWorld.TestCase.settings = settings(
     derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
 )
 TestTodoListSyncWorld = TodoListSyncWorld.TestCase
+
+
+# ── fixed sequences ──────────────────────────────────────────────────────────
+#
+# A random run finds these only sometimes. Each one runs in the same world, so the same
+# rules check it.
+
+
+@contextmanager
+def _world(**changes: Any) -> Iterator[TodoListSyncWorld]:
+    given = {
+        "two_way": True,
+        "vanish": True,
+        "drops_ticked": True,
+        "poll": False,
+        "skips": False,
+        "tasks": 3,
+        "sensor": False,
+    }
+    world = TodoListSyncWorld()
+    world.start(**{**given, **changes})
+    world.sweeps(1)
+    try:
+        yield world
+        world.all_is_well_again()
+    finally:
+        world.teardown()
+
+
+@pytest.mark.parametrize("shape", ["empty", "new"])
+@pytest.mark.parametrize("refused", [False, True])
+@pytest.mark.parametrize("completed", [False, True])
+def test_lines_that_return_after_the_answer(completed, refused, shape):
+    with _world() as world:
+        world.is_empty_for_hours(hours=3, shape=shape, milk=False, restarts=False)
+        world.sweeps(1)
+        if refused:
+            world.refuses_a_call(A, "no adds")
+        world.answers(completed=completed)
+        world.sweeps(1)
+        world.lists[A].fail.clear()
+        world.sweeps(3)
+
+
+@pytest.mark.parametrize("restarts", [False, True])
+@pytest.mark.parametrize("milk", [False, True])
+@pytest.mark.parametrize("returned", [0, 1, 2])
+def test_a_long_loss_with_a_partial_return(returned, milk, restarts):
+    with _world() as world:
+        world.is_empty_for_hours(hours=100, shape="new", milk=milk, restarts=restarts)
+        world.sweeps(3)
+        fake = world.lists[A]
+        fake.shape, fake.some = "some", {x["uid"] for x in fake.lines[:returned]}
+        world.sweeps(3)
+        fake.shape = "empty"
+        world.sweeps(3)
+
+
+def test_a_line_that_completes_nothing_counts_in_a_loss():
+    with _world(tasks=1, sensor=True) as world:
+        world.is_empty_for_hours(hours=3, shape="empty", milk=False, restarts=False)
+        world.sweeps(3)
+        assert world.driver._issues
+
+
+def test_the_list_is_right_again_when_the_answer_comes():
+    with _world(poll=True) as world:
+        world.is_empty_for_hours(hours=3, shape="empty", milk=False, restarts=False)
+        world.sweeps(1)
+        world.lists[A].wrong_until = world.now
+        # The entity still has the empty answer in memory.
+        world.answers(completed=True)

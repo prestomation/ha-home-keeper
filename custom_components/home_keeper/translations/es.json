@@ -1561,11 +1561,11 @@
   },
   "issues": {
     "todo_list_tasks_gone": {
-      "title": "Todas las tareas han desaparecido de {list}",
+      "title": "Han desaparecido tareas de {list}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Todas las tareas han desaparecido de {list}",
+            "title": "Han desaparecido tareas de {list}",
             "description": "Estas tareas ya no están en la lista de tareas {list}:\n\n{tasks}\n\n¿Las has completado?\n\nTambién puedes completar las tareas en Home Keeper o volver a añadir los elementos a la lista. Así, esta pregunta desaparecerá.",
             "menu_options": {
               "complete": "Marcarlas como completadas",

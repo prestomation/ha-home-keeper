@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 71b2342f8048
+source_hash: 7548970cda89
 ---
 
 # To-do, calendar and list sync
@@ -64,10 +64,10 @@ own event. `event` builds 1 event, the soonest. Range queries run in an executor
 
 `todo_list.py` and `shopping.py` plan, with the shared item rules of `todo_items.py`.
 `todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds ops plus
-the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op. The base class
-`todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard, the 4-pass budget (`_run_passes`) and
-the calls to the lists. A list that is unavailable or does not answer is left out of the snapshot,
-and its entries stay. No driver writes to our own list (`own_todo_entity_ids`).
+the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op. A failed add
+keeps its `replaces` (`not_added`). The base class `todo_sync_driver.TodoSyncDriver` holds the
+re-entrancy guard, the 4-pass budget (`_run_passes`) and the calls to the lists. A list that does
+not answer is not in the snapshot, and its entries stay. No driver writes to our own list.
 
 ### Item matching and the hold
 
@@ -107,8 +107,8 @@ item is ticked off. When the task is due again, a new item goes next to it. Adds
   then allows it, the task completes, at the time of the first read. Else the item is added again,
   and the old one goes if it comes back (`replaces`). An absent item never completes a task on a
   list that shows completed items (`completed_shown`).
-- **All gone.** If 2 or more items are absent and no item of the first such read is left, the
-  entries get `gone_at`, nothing completes, and a repair issue asks the user (see `_Missing`).
+- **All gone.** If 2 or more items are absent and no item of the last read with them is left, they
+  get `gone_at`, and only an answer to a repair issue completes them (see `_Missing`).
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date

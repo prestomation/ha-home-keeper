@@ -16,8 +16,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Changed
 
-- **Removed to-do items.** A task that you delete from a synced list now comes back if the list
-  shows completed items, as a Local To-do list does. Before, this completed the task.
+- **Removed to-do items.** If a synced list shows completed items, as a Local To-do list does, a
+  task that you delete from the list now comes back. Before, this completed the task.
 
 ## [0.41.0b2] - 2027-01-02
 

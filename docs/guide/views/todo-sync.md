@@ -88,17 +88,19 @@ There are 2 options under the list picker, and both are on by default.
 
 If the option is off or has no effect, a removed item is added again after 5 to 10 minutes.
 
-#### When all tasks are gone from a list
+#### When 2 or more tasks are gone from a list
 
 If 2 or more tasks are gone from a list, and none of the items that it showed before are
 left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets the question
-**All tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
+**Tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
 
 - **Complete them**: you checked off all of them.
 - **Put them back**: the list lost them. Home Keeper adds them again.
 
 If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
 again. The question goes away when each task is completed or back on the list.
+
+You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
 
 #### CalDAV and Nextcloud
 

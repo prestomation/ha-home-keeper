@@ -776,7 +776,7 @@ def test_the_answer_is_for_the_lines_that_are_still_gone(monkeypatch):
     assert world.issues.open == {}
 
 
-def test_tasks_that_cannot_be_put_back_are_added_at_the_next_pass(monkeypatch):
+def test_old_lines_go_when_the_first_try_to_put_them_back_failed(monkeypatch):
     world = _all_gone(monkeypatch)
     world.hass.services.fail = {"add_item"}
     asyncio.run(world.sync.async_answer(LIST, completed=False))
@@ -785,6 +785,11 @@ def test_tasks_that_cannot_be_put_back_are_added_at_the_next_pass(monkeypatch):
     world.read([])
     assert len(_services(world.hass, "add_item")) == tried + 2
     assert world.store.completed == []
+    names = {"i1": NAME, "i2": "Sweep the chimney"}
+    new = [_item(name, uid=f"new {uid}") for uid, name in names.items()]
+    world.read(new + [_item(name, uid=uid) for uid, name in names.items()])
+    removed = [data["item"] for data in _services(world.hass, "remove_item")]
+    assert sorted(removed) == [["i1"], ["i2"]]
 
 
 def test_an_answer_waits_for_a_list_that_cannot_be_read(monkeypatch):

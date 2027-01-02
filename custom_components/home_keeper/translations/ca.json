@@ -1561,11 +1561,11 @@
   },
   "issues": {
     "todo_list_tasks_gone": {
-      "title": "Totes les tasques han desaparegut de {list}",
+      "title": "Han desaparegut tasques de {list}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Totes les tasques han desaparegut de {list}",
+            "title": "Han desaparegut tasques de {list}",
             "description": "Aquestes tasques ja no són a la llista de tasques {list}:\n\n{tasks}\n\nLes has completat?\n\nTambé pots completar les tasques a Home Keeper o tornar a afegir els elements a la llista. Llavors aquesta pregunta desapareix.",
             "menu_options": {
               "complete": "Marca-les com a completades",
