@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 73716b21f3fd
+source_hash: 66bd1683d43b
 ---
 
 # Task model and recurrence
@@ -100,7 +100,7 @@ snooze. It probes 3 hours early, which is more than a daylight-saving shift.
 `moved_occurrences` holds at most `MAX_MOVED_OCCURRENCES` `{from, to}` pairs. The engine removes
 each `from` and adds each `to`. `recurrence.move_occurrence` takes the rule date or the current
 `to`. A move to its own date undoes it, and a `to` in the past or on a schedule date is refused.
-`next_due` changes only if it is the moved date or the new date is earlier, so a snooze stays.
+`next_due` changes only if it is the moved date or the new date is earlier, and not to a done date.
 `recurrence.prune_moves` drops past moves. `store.add_task` and `store.update_task` refuse
 `moved_occurrences`, so each move is checked.
 

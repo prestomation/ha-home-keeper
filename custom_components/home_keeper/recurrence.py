@@ -930,8 +930,10 @@ def move_occurrence(
         or (now < to < shown)
     ):
         # The shown date is the one that moved, or the new date comes first. A
-        # snooze or due-today is not on the schedule, so it keeps its date.
-        task["next_due"] = compute_next_due(task, now=now).isoformat()
+        # snooze or due-today is not on the schedule, so it keeps its date. The dates
+        # before the shown one are done or skipped, so they do not come back.
+        new = min(to, next_task_occurrence(task, after=max(now, shown)))
+        task["next_due"] = clamp_season(new, task).isoformat()
     return task, occurrence, previous_to
 
 

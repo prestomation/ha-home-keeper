@@ -269,6 +269,27 @@ def test_a_moved_next_date_stays():
     assert _due(task) == at(19)
 
 
+@pytest.mark.parametrize("deal", [r.skip_occurrence, _done])
+def test_a_move_of_the_next_date_does_not_bring_back_a_date_dealt_with_early(deal):
+    task = _mondays()
+    if deal is _done:
+        _done(task, at(2))
+    else:
+        r.skip_occurrence(task, now=at(2))
+    r.move_occurrence(task, at(12), at(13), now=at(3))
+    assert _due(task) == at(13)
+    # Past the date after it, which then comes first.
+    r.move_occurrence(task, at(12), at(20), now=at(3))
+    assert _due(task) == at(19)
+
+
+def test_a_move_of_an_early_done_date_to_an_earlier_day_shows_that_day():
+    task = _mondays()
+    _done(task, at(2))
+    r.move_occurrence(task, at(12), at(4), now=at(3))
+    assert _due(task) == at(4)
+
+
 # ── undo ─────────────────────────────────────────────────────────────────────
 
 

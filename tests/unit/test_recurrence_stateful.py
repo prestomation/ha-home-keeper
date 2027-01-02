@@ -256,14 +256,20 @@ class TaskLifeCycle(RuleBasedStateMachine):
         self.only_done = False
         self.before_completion = None
 
-    @rule(shift=st.integers(1, 60 * 24))
+    @rule(shift=st.integers(1, 60 * 24) | st.integers(-60 * 24 * 3, -1))
     def move(self, shift):
+        """Move the shown date. A date that is done or skipped does not come back."""
         shown = self._shown()
+        chosen = self.task["next_due"] in self.deferred
         target = shown + timedelta(minutes=shift)
         try:
             r.move_occurrence(self.task, shown, target, now=self.now)
         except ValueError:
-            pass  # A refused move leaves the task as it was.
+            return  # A refused move leaves the task as it was.
+        if shift < 0 and not chosen:
+            assert self._shown() == target
+        elif not chosen:
+            assert shown < self._shown() <= target
         self.only_done = False
         self.before_completion = None
 
