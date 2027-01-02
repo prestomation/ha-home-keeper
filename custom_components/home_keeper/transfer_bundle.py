@@ -35,6 +35,7 @@ from .const import (
     MAX_IMPORT_BYTES,
     OPTION_SHOPPING_LIST_ENTITY,
 )
+from .profiles import BUILT_IN_ALL_TASKS_ID
 from .transfer import (
     FILES_SECTION,
     SETTINGS_SECTIONS,
@@ -580,6 +581,8 @@ def _upsert(
                 )
             )
             continue
+        if record.get("id") == BUILT_IN_ALL_TASKS_ID:
+            continue  # each install has it, so it is never stored
         position = next(
             (
                 i

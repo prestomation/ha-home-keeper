@@ -617,6 +617,8 @@ export interface NotifyFilter {
   /** Drop the auto-created "Buy {part}" reminders — by kind, since they carry no
    *  id of their own to exclude. */
   exclude_shopping: boolean;
+  /** Add the use tasks, which have no due date, under each status. */
+  include_use_tasks: boolean;
   status: NotifyStatus;
 }
 

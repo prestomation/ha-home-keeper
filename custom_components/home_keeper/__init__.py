@@ -1674,7 +1674,10 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_list_profiles(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
         return {
-            "profiles": options.current_options(coord.entry).get(OPTION_PROFILES, [])
+            "profiles": profiles.with_built_in(
+                options.current_options(coord.entry)[OPTION_PROFILES],
+                coord.store.todo_entity_id,
+            )
         }
 
     async def handle_add_asset(call: ServiceCall) -> None:

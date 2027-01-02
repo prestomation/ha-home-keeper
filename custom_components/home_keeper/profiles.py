@@ -28,6 +28,7 @@ from .const import (
     COMPANION_KEY_DECLARATIVE_PREFIX,
     COMPANION_KEY_PROBLEM_SENSORS,
     DOMAIN,
+    REC_USE,
     TASK_SOURCE_DECLARATIVE_COMPANION,
     TASK_SOURCE_PROBLEM_SENSOR,
 )
@@ -53,6 +54,13 @@ STATUS_NONE = "none"
 # Wider than STATUSES by exactly STATUS_NONE, which is what keeps the service able to
 # ask for something a stored profile is not allowed to be.
 SERVICE_STATUSES = (*STATUSES, STATUS_NONE)
+
+# The profile that is always there. Its list is Home Keeper's own to-do list.
+# ``with_built_in`` adds it to each answer, and ``normalize_profiles`` drops it, so it
+# is never stored and a user cannot change or delete it.
+BUILT_IN_ALL_TASKS_ID = "home_keeper_all_tasks"
+# The name in actions. The panel and the card show a translated name.
+BUILT_IN_ALL_TASKS_NAME = "All tasks"
 
 
 def _str_list(value: Any) -> list[str]:
@@ -87,6 +95,7 @@ def normalize_filter(raw: Any) -> dict[str, Any]:
         "exclude_devices": _str_list(raw.get("exclude_devices")),
         "exclude_companions": _str_list(raw.get("exclude_companions")),
         "exclude_shopping": bool(raw.get("exclude_shopping")),
+        "include_use_tasks": bool(raw.get("include_use_tasks")),
         "status": status if status in STATUSES else STATUS_OVERDUE,
     }
 
@@ -127,10 +136,37 @@ def normalize_profile(raw: Any) -> dict[str, Any]:
 
 
 def normalize_profiles(raw: Any) -> list[dict[str, Any]]:
-    """Coerce the stored profile list, dropping non-dict entries."""
+    """Coerce the stored profile list, dropping non-dict entries.
+
+    The built-in profile is dropped too. A caller that reads the list and sends it
+    back sends that profile along.
+    """
     if not isinstance(raw, (list, tuple)):
         return []
-    return [normalize_profile(p) for p in raw if isinstance(p, dict)]
+    return [
+        normalize_profile(p)
+        for p in raw
+        if isinstance(p, dict) and p.get("id") != BUILT_IN_ALL_TASKS_ID
+    ]
+
+
+def with_built_in(
+    profiles: list[dict[str, Any]], todo_entity_id: str | None = None
+) -> list[dict[str, Any]]:
+    """*profiles* with the built-in "All tasks" profile in front.
+
+    *todo_entity_id* is Home Keeper's own to-do list, which reads the tasks itself.
+    The list sync works from the stored profiles, so it never writes to that list.
+    """
+    built_in = normalize_profile(
+        {
+            "id": BUILT_IN_ALL_TASKS_ID,
+            "name": BUILT_IN_ALL_TASKS_NAME,
+            "filter": {"status": STATUS_ALL, "include_use_tasks": True},
+            "sync": {"entity_id": todo_entity_id, "vanish_as_completed": False},
+        }
+    )
+    return [built_in, *profiles]
 
 
 def synced_profiles(profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -146,16 +182,18 @@ def synced_profiles(profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def resolve_profile(
     profiles: list[dict[str, Any]], key: str | None
 ) -> dict[str, Any] | None:
-    """Find a profile by ``id`` (preferred) or, failing that, by ``name``."""
+    """Find a profile by ``id`` (preferred) or, failing that, by ``name``.
+
+    A user's profile wins a name that the built-in profile has too, so an automation
+    that names it keeps its meaning.
+    """
     if not key:
         return None
     for profile in profiles:
         if profile.get("id") == key:
             return profile
-    for profile in profiles:
-        if profile.get("name") == key:
-            return profile
-    return None
+    named = [profile for profile in profiles if profile.get("name") == key]
+    return min(named, key=lambda p: p.get("id") == BUILT_IN_ALL_TASKS_ID, default=None)
 
 
 def with_status(filt: dict[str, Any], status: str | None) -> dict[str, Any]:
@@ -227,8 +265,10 @@ def matches_filter(
     """Whether *task* belongs to a profile's list under *filt* at *now*.
 
     A task qualifies only if it is live now: enabled and scheduled (a non-``None``
-    ``next_due``). On top of that it must clear the label/area/device filters (each is
-    an OR within the list, AND across the lists; an empty list means "any") and the
+    ``next_due``). A use task has no date, so it qualifies only with
+    ``include_use_tasks``, under each ``status``. On top of that it must clear the
+    label/area/device filters (each is an OR within the list, AND across the lists; an
+    empty list means "any") and the
     ``status`` due-state.
 
     A ``problem``-sensor-synced task is an ordinary member of that set. It is armed —
@@ -265,21 +305,22 @@ def matches_filter(
     """
     if not task.get("enabled", True):
         return False
-    if task.get("next_due") is None:
-        return False
-
     status = filt.get("status", STATUS_OVERDUE)
     # A per-call override from ``home_keeper.notify`` (never a saved profile — see
     # STATUS_NONE). Answered before the date work below because no task can satisfy it.
     if status == STATUS_NONE:
         return False
-    overdue = recurrence.is_overdue(task, now=now)
-    if status == STATUS_OVERDUE and not overdue:
-        return False
-    if status == STATUS_DUE_SOON and not (
-        overdue or recurrence.is_due_soon(task, window, now=now)
-    ):
-        return False
+    if task.get("next_due") is None:
+        if not filt.get("include_use_tasks") or task.get("recurrence_type") != REC_USE:
+            return False
+    else:
+        overdue = recurrence.is_overdue(task, now=now)
+        if status == STATUS_OVERDUE and not overdue:
+            return False
+        if status == STATUS_DUE_SOON and not (
+            overdue or recurrence.is_due_soon(task, window, now=now)
+        ):
+            return False
 
     task_labels = set(task.get("labels") or [])
     area_id = task.get("area_id")
@@ -324,7 +365,7 @@ def matches_filter(
 
 
 def _due_key(task: dict[str, Any]) -> tuple[datetime, str]:
-    # next_due is guaranteed non-None by matches_filter; earliest first = most overdue
+    # next_due is guaranteed non-None by due_queue; earliest first = most overdue
     # first, with the name as a stable tiebreak.
     return (datetime.fromisoformat(task["next_due"]), str(task.get("name") or ""))
 
@@ -336,6 +377,15 @@ def due_queue(
     now: datetime,
     window: timedelta = DUE_SOON_WINDOW,
 ) -> list[dict[str, Any]]:
-    """The ordered list of tasks a profile surfaces, most-overdue first."""
-    matched = [t for t in tasks if matches_filter(t, filt, now=now, window=window)]
+    """The ordered list of dated tasks a profile surfaces, most-overdue first.
+
+    A use task has no date and never ends. A walk through this queue would never
+    reach its end with one in it, so the queue leaves use tasks out.
+    """
+    matched = [
+        t
+        for t in tasks
+        if t.get("next_due") is not None
+        and matches_filter(t, filt, now=now, window=window)
+    ]
     return sorted(matched, key=_due_key)

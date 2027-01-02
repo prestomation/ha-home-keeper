@@ -65,6 +65,8 @@ which shape. For a feature request, make the options page, then build the recomm
   ([ci-and-ha-versions.md](.amazonq/rules/ci-and-ha-versions.md)).
 - **Never post on a PR or an issue**: no comment, no review and no thread reply. Findings go in
   the PR body. Before each push, a separate subagent reviews the diff. Fix what is valid.
+- **Review each PR before its merge** with the `pre-merge-review` skill: correctness, model tests
+  for the business rules, and no duplicate of code that must stay the same.
 - Link the issue with `Fixes #N`. The release closes it. The `preview-comment` skill drafts a
   comment for the maintainer, who posts it.
 

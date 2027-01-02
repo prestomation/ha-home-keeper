@@ -18,6 +18,7 @@ import {
   bucketByKey,
   isBuyTask,
   isUseTask,
+  profileLabel,
   profileMatches,
   statusBucket,
   taskAreaId,
@@ -289,9 +290,10 @@ function taskBar(
 
 /** The active filters of the task list, as chips. */
 function listChips(p: PanelHost): ListChip[] {
+  const profile = activeProfile(p);
   return activeListChips({
     filter: p._filter,
-    profileName: activeProfile(p)?.name ?? null,
+    profileName: profile ? profileLabel(profile, p._options?.profiles ?? []) : null,
     query: p._query,
   });
 }
@@ -413,7 +415,7 @@ function profileControl(p: PanelHost): string {
     )}</option>`;
   const options = [
     opt('', t('filter.profileNone')),
-    ...profiles.map((x) => opt(x.id, x.name)),
+    ...profiles.map((x) => opt(x.id, profileLabel(x, profiles))),
   ].join('');
   return `
       <label class="hk-control hk-menu">
