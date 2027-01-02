@@ -158,11 +158,12 @@ test.describe('Home Keeper — every delete asks first', { tag: '@responsive' },
         },
       ],
     });
+    // How many of each are stored. The built-in profile is not one of them.
     const stored = async () =>
       page.evaluate(async () => {
         const hass = (document.querySelector('home-assistant') as any).hass;
         const res = await hass.callWS({ type: 'home_keeper/get_options' });
-        return { n: res.options.notifications.length, p: res.options.profiles.length };
+        return { n: res.options.notifications.length, p: res.options.profiles.length - 1 };
       });
     const openRow = async (panel: Locator, list: string, name: string): Promise<Locator> => {
       const row = panel.locator(`${list} .hk-item-card`).filter({ hasText: name }).first();

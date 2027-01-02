@@ -314,3 +314,49 @@ def test_a_string_for_a_list_option_is_refused(key: str) -> None:
     # A real list and a cleared value still write.
     assert _set(hass, entry, {key: ["a"]})[key] == ["a"]
     assert _set(hass, entry, {key: None})[key] == []
+
+
+def test_the_built_in_profile_is_in_the_answer_and_not_in_the_entry():
+    """A save that sends the whole list back stores the user profiles only."""
+    entry = _FakeEntry({})
+    hass = _FakeHass()
+    mine = {"id": "p1", "name": "Mine"}
+    shown = opts.with_built_in_profile(opts.current_options(entry), "todo.hk")
+    assert [p["id"] for p in shown[const.OPTION_PROFILES]] == ["home_keeper_all_tasks"]
+    assert shown[const.OPTION_PROFILES][0]["sync"]["entity_id"] == "todo.hk"
+    sent = [*shown[const.OPTION_PROFILES], mine]
+    merged = asyncio.run(
+        opts.async_set_options(hass, entry, {const.OPTION_PROFILES: sent})
+    )
+    assert [p["id"] for p in merged[const.OPTION_PROFILES]] == ["p1"]
+    assert [p["id"] for p in entry.options[const.OPTION_PROFILES]] == ["p1"]
+
+
+def test_the_answer_with_the_built_in_profile_leaves_the_options_as_they_are():
+    entry = _FakeEntry({const.OPTION_PROFILES: [{"id": "p1", "name": "Mine"}]})
+    current = opts.current_options(entry)
+    shown = opts.with_built_in_profile(current, None)
+    assert [p["id"] for p in current[const.OPTION_PROFILES]] == ["p1"]
+    assert len(shown[const.OPTION_PROFILES]) == 2
+    assert {k: v for k, v in shown.items() if k != const.OPTION_PROFILES} == {
+        k: v for k, v in current.items() if k != const.OPTION_PROFILES
+    }
+
+
+def test_a_notification_can_use_the_built_in_profile():
+    """The profile is always there, so no save of the profiles is refused for it."""
+    entry = _FakeEntry(
+        {
+            const.OPTION_PROFILES: [{"id": "p1", "name": "Mine"}],
+            const.OPTION_NOTIFICATIONS: [
+                {"id": "n1", "name": "All", "profile_id": "home_keeper_all_tasks"}
+            ],
+        }
+    )
+    merged = asyncio.run(
+        opts.async_set_options(_FakeHass(), entry, {const.OPTION_PROFILES: []})
+    )
+    assert merged[const.OPTION_PROFILES] == []
+    assert merged[const.OPTION_NOTIFICATIONS][0]["profile_id"] == (
+        "home_keeper_all_tasks"
+    )

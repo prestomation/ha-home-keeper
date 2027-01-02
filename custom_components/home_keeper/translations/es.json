@@ -103,6 +103,10 @@
           "name": "Enlaces de tarjeta",
           "description": "Enlaces de electrodoméstico para mostrar en la fila de tarjeta del panel de control de esta tarea: una lista de objetos (asset_id, entry_id) que apuntan a los enlaces de documento o metadatos de un electrodoméstico. Normalmente se establece desde el editor de tareas del panel."
         },
+        "steps": {
+          "name": "Pasos",
+          "description": "Los pasos de la tarea, en orden, cada uno con un texto y un id y un indent opcionales. Omite el id de un paso nuevo. Pon indent en 1 para colocar un paso debajo del que está encima."
+        },
         "task_chips": {
           "name": "Chips de tarea",
           "description": "Chips de metadatos proporcionados por la integración, mostrados en la lista de tareas y la tarjeta del panel de control: una lista de objetos (label, icon?, url?). No editable por el usuario en el panel."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Enlaces de tarjeta",
           "description": "Enlaces de electrodoméstico para mostrar en la fila de tarjeta del panel de control de esta tarea (reemplaza el conjunto actual): una lista de objetos (asset_id, entry_id). Normalmente se establece desde el editor de tareas del panel."
+        },
+        "steps": {
+          "name": "Pasos",
+          "description": "Sustituye los pasos de la tarea por esta lista, en orden. Envía el id de un paso guardado para conservar su marca y su sangría. Pon indent en 1 o 0 para cambiarla."
         },
         "task_chips": {
           "name": "Chips de tarea",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Origen",
           "description": "Marcador de formato libre opcional que se devuelve en el evento home_keeper_task_skipped, para que una integración contribuyente pueda reconocer e ignorar la omisión que ella misma desencadenó (prevención de bucles). Home Keeper no lo interpreta."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Marcar paso",
+      "description": "Marca 1 paso de una tarea o quita su marca. En un paso con subpasos, esto cambia todos sus subpasos. La tarea sigue abierta hasta que la completes.",
+      "fields": {
+        "task_id": {
+          "name": "Nombre o ID de la tarea",
+          "description": "El id o el nombre de la tarea."
+        },
+        "step_id": {
+          "name": "Texto o ID del paso",
+          "description": "El texto o el id del paso. Usa el id si 2 pasos tienen el mismo texto."
+        },
+        "done": {
+          "name": "Hecho",
+          "description": "Activado marca el paso. Desactivado quita su marca."
+        },
+        "origin": {
+          "name": "Origen",
+          "description": "Un marcador que el evento home_keeper_task_step_checked repite. Una integración lo usa para ignorar sus propios cambios."
         }
       }
     },
@@ -1333,6 +1363,7 @@
               "task_triggered": "Tarea activada",
               "task_snoozed": "Tarea pospuesta",
               "task_skipped": "Tarea omitida",
+              "task_step_checked": "Paso de tarea marcado",
               "task_due_today_set": "Tarea marcada para hoy",
               "task_skip_updated": "Omisión actualizada",
               "task_skip_removed": "Omisión eliminada",
@@ -1411,6 +1442,10 @@
     "task_skipped": {
       "name": "Tarea omitida",
       "description": "Se activa cuando se omite una tarea."
+    },
+    "task_step_checked": {
+      "name": "Paso de tarea marcado",
+      "description": "Se activa cuando se marca un paso de una tarea o se quita su marca."
     },
     "task_due_today_set": {
       "name": "Tarea marcada para hoy",
@@ -1594,6 +1629,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Varios pasos de la tarea tienen el texto {name}. Usa un id en su lugar: {ids}"
+    },
+    "unknown_step": {
+      "message": "La tarea no tiene ningún paso {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

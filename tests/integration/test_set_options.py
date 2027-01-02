@@ -150,9 +150,11 @@ def test_device_exclusion_does_not_drop_deviceless_sensors(ha):
 
 
 def _profile_ids(ha) -> list[str]:
-    """The stored profiles, over the one service that reads them back."""
+    """The user profiles, over the one service that reads them back."""
     resp = call_service(ha, "home_keeper", "list_profiles", {}, return_response=True)
-    return [p["id"] for p in resp.get("service_response", resp)["profiles"]]
+    ids = [p["id"] for p in resp.get("service_response", resp)["profiles"]]
+    assert ids.pop(0) == "home_keeper_all_tasks"  # the built-in one
+    return ids
 
 
 _GUARD_PROFILE = {

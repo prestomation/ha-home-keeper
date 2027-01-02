@@ -399,3 +399,24 @@ def test_b16_9_one_working_target_is_enough_to_report_the_task(caplog):
     assert response == {"matched": 1, "sent": "t1"}
     assert [c[1] for c in hass.services.calls] == ["mobile_app_phone"]
     assert "notify.mobile_app_old" in caplog.text
+
+
+def test_a_notification_with_the_built_in_profile_sends_the_dated_tasks():
+    """By id from a saved notification, and by name from the ``profile`` field."""
+    tasks = {
+        "t1": overdue_task("t1", days=3),
+        "u1": {
+            **overdue_task("u1", days=1),
+            "recurrence_type": "use",
+            "next_due": None,
+        },
+    }
+    options = _options(profile_id="home_keeper_all_tasks")
+    for call in (
+        {"notification": "n1"},
+        {"profile": "home_keeper_all_tasks", "target": ["mobile_app_phone"]},
+        {"profile": "All tasks", "target": ["mobile_app_phone"]},
+    ):
+        response, error = _run(FakeHass(), FakeCoord(tasks, options), call)
+        assert error is None, call
+        assert response["matched"] == 1, call
