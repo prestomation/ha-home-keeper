@@ -17,7 +17,7 @@ implements:
   - custom_components/home_keeper/frontend/src/preset-summary.ts
   - custom_components/home_keeper/frontend/src/panel-preset-nudge.ts
 related: [sensor-tasks, store, events-api, transfer, frontend]
-source_hash: 3da3a8eee27b
+source_hash: 74514d37b1c8
 ---
 
 # Companions and presets

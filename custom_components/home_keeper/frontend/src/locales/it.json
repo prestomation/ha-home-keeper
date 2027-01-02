@@ -358,7 +358,7 @@
   "help.sensor_entity_id": "L'entità che guida questa attività: un contatore d'uso, una misura o un sensore binario che segnala acceso e spento.",
   "help.sensor_for": "Per quanto tempo (secondi) la condizione deve mantenersi prima che l'attività sia dovuta. 0 si attiva subito.",
   "help.sensor_mode": "Uso / contatore misura quanto sale il sensore. Soglia scatta al superamento di un valore. Stato scatta al passaggio a uno stato preciso o all'uscita da esso.",
-  "help.sensor_state": "Lo stato con cui confrontare. Un sensore binario segnala acceso o spento.",
+  "help.sensor_state": "Lo stato con cui confrontare. Se non è nell'elenco, scrivilo esattamente, con le stesse maiuscole e minuscole.",
   "help.sensor_state_comparison": "Seleziona «Non è» se conosci solo lo stato normale.",
   "help.sensor_target": "Unità di utilizzo prima che l'attività scada. Il conteggio parte dalla lettura qui sotto, o da quanto segna ora il sensore se la lasci vuota.",
   "help.sensor_value": "Il valore con cui viene confrontata la lettura del sensore.",

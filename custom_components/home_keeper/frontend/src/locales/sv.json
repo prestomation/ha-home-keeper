@@ -347,7 +347,7 @@
   "help.sensor_entity_id": "Entiteten som driver den här uppgiften: en förbrukningsmätare, en mätning eller en binär sensor som rapporterar på och av.",
   "help.sensor_for": "Hur länge (sekunder) villkoret måste hålla innan uppgiften förfaller. 0 utlöser direkt.",
   "help.sensor_mode": "Förbrukning / mätare räknar hur långt sensorn stiger. Tröskel utlöses när den passerar ett värde. Tillstånd utlöses när den växlar till eller lämnar ett visst tillstånd.",
-  "help.sensor_state": "Tillståndet att jämföra med. En binär sensor rapporterar på eller av.",
+  "help.sensor_state": "Tillståndet att jämföra med. Om det inte finns i listan skriver du det exakt, med samma stora och små bokstäver.",
   "help.sensor_state_comparison": "Välj ”Är inte” om du bara känner till det normala tillståndet.",
   "help.sensor_target": "Användningsenheter innan uppgiften förfaller. Räkningen startar vid avläsningen nedan, eller vid det sensorn visar nu om du lämnar den tom.",
   "help.sensor_value": "Värdet som sensorns värde jämförs med.",

@@ -953,7 +953,7 @@ describe('the known states of the state box', () => {
     },
     formatEntityState: (_entity, state) =>
       ({ ready: 'Ready', paper_jam: 'Papierstau' })[state] ?? state,
-    formatEntityAttributeValue: (_entity, _name, value) => (value === true ? 'Yes' : 'Eco mode'),
+    formatEntityAttributeValue: (_entity, _name, value) => ({ true: 'Yes', false: 'No' })[value] ?? 'Eco mode',
   };
   const of = (entityId, attribute = '') => ({ entityId, attribute });
 
@@ -972,7 +972,14 @@ describe('the known states of the state box', () => {
     expect(knownStates(hass, [of('sensor.printer', 'mode')])).toEqual([
       { value: 'eco', label: 'Eco mode', names: ['Eco mode'] },
     ]);
-    expect(knownStates(hass, [of('sensor.printer', 'lid')])).toMatchObject([{ value: 'True', label: 'Yes' }]);
+    // A boolean has 2 values, and the text that Python writes for them.
+    const lid = knownStates(hass, [of('sensor.printer', 'lid')]);
+    expect(lid).toMatchObject([
+      { value: 'True', label: 'Yes' },
+      { value: 'False', label: 'No' },
+    ]);
+    expect(rawState('true', lid)).toBe('True');
+    expect(rawState('false', lid)).toBe('False');
     expect(knownStates(hass, [of('sensor.printer', 'gone')])).toEqual([]);
   });
 
@@ -993,6 +1000,27 @@ describe('the known states of the state box', () => {
     const both = knownStates(home, [of('binary_sensor.battery'), door]);
     expect(both.map((k) => k.label)).toEqual(['on', 'off']);
     for (const text of ['low', 'Open']) expect(rawState(text, both)).toBe('on');
+  });
+
+  it('tells 2 states with the same name apart', () => {
+    const states = {
+      'sensor.printer': { state: 'idle', attributes: { options: ['idle', 'standby', 'busy'] } },
+    };
+    const labels = (names) =>
+      knownStates({ states, formatEntityState: (_entity, state) => names[state] }, [
+        of('sensor.printer'),
+      ]).map((k) => k.label);
+    expect(labels({ idle: 'Ready', standby: 'Ready', busy: 'Busy' })).toEqual([
+      'Ready (idle)',
+      'Ready (standby)',
+      'Busy',
+    ]);
+    // The name of one state is the raw text of the other one.
+    expect(labels({ idle: 'idle', standby: 'Idle', busy: 'Busy' })).toEqual([
+      'idle',
+      'Idle (standby)',
+      'Busy',
+    ]);
   });
 
   it('reads a typed name as the raw state', () => {

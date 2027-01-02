@@ -727,14 +727,16 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     );
   };
 
-  // Every field is labelled from its own key rather than `field.<name>`. Three fields
+  // Every field is labelled from its own key rather than `field.<name>`. Four fields
   // carry a helper. Two say what a template can read: the notes template, and the
   // trigger template, which sees the same vocabulary. The third says what the task
-  // labels do to the tasks that already exist.
+  // labels do to the tasks that already exist. The fourth is the one of the task form:
+  // a state that is not in the list must be typed exactly.
   const HELPERS: Record<string, string> = {
     notes_template: 'declarative.companions.template_help',
     template: 'declarative.companions.template_trigger_help',
     labels: 'declarative.companions.labels_help',
+    state: 'help.sensor_state',
   };
   const labelling = {
     computeLabel: (s: { name: string }): string =>

@@ -347,7 +347,7 @@
   "help.sensor_entity_id": "Die Entität, die diese Aufgabe steuert: ein Verbrauchszähler, ein Messwert oder ein binärer Sensor, der Ein und Aus meldet.",
   "help.sensor_for": "Wie lange (Sekunden) die Bedingung erfüllt sein muss, bevor die Aufgabe fällig ist. 0 löst sofort aus.",
   "help.sensor_mode": "Verbrauch / Zähler misst, wie weit der Sensor steigt. Schwellenwert löst beim Überschreiten eines Werts aus. Zustand löst beim Wechsel in einen bestimmten Zustand oder beim Verlassen dieses Zustands aus.",
-  "help.sensor_state": "Der Zustand, mit dem verglichen wird. Ein binärer Sensor meldet Ein oder Aus.",
+  "help.sensor_state": "Der Zustand, mit dem verglichen wird. Wenn er nicht in der Liste steht, gib ihn genau ein, mit derselben Groß- und Kleinschreibung.",
   "help.sensor_state_comparison": "Wähle „Ist nicht“, wenn du nur den normalen Zustand kennst.",
   "help.sensor_target": "Verbrauchseinheiten, bevor die Aufgabe fällig ist. Gezählt wird ab dem Wert unten – oder ab dem aktuellen Sensorwert, wenn Sie ihn leer lassen.",
   "help.sensor_value": "Der Wert, mit dem der Sensorwert verglichen wird.",

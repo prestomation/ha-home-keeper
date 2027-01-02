@@ -358,7 +358,7 @@
   "help.sensor_entity_id": "La entidad que impulsa esta tarea: un contador de uso, una medición o un sensor binario que informa de activado y desactivado.",
   "help.sensor_for": "Cuánto tiempo (segundos) debe mantenerse la condición antes de que venza la tarea. 0 se activa de inmediato.",
   "help.sensor_mode": "Uso / contador cuenta cuánto sube el sensor. Umbral se dispara al cruzar un valor. Estado se dispara al cambiar a un estado concreto o al salir de él.",
-  "help.sensor_state": "El estado con el que se compara. Un sensor binario informa de activado o desactivado.",
+  "help.sensor_state": "El estado con el que se compara. Si no está en la lista, escríbelo exactamente, con las mismas mayúsculas y minúsculas.",
   "help.sensor_state_comparison": "Selecciona «No es» si solo conoces el estado normal.",
   "help.sensor_target": "Unidades de uso antes de que venza la tarea. El recuento empieza en la lectura de abajo o, si la dejas vacía, en lo que marque ahora el sensor.",
   "help.sensor_value": "El valor con el que se compara la lectura del sensor.",

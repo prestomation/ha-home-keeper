@@ -347,7 +347,7 @@
   "help.sensor_entity_id": "Entiteten som driver denne oppgaven: en forbruksmåler, en måling eller en binær sensor som melder på og av.",
   "help.sensor_for": "Hvor lenge (sekunder) betingelsen må holde før oppgaven forfaller. 0 utløser umiddelbart.",
   "help.sensor_mode": "Forbruk / måler teller hvor høyt sensoren stiger. Terskel utløses når den krysser en verdi. Tilstand utløses når den går til eller forlater en gitt tilstand.",
-  "help.sensor_state": "Tilstanden det sammenlignes med. En binær sensor melder på eller av.",
+  "help.sensor_state": "Tilstanden det sammenlignes med. Hvis den ikke er på listen, må du skrive den nøyaktig, med de samme store og små bokstavene.",
   "help.sensor_state_comparison": "Velg «Er ikke» hvis du bare kjenner den normale tilstanden.",
   "help.sensor_target": "Bruksenheter før oppgaven forfaller. Tellingen starter ved avlesningen under, eller ved det sensoren viser nå hvis du lar den stå tom.",
   "help.sensor_value": "Verdien sensorens avlesning sammenlignes med.",

@@ -347,7 +347,7 @@
   "help.sensor_entity_id": "Entiteetti, joka ohjaa tätä tehtävää: käyttömittari, mittaus tai binäärianturi, joka ilmoittaa päällä ja pois.",
   "help.sensor_for": "Kuinka kauan (sekunteina) ehdon on pysyttävä voimassa ennen kuin tehtävä erääntyy. 0 laukeaa heti.",
   "help.sensor_mode": "Käyttö / mittari laskee, kuinka pitkälle anturi nousee. Kynnys laukeaa arvon ylittyessä. Tila laukeaa, kun anturi vaihtuu tiettyyn tilaan tai poistuu siitä.",
-  "help.sensor_state": "Tila, johon verrataan. Binäärianturi ilmoittaa päällä tai pois.",
+  "help.sensor_state": "Tila, johon verrataan. Jos se ei ole luettelossa, kirjoita se täsmälleen samoin isoin ja pienin kirjaimin.",
   "help.sensor_state_comparison": "Valitse ”Ei ole”, jos tiedät vain normaalin tilan.",
   "help.sensor_target": "Käyttöyksiköitä ennen tehtävän erääntymistä. Laskenta alkaa alla olevasta lukemasta tai anturin nykylukemasta, jos jätät sen tyhjäksi.",
   "help.sensor_value": "Arvo, johon anturin lukemaa verrataan.",

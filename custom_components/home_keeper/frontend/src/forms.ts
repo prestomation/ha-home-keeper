@@ -483,9 +483,10 @@ export interface KnownState {
 
 /**
  * The states that *sources* are known to have, as the options of the state box: both
- * states of a binary sensor, the list that an enum entity gives, and the present one.
- * The label is the name that Home Assistant shows, or the raw text if 2 entities have
- * different names for it, as "Low" and "Open" for `on`.
+ * states of a binary sensor or of a boolean attribute, the list that an enum entity
+ * gives, and the present one. The label is the name that Home Assistant shows, or the
+ * raw text if 2 entities have different names for it, as "Low" and "Open" for `on`. If 2
+ * states have the same name, the raw text comes after it, as "Ready (idle)".
  */
 export function knownStates(
   hass: Hass | undefined,
@@ -496,8 +497,10 @@ export function knownStates(
     const live = hass?.states?.[entityId];
     if (!live) continue;
     const given = entityId.startsWith('binary_sensor.') ? ['on', 'off'] : live.attributes?.options;
-    const listed: unknown[] = !attribute && Array.isArray(given) ? given : [];
     const present = attribute ? live.attributes?.[attribute] : live.state;
+    const listed: unknown[] = attribute
+      ? typeof present === 'boolean' ? [true, false] : []
+      : Array.isArray(given) ? given : [];
     for (const raw of [...listed, present]) {
       const value = stateText(raw)?.trim();
       if (!value || isNoState(value)) continue;
@@ -509,7 +512,13 @@ export function knownStates(
       known.set(value, { value, label: names.length > 1 ? value : name, names });
     }
   }
-  return [...known.values()];
+  const all = [...known.values()];
+  const shown = (label: string): number =>
+    all.filter((k) => k.label.toLowerCase() === label.toLowerCase()).length;
+  return all.map((k) => ({
+    ...k,
+    label: shown(k.label) > 1 && k.label !== k.value ? `${k.label} (${k.value})` : k.label,
+  }));
 }
 
 /**

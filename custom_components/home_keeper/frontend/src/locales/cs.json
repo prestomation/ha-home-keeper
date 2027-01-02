@@ -369,7 +369,7 @@
   "help.sensor_entity_id": "Entita, která řídí tento úkol: měřič využití, měření nebo binární senzor hlásící zapnuto a vypnuto.",
   "help.sensor_for": "Jak dlouho (v sekundách) musí podmínka platit, než nastane termín úkolu. 0 spustí okamžitě.",
   "help.sensor_mode": "Využití / měřič počítá, jak vysoko senzor vystoupá. Práh se spustí při překročení hodnoty. Stav se spustí při změně na daný stav nebo při jeho opuštění.",
-  "help.sensor_state": "Stav, se kterým se porovnává. Binární senzor hlásí zapnuto nebo vypnuto.",
+  "help.sensor_state": "Stav, se kterým se porovnává. Pokud není v seznamu, zadejte ho přesně, se stejnými velkými a malými písmeny.",
   "help.sensor_state_comparison": "Vyberte „Není“, pokud znáte jen normální stav.",
   "help.sensor_target": "Počet jednotek využití, než bude úkol splatný. Počítání začíná od hodnoty níže, nebo od aktuální hodnoty senzoru, pokud ji necháte prázdnou.",
   "help.sensor_value": "Hodnota, se kterou se porovnává hodnota senzoru.",
