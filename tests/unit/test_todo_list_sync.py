@@ -195,6 +195,8 @@ class _FakeHAStore:
 
 todo_list_sync = _load_module()
 store_mod = _load_store()
+# Each save sends a signal, and the real dispatcher needs more than a fake ``hass``.
+store_mod.async_dispatcher_send = lambda *args: None
 ORIGIN = sys.modules["hk.const"].ORIGIN_TODO_SYNC
 TaskValidationError = sys.modules["hk.models"].TaskValidationError
 profiles = sys.modules["hk.profiles"]

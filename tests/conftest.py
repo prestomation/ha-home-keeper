@@ -65,9 +65,11 @@ _PURE_MODULES = (
     # copies of it loaded, one of them nobody's tests can reach.
     "todo_items",
     "shopping",
+    # The checklist of steps in a task. Stdlib only. ``problem_tasks`` and ``transfer``
+    # import it.
+    "steps",
     "problem_tasks",
     "sensor_tasks",
-    "appliance_report",
     "companions_catalog",
     # The companion panel tab contract. It imports only ``const`` at run time.
     "panel_tabs",
@@ -107,6 +109,8 @@ _PURE_MODULES = (
     # allowlist. Load ``declarative_companions`` after ``models`` since it does
     # ``from . import models``.
     "declarative_companions",
+    # ``appliance_report`` imports ``declarative_companions``, so it comes after it.
+    "appliance_report",
     # The integration presets' data: the catalog and the task names. Pure data, and
     # ``declarative_presets`` imports both, so they come before it.
     "declarative_preset_text",

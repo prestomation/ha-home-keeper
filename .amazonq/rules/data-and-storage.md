@@ -104,6 +104,12 @@ Details are in [completions](../../docs/design/completions.md).
 - **`completion_blocked` decides who can press Done**, on every surface.
   `clear_on_recover` sets it for a declarative companion's task.
 
+- **A new path that completes or skips a task calls `steps.clear_for_next_time`** after the
+  log entry, and only for the latest Done or Skip. Never clear steps in `recurrence.py`,
+  because an import replays old history through it ([task-steps](../../docs/design/task-steps.md)).
+- **Only `check_step` and an import write the `done` of a step.** `add_task` and `update_task`
+  refuse it, and the store keeps the check of each id.
+
 ## Appliances, parts and stock
 
 - Keep appliance metadata apart from device creation. An `existing` appliance never

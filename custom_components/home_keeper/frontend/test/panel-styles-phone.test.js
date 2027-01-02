@@ -43,8 +43,8 @@ describe('phone layout rules', () => {
     expect(rule(phone, '.hk-stock')).toContain('height: var(--hk-tap)');
   });
 
-  it('X11-7: the stock box and the note editor use 16px text', () => {
-    expect(rule(phone, '.hk-stock-input, .hk-note-input')).toContain('font-size: 16px');
+  it('X11-7: the stock box, the note editor and a step use 16px text', () => {
+    expect(rule(phone, '.hk-stock-input, .hk-note-input, .hk-step-input')).toContain('font-size: 16px');
   });
 
   it('#399: the task cover goes full width above the name', () => {

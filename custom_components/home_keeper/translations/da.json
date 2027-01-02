@@ -103,6 +103,10 @@
           "name": "Kortlinks",
           "description": "Apparatlinks, der skal vises på denne opgaves dashboard-kortrække – en liste af (asset_id, entry_id)-objekter, der peger på et apparats dokument- eller metadatalinks. Angives normalt fra panelets opgaveredigering."
         },
+        "steps": {
+          "name": "Trin",
+          "description": "Opgavens trin i rækkefølge, hvert med en tekst og et valgfrit id og indent. Udelad id'et for et nyt trin. Sæt indent til 1 for at placere et trin under trinnet over det."
+        },
         "task_chips": {
           "name": "Opgavechips",
           "description": "Metadatachips leveret af integrationen og vist i opgavelisten og dashboard-kortet – en liste af (label, icon?, url?)-objekter. Kan ikke redigeres af brugeren i panelet."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Kortlinks",
           "description": "Apparatlinks, der skal vises på denne opgaves dashboard-kortrække (erstatter det aktuelle sæt) – en liste af (asset_id, entry_id)-objekter. Angives normalt fra panelets opgaveredigering."
+        },
+        "steps": {
+          "name": "Trin",
+          "description": "Erstatter opgavens trin med denne liste i rækkefølge. Send id'et for et gemt trin for at beholde dets hak og indrykning. Sæt indent til 1 eller 0 for at ændre den."
         },
         "task_chips": {
           "name": "Opgavechips",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Oprindelse",
           "description": "Valgfri fritekstmarkør, der gengives i home_keeper_task_skipped-hændelsen, så en bidragende integration kan genkende og ignorere den overspringning, den udløste (sløjfeforebyggelse). Home Keeper fortolker den ikke."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Sæt hak ved trin",
+      "description": "Sætter hak ved 1 trin i en opgave eller fjerner hakket. For et trin med undertrin gælder dette alle dets undertrin. Opgaven forbliver åben, indtil du fuldfører den.",
+      "fields": {
+        "task_id": {
+          "name": "Opgavenavn eller -ID",
+          "description": "Opgavens id eller navn."
+        },
+        "step_id": {
+          "name": "Trinnets tekst eller ID",
+          "description": "Trinnets tekst eller id. Brug id'et, hvis 2 trin har samme tekst."
+        },
+        "done": {
+          "name": "Færdig",
+          "description": "Til sætter hak ved trinnet. Fra fjerner hakket."
+        },
+        "origin": {
+          "name": "Oprindelse",
+          "description": "En markør, som home_keeper_task_step_checked-hændelsen gentager. En integration bruger den til at ignorere sine egne ændringer."
         }
       }
     },
@@ -1231,6 +1261,7 @@
               "task_triggered": "Opgave udløst",
               "task_snoozed": "Opgave udsat",
               "task_skipped": "Opgave sprunget over",
+              "task_step_checked": "Opgavetrin afkrydset",
               "task_due_today_set": "Opgave sat til i dag",
               "task_skip_updated": "Overspringning opdateret",
               "task_skip_removed": "Overspringning fjernet",
@@ -1309,6 +1340,10 @@
     "task_skipped": {
       "name": "Opgave sprunget over",
       "description": "Udløses, når en opgave springes over."
+    },
+    "task_step_checked": {
+      "name": "Opgavetrin afkrydset",
+      "description": "Udløses, når der sættes hak ved et trin i en opgave, eller hakket fjernes."
     },
     "task_due_today_set": {
       "name": "Opgave sat til i dag",
@@ -1492,6 +1527,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Flere trin i opgaven har teksten {name}. Brug et id i stedet: {ids}"
+    },
+    "unknown_step": {
+      "message": "Opgaven har intet trin {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

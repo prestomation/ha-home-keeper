@@ -1996,10 +1996,10 @@ export const DEFAULT_ASSET_TAB: AssetTab = 'parts';
 /**
  * The sub-tabs a task's detail page is divided into, mirroring the appliance page so
  * the two read the same way. `schedule` is the default: what a task is and when it
- * is next due is the page's first question; its notes and its history are the
- * second and third.
+ * is next due is the page's first question. Its steps, its notes and its history come
+ * after it.
  */
-export const TASK_TABS = ['schedule', 'notes', 'history'] as const;
+export const TASK_TABS = ['schedule', 'steps', 'notes', 'history'] as const;
 export type TaskTab = (typeof TASK_TABS)[number];
 export const DEFAULT_TASK_TAB: TaskTab = 'schedule';
 
@@ -2515,6 +2515,7 @@ export function assetForTask(task: TaskAssociation, assets: Asset[]): Asset | un
   return assetsForTask(task, assets)[0];
 }
 
+// parity: effective_area
 /** The effective area of a task or an appliance: its own, else the one of its device. */
 export function effectiveAreaId(
   record: { area_id?: string | null; device_id?: string | null },

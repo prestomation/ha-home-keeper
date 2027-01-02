@@ -55,6 +55,7 @@ import { renderDeclarativeDialog } from './panel-declarative';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
 import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
+  confirmOpenSteps,
   openCompletionDialog,
   renderCompletionDialog,
   renderMoveCompletionDialog,
@@ -117,7 +118,10 @@ import {
 } from './panel-tabs';
 import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
+import { DataSubscription } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
+import { checklistPage, patchChecklist } from './panel-steps';
+import { checksStep, type OpenCheck } from './steps';
 import {
   NO_OVERLAY,
   isBusy,
@@ -151,6 +155,7 @@ import {
   type MoveCompletionDialogState,
   type NoteTarget,
   type PresetDialogState,
+  type StepEditState,
   type TaskFilter,
   type TransferState,
 } from './panel-types';
@@ -211,6 +216,8 @@ import {
  * under a second.
  */
 const LIVE_REFRESH_QUIET_MS = 2000;
+/** How long a pushed change waits for the load of the panel's own action. */
+const PUSH_WAIT_MS = 300;
 
 /** The controls at the start of a page, in the order they take the keyboard after a
  *  route change closed an overlay: the Back button of a detail or a settings section,
@@ -470,6 +477,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   // The textarea is uncontrolled: its value is read on Save, so typing doesn't trigger
   // a re-render (which would drop focus) — only the live preview updates, in place.
   private _noteEdit: NoteTarget | null = null;
+  _stepEdit: StepEditState | null = null;
+  _openChecks: readonly OpenCheck[] = [];
   // Every live Markdown preview on screen — the inline note editors and the notes
   // fields in the edit forms/dialogs. All are built by `_attachNotePreview` (the only
   // constructor) and torn down together: they're rebuilt each render pass, and each
@@ -495,6 +504,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // Keep selectors/pickers current without a disruptive full re-render.
     for (const el of this._liveHassEls) el.hass = hass;
     feedTabsHass(this, hass);
+    if (this.isConnected) void this._push.update(hass);
     if (first && !this._loaded && !this._refreshing) void this._refresh();
     else this._liveRefresh(hass);
   }
@@ -519,18 +529,32 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   private _liveRefresh(hass: Hass): void {
     const busy = this._liveBusy();
     const now = Date.now();
+    const sig = this._live.sig;
     this._live = refreshStep(this._live, {
       type: 'signal',
       sig: hkStateSignal(hass.states),
       busy,
       now,
     });
-    if (shouldLoad(this._live, busy, now)) void this._refresh();
+    // A new entity state can change a text that follows the clock, such as "Overdue" in the
+    // header. So the page is drawn again, also when the stored data is the same.
+    if (this._live.sig !== sig) this._drawAfterLoad = true;
+    if (shouldLoad(this._live, busy, now)) void this._refresh(true);
   }
 
-  /** True when a live refresh must wait: the panel is not up, or the user is busy. */
+  /** The push for a change that no entity state shows, such as the check of a step by
+   *  another person (#658). The card uses the same one. */
+  private _push = new DataSubscription(() => {
+    this._live = refreshStep(this._live, { type: 'change' });
+    // The push of the panel's own save comes before the answer of its command, and the
+    // panel then loads the data itself. So wait, and 1 load covers both.
+    window.setTimeout(() => this._loadIfDue(), PUSH_WAIT_MS);
+  });
+
+  /** True when a live refresh must wait: the panel is not up, or the user is busy. A tap
+   *  on a step that waits for its answer loads the data itself. */
   private _liveBusy(): boolean {
-    return !this._loaded || !this.isConnected || this._busy();
+    return !this._loaded || !this.isConnected || this._busy() || this._openChecks.length > 0;
   }
 
   // ── overlays ────────────────────────────────────────────────────────────────
@@ -539,6 +563,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   _overlay: OverlayState = NO_OVERLAY;
   /** Counts the overlays that opened, so a load can see that 1 opened while it ran. */
   private _overlayOpens = 0;
+  /** True when a caller of the next load needs a full render, for example to close a form.
+   *  A live load needs none when it changes only the checks of the steps on screen. */
+  private _drawAfterLoad = false;
   /** True when a load ended under an open overlay, and its render waits for the close. */
   private _renderWaits = false;
 
@@ -617,7 +644,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   /** Start a live load if a change waits and nothing is in the way. */
   private _loadIfDue(): void {
-    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh();
+    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh(true);
   }
   get hass(): Hass | undefined {
     return this._hass;
@@ -683,6 +710,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       !this._isOpen('taskForm') &&
       !this._isOpen('assetForm') &&
       !this._noteEdit &&
+      !this._stepEdit &&
       !this._pendingEdit &&
       !this._pendingAssetEdit;
     this._view = loc.view;
@@ -703,6 +731,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._abortUpload();
     this._setAssetEdit({ open: false, asset: null });
     this._setNoteEdit(null);
+    this._setStepEdit(null);
     // The spend sheet belongs to the task list.
     this._closeOverlay('spendSheet', false);
     // A confirmation asks about the page that opened it. Its button would act on a
@@ -992,6 +1021,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     window.addEventListener('pagehide', this._onPageHide);
     document.addEventListener('visibilitychange', this._onPageHide);
     this._loadPrefs();
+    void this._push.update(this._hass);
     void this._init();
   }
 
@@ -1001,6 +1031,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // the element otherwise), plus any pending per-keystroke persist timers.
     teardownOverlay(this);
     this._closeDeferMenu();
+    this._push.stop();
     // Unmount took listeners and observers off the page, so the next render builds it again.
     this._renderedShell = '';
     // The sheet-threshold media query outlives the element, so its listener has to
@@ -1456,7 +1487,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
         // The spend totals. A failed read hides the strip.
         this._soft(api.getSpend(this._hass), null),
       ]);
-      this._tasks = tasks;
+      const state = { tasks: this._tasks, open: this._openChecks };
+      this._tasks = checksStep(state, { type: 'load', tasks }).tasks;
       this._assets = assets;
       this._entryDomains = entryDomains;
       this._loadedEntryIds = loadedEntryIds;
@@ -1510,7 +1542,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     }
   }
 
-  _refresh(): Promise<void> {
+  _refresh(keepPage = false): Promise<void> {
+    if (!keepPage) this._drawAfterLoad = true;
     // At most 1 load runs. A caller usually refreshes after its own write, and a load
     // that runs now can have read the data before that write. So the caller waits for
     // the next load, which all callers during this load share. If a load starts when
@@ -1532,6 +1565,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       try {
         const wasLoaded = this._loaded;
         const opens = this._overlayOpens;
+        const page = this._renderWaits ? null : checklistPage(this);
         await this._reload();
         // The suggestion dialog opens on the first load only, never after an action's
         // refresh: a modal must not land in the middle of what the user is doing.
@@ -1543,7 +1577,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           this._applyLocation({ view: 'tasks', detail: null });
         }
         // The first load replaces the spinner, so its render never waits.
-        if (wasLoaded) this._renderAfterLoad(opens);
+        const keep = !this._drawAfterLoad && page !== null && page === checklistPage(this);
+        this._drawAfterLoad = false;
+        if (keep) patchChecklist(this, this._detail!.id);
+        else if (wasLoaded) this._renderAfterLoad(opens);
         else this._render();
       } finally {
         this._refreshing = null;
@@ -1556,7 +1593,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           now,
           echoMs: LIVE_REFRESH_QUIET_MS,
         });
-        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh();
+        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh(true);
       }
     })();
     return this._refreshing;
@@ -1661,6 +1698,12 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._noteEdit = target;
     if (target) this._openOverlay('note');
     else this._closeOverlay('note');
+  }
+
+  _setStepEdit(edit: StepEditState | null): void {
+    this._stepEdit = edit;
+    if (edit) this._openOverlay('steps');
+    else this._closeOverlay('steps');
   }
 
   async _submitForm(button?: Element | null): Promise<void> {
@@ -1889,6 +1932,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       openCompletionDialog(this, task);
       return;
     }
+    await confirmOpenSteps(this, task, () => this._recordDone(task, button));
+  }
+
+  /** Record a Done, after any question about open steps. */
+  private async _recordDone(task: Task, button?: Element | null): Promise<void> {
     // One completion at a time per task: a double click must not log two (X12-3).
     const guard = (this._completing[task.id] ??= {});
     await guardWrite(
@@ -2829,6 +2877,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       const where = el.closest('.hk-spend-sheet') ? '.hk-spend-sheet' : '#hk-list';
       return `${where} [data-spend="${CSS.escape(spend)}"]`;
     }
+    const step = el.getAttribute('data-step-check');
+    if (step !== null) return `[data-step-check="${CSS.escape(step)}"]`;
     for (const attr of ['data-seg-val', 'data-seg-select', 'data-section', 'data-rail', 'data-tab']) {
       const v = el.getAttribute(attr);
       // Two segments can share a value ("active" appears in more than one), so the
