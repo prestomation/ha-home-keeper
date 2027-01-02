@@ -21,7 +21,7 @@ branch is unit-testable without an HA runtime (see
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -201,7 +201,7 @@ def resolve_tracked(
     uid: Any,
     summary: str,
     claimed: set[tuple[str, str]],
-    older: Collection[str] = (),
+    older: Mapping[str, bool] | None = None,
     taken: Collection[str] = (),
 ) -> dict[str, Any] | None:
     """Find the live item a tracked entry points at.
@@ -218,8 +218,10 @@ def resolve_tracked(
     A ticked-off item with the same text is some earlier record, never ours, and
     reading it as our line turns a deleted item into a completed task (B09-1).
 
-    *older* are the uids that read the same when we added our line
-    (:func:`uids_reading`), so none of them is our line.
+    *older* are the uids that read the same when we added our line, and whether each
+    one was open then (:func:`uids_reading`). One that was ticked off is our line only
+    if it is open again: a list can reuse its item. One that was open is never ours: the
+    same pass ticks it off, and a list can show that late.
 
     *taken* are the uids that all entries hold (:func:`uids_held`). The text never
     finds one of those: with 2 tasks of the same name, a missing line of the first
@@ -236,7 +238,7 @@ def resolve_tracked(
         for item in _by_text(
             index, entity_id=entity_id, summary=summary, claimed=claimed
         )
-        if item.get("uid") not in older and item.get("uid") not in taken
+        if item.get("uid") not in taken and not _is_older(item, older or {})
     ]
     if by_summary and item_is_open(by_summary[0]):
         return by_summary[0]
@@ -255,15 +257,23 @@ def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
     return held
 
 
-def uids_reading(items: list[dict[str, Any]] | ItemIndex, summary: str) -> list[str]:
-    """The uids of all items that read as *summary*, ticked off or not.
+def _is_older(item: dict[str, Any], older: Mapping[str, bool]) -> bool:
+    """Whether *item* was there before our line (see :func:`resolve_tracked`)."""
+    was_open = older.get(str(item.get("uid")))
+    return was_open is not None and (was_open or not item_is_open(item))
+
+
+def uids_reading(
+    items: list[dict[str, Any]] | ItemIndex, summary: str
+) -> dict[str, bool]:
+    """The uids of all items that read as *summary*, and whether each one is open.
 
     Taken when Home Keeper adds a line with that text. The new line has no uid yet,
     and if it never shows, for example because someone renamed or deleted it first,
     the ticked-off line of the last time would read as a tick on it.
     """
     found = _index(items).by_text.get(_text_key(summary), ())
-    return [str(item["uid"]) for item in found if item.get("uid")]
+    return {str(item["uid"]): item_is_open(item) for item in found if item.get("uid")}
 
 
 def find_open(
@@ -345,8 +355,9 @@ def hold_absent(
     a list can be empty by mistake. They are not stored, so a restart starts the time
     again and can never make a line gone sooner.
 
-    A line with no uid was never seen on the list, so it can also be late. It counts as
-    gone only when its add is old enough too (:func:`add_unconfirmed`).
+    An entry with no uid points at a line that no pass saw yet, or at a list that gives
+    no uids. The line can be late, so it counts as gone only when its add is old enough
+    too (:func:`add_unconfirmed`).
     """
     first = uptime if since is None else since
     gone = uptime - first >= ABSENT_GRACE.total_seconds()

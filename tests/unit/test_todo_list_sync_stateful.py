@@ -12,6 +12,10 @@ the profile. The machine checks:
 3. When the lists behave again, each tick has completed its task, and the list of the
    profile has each task.
 
+A wrong read just before an add hides the ticked line of the last time. If a person then
+deletes or renames the new line before Home Keeper saw it, that old tick counts. The
+machine reads this as an action of that person.
+
 A wrong read lasts for 1 read, because that is the limit of the rule
 (``todo_items.hold_absent``): a list that shows nothing for 5 minutes reads as empty.
 
@@ -217,7 +221,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
                 # Home Keeper has only the text to find a line by until it saw the
                 # line once. So a person who renames it, or who wrote the same text
                 # on a list that a wrong read hid, can cause another one.
-                "unsure": bool(same),
+                # The read before the add was wrong, so it hid older lines as well.
+                "blind": ours and fake.was_wrong,
+                "unsure": bool(same) or (ours and fake.was_wrong),
                 "shows_at": self.now + (fake.lag if ours else timedelta(0)),
             }
         )
@@ -317,7 +323,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def delete(self, data: st.DataObject) -> None:
         entity_id, line = data.draw(st.sampled_from(self._visible()))
         self.lists[entity_id].lines.remove(line)
-        if self.vanish:
+        if self.vanish or line["blind"]:
             self._act(line["task"])
 
     @precondition(lambda self: self._visible())
@@ -325,6 +331,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def rename(self, data: st.DataObject) -> None:
         _, line = data.draw(st.sampled_from(self._visible()))
         line["summary"], line["unsure"] = f"Our words {line['uid']}", True
+        if line["blind"]:
+            self._act(line["task"])
 
     @rule(name=st.sampled_from(NAMES), entity_id=st.sampled_from([A, B]))
     def write_a_line(self, name: str, entity_id: str) -> None:
@@ -374,7 +382,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
 
 
 TodoListSyncWorld.TestCase.settings = settings(
-    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "200")),
+    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "600")),
     stateful_step_count=30,
     deadline=None,
     derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),

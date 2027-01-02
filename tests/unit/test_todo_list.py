@@ -586,7 +586,7 @@ def test_a_ticked_off_lookalike_is_never_adopted():
         items=[_item(uid="old", status=tm.STATUS_COMPLETED)],
     )
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due=DUE)]
-    assert plan.tracked == {KEY: {**_added(), "older": ["old"]}}
+    assert plan.tracked == {KEY: {**_added(), "older": {"old": False}}}
 
 
 # ── keeping a synced chore in step ──────────────────────────────────────────
@@ -786,7 +786,7 @@ def test_a_tick_home_keeper_already_knows_about_is_not_sent_back():
     assert plan.complete == [] and plan.update == [] and plan.remove == []
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due="2026-09-14")]
     fresh = _added(due="2026-09-14", last_completed=DONE_ISO)
-    assert plan.tracked == {KEY: {**fresh, "older": ["i1"]}}
+    assert plan.tracked == {KEY: {**fresh, "older": {"i1": False}}}
 
 
 # ── completed inside Home Keeper ──────────────────────────────────────────────
@@ -822,7 +822,7 @@ def test_completing_the_task_ticks_the_item_off_and_the_next_one_is_fresh():
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due="2026-09-14")]
     assert plan.remove == [] and plan.complete == []
     fresh = _added(due="2026-09-14", last_completed=DONE_ISO)
-    assert plan.tracked == {KEY: {**fresh, "older": ["i1"]}}
+    assert plan.tracked == {KEY: {**fresh, "older": {"i1": True}}}
 
 
 def test_b10_9_a_completion_that_leaves_the_profile_removes_the_item():
@@ -1187,7 +1187,7 @@ def test_a_late_add_that_nobody_wants_now_is_held_until_it_shows():
 def test_the_record_of_the_last_time_is_never_a_tick_on_the_new_line():
     # Home Keeper added this line next to the ticked one. Someone deleted or renamed
     # it before a pass saw it, so only the old record reads the same.
-    tracked = _tracked({**_added(minutes_ago=21), "older": ["old"]})
+    tracked = _tracked({**_added(minutes_ago=21), "older": {"old": False}})
     record = _item(uid="old", status=tm.STATUS_COMPLETED)
     plan = _plan_gone(tracked=tracked, desired=_desired([_want()]), items=[record])
     assert plan.complete == []
@@ -1198,8 +1198,20 @@ def test_the_record_of_the_last_time_is_never_a_tick_on_the_new_line():
     assert plan.complete == [tm.CompleteOp(KEY, T1)]
 
 
+@pytest.mark.parametrize("was_open", [True, False])
+def test_an_older_line_that_is_open_is_ours_only_if_the_list_reused_it(was_open):
+    # A list can open its ticked item again for the new line. But a line that was
+    # open at the add is the one that the same pass ticked off, shown late.
+    plan = _plan(
+        tracked=_tracked({**_added(), "older": {"old": was_open}}),
+        desired=_desired([_want()]),
+        items=[_item(uid="old")],
+    )
+    assert plan.tracked[KEY]["uid"] == (None if was_open else "old")
+
+
 def test_a_sync_that_is_off_waits_for_its_late_line_beside_the_old_record():
-    entry = {**_added(), "older": ["old"]}
+    entry = {**_added(), "older": {"old": False}}
     record = _item(uid="old", status=tm.STATUS_COMPLETED)
     held = _plan(synced=[], tracked=_tracked(entry), items=[record])
     assert held.tracked == {KEY: entry}
@@ -1844,7 +1856,7 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
                 last_completed=DONE_ISO,
             ),
             # The line that this pass ticks off.
-            "older": ["id"],
+            "older": {"id": True},
         },
         "m1:f": _added(summary="Wash the windows"),
         "m1:h": _added(summary="Sweep the chimney"),

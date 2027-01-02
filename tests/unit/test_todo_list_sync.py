@@ -591,6 +591,40 @@ def test_the_next_line_waits_until_the_old_one_is_ticked_off():
     assert len(_services(hass, "add_item")) == 1
 
 
+def _moved(store, features=ALL_FEATURES, *, fail=()):
+    """1 pass after the profile moved from OTHER to LIST. Gives the hass."""
+    hass = _FakeHass(
+        {OTHER: [_item()], LIST: []}, features={OTHER: features, LIST: ALL_FEATURES}
+    )
+    hass.services.fail.update(fail)
+    _sync(hass, store)
+    return hass
+
+
+def test_a_task_waits_for_its_new_list_until_the_old_line_is_off():
+    store = _FakeStore({T1: _task()}, _tracked(_entry(entity_id=OTHER)))
+    hass = _moved(store, fail={"remove_item"})
+    assert _services(hass, "add_item") == []
+    assert store.get_todo_list_items() == _tracked(_entry(entity_id=OTHER))
+    assert len(_services(_moved(store), "add_item")) == 1
+
+
+def test_a_task_reaches_its_new_list_when_the_old_one_removes_nothing():
+    store = _FakeStore({T1: _task()}, _tracked(_entry(entity_id=OTHER)))
+    hass = _moved(store, ALL_FEATURES & ~DELETE)
+    assert [add["entity_id"] for add in _services(hass, "add_item")] == [LIST]
+    assert store.get_todo_list_items()[KEY]["entity_id"] == LIST
+
+
+def test_the_next_line_does_not_wait_for_a_list_that_cannot_tick():
+    hass = _FakeHass({LIST: [_item()]}, features=ALL_FEATURES & ~UPDATE)
+    done = _task(last_completed="2026-06-15T08:00:00-04:00")
+    store = _FakeStore({T1: done}, _tracked())
+    _sync(hass, store)
+    assert len(_services(hass, "add_item")) == 1
+    assert store.get_todo_list_items()[KEY]["uid"] is None
+
+
 def test_a_failed_update_keeps_the_entry_it_was_going_to_replace():
     hass = _FakeHass({LIST: [_item(summary="Old name")]})
     hass.services.fail.add("update_item")

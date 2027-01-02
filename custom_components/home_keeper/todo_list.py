@@ -70,7 +70,8 @@ Bookkeeping (persisted by the store, silently) is a flat map
 ``{"entity_id", "uid", "summary", "due", "last_completed", "added_at"}``.
 ``added_at`` stamps when an item was added but not yet seen on the list, and is
 dropped the moment one is resolved; it is what bounds the hold described above.
-``older`` goes with it: the uids of the lines that read the same when we added ours.
+``older`` goes with it: the uids of the lines that read the same when we added ours,
+each with whether it was open then.
 ``summary`` is the title Home Keeper last wrote. When an item with a uid reads
 differently, someone renamed it on the list: the entry then holds the item's own title
 and ``user_named: True``, and the sync stops renaming that item.
@@ -510,7 +511,7 @@ def plan_sync(
                 uid=entry.get("uid"),
                 summary=summary,
                 claimed=claimed,
-                older=entry.get("older") or (),
+                older=entry.get("older"),
                 taken=uids.get(entity_id, ()),
             )
             if item is None:
@@ -536,7 +537,7 @@ def plan_sync(
             uid=entry.get("uid"),
             summary=summary,
             claimed=claimed,
-            older=entry.get("older") or (),
+            older=entry.get("older"),
             taken=uids.get(entity_id, ()),
         )
         if item is None:
