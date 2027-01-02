@@ -2435,7 +2435,7 @@ def merge_reports(
     Home Keeper plan did not find: the split, the settings, the files and the
     companion problems from :func:`companion_problems`. ``ok`` is false if 1 problem
     of all of them is an error. ``partial`` is false: only the runner sets it, on an
-    import that wrote data before an error.
+    import that wrote data before an error, or that stored not all of the files.
     """
     merged = dict(report)
     merged.setdefault("partial", False)

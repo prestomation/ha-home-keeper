@@ -18,6 +18,7 @@ split, and the same reason, as ``notifications.py`` (pure) and ``notifier.py``.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import copy
 import functools
 import logging
@@ -25,6 +26,7 @@ import os
 import shutil
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -46,7 +48,7 @@ from . import (
     transfer,
     transfer_bundle,
 )
-from .assets import AssetValidationError
+from .assets import AssetValidationError, find_part
 from .const import (
     BUNDLE_FILES_DIR,
     COMPANION_CAPABILITY_IMPORT_EXPORT,
@@ -60,7 +62,11 @@ from .const import (
     PANEL_VERSION,
     TASK_PHOTOS_SUBDIR,
 )
-from .coordinator import HomeKeeperCoordinator, async_coordinator_after_reload
+from .coordinator import (
+    HomeKeeperCoordinator,
+    async_coordinator_after_reload,
+    find_coordinator,
+)
 from .models import StoreClosedError, TaskValidationError
 
 _LOGGER = logging.getLogger(__name__)
@@ -568,6 +574,58 @@ def _place_photo(source: Path, target: Path, thumb: Path) -> None:
         raise
 
 
+async def _async_on_loaded_store[T](
+    hass: HomeAssistant,
+    coord: HomeKeeperCoordinator,
+    step: Callable[[HomeKeeperCoordinator], Awaitable[T]],
+) -> T:
+    """Run 1 write step of an import with the loaded coordinator.
+
+    A reload can come in each step, and it makes a new store. The closed store refuses
+    the save, so nothing of a step that it stops is kept, and the step can run again
+    on the new store. After a second refusal the error goes to the caller.
+    """
+    loaded = await async_coordinator_after_reload(hass) or coord
+    try:
+        return await step(loaded)
+    except StoreClosedError:
+        return await step(await async_coordinator_after_reload(hass) or loaded)
+
+
+def _stop_after_reload(hass: HomeAssistant, coord: HomeKeeperCoordinator) -> None:
+    """Stop before a file goes in place, if the entry unloaded during the import.
+
+    The new store can already name a file at the same path, and the old one refuses
+    the record, so the cleanup would delete a file that is in use.
+    """
+    if find_coordinator(hass) is not coord:
+        raise StoreClosedError("Home Keeper reloaded during the import")
+
+
+async def _async_drop_file(
+    hass: HomeAssistant,
+    action: transfer_bundle.FileAction,
+    item_id: str,
+    target: Path,
+) -> None:
+    """Delete a file that got no record, unless the loaded store names it.
+
+    A closed store is no proof: it can name a file in memory that it did not save.
+    """
+    loaded = await async_coordinator_after_reload(hass)
+    asset = (loaded and loaded.store.get_asset(action.owner_id)) or {}
+    if action.kind == "part_file":
+        part = find_part(asset, item_id) or {}
+        named = target.name == f"part_{item_id}__{part.get('file_name')}"
+    else:
+        named = any(
+            target.name == f"{d.get('id')}__{d.get('filename')}"
+            for d in asset.get("documents") or []
+        )
+    if not named:
+        await hass.async_add_executor_job(_unlink_all, target)
+
+
 async def _async_apply_file(
     hass: HomeAssistant,
     coord: HomeKeeperCoordinator,
@@ -618,6 +676,11 @@ async def _async_apply_file(
             f"part_{action.item_id}",
             safe,
         )
+        _stop_after_reload(hass, coord)
+        # Again, because an upload can come after the plan.
+        part = find_part(coord.store.get_asset(action.owner_id) or {}, action.item_id)
+        if (part or {}).get("file_name"):
+            raise ValueError("the part has a file")
         await hass.async_add_executor_job(_place_file, source, target)
         try:
             await coord.store.set_part_file(
@@ -625,8 +688,8 @@ async def _async_apply_file(
                 action.item_id,
                 {"filename": safe, "content_type": content_type, "size": size},
             )
-        except (KeyError, AssetValidationError):
-            await hass.async_add_executor_job(_unlink_all, target)
+        except (KeyError, AssetValidationError, StoreClosedError):
+            await _async_drop_file(hass, action, action.item_id, target)
             raise
         return
     asset = coord.store.get_asset(action.owner_id) or {}
@@ -636,6 +699,7 @@ async def _async_apply_file(
     target = await hass.async_add_executor_job(
         documents.document_path, documents_root, action.owner_id, document_id, safe
     )
+    _stop_after_reload(hass, coord)
     await hass.async_add_executor_job(_place_file, source, target)
     try:
         await coord.store.add_asset_document(
@@ -649,8 +713,8 @@ async def _async_apply_file(
                 "size": size,
             },
         )
-    except (KeyError, AssetValidationError):
-        await hass.async_add_executor_job(_unlink_all, target)
+    except (KeyError, AssetValidationError, StoreClosedError):
+        await _async_drop_file(hass, action, document_id, target)
         raise
 
 
@@ -688,7 +752,11 @@ async def _async_apply_files(
     problems: list[transfer.Problem] = []
     for action in plan.actions:
         try:
-            await _async_apply_file(hass, coord, root, action)
+            await _async_on_loaded_store(
+                hass,
+                coord,
+                functools.partial(_async_apply_file, hass, root=root, action=action),
+            )
         except (
             KeyError,
             ValueError,
@@ -702,7 +770,7 @@ async def _async_apply_files(
 
 
 class NotLoadedError(HomeAssistantError):
-    """The entry unloaded before the import wrote all its records.
+    """The entry unloaded and did not come back while the import wrote its records.
 
     The appliances go first, so they can be written and the tasks not. A second import
     of the same document is safe, because it matches what the first one wrote.
@@ -737,19 +805,60 @@ async def _async_apply_records(
     *tasks_seen* is the copy of the tasks that *plan* was made from. The plan is made
     in the executor, and the checks after it wait, so a task can change before this
     write starts.
+
+    Each of the 3 writes finds the loaded store again (:func:`_async_on_loaded_store`).
     """
     planned_assets = plan.for_section("appliances")
     if planned_assets:
-        await coord.store.async_import_records(
-            assets_to_write=[
-                (r.record_id, r.payload, r.action == "create") for r in planned_assets
-            ],
-            tasks_to_write=[],
+        await _async_on_loaded_store(
+            hass,
+            coord,
+            lambda loaded: loaded.store.async_import_records(
+                assets_to_write=[
+                    (r.record_id, r.payload, r.action == "create")
+                    for r in planned_assets
+                ],
+                tasks_to_write=[],
+            ),
         )
         # Provisions a device for every virtual appliance and writes its id back onto
         # the asset — the only moment those ids come into existence.
-        await devices.async_reconcile_assets(hass, coord.entry, coord.store)
-    if planned_assets or coord.store.get_tasks() != tasks_seen:
+        await _async_on_loaded_store(
+            hass,
+            coord,
+            lambda loaded: devices.async_reconcile_assets(
+                hass, loaded.entry, loaded.store
+            ),
+        )
+    return await _async_on_loaded_store(
+        hass,
+        coord,
+        functools.partial(
+            _async_apply_tasks,
+            document=document,
+            plan=plan,
+            replan=bool(planned_assets),
+            area_ids=area_ids,
+            device_ids=device_ids,
+            match=match,
+            tasks_seen=tasks_seen,
+        ),
+    )
+
+
+async def _async_apply_tasks(
+    coord: HomeKeeperCoordinator,
+    document: dict[str, Any],
+    plan: transfer.ImportPlan,
+    *,
+    replan: bool,
+    area_ids: dict[str, str],
+    device_ids: Any,
+    match: str,
+    tasks_seen: dict[str, dict[str, Any]],
+) -> tuple[transfer.ImportPlan, list[transfer.Problem]]:
+    """Write the tasks, after the appliances that they attach to."""
+    if replan or coord.store.get_tasks() != tasks_seen:
         # The steps above wait for saves, and a task can change in that time. Plan
         # the tasks again against the store as it is now, so that the write below
         # loses no change (X03-6). Nothing between this and the write waits.
@@ -806,6 +915,13 @@ async def _async_apply_records(
             assets_to_write=[], tasks_to_write=tasks_to_write
         )
     return plan, unattached
+
+
+async def _async_finish_records(coord: HomeKeeperCoordinator) -> None:
+    """Make the derived tasks and the entities of the imported records."""
+    await coord.store.reconcile_part_tasks()
+    await coord.store.reconcile_buy_tasks()
+    await coord.async_refresh_entities()
 
 
 def _companion_error(domain: str, message: str, *, dry_run: bool) -> dict[str, Any]:
@@ -1029,8 +1145,6 @@ async def async_import_document(
     if dry_run or not merged["ok"]:
         return merged
 
-    # With no loaded store, the closed one refuses the write.
-    coord = await async_coordinator_after_reload(hass) or coord
     try:
         plan, unattached = await _async_apply_records(
             hass,
@@ -1044,8 +1158,9 @@ async def async_import_document(
         )
     except StoreClosedError as err:
         raise NotLoadedError from err
+    coord = await async_coordinator_after_reload(hass) or coord
     file_problems: list[transfer.Problem] = []
-    files_created = 0
+    files_created = files_failed = 0
     if files_plan is not None and files_root is not None:
         # Plan the files again with the ids that the write gave the records.
         final = _plan_files(coord, parts.files, hk_document, plan, present)
@@ -1053,6 +1168,7 @@ async def async_import_document(
         files_created, file_problems = await _async_apply_files(
             hass, coord, files_root, final
         )
+        files_failed = len(file_problems)
         file_problems = [*final.problems, *bad_files, *file_problems]
         counts["files"] = {"created": files_created, "unchanged": final.unchanged}
     else:
@@ -1060,9 +1176,9 @@ async def async_import_document(
     if plan.records or files_created:
         # Imported parts may imply derived tasks, and the platforms add the entities
         # of everything that arrived — the same finish an asset mutation does.
-        await coord.store.reconcile_part_tasks()
-        await coord.store.reconcile_buy_tasks()
-        await coord.async_refresh_entities()
+        # With no loaded entry, its next setup does the same work.
+        with contextlib.suppress(StoreClosedError):
+            await _async_on_loaded_store(hass, coord, _async_finish_records)
     if settings_plan is not None and settings_plan.updates:
         try:
             await options.async_set_options(hass, coord.entry, settings_plan.updates)
@@ -1088,8 +1204,8 @@ async def async_import_document(
         problems=[*unattached, *kept, *file_problems, *applied_problems],
     )
     # The check passed and the write started, so an error now leaves the data that
-    # was written before it.
-    final_report["partial"] = not final_report["ok"]
+    # was written before it. A file with no record is a warning, but it is missing too.
+    final_report["partial"] = not final_report["ok"] or files_failed > 0
     hass.bus.async_fire(
         EVENT_DATA_IMPORTED,
         events.data_transfer_event_data(

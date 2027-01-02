@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 3c86bb80fb38
+source_hash: bea1ece30157
 ---
 
 # Import and export
@@ -92,8 +92,8 @@ bytes it writes and stops above `MAX_BUNDLE_BYTES`. A zip that `zipfile` cannot 
 `HomeKeeperImportUploadView` streams an upload to the run folder and stops with a 413 at once when a
 zip passes `MAX_BUNDLE_BYTES`, another file `MAX_IMPORT_BYTES`, or a text field
 `MAX_UPLOAD_FIELD_BYTES`. It reads only the fields in `_UPLOAD_FIELDS`. A reload replaces the store,
-so it finds the store again after the body and before the import writes. The panel uploads a zip or
-a YAML file over `MAX_IMPORT_WS_BYTES`, refuses a binary file, and exports the checked rows.
+so it finds the store again after the body, and `_async_on_loaded_store` before each write. The
+panel uploads a zip or a YAML file over `MAX_IMPORT_WS_BYTES` and refuses a binary file.
 
 ### Planning an import
 
@@ -131,7 +131,7 @@ the prefix `<domain>.`. A dry run or an error returns the report. Else the runne
 4. calls each companion's `import_data` for real, in registration order.
 
 A failure after step 1 is a warning or a companion error, never a rollback, with `partial: true`.
-The store fires 1 event per record, and the runner `home_keeper_data_exported` and `_imported`.
+A file with no record is deleted. The store fires 1 event per record, and the runner 1 per run.
 
 ## Trade-offs
 

@@ -182,7 +182,8 @@ records first, then each companion.
 
 A clean preview does not stop all failures. If a companion fails while it writes, its
 section gets an error in the report. The Home Keeper records stay written, and the report
-has `partial: true`. The panel then says that part of the document was imported. Fix the
+has `partial: true`. The panel then says that part of the document was imported. A file
+that Home Keeper cannot store gets a warning, and the report has `partial: true`. Fix the
 cause and import the same file again. The import updates the records that are
 already there, so it makes no copies.
 

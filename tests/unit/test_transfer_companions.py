@@ -10,6 +10,7 @@ on plain dicts that uses the real pure helpers to add documents and photos.
 from __future__ import annotations
 
 import asyncio
+import copy
 import io
 import os
 import threading
@@ -685,6 +686,250 @@ def test_a_bundle_import_resolves_no_path_on_the_event_loop(
     assert report["counts"]["files"] == {"created": 3, "unchanged": 0}
     assert threads, "the import resolved no path, so the check proves nothing"
     assert loop_thread not in threads
+
+
+class _Home:
+    """A Home Assistant whose entry unloads at 1 step of an import.
+
+    A step is each side of a file call and each side of a save. *stored* is the file of
+    the store: a save writes it, and a reload makes a new store from it. With
+    *comes_back* false, the entry stays unloaded.
+    """
+
+    def __init__(self, hass: FakeHass, unload_at: int, *, comes_back: bool) -> None:
+        self.hass = hass
+        self.unload_at = unload_at
+        self.comes_back = comes_back
+        self.steps = 0
+        self.finished = 0
+        self.stored: tuple[dict, dict] = ({}, {})
+        self.stores: list[_HomeStore] = []
+        job = hass.async_add_executor_job
+
+        async def counted_job(func, *args):
+            self.step()
+            result = await job(func, *args)
+            self.step()
+            return result
+
+        hass.async_add_executor_job = counted_job
+        self.load()
+
+    def load(self) -> None:
+        tasks, assets = copy.deepcopy(self.stored)
+        self.stores.append(_HomeStore(self, tasks, assets))
+        self.hass.coord = coordinator(self.stores[-1])
+
+    def step(self) -> None:
+        self.steps += 1
+        if self.steps == self.unload_at:
+            self.stores[-1].closed = True
+            self.hass.coord = None
+            if self.comes_back:
+                self.load()
+
+    def files(self) -> set[str]:
+        root = self.hass.root / "home_keeper"
+        return {
+            path.name
+            for path in root.rglob("*")
+            if path.is_file() and not path.name.startswith("thumb_")
+        }
+
+    def named_files(self) -> set[str]:
+        tasks, assets = self.stored
+        return {
+            *(
+                f"{d['id']}__{d['filename']}"
+                for a in assets.values()
+                for d in a["documents"]
+            ),
+            *(
+                f"part_{p['id']}__{p['file_name']}"
+                for a in assets.values()
+                for p in a["parts"]
+                if p.get("file_name")
+            ),
+            *(
+                f"{p['id']}__{p['filename']}"
+                for t in tasks.values()
+                for p in t.get("photos") or []
+            ),
+        }
+
+
+class _HomeStore(FakeStore):
+    """A store that saves to *home*, and refuses a save after its entry unloaded."""
+
+    def __init__(self, home: _Home, tasks: dict, assets: dict) -> None:
+        super().__init__(tasks, assets)
+        self.home = home
+        self.closed = False
+
+    def _save(self) -> None:
+        self.home.step()
+        if self.closed:
+            raise runner.StoreClosedError("closed")
+        self.home.stored = copy.deepcopy((self._tasks, self._assets))
+        self.home.step()
+
+    async def async_import_records(self, **records):
+        await super().async_import_records(**records)
+        self._save()
+
+    async def add_asset_document(self, asset_id, document):
+        entry = await super().add_asset_document(asset_id, document)
+        self._save()
+        return entry
+
+    async def set_part_file(self, asset_id, part_id, meta):
+        part = await super().set_part_file(asset_id, part_id, meta)
+        self._save()
+        return part
+
+    async def add_task_photo(self, task_id, photo):
+        entry = await super().add_task_photo(task_id, photo)
+        self._save()
+        return entry
+
+    async def reconcile_part_tasks(self):
+        self._save()
+        return False
+
+    async def reconcile_buy_tasks(self):
+        self._save()
+        self.home.finished += 1
+        return False
+
+
+@pytest.fixture
+def bundle(tmp_path) -> Path:
+    """A bundle with 1 appliance, 1 task, and a file of each kind."""
+    source = FakeHass(tmp_path / "source")
+    coord = coordinator(_stored_with_files(source))
+    return Path(_run(runner.async_export_bundle(source, coord, {}))["path"])
+
+
+def _import_with_unload(bundle: Path, root: Path, at: int, *, comes_back: bool):
+    home = _Home(FakeHass(root / f"home-{at}"), at, comes_back=comes_back)
+    try:
+        report = _run(
+            runner.async_import_bundle(home.hass, home.hass.coord, bundle, {})
+        )
+    except runner.NotLoadedError:
+        report = None
+    return home, report
+
+
+def test_a_reload_at_any_step_of_a_bundle_import_loses_nothing(bundle, tmp_path):
+    home, _report = _import_with_unload(bundle, tmp_path, 0, comes_back=True)
+    assert home.steps > 30
+    for at in range(1, home.steps + 1):
+        home, report = _import_with_unload(bundle, tmp_path, at, comes_back=True)
+        assert len(home.stores) == 2, at
+        assert report is not None and report["ok"] is True, at
+        assert report["partial"] is False, at
+        assert report["counts"]["files"] == {"created": 3, "unchanged": 0}, at
+        assert [len(records) for records in home.stored] == [1, 1], at
+        assert len(home.named_files()) == 3, at
+        assert home.files() == home.named_files(), at
+        assert home.finished >= 1, at
+
+
+def test_an_unload_at_any_step_of_a_bundle_import_leaves_no_loose_file(
+    bundle, tmp_path
+):
+    steps = _import_with_unload(bundle, tmp_path, 0, comes_back=False)[0].steps
+    outcomes = set()
+    for at in range(1, steps + 1):
+        home, report = _import_with_unload(bundle, tmp_path, at, comes_back=False)
+        assert home.files() == home.named_files(), at
+        missing = 3 - len(home.named_files())
+        if report is None:
+            assert missing == 3, at
+        else:
+            assert report["partial"] is (missing > 0), at
+            assert report["counts"]["files"]["created"] == 3 - missing, at
+        outcomes.add(None if report is None else missing)
+    assert outcomes == {None, 0, 1, 2, 3}
+
+
+@pytest.mark.parametrize(
+    "when", ["no reload", "reload before the copy", "reload during the copy"]
+)
+def test_an_import_keeps_a_part_file_that_came_after_the_plan(
+    bundle, tmp_path, monkeypatch, when
+):
+    """An upload stores a file with the same name while the import runs."""
+    home = _Home(FakeHass(tmp_path / "home"), 0, comes_back=True)
+    folder = home.hass.root / "home_keeper" / "documents"
+
+    def upload() -> None:
+        store = home.stores[-1]
+        (asset,) = store.get_assets().values()
+        asset["parts"][0]["file_name"] = "filter.pdf"
+        target = folder / asset["id"] / "part_part-1__filter.pdf"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"newer")
+        home.stored = copy.deepcopy((store.get_tasks(), store.get_assets()))
+
+    def reload_and_upload() -> None:
+        home.stores[-1].closed = True
+        home.load()
+        upload()
+
+    def spy(name: str, file_end: str, then) -> None:
+        original = getattr(runner, name)
+        left = [then]
+
+        def call(source, target):
+            result = original(source, target)
+            if str(getattr(target, "path", target)).endswith(file_end) and left:
+                left.pop()()
+            return result
+
+        monkeypatch.setattr(runner, name, call)
+
+    if when == "no reload":
+        spy("_place_file", "__manual.pdf", upload)
+    elif when == "reload during the copy":
+        spy("_place_file", "__filter.pdf", reload_and_upload)
+    else:
+        paths = runner.documents.document_path
+
+        def document_path(root, asset_id, item_id, filename):
+            if item_id == "part_part-1" and len(home.stores) == 1:
+                reload_and_upload()
+            return paths(root, asset_id, item_id, filename)
+
+        monkeypatch.setattr(runner.documents, "document_path", document_path)
+    report = _run(runner.async_import_bundle(home.hass, home.hass.coord, bundle, {}))
+    (asset,) = home.stores[-1].list_assets()
+    kept = folder / asset["id"] / "part_part-1__filter.pdf"
+    assert kept.read_bytes() == b"newer"
+    assert report["counts"]["files"]["created"] == 2
+    assert report["partial"] is True
+
+
+def test_an_import_keeps_a_document_that_another_import_stored(
+    bundle, tmp_path, monkeypatch
+):
+    """After a reload, a second import of the same bundle stored the same document."""
+    home = _Home(FakeHass(tmp_path / "home"), 0, comes_back=True)
+    place = runner._place_file
+
+    def place_and_reload(source: Path, target: Path) -> None:
+        place(source, target)
+        if target.name.endswith("__manual.pdf") and len(home.stores) == 1:
+            home.stores[-1].closed = True
+            (asset,) = home.stored[1].values()
+            document = {"id": target.name.split("__")[0], "filename": "manual.pdf"}
+            asset["documents"] = [document]
+            home.load()
+
+    monkeypatch.setattr(runner, "_place_file", place_and_reload)
+    _run(runner.async_import_bundle(home.hass, home.hass.coord, bundle, {}))
+    assert home.named_files() == home.files()
 
 
 def test_an_unsafe_bundle_is_refused_and_its_run_folder_deleted(hass, registry):

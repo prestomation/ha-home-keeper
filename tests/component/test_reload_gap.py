@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import zipfile
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from unittest.mock import patch
@@ -19,6 +20,7 @@ from custom_components.home_keeper import (
     companions,
     manuals,
     transfer_http,
+    transfer_runner,
     websocket_api,
 )
 from custom_components.home_keeper.coordinator import (
@@ -303,3 +305,69 @@ async def test_an_upload_that_spans_a_reload_lands_in_the_new_store(
     # The record is on the disk too, so the next load has it.
     assert await hass.config_entries.async_reload(entry.entry_id)
     assert _names(hass)[kind] == [filename]
+
+
+BUNDLE_YAML = """
+home_keeper: {format: 1}
+appliances:
+  - {id: 0b0e3b1a-0000-4000-8000-000000000001, name: Furnace, kind: virtual}
+tasks:
+  - {name: Sweep the chimney, appliance: Furnace}
+files:
+  - path: files/home_keeper/manual.pdf
+    kind: document
+    appliance: 0b0e3b1a-0000-4000-8000-000000000001
+    id: 0b0e3b1a-0000-4000-8000-000000000002
+    name: Manual
+"""
+
+
+@pytest.mark.parametrize("step", ["_async_apply_tasks", "_async_apply_file"])
+async def test_a_bundle_import_that_spans_a_reload_is_complete(
+    hass: HomeAssistant, hk, tmp_path: Path, step: str
+) -> None:
+    """The reload comes between the appliances and the tasks, or before the file."""
+    entry = hass.config_entries.async_entries("home_keeper")[0]
+    original = getattr(transfer_runner, step)
+    reloads: list[bool] = []
+
+    async def reload_first(*args, **kwargs):
+        if not reloads:
+            reloads.append(await hass.config_entries.async_reload(entry.entry_id))
+        return await original(*args, **kwargs)
+
+    def write_bundle() -> Path:
+        path = tmp_path / "home.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("home_keeper.yaml", BUNDLE_YAML)
+            archive.writestr("files/home_keeper/manual.pdf", PDF)
+        return path
+
+    path = await hass.async_add_executor_job(write_bundle)
+    with (
+        patch.object(hass.config, "config_dir", str(tmp_path)),
+        patch.object(transfer_runner, step, reload_first),
+    ):
+        report = await transfer_runner.async_import_bundle(
+            hass, find_coordinator(hass), path, {}
+        )
+    assert reloads == [True]
+    assert report["ok"] is True, report["problems"]
+    assert report["partial"] is False
+
+    def stored_files() -> list[str]:
+        root = tmp_path / "home_keeper" / "documents"
+        return [f.name for f in root.rglob("*") if f.is_file()]
+
+    files = await hass.async_add_executor_job(stored_files)
+    for _ in range(2):
+        coord = find_coordinator(hass)
+        assert coord is not None
+        (asset,) = (a for a in coord.store.list_assets() if a["name"] == "Furnace")
+        (task,) = (
+            t for t in coord.store.list_tasks() if t["name"] == "Sweep the chimney"
+        )
+        assert asset["device_id"] and task["device_id"] == asset["device_id"]
+        assert files == [f"{d['id']}__{d['filename']}" for d in asset["documents"]]
+        # Then the same again from the disk.
+        assert await hass.config_entries.async_reload(entry.entry_id)
