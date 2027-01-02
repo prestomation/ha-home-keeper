@@ -1,0 +1,53 @@
+{
+  "_comment": "Shared cases for the effective area. Python (declarative_companions.effective_area_id) and TypeScript (utils.effectiveAreaId) use the area of the record, else the area of its device. An empty area counts as no area.",
+  "cases": [
+    {
+      "name": "its own area wins",
+      "input": {
+        "own": "garage",
+        "device": "kitchen"
+      },
+      "expected": "garage"
+    },
+    {
+      "name": "no area of its own",
+      "input": {
+        "own": "",
+        "device": "kitchen"
+      },
+      "expected": "kitchen"
+    },
+    {
+      "name": "an unset area of its own",
+      "input": {
+        "own": null,
+        "device": "kitchen"
+      },
+      "expected": "kitchen"
+    },
+    {
+      "name": "only its own area",
+      "input": {
+        "own": "garage",
+        "device": null
+      },
+      "expected": "garage"
+    },
+    {
+      "name": "no area at all",
+      "input": {
+        "own": "",
+        "device": null
+      },
+      "expected": null
+    },
+    {
+      "name": "nothing is set",
+      "input": {
+        "own": null,
+        "device": null
+      },
+      "expected": null
+    }
+  ]
+}

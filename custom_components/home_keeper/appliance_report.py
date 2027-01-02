@@ -24,6 +24,7 @@ from datetime import date
 from typing import Any
 
 from .backend_i18n import resolve_string
+from .declarative_companions import effective_area_id
 
 
 def _num(value: Any) -> float:
@@ -96,9 +97,8 @@ def build_report(
         raw_spares = sum(_spares_value(p) for p in parts)
         spares_value = round(raw_spares, 2)
         cost = asset.get("cost")
-        area_id = asset.get("area_id") or (device_areas or {}).get(
-            asset.get("device_id") or ""
-        )
+        device_area = (device_areas or {}).get(asset.get("device_id") or "")
+        area_id = effective_area_id(asset.get("area_id"), device_area)
         rows.append(
             {
                 "id": asset.get("id"),

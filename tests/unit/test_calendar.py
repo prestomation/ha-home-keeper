@@ -98,6 +98,14 @@ DUR = cal.EVENT_DURATION
 assert timedelta(hours=1) == DUR
 
 
+def test_the_steps_do_not_change_the_text_of_an_event():
+    """#658: a calendar event shows the name and the notes of the task."""
+    steps = [{"id": "a", "text": "Drain", "done": True}]
+    task = _fixed_task(_dt(2026, 6, 1, 9), notes="Use the ladder", steps=steps)
+    event = cal._event_for(task, _dt(2026, 6, 15, 9))
+    assert (event.summary, event.description) == ("Fixed chore", "Use the ladder")
+
+
 # --- (a) event property: occurrence active during its window ----------------
 
 

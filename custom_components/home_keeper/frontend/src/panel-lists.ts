@@ -22,6 +22,7 @@ import {
   isManagedOrphan,
   managedChip,
   onActivate,
+  stepsChip,
   tagChip,
   taskChipsList,
   virtualDeviceChip,
@@ -439,9 +440,12 @@ function taskCard(p: PanelHost, task: Task): string {
   // and the "+n" were cut off out of view. So a row with a stock chip shows 1 chip
   // only, and "+n" counts the rest. A scan lock comes before the stock chip, because
   // it is the reason that Done is greyed.
+  //
+  // The step count goes before all of them (#658). It is short, and it says how far the
+  // work is, so it is always in view.
   const stock = consumableRowChip(p, task);
   const lead = !stock ? [dev, tag] : scanRequired(task) ? [tag, stock, dev] : [stock, tag, dev];
-  const inlineChips = [...lead, ...taskChipsList(task), managed].filter(Boolean);
+  const inlineChips = [stepsChip(p, task, true), ...lead, ...taskChipsList(task), managed].filter(Boolean);
   const inlineCount = stock ? 1 : TASK_CARD_INLINE_CHIPS;
   const hiddenChips = Math.max(0, inlineChips.length - inlineCount);
   const chipsOpen = !!task.id && p._chipsExpanded.has(task.id);
@@ -596,6 +600,7 @@ export function renderActionSheet(p: PanelHost, host: HTMLElement): void {
   const counted = countedProgress(task, p._assets, p._tasks);
   const chips = [
     statusChipHtml(task, p._hass, { elapsed: true, counted }),
+    stepsChip(p, task),
     managedChip(p, task),
     tagChip(p, task),
     ...taskChipsList(task),
