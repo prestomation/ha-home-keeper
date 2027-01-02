@@ -54,9 +54,9 @@ with `occurrence` (the rule date), `to` and `previous_to`. An undo sets `to` to 
 Home Keeper records a skip in a `skips` list, next to the `completions` list. A skip never sets
 `last_completed`, and nothing that uses the completion log counts it. `home_keeper_task_skipped`
 includes the `ts` of the new entry. `update_skip`, `move_skip`, and `delete_skip` use `ts` to find
-the entry, and the `_skip_updated` and `_skip_removed` events include it. A skip by `automatic_skip`
-has `origin: automatic_skip` and no user. After a start, Home Keeper makes 1 skip for all the dates
-that passed, and not before Home Assistant has started.
+the entry, and the `_skip_updated` and `_skip_removed` events include it. An automatic skip
+has `origin: automatic_skip` and no user. It waits until Home Assistant has started. After a long
+stop, 1 skip covers all the dates that passed.
 
 A skip on a **usage** task resets its meter, as a completion does. The next interval starts from the
 reading at the skip. The time backstop, `also_every`, starts from the same point. The default

@@ -184,6 +184,8 @@ export interface Task {
    *  rule, `to` where it is now. */
   moved_occurrences?: MovedOccurrence[];
   anchor?: string;
+  /** The date on the schedule that a snooze moved away from, while the snooze is open. */
+  deferred_from?: string;
   // The chosen due date for a one-off task (absent on other kinds).
   due?: string;
   // The numeric-sensor binding for a sensor-based task (absent on other kinds).

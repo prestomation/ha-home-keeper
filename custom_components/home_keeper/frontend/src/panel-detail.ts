@@ -307,7 +307,16 @@ const skipAts = new WeakMap<PanelHost, { key: string; text: string }>();
 
 /** What the answer of the backend depends on. */
 function skipAtKey(task: Task): string {
-  return JSON.stringify([task.id, task.next_due, task.automatic_skip, task.moved_occurrences]);
+  const { id, next_due, deferred_from, automatic_skip, moved_occurrences, rrule, anchor } = task;
+  return JSON.stringify([
+    id,
+    next_due,
+    deferred_from,
+    automatic_skip,
+    moved_occurrences,
+    rrule,
+    anchor,
+  ]);
 }
 
 /**

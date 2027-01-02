@@ -199,6 +199,17 @@ describe('Automatic skip in the panel', () => {
     );
   });
 
+  it('asks again when an edit moves the limit of a snoozed date', async () => {
+    const snoozed = bin({ deferred_from: '2027-01-06T08:00:00-05:00' });
+    const { panel, root, asked } = await open('/tasks/t1', snoozed, dates);
+    await waitFor(() => root.querySelector('#hk-automatic-skip .v')?.textContent);
+    panel._render();
+    expect(asked).toHaveLength(1);
+    panel._tasks = [{ ...snoozed, deferred_from: '2027-01-06T10:00:00-05:00' }];
+    panel._render();
+    await waitFor(() => asked.length === 2);
+  });
+
   it.each([
     ['the switch is off', off()],
     ['the task is off', bin({ enabled: false })],

@@ -217,7 +217,7 @@ export function previewLine(): HTMLElement {
   return line;
 }
 
-/** The empty line under **Skip at**; see {@link paintAutomaticSkip}. */
+/** The empty line under **Skip time**; see {@link paintAutomaticSkip}. */
 export function automaticSkipLine(): HTMLElement {
   const line = document.createElement('div');
   line.className = 'hk-automatic-skip-next';
