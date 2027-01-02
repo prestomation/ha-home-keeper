@@ -123,21 +123,23 @@ def _meter(completions, skips=(), baseline=200, **sensor):
 def test_a_removed_completion_gives_its_meter_start_to_a_later_skip():
     skip, filled_in = _entry(3, 100, 200), _entry(2, None, 7)
     task = _meter([filled_in], [skip])
-    sensor_tasks.unlink_meter_start(task, _entry(1, 0, 100))
+    sensor_tasks.unlink_meter_start(task, "completions", _entry(1, 0, 100))
     assert skip["meter_start"] == 0
     assert "meter_start" not in filled_in
 
 
 def test_a_removed_entry_with_no_meter_start_changes_nothing():
     later = _entry(3, 100, 200)
-    sensor_tasks.unlink_meter_start(_meter([later]), _entry(1, None, 100))
+    sensor_tasks.unlink_meter_start(
+        _meter([later]), "completions", _entry(1, None, 100)
+    )
     assert later["meter_start"] == 100
 
 
 def test_a_moved_completion_moves_the_meter():
     moved, older = _entry(0, 100, 200), _entry(1, 0, 100)
     task = _meter([moved], [older])
-    sensor_tasks.move_meter_start(task, _entry(2, 100, 200), moved["ts"])
+    sensor_tasks.move_meter_start(task, "completions", _entry(2, 100, 200), moved["ts"])
     assert task["sensor"]["baseline"] == 100
     assert (moved["meter_start"], older["meter_start"]) == (0, 200)
 
@@ -148,9 +150,11 @@ def test_a_move_on_another_kind_of_task_changes_nothing():
         _meter([moved], mode="threshold"),
         {"completions": [moved]},
     ):
-        sensor_tasks.move_meter_start(task, old, moved["ts"])
+        sensor_tasks.move_meter_start(task, "completions", old, moved["ts"])
     filled_in = _entry(0, None, 200)
     task = _meter([filled_in])
-    sensor_tasks.move_meter_start(task, _entry(2, None, 200), filled_in["ts"])
+    sensor_tasks.move_meter_start(
+        task, "completions", _entry(2, None, 200), filled_in["ts"]
+    )
     assert task["sensor"]["baseline"] == 200
     assert moved["meter_start"] == 100

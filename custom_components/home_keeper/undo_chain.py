@@ -15,15 +15,17 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 
 @dataclass
 class Link:
-    """1 entry that reset the value: when, from what, and to what."""
+    """1 entry that reset the value: when, from what, and to what.
 
-    at: datetime
+    *at* is a moment, or a tuple that starts with one. It gives the order of the links.
+    """
+
+    at: Any
     before: Any
     after: Any
 
@@ -41,7 +43,7 @@ def remove(links: Iterable[Link], removed: Link) -> None:
             following.before = removed.before
 
 
-def correct(links: Iterable[Link], at: datetime, old: Any, new: Any) -> None:
+def correct(links: Iterable[Link], at: Any, old: Any, new: Any) -> None:
     """Close the chain after the entry at *at* set *new* and not *old*.
 
     Only the next entry changes, by the same rule as :func:`remove`.

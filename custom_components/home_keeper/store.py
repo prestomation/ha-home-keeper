@@ -3258,7 +3258,9 @@ class HomeKeeperStore:
             due_time=self._due_time,
             start=self._wear_start(existing),
         )
-        sensor_tasks.delete_decision(updated, removed_entry, before=existing)
+        sensor_tasks.delete_decision(
+            updated, "completions", removed_entry, before=existing
+        )
         # Only the latest Done or Skip cleared the steps of the job that is open now.
         if ts == sensor_tasks.latest_decision_ts(existing):
             steps.restore(updated, removed_entry)
@@ -3419,7 +3421,7 @@ class HomeKeeperStore:
             # would make this the one path a caller could mutate the store by accident.
             return dict(existing)
         updated = recurrence.remove_skip(dict(existing), ts)
-        sensor_tasks.delete_decision(updated, removed_entry, before=existing)
+        sensor_tasks.delete_decision(updated, "skips", removed_entry, before=existing)
         # Only the latest Done or Skip cleared the steps of the job that is open now.
         if ts == sensor_tasks.latest_decision_ts(existing):
             steps.restore(updated, removed_entry)

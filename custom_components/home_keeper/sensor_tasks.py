@@ -280,15 +280,21 @@ def _meter_value(entry: dict[str, Any]) -> Any:
     return entry.get(METER_SET) if reading is None else reading
 
 
-def _sets_baseline(task: dict[str, Any], entry: dict[str, Any]) -> bool:
+def _order(log: str, entry: dict[str, Any]) -> tuple[datetime, bool]:
+    """The place of *entry* in time. At 1 instant, a skip is before a completion."""
+    return (datetime.fromisoformat(entry["ts"]), log == "completions")
+
+
+def _sets_baseline(task: dict[str, Any], log: str, entry: dict[str, Any]) -> bool:
     """Whether the baseline of *task* comes from *entry*, by the order of the log.
 
     That is the latest entry that reset the meter. A late Done only fills in the log,
     so it does not take this role from an older entry.
     """
     if "meter_start" not in entry:
-        return entry.get("ts") == latest_decision_ts(task)
-    at = meter_link(entry).at
+        after = log == "skips" and _entry_at(task, "completions", entry["ts"])
+        return entry["ts"] == latest_decision_ts(task) and not after
+    at = _order(log, entry)
     return all(link.at <= at for _entry, link in _meter_links(task))
 
 
@@ -374,11 +380,13 @@ def record_decision(
     first = _entry_at(before, log, ts)
     if first is not None and "meter_start" in first:
         entry["meter_start"] = first["meter_start"]
-        if not _sets_baseline(task, entry):
+        if not _sets_baseline(task, log, entry):
             edit_reading(task, log, ts, first)
             return
     else:
         if not is_latest_decision(before, datetime.fromisoformat(ts)):
+            return
+        if log == "skips" and _entry_at(before, "completions", ts):
             return
         entry["meter_start"] = cfg.get("baseline")
     if reading is None:
@@ -414,9 +422,9 @@ def edit_reading(
     if reading == was:
         return None
     baseline = cfg.get("baseline")
-    if not _sets_baseline(task, entry):
+    if not _sets_baseline(task, log, entry):
         if "meter_start" in entry:
-            at = meter_link(entry).at
+            at = _order(log, entry)
             linked = _meter_links(task)
             undo_chain.correct([link for _e, link in linked], at, was, reading)
             _store_meter_links(linked)
@@ -454,9 +462,7 @@ def keep_meter(
     cfg = _usage_config(task)
     if cfg is None:
         return
-    for log, stored in sorted(
-        replaced, key=lambda pair: datetime.fromisoformat(pair[1]["ts"])
-    ):
+    for log, stored in sorted(replaced, key=lambda pair: _order(*pair)):
         if "meter_start" not in stored:
             continue
         baseline = cfg.get("baseline")
@@ -466,11 +472,11 @@ def keep_meter(
 
 
 def delete_decision(
-    task: dict[str, Any], removed: dict[str, Any], *, before: dict[str, Any]
+    task: dict[str, Any], log: str, removed: dict[str, Any], *, before: dict[str, Any]
 ) -> None:
     """Undo what *removed* did to the meter of *task*. *before* still has the entry."""
-    was_latest = _sets_baseline(before, removed)
-    unlink_meter_start(task, removed)
+    was_latest = _sets_baseline(before, log, removed)
+    unlink_meter_start(task, log, removed)
     should_set, baseline = baseline_after_delete(task, removed, was_latest=was_latest)
     cfg = _usage_config(task)
     if should_set and cfg is not None:
@@ -496,11 +502,11 @@ def move_decision(
         old = dict(old)
         others = [e for e in task.get(log) or [] if e.get("ts") != new_ts]
         between = {**task, log: [*others, old]}
-        delete_decision(between, replaced, before=before)
+        delete_decision(between, log, replaced, before=before)
         moved = _entry_at(task, log, new_ts)
         if moved is not None and "meter_start" in old:
             moved["meter_start"] = old["meter_start"]
-    move_meter_start(task, old, new_ts)
+    move_meter_start(task, log, old, new_ts)
 
 
 def meter_id(task: dict[str, Any]) -> str:
@@ -552,14 +558,18 @@ def _meter_links(
     task: dict[str, Any],
 ) -> list[tuple[dict[str, Any], undo_chain.Link]]:
     """Each completion and skip of *task* that reset the meter, with its link."""
-    entries = [*(task.get("completions") or []), *(task.get("skips") or [])]
-    return [(entry, meter_link(entry)) for entry in entries if "meter_start" in entry]
+    return [
+        (entry, meter_link(log, entry))
+        for log in ("completions", "skips")
+        for entry in task.get(log) or []
+        if "meter_start" in entry
+    ]
 
 
-def meter_link(entry: dict[str, Any]) -> undo_chain.Link:
+def meter_link(log: str, entry: dict[str, Any]) -> undo_chain.Link:
     """The meter start that *entry* replaced, and the baseline that it set."""
     return undo_chain.Link(
-        at=datetime.fromisoformat(entry["ts"]),
+        at=_order(log, entry),
         before=entry["meter_start"],
         after=_meter_value(entry),
     )
@@ -572,16 +582,18 @@ def _store_meter_links(
         entry["meter_start"] = link.before
 
 
-def unlink_meter_start(task: dict[str, Any], removed: dict[str, Any]) -> None:
+def unlink_meter_start(task: dict[str, Any], log: str, removed: dict[str, Any]) -> None:
     """Close the chain of meter starts after *removed* left the log of *task*."""
     if "meter_start" not in removed:
         return
     linked = _meter_links(task)
-    undo_chain.remove([link for _entry, link in linked], meter_link(removed))
+    undo_chain.remove([link for _entry, link in linked], meter_link(log, removed))
     _store_meter_links(linked)
 
 
-def move_meter_start(task: dict[str, Any], old: dict[str, Any], new_ts: str) -> None:
+def move_meter_start(
+    task: dict[str, Any], log: str, old: dict[str, Any], new_ts: str
+) -> None:
     """Close the chain of meter starts after the entry *old* moved to *new_ts*.
 
     *task* holds the moved entry. The baseline of the meter moves too, when the entry
@@ -591,10 +603,11 @@ def move_meter_start(task: dict[str, Any], old: dict[str, Any], new_ts: str) -> 
     if cfg is None or "meter_start" not in old:
         return
     linked = _meter_links(task)
-    moved = next(link for entry, link in linked if entry["ts"] == new_ts)
+    target = _entry_at(task, log, new_ts)
+    moved = next(link for entry, link in linked if entry is target)
     others = [link for _entry, link in linked if link is not moved]
     cfg["baseline"] = undo_chain.move(
-        others, meter_link(old), moved, cfg.get("baseline")
+        others, meter_link(log, old), moved, cfg.get("baseline")
     )
     _store_meter_links(linked)
 

@@ -210,7 +210,7 @@ def test_an_old_entry_with_no_reading_gives_its_meter_start_back():
         task = {**usage_task(), "completions": []}
         removed = {**entry, "meter_start": start}
         before = {**task, "completions": [removed]}
-        st.delete_decision(task, removed, before=before)
+        st.delete_decision(task, "completions", removed, before=before)
         assert task["sensor"]["baseline"] == baseline
 
 
@@ -344,3 +344,36 @@ def test_each_reading_keeps_the_meter_that_it_is_from():
         {"ts": "a", "reading": 1},
         {"ts": "b", "reading": 2, "old_meter": "sensor.odometer:trip"},
     ]
+
+
+def test_a_skip_that_moves_onto_the_time_of_a_completion_comes_before_it():
+    done = {"ts": "2026-03-02T00:00:00+00:00", "reading": 200, "meter_start": 100}
+    skip = {"ts": "2026-03-03T00:00:00+00:00", "reading": 300, "meter_start": 200}
+    moved = {**skip, "ts": done["ts"]}
+    before = {**usage_task(baseline=300), "completions": [done], "skips": [skip]}
+    task = {
+        **before,
+        "sensor": dict(before["sensor"]),
+        "completions": [dict(done)],
+        "skips": [moved],
+    }
+    st.move_decision(task, "skips", skip, done["ts"], before=before)
+    assert task["sensor"]["baseline"] == 200
+    assert moved["meter_start"] == 100
+    assert task["completions"][0]["meter_start"] == 300
+
+
+def test_a_late_number_on_a_skip_at_the_time_of_a_completion_moves_no_meter():
+    """The completion is the later one of the 2, so the meter starts from it."""
+    ts = "2026-03-02T00:00:00+00:00"
+    task = usage_task(baseline=200)
+    task["last_completed"] = ts
+    task["completions"] = [{"ts": ts, "reading": 200, "meter_start": 100}]
+    before = {**task, "skips": []}
+    task["skips"] = [{"ts": ts}]
+    st.record_decision(task, "skips", ts, None, before=before)
+    assert task["skips"] == [{"ts": ts}]
+    task["skips"][0]["reading"] = 300
+    assert st.edit_reading(task, "skips", ts, {"ts": ts}) is None
+    assert task["skips"] == [{"ts": ts, "reading": 300}]
+    assert task["sensor"]["baseline"] == 200
