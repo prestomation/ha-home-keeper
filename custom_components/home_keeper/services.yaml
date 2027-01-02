@@ -1224,8 +1224,9 @@ add_asset:
         each an id or a name) makes the part use the stock of another part. The part
         then has no stock, reorder_at or location of its own, and consume_quantity is
         the amount that it takes, in the stock_unit of that part. If the part had
-        another unit, send the new unit as stock_unit. An update keeps area_id, where and stock_source when
-        the part does not send them. Null clears them.
+        another unit, send the new unit as stock_unit (null for no
+        unit). An update keeps area_id, where and stock_source when the part does
+        not send them. Null clears them.
       selector:
         object:
     parent_asset_id:

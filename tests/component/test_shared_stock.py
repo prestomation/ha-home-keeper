@@ -117,6 +117,17 @@ async def test_an_amount_in_the_old_unit_is_refused(
     part |= {"consume_quantity": 1, "stock_unit": "bottles"}
     await _call(hass, "update_asset", asset_id="Mower", parts=[part])
     assert _part(hass, "Mower")["consume_quantity"] == 1
+    # Null states that the amount has no unit, for a stock that has none.
+    await _call(hass, "add_asset", name="Shelf", parts=[{"name": "Bag", "stock": 5}])
+    part["stock_source"] = {"asset_id": "Shelf", "part_id": "Bag"}
+    with pytest.raises(ServiceValidationError, match="send null as stock_unit"):
+        await _call(
+            hass, "update_asset", asset_id="Mower", parts=[{**part, "stock_unit": ""}]
+        )
+    part["stock_unit"] = None
+    await _call(hass, "update_asset", asset_id="Mower", parts=[part])
+    shelf = _asset(hass, "Shelf")["id"]
+    assert _part(hass, "Mower")["stock_source"]["asset_id"] == shelf
 
 
 async def test_a_completion_draws_the_shared_stock_and_fires_1_event(

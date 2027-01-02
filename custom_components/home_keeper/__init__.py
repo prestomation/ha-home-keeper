@@ -508,7 +508,7 @@ _PART_SCHEMA = vol.Schema(
         # an int, so a plain count still stores as one.
         vol.Optional("stock"): vol.Coerce(float),
         vol.Optional("reorder_at"): vol.Coerce(float),
-        vol.Optional("stock_unit"): cv.string,
+        vol.Optional("stock_unit"): vol.Any(None, cv.string),
         vol.Optional("consume_quantity"): vol.Coerce(float),
         vol.Optional("create_buy_task"): cv.boolean,
         vol.Optional("restock_quantity"): vol.Coerce(float),
