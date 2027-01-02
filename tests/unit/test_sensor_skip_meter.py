@@ -377,3 +377,33 @@ def test_a_late_number_on_a_skip_at_the_time_of_a_completion_moves_no_meter():
     assert st.edit_reading(task, "skips", ts, {"ts": ts}) is None
     assert task["skips"] == [{"ts": ts, "reading": 300}]
     assert task["sensor"]["baseline"] == 200
+
+
+def test_a_renamed_sensor_keeps_its_old_readings():
+    names = ["sensor.a", "sensor.a:trip", "sensor.ab", "", "sensor.a"]
+    log = [{"ts": str(i), "old_meter": name} for i, name in enumerate(names)]
+    task = {"completions": [*log[:2], {"ts": "x"}], "skips": log[2:]}
+    assert st.rename_meter(task, "sensor.a", "sensor.b") is True
+    entries = [*task["completions"], *task["skips"]]
+    found = [e.get("old_meter") for e in entries]
+    assert found == ["sensor.b", "sensor.b:trip", None, "sensor.ab", "", "sensor.b"]
+    assert st.rename_meter(task, "sensor.a", "sensor.b") is False
+
+
+def test_a_move_onto_an_older_entry_takes_its_place_in_the_chain():
+    first = {"ts": "2026-03-01T00:00:00+00:00", "reading": 100, "meter_start": 5}
+    last = {"ts": "2026-03-02T00:00:00+00:00", "reading": 200, "meter_start": 100}
+    before = {**usage_task(baseline=200), "completions": [first, last]}
+    moved = {**last, "ts": first["ts"]}
+    task = {**before, "sensor": dict(before["sensor"]), "completions": [moved]}
+    st.move_decision(task, "completions", last, first["ts"], before=before)
+    assert moved["meter_start"] == 5
+    assert task["sensor"]["baseline"] == 200
+
+
+def test_the_first_number_of_the_latest_entry_keeps_the_baseline_from_before_it():
+    ts = "2026-03-02T00:00:00+00:00"
+    entry = {"ts": ts, "reading": 600}
+    task = {**usage_task(baseline=500), "completions": [entry], "last_completed": ts}
+    assert st.edit_reading(task, "completions", ts, {"ts": ts}) == 600
+    assert entry["meter_start"] == 500

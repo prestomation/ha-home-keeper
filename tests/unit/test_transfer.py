@@ -282,6 +282,14 @@ def test_an_import_of_the_full_log_corrects_the_next_entry_too():
     assert merged["sensor"]["baseline"] == 350.0
 
 
+def test_an_import_corrects_an_entry_after_one_that_only_fills_in_the_log():
+    stored = _metered(300.0, 0.0, 100.0, 200.0, 300.0)
+    del stored["completions"][0]["meter_start"]
+    full = [(1, {"reading": 100.0}), (2, {"reading": 250.0}), (3, {"reading": 300.0})]
+    merged = _import_over(stored, *full)
+    assert merged["completions"][2]["meter_start"] == 250.0
+
+
 def test_an_import_keeps_the_baseline_of_the_document():
     stored = _metered(700.0, 0.0, 100.0, 200.0)
     merged = _import_over(stored, (2, {"reading": 250.0}))
