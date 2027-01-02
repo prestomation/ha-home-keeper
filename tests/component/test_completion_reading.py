@@ -246,6 +246,23 @@ async def test_a_late_done_after_a_start_by_hand(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.usefixtures("hk")
+async def test_a_moved_skip_sets_the_start(hass: HomeAssistant) -> None:
+    """A skip that becomes the latest entry sets the start, as a new one does."""
+    sensor = {**USAGE, "baseline": 100}
+    task_id = await _add(hass, recurrence_type="sensor", sensor=sensor)
+    three, two, one = [
+        (dt_util.now() - timedelta(hours=hours)).isoformat() for hours in (3, 2, 1)
+    ]
+    await _call(hass, "skip_task", task_id=task_id, reading=300)
+    now = _task(hass, task_id)["skips"][0]["ts"]
+    await _call(hass, "move_skip", task_id=task_id, old_ts=now, new_ts=three)
+    await _call(hass, "complete_task", task_id=task_id, completed_at=two, reading=200)
+    await _call(hass, "set_task_meter", task_id=task_id, baseline=500)
+    await _call(hass, "move_skip", task_id=task_id, old_ts=three, new_ts=one)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 300
+
+
+@pytest.mark.usefixtures("hk")
 async def test_an_import_of_old_work_keeps_the_start(hass: HomeAssistant) -> None:
     sensor = {**USAGE, "baseline": 100_000}
     task_id = await _add(hass, recurrence_type="sensor", sensor=sensor)

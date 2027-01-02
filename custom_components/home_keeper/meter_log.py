@@ -391,13 +391,10 @@ def convert(task: dict[str, Any]) -> bool:
     if COUNT_START in task:
         calculated = copy.deepcopy(task)
         write_output(calculated)
-        entries, since = _entries(task), _since(task)
-        other = bool(entries) and OLD_METER in entries[-1][3]
-        # The older version moved an entry of a different meter past the start.
-        moved = other and since is not None and entries[-1][0] >= since
-        if calculated == task and not (moved and not _items(task)):
+        if calculated == task:
             return False
-        if other:
+        entries = _entries(task)
+        if entries and OLD_METER in entries[-1][3]:
             # No entry of this meter is the latest one, so the start is later than all.
             set_start(task, value, entries[-1][0])
             return True

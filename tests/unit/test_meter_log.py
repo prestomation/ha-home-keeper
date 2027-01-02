@@ -361,6 +361,9 @@ class SideBySide(RuleBasedStateMachine):
     @rule(data=st.data(), back=st.integers(0, 120))
     def move(self, data, back):
         log, entry = data.draw(st.sampled_from(self._all()))
+        if "old_meter" in entry:
+            # After a downgrade, the file does not show that the older version moved it.
+            return
         self._value()
         when = self._earlier(back)
         # Version 0.40.0 left out an entry that never set the meter, in each move.
