@@ -841,7 +841,7 @@
           "description": "Aktiverer knappen Merk som utført og sensorene for forfall og forsinkelse som hver oppgave legger til på enhetssiden sin. Av deaktiverer dem og beholder entitets-ID-ene."
         },
         "ai_read_documents": {
-          "name": "KI-agenter kan lese dokumenter",
+          "name": "KI-tilgang til dokumenter",
           "description": "KI-agentene i Home Assistant kan søke i teksten i PDF-filene du har lastet opp, for eksempel bruksanvisninger og kvitteringer. Avsnittene som passer, sendes til KI-tjenesten til agenten."
         }
       }

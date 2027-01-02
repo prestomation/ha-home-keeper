@@ -841,7 +841,7 @@
           "description": "Abilita il pulsante Segna come fatto e i sensori di scadenza e di ritardo che ogni attività aggiunge alla pagina del suo dispositivo. Disattivato, li disabilita e mantiene i loro ID entità."
         },
         "ai_read_documents": {
-          "name": "Gli agenti IA possono leggere i documenti",
+          "name": "Accesso dell'IA ai documenti",
           "description": "Gli agenti IA di Home Assistant possono cercare nel testo dei file PDF che hai caricato, come manuali e ricevute. I passaggi trovati vengono inviati al servizio IA dell'agente."
         }
       }

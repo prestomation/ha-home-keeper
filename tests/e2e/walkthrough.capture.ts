@@ -1123,7 +1123,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   );
   //    The switch below it lets an AI agent read the uploaded documents (#161).
   await expect(panel.locator('#hk-settings-general')).toContainText(
-    'AI agents can read documents',
+    'AI document access',
   );
   await page.waitForTimeout(BEAT * 2);
   await expect(panel.locator('#hk-settings-duetime ha-form')).toBeVisible();
@@ -1720,7 +1720,7 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   );
   //    The switch below it lets an AI agent read the uploaded documents (#161).
   await expect(panel.locator('#hk-settings-general')).toContainText(
-    'AI agents can read documents',
+    'AI document access',
   );
   await page.waitForTimeout(BEAT * 2);
   await panel.locator('#settings-back').click();

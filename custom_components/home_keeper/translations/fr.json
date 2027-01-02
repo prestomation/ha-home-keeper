@@ -841,7 +841,7 @@
           "description": "Active le bouton Marquer comme fait et les capteurs d'échéance et de retard que chaque tâche ajoute à la page de son appareil. Désactivé, ils sont désactivés et gardent leurs identifiants d'entité."
         },
         "ai_read_documents": {
-          "name": "Les agents IA peuvent lire les documents",
+          "name": "Accès de l'IA aux documents",
           "description": "Les agents IA de Home Assistant peuvent chercher dans le texte de vos fichiers PDF importés, comme les notices et les reçus. Les passages trouvés sont envoyés au service IA de l'agent."
         }
       }

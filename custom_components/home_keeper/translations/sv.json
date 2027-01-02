@@ -841,7 +841,7 @@
           "description": "Aktiverar knappen Markera som klar och sensorerna för förfallodatum och försening som varje uppgift lägger till på sin enhetssida. Av inaktiverar dem och behåller deras entitets-ID."
         },
         "ai_read_documents": {
-          "name": "AI-agenter får läsa dokument",
+          "name": "AI-åtkomst till dokument",
           "description": "AI-agenterna i Home Assistant kan söka i texten i dina uppladdade PDF-filer, till exempel manualer och kvitton. De avsnitt som passar skickas till agentens AI-tjänst."
         }
       }

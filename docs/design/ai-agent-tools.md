@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/document_text.py
   - custom_components/home_keeper/pdf_text.py
 related: [events-api, store, recurrence, architecture, documents-photos, task-steps]
-source_hash: 2eae84228fd7
+source_hash: 338feb1e9f7a
 ---
 
 # AI agent tools

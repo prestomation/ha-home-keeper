@@ -827,7 +827,7 @@ MAX_LINKS = 5
 
 OFF = (
     "AI agents cannot read documents in this home. An admin can change this in the "
-    "Home Keeper panel: Settings, General, AI agents can read documents."
+    "Home Keeper panel: Settings, General, AI document access."
 )
 
 

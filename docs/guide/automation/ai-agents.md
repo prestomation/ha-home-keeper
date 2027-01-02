@@ -21,7 +21,7 @@ You can ask the agent about tasks, history, appliances and parts, for example:
 
 ![A chat with the agent about the last filter change and the tasks of this week](../../images/ai-agent-ask.png)
 
-## Ask about a manual
+## AI document access
 
 The agent can search the PDF files that you [added to an appliance](../appliances/appliances.md)
 or to one of its parts. For example, you can ask what an error code means, or how to clean a
@@ -33,9 +33,9 @@ This is off at first, because the text goes to the AI service of the agent. An a
 on:
 
 1. Open the Home Keeper panel and go to **Settings → General**.
-2. Turn on **AI agents can read documents**.
+2. Turn on **AI document access**.
 
-<img src="../../images/ai-agent-settings.png" alt="The General card of the Settings tab, with the switch AI agents can read documents" width="736">
+<img src="../../images/ai-agent-settings.png" alt="The General card of the Settings tab, with the switch AI document access" width="736">
 
 The setting is for all documents, so the agent can also find text in a receipt. It sends only the
 passages that fit your question, up to 4 each time.

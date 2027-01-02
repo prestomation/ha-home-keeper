@@ -627,7 +627,7 @@
   "settings.one_off_retention_days": "Ta bort slutförda engångsuppgifter efter (dagar, 0 = aldrig)",
   "settings.task_device_entities": "Aktivera uppgiftsentiteter på enhetssidor",
   "settings.task_device_entities_help": "Varje uppgift på en enhet lägger till en knapp Markera som klar och sensorer för förfallodatum och försening på enhetssidan. Av inaktiverar dem. Händelser, aviseringar och räknesensorerna fungerar fortfarande, och du kan aktivera en enskild entitet igen på dess enhetssida.",
-  "settings.ai_read_documents": "AI-agenter får läsa dokument",
+  "settings.ai_read_documents": "AI-åtkomst till dokument",
   "settings.ai_read_documents_help": "AI-agenterna i Home Assistant kan söka i texten i dina uppladdade PDF-filer, till exempel manualer och kvitton. De avsnitt som passar skickas till agentens AI-tjänst. En app som du ansluter via MCP kan alltid göra detta.",
   "settings.problem_sensor_exclude_areas": "Uteslutna områden",
   "settings.problem_sensor_exclude_devices": "Exkluderade enheter",

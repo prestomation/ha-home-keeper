@@ -11,7 +11,7 @@ import { callService, openPanel, openSettingsSection } from './tests/helpers';
 import { DESKTOP, PHONE } from './viewports';
 import { docShot } from './shots';
 
-const LABEL = 'AI agents can read documents';
+const LABEL = 'AI document access';
 
 test('capture the AI agent setting', async ({ page }) => {
   test.setTimeout(120_000);

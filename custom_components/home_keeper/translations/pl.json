@@ -841,7 +841,7 @@
           "description": "Włącza przycisk Oznacz jako wykonane oraz czujniki terminu i zaległości, które każde zadanie dodaje do strony swojego urządzenia. Wyłączenie je wyłącza i zachowuje ich identyfikatory encji."
         },
         "ai_read_documents": {
-          "name": "Agenci AI mogą czytać dokumenty",
+          "name": "Dostęp AI do dokumentów",
           "description": "Agenci AI w Home Assistant mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta."
         }
       }

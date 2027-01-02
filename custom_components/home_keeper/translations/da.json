@@ -841,7 +841,7 @@
           "description": "Aktiverer knappen Markér som udført og sensorerne for forfald og overskridelse, som hver opgave tilføjer til sin enhedsside. Fra deaktiverer dem og beholder deres entitets-id'er."
         },
         "ai_read_documents": {
-          "name": "AI-agenter må læse dokumenter",
+          "name": "AI-adgang til dokumenter",
           "description": "AI-agenterne i Home Assistant kan søge i teksten i dine uploadede PDF-filer, for eksempel manualer og kvitteringer. De afsnit, der passer, sendes til agentens AI-tjeneste."
         }
       }
