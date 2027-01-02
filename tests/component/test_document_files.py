@@ -1155,6 +1155,46 @@ async def test_an_upload_during_the_removal_of_a_photo_gets_a_new_id(
     assert _stored(hass) == _recorded(hass)
 
 
+@pytest.mark.parametrize(
+    ("first", "point"), [("removal", "record"), ("import", "file")]
+)
+async def test_an_import_and_a_change_of_the_same_photo_id(
+    hass: HomeAssistant, client, tmp_path: Path, first: str, point: str
+) -> None:
+    """The removal and the import each hold the id until files and record agree."""
+    photo_id = str(uuid.uuid4())
+    task_id = _task(hass)["id"]
+    url = manuals.task_photo_path(task_id, photo_id)
+    (tmp_path / "a.png").write_bytes(PNG + b"import")
+    action = FileAction(0, "task_photo", task_id, photo_id, "a.png", "a.png")
+
+    def _import() -> Awaitable[Any]:
+        return transfer_runner._async_apply_file(
+            hass, coordinator(hass), tmp_path, action
+        )
+
+    if first == "removal":
+        assert (await client.post(url, data=_form(PNG, "a.png"))).status == 200
+    with _pause_at(hass, point) as (reached, go):
+        one = _take_away(hass, "photo") if first == "removal" else _import()
+        running = asyncio.ensure_future(one)
+        await reached.wait()
+        two = (
+            _import()
+            if first == "removal"
+            else client.post(url, data=_form(PNG, "a.png"))
+        )
+        second = asyncio.ensure_future(two)
+        await asyncio.sleep(0.2)
+        go.set()
+        await asyncio.gather(running, second)
+    photos = _task(hass)["photos"]
+    assert len({photo["id"] for photo in photos}) == (1 if first == "removal" else 2)
+    assert _stored(hass) == _recorded(hass)
+    assert len(_stored(hass)) == 2 * len(photos)
+    assert manuals._photo_uploads(hass) == []
+
+
 @pytest.mark.parametrize("point", ["file", "record"])
 async def test_a_caller_that_stops_gets_its_whole_import(
     hass: HomeAssistant, client, tmp_path: Path, point: str

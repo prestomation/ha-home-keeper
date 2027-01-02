@@ -19,12 +19,14 @@ import asyncio
 import importlib.util
 import sys
 import types
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import hk_assets as assets_model
+import hk_documents as documents
 import hk_task_photos as task_photos
 from ha_stubs import install_ha_stubs
 
@@ -37,6 +39,15 @@ NOW = datetime(2026, 6, 13, 10, tzinfo=TZ)
 
 async def _run_to_end(hass: object, work: Awaitable[Any], name: str) -> Any:
     return await work
+
+
+@contextmanager
+def _new_photo_id(
+    hass: object, task_id: str, task: dict[str, Any], photo_id: str
+) -> Iterator[str]:
+    """The component tier tests the ids that an upload or a removal holds."""
+    saved = (str(photo.get("id")) for photo in task_photos.photos_of(task))
+    yield documents.upload_document_id(photo_id, saved)
 
 
 def _fake(name: str, **attrs: object) -> types.ModuleType:
@@ -97,6 +108,7 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
             "hk.manuals",
             stored_file_lock=lambda hass: asyncio.Lock(),
             async_run_to_end=_run_to_end,
+            new_photo_id=_new_photo_id,
         ),
         **extra,
     }

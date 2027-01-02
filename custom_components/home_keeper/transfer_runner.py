@@ -598,28 +598,29 @@ async def _async_apply_file(
     if action.kind == "task_photo":
         photos_root = Path(hass.config.path(TASK_PHOTOS_SUBDIR))
         task = coord.store.get_task(action.owner_id) or {}
-        photo_id = documents.upload_document_id(
-            action.item_id, (str(p.get("id")) for p in task_photos.photos_of(task))
-        )
-        target, thumb = await hass.async_add_executor_job(
-            _photo_paths, photos_root, action.owner_id, photo_id, safe
-        )
-        _stop_after_reload(hass, coord)
-        await hass.async_add_executor_job(_place_photo, source, target, thumb)
-        try:
-            await coord.store.add_task_photo(
-                action.owner_id,
-                {
-                    "id": photo_id,
-                    "name": name,
-                    "filename": safe,
-                    "content_type": content_type,
-                    "size": size,
-                },
+        # A removal of a photo with the same id can still have to delete its files.
+        with manuals.new_photo_id(
+            hass, action.owner_id, task, action.item_id
+        ) as photo_id:
+            target, thumb = await hass.async_add_executor_job(
+                _photo_paths, photos_root, action.owner_id, photo_id, safe
             )
-        except (KeyError, TaskValidationError, StoreClosedError):
-            await hass.async_add_executor_job(_unlink_all, target, thumb)
-            raise
+            _stop_after_reload(hass, coord)
+            await hass.async_add_executor_job(_place_photo, source, target, thumb)
+            try:
+                await coord.store.add_task_photo(
+                    action.owner_id,
+                    {
+                        "id": photo_id,
+                        "name": name,
+                        "filename": safe,
+                        "content_type": content_type,
+                        "size": size,
+                    },
+                )
+            except (KeyError, TaskValidationError, StoreClosedError):
+                await hass.async_add_executor_job(_unlink_all, target, thumb)
+                raise
         return
     documents_root = Path(hass.config.path(MANUALS_SUBDIR))
     if action.kind == "part_file":

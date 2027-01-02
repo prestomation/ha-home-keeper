@@ -120,6 +120,7 @@ __all__ = [
     "async_sign_document_url",
     "async_sign_part_file_url",
     "async_sign_task_photo_url",
+    "new_photo_id",
     "reserved_photo",
     "stored_file_lock",
     "validate_upload",
@@ -397,8 +398,8 @@ def _photo_uploads(hass: HomeAssistant) -> list[tuple[str, str]]:
 def reserved_photo(hass: HomeAssistant, task_id: str, photo_id: str) -> Iterator[None]:
     """Keep the id of a photo, so that an upload with the same id gets a new one.
 
-    An upload and a removal hold it while the files and the record do not agree. 2 can
-    hold the same id, so the list has an entry for each.
+    An upload, an import and a removal hold it while the files and the record do not
+    agree. 2 can hold the same id, so the list has an entry for each.
     """
     uploads = _photo_uploads(hass)
     uploads.append((task_id, photo_id))
@@ -406,6 +407,25 @@ def reserved_photo(hass: HomeAssistant, task_id: str, photo_id: str) -> Iterator
         yield
     finally:
         uploads.remove((task_id, photo_id))
+
+
+@contextlib.contextmanager
+def new_photo_id(
+    hass: HomeAssistant, task_id: str, task: dict[str, Any], photo_id: str
+) -> Iterator[str]:
+    """Give a free id for a new photo of *task*, and keep it until the block ends.
+
+    It is *photo_id*, or a new one if a saved photo, an upload, an import or a removal
+    has that id. Hold it until the files and the record are written. No await comes
+    between the check and the reservation.
+    """
+    taken = [
+        *(str(photo.get("id")) for photo in task_photos.photos_of(task)),
+        *(held for owner, held in _photo_uploads(hass) if owner == task_id),
+    ]
+    free_id = documents.upload_document_id(photo_id, taken)
+    with reserved_photo(hass, task_id, free_id):
+        yield free_id
 
 
 async def async_sweep_task_photos(
@@ -1483,17 +1503,7 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
                 if replaced := _replaced_response(hass, self, coord, lang):
                     return replaced
                 current = coord.store.get_task(task_id) or {}
-                uploads = _photo_uploads(hass)
-                # An id that a saved photo or an upload in flight has gets a new one. No
-                # await comes between this check and the reservation below.
-                free_id = documents.upload_document_id(
-                    photo_id,
-                    [
-                        *(str(p.get("id")) for p in task_photos.photos_of(current)),
-                        *(pid for tid, pid in uploads if tid == task_id),
-                    ],
-                )
-                with reserved_photo(hass, task_id, free_id):
+                with new_photo_id(hass, task_id, current, photo_id) as free_id:
                     return await self._store_photo(
                         hass,
                         coord,
