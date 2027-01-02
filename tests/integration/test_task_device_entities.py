@@ -9,14 +9,12 @@ the user disabled stays disabled. The entity ids stay through off and on.
 import time
 from datetime import UTC, datetime
 
-from conftest import HA_URL, call_service, count_log, get_state, wait_for_log
-from ha_registry import entity_registry, find_device, ws_send
+from conftest import HA_URL, call_service, get_state
+from ha_registry import entity_registry, entry_reload, find_device, ws_send
 
 STUB_DOMAIN = "home_keeper_battery_notes"
 STUB_DEVICE_KEY = "e2e_battery_device"
 SUFFIXES = ("_done", "_next_due", "_overdue")
-#: Home Assistant writes this when it reloads the entry after an enable.
-RELOAD = r"Reloading configuration entries because disabled_by changed.*home_keeper"
 
 
 def _task_entries(ha, task_id: str) -> dict[str, dict]:
@@ -74,23 +72,17 @@ def _set_disabled_by(ha, entity_id: str, disabled_by: str | None) -> None:
 def _enable_and_wait(ha) -> None:
     """Set the option to on, and wait for the reload that it causes.
 
-    Home Assistant reloads the entry about 30 seconds after an enable. Without this
-    wait, a later test calls a service while Home Keeper is not loaded.
+    Home Assistant reloads the entry 30 seconds after an enable. Without this wait, the
+    reload comes in a later test (#789). Each call in that time gets its answer, also in
+    the gap of the reload.
     """
-    reloads = count_log(ha, RELOAD)
-    call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
-    assert wait_for_log(ha, RELOAD, 90, seen=reloads)
-    time.sleep(1)  # The reload starts after the log line.
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        reply = ws_send(
-            ha.headers["Authorization"].split(" ", 1)[1],
-            {"type": "config_entries/get", "domain": "home_keeper"},
+    with entry_reload(ha, "home_keeper") as wait_for_reload:
+        call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
+        wait_for_reload(
+            lambda: call_service(
+                ha, "home_keeper", "list_tasks", {}, return_response=True
+            )
         )
-        if [entry["state"] for entry in reply["result"]] == ["loaded"]:
-            return
-        time.sleep(1)
-    raise AssertionError("Home Keeper did not load again")
 
 
 def _unavailable_rows(ha, entity_ids: set[str], start: datetime) -> list[str]:

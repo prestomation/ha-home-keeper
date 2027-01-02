@@ -17,8 +17,11 @@ a fake store and a temp directory. ``tests/integration/test_documents.py`` and
 
 from __future__ import annotations
 
+import ast
 import asyncio
+import copy
 import importlib.util
+import inspect
 import sys
 import types
 from pathlib import Path
@@ -72,12 +75,19 @@ class _BodyPartReader:
         return ""
 
 
+class _Answer(tuple, _Response):
+    """A reply of a view: a tuple that a test can read, and a ``web.Response``."""
+
+    def __init__(self, parts: tuple) -> None:
+        _Response.__init__(self, parts[-1] if parts[0] == "message" else 200)
+
+
 class _View:
     def json_message(self, message, status=200):
-        return ("message", message, int(status))
+        return _Answer(("message", message, int(status)))
 
     def json(self, data):
-        return ("json", data)
+        return _Answer(("json", data))
 
 
 def _load() -> types.ModuleType:
@@ -171,6 +181,27 @@ class _Store:
         raise KeyError(asset_id)
 
 
+class _OpenStore(_Store):
+    """A store that saves the file of a part. With *closed*, the entry unloaded."""
+
+    def __init__(self, assets: dict, *, closed: bool = False) -> None:
+        super().__init__(assets)
+        self.closed = closed
+
+    def _write(self, name: str) -> None:
+        if self.closed:
+            raise manuals.StoreClosedError("closed")
+        self.writes.append(name)
+
+    async def add_asset_document(self, asset_id, document):
+        self._write("add_asset_document")
+        return {**document}
+
+    async def set_part_file(self, asset_id, part_id, meta):
+        self._write("set_part_file")
+        return {"id": part_id, **meta}
+
+
 class _Reader:
     def __init__(self, parts) -> None:
         self._parts = list(parts)
@@ -204,6 +235,11 @@ class _Request:
 def hass(tmp_path, monkeypatch):
     instance = _Hass(tmp_path)
     monkeypatch.setattr(manuals, "_coordinator", lambda hass: hass.coord)
+
+    async def after_reload(hass):
+        return hass.coord
+
+    monkeypatch.setattr(manuals, "_coordinator_after_reload", after_reload)
     return instance
 
 
@@ -279,26 +315,104 @@ def test_b06_10_a_same_name_part_upload_to_a_deleted_appliance_leaves_no_file(
 
 
 # ── X02-1 ────────────────────────────────────────────────────────────────────
-def test_x02_1_an_upload_that_spans_a_reload_writes_no_store(hass, tmp_path):
-    old = _Store({"a1": {"id": "a1", "documents": []}})
-    new = _Store({"a1": {"id": "a1", "documents": []}})
+DOC_ID = "3f2c8a1e-5b6d-4c7e-8f90-a1b2c3d4e5f6"
+VIEWS = {
+    "document": (manuals.HomeKeeperDocumentView, DOC_ID),
+    "part": (manuals.HomeKeeperPartFileView, "p1"),
+}
+
+
+def _appliance(**part: str) -> dict:
+    return {"id": "a1", "documents": [], "parts": [{"id": "p1", **part}]}
+
+
+def _upload(hass, kind: str, *, during=None):
+    """Send a file to the view of *kind*. *during* runs while the body streams."""
+    view, item_id = VIEWS[kind]
+    reader = _Reader([_BodyPartReader("manual.pdf", [PDF], before_end=during)])
+    return asyncio.run(view().post(_Request(hass, reader), "a1", item_id))
+
+
+def _files(tmp_path: Path) -> list[str]:
+    root = tmp_path / manuals.MANUALS_SUBDIR / "a1"
+    return sorted(p.name for p in root.rglob("*") if p.is_file())
+
+
+@pytest.mark.parametrize("kind", VIEWS)
+def test_x02_1_an_upload_that_spans_a_reload_writes_the_new_store(hass, tmp_path, kind):
+    old, new = (_OpenStore({"a1": _appliance()}) for _ in range(2))
     hass.coord = types.SimpleNamespace(store=old)
 
-    def _reload() -> None:
+    def reload() -> None:
         hass.coord = types.SimpleNamespace(store=new)
 
-    reader = _Reader([_BodyPartReader("manual.pdf", [PDF], before_end=_reload)])
-    result = asyncio.run(
-        manuals.HomeKeeperDocumentView().post(
-            _Request(hass, reader), "a1", "3f2c8a1e-5b6d-4c7e-8f90-a1b2c3d4e5f6"
-        )
-    )
-
-    assert result == ("message", "integration_not_loaded", 404)
+    assert _upload(hass, kind, during=reload)[0] == "json"
     assert old.writes == []
-    assert new.writes == []
-    assert not (tmp_path / manuals.MANUALS_SUBDIR / "a1").exists()
+    assert len(new.writes) == 1
+    assert len(_files(tmp_path)) == 1
     assert _incoming(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "after", "error"),
+    [
+        ("document", None, "integration_not_loaded"),
+        ("document", {}, "asset_not_found"),
+        ("part", None, "integration_not_loaded"),
+        ("part", {}, "asset_not_found"),
+        ("part", {"a1": {"id": "a1", "parts": []}}, "unknown_part"),
+    ],
+)
+def test_x02_1_an_upload_whose_record_is_gone_after_the_body_writes_nothing(
+    hass, tmp_path, kind, after, error
+):
+    hass.coord = types.SimpleNamespace(store=_OpenStore({"a1": _appliance()}))
+    new = None if after is None else _OpenStore(copy.deepcopy(after))
+
+    def reload() -> None:
+        hass.coord = new and types.SimpleNamespace(store=new)
+
+    assert _upload(hass, kind, during=reload) == ("message", error, 404)
+    assert new is None or new.writes == []
+    assert _files(tmp_path) == []
+    assert _incoming(tmp_path) == []
+
+
+def test_an_upload_to_an_unknown_part_stops_before_the_body(hass):
+    store = _OpenStore({"a1": {"id": "a1", "parts": []}})
+    hass.coord = types.SimpleNamespace(store=store)
+    read: list[bool] = []
+
+    answer = _upload(hass, "part", during=lambda: read.append(True))
+
+    assert answer == ("message", "unknown_part", 404)
+    assert read == []
+
+
+@pytest.mark.parametrize("kind", VIEWS)
+def test_x02_1_an_unload_during_the_move_leaves_no_file(hass, tmp_path, kind):
+    store = _OpenStore({"a1": _appliance()}, closed=True)
+    hass.coord = types.SimpleNamespace(store=store)
+
+    assert _upload(hass, kind) == ("message", "integration_not_loaded", 404)
+    assert _files(tmp_path) == []
+    assert _incoming(tmp_path) == []
+
+
+def test_x02_1_a_part_upload_after_a_reload_replaces_the_newest_file(hass, tmp_path):
+    # Another upload stored ``other.pdf`` while this body streamed.
+    hass.coord = types.SimpleNamespace(store=_OpenStore({"a1": _appliance()}))
+    other = tmp_path / manuals.MANUALS_SUBDIR / "a1" / "part_p1__other.pdf"
+    other.parent.mkdir(parents=True)
+    other.write_bytes(PDF)
+
+    def reload() -> None:
+        new = _OpenStore({"a1": _appliance(file_name="other.pdf")})
+        hass.coord = types.SimpleNamespace(store=new)
+
+    assert _upload(hass, "part", during=reload)[0] == "json"
+    assert len(_files(tmp_path)) == 1
+    assert not other.exists()
 
 
 def test_x02_1_an_upload_with_no_reload_writes_the_store(hass, tmp_path):
@@ -455,6 +569,46 @@ def test_a_task_photo_upload_to_a_full_task_removes_its_files(hass, tmp_path):
 
     assert result == ("message", "invalid_task", 400)
     assert list(_task_dir(tmp_path).glob("*")) == []
+
+
+@pytest.mark.parametrize(
+    ("after", "answer"),
+    [
+        ({"t1": {"id": "t1"}}, None),
+        ({}, ("message", "task_not_found", 404)),
+        (None, ("message", "integration_not_loaded", 404)),
+        (
+            {"t1": {"id": "t1", "photos": [{}] * manuals.MAX_TASK_PHOTOS}},
+            ("message", "invalid_task", 400),
+        ),
+    ],
+    ids=["same task", "task gone", "not loaded", "task full"],
+)
+def test_x02_1_a_task_photo_upload_uses_the_store_after_the_body(
+    hass, tmp_path, after, answer
+):
+    old = _TaskStore({"t1": {"id": "t1"}})
+    new = None if after is None else _TaskStore(copy.deepcopy(after))
+    hass.coord = types.SimpleNamespace(store=old)
+
+    def reload() -> None:
+        hass.coord = new and types.SimpleNamespace(store=new)
+
+    reader = _Reader([_BodyPartReader("a.png", [_png()], before_end=reload)])
+    result = asyncio.run(
+        manuals.HomeKeeperTaskPhotoView().post(
+            _PhotoRequest(hass, reader), "t1", PHOTO_ID
+        )
+    )
+
+    assert old.added == []
+    if answer is None:
+        assert result[0] == "json"
+        assert [p["id"] for p in new.added] == [PHOTO_ID]
+    else:
+        assert result == answer
+        assert not _task_dir(tmp_path).exists()
+    assert _incoming(tmp_path) == []
 
 
 def test_a_task_photo_upload_with_a_taken_id_gets_a_new_one(hass, tmp_path):
@@ -628,28 +782,6 @@ def _serve_files(monkeypatch):
     return served
 
 
-def _get_photo_while_reloading(hass, monkeypatch, *, reloading, back_after):
-    """GET a photo while no coordinator is loaded; one comes after *back_after* s."""
-    monkeypatch.setattr(manuals, "_entry_reloading", lambda hass: reloading)
-    store = _TaskStore({"t1": {"id": "t1"}})
-    _post_photo_with(hass, store, "a.png", _png())
-    hass.coord = None
-
-    async def run():
-        async def reload_done():
-            await asyncio.sleep(back_after)
-            hass.coord = types.SimpleNamespace(store=store)
-
-        task = asyncio.ensure_future(reload_done())
-        result = await manuals.HomeKeeperTaskPhotoView().get(
-            _PhotoRequest(hass, _Reader([])), "t1", PHOTO_ID
-        )
-        await task
-        return result
-
-    return asyncio.run(run())
-
-
 def _post_photo_with(hass, store, filename, data):
     hass.coord = types.SimpleNamespace(store=store)
     return _post_photo(hass, filename, data)
@@ -660,26 +792,54 @@ def test_a_task_photo_get_during_a_reload_waits_for_the_entry(
 ):
     # Bombadil 14 Dec: a signed URL was minted just before the entry reloaded, and
     # the image request came in the gap. The 404 was a failed request that is no
-    # fault of the photo.
+    # fault of the photo. The wait has its own tests in test_coordinator_lifecycle.py.
     served = _serve_files(monkeypatch)
+    store = _TaskStore({"t1": {"id": "t1"}})
+    _post_photo_with(hass, store, "a.png", _png())
+    hass.coord = None
 
-    result = _get_photo_while_reloading(
-        hass, monkeypatch, reloading=True, back_after=0.2
-    )
+    async def after_reload(hass):
+        return types.SimpleNamespace(store=store)
 
-    assert result[0] == "file"
+    monkeypatch.setattr(manuals, "_coordinator_after_reload", after_reload)
+
+    assert _get_photo(hass, PHOTO_ID)[0] == "file"
     assert served == [(_task_dir(tmp_path) / f"{PHOTO_ID}__a.png").resolve()]
 
 
-def test_a_task_photo_get_with_no_reload_is_404_at_once(hass, tmp_path, monkeypatch):
-    # No entry is on its way back (disabled or removed): there is nothing to wait for.
-    _serve_files(monkeypatch)
+def test_each_request_waits_for_an_entry_that_reloads():
+    """Only the sign functions look up the entry with no wait.
 
-    result = _get_photo_while_reloading(
-        hass, monkeypatch, reloading=False, back_after=0.2
-    )
+    The caller of a sign function waited already. Each view and each upload check waits.
+    """
+    bare: set[str] = set()
+    for node in ast.walk(ast.parse(inspect.getsource(manuals))):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            bare |= {
+                node.name
+                for call in ast.walk(node)
+                if isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Name)
+                and call.func.id in ("_coordinator", "find_coordinator")
+            }
+    assert bare == {
+        "_coordinator",
+        "async_sign_document_url",
+        "async_sign_part_file_url",
+        "async_sign_task_photo_url",
+    }
 
-    assert result.status == 404
+
+@pytest.mark.parametrize("module", ["websocket_api.py", "transfer_http.py"])
+def test_no_command_or_bundle_view_looks_up_the_entry_without_the_wait(module):
+    tree = ast.parse((_COMPONENT / module).read_text(encoding="utf-8"))
+    names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    names |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    names |= {
+        a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names
+    }
+    assert "async_coordinator_after_reload" in names
+    assert "find_coordinator" not in names
 
 
 def test_the_sweep_removes_only_the_folders_of_gone_tasks(hass, tmp_path):

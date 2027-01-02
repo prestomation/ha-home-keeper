@@ -14,7 +14,7 @@ Imports Home Assistant only for type checking, so the unit tier runs it as is.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine, Iterator
+from collections.abc import Awaitable, Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
@@ -52,22 +52,36 @@ def caller(context: Context | None) -> Iterator[None]:
         _CALLER.reset(token)
 
 
-def service(handler: ServiceHandler) -> ServiceHandler:
-    """*handler*, run with the context of its service call as the caller."""
+def service(
+    handler: ServiceHandler, ready: Callable[[], Awaitable[object]]
+) -> ServiceHandler:
+    """*handler*, run after *ready* with the context of its call as the caller."""
 
     @wraps(handler)
     async def _with_caller(call: ServiceCall) -> ServiceResponse:
+        await ready()
         with caller(call.context):
             return await handler(call)
 
     return _with_caller
 
 
-class ContextServices:
-    """``hass.services`` that registers each handler with :func:`service`."""
+async def _no_wait() -> None:
+    """The *ready* step of a service that works with no loaded entry."""
 
-    def __init__(self, services: ServiceRegistry) -> None:
+
+class ContextServices:
+    """``hass.services`` that registers each handler with :func:`service`.
+
+    *ready* runs before the call of each service that needs the entry. It waits for an
+    entry that reloads.
+    """
+
+    def __init__(
+        self, services: ServiceRegistry, ready: Callable[[], Awaitable[object]]
+    ) -> None:
         self._services = services
+        self._ready = ready
 
     def async_register(
         self,
@@ -75,10 +89,19 @@ class ContextServices:
         name: str,
         handler: ServiceHandler,
         schema: Any = None,
+        *,
+        needs_entry: bool = True,
         **kwargs: Any,
     ) -> None:
-        """Register *handler* as ``hass.services.async_register`` does."""
-        self._services.async_register(domain, name, service(handler), schema, **kwargs)
+        """Register *handler* as ``hass.services.async_register`` does.
+
+        With *needs_entry* off, a call does not wait for the entry. A companion
+        registers while the entry sets up, and a wait would announce it as new.
+        """
+        ready = self._ready if needs_entry else _no_wait
+        self._services.async_register(
+            domain, name, service(handler, ready), schema, **kwargs
+        )
 
 
 def websocket(handler: Callable[..., Any]) -> Callable[..., Any]:

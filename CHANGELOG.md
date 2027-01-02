@@ -6,6 +6,18 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b4] - 2027-01-02
+
+### Fixed
+
+- **Actions during reload.** An automation, a tap in the panel or an upload no longer fails with
+  "Home Keeper isn't loaded right now" when Home Keeper reloads at that moment, as it does 30
+  seconds after you enable one of its entities. It now waits for a moment and then runs.
+  Docs: none
+- **Missing import files.** After an import, the panel now shows a warning if 1 of the files is
+  missing. Before, it said that the document was imported.
+  Docs: docs/guide/automation/import-export.md
+
 ## [0.41.0b3] - 2027-01-02
 
 ### Fixed

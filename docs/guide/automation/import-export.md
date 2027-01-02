@@ -186,6 +186,10 @@ has `partial: true`. The panel then says that part of the document was imported.
 cause and import the same file again. The import updates the records that are
 already there, so it makes no copies.
 
+A file in a bundle that Home Keeper cannot store does not stop the import. The panel
+says that the import is not complete and shows a warning for that file. The report has
+`partial: true`. If the type of the file is wrong, the preview shows the warning too.
+
 The `home_keeper` block names each companion that is not in the file, under
 `skipped.companions`:
 

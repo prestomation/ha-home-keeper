@@ -21,9 +21,9 @@ catalog is in [EVENTS.md](EVENTS.md).
 
 - Guard every call with `hass.services.has_service("home_keeper", "<service>")`, so your
   integration works when Home Keeper is absent.
-- When the Home Keeper config entry reloads or is disabled, a call raises
-  `HomeAssistantError` with the translation key `integration_not_loaded`. Catch it where a
-  failed call must not stop your code, and try again on `home_keeper_register_companions` (§9).
+- A call waits up to 3 seconds for a reload. A disabled or failed config entry gives a
+  `HomeAssistantError` with the translation key `integration_not_loaded`.
+- After that error, call again on `home_keeper_register_companions` (§9).
 - Use ids, not names. Each `task_id`, `asset_id`, `part_id` and `document_id` field also
   accepts a name for hand-written YAML, but a name can change and is not unique.
 
@@ -227,9 +227,9 @@ The locks come off and the user keeps the appliance. Delete it only when no part
 
 ## 9. Discovery and declarative companions
 
-Call `home_keeper.register_companion` at setup to show your integration in the panel
-**Settings → Companions** section. Call it again on `home_keeper_register_companions`, which
-Home Keeper fires at its own setup and reload.
+Call `home_keeper.register_companion` at setup to show your integration in **Settings →
+Companions**. Call it again on `home_keeper_register_companions`, which Home Keeper fires at its
+own setup and reload. Call it there before other services, which wait for the end of the setup.
 
 The service is admin-only. A call from your setup or from the event listener has no user, so
 it passes. Do not pass the context of a user to it.

@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: a193903d9f02
+source_hash: 4b9bf3098231
 ---
 
 # Documents and photos
@@ -69,8 +69,8 @@ multipart `POST`. The steps:
 3. `documents.validate_upload_stream` rejects an empty file, an oversize file, and a type
    outside `TYPE_EXTENSIONS` (PDF, PNG, JPEG, WebP, GIF). `documents.sniff_content_type` reads
    the magic bytes. The client's MIME header is never read.
-4. `manuals._replaced_response` stops an upload that spans an entry reload, and
-   `documents.upload_document_id` keeps the client id only if it is a plain, free uuid.
+4. `manuals._upload_target` gets the loaded store and the record again after the body, because a
+   reload makes a new store. `documents.upload_document_id` keeps only a plain, free uuid.
 5. The file moves into place first, then `store.add_asset_document` writes the metadata and
    fires `home_keeper_asset_updated`, so a listener never sees a record without its file.
 
@@ -88,8 +88,8 @@ ASCII `filename` and an RFC 6266 `filename*` in UTF-8, so a download keeps a Cyr
 
 ### Serving with signed paths
 
-A `GET` gets 404 unless a record of that appliance names the file. In an entry reload it waits
-up to 3 s for the entry (`manuals._coordinator_after_reload`), as a signed URL outlives a reload.
+A `GET` gets 404 unless a record of that appliance names the file. A signed URL outlives a
+reload, so the view waits up to 3 s (`coordinator.async_coordinator_after_reload`).
 `manuals.async_sign_document_url` and `manuals.async_sign_part_file_url` call `async_sign_path`
 with `use_content_user=True`: every caller gets the same read-only identity. The panel and card
 use `DOCUMENT_URL_TTL` (1 hour). Service results can leave: `SERVICE_DOCUMENT_URL_TTL` (15 min).

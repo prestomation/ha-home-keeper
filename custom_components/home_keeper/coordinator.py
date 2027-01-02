@@ -735,6 +735,32 @@ def entry_is_reloading(hass: HomeAssistant) -> bool:
     )
 
 
+# A reload takes tens of milliseconds. No wait when no entry is coming back.
+_RELOAD_WAIT_S = 3.0
+_RELOAD_POLL_S = 0.05
+
+
+async def async_coordinator_after_reload(
+    hass: HomeAssistant,
+) -> HomeKeeperCoordinator | None:
+    """The loaded coordinator. During a reload, wait for it, for a short time.
+
+    A caller cannot know that a reload comes. Home Assistant reloads the entry 30 s
+    after a person enables an entity, and a change of a profile name reloads it too.
+    Without the wait, a service call in that gap stops a script with an error, and a
+    request for a file gets a 404 for a file that exists.
+
+    Unlike :func:`async_wait_for_coordinator`, this gives up at once for an entry
+    that failed, because someone waits for the answer.
+    """
+    deadline = time.monotonic() + _RELOAD_WAIT_S
+    while (coord := find_coordinator(hass)) is None:
+        if not entry_is_reloading(hass) or time.monotonic() >= deadline:
+            return None
+        await asyncio.sleep(_RELOAD_POLL_S)
+    return coord
+
+
 async def async_apply_entry_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Apply *entry*'s options, from the config-entry update listener (#467).
 

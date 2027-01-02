@@ -177,7 +177,11 @@ def test_a_stored_task_expands_in_the_executor():
     }
     hass = _Hass()
     coord = types.SimpleNamespace(data={"t1": task})
-    ws._coordinator = lambda hass_: coord
+
+    async def loaded(hass_):
+        return coord
+
+    ws._coordinator = loaded
     connection, loop_thread = _call(hass, {"task_id": "t1", "count": 2})
     ((job, thread),) = _jobs_of(hass, ws.recurrence.upcoming_occurrences)
     assert thread != loop_thread

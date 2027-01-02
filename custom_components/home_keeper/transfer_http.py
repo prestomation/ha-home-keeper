@@ -51,11 +51,11 @@ __all__ = [
 ]
 
 
-def _coordinator(hass: HomeAssistant) -> Any:
-    """Locate the loaded Home Keeper coordinator (lazy import avoids a cycle)."""
-    from .coordinator import find_coordinator
+async def _coordinator(hass: HomeAssistant) -> Any:
+    """The loaded coordinator, after a reload (lazy import avoids a cycle)."""
+    from .coordinator import async_coordinator_after_reload
 
-    return find_coordinator(hass)
+    return await async_coordinator_after_reload(hass)
 
 
 def _admin_error(view: HomeAssistantView, request: web.Request) -> web.Response | None:
@@ -133,7 +133,7 @@ class HomeKeeperBundleExportView(HomeAssistantView):
         hass = request.app[KEY_HASS]
         if refused := _admin_error(self, request):
             return refused
-        coord = _coordinator(hass)
+        coord = await _coordinator(hass)
         if coord is None:
             return _not_loaded(self, hass)
         raw = request.query.get("include", "")
@@ -201,8 +201,7 @@ class HomeKeeperImportUploadView(HomeAssistantView):
         if refused := _admin_error(self, request):
             return refused
         lang = hass.config.language
-        coord = _coordinator(hass)
-        if coord is None:
+        if await _coordinator(hass) is None:
             return _not_loaded(self, hass)
         try:
             reader = await request.multipart()
@@ -252,6 +251,10 @@ class HomeKeeperImportUploadView(HomeAssistantView):
             if data["match"] not in ("auto", "none"):
                 data["match"] = "auto"
             context = _context(request)
+            # The body can take minutes. A reload in that time made a new store.
+            coord = await _coordinator(hass)
+            if coord is None:
+                return _not_loaded(self, hass)
             if transfer_bundle.is_zip_header(header):
                 # The caller, so the events of the import name the user (``caller.py``).
                 with caller.caller(context):
@@ -274,6 +277,8 @@ class HomeKeeperImportUploadView(HomeAssistantView):
                     hass, coord, data, context=context
                 )
             return self.json(report)
+        except transfer_runner.NotLoadedError:
+            return _not_loaded(self, hass)
         finally:
             await transfer_runner.async_remove_run(hass, run_dir)
 

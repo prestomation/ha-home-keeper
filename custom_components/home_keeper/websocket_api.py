@@ -48,8 +48,8 @@ from .const import (
 )
 from .coordinator import (
     HomeKeeperCoordinator,
+    async_coordinator_after_reload,
     async_delete_orphaned_tasks,
-    find_coordinator,
     task_has_entities,
 )
 from .models import TaskValidationError
@@ -63,8 +63,8 @@ from .transfer_runner import (
 )
 
 
-def _coordinator(hass: HomeAssistant) -> HomeKeeperCoordinator | None:
-    return find_coordinator(hass)
+async def _coordinator(hass: HomeAssistant) -> HomeKeeperCoordinator | None:
+    return await async_coordinator_after_reload(hass)
 
 
 def _err(
@@ -171,7 +171,7 @@ def _with_coordinator(
             connection: websocket_api.ActiveConnection,
             msg: dict[str, Any],
         ) -> None:
-            coord = _coordinator(hass)
+            coord = await _coordinator(hass)
             if coord is None:
                 _not_loaded(hass, connection, msg)
                 return
@@ -659,7 +659,7 @@ async def ws_snooze_task(
         return
     if until.tzinfo is None:
         until = until.replace(tzinfo=dt_util.now().tzinfo)
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -698,7 +698,7 @@ async def ws_move_occurrence(
             _err(hass, connection, msg, "not_allowed", "invalid_task", error=msg[key])
             return
         moments.append(moment if moment.tzinfo else moment.replace(tzinfo=zone))
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -742,7 +742,7 @@ async def ws_upcoming_occurrences(
     now = dt_util.now()
     task: dict[str, Any]
     if "task_id" in msg:
-        coord = _coordinator(hass)
+        coord = await _coordinator(hass)
         if coord is None:
             _not_loaded(hass, connection, msg)
             return
@@ -811,7 +811,7 @@ def _draft_anchor(value: str | None, now: Any) -> str:
 async def ws_skip_task(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -868,7 +868,7 @@ async def ws_check_step(
 async def ws_set_due_today(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -898,7 +898,7 @@ async def ws_set_due_today(
 async def ws_update_skip(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -928,7 +928,7 @@ async def ws_update_skip(
 async def ws_move_skip(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -957,7 +957,7 @@ async def ws_move_skip(
 async def ws_delete_skip(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -1779,7 +1779,7 @@ async def ws_list_declarative_companions(
     msg: dict[str, Any],
 ) -> None:
     """Return every stored declarative-companion spec for the panel to render."""
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -1810,7 +1810,7 @@ async def ws_add_declarative_companion(
     entry and triggers a re-reconcile that may add entities. Mirrors the
     ``home_keeper.add_declarative_companion`` service.
     """
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -1848,7 +1848,7 @@ async def ws_update_declarative_companion(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -1895,7 +1895,7 @@ async def ws_delete_declarative_companion(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -1932,7 +1932,7 @@ async def ws_list_declarative_presets(
     """
     from .backend_i18n import resolve_string  # local import: no HA dep in presets
 
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -2046,7 +2046,7 @@ async def ws_preview_declarative_companion(
     """
     from . import declarative_companions as dc  # avoid an import cycle at top
 
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -2095,7 +2095,7 @@ async def ws_list_entity_keys(
     Admin-only like the preview it sits beside: it names every entity of the
     integration, and the panel shows the dialog that calls it only to an admin.
     """
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return
@@ -2121,7 +2121,7 @@ async def ws_installed_integrations(
 
     Feeds the Add-declarative-companion dialog's integration-picker autocomplete.
     """
-    coord = _coordinator(hass)
+    coord = await _coordinator(hass)
     if coord is None:
         _not_loaded(hass, connection, msg)
         return

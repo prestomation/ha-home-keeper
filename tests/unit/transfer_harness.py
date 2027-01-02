@@ -80,11 +80,16 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
         return None
 
     fake_devices.async_reconcile_assets = _reconcile
+
+    async def _after_reload(hass):
+        return getattr(hass, "coord", None)
+
     fakes: dict[str, Any] = {
         "hk.devices": fake_devices,
         "hk.coordinator": _fake(
             "hk.coordinator",
             HomeKeeperCoordinator=object,
+            async_coordinator_after_reload=_after_reload,
             find_coordinator=lambda hass: getattr(hass, "coord", None),
         ),
         "hk.companions": FakeCompanions().module(),
@@ -437,5 +442,9 @@ def load_http(runner: types.ModuleType) -> types.ModuleType:
     module.documents = sys.modules["hk_documents"]
     module.dt_util = types.SimpleNamespace(now=lambda: NOW)
     # The view finds the coordinator at call time. The fake hass holds it.
-    module._coordinator = lambda hass: hass.coord
+
+    async def loaded(hass):
+        return hass.coord
+
+    module._coordinator = loaded
     return module
