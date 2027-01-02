@@ -1,15 +1,20 @@
 /** The push for a change of the Home Keeper data: `data-subscription.ts`. */
-import { describe, expect, it, vi } from 'vitest';
-import { DataSubscription } from '../src/data-subscription.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataSubscription, SUBSCRIBE_RETRY_MS } from '../src/data-subscription.ts';
 
 /** A connection whose answers wait for `open(n)` or `refuse(n)`. */
 function connection() {
   const subs = [];
+  const ready = new Set();
   return {
     subs,
-    subscribeMessage: (cb, msg) =>
+    ready,
+    addEventListener: (type, cb) => type === 'ready' && ready.add(cb),
+    removeEventListener: (type, cb) => type === 'ready' && ready.delete(cb),
+    reconnect: () => ready.forEach((cb) => cb()),
+    subscribeMessage: (cb, msg, options) =>
       new Promise((resolve, reject) => {
-        const sub = { cb, msg, ended: 0 };
+        const sub = { cb, msg, options, ended: 0 };
         sub.open = async () => {
           cb({});
           resolve(() => sub.ended++);
@@ -32,6 +37,9 @@ function start() {
 }
 
 describe('DataSubscription', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   it('has 1 subscription, and tells each message after the first one', async () => {
     const { changed, push, conn } = start();
     for (let i = 0; i < 3; i++) void push.update(hass(conn));
@@ -44,15 +52,69 @@ describe('DataSubscription', () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  it('asks 1 time on a connection that refuses, and again on a new one', async () => {
+  it('waits after a refusal, and then hears of what it missed', async () => {
+    const { changed, push, conn } = start();
+    void push.update(hass(conn));
+    await conn.subs[0].refuse();
+    vi.advanceTimersByTime(SUBSCRIBE_RETRY_MS - 1);
+    void push.update(hass(conn));
+    expect(conn.subs).toHaveLength(1);
+    // With no `hass` update.
+    vi.advanceTimersByTime(1);
+    expect(conn.subs).toHaveLength(2);
+    await conn.subs[1].open();
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks a new connection at once after a refusal', async () => {
     const { push, conn } = start();
     void push.update(hass(conn));
     await conn.subs[0].refuse();
-    void push.update(hass(conn));
-    expect(conn.subs).toHaveLength(1);
     const next = connection();
     void push.update(hass(next));
     expect(next.subs).toHaveLength(1);
+    expect(conn.ready.size).toBe(0);
+    vi.advanceTimersByTime(SUBSCRIBE_RETRY_MS);
+    expect(conn.subs).toHaveLength(1);
+  });
+
+  it('1 reconnect during the wait is 1 attempt', async () => {
+    const { push, conn } = start();
+    void push.update(hass(conn));
+    await conn.subs[0].refuse();
+    conn.reconnect();
+    vi.advanceTimersByTime(SUBSCRIBE_RETRY_MS);
+    expect(conn.subs).toHaveLength(2);
+  });
+
+  it('subscribes again after a reconnect, also when Home Keeper is not ready', async () => {
+    const { changed, push, conn } = start();
+    void push.update(hass(conn));
+    await conn.subs[0].open();
+    expect(conn.subs[0].options).toEqual({ resubscribe: false });
+    conn.reconnect();
+    expect(conn.subs).toHaveLength(2);
+    await conn.subs[1].refuse();
+    vi.advanceTimersByTime(SUBSCRIBE_RETRY_MS);
+    await conn.subs[2].open();
+    expect(changed).toHaveBeenCalledTimes(1);
+    conn.subs[2].cb({});
+    expect(changed).toHaveBeenCalledTimes(2);
+    // The old socket took its subscription with it.
+    push.stop();
+    expect(conn.subs.map((s) => s.ended)).toEqual([0, 0, 1]);
+    conn.reconnect();
+    expect(conn.subs).toHaveLength(3);
+  });
+
+  it('hears of a change that came while it was stopped', async () => {
+    const { changed, push, conn } = start();
+    void push.update(hass(conn));
+    await conn.subs[0].open();
+    push.stop();
+    void push.update(hass(conn));
+    await conn.subs[1].open();
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 
   it('ends the subscription of the connection before', async () => {
@@ -82,7 +144,7 @@ describe('DataSubscription', () => {
     push.stop();
     void push.update(hass(conn));
     for (const sub of conn.subs) await sub.open();
-    expect(conn.subs.map((s) => s.ended).sort()).toEqual([0, 1]);
+    expect(conn.subs.map((s) => s.ended)).toEqual([1, 0]);
     push.stop();
     expect(conn.subs.map((s) => s.ended)).toEqual([1, 1]);
   });

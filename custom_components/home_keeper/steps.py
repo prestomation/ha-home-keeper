@@ -162,7 +162,7 @@ def for_import(sent: Any, stored: dict[str, Any]) -> Any:
     """
     if not isinstance(sent, list):
         return sent
-    used = {step.get("id") for step in sent if isinstance(step, dict)}
+    used = [step.get("id") for step in sent if isinstance(step, dict)]
     free = [step for step in task_steps(stored) if step["id"] not in used]
     out: list[Any] = []
     for raw in sent:
@@ -170,7 +170,7 @@ def for_import(sent: Any, stored: dict[str, Any]) -> Any:
             out.append(raw)
             continue
         step = {key: value for key, value in raw.items() if key != "done"}
-        if not step.get("id"):
+        if step.get("id") in (None, ""):
             text = str(step.get("text") or "").strip()
             same = next((s for s in free if s["text"] == text), None)
             if same is not None:

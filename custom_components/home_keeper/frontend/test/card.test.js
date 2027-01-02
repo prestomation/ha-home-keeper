@@ -1384,6 +1384,15 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     expect(conn.msgs).toHaveLength(1);
     card.remove();
     expect(conn.unsubs).toBe(1);
+    // Off the page it does not subscribe. Back on the page it loads what it missed.
+    card.hass = { ...card.hass };
+    await new Promise((r) => setTimeout(r, 10));
+    expect(conn.msgs).toHaveLength(1);
+    name = 'Changed meanwhile';
+    document.body.appendChild(card);
+    card.hass = { ...card.hass };
+    await waitFor(() => sr(card).textContent.includes('Changed meanwhile'));
+    expect(conn.msgs).toHaveLength(2);
   });
 
   it('F09-3: does not try again on a connection that refused it', async () => {

@@ -168,7 +168,7 @@ describe('the taps with no answer', () => {
       m.other = true;
     });
 
-  it('shows the last tap, and the server when no tap waits', () => {
+  it('shows the last tap, and the server when no tap waits', async () => {
     const id = fc.constantFrom(...IDS);
     const commands = [
       fc.tuple(id, fc.boolean()).map(([i, v]) => tap(i, v)),
@@ -176,8 +176,8 @@ describe('the taps with no answer', () => {
       fc.constant(command('load', always, load)),
       fc.tuple(id, fc.boolean()).map(([i, v]) => another(i, v)),
     ];
-    fc.assert(
-      fc.property(fc.commands(commands, { maxCommands: 30 }), (cmds) => {
+    await fc.assert(
+      fc.property(fc.commands(commands, { maxCommands: 30, size: 'max' }), (cmds) => {
         const setup = () => {
           const model = { server: { a: false, b: false, r: false }, waits: [], other: false };
           const real = { state: { tasks: [{ id: 't1', steps: tree('p >a >b r') }], open: [] } };
@@ -273,11 +273,11 @@ describe('the draft of the editor', () => {
     expect(lineTexts(text)).toEqual(text.split('\n'));
   });
 
-  it('gives back the texts of each marked list, and changes no other list', () => {
+  it('gives back the texts of each marked list, and changes no other list', async () => {
     const word = fc.stringMatching(/^[A-Za-z0-9°-]{1,8}( [A-Za-z0-9.)*+-]{1,6}){0,3}$/);
     const list = fc.array(word, { minLength: 2, maxLength: 12 });
     const indent = fc.constantFrom('', ' ', '    ', '\t');
-    fc.assert(
+    await fc.assert(
       fc.property(
         list,
         fc.constantFrom('•', '-', '*', '+'),
@@ -321,9 +321,9 @@ describe('the draft of the editor', () => {
     expect(lineNames(text).join()).toBe(out);
   });
 
-  it('reads the same levels from a list, however far it is indented', () => {
+  it('reads the same levels from a list, however far it is indented', async () => {
     const level = fc.nat(3);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(level, { minLength: 1, maxLength: 12 }),
         fc.constantFrom('  ', '    ', '\t'),
@@ -447,9 +447,9 @@ describe('the draft of the editor', () => {
     expect(removedSteps(stored, stepRows(stored))).toEqual([]);
   });
 
-  it('keeps each row through any moves and indents, with the first at the first level', () => {
+  it('keeps each row through any moves and indents, with the first at the first level', async () => {
     const op = fc.tuple(fc.nat(4), fc.constantFrom('up', 'down', 'in', 'out'));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
         let list = rows('a', 'b', '>c', 'd', '>e');
         for (const [i, what] of ops) {

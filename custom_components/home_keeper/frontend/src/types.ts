@@ -380,7 +380,11 @@ export interface Hass {
     subscribeMessage?<T = unknown>(
       callback: (message: T) => void,
       msg: Record<string, unknown>,
+      options?: { resubscribe?: boolean },
     ): Promise<() => void>;
+    // `ready` comes after each reconnect.
+    addEventListener?(type: 'ready', callback: () => void): void;
+    removeEventListener?(type: 'ready', callback: () => void): void;
   };
   // The entity registry entries that the frontend has. The card finds the Home
   // Keeper to-do list here, also when the user renamed its entity id.

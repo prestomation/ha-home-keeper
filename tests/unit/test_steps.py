@@ -713,3 +713,10 @@ def test_2_checks_at_the_same_time_both_stay(store, prep):  # noqa: F811
     assert _done(store._tasks[prep["id"]]) == [True] * 20
     counts = [d["steps_done"] for d in store._hass.bus.of(EVENT_TASK_STEP_CHECKED)]
     assert counts == list(range(1, 21))
+
+
+@pytest.mark.parametrize("bad", [[], {}, 0, False])
+def test_an_import_leaves_a_bad_id_for_the_validation(bad):
+    stored = {"steps": [{"id": "a", "text": "Drain", "done": True, "indent": 0}]}
+    sent = [{"id": bad, "text": "Drain", "done": False}]
+    assert steps.for_import(sent, stored) == [{"id": bad, "text": "Drain"}]

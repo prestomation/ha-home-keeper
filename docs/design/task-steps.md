@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: acc9b3cccf73
+source_hash: bb2b0224c22d
 ---
 
 # Task steps

@@ -797,7 +797,7 @@ export class HomeKeeperCard extends HTMLElement {
    * again on that connection.
    */
   private async _subscribe(): Promise<void> {
-    void this._push.update(this._hass);
+    if (!this._disconnected) void this._push.update(this._hass);
     const conn = this._hass?.connection;
     if (!conn) return;
     if (this._hass?.user?.is_admin === false) return;

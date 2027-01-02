@@ -117,7 +117,7 @@ import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
 import { DataSubscription } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
-import type { OpenCheck } from './steps';
+import { checksStep, type OpenCheck } from './steps';
 import {
   NO_OVERLAY,
   isBusy,
@@ -212,6 +212,8 @@ import {
  * under a second.
  */
 const LIVE_REFRESH_QUIET_MS = 2000;
+/** How long a pushed change waits for the load of the panel's own action. */
+const PUSH_WAIT_MS = 300;
 
 /** The controls at the start of a page, in the order they take the keyboard after a
  *  route change closed an overlay: the Back button of a detail or a settings section,
@@ -536,7 +538,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    *  another person (#658). The card uses the same one. */
   private _push = new DataSubscription(() => {
     this._live = refreshStep(this._live, { type: 'change' });
-    this._loadIfDue();
+    // The push of the panel's own save comes before the answer of its command, and the
+    // panel then loads the data itself. So wait, and 1 load covers both.
+    window.setTimeout(() => this._loadIfDue(), PUSH_WAIT_MS);
   });
 
   /** True when a live refresh must wait: the panel is not up, or the user is busy. A tap
@@ -1472,7 +1476,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
         // The spend totals. A failed read hides the strip.
         this._soft(api.getSpend(this._hass), null),
       ]);
-      this._tasks = tasks;
+      const state = { tasks: this._tasks, open: this._openChecks };
+      this._tasks = checksStep(state, { type: 'load', tasks }).tasks;
       this._assets = assets;
       this._entryDomains = entryDomains;
       this._loadedEntryIds = loadedEntryIds;

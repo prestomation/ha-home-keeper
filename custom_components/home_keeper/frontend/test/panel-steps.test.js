@@ -259,6 +259,23 @@ describe('the Steps tab', () => {
     await waitFor(() => boxes(all) === '-xoox');
   });
 
+  it('shows a check that came while the panel was off the page', async () => {
+    const { panel, all, elsewhere } = await mount(GROUP);
+    panel.remove();
+    elsewhere('r', true);
+    document.body.appendChild(panel);
+    await waitFor(() => boxes(all) === '-xoox');
+  });
+
+  it('loads 1 time for its own save, whose push comes before the answer', async () => {
+    const { panel, elsewhere, loads } = await mount(GROUP);
+    const before = loads();
+    elsewhere('r', true);
+    await panel._refresh();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(loads()).toBe(before + 1);
+  });
+
   it('a push during a tap waits for the answer, and then there is 1 load', async () => {
     const { all, answer, tap, elsewhere, loads } = await held();
     const before = loads();
@@ -268,7 +285,7 @@ describe('the Steps tab', () => {
     expect(loads()).toBe(before);
     await answer(0);
     await waitFor(() => boxes(all) === '-xxox');
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 400));
     expect(loads()).toBe(before + 1);
   });
 
