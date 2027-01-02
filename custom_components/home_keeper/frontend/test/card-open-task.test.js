@@ -57,7 +57,7 @@ const task = {
 };
 const PAGE = '/home-keeper/tasks/t%201';
 
-async function mount({ admin = true, row = {} } = {}) {
+async function mount({ admin = true, row = {}, others = [] } = {}) {
   const card = document.createElement('home-keeper-card');
   card.setConfig({ type: 'custom:home-keeper-card', show_notes: true, show_labels: true });
   document.body.appendChild(card);
@@ -73,7 +73,7 @@ async function mount({ admin = true, row = {} } = {}) {
       if (msg.type === 'home_keeper/get_assets') {
         return { assets: [{ id: 'a1', name: 'Dishwasher', device_id: 'dev1' }] };
       }
-      return { tasks: [{ ...task, ...row }] };
+      return { tasks: [{ ...task, ...row }, ...others] };
     },
   };
   await vi.waitFor(() => expect(card.shadowRoot.querySelector('.hk-row')).toBeTruthy());
@@ -167,8 +167,8 @@ describe('a tap on a card row (#702)', () => {
     const pointer = (type, pointerId = 1) =>
       Object.assign(new MouseEvent(type, { bubbles: true, composed: true }), { pointerId });
     /** Press the Snooze button, with a refresh that replaces it unless *refresh* is off. */
-    async function press({ refresh = true } = {}) {
-      const { q } = await mount();
+    async function press({ refresh = true, others = [] } = {}) {
+      const { q } = await mount({ others });
       const card = document.querySelector('home-keeper-card');
       const hints = vi.fn();
       card.addEventListener('hass-notification', hints);
@@ -203,6 +203,31 @@ describe('a tap on a card row (#702)', () => {
       // The next tap is a new press.
       click(q(SNOOZE));
       expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('a hold stops only the click of its own button', async () => {
+      const { q, card } = await press({ refresh: false, others: [{ ...task, id: 't2' }] });
+      vi.advanceTimersByTime(600);
+      // A second finger taps Skip while the first one holds Snooze.
+      q('.hk-defer-skip').dispatchEvent(pointer('pointerdown', 2));
+      click(q('.hk-defer-skip'));
+      expect(card._isOpen('skip')).toBe(true);
+      click(q(`${SNOOZE}[data-id="t 1"]`));
+      expect(card._isOpen('snooze')).toBe(false);
+    });
+
+    it('a hold does not stop the same button of another task', async () => {
+      const { q, card } = await press({ refresh: false, others: [{ ...task, id: 't2' }] });
+      vi.advanceTimersByTime(600);
+      click(q(`${SNOOZE}[data-id="t2"]`));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('a hold does not stop another button of the same task', async () => {
+      const { q, card } = await press({ refresh: false });
+      vi.advanceTimersByTime(600);
+      click(q('.hk-defer-skip'));
+      expect(card._isOpen('skip')).toBe(true);
     });
 
     it('a pointer that leaves the button stops the hint', async () => {

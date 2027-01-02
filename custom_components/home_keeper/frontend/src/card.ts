@@ -553,9 +553,9 @@ export class HomeKeeperCard extends HTMLElement {
   /** The open form and dialogs, and where the keyboard goes when one closes
    *  (`overlay-state.ts`, the same rules as the panel). */
   private _overlay: OverlayState = NO_OVERLAY;
-  /** The button whose hold just showed its hint. The click of that release does nothing,
+  /** The buttons whose hold just showed its hint. The click of that release does nothing,
    *  also on the button that a refresh drew in its place. */
-  private _explained: string | null = null;
+  private readonly _explained = new Set<string>();
 
   private _isOpen(kind: OverlayKind): boolean {
     return isOpen(this._overlay, kind);
@@ -1725,25 +1725,23 @@ export class HomeKeeperCard extends HTMLElement {
         };
         b.addEventListener('pointerdown', (e) => {
           cancel();
-          this._explained = null;
+          this._explained.delete(key);
           pointer = (e as PointerEvent).pointerId;
           // On the window, because a refresh can replace this button before the release.
           for (const evt of ['pointerup', 'pointercancel']) window.addEventListener(evt, release);
           timer = window.setTimeout(() => {
-            this._explained = key;
+            this._explained.add(key);
             toast(this, pressKey ? t(pressKey) : `${t(labelKey)} — ${t(hintKey)}`);
           }, LONG_PRESS_MS);
         });
         b.addEventListener('pointerleave', release);
         // A key press is a new question, so an old hold does not stop it.
         b.addEventListener('keydown', () => {
-          this._explained = null;
+          this._explained.delete(key);
         });
         b.addEventListener('click', (e) => {
           e.stopPropagation();
-          const held = this._explained === key;
-          this._explained = null;
-          if (held) return;
+          if (this._explained.delete(key)) return;
           const task = this._tasks.find((x) => x.id === b.dataset.id);
           if (task) open(task);
         });
