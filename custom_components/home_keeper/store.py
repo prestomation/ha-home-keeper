@@ -3262,7 +3262,7 @@ class HomeKeeperStore:
             updated, "completions", removed_entry, before=existing
         )
         # Only the latest Done or Skip cleared the steps of the job that is open now.
-        if ts == sensor_tasks.latest_decision_ts(existing):
+        if sensor_tasks.is_latest_entry(existing, "completions", ts):
             steps.restore(updated, removed_entry)
         # Auto-clear completes a due task with a normal reading, so an undo that made
         # this task due again would only write the same completion once more.
@@ -3423,7 +3423,7 @@ class HomeKeeperStore:
         updated = recurrence.remove_skip(dict(existing), ts)
         sensor_tasks.delete_decision(updated, "skips", removed_entry, before=existing)
         # Only the latest Done or Skip cleared the steps of the job that is open now.
-        if ts == sensor_tasks.latest_decision_ts(existing):
+        if sensor_tasks.is_latest_entry(existing, "skips", ts):
             steps.restore(updated, removed_entry)
         self._tasks[task_id] = updated
         await self._save()

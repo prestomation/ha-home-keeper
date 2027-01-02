@@ -217,6 +217,16 @@ def is_latest_decision(task: dict[str, Any], when: datetime) -> bool:
     return latest is None or when >= latest
 
 
+def is_latest_entry(task: dict[str, Any], log: str, ts: str) -> bool:
+    """Whether the entry at *ts* in *log* is the latest Done or Skip of *task*.
+
+    At 1 instant, a skip is before a completion. An undo of the latest entry puts back
+    what that entry reset: the meter and the steps.
+    """
+    after = log == "skips" and _entry_at(task, "completions", ts) is not None
+    return ts == latest_decision_ts(task) and not after
+
+
 def backstop_due(
     task: dict[str, Any], cfg: dict[str, Any], *, tz: tzinfo | None = None
 ) -> datetime | None:
@@ -292,8 +302,7 @@ def _sets_baseline(task: dict[str, Any], log: str, entry: dict[str, Any]) -> boo
     so it does not take this role from an older entry.
     """
     if "meter_start" not in entry:
-        after = log == "skips" and _entry_at(task, "completions", entry["ts"])
-        return entry["ts"] == latest_decision_ts(task) and not after
+        return is_latest_entry(task, log, entry["ts"])
     at = _order(log, entry)
     return all(link.at <= at for _entry, link in _meter_links(task))
 
