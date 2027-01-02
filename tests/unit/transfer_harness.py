@@ -88,11 +88,12 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
             find_coordinator=lambda hass: getattr(hass, "coord", None),
         ),
         "hk.companions": FakeCompanions().module(),
+        "hk.action_runner": _fake("hk.action_runner", own_entities=lambda hass: set()),
         **extra,
     }
     saved = {name: sys.modules.get(name) for name in fakes}
     package = sys.modules["hk"]
-    attrs = ("devices", "coordinator", "companions")
+    attrs = ("devices", "coordinator", "companions", "action_runner")
     saved_attrs = {name: getattr(package, name, None) for name in attrs}
     sys.modules.update(fakes)
     for name in attrs:
@@ -134,10 +135,6 @@ def load_runner() -> types.ModuleType:
     )
     module.dr = types.SimpleNamespace(async_get=lambda hass: _Registry())
     module.lr = types.SimpleNamespace(async_get=lambda hass: _LabelRegistry(hass))
-    module.er = types.SimpleNamespace(
-        async_get=lambda hass: None,
-        async_entries_for_config_entry=lambda registry, entry_id: [],
-    )
     return module
 
 

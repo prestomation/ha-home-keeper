@@ -374,6 +374,27 @@ async def test_a_notice_from_before_a_restart_waits_again(
     assert notice is not None and notice.active
 
 
+async def test_a_rename_keeps_the_notice_of_the_last_run(
+    hass: HomeAssistant, hk
+) -> None:
+    """Only the run knows the action, and the renamed script still uses it."""
+    home = ActionHome(hass, hk)
+    bad = {"action": "{{ 'light.' ~ 'no_such_action' }}"}
+    await home.set_up_helpers({"reset_all": {"sequence": [bad]}})
+    task_id = await home.add(SCRIPT)
+    await home.done(task_id)
+    await home.wait(11)
+    assert _key(home, task_id) == UNKNOWN
+    new = "script.reset_everything"
+    er.async_get(hass).async_update_entity(SCRIPT, new_entity_id=new)
+    await home.settle()
+    await home.restart()
+    await home.wait(61)
+    notice = home.notice(task_id)
+    assert notice is not None and notice.translation_key == UNKNOWN
+    assert notice.translation_placeholders["entity"] == new
+
+
 async def test_an_edited_script_loses_the_notice_of_its_last_run(
     hass: HomeAssistant, hk
 ) -> None:

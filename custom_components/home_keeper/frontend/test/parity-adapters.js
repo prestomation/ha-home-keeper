@@ -5,6 +5,7 @@
 // holds no rule of its own.
 import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
+import { ERRORS, KINDS } from '../src/completion-action.ts';
 import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
 import {
   decimalMark,
@@ -53,4 +54,13 @@ export const ADAPTERS = {
       next_due: null,
       sensor: c.input === null ? {} : { mode: c.input },
     }),
+  // 'afterDone.turnOff' is the verb turn_off.
+  completion_action_kinds: ({ input: { domain } }) =>
+    domain === undefined
+      ? Object.keys(KINDS).sort()
+      : (KINDS[domain]?.will
+          .split('.')[1]
+          .replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`) ?? null),
+  completion_action_errors: ({ input: { error } }) =>
+    error === undefined ? Object.keys(ERRORS).sort() : error in ERRORS,
 };

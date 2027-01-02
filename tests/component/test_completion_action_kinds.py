@@ -9,8 +9,10 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.home_keeper import action_runner
+from custom_components.home_keeper.const import DOMAIN
 
 from .action_home import (
     BUTTON,
@@ -319,3 +321,26 @@ async def test_the_trace_of_home_assistant_2026_1(
         stop = action_runner._script_stop(hass, "reset_all", "run")
         assert stop == ("stopped", None)
         assert action_runner._script_stop(hass, "reset_all", "other") is None
+
+
+async def test_the_form_and_an_import_refuse_the_same_entities(
+    home: ActionHome, hass: HomeAssistant
+) -> None:
+    """1 rule says which entities are of Home Keeper, also if no entry owns them."""
+    registry = er.async_get(hass)
+    other = MockConfigEntry(domain="vacuum_brand")
+    other.add_to_hass(hass)
+    for key, platform, entry in (
+        ("own", DOMAIN, home.entry),
+        ("left_over", DOMAIN, None),
+        ("foreign", "vacuum_brand", other),
+    ):
+        registry.async_get_or_create("button", platform, key, config_entry=entry)
+    own = {
+        entity_id
+        for entity_id in registry.entities
+        if action_runner.is_own_entity(hass, entity_id)
+    }
+    assert action_runner.own_entities(hass) == own
+    assert {"button.home_keeper_own", "button.home_keeper_left_over"} <= own
+    assert "button.vacuum_brand_foreign" not in own

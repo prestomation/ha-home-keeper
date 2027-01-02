@@ -11,8 +11,9 @@ import { t } from './i18n';
 import type { ActionResult, Hass, Task } from './types';
 import { formatDate } from './utils';
 
+// parity: completion_action_kinds
 /** The domains that the picker offers, each with its text keys. */
-const KINDS: Record<string, { will: string; did: string }> = {
+export const KINDS: Record<string, { will: string; did: string }> = {
   button: { will: 'afterDone.press', did: 'afterDone.didPress' },
   input_button: { will: 'afterDone.press', did: 'afterDone.didPress' },
   input_boolean: { will: 'afterDone.turnOff', did: 'afterDone.didTurnOff' },
@@ -25,16 +26,20 @@ export const ACTION_DOMAINS = Object.keys(KINDS);
 /** The sensors that an action can set back, so the form offers them first. */
 const RESET_DOMAINS = ['input_boolean', 'counter'];
 
-const ERRORS = [
-  'missing',
-  'unavailable',
-  'own_entity',
-  'unknown_action',
-  'not_started',
-  'stopped',
-  'no_change',
-  'timeout',
-];
+// parity: completion_action_errors
+/** The text of each error code. `error` shows the message of Home Assistant first. */
+export const ERRORS: Record<string, string> = {
+  missing: 'afterDone.error.missing',
+  unavailable: 'afterDone.error.unavailable',
+  own_entity: 'afterDone.error.own_entity',
+  unknown_action: 'afterDone.error.unknown_action',
+  not_started: 'afterDone.error.not_started',
+  stopped: 'afterDone.error.stopped',
+  no_change: 'afterDone.error.no_change',
+  timeout: 'afterDone.error.timeout',
+  interrupted: 'afterDone.unknown',
+  error: 'afterDone.errorOther',
+};
 
 const domainOf = (entityId: string): string => entityId.split('.')[0];
 
@@ -80,15 +85,14 @@ export function suggestedAction(task: Partial<Task>): string {
 /** Why a run failed, in words. */
 function reason(result: ActionResult, hass?: Hass): string {
   const error = result.error ?? '';
-  if (ERRORS.includes(error)) {
-    const text = t(`afterDone.error.${error}`, {
-      name: entityName(result.entity_id, hass),
-      action: result.message ?? '',
-    });
-    // The text of the step that stopped the script, which its author wrote.
-    return error === 'stopped' && result.message ? `${text} (${result.message})` : text;
-  }
-  return result.message || t('afterDone.errorOther');
+  const key = ERRORS[error];
+  if (!key || error === 'error') return result.message || t(ERRORS.error);
+  const text = t(key, {
+    name: entityName(result.entity_id, hass),
+    action: result.message ?? '',
+  });
+  // The text of the step that stopped the script, which its author wrote.
+  return error === 'stopped' && result.message ? `${text} (${result.message})` : text;
 }
 
 /** The line that the history shows for a run. */

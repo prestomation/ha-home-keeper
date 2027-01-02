@@ -21,13 +21,12 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import logging
-from collections import OrderedDict
 from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, ATTR_RESTORED, STATE_UNAVAILABLE
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_RESTORED
 from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.exceptions import ServiceNotFound
 from homeassistant.helpers import entity_registry as er
@@ -38,7 +37,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import caller, completion_actions
 from .action_repairs import ActionRepairs
-from .completion_actions import Reading
+from .completion_actions import Chain, Reading
 from .const import DOMAIN
 from .models import StoreClosedError
 
@@ -50,8 +49,6 @@ _LOGGER = logging.getLogger(__name__)
 
 #: How long a call can take. A script has no limit, because it can wait on purpose.
 CALL_TIMEOUT_S = 30.0
-#: How many contexts the loop guard keeps.
-_MAX_CONTEXTS = 1000
 
 
 @dataclass(slots=True)
@@ -66,8 +63,8 @@ class _Runs:
     )
     #: The coordinator of the loaded entry. It takes the results.
     coordinator: HomeKeeperCoordinator | None = None
-    #: The contexts of the runs and of what they caused, each with its parent id.
-    contexts: OrderedDict[str, str | None] = field(default_factory=OrderedDict)
+    #: The loop guard.
+    chain: Chain = field(default_factory=Chain)
 
 
 _RUNS: HassKey[_Runs] = HassKey(f"{DOMAIN}_action_runs")
@@ -77,37 +74,38 @@ def _runs(hass: HomeAssistant) -> _Runs:
     return hass.data.setdefault(_RUNS, _Runs())
 
 
-def _remember(runs: _Runs, context_id: str, parent_id: str | None) -> None:
-    runs.contexts[context_id] = parent_id
-    while len(runs.contexts) > _MAX_CONTEXTS:
-        runs.contexts.popitem(last=False)
-
-
 @callback
 def async_new_run(hass: HomeAssistant, cause: Context | None) -> str | None:
     """The context id for a new run, or None if a run caused this completion.
 
     *cause* is the context of the completion. A script of a run completes a task with
     the context of that run. An automation that answers a run has it as its parent.
-    The completion joins the chain, so a longer chain stops too.
     """
-    runs = _runs(hass)
-    if cause is not None and (
-        cause.id in runs.contexts or cause.parent_id in runs.contexts
-    ):
-        _remember(runs, cause.id, cause.parent_id)
+    chain = _runs(hass).chain
+    if cause is not None and chain.joins(cause.id, cause.parent_id):
         _LOGGER.debug("A completion action caused this completion, so none starts")
         return None
     run = Context(parent_id=cause.id if cause else None)
-    _remember(runs, run.id, run.parent_id)
+    chain.add(run.id, run.parent_id)
     return run.id
+
+
+def _is_own(entry: er.RegistryEntry) -> bool:
+    return entry.platform == DOMAIN
 
 
 @callback
 def is_own_entity(hass: HomeAssistant, entity_id: str) -> bool:
     """Whether *entity_id* belongs to Home Keeper."""
     entry = er.async_get(hass).async_get(entity_id)
-    return entry is not None and entry.platform == DOMAIN
+    return entry is not None and _is_own(entry)
+
+
+@callback
+def own_entities(hass: HomeAssistant) -> set[str]:
+    """Each entity for which :func:`is_own_entity` is true, for an import."""
+    entries = er.async_get(hass).entities.values()
+    return {entry.entity_id for entry in entries if _is_own(entry)}
 
 
 @callback
@@ -125,16 +123,14 @@ def script_service(hass: HomeAssistant, entity_id: str) -> str:
 def read_target(hass: HomeAssistant, entity_id: str) -> tuple[Reading, str | None]:
     """The reading of the entity, and the reason why it cannot be used, or None."""
     state = hass.states.get(entity_id)
-    if state is None:
-        return Reading("", {}), completion_actions.ERROR_MISSING
-    reading = Reading(state.state, state.attributes)
-    if is_own_entity(hass, entity_id):
-        return reading, completion_actions.ERROR_OWN_ENTITY
-    if state.state == STATE_UNAVAILABLE:
-        if state.attributes.get(ATTR_RESTORED) and not _may_come_back(hass, entity_id):
-            return reading, completion_actions.ERROR_MISSING
-        return reading, completion_actions.ERROR_UNAVAILABLE
-    return reading, None
+    reading = Reading(state.state, state.attributes) if state else Reading("", {})
+    restored = bool(reading.attributes.get(ATTR_RESTORED))
+    return reading, completion_actions.target_error(
+        state.state if state else None,
+        own=is_own_entity(hass, entity_id),
+        restored=restored,
+        may_come_back=restored and _may_come_back(hass, entity_id),
+    )
 
 
 def _may_come_back(hass: HomeAssistant, entity_id: str) -> bool:
@@ -256,11 +252,9 @@ class CompletionActionRunner:
         pair = completion_actions.waiting_run(self._store.get_task(task_id) or {})
         if pair is None:
             return
-        at = dt_util.parse_datetime(str(pair[1].get("at")))
-        delay = (at - dt_util.now()).total_seconds() if at else 0.0
-        limit = completion_actions.DELAY.total_seconds()
+        delay = completion_actions.start_delay(pair[1], now=dt_util.now())
         self._timers[task_id] = async_call_later(
-            self._hass, min(max(delay, 0.0), limit), partial(self._handle_due, task_id)
+            self._hass, delay, partial(self._handle_due, task_id)
         )
 
     @callback
@@ -294,7 +288,7 @@ class CompletionActionRunner:
                 return
             error, message = await self._async_call(
                 entity_id,
-                Context(id=run, parent_id=self._runs.contexts.get(run)),
+                Context(id=run, parent_id=self._runs.chain.parent(run)),
                 {
                     "task_id": task_id,
                     "task_name": task.get("name"),
@@ -330,6 +324,8 @@ class CompletionActionRunner:
                 variables,
                 None,
             )
+        registry = er.async_get(self._hass)
+        registered = registry.async_get(entity_id)
         timer = asyncio.timeout(limit)
         try:
             async with timer:
@@ -355,6 +351,9 @@ class CompletionActionRunner:
             stop := _script_stop(self._hass, service, context.id)
         ):
             return stop
+        # A user can rename the entity during a long script.
+        if registered and (entry := registry.async_get(registered.id)):
+            entity_id = entry.entity_id
         state = self._hass.states.get(entity_id)
         after = Reading(state.state, state.attributes) if state else None
         return completion_actions.verify(entity_id, before, after), None
@@ -372,7 +371,7 @@ async def async_save_results(hass: HomeAssistant) -> None:
         if (outcome := runs.results.pop(key, None)) is None:
             continue
         task_id, run = key
-        context = Context(id=run, parent_id=runs.contexts.get(run))
+        context = Context(id=run, parent_id=runs.chain.parent(run))
         try:
             with caller.caller(context):
                 saved = await coordinator.store.async_finish_action(

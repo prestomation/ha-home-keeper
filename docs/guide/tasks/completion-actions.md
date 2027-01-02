@@ -37,7 +37,7 @@ a tag scan or a service. These do not start it:
 - A skip, a snooze or **Due today**.
 - A completion with an earlier date than the last one.
 - A sensor that clears the task by itself.
-- A completion that the action of a task caused.
+- A completion that the action of another task caused ([loops](#loops)).
 
 If you complete the task again in the 10 seconds, the action runs 1 time.
 
@@ -78,6 +78,17 @@ script** and turn on its error switch. The task page then shows the text of that
 A condition that is not true also ends a script, but it is not a failure. If you set
 `stored_traces: 0` for the script, Home Assistant does not tell Home Keeper that a step
 stopped it.
+
+## Loops
+
+2 tasks cannot complete each other without end. An action starts no second action if its
+script completes a task, if the script ticks the line of a task on a synced to-do list, or if
+an automation that answers the action completes a task.
+
+Home Keeper cannot see a longer chain. For example, the action turns off a helper, which makes
+automation 1 press a button. Automation 2 answers that button and completes the same task, so
+the action starts again. Make sure that your automations end, because Home Assistant does not
+stop such a loop.
 
 ## When an action fails
 

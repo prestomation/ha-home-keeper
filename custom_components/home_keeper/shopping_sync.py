@@ -26,7 +26,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import shopping
+from . import caller, shopping
 from .const import (
     DOMAIN,
     OPTION_SHOPPING_LINE_STYLE,
@@ -90,6 +90,7 @@ class ShoppingListSync(TodoSyncDriver):
         self._entry.async_on_unload(self._async_stop)
         self._entry.async_on_unload(self._unwatch_lists)
         self._rewatch_lists()
+        self._follow_calls()
 
     def _watched_lists(self) -> list[str]:
         target = self._resolve_target()
@@ -186,7 +187,8 @@ class ShoppingListSync(TodoSyncDriver):
         completed = False
         for op in plan.complete:
             try:
-                await store.complete_task(op.task_id, origin=ORIGIN_SHOPPING_LIST)
+                with caller.caller(self._cause(before[op.key].get("entity_id"))):
+                    await store.complete_task(op.task_id, origin=ORIGIN_SHOPPING_LIST)
             except (KeyError, TaskValidationError) as err:
                 _LOGGER.warning(
                     "Home Keeper could not complete buy reminder %s from the "

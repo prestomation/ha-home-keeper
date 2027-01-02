@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, CoreState, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -495,6 +496,62 @@ async def test_a_script_that_ends_while_the_entry_is_unloaded(
     assert home.calls.count(("script", "reset_all")) == 1
 
 
+async def test_a_script_that_the_stop_of_home_assistant_ends_has_no_known_result(
+    long_home: ActionHome, hass: HomeAssistant
+) -> None:
+    """Such a script raises no error, so it must not count as done."""
+    home = long_home
+    task_id = await home.add(SCRIPT)
+    await home.done(task_id)
+    await home.wait(11, background=False)
+    hass.set_state(CoreState.stopping)
+    hass.bus.async_fire("go_on")
+    await home.settle()
+    assert home.outcome(task_id) == ("started", None)
+    assert home.finished() == []
+    hass.set_state(CoreState.running)
+    await home.restart()
+    assert home.outcome(task_id) == ("failed", "interrupted")
+    assert home.calls.count(("script", "reset_all")) == 1
+
+
+async def test_a_result_waits_if_the_store_closes_during_its_save(
+    long_home: ActionHome, hass: HomeAssistant
+) -> None:
+    """The unload of the entry closes the store while the script still runs."""
+    home = long_home
+    task_id = await home.add(SCRIPT)
+    await home.done(task_id)
+    await home.wait(11, background=False)
+    with patch.object(
+        home.store, "async_finish_action", side_effect=models.StoreClosedError
+    ) as save:
+        hass.bus.async_fire("go_on")
+        await home.settle()
+    assert save.await_count == 1
+    assert home.outcome(task_id) == ("started", None)
+    await home.reload()
+    assert home.outcome(task_id) == ("done", None)
+    assert [data["result"] for data in home.finished()] == ["done"]
+
+
+async def test_a_script_that_a_user_renames_during_its_run(
+    long_home: ActionHome, hass: HomeAssistant
+) -> None:
+    home = long_home
+    task_id = await home.add(SCRIPT)
+    await home.done(task_id)
+    await home.wait(11, background=False)
+    new = "script.reset_everything"
+    er.async_get(hass).async_update_entity(SCRIPT, new_entity_id=new)
+    await home.settle(background=False)
+    hass.bus.async_fire("go_on")
+    await home.settle()
+    assert home.outcome(task_id) == ("done", None)
+    result = home.result(task_id)
+    assert result is not None and result["entity_id"] == new
+
+
 async def test_undo_during_a_long_script_keeps_no_result(
     long_home: ActionHome, hass: HomeAssistant
 ) -> None:
@@ -594,7 +651,6 @@ async def test_a_run_waits_until_home_assistant_has_started(
     home: ActionHome, hass: HomeAssistant
 ) -> None:
     from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-    from homeassistant.core import CoreState
 
     task = _stored("waiting", minutes_ago=1)
     home.store.get_tasks()[task["id"]] = task

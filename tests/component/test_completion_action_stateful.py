@@ -2,16 +2,19 @@
 
 Each rule is 1 thing that a user, a sensor or Home Assistant does: Done, Done with an
 old date, Undo, a change of the choice, a rename, an entity that goes and comes back,
-an import, a reload, a restart and time. The rules come in any order.
+an import, a skip, a moved or deleted record, a reload, a restart and time. 1 of the
+choices is a script that waits for an event, so each rule can also come during a run.
+The rules come in any order.
 
 The invariants:
 
 1. Each completion makes at most 1 call, and a call always belongs to a Done.
-2. An undo while the run waits means no call, for ever.
+2. A run that an undo, a new Done, a new choice or a delete stopped makes no call, for
+   ever.
 3. A result is "done" only if the call was made and the entity agrees at that moment.
 4. A choice that is broken for longer than the wait has a notice, and a choice that
    works has none.
-5. No run waits after its 10 seconds.
+5. No run waits after its 10 seconds, and only the waiting script stays "started".
 
 The nightly run on the Home Assistant beta runs this file too, so a change in Home
 Assistant that breaks a rule shows before a user gets it.
@@ -30,7 +33,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from hypothesis import HealthCheck, settings
@@ -44,6 +47,7 @@ from hypothesis.stateful import (
     run_state_machine_as_test,
 )
 
+from custom_components.home_keeper import action_runner
 from custom_components.home_keeper.const import DOMAIN, ORIGIN_SENSOR_RECOVER
 
 from .action_home import COUNTER, HELPER, SCRIPT, ActionHome
@@ -51,7 +55,8 @@ from .action_home import COUNTER, HELPER, SCRIPT, ActionHome
 pytestmark = pytest.mark.property
 
 RENAMED = "input_boolean.filter_renamed"
-CHOICES = ("helper", COUNTER, SCRIPT, None)
+LONG = "script.wait_for_it"
+CHOICES = ("helper", COUNTER, SCRIPT, LONG, LONG, None)
 
 # The script counts up, so its effect does not depend on the other choices.
 SCRIPTS = {
@@ -60,7 +65,23 @@ SCRIPTS = {
             {"action": "input_button.press"}
             | {"target": {"entity_id": "input_button.reset"}}
         ]
-    }
+    },
+    "wait_for_it": {
+        "mode": "parallel",
+        "max": 100,
+        "sequence": [
+            {
+                "wait_for_trigger": [
+                    {"platform": "event", "event_type": "it_ends"},
+                    {"platform": "event", "event_type": "it_fails"},
+                ]
+            },
+            {
+                "if": "{{ wait.trigger.event.event_type == 'it_fails' }}",
+                "then": [{"stop": "The pump is off", "error": True}],
+            },
+        ],
+    },
 }
 
 
@@ -76,6 +97,8 @@ class Watch:
         self.home = home
         self.calls: Counter[str] = Counter()
         self.wrong: list[str] = []
+        # The runs of the script that waits, until it ends.
+        self.long: set[str] = set()
         home.hass.bus.async_listen("call_service", self._handle_call)
         home.hass.bus.async_listen(
             "home_keeper_task_action_finished", self._handle_result
@@ -89,8 +112,21 @@ class Watch:
             ("input_boolean", "turn_off"),
             ("counter", "reset"),
             ("script", "reset_all"),
+            ("script", "wait_for_it"),
         }:
             self.calls[event.context.id] += 1
+            if event.data["service"] == "wait_for_it":
+                self.long.add(event.context.id)
+
+    async def settle(self) -> None:
+        """Wait until each run ended, but not the runs that wait for their event."""
+        runs = action_runner._runs(self.home.hass)
+        async with asyncio.timeout(20):
+            while True:
+                await self.home.settle(background=False)
+                if runs.active <= self.long and not runs.results:
+                    return
+                await asyncio.sleep(0)
 
     @callback
     def _handle_result(self, event: Event) -> None:
@@ -131,6 +167,17 @@ class CompletionActionMachine(RuleBasedStateMachine):
     @property
     def broken(self) -> bool:
         return self.choice is not None and self.entity(self.choice) in self.gone
+
+    def run_ids(self) -> set[str]:
+        entries = self.entries()
+        return {
+            e["action_result"]["context_id"] for e in entries if "action_result" in e
+        }
+
+    def waiting(self) -> set[str]:
+        """The runs that wait for their 10 seconds."""
+        results = [e.get("action_result") or {} for e in self.entries()]
+        return {r["context_id"] for r in results if r.get("state") == "waiting"}
 
     def entries(self) -> list[dict[str, Any]]:
         return self.home.entries(self.task_id)
@@ -188,15 +235,99 @@ class CompletionActionMachine(RuleBasedStateMachine):
 
     @rule(seconds=st.sampled_from([1, 4, 9, 12, 65, 65]))
     def time_passes(self, seconds: int) -> None:
-        self.run_step(self.home.wait(seconds))
+        waiting = self.waiting()
+
+        async def step() -> None:
+            await self.home.wait(seconds, background=False)
+            await self.watch.settle()
+
+        self.run_step(step())
         if self.broken:
             self.broken_for += seconds
         if seconds > 10:
             results = [e.get("action_result") or {} for e in self.entries()]
             states = {r.get("context_id"): r.get("state") for r in results}
-            assert not {"waiting", "started"} & set(states.values())
+            assert "waiting" not in states.values()
+            started = {run for run, state in states.items() if state == "started"}
+            assert started <= self.watch.long
             if self.expected is not None:
-                assert states[self.expected] in ("done", "failed")
+                assert states[self.expected] in ("started", "done", "failed")
+            # A newer Done or another choice replaced these.
+            self.forbidden |= waiting - set(self.watch.calls)
+
+    @precondition(lambda self: not self.watch.long)
+    @rule()
+    def a_long_run_starts(self) -> None:
+        """3 rules in 1, because their chance in a random order is small."""
+        self.choose(LONG)
+        self.done()
+        self.time_passes(12)
+        assert self.watch.long
+
+    @precondition(lambda self: self.watch.long)
+    @rule(fails=st.booleans())
+    def the_script_ends(self, fails: bool) -> None:
+        """The event that the script waits for. An undo can have removed the record.
+
+        A reload during the run must not lose the end, so "interrupted" is wrong here.
+        """
+        runs = set(self.watch.long)
+
+        async def step() -> None:
+            self.home.hass.bus.async_fire("it_fails" if fails else "it_ends")
+            self.watch.long.clear()
+            await self.watch.settle()
+
+        self.run_step(step())
+        ends = [
+            (result["state"], result.get("error"), result.get("message"))
+            for entry in self.entries()
+            if (result := entry.get("action_result")) and result["context_id"] in runs
+        ]
+        failed = ("failed", "stopped", "The pump is off")
+        assert set(ends) <= {failed if fails else ("done", None, None)}
+
+    @rule()
+    def skip(self) -> None:
+        before = [e.get("action_result") for e in self.entries()]
+        self.run_step(self.home.call("skip_task", task_id=self.task_id))
+        assert [e.get("action_result") for e in self.entries()] == before
+
+    @precondition(lambda self: self.entries())
+    @rule(data=st.data())
+    def a_user_moves_a_completion(self, data: st.DataObject) -> None:
+        """The run belongs to the completion, whatever its date is."""
+        entry = data.draw(st.sampled_from(self.entries()))
+        new = dt_util.parse_datetime(entry["ts"]) - timedelta(hours=1)
+        before = self.run_ids()
+        self.run_step(
+            self.home.call(
+                "move_completion",
+                task_id=self.task_id,
+                old_ts=entry["ts"],
+                new_completed_at=new.isoformat(),
+            )
+        )
+        after = self.run_ids()
+        assert after == before
+
+    @rule()
+    def a_user_deletes_the_task(self) -> None:
+        """The task goes with its runs. The next rules use a new task."""
+        old = self.task_id
+        self.forbidden |= self.waiting()
+
+        async def step() -> str:
+            await self.home.call("delete_task", task_id=old)
+            return await self.home.add(self.entity(self.choice))
+
+        # The form offers only entities that are there.
+        if self.broken:
+            self.choice = None
+        self.task_id = self.run_step(step())
+        assert self.home.notice(old) is None
+        self.expected = None
+        self.broken_for = 0.0
 
     @rule(choice=st.sampled_from(CHOICES))
     def choose(self, choice: str | None) -> None:
@@ -212,7 +343,7 @@ class CompletionActionMachine(RuleBasedStateMachine):
             self.expected = None
         self.choice = choice
 
-    @precondition(lambda self: self.choice is not None and not self.broken)
+    @precondition(lambda self: self.choice not in (None, LONG) and not self.broken)
     @rule()
     def the_entity_of_the_choice_goes(self) -> None:
         self.an_entity_goes(self.choice)
@@ -288,10 +419,37 @@ class CompletionActionMachine(RuleBasedStateMachine):
         self.run_step(self.home.reload())
         self.new_wait()
 
-    @rule()
-    def home_assistant_restarts(self) -> None:
-        self.run_step(self.home.restart())
+    @rule(minutes=st.sampled_from([0, 10]))
+    def home_assistant_restarts(self, minutes: int) -> None:
+        """Each active script stops. A run that waits still starts after 0 minutes."""
+        runs, waiting = set(self.watch.long), self.waiting()
+
+        async def step() -> None:
+            self.home.hass.set_state(CoreState.stopping)
+            await self.home.hass.services.async_call(
+                "script", "turn_off", {"entity_id": LONG}, blocking=True
+            )
+            self.watch.long.clear()
+            await self.watch.settle()
+            self.home.hass.set_state(CoreState.running)
+            if minutes:
+                # The clock went on while Home Assistant was down.
+                for entry in self.entries():
+                    if result := entry.get("action_result"):
+                        at = dt_util.parse_datetime(result["at"])
+                        result["at"] = (at - timedelta(minutes=minutes)).isoformat()
+                await self.home.store.async_persist()
+            await self.home.restart()
+
+        self.run_step(step())
         self.new_wait()
+        lost = runs | (waiting if minutes else set())
+        if minutes:
+            self.forbidden |= waiting
+        for entry in self.entries():
+            result = entry.get("action_result") or {}
+            if result.get("context_id") in lost:
+                assert (result["state"], result["error"]) == ("failed", "interrupted")
 
     def new_wait(self) -> None:
         """A new start counts the wait again, but it keeps a notice."""
@@ -323,6 +481,9 @@ class CompletionActionMachine(RuleBasedStateMachine):
 
     def teardown(self) -> None:
         async def step() -> None:
+            self.home.hass.bus.async_fire("it_ends")
+            self.watch.long.clear()
+            await self.watch.settle()
             # Read the state, and not what the machine believes: a failed example
             # can stop between the 2, and the next example must start the same.
             if self.home.store.get_task(self.task_id):
@@ -337,6 +498,8 @@ class CompletionActionMachine(RuleBasedStateMachine):
             self.home.ahead = 0.0
             self.watch.calls.clear()
             self.watch.wrong.clear()
+            for record in (self.home.calls, self.home.events, self.home.contexts):
+                record.clear()
 
         self.run_step(step())
 

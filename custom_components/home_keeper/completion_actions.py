@@ -19,10 +19,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from collections import OrderedDict
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, NamedTuple
 
 from .const import ORIGIN_PROBLEM_SENSOR_SYNC, ORIGIN_SENSOR_RECOVER
 
@@ -34,6 +35,12 @@ STARTED = "started"
 DONE = "done"
 FAILED = "failed"
 
+NOTICE_MISSING = "completion_action_missing"
+NOTICE_SCRIPT_INVALID = "completion_action_script_invalid"
+NOTICE_UNKNOWN_ACTION = "completion_action_unknown_action"
+NOTICE_ENTITY_ACTION = "completion_action_entity_action"
+NOTICE_NO_SERVICE = "completion_action_no_service"
+
 ERROR_MISSING = "missing"
 ERROR_UNAVAILABLE = "unavailable"
 ERROR_OWN_ENTITY = "own_entity"
@@ -44,6 +51,7 @@ ERROR_NO_CHANGE = "no_change"
 ERROR_TIMEOUT = "timeout"
 ERROR_INTERRUPTED = "interrupted"
 ERROR_OTHER = "error"
+# parity: completion_action_errors
 ERRORS = (
     ERROR_MISSING,
     ERROR_UNAVAILABLE,
@@ -57,16 +65,26 @@ ERRORS = (
     ERROR_OTHER,
 )
 
+#: The errors of a run that show a broken choice, so its notice does not wait.
+PROOFS = (ERROR_MISSING, ERROR_UNKNOWN_ACTION)
+#: How long a choice must be broken before its notice, in seconds.
+BROKEN_FOR_S = 60.0
+#: The same for an entity that its integration can still add, such as from MQTT.
+RESTORED_FOR_S = 600.0
+
 #: How long Home Keeper waits after Done, so that Undo can stop the run.
 DELAY = timedelta(seconds=10)
 #: A run that waited through a restart still starts if it is at most this late.
 RESUME_WITHIN = timedelta(minutes=5)
+#: How many contexts the loop guard keeps.
+MAX_CONTEXTS = 1000
 #: The longest text that a result keeps from Home Assistant.
 MAX_MESSAGE = 255
 
 DOMAIN_SCRIPT = "script"
 #: Each domain that a completion action can use, with its service. A script runs
 #: through its own service, so it has no fixed name here.
+# parity: completion_action_kinds
 SERVICES: dict[str, str | None] = {
     "button": "press",
     "input_button": "press",
@@ -125,11 +143,15 @@ def action_entity(task: Mapping[str, Any]) -> str | None:
 
 
 def rename_entity(task: dict[str, Any], new_entity_id: str) -> None:
-    """Point the action of *task*, and its runs that wait, at *new_entity_id*."""
+    """Point the action of *task*, and each result with the old id, at the new id.
+
+    It is the same entity. So a run that waits goes on, and a failed run still tells
+    why the choice cannot work (:func:`last_ended`).
+    """
     old_entity_id = action_entity(task)
     task[COMPLETION_ACTION] = {**task[COMPLETION_ACTION], "entity_id": new_entity_id}
     for _entry, result in results(task):
-        if result.get("state") == WAITING and result.get("entity_id") == old_entity_id:
+        if result.get("entity_id") == old_entity_id:
             result["entity_id"] = new_entity_id
 
 
@@ -183,6 +205,15 @@ def waiting_run(
     """
     waiting = [pair for pair in results(task) if pair[1].get("state") == WAITING]
     return max(waiting, key=lambda pair: _moment(pair[1].get("at")), default=None)
+
+
+def start_delay(result: Mapping[str, Any], *, now: datetime) -> float:
+    """The seconds until the run with the waiting *result* starts.
+
+    Never longer than :data:`DELAY`, also after a change of the clock.
+    """
+    left = _moment(result.get("at")) - now.timestamp()
+    return min(max(left, 0.0), DELAY.total_seconds())
 
 
 def with_result(
@@ -319,6 +350,57 @@ def without_open_results(
     ]
 
 
+@dataclass(slots=True)
+class Chain:
+    """The contexts of the runs and of what they caused, each with its parent id.
+
+    A completion that a run caused starts no run, so 2 tasks cannot complete each
+    other without end. Home Assistant gives a context 1 parent only. So the chain sees
+    the run itself and the automation that answers it, but not the next automation.
+    """
+
+    parents: OrderedDict[str, str | None] = field(default_factory=OrderedDict)
+
+    def add(self, context_id: str, parent_id: str | None) -> None:
+        """Remember a context. The oldest one goes away when there are too many."""
+        self.parents[context_id] = parent_id
+        while len(self.parents) > MAX_CONTEXTS:
+            self.parents.popitem(last=False)
+
+    def joins(self, context_id: str, parent_id: str | None) -> bool:
+        """Whether a run caused the completion with this context.
+
+        The completion is then in the chain too, so what it causes starts no run.
+        """
+        if context_id not in self.parents and parent_id not in self.parents:
+            return False
+        self.add(context_id, parent_id)
+        return True
+
+    def parent(self, context_id: str) -> str | None:
+        """The parent of a context, or None."""
+        return self.parents.get(context_id)
+
+
+def target_error(
+    state: str | None, *, own: bool, restored: bool, may_come_back: bool
+) -> str | None:
+    """Why an entity cannot be used, or None. Its *state* is None if there is no entity.
+
+    *own* is an entity of Home Keeper. Home Assistant keeps a *restored* state for an
+    entity that nothing provides now. It is gone, unless its integration can still add
+    it (*may_come_back*).
+    """
+    if state is None:
+        return ERROR_MISSING
+    if own:
+        return ERROR_OWN_ENTITY
+    if state != "unavailable":
+        return None
+    gone = restored and not may_come_back
+    return ERROR_MISSING if gone else ERROR_UNAVAILABLE
+
+
 @dataclass(frozen=True, slots=True)
 class Reading:
     """The state and the attributes of an entity at 1 moment."""
@@ -447,3 +529,111 @@ def unknown_action(ended: Mapping[str, Any]) -> str | None:
 def is_after(ended: Mapping[str, Any], moment: datetime) -> bool:
     """Whether the run with the result *ended* ended at *moment* or later."""
     return _moment(ended.get("at")) >= moment.timestamp()
+
+
+class Fault(NamedTuple):
+    """Why a choice cannot work."""
+
+    notice: str
+    action: str = ""
+    wait: float = BROKEN_FOR_S
+
+
+class ScriptSteps(NamedTuple):
+    """What the steps of a script call, and the hash of the script."""
+
+    calls: ScriptCalls
+    hash: str
+
+
+def find_fault(
+    task: Mapping[str, Any],
+    error: str | None,
+    *,
+    restored: bool,
+    has_service: Callable[[str], bool],
+    read_script: Callable[[], ScriptSteps | None],
+) -> Fault | None:
+    """Why the choice of *task* cannot work now, or None.
+
+    *error* is from :func:`target_error` and *restored* is its input. *read_script*
+    gives None if Home Assistant does not give the steps of the script.
+    """
+    entity_id = action_entity(task)
+    if entity_id is None:
+        return None
+    service = SERVICES.get(domain_of(entity_id))
+    ended = last_ended(task)
+    missed = unknown_action(ended)
+    if missed and has_service(missed):
+        missed = None
+    if error == ERROR_MISSING:
+        # Nothing but a reload of the scripts adds a script, so it does not wait long.
+        slow = restored and service is not None
+        return Fault(NOTICE_MISSING, wait=RESTORED_FOR_S if slow else BROKEN_FOR_S)
+    if service is not None:
+        # Home Assistant removed the action that Home Keeper uses for this kind.
+        action = f"{domain_of(entity_id)}.{service}"
+        if not has_service(action):
+            return Fault(NOTICE_NO_SERVICE, action)
+        # The entity itself uses an action, such as a button from a template.
+        return Fault(NOTICE_ENTITY_ACTION, missed) if missed else None
+    if error == ERROR_UNAVAILABLE:
+        return Fault(NOTICE_SCRIPT_INVALID)
+    if error is not None:
+        return None
+    script = read_script()
+    if script is None:
+        return Fault(NOTICE_UNKNOWN_ACTION, missed) if missed else None
+    # A check of the steps cannot see an action that a template names. So the last run
+    # tells it, until a user edits the script.
+    uses_it = script.calls.has_template or missed in script.calls.actions
+    same = ended.get("script_hash") in (None, script.hash)
+    if missed and uses_it and same:
+        return Fault(NOTICE_UNKNOWN_ACTION, missed)
+    for action in sorted(script.calls.actions):
+        if not has_service(action):
+            return Fault(NOTICE_UNKNOWN_ACTION, action)
+    return None
+
+
+class NoticeClock(NamedTuple):
+    """How long the choice of 1 task is broken. The times are seconds of 1 clock."""
+
+    #: The notice that the choice waits for, or None for a choice that works.
+    notice: str | None = None
+    since: float = 0.0
+    #: The last run at a check that found no fault.
+    settled: str | None = None
+
+
+def notice_step(
+    clock: NoticeClock,
+    fault: Fault | None,
+    ended: Mapping[str, Any],
+    *,
+    now: float,
+    started: datetime,
+    shown: bool,
+) -> tuple[NoticeClock, float | None]:
+    """The next clock after 1 check, and the seconds until the notice shows.
+
+    None means no notice, and 0 means a notice now. *ended* is the last run of the
+    choice, *started* is when this Home Keeper started, and *shown* tells that the
+    notice of the task shows already.
+
+    A short absence gives no notice. A run that ended after the start, with no good
+    check after it, is a proof, so its notice does not wait.
+    """
+    if fault is None:
+        return NoticeClock(settled=ended.get("context_id")), None
+    if clock.notice != fault.notice:
+        clock = clock._replace(notice=fault.notice, since=now)
+    proof = (
+        is_after(ended, started)
+        and clock.settled != ended.get("context_id")
+        and ended.get("error") in PROOFS
+    )
+    if proof or shown:
+        return clock, 0.0
+    return clock, max(clock.since + fault.wait - now, 0.0)

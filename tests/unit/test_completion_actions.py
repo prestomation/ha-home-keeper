@@ -228,7 +228,7 @@ def test_finished():
     assert ca.finished("error", "x" * 300, now=NOW)["message"] == "x" * 255
 
 
-def test_rename_entity_also_renames_the_runs_that_wait():
+def test_rename_entity_also_renames_the_results():
     task = _task(
         _result("waits"),
         _result("ended", ca.DONE),
@@ -242,9 +242,11 @@ def test_rename_entity_also_renames_the_runs_that_wait():
     }
     assert [r["entity_id"] for _e, r in ca.results(task)] == [
         "input_boolean.new",
-        HELPER,
+        "input_boolean.new",
         "counter.x",
     ]
+    # The last result still tells about the choice.
+    assert ca.last_ended(task)["context_id"] == "ended"
 
 
 # ── A stop of Home Assistant ─────────────────────────────────────────────────
@@ -540,3 +542,64 @@ def test_an_import_refuses_an_entity_of_home_keeper(stored):
         "button.done is an entity of Home Keeper. Use another entity."
     )
     assert plan.records == ()
+
+
+# ── The loop guard and the target ────────────────────────────────────────────
+def test_the_chain_forgets_the_oldest_context():
+    chain = ca.Chain()
+    for number in range(ca.MAX_CONTEXTS + 1):
+        chain.add(f"c{number}", None)
+    assert len(chain.parents) == ca.MAX_CONTEXTS == 1000
+    assert not chain.joins("c0", None)
+    assert chain.joins("x", "c1")
+
+
+def test_the_chain_sees_1_step_only():
+    """Home Assistant gives 1 parent, so a step that nobody reported cuts the chain."""
+    chain = ca.Chain()
+    chain.add("run", None)
+    # The first automation has the parent "run" and presses a button. Home Keeper does
+    # not see that. The second automation has the first one as its parent.
+    assert not chain.joins("second", "first")
+    assert chain.joins("first", "run")
+    assert chain.joins("second", "first")
+
+
+@pytest.mark.parametrize(
+    ("state", "own", "restored", "may_come_back", "error"),
+    [
+        (None, False, False, False, "missing"),
+        (None, True, True, True, "missing"),
+        ("on", False, False, False, None),
+        ("on", False, True, False, None),
+        ("unknown", False, False, False, None),
+        ("on", True, False, False, "own_entity"),
+        ("unavailable", True, True, False, "own_entity"),
+        ("unavailable", False, False, False, "unavailable"),
+        ("unavailable", False, False, True, "unavailable"),
+        ("unavailable", False, True, True, "unavailable"),
+        ("unavailable", False, True, False, "missing"),
+    ],
+)
+def test_target_error(state, own, restored, may_come_back, error):
+    found = ca.target_error(
+        state, own=own, restored=restored, may_come_back=may_come_back
+    )
+    assert found == error
+
+
+@pytest.mark.parametrize(
+    ("at", "delay"),
+    [
+        (NOW + timedelta(seconds=10), 10),
+        (NOW + timedelta(seconds=4), 4),
+        (NOW, 0),
+        (NOW - timedelta(minutes=4), 0),
+        # The clock of the computer went back.
+        (NOW + timedelta(hours=1), 10),
+        ("no date", 0),
+    ],
+)
+def test_start_delay(at, delay):
+    text = at if isinstance(at, str) else at.isoformat()
+    assert ca.start_delay({"at": text}, now=NOW) == delay

@@ -7,7 +7,7 @@ implements:
   - custom_components/home_keeper/action_repairs.py
   - custom_components/home_keeper/frontend/src/completion-action.ts
 related: [completions, store, events-api, sensor-tasks, transfer, frontend]
-source_hash: 4ba1a42f2ce5
+source_hash: d1e78ad41eb7
 ---
 
 # Completion actions
@@ -38,8 +38,10 @@ The user guide is [Completion actions](../guide/tasks/completion-actions.md).
 ### Modules
 
 `completion_actions.py` is pure and holds every rule: which completion starts a run, the states of
-a run, the check of the result, and the actions that a script calls. `action_runner.py` makes the
-call. `action_repairs.py` keeps the notices. `completion-action.ts` holds the panel texts.
+a run, the check of the result, the loop guard (`Chain`), why a choice is broken (`find_fault`) and
+when its notice shows (`notice_step`). `action_runner.py` makes the call, and `action_repairs.py`
+reads Home Assistant and writes the notices. `completion-action.ts` holds the panel texts. The
+parity registry holds its domains and error codes to the Python ones.
 
 ### A run
 
@@ -48,7 +50,7 @@ call. `action_repairs.py` keeps the notices. `completion-action.ts` holds the pa
 
 | Key | Value |
 |---|---|
-| `entity_id` | the entity, which a rename moves only while the run waits |
+| `entity_id` | the entity, with its new id after a rename |
 | `state` | `waiting`, `started`, `done` or `failed` |
 | `at` | the start time while it waits, then the time of the last change |
 | `context_id` | the id of the run, also the context of its call |
@@ -89,8 +91,12 @@ the component tests fail if its form changes.
   them.
 - **Restart.** Nothing starts before `async_at_started`. A run that waits starts if it is at
   most 5 minutes late. Any other open run becomes `failed` with `interrupted`.
-- **Loops.** `action_runner.async_new_run` remembers the context of each run. A completion with that
-  context, or with a parent in the chain, starts no run.
+- **Loops.** `Chain` remembers the context of each run. A completion with that context, or with a
+  parent in the chain, starts no run and joins the chain. A context has 1 parent, so the guard sees
+  the run and an automation that answers it. It does not see a second automation that answers the
+  first one. A rate limit for that would also stop a user who completes a task often.
+- **Lists.** A tick on a synced list has the context of the change of that list
+  (`TodoSyncDriver._cause`), so the guard also sees a script that ticks a line.
 
 ### Repair notices
 

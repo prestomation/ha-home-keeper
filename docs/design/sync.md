@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 46212660e8ee
+source_hash: 700cb5a417c5
 ---
 
 # To-do, calendar and list sync
@@ -100,9 +100,9 @@ summary, due, last_completed, added_at}`, plus `user_named` and `adopted`. When
 `todo_list.completed_since` finds a newer `last_completed`, Home Keeper completed the task, so the
 item is ticked off. When the task is due again, a new item goes next to it. Adds use `order_key`.
 
-- **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
-  `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
-  completion, gets a new open item.
+- **Tick.** With `two_way` on, the driver completes the task with `ORIGIN_TODO_SYNC`, and the
+  context of the list change (`_cause`) is the caller. With `two_way` off, the entry freezes. A
+  blocked task, or a task that refuses the completion, gets a new open item.
 - **Vanish.** With both toggles on and a captured `uid`, the task completes (Todoist drops
   completed items). Otherwise the item is added again.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
@@ -120,8 +120,8 @@ The `shopping_list_entity` option names the list. `shopping.buy_tasks_by_part` k
 `shopping.part_key`, because each low episode makes a new reminder. The `shopping_line_style` option
 sets the title: the reminder name or the part name. `shopping.line_for` puts the amount in the
 description, or in brackets after the title. A tick completes the reminder with
-`ORIGIN_SHOPPING_LIST`. A deleted line stays deleted. A note that a person wrote is kept
-(`user_described`). `coordinator.async_settle_buy_tasks` runs the mirror before and after the
+`ORIGIN_SHOPPING_LIST` and its `_cause`. A deleted line stays deleted. A note that a person wrote is
+kept (`user_described`). `coordinator.async_settle_buy_tasks` runs the mirror before and after the
 reconcile. `shopping-preview.ts` is the panel copy of `shopping.buy_tasks_by_part` and
 `shopping.line_for`, for the Settings preview.
 

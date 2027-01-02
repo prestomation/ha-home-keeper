@@ -32,7 +32,6 @@ from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import label_registry as lr
 from homeassistant.util import dt as dt_util
 
@@ -47,6 +46,7 @@ from . import (
     transfer,
     transfer_bundle,
 )
+from .action_runner import own_entities
 from .assets import AssetValidationError
 from .const import (
     BUNDLE_FILES_DIR,
@@ -958,12 +958,7 @@ async def async_import_document(
             assets=assets_seen,
             area_ids=dict(area_ids),
             device_ids=_known_device_ids(device_ids, hk_document, assets_seen),
-            own_entities={
-                entity.entity_id
-                for entity in er.async_entries_for_config_entry(
-                    er.async_get(hass), coord.entry.entry_id
-                )
-            },
+            own_entities=own_entities(hass),
             match=match,
             now=dt_util.now(),
         )

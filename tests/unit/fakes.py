@@ -140,6 +140,17 @@ class FakeTodoServices:
         return None
 
 
+class FakeBus:
+    """Keeps the subscriptions of a driver. It fires nothing."""
+
+    def __init__(self) -> None:
+        self.listeners: list[tuple[str, object]] = []
+
+    def async_listen(self, event_type, handler):
+        self.listeners.append((event_type, handler))
+        return lambda: None
+
+
 class FakeTodoHass:
     """The ``hass`` surface both to-do sync drivers reach for.
 
@@ -152,6 +163,7 @@ class FakeTodoHass:
         self.services = FakeTodoServices(lists)
         self._states: dict[str, object] = {}
         self.tasks: list = []
+        self.bus = FakeBus()
         # The shopping sync formats amounts in the household's language.
         self.config = types.SimpleNamespace(language="en")
 

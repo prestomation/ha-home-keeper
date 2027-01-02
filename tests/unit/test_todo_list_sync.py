@@ -317,17 +317,6 @@ class _FakeCoordinator(FakeSyncCoordinator):
         self.store.log.append("settle")
 
 
-class _FakeBus:
-    """Private: only this driver subscribes to task events."""
-
-    def __init__(self):
-        self.listeners: list[tuple[str, object]] = []
-
-    def async_listen(self, event_type, handler):
-        self.listeners.append((event_type, handler))
-        return lambda: None
-
-
 class _FakeHass(FakeTodoHass):
     """The shared to-do hass, plus an event bus and per-list feature sets.
 
@@ -341,7 +330,6 @@ class _FakeHass(FakeTodoHass):
         by_entity = (
             features if isinstance(features, dict) else dict.fromkeys(lists, features)
         )
-        self.bus = _FakeBus()
         self._states = {
             entity_id: types.SimpleNamespace(
                 state="unavailable" if entity_id in unavailable else "0",
@@ -971,10 +959,11 @@ def test_start_listeners_watches_every_list_and_every_task_event(monkeypatch):
     sync.async_start_listeners()
 
     assert watched == [[OTHER, LIST]]  # sorted, distinct, the off switch skipped
-    assert [name for name, _ in hass.bus.listeners] == list(todo_list_sync._TASK_EVENTS)
+    names = ["call_service", *todo_list_sync._TASK_EVENTS]
+    assert [name for name, _ in hass.bus.listeners] == names
     # Everything the entry has to tear down: the stop flag, the state listener, and
-    # one subscription per task event.
-    assert len(unloads) == 2 + len(todo_list_sync._TASK_EVENTS)
+    # each subscription.
+    assert len(unloads) == 2 + len(names)
 
 
 def test_no_configured_list_means_no_state_listener(monkeypatch):
@@ -1089,7 +1078,9 @@ def test_a_list_edit_forces_a_pass_while_a_task_event_does_not():
 
     sync.async_sync = _record
     hass.async_create_task = asyncio.run
-    sync._handle_state_change(None)
+    context = types.SimpleNamespace(id="tick")
+    event = types.SimpleNamespace(data={"entity_id": LIST}, context=context)
+    sync._handle_state_change(event)
     sync._handle_task_event(None)
     assert forced == [True, False]
 

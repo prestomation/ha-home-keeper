@@ -179,6 +179,7 @@ Each row also shows who made the change:
 | --- | --- |
 | A user in the panel or on the to-do list | That user |
 | The **Complete** button or a tag scan | The user who pressed or scanned |
+| A tick on a synced to-do list or the shopping list | The user who ticked, if Home Assistant knows it |
 | An action that a user calls | That user |
 | An automation or a script | That automation or script |
 | Home Keeper on its own, such as **became overdue** | No user |

@@ -17,9 +17,9 @@ from __future__ import annotations
 import logging
 import re
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import (
     ATTR_RESTORED,
@@ -39,7 +39,14 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from homeassistant.util import dt as dt_util
 
 from . import completion_actions
-from .completion_actions import ScriptCalls
+from .completion_actions import (
+    NOTICE_SCRIPT_INVALID,
+    NOTICE_UNKNOWN_ACTION,
+    Fault,
+    NoticeClock,
+    ScriptCalls,
+    ScriptSteps,
+)
 from .const import DOMAIN
 
 if TYPE_CHECKING:
@@ -48,32 +55,11 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 ISSUE_PREFIX = "completion_action_"
-NOTICE_MISSING = "completion_action_missing"
-NOTICE_SCRIPT_INVALID = "completion_action_script_invalid"
-NOTICE_UNKNOWN_ACTION = "completion_action_unknown_action"
-NOTICE_ENTITY_ACTION = "completion_action_entity_action"
-NOTICE_NO_SERVICE = "completion_action_no_service"
-
-#: The errors of a run that show a broken choice, so its notice does not wait.
-_PROOFS = (completion_actions.ERROR_MISSING, completion_actions.ERROR_UNKNOWN_ACTION)
-
-#: How long a choice must be broken before its notice.
-BROKEN_FOR_S = 60.0
-#: The same for an entity that its integration can still add, such as from MQTT.
-RESTORED_FOR_S = 600.0
 #: Many services come and go together, so 1 check is enough for all of them.
 SERVICES_SETTLE_S = 2.0
 
 #: With ``:``, ``.`` and ``@``, because Markdown makes a link of a plain address.
 _MARKDOWN = re.compile(r"([\\`*_{}\[\]()<>#|~:.@])")
-
-
-class Fault(NamedTuple):
-    """Why a choice cannot work."""
-
-    notice: str
-    action: str = ""
-    wait: float = BROKEN_FOR_S
 
 
 def _escape(text: str) -> str:
@@ -95,12 +81,10 @@ class ActionRepairs:
     def __init__(self, hass: HomeAssistant, store: HomeKeeperStore) -> None:
         self._hass = hass
         self._store = store
-        # When each task was first found broken, with the notice that it waits for.
-        self._since: dict[str, tuple[str, float]] = {}
+        # How long the choice of each task is broken.
+        self._clocks: dict[str, NoticeClock] = {}
         # The entity of each task that has a choice.
         self._choices: dict[str, str] = {}
-        # The last run of each task at a check that found no fault.
-        self._settled: dict[str, str | None] = {}
         self._started = dt_util.now()
         self._rechecks: dict[str, CALLBACK_TYPE] = {}
         self._unsubscribe: list[Callable[[], None]] = []
@@ -204,44 +188,35 @@ class ActionRepairs:
         if cancel := self._rechecks.pop(task_id, None):
             cancel()
         task = self._store.get_task(task_id) or {}
-        ended = completion_actions.last_ended(task)
-        fault = self._fault(task, ended)
+        fault = self._fault(task)
         issue_id = ISSUE_PREFIX + task_id
         issue = ir.async_get(self._hass).async_get_issue(DOMAIN, issue_id)
-        if fault is None:
-            self._since.pop(task_id, None)
-            if ended:
-                self._settled[task_id] = ended.get("context_id")
-            else:
-                self._settled.pop(task_id, None)
+        clock, wait = completion_actions.notice_step(
+            self._clocks.pop(task_id, NoticeClock()),
+            fault,
+            completion_actions.last_ended(task),
+            now=time.monotonic(),
+            started=self._started,
+            # A notice from before a restart is still there, but it is not active.
+            shown=issue is not None and issue.active,
+        )
+        if clock != NoticeClock():
+            self._clocks[task_id] = clock
+        if fault is None or wait is None:
             if issue is not None:
                 ir.async_delete_issue(self._hass, DOMAIN, issue_id)
-            return
-        now = time.monotonic()
-        notice, since = self._since.get(task_id, ("", now))
-        if notice != fault.notice:
-            since = now
-        self._since[task_id] = (fault.notice, since)
-        # A run that ended after the start, with no good check after it, is a proof.
-        fresh = (
-            completion_actions.is_after(ended, self._started)
-            and self._settled.get(task_id) != ended.get("context_id")
-            and ended.get("error") in _PROOFS
-        )
-        left = 0.0 if fresh else fault.wait - (now - since)
-        # A notice from before a restart is still there, but it is not active.
-        if left > 0 and not (issue is not None and issue.active):
+        elif wait > 0:
             self._rechecks[task_id] = async_call_later(
-                self._hass, left, partial(self._handle_recheck, task_id, fault.notice)
+                self._hass, wait, partial(self._handle_recheck, task_id)
             )
-            return
-        self._raise(task, fault)
+        else:
+            self._raise(task, fault)
 
     @callback
-    def _handle_recheck(self, task_id: str, notice: str, _now: Any) -> None:
+    def _handle_recheck(self, task_id: str, _now: Any) -> None:
         self._rechecks.pop(task_id, None)
         # The wait is over, whatever the clock says to the millisecond.
-        self._since[task_id] = (notice, float("-inf"))
+        self._clocks[task_id] = self._clocks[task_id]._replace(since=float("-inf"))
         self._async_check(task_id)
 
     @callback
@@ -271,50 +246,22 @@ class ActionRepairs:
             translation_placeholders=placeholders,
         )
 
-    def _fault(self, task: dict[str, Any], ended: Mapping[str, Any]) -> Fault | None:
-        """Why the choice of *task* cannot work now, or None.
-
-        *ended* is the result of its last run.
-        """
+    def _fault(self, task: dict[str, Any]) -> Fault | None:
+        """Why the choice of *task* cannot work now, or None."""
         from .action_runner import read_target, script_service
 
-        entity_id = completion_actions.action_entity(task)
-        if entity_id is None:
+        if (entity_id := completion_actions.action_entity(task)) is None:
             return None
-        domain = completion_actions.domain_of(entity_id)
-        service = completion_actions.SERVICES.get(domain)
-        missed = completion_actions.unknown_action(ended)
-        if missed and self._has_service(missed):
-            missed = None
         reading, error = read_target(self._hass, entity_id)
-        if error == completion_actions.ERROR_MISSING:
-            restored = service and reading.attributes.get(ATTR_RESTORED)
-            return Fault(
-                NOTICE_MISSING, wait=RESTORED_FOR_S if restored else BROKEN_FOR_S
-            )
-        if service:
-            # Home Assistant removed the action that Home Keeper uses for this kind.
-            action = f"{domain}.{service}"
-            if not self._has_service(action):
-                return Fault(NOTICE_NO_SERVICE, action)
-            # The entity itself uses an action, such as a button from a template.
-            return Fault(NOTICE_ENTITY_ACTION, missed) if missed else None
-        if error == completion_actions.ERROR_UNAVAILABLE:
-            return Fault(NOTICE_SCRIPT_INVALID)
-        if error is not None:
-            return None
-        script = self._read_script(script_service(self._hass, entity_id))
-        calls = script[0] if script else None
-        # A check of the steps cannot see an action that a template names. So the last
-        # run tells it, until a user edits the script.
-        uses_it = calls is None or calls.has_template or missed in calls.actions
-        same = script is None or ended.get("script_hash") in (None, script[1])
-        if missed and uses_it and same:
-            return Fault(NOTICE_UNKNOWN_ACTION, missed)
-        for action in sorted(calls.actions if calls else ()):
-            if not self._has_service(action):
-                return Fault(NOTICE_UNKNOWN_ACTION, action)
-        return None
+        return completion_actions.find_fault(
+            task,
+            error,
+            restored=bool(reading.attributes.get(ATTR_RESTORED)),
+            has_service=self._has_service,
+            read_script=lambda: self._read_script(
+                script_service(self._hass, entity_id)
+            ),
+        )
 
     def _has_service(self, action: str) -> bool:
         domain, _, service = action.partition(".")
@@ -326,9 +273,9 @@ class ActionRepairs:
         from .action_runner import script_service
 
         script = self._read_script(script_service(self._hass, entity_id))
-        return script[1] if script else None
+        return script.hash if script else None
 
-    def _read_script(self, key: str) -> tuple[ScriptCalls, str] | None:
+    def _read_script(self, key: str) -> ScriptSteps | None:
         """The actions and the hash of the script *key* and of each script it calls.
 
         None if Home Assistant does not give the steps. Its script component is not a
@@ -358,7 +305,7 @@ class ActionRepairs:
         except (AttributeError, KeyError, TypeError):
             _LOGGER.debug("Home Assistant gives no steps for the script %s", key)
             return None
-        return (
+        return ScriptSteps(
             ScriptCalls(frozenset(actions), has_template),
             completion_actions.script_hash(configs),
         )

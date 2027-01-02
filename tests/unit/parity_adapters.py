@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import hk_assets as assets
+import hk_completion_actions as completion_actions
 import hk_notifications as notifications
 import hk_profiles as profiles
 import hk_reconcile as reconcile
@@ -63,6 +64,20 @@ def _usage(case: dict[str, Any], _data: dict[str, Any]) -> dict[str, float]:
     return sensor_tasks.usage_interval_stats(task)
 
 
+def _action_kind(case: dict[str, Any], _data: dict[str, Any]) -> Any:
+    services = completion_actions.SERVICES
+    domain = case["input"].get("domain")
+    if domain is None:
+        return sorted(services)
+    return (services[domain] or "run") if domain in services else None
+
+
+def _action_error(case: dict[str, Any], _data: dict[str, Any]) -> Any:
+    error = case["input"].get("error")
+    codes = completion_actions.ERRORS
+    return sorted(codes) if error is None else error in codes
+
+
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
@@ -76,4 +91,6 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "use_count": _use_count,
     "usage_intervals": _usage,
     "edge_sensor_modes": lambda c, _d: sensor_tasks.holds_edge_state(c["input"]),
+    "completion_action_kinds": _action_kind,
+    "completion_action_errors": _action_error,
 }
