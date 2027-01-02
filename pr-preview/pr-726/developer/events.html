@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Events reference | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/developer/events"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-developer-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-developer-current"><meta data-rh="true" property="og:title" content="Events reference | Home Keeper"><meta data-rh="true" name="description" content="Home Keeper fires a Home Assistant bus event for every state change: a task is"><meta data-rh="true" property="og:description" content="Home Keeper fires a Home Assistant bus event for every state change: a task is"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-726/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/developer/events"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/developer/events" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/developer/events" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Events","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-726/developer/events"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-726/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-726/assets/js/runtime~main.16b3cd9a.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-726/assets/js/runtime~main.076183a0.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-726/assets/js/main.0cb3b564.js" defer="defer"></script>
 </head>
 <body>
@@ -49,18 +49,16 @@ to its next scheduled occurrence. After a skip, a <strong>one-off</strong>, <str
 <p>A snooze, a due-today, and a skip all re-arm the overdue and due-soon events for the new date.</p>
 <p><code>move_occurrence</code> moves 1 date of a fixed task and fires <code>home_keeper_task_occurrence_moved</code>
 with <code>occurrence</code> (the rule date), <code>to</code> and <code>previous_to</code>. An undo sets <code>to</code> to <code>occurrence</code>.</p>
-<p>Home Keeper records a skip in a <code>skips</code> list, next to the <code>completions</code> list. A skip
-never sets <code>last_completed</code>, and nothing that uses the completion log counts it.
-<code>home_keeper_task_skipped</code> includes the <code>ts</code> of the new entry. <code>update_skip</code>,
-<code>move_skip</code>, and <code>delete_skip</code> use <code>ts</code> to find the entry, and the <code>_skip_updated</code> and
-<code>_skip_removed</code> events include it.</p>
-<p>A skip on a <strong>usage</strong> task resets its meter, as a completion does. The next interval
-starts from the reading at the skip. The time backstop, <code>also_every</code>, starts from the
-same point. The default <code>combinator</code> is <code>&quot;any&quot;</code>, so the meter or the backstop can re-arm
-the task. If the backstop stays at its old point, it can re-arm the task soon after a
-skip. When a user edits the <code>reading</code> on the completion or skip that anchors the meter,
-Home Keeper re-anchors the meter, and the <code>_completion_updated</code> and <code>_skip_updated</code>
-events can add a <code>meter_baseline</code>.</p>
+<p>Home Keeper records a skip in a <code>skips</code> list, next to the <code>completions</code> list. A skip never sets
+<code>last_completed</code>, and nothing that uses the completion log counts it. <code>home_keeper_task_skipped</code>
+includes the <code>ts</code> of the new entry. <code>update_skip</code>, <code>move_skip</code>, and <code>delete_skip</code> use <code>ts</code> to find
+the entry, and the <code>_skip_updated</code> and <code>_skip_removed</code> events include it.</p>
+<p>A skip on a <strong>usage</strong> task resets its meter, as a completion does. The next interval starts from the
+reading at the skip. The time backstop, <code>also_every</code>, starts from the same point. The default
+<code>combinator</code> is <code>&quot;any&quot;</code>, so the meter or the backstop can re-arm the task. If the backstop stays at
+its old point, it can re-arm the task soon after a skip. When a user edits the <code>reading</code> on the
+completion or skip that anchors the meter, Home Keeper re-anchors the meter, and the
+<code>_completion_updated</code> and <code>_skip_updated</code> events can add a <code>meter_baseline</code>.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="completion-origins">Completion origins<a href="#completion-origins" class="hash-link" aria-label="Direct link to Completion origins" title="Direct link to Completion origins" translate="no">​</a></h3>
 <p>Many paths complete a task through the ordinary <code>home_keeper_task_completed</code> event. The
 <code>origin</code> tells you which path. No path adds a new event type.</p>
@@ -96,44 +94,45 @@ events can add a <code>meter_baseline</code>.</p>
 <table><thead><tr><th><code>origin</code></th><th>Path</th></tr></thead><tbody><tr><td><code>home_keeper_tag_scan</code></td><td>A scan of the NFC/RFID tag linked to the task.</td></tr><tr><td><code>home_keeper_sensor_recover</code></td><td>A <code>threshold</code> or <code>state</code> binding with <code>clear_on_recover</code> sees its condition go away.</td></tr><tr><td><code>home_keeper_shopping_list</code></td><td>A user ticks off a &quot;Buy {part}&quot; line on the synced shopping list.</td></tr><tr><td><code>home_keeper_todo_sync</code></td><td>A user ticks off an item on a to-do list that a Profile syncs to.</td></tr><tr><td><code>home_keeper_problem_sensor_sync</code></td><td>A synced <code>device_class: problem</code> sensor clears.</td></tr></tbody></table>
 <p>To complete a task whose <strong>Require tag scan</strong> toggle blocks every UI surface, an
 automation can pass <code>origin: home_keeper_tag_scan</code> to <code>complete_task</code>.</p>
-<p><strong>Sensor tasks</strong> use the triggered lifecycle. The watcher fires <code>home_keeper_task_triggered</code>
-when a bound entity meets the condition of the task. A usage meter that passes its target
-is one case. A <code>state</code> entity that enters its state is another. The task then becomes
-<code>home_keeper_task_overdue</code> as any due task does. A user completion clears it and resets
-the baseline of a usage meter. A usage meter with a <strong>time backstop</strong> (<code>also_every</code> in its
+<p><strong>Sensor tasks</strong> use the triggered lifecycle. The watcher fires <code>home_keeper_task_triggered</code> when a
+bound entity meets the condition of the task, such as a usage meter that passes its target. It then
+becomes <code>home_keeper_task_overdue</code>. A completion clears it and resets the baseline of a meter. If
+an edit ends the condition, Home Keeper fires <code>home_keeper_task_updated</code> with <code>next_due</code> in
+<code>changed_fields</code>, and no completion. A usage meter with a <strong>time backstop</strong> (<code>also_every</code> in its
 <code>sensor</code> block) arms on the first half that is due, also while the entity is unavailable.</p>
 <p>With <code>clear_on_recover</code>, the task completes itself. A task that a declarative companion with
-<code>clear_on_recover</code> made cannot be completed by hand: <code>home_keeper.complete_task</code> refuses it,
-and its device page has no Mark done button. If the task is linked to a consumable, the
-auto-completion uses 1 spare. It can then fire <code>home_keeper_part_low_stock</code> or
-<code>home_keeper_part_out_of_stock</code>. An <code>unavailable</code> or <code>unknown</code> entity is not a recovery. It
-counts as no reading and fires no event. A device that goes off the network never completes
-a task.</p>
-<p>The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a meter
-reset) fires <strong>no event</strong>, because it is internal state. A baseline that a user moves
-with the <code>set_task_meter</code> service fires <code>home_keeper_task_updated</code> with
-<code>changed_fields: [&quot;sensor&quot;]</code>.</p>
-<p><strong>Task photos.</strong> A photo change is a task change. When a user adds a photo, removes a
-photo or makes a photo the cover, Home Keeper fires <code>home_keeper_task_updated</code> with
-<code>changed_fields: [&quot;photos&quot;]</code>. There is no separate photo event.</p>
+<code>clear_on_recover</code> made cannot be completed by hand: <code>home_keeper.complete_task</code> refuses it, and its
+device page has no Mark done button. If the task is linked to a consumable, the auto-completion uses
+1 spare. It can then fire <code>home_keeper_part_low_stock</code> or <code>home_keeper_part_out_of_stock</code>. An
+<code>unavailable</code> or <code>unknown</code> entity is not a recovery. It counts as no reading and fires no event. A
+device that goes off the network never completes a task.</p>
+<p>The baseline bookkeeping of the watcher (a new meter anchor, a re-anchor after a meter reset) fires
+<strong>no event</strong>, because it is internal state. A baseline that a user moves with the <code>set_task_meter</code>
+service fires <code>home_keeper_task_updated</code> with <code>changed_fields: [&quot;sensor&quot;]</code>.</p>
+<p><strong>No longer due.</strong> An edit or a correction can put a due task below its limit. Home Keeper then
+fires <code>home_keeper_task_updated</code> with no completion event. <code>changed_fields</code> lists <code>next_due</code>, and
+also <code>sensor</code> for a sensor edit. An overdue task also fires <code>home_keeper_task_overdue_resolved</code>.</p>
+<p><strong>Task photos.</strong> A photo change is a task change. When a user adds a photo, removes a photo or
+makes a photo the cover, Home Keeper fires <code>home_keeper_task_updated</code> with <code>changed_fields: [&quot;photos&quot;]</code>. There is no separate photo event.</p>
 <p><strong>New appliance device.</strong> If an appliance gets a new device, each moved task and appliance fires
 an <code>_updated</code> event with <code>device_id</code>, <code>source</code> or <code>related_device_ids</code> in <code>changed_fields</code>.</p>
-<p><strong>Shopping list.</strong> When <em>Settings → Shopping list</em> names a to-do list, each automatic
-&quot;Buy {part}&quot; reminder goes on it. The completion has
-<code>source: {&quot;buy&quot;: {&quot;asset_id&quot;: …, &quot;part_id&quot;: …}}</code>. It restocks the part by its restock
-quantity, which usually fires <code>home_keeper_part_restocked</code>. Home Keeper then deletes the
-reminder with <code>home_keeper_task_deleted</code>.</p>
-<p><strong>To-do sync.</strong> When a Profile in <em>Settings → Profiles</em> names an external to-do list, its
-tasks go on that list while they qualify. An item that disappears from a list whose
-provider removes completed items also completes the task, while the <em>treat removed items
-as completed</em> toggle is on. A completion in Home Keeper ticks off the synced item and
-keeps it as the record. When a recurring task is due again, a new item goes next to it.</p>
-<p><strong>Problem sensors.</strong> When <em>Sync problem sensors</em> is on, Home Keeper creates a task for
-each <code>device_class: problem</code> sensor. The task is <code>triggered</code> when the sensor reports a
-problem and <code>completed</code> when it clears. The completion has
-<code>source: {&quot;problem_sensor&quot;: {&quot;entity_id&quot;: …}}</code>. A user cannot complete these tasks by
-hand.</p>
-<p>The bookkeeping of each sync (which list item stands for which task) fires <strong>no event</strong>.</p>
+<p><strong>Wear tasks.</strong> Home Keeper disables the task of a wear part that needs no task now, and enables it
+later. <code>home_keeper_task_updated</code> then has <code>enabled</code> in <code>changed_fields</code>, and <code>next_due</code> if a new
+limit is not reached. A removed part or appliance fires <code>home_keeper_task_deleted</code>.</p>
+<p><strong>Shopping list.</strong> When <em>Settings → Shopping list</em> names a to-do list, each automatic &quot;Buy {part}&quot;
+reminder goes on it. The completion has <code>source: {&quot;buy&quot;: {&quot;asset_id&quot;: …, &quot;part_id&quot;: …}}</code>. It
+restocks the part by its restock quantity, which usually fires <code>home_keeper_part_restocked</code>. Home
+Keeper then deletes the reminder with <code>home_keeper_task_deleted</code>.</p>
+<p><strong>To-do sync.</strong> When a Profile in <em>Settings → Profiles</em> names an external to-do list, its tasks go
+on that list while they qualify. An item that disappears from a list whose provider removes
+completed items also completes the task, while the <em>treat removed items as completed</em> toggle is on.
+A completion in Home Keeper ticks off the synced item and keeps it as the record. When a recurring
+task is due again, a new item goes next to it.</p>
+<p><strong>Problem sensors.</strong> When <em>Sync problem sensors</em> is on, Home Keeper creates a task for each
+<code>device_class: problem</code> sensor. The task is <code>triggered</code> when the sensor reports a problem and
+<code>completed</code> when it clears. The completion has <code>source: {&quot;problem_sensor&quot;: {&quot;entity_id&quot;: …}}</code>. A
+user cannot complete these tasks by hand. The bookkeeping of each sync (which list item stands for
+which task) fires <strong>no event</strong>.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="time-based-transitions-edge-triggered">Time-based transitions (edge-triggered)<a href="#time-based-transitions-edge-triggered" class="hash-link" aria-label="Direct link to Time-based transitions (edge-triggered)" title="Direct link to Time-based transitions (edge-triggered)" translate="no">​</a></h3>
 <p><code>home_keeper_task_overdue</code> fires when a task first passes its due date (<code>now ≥ next_due</code>).
 <code>home_keeper_task_due_soon</code> fires when it enters the 3-day window before that date. The coordinator
@@ -141,20 +140,20 @@ finds these on its 5-minute refresh. Each fires <strong>at most once per <code>n
 or a new date re-arms the next event. An undo that puts back a date fires only <code>overdue</code> again, with
 no notification. <code>home_keeper_task_overdue_resolved</code> fires once when a task that fired <code>overdue</code>
 stops being overdue: its new date is in the future, or it is dormant or disabled. A deleted task
-fires only <code>home_keeper_task_deleted</code>. The context is that of the change that ended the period.</p>
-<p><strong>Restart.</strong> At startup Home Keeper records the current state with no events, so a restart
-never replays &quot;overdue&quot;. The per-task overdue <code>binary_sensor</code> always shows the current state.</p>
+fires only <code>home_keeper_task_deleted</code>. The context is that of the change that ended the period. At
+startup Home Keeper records the current state with no events, so a restart never replays
+&quot;overdue&quot;. The per-task overdue <code>binary_sensor</code> always shows the current state.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="stock-transitions-edge-triggered">Stock transitions (edge-triggered)<a href="#stock-transitions-edge-triggered" class="hash-link" aria-label="Direct link to Stock transitions (edge-triggered)" title="Direct link to Stock transitions (edge-triggered)" translate="no">​</a></h3>
 <p>When spare stock falls to <strong>≤ <code>reorder_at</code></strong>, <code>home_keeper_part_low_stock</code> fires. At
-<strong>0</strong>, <code>home_keeper_part_out_of_stock</code> fires instead. When stock goes back above the
-threshold, <code>home_keeper_part_restocked</code> fires.</p>
+<strong>0</strong>, <code>home_keeper_part_out_of_stock</code> fires instead. Back above it, <code>home_keeper_part_restocked</code>.</p>
 <p>Each crossing fires 1 event, not 1 for each step while the part is low. A part that tracks
 <code>stock</code> fires <strong><code>out_of_stock</code></strong> at 0; <strong><code>low_stock</code></strong> and <strong><code>restocked</code></strong> need <code>reorder_at</code>
-too. A low part that goes to 0 fires only <strong><code>out_of_stock</code></strong>. Each part fires its own.</p>
-<p>Stock goes down, and these events fire, when a user completes a task <strong>linked to that
-part</strong>. This includes an automatic wear-part replacement task and a task linked by hand
-with <code>home_keeper.set_task_consumable</code>. Each completion removes the <strong>Used per
-completion</strong> amount of the part (1 spare if unset). With <code>0.33</code>, a bottle lasts 3 refills.</p>
+too. A low part that goes to 0 fires only <strong><code>out_of_stock</code></strong>. A changed <code>reorder_at</code> can cross
+too. An edit of the appliance fires them as <code>adjust_part_stock</code> does. An import fires none.</p>
+<p>Stock goes down when a user completes a task <strong>linked to that part</strong>, such as a wear-part
+replacement task or one linked with <code>home_keeper.set_task_consumable</code>. Each completion removes
+the <strong>Used per completion</strong> amount of the part (1 spare if unset). With <code>0.33</code>, a bottle lasts
+3 refills.</p>
 <p>A deleted completion gives the stock back. The completion records the amount that it
 really took: if it found 1 of the 2 spares it needed, it gives back 1. The return fires
 <code>home_keeper_part_restocked</code> when it lifts the part above its reorder point.</p>
@@ -162,8 +161,8 @@ really took: if it found 1 of the 2 spares it needed, it gives back 1. The retur
 one-off <em>&quot;Buy {part}&quot;</em> task (<code>home_keeper_task_created</code>). A restock removes the task
 (<code>home_keeper_task_deleted</code>). A completion of the buy task restocks the part by its
 <code>restock_quantity</code> and fires <code>home_keeper_part_restocked</code>. A deleted completion takes the
-restock back and fires <code>home_keeper_part_low_stock</code> or <code>home_keeper_part_out_of_stock</code>
-if the count crosses the threshold again.</p>
+restock back and fires <code>home_keeper_part_low_stock</code> or <code>home_keeper_part_out_of_stock</code> if the
+count crosses again. A new task replaces a completed one if a part that stayed low gets lower.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="asset-appliance-lifecycle">Asset (appliance) lifecycle<a href="#asset-appliance-lifecycle" class="hash-link" aria-label="Direct link to Asset (appliance) lifecycle" title="Direct link to Asset (appliance) lifecycle" translate="no">​</a></h3>
 <p>A change to an appliance <strong>document</strong> (a manual, warranty, or receipt link, or an
 uploaded file) fires <code>home_keeper_asset_updated</code> with <code>changed_fields: [&quot;documents&quot;]</code>.
