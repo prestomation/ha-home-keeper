@@ -132,6 +132,9 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - Keep `hk-task-form` on the wrapper `<div>`. A test dispatches `value-changed` at the
   section that owns the field.
 - A failed action shows inline next to its control and in a `_toast(...)`.
+- **A refused save shows its error in view.** A bad field gets `showFieldError` (`dialogs.ts`),
+  with no render. Other errors are the first line (`prependFormError`, then `revealFormError`).
+- A new surface with a number field calls `keepNumbersOnWheel(this)` (`utils.ts`).
 - **Guard each write button with `guardWrite`**, so a double press sends 1 request. A
   control that saves on each tap merges the taps into 1 save (`stock-stepper.ts`).
 - **A busy dialog waits for a call with a time limit** (`utils.withTimeout`), so a call that

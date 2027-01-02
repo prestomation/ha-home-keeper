@@ -25,9 +25,10 @@ import {
   selText,
   sensorLive,
   type FormField,
+  type HaFormElement,
 } from './forms';
 import { mountConfirm } from './confirm-dialog';
-import { makeDialog } from './dialogs';
+import { makeDialog, prependFormError, showFieldError } from './dialogs';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
@@ -139,7 +140,16 @@ async function submitCompletion(p: PanelHost, button?: Element | null): Promise<
   const hass = p._hass;
   const task = c.task;
   if (!hass || !task) return;
-  if (c.ts == null && completionMissing(p).length) {
+  const missing = c.ts == null ? completionMissing(p) : [];
+  // The photo is not a field of the form, so its error is the first line of the dialog.
+  const field = missing.find((name) => name !== 'photo');
+  if (field) {
+    c.error = undefined;
+    const form = p.shadowRoot?.querySelector<HaFormElement>('#hk-dialog-host ha-form');
+    await showFieldError(form ?? null, { [field]: t('completion.required') });
+    return;
+  }
+  if (missing.length) {
     c.error = t('completion.required');
     p._render();
     return;
@@ -440,12 +450,7 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
     body.append(label, upload);
   }
 
-  if (c.error) {
-    const err = document.createElement('ha-alert');
-    err.setAttribute('alert-type', 'error');
-    err.textContent = c.error;
-    body.appendChild(err);
-  }
+  prependFormError(body, c.error);
   // Primary action: log (or save edit). Optional-mode logging also offers "skip
   // details" to complete with nothing recorded — a real alternative way through, so
   // tonal; Cancel is the null action and stays tertiary beside them.
@@ -502,12 +507,7 @@ export function renderMoveCompletionDialog(p: PanelHost, host: HTMLElement): voi
   );
   body.appendChild(form);
 
-  if (m.error) {
-    const err = document.createElement('ha-alert');
-    err.setAttribute('alert-type', 'error');
-    err.textContent = m.error;
-    body.appendChild(err);
-  }
+  prependFormError(body, m.error);
 
   const primary = document.createElement('ha-button');
   primary.setAttribute('slot', 'primaryAction');

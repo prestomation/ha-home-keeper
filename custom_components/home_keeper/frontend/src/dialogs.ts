@@ -11,7 +11,7 @@
  * re-hydrates on each `hass` update and the card does not.
  */
 
-import type { FormField, HaFormElement } from './forms';
+import type { FieldErrors, FormField, HaFormElement } from './forms';
 import { ensureHaComponents, hasLegacyDialog } from './ha-components';
 import { t } from './i18n';
 import type { Hass } from './types';
@@ -62,6 +62,70 @@ export function createHaForm(): HaFormElement {
   note.style.animationDelay = `${Math.max(0, Math.round(left))}ms`;
   form.appendChild(note);
   return form;
+}
+
+/** Show *errors* in *form*, each above its field, until the user changes the form. */
+export function setFieldErrors(form: HaFormElement, errors: FieldErrors | undefined): void {
+  form.error = errors;
+  if (!errors) return;
+  form.addEventListener('value-changed', () => (form.error = undefined), { once: true });
+}
+
+/**
+ * Refuse a save because of the 1 field in *errors*: show the message above the field, give
+ * the field the keyboard and bring both into view. The form stays as it is, with no
+ * render, because the fields of a new `ha-form` cannot take the keyboard yet.
+ */
+export async function showFieldError(form: HaFormElement | null, errors: FieldErrors): Promise<void> {
+  if (!form) return;
+  // An error of an earlier save is not the reason now.
+  (form.getRootNode() as ParentNode).querySelector(`.${FORM_ERROR_CLASS}`)?.remove();
+  setFieldErrors(form, errors);
+  await form.updateComplete;
+  const fields = form.shadowRoot?.querySelectorAll<HTMLElement & { name?: string }>('ha-selector');
+  const field = [...(fields ?? [])].find((el) => el.name !== undefined && el.name in errors);
+  await focusDeep(field ?? form);
+  reveal(form.shadowRoot?.querySelector('ha-alert') ?? form);
+}
+
+/**
+ * Give *el* the keyboard. The `focus()` of some Home Assistant fields does nothing, such as
+ * the device selector, so this goes down to the first element inside that takes it.
+ */
+async function focusDeep(el: HTMLElement): Promise<void> {
+  let at: HTMLElement | undefined = el;
+  while (at) {
+    await (at as HaFormElement).updateComplete;
+    at.focus();
+    if ((at.getRootNode() as Document | ShadowRoot).activeElement === at) return;
+    at = [...(at.shadowRoot?.querySelectorAll<HTMLElement>('*') ?? [])].find((child) =>
+      child.localName.includes('-'),
+    );
+  }
+}
+
+/** The class of the error alert at the top of a form, for {@link revealFormError}. */
+export const FORM_ERROR_CLASS = 'hk-form-error';
+
+/** Make *message* the first line of *body*, the top where a render starts a dialog. */
+export function prependFormError(body: HTMLElement, message: string | undefined): void {
+  if (!message) return;
+  const err = document.createElement('ha-alert');
+  err.className = FORM_ERROR_CLASS;
+  err.setAttribute('alert-type', 'error');
+  err.textContent = message;
+  body.prepend(err);
+}
+
+/** Bring the error alert that the last render of *root* drew into view. */
+export function revealFormError(root: ShadowRoot | null, behavior?: ScrollBehavior): void {
+  requestAnimationFrame(() => reveal(root?.querySelector(`.${FORM_ERROR_CLASS}`), behavior));
+}
+
+/** Scroll *el* to the middle, so that the fixed head of a drawer does not cover it. */
+function reveal(el: Element | null | undefined, behavior?: ScrollBehavior): void {
+  // jsdom has no scrollIntoView.
+  if (typeof el?.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', behavior });
 }
 
 /**

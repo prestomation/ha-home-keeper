@@ -1942,7 +1942,11 @@ async function testNotification(
   try {
     p._options = await queuedSetOptions(p, hass, { notifications: listWith(current()) });
     const { matched } = await api.runNotification(hass, current().id, run);
-    toast(p, matched > 0 ? t('notify.test_sent') : t('notify.test_all_clear_sent'));
+    const sent = matched > 0 ? t('notify.test_sent') : t('notify.test_all_clear_sent');
+    // A test that arrives looks like a reminder that is ready. This is not an error: an
+    // automation can send the notification with both switches off.
+    const { overdue, due_soon } = current().auto;
+    toast(p, overdue || due_soon ? sent : `${sent} ${t('notify.test_auto_off')}`);
   } catch (err) {
     toast(p, String((err as { message?: string })?.message || err));
   }

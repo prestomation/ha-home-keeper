@@ -33,6 +33,7 @@ import {
   taskFormSchemaKey,
   taskSchemaSections,
 } from './forms';
+import { prependFormError, setFieldErrors } from './dialogs';
 import { t } from './i18n';
 import { isManagedOrphan } from './panel-chips';
 import { confirmDestructive } from './panel-dialogs';
@@ -432,6 +433,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         ...seasonMonthEndFollow(p, value),
       } as Partial<Task>;
       p._edit.error = undefined;
+      if (has('name')) p._edit.fieldErrors = undefined;
       // A part taken off the consumable list forgets its amount, so it does not come
       // back if the part is added again. Null, not absent: absent reads the stored one.
       if (has('consumable_links')) {
@@ -557,6 +559,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
     // back to what it was before the first keystroke.
     const form = p._makeForm(section.fields, pickFormData(formData, section.fields), onChange);
     form.id = `hk-task-form-${section.key}`;
+    if (section.key === 'basics') setFieldErrors(form, p._edit.fieldErrors);
     // Muted per-field helper text under each field (keyed `help.<field>`); returns
     // '' where no string is authored, so helpers appear only where we wrote them.
     // Every on a fixed schedule counts between schedule dates, not completions.
@@ -643,22 +646,8 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
   updateFormHints(p, summary);
   if (task.recurrence_type === 'fixed') schedulePreview(p);
 
-  if (p._edit.error) {
-    const err = document.createElement('ha-alert');
-    err.setAttribute('alert-type', 'error');
-    err.textContent = p._edit.error;
-    inner.appendChild(err);
-    // A refused save puts its alert at the foot of a long form: bring it into view,
-    // once. Guarded: jsdom has no scrollIntoView.
-    if (p._edit.revealError) {
-      p._edit.revealError = false;
-      requestAnimationFrame(() => {
-        if (typeof err.scrollIntoView === 'function') {
-          err.scrollIntoView({ block: 'center', behavior: p._scrollBehavior() });
-        }
-      });
-    }
-  }
+  // Beside Save in the fixed head. The fields load late and would push it away.
+  prependFormError(inner, p._edit.error);
 
   card.appendChild(inner);
 

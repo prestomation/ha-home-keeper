@@ -52,7 +52,7 @@ import {
   type FormField,
 } from './forms';
 import { t, tn } from './i18n';
-import { makeDialog } from './dialogs';
+import { makeDialog, prependFormError } from './dialogs';
 import { confirmDestructive } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
 import { indentGroup } from './panel-indent';
@@ -1052,12 +1052,7 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
   );
 
   body.appendChild(preview);
-  if (p._declDialog.error) {
-    const err = document.createElement('ha-alert');
-    err.setAttribute('alert-type', 'error');
-    err.textContent = p._declDialog.error;
-    body.appendChild(err);
-  }
+  prependFormError(body, p._declDialog.error);
 
   const save = document.createElement('ha-button');
   save.setAttribute('slot', 'primaryAction');

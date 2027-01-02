@@ -452,6 +452,23 @@ describe('formRecurrenceSummary — the rule shown above the submit button', () 
     expect(summary).toBe('Every 100 h of use');
   });
 
+  it('says nothing until the condition of the sensor is complete', () => {
+    // An empty target is saved as 0, and the form then said "Every 0 of use".
+    const rule = (fields) => formRecurrenceSummary({ recurrence_type: 'sensor', ...fields });
+    expect(rule({})).toBe('');
+    expect(rule({ sensor_mode: 'usage', sensor_target: 0 })).toBe('');
+    expect(rule({ sensor_mode: 'threshold', sensor_comparison: '>=' })).toBe('');
+    expect(rule({ sensor_mode: 'state', sensor_state: ' ' })).toBe('');
+    expect(rule({ sensor_mode: 'template', sensor_template: '' })).toBe('');
+
+    expect(rule({ sensor_mode: 'usage', sensor_target: 5 })).toBe('Every 5 of use');
+    // 0 is a real limit for a threshold.
+    expect(rule({ sensor_mode: 'threshold', sensor_comparison: '>=', sensor_value: 0 })).toContain('0');
+    expect(rule({ sensor_mode: 'state', sensor_state: 'on' })).toContain('on');
+    expect(rule({ sensor_mode: 'template', sensor_template: '{{ true }}' })).not.toBe('');
+    expect(rule({ sensor_mode: 'availability' })).not.toBe('');
+  });
+
   // #262: these read "every 3 months…" while the sensor case two tests up read
   // "Every 100 h of use" — the same drift the issue reported, sitting in one describe
   // block. Both are the first words of the same line on screen, so both are sentence

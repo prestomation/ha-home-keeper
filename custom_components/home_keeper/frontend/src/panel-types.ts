@@ -7,6 +7,7 @@
  * panel, so they stay here rather than widening the shared surface.
  */
 
+import type { FieldErrors } from './forms';
 import type { StagedPhoto } from './photo-staging';
 import type { StepRow } from './steps';
 import type {
@@ -64,8 +65,8 @@ export interface EditState {
   busy?: boolean;
   task: Partial<Task> | null;
   error?: string;
-  /** Set when a save fails, so the next render scrolls the error into view once. */
-  revealError?: boolean;
+  /** Shown above the field that stops the save. */
+  fieldErrors?: FieldErrors;
   /** Photos picked in the New task form. They upload after Create (#399). */
   photos?: StagedPhoto[];
 }
@@ -74,6 +75,8 @@ export interface AssetEditState {
   busy?: boolean;
   asset: Partial<Asset> | null;
   error?: string;
+  /** Shown above the field that stops the save. */
+  fieldErrors?: FieldErrors;
   // Optional "Learn more" link shown beside the error (e.g. the docs for a proxy 413).
   errorLink?: string;
   // Id of the document currently being edited inline (its card shows a name/url form).

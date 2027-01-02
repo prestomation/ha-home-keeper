@@ -6,6 +6,19 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b21] - 2027-01-02
+
+### Fixed
+
+- **Hidden form errors.** When you save a task or an appliance with no name, the form shows the
+  error above the name field and puts the cursor there. Other errors of a save show at the top of
+  the form.
+- **Number fields and mouse wheel.** The mouse wheel scrolls the form and does not change the
+  number in the selected field.
+- **Notification test message.** After a test, the message says if automatic sending is off.
+- **Form texts.** The name field of an appliance shows an appliance as its example. A new sensor
+  task does not show "Every 0 of use" before you enter a value.
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

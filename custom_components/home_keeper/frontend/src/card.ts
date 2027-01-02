@@ -32,6 +32,7 @@ import {
   reconcileRuleEdit,
   taskFormSchemaKey,
   taskSchema,
+  type FieldErrors,
   type FormField,
   type HaFormElement,
 } from './forms';
@@ -45,7 +46,16 @@ import {
   snoozeStateFor,
 } from './defer';
 import { LATER_DATES_STYLES, renderSkipDialog, renderSnoozeDialog } from './defer-dialogs';
-import { createHaForm, DIALOG_CSS, makeDialog, makeForm } from './dialogs';
+import {
+  createHaForm,
+  DIALOG_CSS,
+  FORM_ERROR_CLASS,
+  makeDialog,
+  makeForm,
+  revealFormError,
+  setFieldErrors,
+  showFieldError,
+} from './dialogs';
 import type { SignedFileRef } from './documents';
 import { SignedUrlCache, documentLabel, isDisplayableDocument } from './documents';
 import { setLanguage, t, tn } from './i18n';
@@ -104,6 +114,7 @@ import {
   guardWrite,
   setTimeZone,
   hkStateSignal,
+  keepNumbersOnWheel,
   partLinksToShow,
   urlHost,
 } from './utils';
@@ -457,6 +468,8 @@ const STYLES = `
 interface EditState {
   task: Partial<Task> | null;
   error?: string;
+  /** Shown above the field that stops the save. */
+  fieldErrors?: FieldErrors;
   /** Photos picked in the form. They upload after Create (#399). */
   photos?: StagedPhoto[];
   /** The last refusal of a picked photo, so a clean pick clears only that error. */
@@ -719,6 +732,7 @@ export class HomeKeeperCard extends HTMLElement {
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    keepNumbersOnWheel(this);
     this._inPicker = isInCardPicker(this);
     if (this._loaded || this._refreshing) this._push.miss();
     void this._push.update(this._hass);
@@ -1086,8 +1100,10 @@ export class HomeKeeperCard extends HTMLElement {
     const task = edit.task;
     if (!hass || !task) return;
     if (!task.name || !String(task.name).trim()) {
-      edit.error = t('error.nameRequired');
-      this._render();
+      edit.error = undefined;
+      edit.fieldErrors = { name: t('error.nameRequired') };
+      const form = this.shadowRoot?.querySelector<HaFormElement>('.hk-form ha-form');
+      void showFieldError(form ?? null, edit.fieldErrors);
       return;
     }
     // The card only *creates* tasks (the header "+" button). Editing and deleting
@@ -1126,6 +1142,7 @@ export class HomeKeeperCard extends HTMLElement {
           }
           edit.error = message;
           this._render();
+          revealFormError(this.shadowRoot);
         }
       },
       button,
@@ -1916,8 +1933,10 @@ export class HomeKeeperCard extends HTMLElement {
         interval: Number(value.interval) || 1,
       } as Partial<Task>);
       this._edit.error = undefined;
+      this._edit.fieldErrors = undefined;
       if (taskFormSchemaKey(this._edit.task) !== prevSchemaKey) this._render();
     });
+    setFieldErrors(form, this._edit.fieldErrors);
     this._liveHassEls.push(form);
     wrap.appendChild(form);
     wrap.appendChild(this._formPhotos());
@@ -1926,7 +1945,13 @@ export class HomeKeeperCard extends HTMLElement {
       const err = document.createElement('ha-alert');
       err.setAttribute('alert-type', 'error');
       err.textContent = this._edit.error;
-      wrap.appendChild(err);
+      if (this._edit.error === this._edit.photoError) {
+        wrap.appendChild(err);
+      } else {
+        // Above the fields. They load late and would push an error at the foot away.
+        err.className = FORM_ERROR_CLASS;
+        wrap.insertBefore(err, form);
+      }
     }
 
     const actions = document.createElement('div');
@@ -1978,6 +2003,7 @@ export class HomeKeeperCardEditor extends HTMLElement {
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    keepNumbersOnWheel(this);
     this._render();
   }
 

@@ -16,6 +16,7 @@ import {
   partLinksKey,
   duplicateTaskSeed,
   seasonFieldLabelKey,
+  type FieldErrors,
   type FormField,
   type HaFormElement,
 } from './forms';
@@ -61,7 +62,7 @@ import {
   teardownOverlay,
 } from './panel-dialogs';
 import type { PanelHost } from './panel-host';
-import { createHaForm } from './dialogs';
+import { createHaForm, revealFormError, showFieldError } from './dialogs';
 import { ensureHaComponents } from './ha-components';
 import { REQUIRED_COMPONENTS } from './panel-icons';
 import {
@@ -209,6 +210,7 @@ import {
   RELOAD_RETRY_MS,
   setTimeZone,
   hkStateSignal,
+  keepNumbersOnWheel,
   visiblePanelTabs,
 } from './utils';
 
@@ -1019,6 +1021,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    keepNumbersOnWheel(this);
     window.addEventListener('pagehide', this._onPageHide);
     document.addEventListener('visibilitychange', this._onPageHide);
     this._loadPrefs();
@@ -1717,8 +1720,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     if (!this._hass || !this._edit.task) return;
     const task = this._edit.task;
     if (!task.name || !String(task.name).trim()) {
-      this._edit.error = t('error.nameRequired');
-      this._render();
+      this._edit.error = undefined;
+      this._edit.fieldErrors = { name: t('error.nameRequired') };
+      void showFieldError(this._formAt('#hk-task-form-basics'), this._edit.fieldErrors);
       return;
     }
     const payload = buildTaskPayload(task);
@@ -1784,8 +1788,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
         return;
       }
       this._edit.error = message;
-      this._edit.revealError = true;
       this._render();
+      revealFormError(this.shadowRoot, this._scrollBehavior());
     }
   }
 
@@ -2213,13 +2217,11 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     if (!this._hass || !this._assetEdit.asset) return;
     const a = this._assetEdit.asset;
     if (a.kind === 'virtual' && !String(a.name || '').trim()) {
-      setAssetError(this, t('error.nameRequiredAppliance'));
-      this._render();
+      this._refuseAsset({ name: t('error.nameRequiredAppliance') });
       return;
     }
     if (a.kind === 'existing' && !a.device_id) {
-      setAssetError(this, t('error.pickDevice'));
-      this._render();
+      this._refuseAsset({ device_id: t('error.pickDevice') });
       return;
     }
     const parts = (a.parts || []).filter((p) => p.name && p.name.trim());
@@ -2251,7 +2253,20 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       }
       setAssetError(this, message);
       this._render();
+      revealFormError(this.shadowRoot, this._scrollBehavior());
     }
+  }
+
+  /** Show why the appliance form cannot be saved, at the field. */
+  private _refuseAsset(errors: FieldErrors): void {
+    setAssetError(this, undefined);
+    this._assetEdit.fieldErrors = errors;
+    // The identity fields are the first form of the drawer.
+    void showFieldError(this._formAt('#hk-asset-form ha-form'), errors);
+  }
+
+  private _formAt(selector: string): HaFormElement | null {
+    return this.shadowRoot?.querySelector<HaFormElement>(selector) ?? null;
   }
 
   async _deleteAsset(asset: Asset): Promise<void> {
