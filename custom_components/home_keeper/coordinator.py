@@ -15,7 +15,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 try:
     from homeassistant.helpers.device_registry import DeviceInfo
@@ -59,6 +59,7 @@ from .options import (
     reload_needed,
     take_retention_grace,
 )
+from .pass_memo import PassMemo
 from .reconcile import buy_source
 from .store import HomeKeeperStore
 from .task_entities import (
@@ -214,6 +215,14 @@ class HomeKeeperCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         # The entity passes of the platforms (``entity.DynamicEntities``) that are
         # not done yet. ``async_settle_entities`` waits for them.
         self._entity_passes: set[asyncio.Task[None]] = set()
+        # The values that the entities share while 1 update writes their states.
+        self.memo = PassMemo()
+
+    @callback
+    def async_update_listeners(self) -> None:
+        """Update the entities, and make each value that they share 1 time."""
+        with self.memo.during_pass():
+            super().async_update_listeners()
 
     def track_entity_pass(self, task: asyncio.Task[None]) -> None:
         """Keep a platform's entity pass until it is done (``entity.py``)."""

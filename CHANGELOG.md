@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b21] - 2027-01-02
+
+### Fixed
+
+- **Shorter pause after changes.** In a home with thousands of tasks, Home Assistant stops for less
+  time when you add or change a task.
+  Docs: none
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

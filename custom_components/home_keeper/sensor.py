@@ -544,12 +544,16 @@ class HomeKeeperSpendSensor(_CostSensor):
             # No state class: a window total goes down as time passes, which is not
             # a TOTAL, and MONETARY permits no other class.
 
-    def _calculate(self) -> None:
-        records = cost_summary.spend_records(
+    def _records(self) -> list[dict[str, Any]]:
+        return cost_summary.spend_records(
             list(self.coordinator.data.values()),
             self.coordinator.store.list_assets(),
             tz=dt_util.get_default_time_zone(),
         )
+
+    def _calculate(self) -> None:
+        # Each spend sensor reads the same records.
+        records = self.coordinator.memo.once("spend_records", self._records)
         windows = [self._days] if self._days is not None else []
         summary = cost_summary.spend_summary(
             records, now=dt_util.now(), windows=windows

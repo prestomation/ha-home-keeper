@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ha_stubs import install_ha_stubs
+from hk_pass_memo import PassMemo
 
 TZ = timezone(timedelta(hours=-4))
 
@@ -63,7 +64,7 @@ cal = _load_calendar()
 def _entity(tasks: dict) -> object:
     """Build a calendar entity backed by an in-memory coordinator (no __init__)."""
     entity = object.__new__(cal.HomeKeeperCalendarEntity)
-    entity.coordinator = types.SimpleNamespace(data=tasks)
+    entity.coordinator = types.SimpleNamespace(data=tasks, memo=PassMemo())
     return entity
 
 

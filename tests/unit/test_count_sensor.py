@@ -17,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hk_pass_memo import PassMemo
 
 pytest.importorskip("homeassistant.components.sensor")
 
@@ -198,7 +199,9 @@ def test_count_entities_give_each_profile_sensor_its_profile(monkeypatch) -> Non
 
 def _coordinator(tasks: dict, assets: list) -> types.SimpleNamespace:
     return types.SimpleNamespace(
-        data=tasks, store=types.SimpleNamespace(list_assets=lambda: assets)
+        data=tasks,
+        memo=PassMemo(),
+        store=types.SimpleNamespace(list_assets=lambda: assets),
     )
 
 

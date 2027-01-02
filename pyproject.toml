@@ -108,6 +108,9 @@ only_mutate = [
     # The arm and dormant gates of a task. Pure, and driven by tests/unit/test_lifecycle.py
     # and test_task_lifecycle_stateful.py.
     "custom_components/home_keeper/lifecycle.py",
+    # The values that the entities share in 1 update. Pure, and driven by
+    # tests/unit/test_pass_memo.py.
+    "custom_components/home_keeper/pass_memo.py",
     # Why a task is due. Pure, and driven by tests/unit/test_due_cause.py and
     # test_edit_equals_new_properties.py.
     "custom_components/home_keeper/due_cause.py",

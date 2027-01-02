@@ -80,8 +80,13 @@ class HomeKeeperTodoListEntity(
         """Return one item per enabled, non-dormant task, dated by next_due.
 
         The task that is due first is at the top (``todo_items.order_key``). The
-        phone widgets and the to-do panel show the items in this order.
+        phone widgets and the to-do panel show the items in this order. Home Assistant
+        reads this property 2 times for each state write, so an update of the
+        coordinator shares the list.
         """
+        return self.coordinator.memo.once("todo_items", self._items)
+
+    def _items(self) -> list[TodoItem]:
         keyed: list[tuple[tuple[bool, str, str, str], TodoItem]] = []
         for task in self.coordinator.data.values():
             if not task.get("enabled", True):

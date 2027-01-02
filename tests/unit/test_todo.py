@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 from ha_stubs import install_ha_stubs
+from hk_pass_memo import PassMemo
 
 _COMPONENT_DIR = (
     Path(__file__).resolve().parent.parent.parent / "custom_components" / "home_keeper"
@@ -119,6 +120,7 @@ def _entity(*tasks: dict):
     )
     entity.coordinator = types.SimpleNamespace(
         data=by_id,
+        memo=PassMemo(),
         store=store,
         hass=hass,
         entry=types.SimpleNamespace(entry_id="entry1"),

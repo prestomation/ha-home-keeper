@@ -4,6 +4,7 @@ summary: The coordinator reads the task map, runs time-based work, and feeds the
 implements:
   - custom_components/home_keeper/coordinator.py
   - custom_components/home_keeper/entity.py
+  - custom_components/home_keeper/pass_memo.py
   - custom_components/home_keeper/task_entities.py
   - custom_components/home_keeper/task_counts.py
   - custom_components/home_keeper/sensor.py
@@ -13,14 +14,13 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: f38b183c49d6
+source_hash: 7963e147f7eb
 ---
 
 # Coordinator and entities
 
 `HomeKeeperCoordinator` in `coordinator.py` holds the task map that every entity reads. A
-refresh reads the local store and is also the clock for time-based work. The platforms publish
-tasks, counts, part stock and events as entities on device pages.
+refresh is also the clock for time-based work. The platforms publish entities on device pages.
 
 ## Goals
 
@@ -53,8 +53,9 @@ tasks, counts, part stock and events as entities on device pages.
    coordinator fires them, stores the state, and passes `transitions.auto_crossings` on.
 5. `companions.async_reconcile` runs, and the shopping and to-do list syncs schedule a sweep.
 
-`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes). The base class gets
-`update_interval=None`: it polls only while an entity listens. Handlers refresh after a change.
+`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes), as the base class polls
+only while an entity listens. Handlers refresh after a change. Entities share a walk over all tasks
+through `pass_memo.PassMemo.once`: 1 update makes each value 1 time and keeps none.
 
 ### Edge state and the silent baseline
 
@@ -101,8 +102,8 @@ label before each name: the companion name, or the task name without the device 
 With the `task_device_entities` option off, `entity.HomeKeeperTaskEntity` sets
 `entity_registry_enabled_default` false, so a new entity starts disabled. A change runs
 `coordinator._switch_task_entities` once: `task_entities.switched_disabled_by` sets
-`disabled_by=integration` for off and clears only that value for on. A user-disabled entry stays.
-Off needs no reload. For on, Home Assistant reloads the entry itself 30 seconds after.
+`disabled_by=integration` for off and clears only that value for on (Home Assistant then reloads the
+entry after 30 seconds). A user-disabled entry stays.
 
 ### Part, appliance and event entities
 
@@ -135,8 +136,7 @@ the calendar and the [cost](cost-summary.md) sensors. The all-tasks sensor is al
   that Home Keeper does not own, because Home Assistant reads them from `config_entries`.
 - **A new entity** for a name change over a live rename: Home Assistant caches entity names.
 - **Diff the data** over a change list from each store method: no write path can forget it.
-- **Pure `task_counts.py`** over counts in the entity: unit tests need no Home Assistant, and
-  the count uses the same `profiles` filter as the panel.
+- **Pure `task_counts.py`** over counts in the entity: it uses the `profiles` filter of the panel.
 - **Disable in the registry** over no entities: ids stay and 1 can come back. Cost: "+N disabled".
 
 ## One-way doors

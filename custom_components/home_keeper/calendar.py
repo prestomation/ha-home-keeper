@@ -137,10 +137,12 @@ class HomeKeeperCalendarEntity(
         Computed directly (one occurrence per task) rather than by expanding a
         large window, so a daily fixed task doesn't generate hundreds of events
         just to find the soonest one. Only the start of each task is compared, and
-        1 event is built for the soonest. Home Assistant reads this property more
-        than once for each state write, and a reload writes the state, so building
-        an event for each task made a service call hold the event loop.
+        1 event is built for the soonest. Home Assistant reads this property 3 times
+        for each state write, so an update of the coordinator shares the answer.
         """
+        return self.coordinator.memo.once("calendar_event", self._soonest_event)
+
+    def _soonest_event(self) -> CalendarEvent | None:
         now = dt_util.now()
         best: tuple[dict, datetime] | None = None
         for task in self.coordinator.data.values():
