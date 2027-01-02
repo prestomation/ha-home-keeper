@@ -47,9 +47,9 @@ field. If the part cannot use a value, such as a unit with no interval, you get 
 error and nothing changes.
 
 If you clear `last_replaced`, the part has no date. A task with a time interval keeps its last
-done and due dates. If a part counts uses and also has a time limit, the limit starts at the last
-completion or skip of the replacement task. If that task has none, the limit starts on the day
-that Home Keeper created the task.
+done and due dates. If a part counts uses and also has a time limit, the limit starts on the last
+done date or the last skip of the replacement task. If that task has no such date, the limit
+starts on the day that Home Keeper created the task.
 
 Only admins can use this service. If an integration manages the appliance, you can change only
 the stock fields. A change of a different field gives an error. This example changes the interval
