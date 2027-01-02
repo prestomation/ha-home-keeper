@@ -127,7 +127,8 @@ export function stubLazyMarkdown() {
 const realSetTimeout = window.setTimeout;
 
 /** Make the wait of a live load end at once, so a test does not take `PUSH_WAIT_MS` for
- *  each change. `vi.restoreAllMocks` ends it. */
+ *  each change. `vi.restoreAllMocks` ends it. It finds the timer by its time, so it also
+ *  shortens each other timer of 300 ms, such as `STOCK_SETTLE_MS`. */
 export function shortLoadWait() {
   vi.spyOn(window, 'setTimeout').mockImplementation((fn, ms, ...args) =>
     realSetTimeout(fn, ms === PUSH_WAIT_MS ? 0 : ms, ...args),
