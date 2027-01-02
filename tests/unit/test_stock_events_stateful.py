@@ -2,7 +2,8 @@
 
 The rule: a part fires 1 event for each crossing, whatever changed the stock. The
 model works out the level of the part before and after each step on its own, and it
-compares the crossing with the events of the real store.
+compares the crossing with the events of the real store. It also keeps the amount that
+each completion took, so an undo must give back that amount, also after an import.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from datetime import datetime
 from typing import Any
 
 import hk_assets as assets_model
+import hk_transfer as transfer
 import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -47,6 +49,7 @@ class _Home:
 
     def __init__(self) -> None:
         self.hass = _FakeHass()
+        self.took: dict[str, float] = {}
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(store_mod, "Store", _FakeStore)
             self.store = store_mod.HomeKeeperStore(self.hass)
@@ -101,6 +104,48 @@ class _Home:
     def complete(self, task_id: str) -> None:
         self.do(self.store.complete_task(task_id, self.tick()))
 
+    def use(self) -> None:
+        """Complete the task of the part, which takes 1 if there is 1."""
+        before = self.part["stock"]
+        self.complete(self.task_id)
+        took = min(before, 1)
+        assert self.part["stock"] == before - took
+        self.took[self.store._tasks[self.task_id]["completions"][-1]["ts"]] = took
+
+    def undo(self, ts: str) -> None:
+        before = self.part["stock"]
+        self.do(self.store.delete_completion(self.task_id, ts))
+        assert self.part["stock"] == before + self.took.pop(ts)
+
+    def import_own_export(self) -> None:
+        """Import the export of the same home. Nothing changes."""
+        document = transfer.build_document(
+            [self.store._tasks[self.task_id]],
+            [self.store._assets[self.asset_id]],
+            now=NOW,
+        )
+        assert [len(t.get("history", [])) for t in document["tasks"]] == [
+            len(self.took)
+        ]
+        plan = transfer.plan_import(
+            document, tasks=self.store._tasks, assets=self.store._assets, now=NOW
+        )
+        assert plan.ok
+        before = self.part["stock"]
+        rows = {
+            section: [
+                (r.record_id, r.payload, r.action == "create")
+                for r in plan.for_section(section)
+            ]
+            for section in ("appliances", "tasks")
+        }
+        self.do(
+            self.store.async_import_records(
+                assets_to_write=rows["appliances"], tasks_to_write=rows["tasks"]
+            )
+        )
+        assert self.part["stock"] == before
+
     @property
     def reminders(self) -> list[dict]:
         return [
@@ -135,14 +180,18 @@ class StockEvents(RuleBasedStateMachine):
 
     @rule()
     def done(self):
-        self.home.complete(self.home.task_id)
+        self.home.use()
+
+    @rule()
+    def import_own_export(self):
+        self.home.import_own_export()
 
     @rule(data=st.data())
     def undo(self, data):
         entries = self.home.store._tasks[self.home.task_id]["completions"]
         if entries:
             ts = data.draw(st.sampled_from(entries))["ts"]
-            self.home.do(self.home.store.delete_completion(self.home.task_id, ts))
+            self.home.undo(ts)
 
     @rule()
     def buy_and_maybe_use_more(self):
@@ -193,6 +242,14 @@ def test_a_form_edit_to_low_fires_the_event_with_the_new_count(home):
     (data,) = home.hass.bus.of(LOW)
     assert data["part_id"] == home.part_id
     assert (data["stock"], data["reorder_at"]) == (1, 2)
+
+
+def test_an_undo_after_an_import_gives_the_stock_back(home):
+    home.use()
+    home.import_own_export()
+    (ts,) = home.took
+    home.undo(ts)
+    assert home.part["stock"] == 4
 
 
 def test_an_edit_of_another_field_fires_no_stock_event(home):
