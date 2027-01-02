@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { definePanelStubs, waitFor } from './panel-harness.js';
 
-// A profile's "Sync to a to-do list" group. Configuring it is a standing instruction
+// A profile's "To-do list sync" group. Configuring it is a standing instruction
 // to write Home Keeper's tasks onto somebody else's list, so the profile row has to
 // make that legible before it is opened — hence the chip — and the group itself has
 // to make it reversible: there is no delete button, so clearing the picker is the
@@ -140,7 +140,7 @@ describe('Settings tab — the profile sync group', () => {
     expect(all.length).toBe(2);
     for (const row of all) {
       expect(groupOf(row)).toBeTruthy();
-      expect(groupOf(row).textContent).toContain('Sync to a to-do list');
+      expect(groupOf(row).textContent).toContain('To-do list sync');
       expect(groupOf(row).querySelector('.hk-notify-delete')).toBeNull();
     }
   });

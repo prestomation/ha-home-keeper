@@ -16,16 +16,16 @@
         "title": "Možnosti Home Keeper",
         "description": "Synchronizuje binární senzory s třídou zařízení „problém“ jako úkoly. Synchronizovaný úkol zůstává aktivní, dokud senzor hlásí problém, a automaticky se vymaže, jakmile jej zdrojová integrace vyřeší; v Home Keeper jej nelze dokončit. Níže vylučte konkrétní senzory, oblasti nebo štítky.",
         "data": {
-          "sync_problem_sensors": "Synchronizovat senzory problémů jako úkoly",
+          "sync_problem_sensors": "Synchronizace senzorů problémů",
           "problem_sensor_exclude_entities": "Vyloučené senzory",
           "problem_sensor_exclude_devices": "Vyloučená zařízení",
           "problem_sensor_exclude_areas": "Vyloučené oblasti",
           "problem_sensor_exclude_labels": "Vyloučené štítky",
           "one_off_retention_days": "Uchování jednorázových úkolů (dny)",
           "shopping_list_entity": "Nákupní seznam",
-          "shopping_line_style": "Text na nákupním seznamu",
+          "shopping_line_style": "Text řádku nákupu",
           "due_time_mode": "Čas splatnosti",
-          "due_time": "Pevný čas splatnosti"
+          "due_time": "Denní čas"
         },
         "data_description": {
           "sync_problem_sensors": "Synchronizovaný úkol se uzavře, až když zdrojová integrace problém vyřeší, ne když klepnete na Hotovo. Připomenutí u něj nabízejí Odložit místo Hotovo.",
@@ -84,7 +84,7 @@
           "description": "Pro úlohy se senzorem: mapa s připojeným číselným senzorem – entity_id, režim (usage nebo threshold) a jeho pole."
         },
         "last_completed": {
-          "name": "Naposledy dokončeno",
+          "name": "Poslední dokončení",
           "description": "Volitelné datum 'naposledy provedeno'. Vytvoří počáteční dokončení, takže plovoucí úkol se začne počítat od tohoto data (příští termín = naposledy provedeno + interval) místo toho, aby byl splatný okamžitě. Vynechejte pro úkol, který nikdy nebyl proveden."
         },
         "device_id": {
@@ -116,7 +116,7 @@
           "description": "Identifikátor štítku Home Assistant (z panelu Štítky), jehož načtení dokončí tento úkol. Načtení označí úkol jako hotový."
         },
         "require_tag_scan": {
-          "name": "Vyžadovat načtení štítku",
+          "name": "Povinné naskenování štítku",
           "description": "Tento úkol lze dokončit pouze připojeným štítkem. Jakýkoli jiný způsob označení jako hotové je odmítnut. Vyžaduje štítek."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Která pole metadat dokončení panel učiní povinnými, když jsou podrobnosti dokončení nastaveny na required – kterékoli z note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktivní sezóna",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Aktualizovat pole existujícího úkolu.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který se má aktualizovat. Funguje i jeho název. Panel zobrazuje id."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "Identifikátor štítku Home Assistant, jehož načtení dokončí tento úkol. Odesláním prázdné hodnoty štítek odpojíte; při zapnutém vyžadování načtení to selže."
         },
         "require_tag_scan": {
-          "name": "Vyžadovat načtení štítku",
+          "name": "Povinné naskenování štítku",
           "description": "Tento úkol lze dokončit pouze připojeným štítkem. Vyžaduje štítek."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Která pole metadat dokončení panel učiní povinnými, když jsou podrobnosti dokončení nastaveny na required – kterékoli z note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktivní sezóna",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Smazat úkol.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který se má smazat. Funguje i jeho název. Panel zobrazuje id."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Označit úkol jako dokončený a posunout jeho opakování.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který se má dokončit. Funguje i jeho název. Panel zobrazuje id."
         },
         "completed_at": {
-          "name": "Dokončeno v",
+          "name": "Čas dokončení",
           "description": "Volitelný časový údaj dokončení (výchozí je nyní)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Volitelné id nahraného obrázku Home Assistant, které se připojí jako fotka dokončení (panel jej nastaví, když nahrajete obrázek z dialogu dokončení)."
         },
         "who": {
-          "name": "Kdo",
+          "name": "Osoba",
           "description": "Volitelná osoba, která úkol provedla (id entity osoby)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Upraví metadata (poznámku, cenu, fotku, kdo) již zaznamenaného dokončení určeného podle časového razítka. Nemění plán ani datum splatnosti.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, jehož dokončení upravujete. Funguje i jeho název. Panel zobrazuje id."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nové id nahraného obrázku (vynechte nebo nechte prázdné pro jeho vymazání)."
         },
         "who": {
-          "name": "Kdo",
+          "name": "Osoba",
           "description": "Nové id entity osoby (vynechte nebo nechte prázdné pro jeho vymazání)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Aktivovat úkol řízený podmínkou (spouštěný) tak, aby se zobrazoval jako nyní splatný — uživatelský protějšek k Dokončit úkol (které jej vrátí zpět do nečinného stavu). Idempotentní; platí pouze pro spouštěné úkoly.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID spouštěného úkolu, který se má aktivovat. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Znovu ukotví výchozí hodnotu úkolu se snímačem spotřeby (měřidlem), aniž by zaznamenal splnění. Použijte ji, když byla práce hotová dřív, než ji Home Keeper sledoval, nebo když bylo připojené měřidlo vyměněno či vynulováno. Vynecháte-li výchozí hodnotu, ukotví se na aktuální hodnotu snímače. Platí pouze pro úkol se snímačem v režimu spotřeby.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu se snímačem spotřeby, který se má znovu ukotvit. Funguje i jeho název. Panel zobrazuje id."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Odložit datum splatnosti úkolu bez zaznamenání dokončení nebo posunutí jeho opakování.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který se má odložit. Funguje i jeho název. Panel zobrazuje id."
         },
         "hours": {
           "name": "Hodiny",
-          "description": "O kolik hodin úkol odložit (výchozí 24). Nezadávejte Hodiny a Do kdy ve stejném volání."
+          "description": "O kolik hodin úkol odložit (výchozí 24). Nezadávejte Hodiny a Konec odložení ve stejném volání."
         },
         "until": {
-          "name": "Do kdy",
-          "description": "Odloží úkol na přesně toto datum a čas místo počtu hodin. Nezadávejte Hodiny a Do kdy ve stejném volání."
+          "name": "Konec odložení",
+          "description": "Odloží úkol na přesně toto datum a čas místo počtu hodin. Nezadávejte Hodiny a Konec odložení ve stejném volání."
         },
         "origin": {
           "name": "Původ",
@@ -392,7 +392,7 @@
       "description": "Posune úkol na jeho další výskyt bez zaznamenání dokončení. Přeskočení se zapisuje zvlášť, takže se nikdy nepočítá jako dokončení.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který se má přeskočit. Funguje i jeho název. Panel zobrazuje id."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Proč byl tento výskyt vynechán."
         },
         "who": {
-          "name": "Kdo",
+          "name": "Osoba",
           "description": "Kdo rozhodl o přeskočení."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Odškrtne 1 krok úkolu, nebo jeho zaškrtnutí zruší. U kroku s podkroky to platí pro všechny jeho podkroky. Úkol zůstane otevřený, dokud ho nedokončíte.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID nebo název úkolu."
         },
         "step_id": {
-          "name": "Text nebo ID kroku",
+          "name": "Krok",
           "description": "Text nebo id kroku. Když mají 2 kroky stejný text, použijte id."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Přesune datum splatnosti úkolu na dnešek, bez ohledu na jeho pravidelný rozvrh, aniž by se zaznamenalo dokončení nebo změnilo jeho opakování.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který se má urychlit. Funguje i jeho název. Panel zobrazuje id."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Přesune jeden termín rozvrhu pevného úkolu na nové datum a čas. Ostatní termíny se nezmění. Chcete-li přesun vrátit, přesuňte termín zpět na původní čas.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu. Funguje i jeho název. Panel zobrazuje ID."
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "Propojí úkol s 1 nebo více spotřebními díly či díly spotřebiče. Každé dokončení odebere množství každého dílu z jeho zásoby. Díl, který klesne na práh pro doobjednání, vyvolá událost nízké zásoby. Pošlete seznam parts. Pro zrušení propojení pošlete prázdný seznam parts.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID spouštěného úkolu, který se má aktivovat. Funguje i jeho název. Panel zobrazuje id."
         },
         "asset_id": {
-          "name": "Název nebo ID spotřebiče (zastaralé)",
+          "name": "Spotřebič (zastaralé)",
           "description": "Zastaralé. Použijte parts. Toto pole bude v pozdější verzi odstraněno. Spotřebič jednoho dílu k propojení, podle ID nebo názvu."
         },
         "part_id": {
-          "name": "Název nebo ID dílu (zastaralé)",
+          "name": "Díl (zastaralé)",
           "description": "Zastaralé. Použijte parts. Toto pole bude v pozdější verzi odstraněno. Jeden díl k propojení, podle ID nebo názvu."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Přepisuje vlastní stav profilu pro toto volání: overdue (jen úkoly po termínu), due_soon (úkoly po termínu a blížící se termínu), all (všechny naplánované úkoly) nebo none (neodpovídá žádný úkol, pro odeslání oznámení Vše splněno na vyžádání)."
         },
         "when_empty": {
-          "name": "Když nic neodpovídá",
+          "name": "Prázdný výsledek",
           "description": "Co odešle volání, když filtr neodpovídá žádnému úkolu. Výchozí je skip: neodešle se nic. Nastavte jej na all_clear a odešlete oznámení Vše splněno."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Aktualizovat pole existujícího spotřebiče/majetku.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID majetku, který se má aktualizovat. Funguje i jeho název. Panel zobrazuje id."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Aktualizuje název a seznam dílů spotřebiče, který spravuje jiná integrace. Pole zásob u každého dílu se nemění.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID majetku, který se má aktualizovat. Funguje i jeho název. Panel zobrazuje id."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Smazat spotřebič/majetek. Jeho virtuální zařízení (pokud existuje) je odstraněno a úkoly k němu připojené se osamostatní.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID majetku, který se má smazat. Funguje i jeho název. Panel zobrazuje id."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Skrýt spotřebič/majetek z výchozího zobrazení bez smazání jeho dat. Jeho zařízení, entity a připojené úkoly zůstanou nedotčené; restore_asset to vrátí zpět.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID majetku, který se má archivovat. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Vrátí zpět archive_asset a vrátí archivovaný spotřebič do výchozího zobrazení.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID majetku, který se má obnovit. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Změní skladové množství náhradních dílů o znaménkovou hodnotu (omezeno na nulu); povolena jsou desetinná čísla. Když pokles dosáhne prahu pro doobjednání nebo ho překročí, spustí se událost nízké zásoby.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "Id spotřebiče, ke kterému díl patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "part_id": {
-          "name": "Název nebo ID dílu",
+          "name": "Díl",
           "description": "Id dílu, jehož zásobu chcete upravit. Funguje i jeho název. Panel zobrazuje id."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Vrátí každý úkol a každý spotřebič jako jeden přenosný dokument a tentýž dokument jako hotový soubor YAML pod klíčem \"yaml\".",
       "fields": {
         "include": {
-          "name": "Zahrnout",
+          "name": "Sekce",
           "description": "Které části se exportují: spotřebiče, úkoly, nastavení nebo doména doplňku. Ve výchozím nastavení všechny."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Název souboru balíčku ve složce home_keeper_exports. Použijte jej místo dokumentu."
         },
         "dry_run": {
-          "name": "Jen náhled",
+          "name": "Náhled",
           "description": "Zkontroluje dokument a oznámí, co by se změnilo, aniž by cokoli zapsal."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Jak se hledá míněný záznam. \"auto\" hledá podle id, pak podle external_id a pak podle názvu. \"none\" vytvoří každý záznam."
         },
         "include_settings": {
-          "name": "Zahrnout nastavení",
+          "name": "Import nastavení",
           "description": "Importuje také profily, oznámení a možnosti z dokumentu."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Aktualizuje možnosti integrace Home Keeper – stejná nastavení jako karta Nastavení v panelu a dialog možností. Změní se jen předaná pole.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Synchronizovat senzory problémů jako úkoly"
+          "name": "Synchronizace senzorů problémů"
         },
         "problem_sensor_exclude_entities": {
           "name": "Vyloučené senzory"
@@ -809,7 +809,7 @@
           "description": "Existující seznam úkolů, do kterého se synchronizují automatické nákupní připomínky. Odškrtnutí položky tam připomínku dokončí a doplní zásobu. Prázdné pole funkci vypne."
         },
         "shopping_line_style": {
-          "name": "Text na nákupním seznamu",
+          "name": "Text řádku nákupu",
           "description": "Jak se nákupní připomínka zobrazí na nákupním seznamu. with_verb (výchozí) zobrazí název připomínky, například „Koupit aviváž“. product_only zobrazí jen název dílu."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Kdy je splatný úkol, který se opakuje po každém dokončení. completion (výchozí) zachová čas posledního dokončení, odložení nebo přeskočení. set_time nastaví splatnost na due_time v den splatnosti."
         },
         "due_time": {
-          "name": "Pevný čas splatnosti",
+          "name": "Denní čas",
           "description": "Místní čas (HH:MM) pro set_time. Výchozí je 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Období pro součty výdajů na údržbu ve dnech. 1 až 4 čísla od 1 do 3650. Každé období má senzor."
         },
         "cost_summary_panel": {
-          "name": "Zobrazit výdaje v panelu",
+          "name": "Přehled výdajů",
           "description": "Zobrazí součty výdajů nad seznamem úkolů v panelu."
         },
         "task_device_entities": {
-          "name": "Povolit entity úkolů na stránkách zařízení",
+          "name": "Entity na stránkách zařízení",
           "description": "Povolí tlačítko Označit jako hotové a senzory termínu a zpoždění, které každý úkol přidá na stránku svého zařízení. Vypnuto je zakáže a ponechá jejich ID entit."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Odpojí přiložený soubor dílu (účtenka/technický list/fotka) a smaže jeho uloženou kopii z disku. Nahrajte nebo nahraďte soubor z panelu; tato služba zajišťuje pouze odebrání.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "Id spotřebiče, ke kterému díl patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "part_id": {
-          "name": "Název nebo ID dílu",
+          "name": "Díl",
           "description": "Id dílu, jehož soubor chcete odebrat. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Připojí dokument typu odkaz (manuál/záruka/účtenka) ke spotřebiči. Soubory nahrajte z panelu; tato služba zpracovává pouze odkazy.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID spotřebiče, ke kterému se dokument připojí. Funguje i jeho název. Panel zobrazuje id."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Odpojí dokument od spotřebiče. U nahraného souboru se uložená kopie smaže i z disku.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID spotřebiče, ke kterému dokument patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "document_id": {
-          "name": "Název nebo ID dokumentu",
+          "name": "Dokument",
           "description": "ID dokumentu k odebrání. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Upraví existující dokument spotřebiče – přejmenuje jej nebo (u dokumentů s odkazem) změní jeho URL. Nahrané soubory lze pouze přejmenovat.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID spotřebiče, ke kterému dokument patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "document_id": {
-          "name": "Název nebo ID dokumentu",
+          "name": "Dokument",
           "description": "ID dokumentu k úpravě. Funguje i jeho název. Panel zobrazuje id."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Znovu časově označí již zaznamenané dokončení (posune jej do minulosti nebo jej opraví), určené podle aktuálního časového razítka. Na rozdíl od Upravit dokončení tato akce mění datum/čas dokončení a znovu odvozuje datum posledního dokončení a dalšího termínu úkolu z výsledku.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, jehož dokončení přesouváte. Funguje i jeho název. Panel zobrazuje id."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "Časové razítko ISO (ts) položky dokončení, kterou chcete přesunout."
         },
         "new_completed_at": {
-          "name": "Nové dokončeno v",
+          "name": "Nový čas dokončení",
           "description": "Nové datum a čas, kdy má být dokončení zaznamenáno."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Odebere jedno dokončení z historie úkolu (vrátí náhodné „hotovo“), určené jeho časovým razítkem.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, jehož dokončení odebíráte. Funguje i jeho název. Panel zobrazuje id."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Odebere jedno dokončení z archivované historie spotřebiče, určené ID původního úkolu a časovým razítkem.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID spotřebiče, jehož archivovanou historii upravujete. Funguje i jeho název. Panel zobrazuje id."
         },
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID původního úkolu, k němuž archivované dokončení patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Vytvoří krátkodobou URL adresu (bez potřeby autentizační hlavičky), ze které může externí volající stáhnout bajty dokumentu, např. agent připojený přes MCP.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "ID spotřebiče, ke kterému dokument patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "document_id": {
-          "name": "Název nebo ID dokumentu",
+          "name": "Dokument",
           "description": "Id dokumentu, pro který se má podepsat URL. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Vytvoří krátkodobou URL adresu (bez potřeby autentizační hlavičky), ze které může externí volající stáhnout bajty přiloženého souboru dílu, např. agent připojený přes MCP.",
       "fields": {
         "asset_id": {
-          "name": "Název nebo ID majetku",
+          "name": "Spotřebič",
           "description": "Id spotřebiče, ke kterému díl patří. Funguje i jeho název. Panel zobrazuje id."
         },
         "part_id": {
-          "name": "Název nebo ID dílu",
+          "name": "Díl",
           "description": "Id dílu, jehož přiložený soubor se má podepsat. Funguje i jeho název. Panel zobrazuje id."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Odebere fotografii z úkolu a smaže její soubor. Fotografie přidávejte v panelu, protože volání služby nemůže nést soubor.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který má fotografii. Funguje i jeho název. Panel zobrazuje ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Udělá z fotografie titulní fotografii jejího úkolu. Titulní fotografie je první fotografie. Zobrazuje se v seznamu úkolů, na stránce úkolu a v dialogu dokončení.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který má fotografii. Funguje i jeho název. Panel zobrazuje ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Vytvoří krátkodobou URL (bez ověřovací hlavičky), která vrací bajty fotografie úkolu, například pro zobrazení fotografie v oznámení.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, který má fotografii. Funguje i jeho název. Panel zobrazuje ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Upraví podrobnosti zaznamenaného přeskočení určeného časovým razítkem. Přeskočení si ponechá své datum a plán zůstává beze změny.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, jehož přeskočení upravujete. Funguje i jeho název. Panel zobrazuje id."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Proč byl tento výskyt vynechán. Prázdná hodnota jej smaže."
         },
         "who": {
-          "name": "Kdo",
+          "name": "Osoba",
           "description": "Kdo rozhodl o přeskočení. Prázdná hodnota jej smaže."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Odebere zaznamenané přeskočení určené časovým razítkem. Vrácení přeskočení, které naposledy vynulovalo měřidlo spotřeby, toto měřidlo obnoví.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, jehož přeskočení odebíráte. Funguje i jeho název. Panel zobrazuje id."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Změní datum zaznamenaného přeskočení určeného jeho současným časovým razítkem. Plán úkolu zůstává beze změny.",
       "fields": {
         "task_id": {
-          "name": "Název nebo ID úkolu",
+          "name": "Úkol",
           "description": "ID úkolu, jehož přeskočení přesouváte. Funguje i jeho název. Panel zobrazuje id."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Žádné oznámení s názvem {notification}."
     },
     "notify_no_targets": {
-      "message": "Toto oznámení nemá žádný cíl pro odeslání – přidejte zařízení „Odeslat na“ v Nastavení → Oznámení nebo při volání předejte target:."
+      "message": "Toto oznámení nemá žádný cíl pro odeslání – přidejte zařízení do pole „Cíle“ v Nastavení → Oznámení nebo při volání služby předejte target:."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

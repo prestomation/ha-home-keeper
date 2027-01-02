@@ -364,7 +364,7 @@ describe('the key list', () => {
     expect(opts[0].querySelector('.hk-decl-keyopt-ex').textContent).toBe(
       'Kitchen vacuum Filter time left',
     );
-    expect($(panel, '.hk-decl-keylist-title').textContent).toBe('Keys of your roborock entities');
+    expect($(panel, '.hk-decl-keylist-title').textContent).toBe('roborock entity keys');
     expect($(panel, '.hk-decl-keylist-head').textContent).toContain('Entities with no key: 3');
 
     let before = previews.length;

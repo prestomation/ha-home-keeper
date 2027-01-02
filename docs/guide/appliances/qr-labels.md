@@ -14,7 +14,7 @@ tags](../tasks/nfc-tags.md).
 1. Open the page of an appliance or a task.
 2. Select **QR label**.
 3. Optional: change the print settings. See [Label sizes](#label-sizes) and
-   [Text on the label](#text-on-the-label).
+   [Label text](#label-text).
 4. Select **Print 1 label**. The print dialog of the browser opens.
 
 ![The QR label button on the page of an appliance](../../images/79j-panel-qr-label-detail-button.png)
@@ -31,8 +31,8 @@ The dialog also has these buttons:
 
 1. On the **Appliances** tab or on the **Tasks** tab, select **Print labels**.
 2. Select the appliances or the tasks to print. **Select all** selects all of the list.
-3. Optional: for appliances, select **Also print a label for each task of these
-   appliances**.
+3. Optional: for appliances, select **Task labels** to print a label for each
+   task of these appliances.
 4. Select **Print**. The print dialog of the browser opens.
 
 The dialog shows the same appliances or tasks as the list. To print fewer, type in the
@@ -57,7 +57,7 @@ Home Keeper prints on 2 common label sheets:
 The sheet that is selected first depends on the country in your Home Assistant settings.
 Your choice of size and text is kept in this browser.
 
-If you already used some labels of a sheet, set **Skip used labels** to that number, and
+If you already used some labels of a sheet, set **Used labels** to that number, and
 printing starts on the next free label.
 
 So that the labels line up with the sheet, do this in the print dialog:
@@ -113,13 +113,13 @@ position applies to the print, PDF, PNG, and preview.
 
 ![A 24 × 24 mm label roll with the text below the code](../../images/79t-panel-qr-label-square.png)
 
-If the label comes out of the printer on its side, select **Rotate the label 90°**.
+If the label comes out of the printer on its side, select **Label rotation (90°)**.
 
 ![The QR label dialog with a 50 × 30 mm label roll and the PNG resolution](../../images/79l-panel-qr-label-roll.png)
 
 ![A 50 × 30 mm label as the PDF holds it](../../images/79m-panel-qr-label-roll-page.png)
 
-## Text on the label
+## Label text
 
 Select the lines to print next to the code:
 
@@ -141,7 +141,7 @@ external URL, Home Keeper uses the internal URL or the address of this browser:
 2. If not, the code holds the internal URL.
 3. If Home Assistant has no internal URL, the code holds the address of this browser.
 
-Under **Link in the code**, the dialog shows which address the code uses, and it warns you
+Under **Label link**, the dialog shows which address the code uses, and it warns you
 if that address does not use HTTPS, because such a label can open only on the home
 network.
 

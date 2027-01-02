@@ -16,16 +16,16 @@
         "title": "Home Keeper options",
         "description": "Sync binary sensors with the \"problem\" device class as tasks. A synced task stays active while its sensor reports a problem and clears automatically when the source integration resolves it. It can't be completed in Home Keeper. Exclude specific sensors, devices, areas, or labels below.",
         "data": {
-          "sync_problem_sensors": "Sync problem sensors as tasks",
+          "sync_problem_sensors": "Problem sensor sync",
           "problem_sensor_exclude_entities": "Excluded sensors",
           "problem_sensor_exclude_devices": "Excluded devices",
           "problem_sensor_exclude_areas": "Excluded areas",
           "problem_sensor_exclude_labels": "Excluded labels",
           "one_off_retention_days": "One-off retention (days)",
           "shopping_list_entity": "Shopping list",
-          "shopping_line_style": "Shopping list line text",
+          "shopping_line_style": "Shopping line text",
           "due_time_mode": "Due time",
-          "due_time": "Set due time"
+          "due_time": "Time of day"
         },
         "data_description": {
           "sync_problem_sensors": "A synced task clears only when the source integration resolves the problem, not when you tap Done. Reminders for one offer Snooze in place of Mark done.",
@@ -84,7 +84,7 @@
           "description": "For sensor tasks: a mapping with the bound entity, entity_id, mode (usage, threshold or state), and the mode's fields."
         },
         "last_completed": {
-          "name": "Last completed",
+          "name": "Last completion",
           "description": "Optional 'last done' date. Seeds an initial completion so a floating task starts measured from this date (next due = last done + interval) instead of being due immediately. Omit for a task that has never been done."
         },
         "device_id": {
@@ -116,7 +116,7 @@
           "description": "Id of a Home Assistant tag (from the Tags panel) whose scan completes this task. Scanning it marks the task as done."
         },
         "require_tag_scan": {
-          "name": "Require tag scan",
+          "name": "Required tag scan",
           "description": "Only let the linked tag complete this task. Every other way of marking it done is refused. Needs a tag."
         },
         "snooze_hours": {
@@ -150,7 +150,7 @@
       "description": "Update fields of an existing task.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to update. Its name works too. The panel shows the id."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "Id of the Home Assistant tag whose scan completes this task. Send an empty value to unlink it, which fails while a tag scan is required."
         },
         "require_tag_scan": {
-          "name": "Require tag scan",
+          "name": "Required tag scan",
           "description": "Only let the linked tag complete this task. Needs a tag."
         },
         "snooze_hours": {
@@ -256,7 +256,7 @@
       "description": "Delete a task.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to delete. Its name works too. The panel shows the id."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Mark a task complete and advance its recurrence.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to complete. Its name works too. The panel shows the id."
         },
         "completed_at": {
-          "name": "Completed at",
+          "name": "Completion time",
           "description": "Optional completion timestamp (defaults to now)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Optional Home Assistant image-upload id to attach as the completion photo (the panel sets this when you upload from the completion dialog)."
         },
         "who": {
-          "name": "Who",
+          "name": "Person",
           "description": "Optional person who performed the task (a person entity id)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Amend the metadata (note, cost, photo, who) of an already-recorded completion, identified by its timestamp. Does not change the schedule or due date.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task whose completion you are editing. Its name works too. The panel shows the id."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "New image-upload id (omit or leave blank to clear it)."
         },
         "who": {
-          "name": "Who",
+          "name": "Person",
           "description": "New person entity id (omit or leave blank to clear it)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Arm a condition-driven (triggered) task so it reads as due now. This is the owner-facing counterpart to Complete task (which clears it back to dormant). Idempotent. Only valid for triggered tasks.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the triggered task to arm. Its name works too. The panel shows the id."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Re-anchor a usage (meter) sensor task's baseline without recording a completion. Use it when the work was done before Home Keeper was watching, or when the bound meter itself was replaced or zeroed. Omit baseline to anchor to the sensor's current reading. Only valid for a sensor task in usage mode.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the usage sensor task to re-anchor. Its name works too. The panel shows the id."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Defer a task's due date without recording a completion or advancing its recurrence.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to snooze. Its name works too. The panel shows the id."
         },
         "hours": {
           "name": "Hours",
-          "description": "How many hours to defer the task (defaults to 24). Do not set Hours and Until in the same call."
+          "description": "How many hours to defer the task (defaults to 24). Do not set Hours and Snooze end in the same call."
         },
         "until": {
-          "name": "Until",
-          "description": "Defer the task to this exact date and time instead of a number of hours. Do not set Hours and Until in the same call."
+          "name": "Snooze end",
+          "description": "Defer the task to this exact date and time instead of a number of hours. Do not set Hours and Snooze end in the same call."
         },
         "origin": {
           "name": "Origin",
@@ -392,7 +392,7 @@
       "description": "Advance a task to its next occurrence without recording a completion. Home Keeper logs the skip separately from the completions, so it is never counted as a completion.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to skip. Its name works too. The panel shows the id."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Why this occurrence was skipped."
         },
         "who": {
-          "name": "Who",
+          "name": "Person",
           "description": "Who decided to skip it."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Check off 1 step of a task, or clear its check. For a step with sub-steps, this sets all its sub-steps. The task stays open until you complete it.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id or the name of the task."
         },
         "step_id": {
-          "name": "Step text or ID",
+          "name": "Step",
           "description": "The text or the id of the step. Use the id if 2 steps have the same text."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Move a task's due date to now, whatever its periodic schedule says, without recording a completion or changing its recurrence.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to move. Its name works too. The panel shows the id."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Move one date of a fixed task's schedule to a new date and time, and keep the other dates as they are. To undo a move, move the date back to its original time.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task. Its name works too. The panel shows the id."
         },
         "occurrence": {
@@ -473,18 +473,18 @@
     },
     "set_task_consumable": {
       "name": "Link task to consumables",
-      "description": "Link a task to 1 or more appliance consumables or parts. Each completion takes the amount of each part from its stock. A part that drops to its reorder threshold fires a low-stock event. Send the parts list. Send an empty parts list to clear the links.",
+      "description": "Link a task to 1 or more appliance consumables or parts. Each completion takes the amount of each part from its stock. A part that drops to its reorder level fires a low-stock event. Send the parts list. Send an empty parts list to clear the links.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task to link (or unlink). Its name works too. The panel shows the id."
         },
         "asset_id": {
-          "name": "Appliance name or ID (deprecated)",
+          "name": "Appliance (deprecated)",
           "description": "The appliance of the 1 part to link. An id or a name works. This field is deprecated and will be removed in a later release. Use parts instead."
         },
         "part_id": {
-          "name": "Part name or ID (deprecated)",
+          "name": "Part (deprecated)",
           "description": "The 1 part to link. Its name works too. Use parts in its place. This deprecated field goes away in a later release."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Overrides the profile's own status for this call. Use overdue, due_soon or all to widen the filter. Use none to match no task, which sends the all-clear notification on demand."
         },
         "when_empty": {
-          "name": "When nothing matches",
+          "name": "Empty result",
           "description": "What a call sends if the filter matches no task. Defaults to skip, so the call sends nothing. Set it to all_clear to send the all-clear notification instead."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Update fields of an existing appliance/asset.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the asset to update. Its name works too. The panel shows the id."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Update the name and the part list of an appliance that another integration manages. The stock fields on each part do not change.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance to update. Its name works too. The panel shows the id."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Delete an appliance/asset. Its virtual device (if any) is removed and tasks attached to it become standalone.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the asset to delete. Its name works too. The panel shows the id."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Hide an appliance/asset from the default view without deleting its data. Its device, entities, and attached tasks are left untouched. restore_asset undoes it.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the asset to archive. Its name works too. The panel shows the id."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Undo archive_asset, returning an archived appliance to the default view.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the asset to restore. Its name works too. The panel shows the id."
         }
       }
@@ -721,14 +721,14 @@
     },
     "adjust_part_stock": {
       "name": "Adjust part stock",
-      "description": "Change a part's on-hand spare quantity by a signed delta (clamped at zero). Decimals are allowed. When a decrease reaches or crosses the reorder threshold, a low-stock event fires.",
+      "description": "Change a part's on-hand spare quantity by a signed delta (clamped at zero). Decimals are allowed. When a decrease reaches or crosses the reorder level, a low-stock event fires.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance the part belongs to. Its name works too. The panel shows the id."
         },
         "part_id": {
-          "name": "Part name or ID",
+          "name": "Part",
           "description": "The id of the part whose stock to adjust. Its name works too. The panel shows the id."
         },
         "delta": {
@@ -742,11 +742,11 @@
       "description": "Detach a part's attached file (receipt/spec sheet/photo), deleting its on-disk blob. Upload/replace a file from the panel. This service handles removal only.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance the part belongs to. Its name works too. The panel shows the id."
         },
         "part_id": {
-          "name": "Part name or ID",
+          "name": "Part",
           "description": "The id of the part whose file to remove. Its name works too. The panel shows the id."
         }
       }
@@ -756,7 +756,7 @@
       "description": "Attach a link document (manual/warranty/receipt) to an appliance. Upload files from the panel. This service handles links only.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance to attach the document to. Its name works too. The panel shows the id."
         },
         "document": {
@@ -770,11 +770,11 @@
       "description": "Detach a document from an appliance. An uploaded file's stored copy is deleted from disk too.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance the document belongs to. Its name works too. The panel shows the id."
         },
         "document_id": {
-          "name": "Document name or ID",
+          "name": "Document",
           "description": "The id of the document to remove. Its name works too. The panel shows the id."
         }
       }
@@ -784,11 +784,11 @@
       "description": "Edit an existing document on an appliance: rename it, or (for link documents) change its URL. Uploaded file documents can only be renamed.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance the document belongs to. Its name works too. The panel shows the id."
         },
         "document_id": {
-          "name": "Document name or ID",
+          "name": "Document",
           "description": "The id of the document to edit. Its name works too. The panel shows the id."
         },
         "changes": {
@@ -802,11 +802,11 @@
       "description": "Mint a short-lived URL (no auth header needed) an external caller can fetch the file document's bytes from, e.g. an MCP-connected agent.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance the document belongs to. Its name works too. The panel shows the id."
         },
         "document_id": {
-          "name": "Document name or ID",
+          "name": "Document",
           "description": "The id of the document to sign a URL for. Its name works too. The panel shows the id."
         }
       }
@@ -816,11 +816,11 @@
       "description": "Mint a short-lived URL (no auth header needed) an external caller can fetch a part's attached file bytes from, e.g. an MCP-connected agent.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance the part belongs to. Its name works too. The panel shows the id."
         },
         "part_id": {
-          "name": "Part name or ID",
+          "name": "Part",
           "description": "The id of the part whose attached file to sign a URL for. Its name works too. The panel shows the id."
         }
       }
@@ -830,7 +830,7 @@
       "description": "Remove a photo from a task and delete its file. Add photos in the panel. A service call cannot send a file.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task that has the photo. Its name works too. The panel shows the id."
         },
         "photo_id": {
@@ -844,7 +844,7 @@
       "description": "Make a photo the cover of its task. The cover is the first photo. It shows on the task list, the task page and the completion dialog.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task that has the photo. Its name works too. The panel shows the id."
         },
         "photo_id": {
@@ -858,7 +858,7 @@
       "description": "Mint a short-lived URL (no auth header needed) that gives the bytes of a task photo. Use it to show the photo in a notification.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task that has the photo. Its name works too. The panel shows the id."
         },
         "photo_id": {
@@ -880,7 +880,7 @@
       "description": "Return every task and appliance as one portable document, with the same document as a ready-to-save YAML file under the \"yaml\" key.",
       "fields": {
         "include": {
-          "name": "Include",
+          "name": "Sections",
           "description": "Which sections to export: appliances, tasks, settings or a companion domain. All by default."
         },
         "kind": {
@@ -902,7 +902,7 @@
           "description": "The name of a bundle file in the home_keeper_exports folder. Use it in place of the document."
         },
         "dry_run": {
-          "name": "Preview only",
+          "name": "Preview",
           "description": "Check the document and report what would change, without writing anything."
         },
         "match": {
@@ -910,7 +910,7 @@
           "description": "How to find the record a document record refers to. \"auto\" matches on id, then external_id, then name. \"none\" creates every record."
         },
         "include_settings": {
-          "name": "Include settings",
+          "name": "Settings import",
           "description": "Also import the profiles, the notifications and the options of the document."
         }
       }
@@ -920,7 +920,7 @@
       "description": "Update Home Keeper's integration options: the same settings as the panel's Settings tab and the options flow. Only the fields you pass change.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Sync problem sensors as tasks"
+          "name": "Problem sensor sync"
         },
         "problem_sensor_exclude_entities": {
           "name": "Excluded sensors"
@@ -943,7 +943,7 @@
           "description": "An existing to-do list to sync auto-buy reminders onto. Ticking an item off there completes the Home Keeper reminder and restocks the part. Leave empty to turn the sync off."
         },
         "shopping_line_style": {
-          "name": "Shopping list line text",
+          "name": "Shopping line text",
           "description": "How a buy reminder reads on the shopping list. with_verb (the default) shows the reminder name, such as \"Buy fabric softener\". product_only shows only the part name."
         },
         "due_time_mode": {
@@ -951,7 +951,7 @@
           "description": "When a task that repeats after each completion is due. completion (the default) keeps the time of the last completion, snooze or skip. set_time makes it due at due_time on its due date."
         },
         "due_time": {
-          "name": "Set due time",
+          "name": "Time of day",
           "description": "The local time of day (HH:MM) for set_time. The default is 08:00."
         },
         "dismissed_companions": {
@@ -963,15 +963,15 @@
           "description": "The IDs of the companion tabs that the panel does not show."
         },
         "cost_windows": {
-          "name": "Spend windows (days)",
+          "name": "Spend periods (days)",
           "description": "The windows for the maintenance spend totals, in days. 1 to 4 numbers from 1 to 3650. Each window gets a sensor."
         },
         "cost_summary_panel": {
-          "name": "Show spend in the panel",
+          "name": "Spend summary",
           "description": "Show the spend totals above the task list in the panel."
         },
         "task_device_entities": {
-          "name": "Enable task entities on device pages",
+          "name": "Device page entities",
           "description": "Enable the Mark done button and the next-due and overdue sensors that each task adds to its device page. Off disables them and keeps their entity ids."
         }
       }
@@ -981,7 +981,7 @@
       "description": "Re-timestamp an already-recorded completion (back-date or correct it), identified by its current timestamp. Unlike Update completion, this changes the completion's date/time and re-derives the task's last-completed and next-due dates from the result.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task whose completion you are moving. Its name works too. The panel shows the id."
         },
         "old_ts": {
@@ -989,7 +989,7 @@
           "description": "The ISO timestamp (ts) of the completion entry to move."
         },
         "new_completed_at": {
-          "name": "New completed at",
+          "name": "New completion time",
           "description": "The new date/time to record the completion at."
         }
       }
@@ -999,7 +999,7 @@
       "description": "Remove one completion from a task's history (undo an accidental “done”), identified by its timestamp.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task whose completion you are removing. Its name works too. The panel shows the id."
         },
         "ts": {
@@ -1017,11 +1017,11 @@
       "description": "Remove one completion from an appliance's archived task history, identified by the originating task id and completion timestamp.",
       "fields": {
         "asset_id": {
-          "name": "Appliance name or ID",
+          "name": "Appliance",
           "description": "The id of the appliance whose archived history you are editing. Its name works too. The panel shows the id."
         },
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the original task the archived completion belongs to. Its name works too. The panel shows the id."
         },
         "ts": {
@@ -1101,7 +1101,7 @@
       "description": "Amend a recorded skip's detail, identified by its timestamp. The skip keeps its date, and the schedule of the task does not change.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task whose skip you are editing. Its name works too. The panel shows the id."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Why this occurrence was skipped. An empty value clears it."
         },
         "who": {
-          "name": "Who",
+          "name": "Person",
           "description": "Who decided to skip it. An empty value clears it."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Remove a recorded skip, identified by its timestamp. Removal of the skip that last reset a usage meter restores that meter.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task whose skip you are removing. Its name works too. The panel shows the id."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Re-date a recorded skip, identified by its current timestamp. The date of the skip changes, and the schedule of the task does not.",
       "fields": {
         "task_id": {
-          "name": "Task name or ID",
+          "name": "Task",
           "description": "The id of the task whose skip you are moving. Its name works too. The panel shows the id."
         },
         "old_ts": {
@@ -1375,7 +1375,7 @@
     },
     "part_low_stock": {
       "name": "Spare part low on stock",
-      "description": "Triggers when the stock of a part drops to its reorder threshold."
+      "description": "Triggers when the stock of a part drops to its reorder level."
     },
     "part_out_of_stock": {
       "name": "Spare part out of stock",
@@ -1383,7 +1383,7 @@
     },
     "part_restocked": {
       "name": "Spare part restocked",
-      "description": "Triggers when the stock of a part rises above its reorder threshold."
+      "description": "Triggers when the stock of a part rises above its reorder level."
     },
     "asset_created": {
       "name": "Appliance added",
@@ -1463,7 +1463,7 @@
       "message": "No notification named {notification}."
     },
     "notify_no_targets": {
-      "message": "This notification has no target to send to. Add a \"Send to\" device in Settings → Notifications, or pass target: when calling the service."
+      "message": "This notification has no target to send to. Add a device in \"Targets\" under Settings → Notifications, or pass target: when calling the service."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

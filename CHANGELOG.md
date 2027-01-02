@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b23] - 2027-01-02
+
+### Changed
+
+- **Clearer setting names.** Fields, switches and sections in the panel, the options and the
+  services have short names, so **Clear when back to normal** is now **Automatic completion**.
+  The service field keys and your saved settings stay the same, so automations still work.
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

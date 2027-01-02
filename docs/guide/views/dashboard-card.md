@@ -173,7 +173,7 @@ If a task is attached to an [appliance](../appliances/appliances.md), the card c
 appliance's documents on the task, including links, uploaded files, and metadata links.
 
 1. Open the task in the panel editor.
-2. Pick the documents under **Links to show on card**. This field appears if the appliance
+2. Pick the documents under **Card links**. This field appears if the appliance
    has documents.
 
 Each document shows as a chip on the row and opens in a new tab. If you rename or remove the

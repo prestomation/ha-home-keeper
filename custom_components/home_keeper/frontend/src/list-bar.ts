@@ -41,7 +41,7 @@ export interface ListFilterState {
 /**
  * The active filters, in the order of the controls: the Profile or the scope pill,
  * then the search text. A Profile replaces the scope pill, so the 2 never show
- * together. Group by and Layout arrange the list and are not filters.
+ * together. Grouping and Layout arrange the list and are not filters.
  */
 export function activeListChips(state: ListFilterState): ListChip[] {
   const chips: ListChip[] = [];

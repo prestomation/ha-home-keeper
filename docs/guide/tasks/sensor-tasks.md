@@ -28,7 +28,7 @@ meter was reset, the count also starts again.
 > target of 10000, the task is due at 55000. Leave the field empty to count from the
 > current reading.
 >
-> If the task also has a schedule, **Last completed** sets the date that the schedule
+> If the task also has a schedule, **Last completion** sets the date that the schedule
 > counts from. See [below](#hours-or-months-whichever-comes-first).
 
 #### Threshold, state, and availability
@@ -85,17 +85,17 @@ A usage task can also have a time limit, such as these:
 - 8000 km or 12 months
 - 500 run hours or 3 months
 
-Turn on **Also come due on a schedule**, set the time under **Or every**, and pick one of
-these under **Combine with**:
+Turn on **Time limit**, set the time under **Time interval**, and pick one of these under
+**Combination rule**:
 
 - **Whichever comes first** (the default): the task is due when the meter reaches the
   target or when the time is up.
 - **Both must be met**: the task is due only when both have happened. An example is a
   generator that you service after 100 engine hours, but at most once a month.
 
-The form shows the rule under **When due** as you fill in the fields.
+The form shows the rule under **Schedule** as you fill in the fields.
 
-![The task form with a metered rule and a time backstop, summarized as "Every 100 of use, or every 6 months" above the Create button](../../images/30b-panel-sensor-backstop.png)
+![The task form with a metered rule and a time limit, summarized as "Every 100 of use, or every 6 months" above the Create button](../../images/30b-panel-sensor-backstop.png)
 
 The time counts from the last completion, or from the day you created the task if you have
 never completed it. Completing the task restarts both the meter and the time. The time keeps
@@ -119,7 +119,7 @@ interval, you see just that one. If the meter was reset between 2 completions, t
 interval is left out.
 
 The completion dialog fills in the reading from the sensor. To record work that you did
-earlier, set **Completed at** and type the reading from that date.
+earlier, set **Completion time** and type the reading from that date.
 
 **Start the count again without a completion.** Use the `home_keeper.set_task_meter`
 service, for example for work done before the task existed or after you replace a meter.
@@ -143,16 +143,16 @@ or the sensor's integration starts, the task stays as it is.
 
 To ignore short changes, add a hold, such as for a door that must stay open for 10 minutes.
 
-**Automatic clearing.** If you turn on **Clear when back to normal**, Home Keeper
+**Automatic completion.** If you turn on **Automatic completion**, Home Keeper
 completes the task when the sensor returns to normal and records the completion. If the
 task is [linked to a consumable](#link-a-task-to-a-consumable-auto-reorder), this also
-takes the part out of stock, in the amount that you set on the task or else in the **Used
-per completion** amount of the part. The option is off by default.
+takes the part out of stock, in the amount that you set on the task or else in the **Amount
+per completion** of the part. The option is off by default.
 
 > **Difference from [problem sensor sync](./triggered-tasks.md#sync-problem-binary-sensors-as-tasks).**
 > The sync makes a task for every `problem` sensor, and only the sensor can clear it.
-> State mode makes 1 task for any entity, and you complete it yourself unless automatic
-> clearing is on.
+> State mode makes 1 task for any entity, and you complete it yourself unless
+> **Automatic completion** is on.
 
 ![Creating a state-mode sensor task bound to a binary sensor, with On selected and the rule summarized above the Create button](../../images/43-panel-create-sensor-state.png)
 
@@ -162,7 +162,7 @@ If a task uses a part that you keep in stock, such as a water filter, link the t
 part. Completing the task then takes the part out of
 [stock](../appliances/appliances.md#parts--wear-items), 1 at a time unless the part has
 [its own amount](../appliances/appliances.md#stock-you-measure-rather-than-count). When the
-stock reaches the reorder-at number, Home Keeper fires a `home_keeper_part_low_stock`
+stock reaches the reorder level, Home Keeper fires a `home_keeper_part_low_stock`
 event.
 
 You can also link a sensor task. For example, the filter
@@ -170,7 +170,7 @@ life sensor makes the task due, and completing it uses 1 filter. Linked tasks ar
 from the tasks that Home Keeper creates for wear items.
 
 To link a part, pick it under **Linked consumables** on the task form. The list shows the
-parts of the appliance that you chose in **Attach to device**, and the field appears when
+parts of the appliance that you chose in **Device**, and the field appears when
 there is a part to pick. The task page shows each linked part and its stock.
 
 The `home_keeper.set_task_consumable` service sets the same links, and `parts: []` removes
@@ -190,9 +190,10 @@ For example, you replace a sediment filter and a carbon filter in 1 job:
 1. Add both filters as consumable parts of the water filter appliance.
 2. Attach the task to the device of the appliance.
 3. Select both filters in **Linked consumables**.
-4. If 1 completion uses 2 filters of a type, type the amount in **takes per completion**.
+4. If 1 completion uses 2 filters of a type, type the amount in the
+   **amount per completion** field of that part.
 
-If you leave the amount empty, the task uses the **Used per completion** amount of the part,
+If you leave the amount empty, the task uses the **Amount per completion** of the part,
 or 1 if the part has none.
 
 ![The task form with 2 filters in Linked consumables and an amount for each filter](../../images/34b-panel-multi-consumable-form.png)

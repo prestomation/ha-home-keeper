@@ -1,4 +1,4 @@
-"""Which notify services the panel's "Send to" picker offers (issue #521).
+"""Which notify services the panel's "Targets" picker offers (issue #521).
 
 ``available_targets`` feeds ``notify_targets`` in ``home_keeper/get_options``. The
 stored-target allowlist accepts ``mobile_app_*`` services and

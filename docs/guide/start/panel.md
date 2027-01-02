@@ -9,7 +9,7 @@ On the **Tasks** tab, you can:
 
 - filter by status with the scope pills
 - search with the **Search** box
-- pick a saved Profile under **Profile**, or group the list with **Group by**
+- pick a saved Profile under **Profile**, or group the list with **Grouping**
 - create a task with **Add task**
 - change a task with **Edit**, which opens a form with the groups Basics, Schedule,
   Placement, and Completion. Select **Save** at the top or **Delete** at the bottom.
@@ -65,7 +65,7 @@ phone.
 The **Search** box, **Filters** button, and **Add task** button are in a bar that stays at
 the top of the screen as you scroll.
 
-On a phone, select **Filters** to show the scope pills, **Profile**, **Group by**,
+On a phone, select **Filters** to show the scope pills, **Profile**, **Grouping**,
 **Layout**, and **Print labels**, and select it again to hide them. This choice is kept in
 your browser.
 
@@ -91,7 +91,7 @@ The **Layout** menu on the **Tasks** tab has 3 choices:
 
 - **Rows** is the default list.
 - **Tiles** shows each task as a card with its name and status.
-- **Board** shows a column for each group in **Group by**.
+- **Board** shows a column for each group in **Grouping**.
 
 Tap a tile or a board card to see the status and schedule, with **Done**, **Snooze**,
 **Skip**, **Due today**, and **Open task** below them. Press and hold to open the task page.

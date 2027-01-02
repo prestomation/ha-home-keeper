@@ -171,7 +171,7 @@ describe('the preset summary', () => {
       }),
     );
     expect($(panel, '.hk-preset-summary-chip').textContent).toBe(
-      'Changed: Which entities?, Task template',
+      'Changed: Entity selection, Task template',
     );
   });
 

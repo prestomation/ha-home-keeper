@@ -16,16 +16,16 @@
         "title": "Home-Keeper-Optionen",
         "description": "Binärsensoren mit der Geräteklasse „Problem“ als Aufgaben synchronisieren. Eine synchronisierte Aufgabe bleibt aktiv, solange ihr Sensor ein Problem meldet, und wird automatisch gelöscht, wenn die Quellintegration es behebt; sie kann in Home Keeper nicht abgeschlossen werden. Schließe unten bestimmte Sensoren, Bereiche oder Labels aus.",
         "data": {
-          "sync_problem_sensors": "Problemsensoren als Aufgaben synchronisieren",
+          "sync_problem_sensors": "Problemsensor-Synchronisierung",
           "problem_sensor_exclude_entities": "Ausgeschlossene Sensoren",
           "problem_sensor_exclude_devices": "Ausgeschlossene Geräte",
           "problem_sensor_exclude_areas": "Ausgeschlossene Bereiche",
           "problem_sensor_exclude_labels": "Ausgeschlossene Labels",
           "one_off_retention_days": "Aufbewahrung einmaliger Aufgaben (Tage)",
           "shopping_list_entity": "Einkaufsliste",
-          "shopping_line_style": "Text auf der Einkaufsliste",
+          "shopping_line_style": "Text der Einkaufszeile",
           "due_time_mode": "Fälligkeitszeit",
-          "due_time": "Feste Fälligkeitszeit"
+          "due_time": "Uhrzeit"
         },
         "data_description": {
           "sync_problem_sensors": "Eine synchronisierte Aufgabe wird erst geschlossen, wenn die Quellintegration das Problem behebt, nicht beim Tippen auf Erledigt. Erinnerungen dazu bieten Später statt Erledigt.",
@@ -84,7 +84,7 @@
           "description": "Für Sensoraufgaben: eine Zuordnung mit dem verknüpften numerischen Sensor – entity_id, Modus (usage oder threshold) und dessen Felder."
         },
         "last_completed": {
-          "name": "Zuletzt erledigt",
+          "name": "Letzte Erledigung",
           "description": "Optionales Datum, wann die Aufgabe zuletzt erledigt wurde. Setzt eine erste Erledigung, sodass eine flexible Aufgabe ab diesem Datum gemessen wird (nächste Fälligkeit = zuletzt erledigt + Intervall), statt sofort fällig zu sein. Weglassen für eine Aufgabe, die noch nie erledigt wurde."
         },
         "device_id": {
@@ -116,7 +116,7 @@
           "description": "ID eines Home-Assistant-Tags (aus dem Tags-Bereich), dessen Scan diese Aufgabe abschließt. Ein Scan markiert die Aufgabe als erledigt."
         },
         "require_tag_scan": {
-          "name": "Scan des Tags verlangen",
+          "name": "Erforderlicher Tag-Scan",
           "description": "Diese Aufgabe lässt sich nur mit dem verknüpften Tag abschließen. Jeder andere Weg, sie als erledigt zu markieren, wird abgelehnt. Erfordert ein Tag."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Welche Erledigungs-Metadatenfelder das Panel verpflichtend macht, wenn der Detailgrad required ist – eines von note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktive Saison",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Felder einer bestehenden Aufgabe aktualisieren.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der zu aktualisierenden Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "ID des Home-Assistant-Tags, dessen Scan diese Aufgabe abschließt. Ein leerer Wert löst die Verknüpfung; solange ein Scan verlangt wird, schlägt das fehl."
         },
         "require_tag_scan": {
-          "name": "Scan des Tags verlangen",
+          "name": "Erforderlicher Tag-Scan",
           "description": "Diese Aufgabe lässt sich nur mit dem verknüpften Tag abschließen. Erfordert ein Tag."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Welche Erledigungs-Metadatenfelder das Panel verpflichtend macht, wenn der Detailgrad required ist – eines von note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktive Saison",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Eine Aufgabe löschen.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der zu löschenden Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Eine Aufgabe als abgeschlossen markieren und ihre Wiederholung weiterschalten.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der abzuschließenden Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "completed_at": {
-          "name": "Abgeschlossen am",
+          "name": "Erledigungszeitpunkt",
           "description": "Optionaler Abschlusszeitstempel (Standard ist jetzt)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Optionale Home-Assistant-Bild-Upload-id, die als Erledigungsfoto angehängt wird (das Panel setzt dies, wenn du über den Erledigungsdialog hochlädst)."
         },
         "who": {
-          "name": "Wer",
+          "name": "Person",
           "description": "Optionale Person, die die Aufgabe ausgeführt hat (die Entitäts-ID einer Person)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Ändert die Metadaten (Notiz, Kosten, Foto, Wer) einer bereits erfassten Erledigung, die anhand ihres Zeitstempels bestimmt wird. Ändert weder den Zeitplan noch das Fälligkeitsdatum.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe, deren Erledigung du bearbeitest. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Neue Bild-Upload-id (weglassen oder leer lassen, um sie zu löschen)."
         },
         "who": {
-          "name": "Wer",
+          "name": "Person",
           "description": "Neue Entitäts-ID einer Person (weglassen oder leer lassen, um sie zu löschen)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Eine bedingungsgesteuerte (ausgelöste) Aufgabe scharf schalten, sodass sie als jetzt fällig erscheint — das benutzerseitige Gegenstück zu „Aufgabe abschließen“ (das sie wieder in den Ruhezustand versetzt). Idempotent; nur für ausgelöste Aufgaben gültig.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der scharf zu schaltenden ausgelösten Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Setzt den Ausgangswert einer verbrauchsbasierten Aufgabe (Zähler) neu, ohne eine Erledigung zu erfassen. Nützlich, wenn die Arbeit schon vor der Überwachung durch Home Keeper erledigt wurde oder der verknüpfte Zähler ausgetauscht bzw. auf null gesetzt wurde. Ohne Ausgangswert wird der aktuelle Messwert des Sensors verwendet. Nur für Sensoraufgaben im Verbrauchsmodus gültig.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der verbrauchsbasierten Sensoraufgabe, die neu verankert werden soll. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Das Fälligkeitsdatum einer Aufgabe verschieben, ohne einen Abschluss zu erfassen oder die Wiederholung vorzurücken.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der zurückzustellenden Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "hours": {
           "name": "Stunden",
-          "description": "Um wie viele Stunden die Aufgabe verschoben wird (Standard 24). Setzen Sie Stunden und Bis nicht im selben Aufruf."
+          "description": "Um wie viele Stunden die Aufgabe verschoben wird (Standard 24). Setzen Sie Stunden und Ende der Verschiebung nicht im selben Aufruf."
         },
         "until": {
-          "name": "Bis",
-          "description": "Verschiebt die Aufgabe auf genau dieses Datum und diese Uhrzeit statt um eine Stundenzahl. Setzen Sie Stunden und Bis nicht im selben Aufruf."
+          "name": "Ende der Verschiebung",
+          "description": "Verschiebt die Aufgabe auf genau dieses Datum und diese Uhrzeit statt um eine Stundenzahl. Setzen Sie Stunden und Ende der Verschiebung nicht im selben Aufruf."
         },
         "origin": {
           "name": "Ursprung",
@@ -392,7 +392,7 @@
       "description": "Setzt eine Aufgabe auf ihr nächstes Vorkommen, ohne eine Erledigung einzutragen. Das Überspringen wird getrennt protokolliert und zählt daher nie als Erledigung.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der zu überspringenden Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Warum dieses Vorkommen ausgelassen wurde."
         },
         "who": {
-          "name": "Wer",
+          "name": "Person",
           "description": "Wer entschieden hat, es zu überspringen."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Hakt 1 Schritt einer Aufgabe ab oder entfernt das Häkchen. Bei einem Schritt mit Unterschritten gilt dies für alle seine Unterschritte. Die Aufgabe bleibt offen, bis du sie abschließt.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID oder der Name der Aufgabe."
         },
         "step_id": {
-          "name": "Schritttext oder -ID",
+          "name": "Schritt",
           "description": "Der Text oder die ID des Schritts. Verwende die ID, wenn 2 Schritte denselben Text haben."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Setzt das Fälligkeitsdatum einer Aufgabe auf jetzt, unabhängig von ihrem periodischen Zeitplan, ohne einen Abschluss zu erfassen oder ihre Wiederholung zu ändern.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der vorzuziehenden Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Verschiebt einen Termin im Zeitplan einer festen Aufgabe auf ein neues Datum und eine neue Uhrzeit. Die anderen Termine ändern sich nicht. Um eine Verschiebung rückgängig zu machen, verschiebe den Termin auf seine ursprüngliche Zeit.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "Verknüpft eine Aufgabe mit 1 oder mehr Verbrauchsmaterialien oder Teilen eines Geräts. Jede Erledigung entnimmt die Menge jedes Teils aus seinem Bestand. Ein Teil, das den Nachbestellwert erreicht, löst ein Ereignis für niedrigen Bestand aus. Sende die Liste parts. Sende eine leere parts-Liste, um die Verknüpfungen zu entfernen.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der scharf zu schaltenden ausgelösten Aufgabe. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "asset_id": {
-          "name": "Gerätename oder ID (veraltet)",
+          "name": "Gerät (veraltet)",
           "description": "Veraltet. Verwende parts. Dieses Feld wird in einer späteren Version entfernt. Das Gerät des einen zu verknüpfenden Teils, per ID oder Name."
         },
         "part_id": {
-          "name": "Teilname oder ID (veraltet)",
+          "name": "Teil (veraltet)",
           "description": "Veraltet. Verwende parts. Dieses Feld wird in einer späteren Version entfernt. Das eine zu verknüpfende Teil, per ID oder Name."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Überschreibt den eigenen Status des Profils für diesen Aufruf: overdue (nur überfällige Aufgaben), due_soon (überfällige und bald fällige Aufgaben), all (alle geplanten Aufgaben) oder none (passt auf keine Aufgabe, um die Benachrichtigung „Alles erledigt“ auf Abruf zu senden)."
         },
         "when_empty": {
-          "name": "Wenn nichts passt",
+          "name": "Leeres Ergebnis",
           "description": "Was ein Aufruf sendet, wenn der Filter auf keine Aufgabe passt. Standardmäßig ist es skip: es wird nichts gesendet. Setze es auf all_clear, um stattdessen die Benachrichtigung „Alles erledigt“ zu senden."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Felder eines bestehenden Geräts/Assets aktualisieren.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des zu aktualisierenden Assets. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Den Namen und die Teileliste eines Geräts aktualisieren, das eine andere Integration verwaltet. Die Bestandsfelder jedes Teils ändern sich nicht.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des zu aktualisierenden Assets. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Ein Gerät/Asset löschen. Sein virtuelles Gerät (falls vorhanden) wird entfernt und daran angehängte Aufgaben werden eigenständig.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des zu löschenden Assets. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Ein Gerät/Asset aus der Standardansicht ausblenden, ohne seine Daten zu löschen. Sein Gerät, seine Entitäten und daran angehängte Aufgaben bleiben unangetastet; restore_asset macht dies rückgängig.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des zu archivierenden Assets. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Macht archive_asset rückgängig und bringt ein archiviertes Gerät zurück in die Standardansicht.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des wiederherzustellenden Assets. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Den vorhandenen Ersatzteilbestand um eine vorzeichenbehaftete Differenz ändern (bei null begrenzt); Dezimalwerte sind erlaubt. Wenn eine Verringerung die Nachbestellschwelle erreicht oder unterschreitet, wird ein Ereignis für niedrigen Bestand ausgelöst.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, zu dem das Teil gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "part_id": {
-          "name": "Teilename oder -ID",
+          "name": "Teil",
           "description": "Die ID des Teils, dessen Bestand angepasst werden soll. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Gibt jede Aufgabe und jedes Gerät als ein übertragbares Dokument zurück, dazu dasselbe Dokument als speicherfertige YAML-Datei unter dem Schlüssel \"yaml\".",
       "fields": {
         "include": {
-          "name": "Einschließen",
+          "name": "Abschnitte",
           "description": "Welche Abschnitte exportiert werden: Geräte, Aufgaben, Einstellungen oder die Domain einer Begleit-Integration. Standardmäßig alle."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Der Name einer Paketdatei im Ordner home_keeper_exports. Anstelle des Dokuments verwenden."
         },
         "dry_run": {
-          "name": "Nur Vorschau",
+          "name": "Vorschau",
           "description": "Prüft das Dokument und meldet, was sich ändern würde, ohne etwas zu schreiben."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Wie der gemeinte Datensatz gefunden wird. \"auto\" sucht über die ID, dann external_id, dann den Namen. \"none\" legt jeden Datensatz neu an."
         },
         "include_settings": {
-          "name": "Einstellungen einschließen",
+          "name": "Import der Einstellungen",
           "description": "Importiert auch die Profile, die Benachrichtigungen und die Optionen des Dokuments."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Aktualisiere die Integrationsoptionen von Home Keeper – dieselben Einstellungen wie im Einstellungen-Tab des Panels und im Optionsdialog. Nur die übergebenen Felder ändern sich.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Problemsensoren als Aufgaben synchronisieren"
+          "name": "Problemsensor-Synchronisierung"
         },
         "problem_sensor_exclude_entities": {
           "name": "Ausgeschlossene Sensoren"
@@ -809,7 +809,7 @@
           "description": "Eine vorhandene Aufgabenliste, mit der automatische Einkaufserinnerungen synchronisiert werden. Ein dort abgehakter Eintrag schließt die Erinnerung ab und füllt den Bestand auf. Ein leeres Feld schaltet das ab."
         },
         "shopping_line_style": {
-          "name": "Text auf der Einkaufsliste",
+          "name": "Text der Einkaufszeile",
           "description": "So erscheint eine Kauferinnerung auf der Einkaufsliste. with_verb (Standard) zeigt den Namen der Erinnerung, zum Beispiel „Weichspüler kaufen“. product_only zeigt nur den Namen des Teils."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Wann eine Aufgabe fällig ist, die nach jeder Erledigung wiederkehrt. completion (Standard) behält die Uhrzeit der letzten Erledigung, des Aufschubs oder des Überspringens. set_time macht sie an ihrem Fälligkeitstag um due_time fällig."
         },
         "due_time": {
-          "name": "Feste Fälligkeitszeit",
+          "name": "Uhrzeit",
           "description": "Die lokale Uhrzeit (HH:MM) für set_time. Standard ist 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Die Zeiträume für die Wartungskosten in Tagen. 1 bis 4 Zahlen von 1 bis 3650. Jeder Zeitraum erhält einen Sensor."
         },
         "cost_summary_panel": {
-          "name": "Kosten im Panel anzeigen",
+          "name": "Kostenübersicht",
           "description": "Zeigt die Kostensummen über der Aufgabenliste im Panel."
         },
         "task_device_entities": {
-          "name": "Aufgaben-Entitäten auf Geräteseiten aktivieren",
+          "name": "Entitäten auf Geräteseiten",
           "description": "Aktiviert die Schaltfläche Erledigt und die Sensoren für Fälligkeit und Überfälligkeit, die jede Aufgabe auf ihrer Geräteseite anlegt. Aus deaktiviert sie und behält ihre Entitäts-IDs."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Entfernt die angehängte Datei eines Teils (Beleg/Datenblatt/Foto) und löscht die gespeicherte Kopie von der Festplatte. Eine Datei über das Panel hochladen/ersetzen; dieser Dienst übernimmt nur das Entfernen.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, zu dem das Teil gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "part_id": {
-          "name": "Teilename oder -ID",
+          "name": "Teil",
           "description": "Die ID des Teils, dessen Datei entfernt werden soll. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Hängt ein Link-Dokument (Handbuch/Garantie/Beleg) an ein Gerät an. Dateien lädst du im Panel hoch; dieser Dienst verarbeitet nur Links.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, an das das Dokument angehängt wird. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Entfernt ein Dokument von einem Gerät. Bei einer hochgeladenen Datei wird die gespeicherte Kopie ebenfalls von der Festplatte gelöscht.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, zu dem das Dokument gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "document_id": {
-          "name": "Dokumentname oder -ID",
+          "name": "Dokument",
           "description": "Die ID des zu entfernenden Dokuments. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Bearbeitet ein vorhandenes Dokument eines Geräts – benennt es um oder ändert (bei Link-Dokumenten) dessen URL. Hochgeladene Dateien können nur umbenannt werden.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, zu dem das Dokument gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "document_id": {
-          "name": "Dokumentname oder -ID",
+          "name": "Dokument",
           "description": "Die ID des zu bearbeitenden Dokuments. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Versieht eine bereits erfasste Erledigung mit einem neuen Zeitstempel (rückwirkend datieren oder korrigieren), identifiziert anhand ihres aktuellen Zeitstempels. Im Gegensatz zu Erledigung aktualisieren ändert dies Datum/Uhrzeit der Erledigung und leitet das Datum der letzten Erledigung sowie das nächste Fälligkeitsdatum der Aufgabe aus dem Ergebnis neu ab.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe, deren Erledigung du verschiebst. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "Der ISO-Zeitstempel (ts) des zu verschiebenden Erledigungseintrags."
         },
         "new_completed_at": {
-          "name": "Neu erledigt am",
+          "name": "Neuer Erledigungszeitpunkt",
           "description": "Das neue Datum/die neue Uhrzeit, zu dem die Erledigung erfasst werden soll."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Entfernt eine Erledigung aus dem Verlauf einer Aufgabe (macht ein versehentliches „Erledigt“ rückgängig), angegeben über ihren Zeitstempel.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe, deren Erledigung du entfernst. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Entfernt eine Erledigung aus dem archivierten Verlauf eines Geräts, angegeben über die ursprüngliche Aufgaben-ID und den Zeitstempel.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, dessen archivierten Verlauf du bearbeitest. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der ursprünglichen Aufgabe, zu der die archivierte Erledigung gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Erstellt eine kurzlebige URL (kein Auth-Header nötig), über die ein externer Aufrufer die Bytes des Dokuments abrufen kann, z. B. ein per MCP verbundener Agent.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, zu dem das Dokument gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "document_id": {
-          "name": "Dokumentname oder -ID",
+          "name": "Dokument",
           "description": "Die ID des Dokuments, für das eine URL signiert werden soll. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Erstellt eine kurzlebige URL (kein Auth-Header nötig), über die ein externer Aufrufer die Bytes der angehängten Datei eines Teils abrufen kann, z. B. ein per MCP verbundener Agent.",
       "fields": {
         "asset_id": {
-          "name": "Asset-Name oder -ID",
+          "name": "Gerät",
           "description": "Die ID des Geräts, zu dem das Teil gehört. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "part_id": {
-          "name": "Teilename oder -ID",
+          "name": "Teil",
           "description": "Die ID des Teils, dessen angehängte Datei signiert werden soll. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Entfernt ein Foto von einer Aufgabe und löscht seine Datei. Fotos werden im Panel hinzugefügt, da ein Dienstaufruf keine Datei übertragen kann.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe mit dem Foto. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Macht ein Foto zum Titelfoto seiner Aufgabe. Das Titelfoto ist das erste Foto. Es erscheint in der Aufgabenliste, auf der Aufgabenseite und im Erledigt-Dialog.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe mit dem Foto. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Erstellt eine kurzlebige URL (kein Auth-Header nötig), über die die Bytes eines Aufgabenfotos abrufbar sind, z. B. um das Foto in einer Benachrichtigung zu zeigen.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe mit dem Foto. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Ändert die Angaben eines protokollierten Überspringens, bestimmt durch seinen Zeitstempel. Das Datum bleibt erhalten und der Zeitplan unberührt.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe, deren Überspringen Sie bearbeiten. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Warum dieses Vorkommen ausgelassen wurde. Ein leerer Wert löscht sie."
         },
         "who": {
-          "name": "Wer",
+          "name": "Person",
           "description": "Wer entschieden hat, es zu überspringen. Ein leerer Wert löscht die Angabe."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Entfernt ein protokolliertes Überspringen, bestimmt durch seinen Zeitstempel. Wird das Überspringen rückgängig gemacht, das zuletzt einen Verbrauchszähler zurückgesetzt hat, wird dieser Zähler wiederhergestellt.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe, deren Überspringen Sie entfernen. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Datiert ein protokolliertes Überspringen um, bestimmt durch seinen aktuellen Zeitstempel. Der Zeitplan der Aufgabe bleibt unberührt.",
       "fields": {
         "task_id": {
-          "name": "Aufgabenname oder -ID",
+          "name": "Aufgabe",
           "description": "Die ID der Aufgabe, deren Überspringen Sie verschieben. Der Name funktioniert ebenfalls. Das Panel zeigt die ID."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Keine Benachrichtigung mit dem Namen {notification}."
     },
     "notify_no_targets": {
-      "message": "Diese Benachrichtigung hat kein Ziel zum Senden – füge unter Einstellungen → Benachrichtigungen ein „Senden an“-Gerät hinzu oder übergib beim Aufruf target:."
+      "message": "Diese Benachrichtigung hat kein Ziel zum Senden – füge unter Einstellungen → Benachrichtigungen im Feld „Empfänger“ ein Gerät hinzu oder übergib beim Aufruf target:."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

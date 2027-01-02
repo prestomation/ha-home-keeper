@@ -271,7 +271,7 @@ describe('a declarative companion task’s page', () => {
   // The task list is a second surface with its own Done, so it needs its own guard:
   // the two used to share only the *shape* of the rule, not the rule.
   it('hides Done on the task list row too', async () => {
-    // Group by nothing, so the row is not folded inside the collapsed Monitored
+    // Grouping nothing, so the row is not folded inside the collapsed Monitored
     // section the list opens with.
     localStorage.setItem('home-keeper.groupBy', 'none');
     const panel = document.createElement('home-keeper-panel');

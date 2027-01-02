@@ -16,16 +16,16 @@
         "title": "Home Keeper-opties",
         "description": "Binaire sensoren met de apparaatklasse 'probleem' als taken synchroniseren. Een gesynchroniseerde taak blijft actief zolang de sensor een probleem meldt en wordt automatisch gewist wanneer de bronintegratie het oplost; hij kan niet in Home Keeper worden voltooid. Sluit hieronder specifieke sensoren, gebieden of labels uit.",
         "data": {
-          "sync_problem_sensors": "Probleemsensoren als taken synchroniseren",
+          "sync_problem_sensors": "Probleemsensor-synchronisatie",
           "problem_sensor_exclude_entities": "Uitgesloten sensoren",
           "problem_sensor_exclude_devices": "Uitgesloten apparaten",
           "problem_sensor_exclude_areas": "Uitgesloten gebieden",
           "problem_sensor_exclude_labels": "Uitgesloten labels",
           "one_off_retention_days": "Bewaartermijn eenmalige taken (dagen)",
           "shopping_list_entity": "Boodschappenlijst",
-          "shopping_line_style": "Tekst op de boodschappenlijst",
+          "shopping_line_style": "Tekst van de boodschappenregel",
           "due_time_mode": "Vervaltijd",
-          "due_time": "Vaste vervaltijd"
+          "due_time": "Tijdstip"
         },
         "data_description": {
           "sync_problem_sensors": "Een gesynchroniseerde taak sluit pas wanneer de bronintegratie het probleem oplost, niet wanneer je op Klaar tikt. Herinneringen ervoor bieden Uitstellen in plaats van Klaar.",
@@ -84,7 +84,7 @@
           "description": "Voor sensortaken: een toewijzing met de gekoppelde numerieke sensor: entity_id, modus (usage of threshold) en de bijbehorende velden."
         },
         "last_completed": {
-          "name": "Laatst voltooid",
+          "name": "Laatste voltooiing",
           "description": "Optionele datum waarop de taak het laatst is uitgevoerd. Stelt een eerste voltooiing in zodat een zwevende taak vanaf deze datum wordt gemeten (volgende vervaldatum = laatst uitgevoerd + interval) in plaats van meteen te vervallen. Weglaten voor een taak die nog nooit is uitgevoerd."
         },
         "device_id": {
@@ -116,7 +116,7 @@
           "description": "Id van een Home Assistant-tag (uit het Tags-paneel) waarvan de scan deze taak afrondt. Scannen markeert de taak als gedaan."
         },
         "require_tag_scan": {
-          "name": "Scan van de tag vereisen",
+          "name": "Verplichte tagscan",
           "description": "Alleen de gekoppelde tag mag deze taak afronden. Elke andere manier om hem als gedaan te markeren wordt geweigerd. Vereist een tag."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Welke voltooiingsmetadatavelden het paneel verplicht maakt wanneer het voltooiingsdetail required is — een van note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Actief seizoen",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Werk velden van een bestaande taak bij.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de bij te werken taak. De naam werkt ook. Het paneel toont het id."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "Id van de Home Assistant-tag waarvan de scan deze taak afrondt. Stuur een lege waarde om de koppeling op te heffen; dat mislukt zolang een scan vereist is."
         },
         "require_tag_scan": {
-          "name": "Scan van de tag vereisen",
+          "name": "Verplichte tagscan",
           "description": "Alleen de gekoppelde tag mag deze taak afronden. Vereist een tag."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Welke voltooiingsmetadatavelden het paneel verplicht maakt wanneer het voltooiingsdetail required is — een van note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Actief seizoen",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Een taak verwijderen.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de te verwijderen taak. De naam werkt ook. Het paneel toont het id."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Markeer een taak als voltooid en zet de herhaling vooruit.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de te voltooien taak. De naam werkt ook. Het paneel toont het id."
         },
         "completed_at": {
-          "name": "Voltooid op",
+          "name": "Tijdstip van voltooiing",
           "description": "Optionele voltooiingstijdstempel (standaard nu)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Optionele id van een in Home Assistant geüploade afbeelding om als voltooiingsfoto te koppelen (het paneel stelt dit in wanneer je uploadt vanuit het voltooiingsvenster)."
         },
         "who": {
-          "name": "Wie",
+          "name": "Persoon",
           "description": "Optionele persoon die de taak heeft uitgevoerd (een persoon-entiteits-id)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Wijzigt de metadata (notitie, kosten, foto, wie) van een al vastgelegde voltooiing, geïdentificeerd door het tijdstempel. Verandert niet de planning of vervaldatum.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de taak waarvan je de voltooiing bewerkt. De naam werkt ook. Het paneel toont het id."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nieuwe id van geüploade afbeelding (weglaten of leeg laten om te wissen)."
         },
         "who": {
-          "name": "Wie",
+          "name": "Persoon",
           "description": "Nieuwe persoon-entiteits-id (weglaten of leeg laten om te wissen)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Een voorwaardegestuurde (geactiveerde) taak scherpstellen zodat deze nu als vervallen wordt weergegeven — de gebruikersgerichte tegenhanger van Taak voltooien (die deze weer in rust zet). Idempotent; alleen geldig voor geactiveerde taken.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de te activeren geactiveerde taak. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Verankert de startwaarde van een verbruikstaak (meter) opnieuw zonder een voltooiing vast te leggen. Handig wanneer het werk al was gedaan voordat Home Keeper meekeek, of wanneer de gekoppelde meter is vervangen of op nul gezet. Zonder startwaarde wordt verankerd op de huidige meetwaarde van de sensor. Alleen geldig voor een sensortaak in verbruiksmodus.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de verbruikssensortaak die opnieuw verankerd moet worden. De naam werkt ook. Het paneel toont het id."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "De vervaldatum van een taak uitstellen zonder een voltooiing vast te leggen of de herhaling te laten doorlopen.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de uit te stellen taak. De naam werkt ook. Het paneel toont het id."
         },
         "hours": {
           "name": "Uren",
-          "description": "Hoeveel uur de taak wordt uitgesteld (standaard 24). Vul Uren en Tot niet in dezelfde aanroep in."
+          "description": "Hoeveel uur de taak wordt uitgesteld (standaard 24). Vul Uren en Einde van uitstel niet in dezelfde aanroep in."
         },
         "until": {
-          "name": "Tot",
-          "description": "Stelt de taak uit tot precies deze datum en tijd in plaats van een aantal uren. Vul Uren en Tot niet in dezelfde aanroep in."
+          "name": "Einde van uitstel",
+          "description": "Stelt de taak uit tot precies deze datum en tijd in plaats van een aantal uren. Vul Uren en Einde van uitstel niet in dezelfde aanroep in."
         },
         "origin": {
           "name": "Oorsprong",
@@ -392,7 +392,7 @@
       "description": "Zet een taak door naar de volgende keer zonder een voltooiing vast te leggen. Het overslaan wordt apart bijgehouden en telt dus nooit als voltooiing.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de over te slaan taak. De naam werkt ook. Het paneel toont het id."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Waarom deze keer is overgeslagen."
         },
         "who": {
-          "name": "Wie",
+          "name": "Persoon",
           "description": "Wie besloot om over te slaan."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Vinkt 1 stap van een taak af of haalt het vinkje weg. Bij een stap met substappen geldt dit voor al zijn substappen. De taak blijft open totdat je hem voltooit.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id of de naam van de taak."
         },
         "step_id": {
-          "name": "Staptekst of -ID",
+          "name": "Stap",
           "description": "De tekst of de id van de stap. Gebruik de id als 2 stappen dezelfde tekst hebben."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Zet de vervaldatum van een taak op vandaag, onafhankelijk van het periodieke schema, zonder een voltooiing vast te leggen of de herhaling te wijzigen.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de te vervroegen taak. De naam werkt ook. Het paneel toont het id."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Verplaatst één datum uit het schema van een vaste taak naar een nieuwe datum en tijd. De andere datums veranderen niet. Verplaats de datum terug naar de oorspronkelijke tijd om de verplaatsing ongedaan te maken.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de taak. De naam werkt ook. Het paneel toont het id."
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "Koppelt een taak aan 1 of meer verbruiksartikelen of onderdelen van een apparaat. Elke voltooiing haalt de hoeveelheid van elk onderdeel van de voorraad. Een onderdeel dat de bestelgrens bereikt, vuurt een gebeurtenis voor lage voorraad af. Stuur de lijst parts. Stuur een lege parts-lijst om de koppelingen te wissen.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de te activeren geactiveerde taak. De naam werkt ook. Het paneel toont het id."
         },
         "asset_id": {
-          "name": "Naam of ID van apparaat (verouderd)",
+          "name": "Apparaat (verouderd)",
           "description": "Verouderd. Gebruik parts. Dit veld wordt in een latere versie verwijderd. Het apparaat van het ene onderdeel om te koppelen, op ID of naam."
         },
         "part_id": {
-          "name": "Naam of ID van onderdeel (verouderd)",
+          "name": "Onderdeel (verouderd)",
           "description": "Verouderd. Gebruik parts. Dit veld wordt in een latere versie verwijderd. Het ene onderdeel om te koppelen, op ID of naam."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Overschrijft de eigen status van het profiel voor deze aanroep: overdue (alleen te late taken), due_soon (te late en binnenkort te late taken), all (alle geplande taken) of none (komt met geen enkele taak overeen, om de melding Helemaal bij op aanvraag te versturen)."
         },
         "when_empty": {
-          "name": "Wanneer niets overeenkomt",
+          "name": "Leeg resultaat",
           "description": "Wat een aanroep verstuurt als het filter met geen enkele taak overeenkomt. Standaard is het skip: er wordt niets verzonden. Zet het op all_clear om in plaats daarvan de melding Helemaal bij te versturen."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Werk velden van een bestaand apparaat/asset bij.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het bij te werken asset. De naam werkt ook. Het paneel toont het id."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Werk de naam en de onderdelenlijst bij van een apparaat dat een andere integratie beheert. De voorraadvelden van elk onderdeel veranderen niet.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het bij te werken asset. De naam werkt ook. Het paneel toont het id."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Een apparaat/asset verwijderen. Het virtuele apparaat (indien aanwezig) wordt verwijderd en taken die eraan gekoppeld zijn worden zelfstandig.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het te verwijderen asset. De naam werkt ook. Het paneel toont het id."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Verberg een apparaat/asset uit de standaardweergave zonder de gegevens te verwijderen. Het apparaat, de entiteiten en gekoppelde taken blijven ongewijzigd; restore_asset maakt dit ongedaan.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het te archiveren asset. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Maakt archive_asset ongedaan en brengt een gearchiveerd apparaat terug naar de standaardweergave.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het te herstellen asset. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Wijzig de beschikbare reservevoorraad van een onderdeel met een verschil met teken (begrensd op nul); decimalen zijn toegestaan. Wanneer een verlaging de besteldrempel bereikt of overschrijdt, wordt een gebeurtenis voor lage voorraad geactiveerd.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waartoe het onderdeel behoort. De naam werkt ook. Het paneel toont het id."
         },
         "part_id": {
-          "name": "Onderdeelnaam of -ID",
+          "name": "Onderdeel",
           "description": "De id van het onderdeel waarvan de voorraad moet worden aangepast. De naam werkt ook. Het paneel toont het id."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Geeft elke taak en elk apparaat terug als één overdraagbaar document, plus datzelfde document als kant-en-klaar YAML-bestand onder de sleutel \"yaml\".",
       "fields": {
         "include": {
-          "name": "Meenemen",
+          "name": "Secties",
           "description": "Welke onderdelen worden geëxporteerd: apparaten, taken, instellingen of het domein van een metgezel. Standaard alle."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "De naam van een pakketbestand in de map home_keeper_exports. Gebruik dit in plaats van het document."
         },
         "dry_run": {
-          "name": "Alleen voorbeeld",
+          "name": "Voorbeeld",
           "description": "Controleert het document en meldt wat er zou veranderen, zonder iets te schrijven."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Hoe het bedoelde item wordt gezocht. \"auto\" zoekt op id, dan external_id, dan de naam. \"none\" maakt elk item nieuw aan."
         },
         "include_settings": {
-          "name": "Instellingen meenemen",
+          "name": "Import van instellingen",
           "description": "Importeert ook de profielen, de meldingen en de opties van het document."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Werk de integratieopties van Home Keeper bij — dezelfde instellingen als het tabblad Instellingen van het paneel en de optiestroom. Alleen de doorgegeven velden veranderen.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Probleemsensoren als taken synchroniseren"
+          "name": "Probleemsensor-synchronisatie"
         },
         "problem_sensor_exclude_entities": {
           "name": "Uitgesloten sensoren"
@@ -809,7 +809,7 @@
           "description": "Een bestaande takenlijst om automatische koopherinneringen mee te synchroniseren. Een item daar afvinken voltooit de herinnering en vult de voorraad aan. Een leeg veld schakelt dit uit."
         },
         "shopping_line_style": {
-          "name": "Tekst op de boodschappenlijst",
+          "name": "Tekst van de boodschappenregel",
           "description": "Hoe een koopherinnering op de boodschappenlijst staat. with_verb (standaard) toont de naam van de herinnering, bijvoorbeeld 'Wasverzachter kopen'. product_only toont alleen de naam van het onderdeel."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Wanneer een taak die na elke voltooiing terugkomt, vervalt. completion (standaard) houdt de tijd van de laatste voltooiing, het uitstel of het overslaan. set_time laat de taak vervallen op due_time op de vervaldatum."
         },
         "due_time": {
-          "name": "Vaste vervaltijd",
+          "name": "Tijdstip",
           "description": "De lokale tijd (HH:MM) voor set_time. Standaard is 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "De perioden voor de onderhoudskosten, in dagen. 1 tot 4 getallen van 1 tot 3650. Elke periode krijgt een sensor."
         },
         "cost_summary_panel": {
-          "name": "Kosten in het paneel tonen",
+          "name": "Kostenoverzicht",
           "description": "Toont de kostentotalen boven de takenlijst in het paneel."
         },
         "task_device_entities": {
-          "name": "Taakentiteiten op apparaatpagina's inschakelen",
+          "name": "Entiteiten op apparaatpagina's",
           "description": "Schakelt de knop Markeren als gedaan en de sensoren voor vervaldatum en achterstand in die elke taak aan de pagina van zijn apparaat toevoegt. Uit schakelt ze uit en behoudt hun entiteit-ID's."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Koppelt het bijgevoegde bestand van een onderdeel los (bon/specificatieblad/foto) en verwijdert de opgeslagen kopie van de schijf. Upload/vervang een bestand vanuit het paneel; deze service verwerkt alleen verwijdering.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waartoe het onderdeel behoort. De naam werkt ook. Het paneel toont het id."
         },
         "part_id": {
-          "name": "Onderdeelnaam of -ID",
+          "name": "Onderdeel",
           "description": "De id van het onderdeel waarvan het bestand moet worden verwijderd. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Voegt een link-document (handleiding/garantie/bon) toe aan een apparaat. Upload bestanden vanuit het paneel; deze service verwerkt alleen links.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waaraan het document wordt gekoppeld. De naam werkt ook. Het paneel toont het id."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Koppelt een document los van een apparaat. Voor een geüpload bestand wordt de opgeslagen kopie ook van de schijf verwijderd.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waartoe het document behoort. De naam werkt ook. Het paneel toont het id."
         },
         "document_id": {
-          "name": "Documentnaam of -ID",
+          "name": "Document",
           "description": "De id van het te verwijderen document. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Bewerk een bestaand document van een apparaat – hernoem het, of (voor linkdocumenten) wijzig de URL. Geüploade bestanden kunnen alleen worden hernoemd.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waartoe het document behoort. De naam werkt ook. Het paneel toont het id."
         },
         "document_id": {
-          "name": "Documentnaam of -ID",
+          "name": "Document",
           "description": "De id van het te bewerken document. De naam werkt ook. Het paneel toont het id."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Geeft een al vastgelegde voltooiing een nieuw tijdstempel (dateer het terug of corrigeer het), geïdentificeerd door het huidige tijdstempel. In tegenstelling tot Voltooiing bijwerken verandert dit de datum/tijd van de voltooiing en berekent het de laatst-voltooid- en volgende-vervaldatum van de taak opnieuw op basis van het resultaat.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de taak waarvan je de voltooiing verplaatst. De naam werkt ook. Het paneel toont het id."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "Het ISO-tijdstempel (ts) van het te verplaatsen voltooiingsitem."
         },
         "new_completed_at": {
-          "name": "Nieuw voltooid op",
+          "name": "Nieuw tijdstip van voltooiing",
           "description": "De nieuwe datum/tijd waarop de voltooiing moet worden geregistreerd."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Verwijdert één voltooiing uit de geschiedenis van een taak (een per ongeluk “gedaan” ongedaan maken), aangeduid met de tijdstempel.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de taak waarvan je de voltooiing verwijdert. De naam werkt ook. Het paneel toont het id."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Verwijdert één voltooiing uit de gearchiveerde geschiedenis van een apparaat, aangeduid met de id van de oorspronkelijke taak en de tijdstempel.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waarvan je de gearchiveerde geschiedenis bewerkt. De naam werkt ook. Het paneel toont het id."
         },
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De id van de oorspronkelijke taak waartoe de gearchiveerde voltooiing behoort. De naam werkt ook. Het paneel toont het id."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Genereert een kortstondige URL (geen auth-header nodig) waarmee een externe aanroeper de bytes van het document kan ophalen, bijv. een via MCP verbonden agent.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waartoe het document behoort. De naam werkt ook. Het paneel toont het id."
         },
         "document_id": {
-          "name": "Documentnaam of -ID",
+          "name": "Document",
           "description": "De id van het document waarvoor een URL moet worden ondertekend. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Genereert een kortstondige URL (geen auth-header nodig) waarmee een externe aanroeper de bytes van het bijgevoegde bestand van een onderdeel kan ophalen, bijv. een via MCP verbonden agent.",
       "fields": {
         "asset_id": {
-          "name": "Assetnaam of -ID",
+          "name": "Apparaat",
           "description": "De id van het apparaat waartoe het onderdeel behoort. De naam werkt ook. Het paneel toont het id."
         },
         "part_id": {
-          "name": "Onderdeelnaam of -ID",
+          "name": "Onderdeel",
           "description": "De id van het onderdeel waarvan het bijgevoegde bestand moet worden ondertekend. De naam werkt ook. Het paneel toont het id."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Verwijdert een foto van een taak en wist het bestand. Voeg foto's toe in het paneel, omdat een serviceaanroep geen bestand kan meesturen.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De ID van de taak met de foto. De naam werkt ook. Het paneel toont de ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Maakt een foto de omslagfoto van zijn taak. De omslagfoto is de eerste foto. Hij staat in de takenlijst, op de taakpagina en in het afrondvenster.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De ID van de taak met de foto. De naam werkt ook. Het paneel toont de ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Maakt een kortlevende URL (geen auth-header nodig) die de bytes van een taakfoto geeft, bijvoorbeeld om de foto in een melding te tonen.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "De ID van de taak met de foto. De naam werkt ook. Het paneel toont de ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Past de gegevens van een vastgelegd overslaan aan, aangeduid met het tijdstempel. Het overslaan houdt zijn datum en het schema blijft ongemoeid.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de taak waarvan je het overslaan bewerkt. De naam werkt ook. Het paneel toont het id."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Waarom deze keer is overgeslagen. Een lege waarde wist het."
         },
         "who": {
-          "name": "Wie",
+          "name": "Persoon",
           "description": "Wie besloot om over te slaan. Een lege waarde wist het."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Verwijdert een vastgelegd overslaan, aangeduid met het tijdstempel. Het overslaan ongedaan maken dat als laatste een verbruiksmeter terugzette, herstelt die meter.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de taak waarvan je het overslaan verwijdert. De naam werkt ook. Het paneel toont het id."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Geeft een vastgelegd overslaan een nieuwe datum, aangeduid met het huidige tijdstempel. Het schema van de taak blijft ongemoeid.",
       "fields": {
         "task_id": {
-          "name": "Taaknaam of -ID",
+          "name": "Taak",
           "description": "Het id van de taak waarvan je het overslaan verplaatst. De naam werkt ook. Het paneel toont het id."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Geen melding met de naam {notification}."
     },
     "notify_no_targets": {
-      "message": "Deze melding heeft geen doel om naar te sturen — voeg een 'Versturen naar'-apparaat toe in Instellingen → Meldingen, of geef target: mee bij de aanroep."
+      "message": "Deze melding heeft geen doel om naar te sturen — voeg een apparaat toe bij 'Ontvangers' in Instellingen → Meldingen, of geef target: mee bij de aanroep."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

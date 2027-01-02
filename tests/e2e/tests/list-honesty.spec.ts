@@ -54,7 +54,7 @@ test.describe('Home Keeper panel — the list tells the truth about what it show
     const panel = page.locator('home-keeper-panel').first();
 
     // "Renew car registration" is seeded complete: a one-off with a last_completed and
-    // no next_due. Group by Status tucks it into a collapsed Completed section; every
+    // no next_due. Grouping set to Status tucks it into a collapsed Completed section; every
     // other grouping used to leave it mid-list with nothing but a small pill to say so,
     // which made changing the grouping change what looked like your active list.
     const done = panel.locator(`.hk-card[data-id="${TASK.carRegistration}"]`);
@@ -90,7 +90,7 @@ test.describe('Home Keeper panel — the list tells the truth about what it show
     await expect(row.locator('ha-assist-chip.hk-device-chip')).toHaveCount(0);
 
     // Nothing anywhere on the list may render a bare 32-hex device id — not a chip,
-    // not a section heading under Group by Device, not an appliance title.
+    // not a section heading under Grouping set to Device, not an appliance title.
     const listText = await panel.evaluate(
       (el: HTMLElement) => (el.shadowRoot?.textContent || '').replace(/\s+/g, ' '),
     );
@@ -100,7 +100,7 @@ test.describe('Home Keeper panel — the list tells the truth about what it show
     const groupedText = await panel.evaluate(
       (el: HTMLElement) => (el.shadowRoot?.textContent || '').replace(/\s+/g, ' '),
     );
-    expect(groupedText, 'a raw device id headed a Group by Device section').not.toMatch(
+    expect(groupedText, 'a raw device id headed a Grouping set to Device section').not.toMatch(
       /[0-9a-f]{32}/,
     );
     await panel.locator('select[data-seg-select="group"]').selectOption('status');

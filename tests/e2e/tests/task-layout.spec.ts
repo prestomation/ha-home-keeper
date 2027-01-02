@@ -17,7 +17,7 @@ import { DESKTOP, PHONE } from '../viewports';
  * `task-layout.test.js` pins the decisions — which value a stored string means,
  * what a short due label reads, which rows an action sheet offers — against a
  * jsdom panel. None of that can say whether a tile grid really lays out three to a
- * row, whether a board column head follows Group by, or whether a press held for
+ * row, whether a board column head follows Grouping, or whether a press held for
  * half a second opens a page instead of a sheet. Those are the browser's answers,
  * so they are asked here.
  *
@@ -105,7 +105,7 @@ test.describe('Home Keeper panel — task list layouts', () => {
     for (const id of created) await deleteTask(id);
   });
 
-  test('the Layout menu stands beside Group by on the Tasks tab', async ({ page }) => {
+  test('the Layout menu stands beside Grouping on the Tasks tab', async ({ page }) => {
     const errors = trackPanelErrors(page);
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
@@ -117,11 +117,11 @@ test.describe('Home Keeper panel — task list layouts', () => {
     await expect(layout.locator('option')).toHaveText(['Rows', 'Tiles', 'Board']);
     await expect(layout).toHaveValue('rows');
 
-    // Beside Group by, not under it: the two answer the same kind of question, and
+    // Beside Grouping, not under it: the two answer the same kind of question, and
     // the pairing is the reason the picker is on the tab rather than in Settings.
     const layoutBox = (await layout.boundingBox())!;
     const groupBox = (await group.boundingBox())!;
-    expect(layoutBox.x, 'Layout should follow Group by').toBeGreaterThan(groupBox.x);
+    expect(layoutBox.x, 'Layout should follow Grouping').toBeGreaterThan(groupBox.x);
     expect(Math.abs(layoutBox.y - groupBox.y), 'the two menus share a row').toBeLessThanOrEqual(2);
 
     // Tasks only. The appliance list has one layout, so the menu goes away with it.
@@ -136,7 +136,7 @@ test.describe('Home Keeper panel — task list layouts', () => {
     const errors = trackPanelErrors(page);
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
-    // Group by none, so the whole list is one grid: this test is about the grid, and
+    // Grouping set to none, so the whole list is one grid: this test is about the grid, and
     // a status section that renders folded would have it measuring a hidden box.
     await pick(panel, 'group', 'none');
     await pick(panel, 'layout', 'tiles');
@@ -161,7 +161,7 @@ test.describe('Home Keeper panel — task list layouts', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Board draws a column per group, and Group by decides which', async ({ page }) => {
+  test('Board draws a column per group, and Grouping decides which', async ({ page }) => {
     const errors = trackPanelErrors(page);
     await openPanel(page);
     const panel = page.locator('home-keeper-panel').first();
@@ -182,13 +182,13 @@ test.describe('Home Keeper panel — task list layouts', () => {
     // leave a heading with a gap under it.
     await expect(panel.locator('.hk-board-col .hk-bcard').first()).toBeVisible();
 
-    // The columns follow Group by rather than being a second grouping of their own.
+    // The columns follow Grouping rather than being a second grouping of their own.
     await pick(panel, 'group', 'area');
     await expect(panel.locator('.hk-board-col[data-group-key^="area:"]').first()).toBeVisible();
     const areaHeads = await columnHeads(panel);
     expect(areaHeads, 'the heads should be rooms now, not statuses').not.toEqual(statusHeads);
 
-    // Group by none is still a board: one column, headed the way the whole-list
+    // Grouping set to none is still a board: one column, headed the way the whole-list
     // scope pill is.
     await pick(panel, 'group', 'none');
     await expect(columns).toHaveCount(1);

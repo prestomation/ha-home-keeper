@@ -9,8 +9,8 @@ You can also change the options under
 
 The tab has these sections:
 
-- **General**: choose how long completed one-off tasks are kept, and turn the
-  [task entities on device pages](../tasks/device-entities.md) on or off. To save the
+- **General**: set the **One-off retention (days)** of completed tasks, and turn the
+  [device page entities](../tasks/device-entities.md) on or off. To save the
   number of days, press **Enter** or select something else.
 - **Due time**: choose what time of day repeating tasks are due. See
   [Due time](#due-time).
@@ -20,9 +20,9 @@ The tab has these sections:
   [buy tasks](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list).
 - **Profiles**: save filters that you can use again. See [Profiles](./profiles.md).
 - **Notifications**: set up [notifications](./notifications.md).
-- **Problem sensor sync**: turn problem sensors into tasks. You can exclude entities,
+- **Problem sensor sync**: make tasks from problem sensors. You can exclude entities,
   devices, areas, and labels.
-- **Snooze, skip and due today**: turn each of these actions on or off. See
+- **Due date actions**: turn each of these actions on or off. See
   [Snooze, skip and due today](../tasks/snooze-and-skip.md).
 - **Companions**: see the integrations that work with Home Keeper.
 - **Import and export**: save your data to a file, or load it from one. You can also
@@ -139,7 +139,7 @@ has been true.
 
 In a declarative companion, you set:
 
-- **Which entities**: an integration, or a filter on the entity ID.
+- **Entity selection**: an integration, or a filter on the entity ID.
 - **When a task is due**: usage, threshold, state, availability, or
   [template](#template-triggers).
 - **What the task says**: its name, notes, and labels. The name and notes are
@@ -190,7 +190,7 @@ The **Add companion** dialog shows which entities match before you save. If more
 match, the dialog warns you, and 500 is the most that a declarative companion can match.
 For the service reference, see [INTEGRATING.md](../../INTEGRATING.md).
 
-Under **Which entities?**, choose the integration and the entity domain. For more filters,
+Under **Entity selection**, choose the integration and the entity domain. For more filters,
 such as device class, entity ID, device, area, or label, select **More filters**. The area
 of an entity is its own area, or the area of its device. When the filters are closed, the
 row shows how many filters and exclusions are set.
@@ -392,7 +392,7 @@ missing, write `{{ attributes.get('battery') }}` or
 If a template has an error, its tasks stay as they are, and Home Keeper writes the error to
 the log once. When a sensor is `unavailable` or `unknown`, the example above has an error,
 so an open task stays open. Do not add a check such as
-`state not in ['unavailable']`. It makes the template false, and with **Auto-clear** that
+`state not in ['unavailable']`. It makes the template false, and with **Automatic completion** that
 completes the task.
 
 Home Keeper checks the template when the entity changes, and every 5 minutes. A template

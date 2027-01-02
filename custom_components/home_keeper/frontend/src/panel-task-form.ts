@@ -205,7 +205,7 @@ function refreshConsumableFields(p: PanelHost): boolean {
 }
 
 /**
- * `asset_id:entry_id` options for the task form's "Links to show on card" picker:
+ * `asset_id:entry_id` options for the task form's "Card links" picker:
  * every appliance document — an external **link** (kind `link`) or an **uploaded
  * file** (kind `file`, e.g. a PDF manual) — plus every metadata link (type `link`)
  * on the appliance(s) the task is associated with. The card resolves the chosen

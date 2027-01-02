@@ -9,18 +9,18 @@ you already use.
 A [Profile](./profiles.md) sets which tasks go to the list.
 
 1. Open **Settings → Profiles** and expand the profile.
-2. Under **Sync to a to-do list**, pick a list in **To-do list**.
+2. Under **To-do list sync**, pick a list in **To-do list**.
 
 To stop the sync, clear the picker. Home Keeper then removes the open tasks of the profile
 from the list.
 
-The **Include** setting of the profile sets when a task is added to the list:
+The **Status** setting of the profile sets when a task is added to the list:
 
 - **Overdue only**: when the task becomes due.
 - **Overdue and due soon**: 3 days before the task is due.
 - **Every scheduled task**: as soon as the task has a due date.
 
-If [**Include use tasks**](./profiles.md#use-tasks) is on, the list also gets the use
+If [**Use tasks**](./profiles.md#use-tasks) is on, the list also gets the use
 tasks, with no due date. If you check off a use task, Home Keeper counts 1 use.
 
 Each profile syncs to 1 list. To give each child their own list, for example, create a
@@ -76,7 +76,7 @@ There are 2 options under the list picker, and both are on by default.
 
 - **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
   then ignores check-offs and date changes on the list.
-- **Treat removed items as completed**: some services, such as Todoist, hide completed
+- **Completion on removal**: some services, such as Todoist, hide completed
   items from Home Assistant. With this on, an item that disappears from the list counts as
   completed. If your list keeps completed items, as a Local To-do list does, turn it off.
   A removed item is then added again at the next sync.
@@ -90,6 +90,6 @@ Keeper.
 In Nextcloud, pick a task list. The default **Personal** calendar holds only events, so it
 does not show up as a to-do list.
 
-![A Profile's Sync to a to-do list group, with the list it syncs onto picked](../../images/47-panel-profile-sync.png)
+![A Profile's To-do list sync group, with the list it syncs onto picked](../../images/47-panel-profile-sync.png)
 
 ![A synced task with its due date on a to-do list card](../../images/48-todo-sync-synced-task.png)

@@ -16,16 +16,16 @@
         "title": "Home Keeper-innstillinger",
         "description": "Synkronisér binærsensorer med enhetsklassen «problem» som oppgaver. En synkronisert oppgave forblir aktiv så lenge sensoren melder et problem, og tømmes automatisk når kildeintegrasjonen løser det; den kan ikke fullføres i Home Keeper. Utelat bestemte sensorer, områder eller etiketter nedenfor.",
         "data": {
-          "sync_problem_sensors": "Synkroniser problemsensorer som oppgaver",
+          "sync_problem_sensors": "Synkronisering av problemsensorer",
           "problem_sensor_exclude_entities": "Ekskluderte sensorer",
           "problem_sensor_exclude_devices": "Ekskluderte enheter",
           "problem_sensor_exclude_areas": "Ekskluderte områder",
           "problem_sensor_exclude_labels": "Ekskluderte etiketter",
           "one_off_retention_days": "Oppbevaring av engangsoppgaver (dager)",
           "shopping_list_entity": "Handleliste",
-          "shopping_line_style": "Tekst på handlelisten",
+          "shopping_line_style": "Tekst på handlelinjen",
           "due_time_mode": "Forfallstid",
-          "due_time": "Fast forfallstid"
+          "due_time": "Klokkeslett"
         },
         "data_description": {
           "sync_problem_sensors": "En synkronisert oppgave lukkes først når kildeintegrasjonen løser problemet, ikke når du trykker Ferdig. Påminnelser for den tilbyr Utsett i stedet for Ferdig.",
@@ -84,7 +84,7 @@
           "description": "For sensoroppgaver: et oppslag med den tilknyttede numeriske sensoren – entity_id, modus (usage eller threshold) og feltene dens."
         },
         "last_completed": {
-          "name": "Sist utført",
+          "name": "Siste fullføring",
           "description": "Valgfri dato for 'sist utført'. Legger til en innledende fullføring slik at en flytende oppgave måles fra denne datoen (neste forfall = sist utført + intervall) i stedet for å forfalle umiddelbart. Utelat for en oppgave som aldri har blitt utført."
         },
         "device_id": {
@@ -116,7 +116,7 @@
           "description": "ID-en til en Home Assistant-brikke (fra Brikker-panelet) som fullfører denne oppgaven når den skannes. En skanning merker oppgaven som utført."
         },
         "require_tag_scan": {
-          "name": "Krev skanning av brikken",
+          "name": "Påkrevd brikkeskanning",
           "description": "Bare den tilknyttede brikken kan fullføre denne oppgaven. Alle andre måter å merke den som utført på avvises. Krever en brikke."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Hvilke fullførings-metadatafelter panelet gjør obligatoriske når fullføringsdetaljen er required – et hvilket som helst av note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktiv sesong",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Oppdater felter for en eksisterende oppgave.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven som skal oppdateres. Navnet fungerer også. Panelet viser id-en."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "ID-en til Home Assistant-brikken som fullfører denne oppgaven når den skannes. Send en tom verdi for å koble den fra; det feiler så lenge skanning kreves."
         },
         "require_tag_scan": {
-          "name": "Krev skanning av brikken",
+          "name": "Påkrevd brikkeskanning",
           "description": "Bare den tilknyttede brikken kan fullføre denne oppgaven. Krever en brikke."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Hvilke fullførings-metadatafelter panelet gjør obligatoriske når fullføringsdetaljen er required – et hvilket som helst av note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktiv sesong",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Slett en oppgave.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven som skal slettes. Navnet fungerer også. Panelet viser id-en."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Merk en oppgave som fullført og gå videre til neste gjentakelse.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven som skal fullføres. Navnet fungerer også. Panelet viser id-en."
         },
         "completed_at": {
-          "name": "Fullført",
+          "name": "Fullføringstidspunkt",
           "description": "Valgfritt tidsstempel for fullføring (standard er nå)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Valgfri Home Assistant-bildeopplastings-id som skal legges ved som fullføringsbilde (panelet angir dette når du laster opp fra fullføringsdialogen)."
         },
         "who": {
-          "name": "Hvem",
+          "name": "Person",
           "description": "Valgfri person som utførte oppgaven (en person-entitets-id)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Endrer metadataene (notat, kostnad, bilde, hvem) for en allerede registrert fullføring, identifisert med tidsstempelet. Endrer verken tidsplanen eller forfallsdatoen.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven du redigerer fullføringen for. Navnet fungerer også. Panelet viser id-en."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Ny bildeopplastings-id (utelat eller la stå tomt for å fjerne den)."
         },
         "who": {
-          "name": "Hvem",
+          "name": "Person",
           "description": "Ny person-entitets-id (utelat eller la stå tomt for å fjerne den)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Aktiver en betingelsesstyrt (utløst) oppgave slik at den vises som forfalt nå — brukerens motstykke til Fullfør oppgave (som setter den tilbake i hvilemodus). Idempotent; gjelder kun for utløste oppgaver.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til den utløste oppgaven som skal aktiveres. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Forankrer utgangsverdien til en bruksbasert (måler-) sensoroppgave på nytt uten å registrere en fullføring. Bruk den når arbeidet ble gjort før Home Keeper fulgte med, eller når den tilknyttede måleren er byttet ut eller nullstilt. Utelates utgangsverdien, forankres det til sensorens gjeldende avlesning. Gjelder bare en sensoroppgave i bruksmodus.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til den bruksbaserte sensoroppgaven som skal forankres på nytt. Navnet fungerer også. Panelet viser id-en."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Utsett en oppgaves forfallsdato uten å registrere en fullføring eller flytte gjentakelsen fremover.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven som skal utsettes. Navnet fungerer også. Panelet viser id-en."
         },
         "hours": {
           "name": "Timer",
-          "description": "Hvor mange timer oppgaven skal utsettes (standard 24). Ikke angi både Timer og Til i samme kall."
+          "description": "Hvor mange timer oppgaven skal utsettes (standard 24). Ikke angi både Timer og Slutt på utsettelsen i samme kall."
         },
         "until": {
-          "name": "Til",
-          "description": "Utsetter oppgaven til nøyaktig denne datoen og dette klokkeslettet i stedet for et antall timer. Ikke angi både Timer og Til i samme kall."
+          "name": "Slutt på utsettelsen",
+          "description": "Utsetter oppgaven til nøyaktig denne datoen og dette klokkeslettet i stedet for et antall timer. Ikke angi både Timer og Slutt på utsettelsen i samme kall."
         },
         "origin": {
           "name": "Opprinnelse",
@@ -392,7 +392,7 @@
       "description": "Flytter en oppgave fram til neste forekomst uten å registrere en fullføring. Overhoppingen loggføres for seg, så den teller aldri som en fullføring.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven som skal hoppes over. Navnet fungerer også. Panelet viser id-en."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Hvorfor denne forekomsten ble hoppet over."
         },
         "who": {
-          "name": "Hvem",
+          "name": "Person",
           "description": "Hvem som bestemte at den skulle hoppes over."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Krysser av 1 trinn i en oppgave eller fjerner avkryssingen. For et trinn med undertrinn gjelder dette alle undertrinnene. Oppgaven forblir åpen til du fullfører den.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "Oppgavens id eller navn."
         },
         "step_id": {
-          "name": "Trinnets tekst eller ID",
+          "name": "Trinn",
           "description": "Trinnets tekst eller id. Bruk id-en hvis 2 trinn har samme tekst."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Flytter en oppgaves forfallsdato til nå, uavhengig av den periodiske planen, uten å registrere en fullføring eller endre gjentakelsen.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven som skal fremskyndes. Navnet fungerer også. Panelet viser id-en."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Flytter én dato i en fast oppgaves tidsplan til en ny dato og et nytt klokkeslett. De andre datoene endres ikke. Flytt datoen tilbake til det opprinnelige klokkeslettet for å angre flyttingen.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "Oppgavens ID. Navnet fungerer også. Panelet viser ID-en."
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "Kobler en oppgave til 1 eller flere forbruksvarer eller deler på et apparat. Hver fullføring trekker mengden for hver del fra lageret. En del som når bestillingsgrensen, utløser en hendelse for lavt lager. Send listen parts. Send en tom parts-liste for å fjerne koblingene.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til den utløste oppgaven som skal aktiveres. Navnet fungerer også. Panelet viser id-en."
         },
         "asset_id": {
-          "name": "Apparatets navn eller ID (foreldet)",
+          "name": "Apparat (foreldet)",
           "description": "Foreldet. Bruk parts. Feltet fjernes i en senere versjon. Apparatet for den ene delen som skal kobles, etter ID eller navn."
         },
         "part_id": {
-          "name": "Delens navn eller ID (foreldet)",
+          "name": "Del (foreldet)",
           "description": "Foreldet. Bruk parts. Feltet fjernes i en senere versjon. Den ene delen som skal kobles, etter ID eller navn."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Overstyrer profilens egen status for dette kallet: overdue (bare forfalte oppgaver), due_soon (forfalte og snart forfalte oppgaver), all (alle planlagte oppgaver) eller none (samsvarer med ingen oppgave, for å sende varselet Alt er unnagjort ved behov)."
         },
         "when_empty": {
-          "name": "Når ingenting samsvarer",
+          "name": "Tomt resultat",
           "description": "Hva et kall sender hvis filteret ikke samsvarer med noen oppgave. Som standard er det skip: ingenting sendes. Sett det til all_clear for å sende varselet Alt er unnagjort i stedet."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Oppdater felter for et eksisterende apparat/en eksisterende eiendel.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til eiendelen som skal oppdateres. Navnet fungerer også. Panelet viser id-en."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Oppdater navnet og dellisten for et apparat som en annen integrasjon administrerer. Lagerfeltene på hver del endres ikke.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til eiendelen som skal oppdateres. Navnet fungerer også. Panelet viser id-en."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Slett et apparat/en eiendel. Den virtuelle enheten (hvis noen) fjernes, og oppgaver knyttet til den blir frittstående.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til eiendelen som skal slettes. Navnet fungerer også. Panelet viser id-en."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Skjul et apparat/en eiendel fra standardvisningen uten å slette dataene. Enheten, entitetene og tilknyttede oppgaver berøres ikke; restore_asset angrer dette.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til eiendelen som skal arkiveres. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Angrer archive_asset, og bringer et arkivert apparat tilbake til standardvisningen.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til eiendelen som skal gjenopprettes. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Endre en reservedels lagermengde med en fortegnsbestemt differanse (begrenset til null); desimaler er tillatt. Når en reduksjon når eller krysser bestillingsterskelen, utløses en hendelse om lavt lager.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til apparatet som reservedelen tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "part_id": {
-          "name": "Reservedelsnavn eller -ID",
+          "name": "Del",
           "description": "ID-en til reservedelen hvis lager skal justeres. Navnet fungerer også. Panelet viser id-en."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Gir hver oppgave og hvert apparat som ett flyttbart dokument, sammen med det samme dokumentet som en ferdig YAML-fil under nøkkelen \"yaml\".",
       "fields": {
         "include": {
-          "name": "Ta med",
+          "name": "Seksjoner",
           "description": "Hvilke deler som eksporteres: apparater, oppgaver, innstillinger eller domenet til en følgesvenn. Alle som standard."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Navnet på en pakkefil i mappen home_keeper_exports. Bruk den i stedet for dokumentet."
         },
         "dry_run": {
-          "name": "Bare forhåndsvisning",
+          "name": "Forhåndsvisning",
           "description": "Sjekker dokumentet og melder hva som ville endret seg, uten å skrive noe."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Hvordan oppføringen det gjelder finnes. \"auto\" søker på id, så external_id, så navnet. \"none\" oppretter hver oppføring."
         },
         "include_settings": {
-          "name": "Ta med innstillinger",
+          "name": "Import av innstillinger",
           "description": "Importer også profilene, varslene og alternativene i dokumentet."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Oppdater Home Keepers integrasjonsalternativer – de samme innstillingene som Innstillinger-fanen i panelet og alternativflyten. Bare feltene du sender, endres.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Synkroniser problemsensorer som oppgaver"
+          "name": "Synkronisering av problemsensorer"
         },
         "problem_sensor_exclude_entities": {
           "name": "Ekskluderte sensorer"
@@ -809,7 +809,7 @@
           "description": "En eksisterende oppgaveliste å synkronisere automatiske kjøpspåminnelser til. Å krysse av et element der fullfører påminnelsen og fyller på lageret. Et tomt felt slår funksjonen av."
         },
         "shopping_line_style": {
-          "name": "Tekst på handlelisten",
+          "name": "Tekst på handlelinjen",
           "description": "Slik vises en kjøpspåminnelse på handlelisten. with_verb (standard) viser navnet på påminnelsen, for eksempel «Kjøp tøymykner». product_only viser bare navnet på delen."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Når en oppgave som gjentas etter hver utførelse, forfaller. completion (standard) beholder klokkeslettet for siste utførelse, utsettelse eller hopp. set_time gjør at den forfaller kl. due_time på forfallsdatoen."
         },
         "due_time": {
-          "name": "Fast forfallstid",
+          "name": "Klokkeslett",
           "description": "Det lokale klokkeslettet (TT:MM) for set_time. Standard er 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Periodene for vedlikeholdskostnadene i dager. 1 til 4 tall fra 1 til 3650. Hver periode får en sensor."
         },
         "cost_summary_panel": {
-          "name": "Vis kostnader i panelet",
+          "name": "Kostnadsoversikt",
           "description": "Viser kostnadssummene over oppgavelisten i panelet."
         },
         "task_device_entities": {
-          "name": "Aktiver oppgaveentiteter på enhetssider",
+          "name": "Entiteter på enhetssider",
           "description": "Aktiverer knappen Merk som utført og sensorene for forfall og forsinkelse som hver oppgave legger til på enhetssiden sin. Av deaktiverer dem og beholder entitets-ID-ene."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Kobler fra en reservedels vedlagte fil (kvittering/datablad/bilde) og sletter den lagrede kopien fra disken. Last opp/erstatt en fil fra panelet; denne tjenesten håndterer bare fjerning.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til apparatet som reservedelen tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "part_id": {
-          "name": "Reservedelsnavn eller -ID",
+          "name": "Del",
           "description": "ID-en til reservedelen hvis fil skal fjernes. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Fester et lenkedokument (håndbok/garanti/kvittering) til et apparat. Last opp filer fra panelet; denne tjenesten håndterer kun lenker.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "Id-en til apparatet dokumentet skal festes til. Navnet fungerer også. Panelet viser id-en."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Kobler et dokument fra et apparat. For en opplastet fil slettes den lagrede kopien også fra disken.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "Id-en til apparatet dokumentet tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "document_id": {
-          "name": "Dokumentnavn eller -ID",
+          "name": "Dokument",
           "description": "Id-en til dokumentet som skal fjernes. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Rediger et eksisterende dokument på et apparat – gi det nytt navn, eller (for lenkedokumenter) endre URL-en. Opplastede filer kan bare få nytt navn.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "Id-en til apparatet dokumentet tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "document_id": {
-          "name": "Dokumentnavn eller -ID",
+          "name": "Dokument",
           "description": "Id-en til dokumentet som skal redigeres. Navnet fungerer også. Panelet viser id-en."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Gir en allerede registrert fullføring et nytt tidsstempel (sett den tilbake i tid eller korriger den), identifisert med gjeldende tidsstempel. I motsetning til Oppdater fullføring endrer dette fullføringens dato/klokkeslett og beregner oppgavens sist fullført- og forfallsdato på nytt ut fra resultatet.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven du flytter fullføringen for. Navnet fungerer også. Panelet viser id-en."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "ISO-tidsstempelet (ts) for fullføringsoppføringen som skal flyttes."
         },
         "new_completed_at": {
-          "name": "Nytt fullført-tidspunkt",
+          "name": "Nytt fullføringstidspunkt",
           "description": "Det nye tidspunktet fullføringen skal registreres på."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Fjern én fullføring fra en oppgaves historikk (angre en utilsiktet «ferdig»), angitt med tidsstempelet.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven du fjerner fullføringen fra. Navnet fungerer også. Panelet viser id-en."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Fjern én fullføring fra et apparats arkiverte historikk, angitt med den opprinnelige oppgavens id og tidsstempel.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til apparatet du redigerer den arkiverte historikken for. Navnet fungerer også. Panelet viser id-en."
         },
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til den opprinnelige oppgaven som den arkiverte fullføringen tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Oppretter en kortvarig URL (ingen autentiseringsheader nødvendig) som en ekstern kaller kan hente dokumentets bytes fra, f.eks. en MCP-tilkoblet agent.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "Id-en til apparatet dokumentet tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "document_id": {
-          "name": "Dokumentnavn eller -ID",
+          "name": "Dokument",
           "description": "ID-en til dokumentet det skal signeres en URL for. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Oppretter en kortvarig URL (ingen autentiseringsheader nødvendig) som en ekstern kaller kan hente en reservedels vedlagte filbytes fra, f.eks. en MCP-tilkoblet agent.",
       "fields": {
         "asset_id": {
-          "name": "Eiendelsnavn eller -ID",
+          "name": "Apparat",
           "description": "ID-en til apparatet som reservedelen tilhører. Navnet fungerer også. Panelet viser id-en."
         },
         "part_id": {
-          "name": "Reservedelsnavn eller -ID",
+          "name": "Del",
           "description": "ID-en til reservedelen hvis vedlagte fil det skal signeres en URL for. Navnet fungerer også. Panelet viser id-en."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Fjerner et bilde fra en oppgave og sletter filen. Legg til bilder i panelet, fordi et tjenestekall ikke kan bære en fil.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven med bildet. Navnet fungerer også. Panelet viser ID-en."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Gjør et bilde til forsidebildet for oppgaven. Forsidebildet er det første bildet. Det vises i oppgavelisten, på oppgavesiden og i fullført-dialogen.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven med bildet. Navnet fungerer også. Panelet viser ID-en."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Lager en kortvarig URL (ingen auth-header trengs) som gir bytene til et oppgavebilde, for eksempel for å vise bildet i et varsel.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven med bildet. Navnet fungerer også. Panelet viser ID-en."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Endrer detaljene i en loggført overhopping, identifisert ved tidsstempelet. Overhoppingen beholder datoen sin, og planen røres ikke.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven du redigerer overhoppingen for. Navnet fungerer også. Panelet viser id-en."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Hvorfor denne forekomsten ble hoppet over. En tom verdi fjerner det."
         },
         "who": {
-          "name": "Hvem",
+          "name": "Person",
           "description": "Hvem som bestemte at den skulle hoppes over. En tom verdi fjerner det."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Fjerner en loggført overhopping, identifisert ved tidsstempelet. Angrer du overhoppingen som sist nullstilte en forbruksmåler, gjenopprettes den måleren.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven du fjerner overhoppingen for. Navnet fungerer også. Panelet viser id-en."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Gir en loggført overhopping ny dato, identifisert ved det nåværende tidsstempelet. Oppgavens plan røres ikke.",
       "fields": {
         "task_id": {
-          "name": "Oppgavenavn eller -ID",
+          "name": "Oppgave",
           "description": "ID-en til oppgaven du flytter overhoppingen for. Navnet fungerer også. Panelet viser id-en."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Ingen varsel med navnet {notification}."
     },
     "notify_no_targets": {
-      "message": "Dette varselet har ingen mottaker – legg til en «Send til»-enhet under Innstillinger → Varsler, eller angi target: i kallet."
+      "message": "Dette varselet har ingen mottaker – legg til en enhet under «Mottakere» i Innstillinger → Varsler, eller angi target: i kallet."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

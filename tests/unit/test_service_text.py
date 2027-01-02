@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 _COMPONENT = Path(__file__).resolve().parents[2] / "custom_components" / "home_keeper"
-_RULE = "Do not set Hours and Until in the same call."
+_RULE = "Do not set Hours and Snooze end in the same call."
 
 
 def _fields_from_strings(path: Path) -> dict:

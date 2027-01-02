@@ -1,5 +1,5 @@
 /**
- * Capture the built-in profile "All tasks" and the switch "Include use tasks", at desktop
+ * Capture the built-in profile "All tasks" and the switch "Use tasks", at desktop
  * and phone width: Settings, the notification picker, the Tasks filter and the card editor.
  *
  * Run (Home Assistant up with the panel built):
@@ -77,7 +77,7 @@ test('capture the built-in profile', async ({ page }) => {
       const profiles = panel.locator('#hk-profiles');
       await openCard(profiles.locator('.hk-item-card').first());
       await openCard(profiles.locator('.hk-item-card').filter({ hasText: 'My chores' }).first());
-      await expect(profiles).toContainText('Include use tasks');
+      await expect(profiles).toContainText('Use tasks');
       await page.waitForTimeout(800);
       await docShot(page, phone ? 'built-in-profile-settings-mobile' : 'built-in-profile-settings', {
         element: profiles,

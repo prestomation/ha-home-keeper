@@ -22,6 +22,7 @@ Do not copy or pin them.
 | L0 | [base/base.md](https://github.com/prestomation/style-guides/blob/main/base/base.md) | W-, S-, P-, V- and T- rules for all text |
 | L1 | [oss/docs.md](https://github.com/prestomation/style-guides/blob/main/oss/docs.md) | D- rules for user docs and strings |
 | L1 | [oss/changelog.md](https://github.com/prestomation/style-guides/blob/main/oss/changelog.md) | C- rules for `CHANGELOG.md` |
+| L1 | [oss/ui-text.md](https://github.com/prestomation/style-guides/blob/main/oss/ui-text.md) | U- rules for labels, chips, headings and hints |
 | L1 | [oss/pull-requests.md](https://github.com/prestomation/style-guides/blob/main/oss/pull-requests.md) | R- rules for PR text and review comments |
 | L1 | [oss/issues.md](https://github.com/prestomation/style-guides/blob/main/oss/issues.md) | I- rules for issue text |
 | L1 | [oss/replies.md](https://github.com/prestomation/style-guides/blob/main/oss/replies.md) | Y- rules for replies to outside people |
@@ -43,6 +44,9 @@ exceptions), code comments, PR text, review replies and chat replies.
 - Other locales are translations (D-10). The key checks are in
   [testing.md](testing.md#translations).
 - D-08 applies to the labels in `locales/en.json` and `strings.json`.
+- U-07 and U-08 apply to each name in `locales/en.json`, `strings.json` and `services.yaml`. A name
+  is a noun phrase of 1 to 3 words. `tests/unit/test_ui_label_names.py` enforces U-07 and lists the
+  keys that are names. It has no exceptions: if it finds a label, write a better label.
 - D-09 applies to each description in `services.yaml`.
 
 ## Extra rules
@@ -89,6 +93,16 @@ W-01 applies these names. Use these names and no others for these things.
 | card | dashboard card, Lovelace card, task card | |
 | profile | household member, person | |
 | notification | alert, reminder, push | |
+| completion action | reset or run when done, after-done action | What Home Keeper does after a person completes a task. |
+| Completion detail | on completion | The setting for the details that a completion asks for. |
+| Automatic completion | auto-clear, clear when back to normal | Home Keeper completes the task when the sensor is back to normal. |
+| Automatic buy task | auto-create buy task | The switch on a part that makes its buy task. |
+| buy task | shopping task | A task to buy a part that is low. |
+| shopping list | | The to-do list that gets the buy tasks. |
+| To-do list sync | sync to a to-do list | |
+| Reorder level | reorder at, reorder threshold, reorder point | The stock at which a part is low. Code comments can say "reorder point". |
+| Time limit | also come due on a schedule | The time after which a task is due if its count is not reached. |
+| Due time | when tasks are due | The time of day at which repeating tasks are due. |
 | complete (a task) | tick off, mark done, finish, check off, close | "Home Keeper completes the task" when a sensor recovers, not "the task closes". |
 | snooze (a task) | postpone, defer, push back | |
 | skip (a task) | dismiss, cancel | |

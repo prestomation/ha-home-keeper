@@ -719,7 +719,7 @@ export function taskSchemaSections(
   const fixedRule = isFixed ? taskRule(task) : '';
   const fixedSimple = isFixed ? parseSimple(fixedRule) : null;
   const ruleIsSimple = !isFixed || fixedSimple !== null;
-  // "Monthly on": the start date's day, or its weekday in the month, as a calendar
+  // "Day of month": the start date's day, or its weekday in the month, as a calendar
   // app offers it. It needs a start date to name the choices.
   const anchorDate = isFixed ? anchorDay(task.anchor) : null;
   const monthByField: FormField[] =
@@ -1006,7 +1006,7 @@ export function taskSchemaSections(
     // Link the task to appliance consumables so completing it draws down each
     // part's stock (and fires the low-stock reorder event). Only offered when the
     // appliance has at least 1 consumable. Each chosen part gets its own amount
-    // (#493); an empty amount keeps the part's own "Used per completion". A buy
+    // (#493); an empty amount keeps the part's own "Amount per completion". A buy
     // reminder takes no link: its completion restocks the part.
     ...(consumables.length && !locked.has('consumable_link') && !isBuyTask(task as Task)
       ? consumableFields(task, consumables)
@@ -1177,17 +1177,17 @@ export function formRule(task: Partial<Task>): string {
   return withSimpleChange(rule, { freq, interval, monthBy });
 }
 
-/** The form's "Monthly on" value for the day of the month, which `ha-select` needs. */
+/** The form's "Day of month" value for the day of the month, which `ha-select` needs. */
 export const MONTH_BY_DAY = 'DAY';
 
-/** The form's "Monthly on" choice as a rule `BYDAY` (`''` for the day), or `undefined`. */
+/** The form's "Day of month" choice as a rule `BYDAY` (`''` for the day), or `undefined`. */
 export function monthByOf(task: Partial<Task>): string | undefined {
   const value = (task as Record<string, unknown>).month_by;
   if (value == null) return undefined;
   return value === MONTH_BY_DAY ? '' : String(value);
 }
 
-/** The form fields a fixed rule sets: Repeats, Every and "Monthly on". */
+/** The form fields a fixed rule sets: Repeats, Every and "Day of month". */
 export function ruleFormFields(rule: string): Record<string, unknown> {
   const simple = parseSimple(rule);
   return simple
@@ -1365,7 +1365,7 @@ export function taskFormSchemaKey(task: Partial<Task> | Record<string, unknown>)
     d.device_id || null,
     // Each chosen consumable shows its own amount field.
     d.consumable_links,
-    // A fixed task shows "Monthly on" only for a monthly rule, and names its choices
+    // A fixed task shows "Day of month" only for a monthly rule, and names its choices
     // from the start date, so both change the fields.
     d.recurrence_type === 'fixed' ? d.freq : null,
     d.recurrence_type === 'fixed' && d.freq === 'MONTHLY'
@@ -2708,7 +2708,7 @@ function pushTagLines(lines: PartPreviewLine[], part: Part, scanKey: string): vo
  * editor.
  *
  * Three fields decide this and none of them says it: Action picks the maintenance
- * task's name from a table of 7, Use task name names a second task, and Count uses as
+ * task's name from a table of 7, Use task name names a second task, and Count label
  * captions the count. A counted wear item generates **2** tasks, which the form never
  * said before this box.
  *
@@ -2871,7 +2871,7 @@ export function toProfileSync(raw: SyncLike): ProfileSync {
 }
 
 /**
- * The `ha-form` schema for a profile's **Sync to a to-do list** group: the list
+ * The `ha-form` schema for a profile's **To-do list sync** group: the list
  * itself, then the two switches that decide what a change on that list means here.
  *
  * There is no separate on/off control — an empty picker *is* off — so the picker is

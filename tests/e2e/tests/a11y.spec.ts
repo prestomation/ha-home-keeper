@@ -37,7 +37,7 @@ test.describe(
       expect(await sel.getAttribute('aria-label')).toBeTruthy();
     }
     // …and no two of them share a name. The scope pills were handed `group.by`, the
-    // same name the Group by dropdown beside them carries, so a screen reader heard
+    // same name the Grouping dropdown beside them carries, so a screen reader heard
     // two controls that do different things announced identically and had no way to
     // tell which one it had landed on. Having *a* name was never the whole contract.
     const names = await panel.evaluate((el) =>

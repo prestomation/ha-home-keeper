@@ -78,7 +78,7 @@ describe('the fixed sections', () => {
   const fields = (task) =>
     Object.fromEntries(taskSchemaSections(task).map((s) => [s.key, s.fields]));
 
-  it('offers "Monthly on" for a monthly rule, named from the start date', () => {
+  it('offers "Day of month" for a monthly rule, named from the start date', () => {
     const task = fixed({ rrule: 'FREQ=MONTHLY', anchor: '2026-10-13T07:00:00-07:00' });
     const [grid] = fields(task).cadence;
     const monthBy = grid.schema.find((f) => f.name === 'month_by');
@@ -90,7 +90,7 @@ describe('the fixed sections', () => {
     expect(fields(fixed()).cadence[0].schema.some((f) => f.name === 'month_by')).toBe(false);
   });
 
-  it('writes the weekday of the month into the rule from "Monthly on"', () => {
+  it('writes the weekday of the month into the rule from "Day of month"', () => {
     const prev = fixed({ rrule: 'FREQ=MONTHLY;INTERVAL=1', anchor: '2026-10-13T07:00:00-07:00' });
     const next = reconcileRuleEdit(prev, { ...prev, ...taskFormData(prev), month_by: '2TU' });
     expect(next.rrule).toBe('FREQ=MONTHLY;INTERVAL=1;BYDAY=2TU');
@@ -127,7 +127,7 @@ describe('the fixed sections', () => {
     ]);
   });
 
-  it('puts the start, the rule and Last completed after the cadence', () => {
+  it('puts the start, the rule and Last completion after the cadence', () => {
     const names = fields(fixed({ id: undefined })).rule.flatMap((f) =>
       f.schema ? f.schema.map((x) => x.name) : [f.name],
     );

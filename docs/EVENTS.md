@@ -76,7 +76,7 @@ Many paths complete a task through the ordinary `home_keeper_task_completed` eve
 | `home_keeper_todo_sync` | A user ticks off an item on a to-do list that a Profile syncs to. |
 | `home_keeper_problem_sensor_sync` | A synced `device_class: problem` sensor clears. |
 
-To complete a task whose **Require tag scan** toggle blocks every UI surface, an
+To complete a task whose **Required tag scan** switch blocks every UI surface, an
 automation can pass `origin: home_keeper_tag_scan` to `complete_task`.
 
 **Sensor tasks** use the triggered lifecycle. The watcher fires `home_keeper_task_triggered` when a
@@ -157,14 +157,14 @@ too. An edit of the appliance fires them as `adjust_part_stock` does. An import 
 
 Stock goes down when a user completes a task **linked to that part**, such as a wear-part
 replacement task or one linked with `home_keeper.set_task_consumable`. Each completion removes
-the **Used per completion** amount of the part (1 spare if unset). With `0.33`, a bottle lasts
+the **Amount per completion** of the part (1 spare if unset). With `0.33`, a bottle lasts
 3 refills.
 
 A deleted completion gives the stock back. The completion records the amount that it
 really took: if it found 1 of the 2 spares it needed, it gives back 1. The return fires
-`home_keeper_part_restocked` when it lifts the part above its reorder point.
+`home_keeper_part_restocked` when it lifts the part above its reorder level.
 
-With **Auto-create buy task** on, a part that crosses the reorder threshold gets a
+With **Automatic buy task** on, a part that crosses the reorder level gets a
 one-off *"Buy {part}"* task (`home_keeper_task_created`). A restock removes the task
 (`home_keeper_task_deleted`). A completion of the buy task restocks the part by its
 `restock_quantity` and fires `home_keeper_part_restocked`. A deleted completion takes the

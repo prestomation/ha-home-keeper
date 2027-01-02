@@ -237,7 +237,7 @@ export const STYLES = `
     flex-wrap: wrap;
   }
   .hk-meta { color: var(--hk-ink-2); font-size: 0.82rem; margin-top: 1px; }
-  /* A finished one-off is struck through and faded wherever it appears. Group by
+  /* A finished one-off is struck through and faded wherever it appears. Grouping
      Status tucked it into a collapsed section, but every other grouping left it
      mid-list looking like work still to do — and which grouping you chose should not
      change what appears to be in your active list. Faded per element rather than on
@@ -871,7 +871,7 @@ export const STYLES = `
     border-top: 1px solid var(--divider-color);
   }
   .hk-item-body ha-form { display: block; }
-  /* A profile's nested "Sync to a to-do list" group, and the chip on the collapsed
+  /* A profile's nested "To-do list sync" group, and the chip on the collapsed
      profile row that names the list it syncs to. Deliberately not an .hk-item-card:
      a nested one would make every "how many rows?" selector ambiguous. */
   .hk-sync-group {

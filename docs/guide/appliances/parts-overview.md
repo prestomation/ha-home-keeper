@@ -22,11 +22,11 @@ browser. The address of the view is `/home-keeper/appliances/parts`.
 | Part | The name, part number, vendor, and cost. Select the name to open the appliance page. |
 | Type | **consumable** or **wear item**. |
 | Stock | The stock, with the same buttons as on the appliance page. |
-| Reorder at | The stock level at which the part is low. |
+| Reorder level | The stock level at which the part is low. |
 | Status | **Low stock**, **In stock**, or **Not counted** for a part with no stock number. |
 | Next due | When a wear item is next due for replacement, or its use count. |
 
-A part is low when its stock is at or below its reorder-at number. Parts marked **Not
+A part is low when its stock is at or below its reorder level. Parts marked **Not
 counted** are never low.
 
 If a low part has a Buy task, select **Buy** in the **Status** column to open it.
@@ -50,11 +50,11 @@ The counts change with your search and with the **Active** or **Archived** choic
 You can also arrange the list:
 
 - **Search** matches the part name, part number, vendor, and appliance name.
-- **Group by** groups the parts by **Appliance** (the default) or **Type**.
-- **Sort by** sorts by **Name**, **Stock**, or **Last replaced**.
+- **Grouping** groups the parts by **Appliance** (the default) or **Type**.
+- **Sort order** sorts by **Name**, **Stock**, or **Last replacement**.
 
 When you sort by **Stock**, the lowest stock comes first and parts that are not counted
-come last. When you sort by **Last replaced**, the oldest date comes first and parts that
+come last. When you sort by **Last replacement**, the oldest date comes first and parts that
 were never replaced come last. These choices are also kept in this browser.
 
 ## Archived appliances

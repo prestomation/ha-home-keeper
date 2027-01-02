@@ -149,7 +149,7 @@ describe('the built-in profile in the lists', () => {
   });
 });
 
-describe('Include use tasks', () => {
+describe('Use tasks', () => {
   it('is a switch of the profile form that a save keeps', () => {
     expect(profileSchema().at(-1)).toEqual({ name: 'include_use_tasks', selector: { boolean: {} } });
     const on = { ...MINE, filter: { ...FILTER, include_use_tasks: true } };

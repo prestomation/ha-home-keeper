@@ -16,16 +16,16 @@
         "title": "Home Keeper 选项",
         "description": "将设备类别为“问题”的二进制传感器同步为任务。同步任务在其传感器报告问题期间保持活动，并在来源集成解决问题后自动清除；无法在 Home Keeper 中完成它。可在下方排除特定传感器、区域或标签。",
         "data": {
-          "sync_problem_sensors": "将问题传感器同步为任务",
+          "sync_problem_sensors": "问题传感器同步",
           "problem_sensor_exclude_entities": "排除的传感器",
           "problem_sensor_exclude_devices": "排除的设备",
           "problem_sensor_exclude_areas": "排除的区域",
           "problem_sensor_exclude_labels": "排除的标签",
           "one_off_retention_days": "一次性任务保留天数",
           "shopping_list_entity": "购物清单",
-          "shopping_line_style": "购物清单上的文字",
+          "shopping_line_style": "购物条目文字",
           "due_time_mode": "到期时间",
-          "due_time": "固定到期时间"
+          "due_time": "时间"
         },
         "data_description": {
           "sync_problem_sensors": "同步任务只有在来源集成解决问题后才会清除，点按“完成”不会清除它。相关提醒会用“稍后提醒”代替“完成”。",
@@ -116,7 +116,7 @@
           "description": "Home Assistant 标签的 ID（在标签面板中创建），扫描该标签即可完成此任务。扫描后任务会被标记为已完成。"
         },
         "require_tag_scan": {
-          "name": "必须扫描标签",
+          "name": "必需的标签扫描",
           "description": "只允许用关联的标签完成此任务，其他标记完成的方式一律拒绝。需要先关联标签。"
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "当完成详情为 required 时，面板将哪些完成元数据字段设为必填 — 可为 note、cost、photo、who 中的任意项。"
         },
         "active_season": {
-          "name": "Active season",
+          "name": "活动季节",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "更新现有任务的字段。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要更新的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "扫描后可完成此任务的 Home Assistant 标签 ID。发送空值可解除关联；在要求扫描标签时解除会失败。"
         },
         "require_tag_scan": {
-          "name": "必须扫描标签",
+          "name": "必需的标签扫描",
           "description": "只允许用关联的标签完成此任务。需要先关联标签。"
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "当完成详情为 required 时，面板将哪些完成元数据字段设为必填 — 可为 note、cost、photo、who 中的任意项。"
         },
         "active_season": {
-          "name": "Active season",
+          "name": "活动季节",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "删除一个任务。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要删除的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "force": {
@@ -274,7 +274,7 @@
       "description": "将任务标记为完成并推进其重复周期。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要完成的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "completed_at": {
@@ -298,7 +298,7 @@
           "description": "可选的 Home Assistant 图片上传 id，用作完成照片附件（当你从完成对话框上传时，面板会设置它）。"
         },
         "who": {
-          "name": "执行人",
+          "name": "人员",
           "description": "可选的任务执行人（person 实体 id）。"
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "修改已记录完成项（通过时间戳标识）的元数据（备注、花费、照片、由谁完成）。不会更改计划或到期日期。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要编辑其完成记录的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "新的图片上传 id（省略或留空以清除）。"
         },
         "who": {
-          "name": "执行人",
+          "name": "人员",
           "description": "新的 person 实体 id（省略或留空以清除）。"
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "将由条件驱动的（触发式）任务置为待办，使其显示为现在到期 — 这是面向用户的“完成任务”的对应操作（完成任务会将其重置为休眠状态）。幂等；仅对触发式任务有效。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要置为待办的触发式任务的 id。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -356,7 +356,7 @@
       "description": "在不记录完成的情况下，重新锚定用量（计量）传感器任务的起始值。适用于在 Home Keeper 开始监控之前就已完成保养，或绑定的计量器被更换、清零的情况。省略起始值时，将锚定到传感器的当前读数。仅适用于用量模式的传感器任务。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要重新锚定的用量传感器任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "推迟任务的到期日期，但不记录完成，也不推进其重复周期。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要推迟的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "hours": {
           "name": "小时",
-          "description": "将任务推迟多少小时（默认 24）。不要在同一次调用中同时设置“小时”和“截止时间”。"
+          "description": "将任务推迟多少小时（默认 24）。不要在同一次调用中同时设置“小时”和“延后结束时间”。"
         },
         "until": {
-          "name": "截止时间",
-          "description": "将任务推迟到这个确切的日期和时间，而不是若干小时。不要在同一次调用中同时设置“小时”和“截止时间”。"
+          "name": "延后结束时间",
+          "description": "将任务推迟到这个确切的日期和时间，而不是若干小时。不要在同一次调用中同时设置“小时”和“延后结束时间”。"
         },
         "origin": {
           "name": "发起方",
@@ -392,7 +392,7 @@
       "description": "把任务推进到下一次，而不记录完成。跳过会单独记录，因此永远不会算作一次完成。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要跳过的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "为什么这一次被跳过。"
         },
         "who": {
-          "name": "执行人",
+          "name": "人员",
           "description": "由谁决定跳过。"
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "勾选任务的 1 个步骤，或取消勾选。对于带有子步骤的步骤，此操作会设置其所有子步骤。任务会一直保持未完成，直到你完成它。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "任务的 id 或名称。"
         },
         "step_id": {
-          "name": "步骤文字或 ID",
+          "name": "步骤",
           "description": "步骤的文字或 id。如果 2 个步骤的文字相同，请使用 id。"
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "将任务的到期日期提前到今天，与其周期性计划无关，且不会记录完成，也不会更改其重复设置。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要提前处理的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "将固定任务计划中的一个日期移到新的日期和时间。其他日期不变。要撤销移动，请把该日期移回原来的时间。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "任务的 id。名称同样可用。面板中会显示 id。"
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "将任务关联到电器的 1 个或多个耗材或部件。每次完成都会从每个部件的库存中扣除其用量。部件降到补货阈值时会触发低库存事件。请发送 parts 列表。发送空的 parts 列表即可清除关联。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要置为待办的触发式任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "asset_id": {
-          "name": "电器名称或 ID（已弃用）",
+          "name": "电器（已弃用）",
           "description": "已弃用。请使用 parts。此字段将在以后的版本中移除。要关联的单个部件所属的电器，按 ID 或名称。"
         },
         "part_id": {
-          "name": "部件名称或 ID（已弃用）",
+          "name": "部件（已弃用）",
           "description": "已弃用。请使用 parts。此字段将在以后的版本中移除。要关联的单个部件，按 ID 或名称。"
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "覆盖配置文件自身的状态，仅限本次调用：overdue（仅逾期任务）、due_soon（逾期和即将到期的任务）、all（所有已计划的任务）或 none（不匹配任何任务，用于按需发送“全部完成”通知）。"
         },
         "when_empty": {
-          "name": "没有匹配时",
+          "name": "空结果",
           "description": "当筛选条件不匹配任何任务时，调用发送的内容。默认是 skip：不发送任何内容。将其设为 all_clear，改为发送“全部完成”通知。"
         }
       }
@@ -602,7 +602,7 @@
       "description": "更新现有电器/资产的字段。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要更新的资产的 id。名称同样可用。面板中会显示 ID。"
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "更新由其他集成管理的电器的名称和部件列表。每个部件的库存字段不会改变。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要更新的资产的 id。名称同样可用。面板中会显示 ID。"
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "删除一个电器/资产。其虚拟设备（如有）会被移除，关联到它的任务将变为独立任务。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要删除的资产的 id。名称同样可用。面板中会显示 ID。"
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "从默认视图中隐藏电器/资产，但不删除其数据。其设备、实体和关联的任务保持不变；restore_asset 可撤销此操作。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要归档的资产的 id。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -710,7 +710,7 @@
       "description": "撤销 archive_asset，将已归档的电器恢复到默认视图。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要恢复的资产的 id。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -724,11 +724,11 @@
       "description": "按带符号的增量更改零件的现有备件数量（下限为零），支持小数。当减少量达到或越过再订购阈值时，将触发低库存事件。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "该零件所属设备的 ID。名称同样可用。面板中会显示 ID。"
         },
         "part_id": {
-          "name": "零件名称或 ID",
+          "name": "部件",
           "description": "要调整库存的零件的 ID。名称同样可用。面板中会显示 ID。"
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "把每一个任务和每一件电器作为一份可迁移文档返回，并在 \"yaml\" 键下附上同一份文档的可直接保存的 YAML 文件。",
       "fields": {
         "include": {
-          "name": "包含",
+          "name": "导出内容",
           "description": "导出哪些部分：设备、任务、设置或某个配套集成的域。默认全部导出。"
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "home_keeper_exports 文件夹中数据包文件的名称。用它代替文档。"
         },
         "dry_run": {
-          "name": "仅预览",
+          "name": "预览",
           "description": "检查文档并报告会有哪些改动，但不写入任何内容。"
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "如何找到所指的记录。\"auto\" 依次按 id、external_id、名称查找。\"none\" 则每条记录都新建。"
         },
         "include_settings": {
-          "name": "包含设置",
+          "name": "设置导入",
           "description": "同时导入文档中的配置文件、通知和选项。"
         }
       }
@@ -786,7 +786,7 @@
       "description": "更新 Home Keeper 的集成选项——与面板“设置”标签页和选项流程相同的设置。仅更改你传入的字段。",
       "fields": {
         "sync_problem_sensors": {
-          "name": "将问题传感器同步为任务"
+          "name": "问题传感器同步"
         },
         "problem_sensor_exclude_entities": {
           "name": "排除的传感器"
@@ -809,7 +809,7 @@
           "description": "用于同步自动购买提醒的现有待办清单。在该清单上勾选条目会完成提醒并补充库存。留空即可关闭此功能。"
         },
         "shopping_line_style": {
-          "name": "购物清单上的文字",
+          "name": "购物条目文字",
           "description": "购买提醒在购物清单上的显示方式。with_verb（默认）显示提醒名称，例如“购买 柔顺剂”。product_only 只显示备件名称。"
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "每次完成后重复的任务何时到期。completion（默认）保留上次完成、推迟或跳过的时间。set_time 使任务在到期日的 due_time 到期。"
         },
         "due_time": {
-          "name": "固定到期时间",
+          "name": "时间",
           "description": "set_time 使用的本地时间（HH:MM）。默认值为 08:00。"
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "维护支出总计的时段，以天为单位。1 到 4 个数字，范围 1 到 3650。每个时段有一个传感器。"
         },
         "cost_summary_panel": {
-          "name": "在面板中显示支出",
+          "name": "支出摘要",
           "description": "在面板的任务列表上方显示支出总计。"
         },
         "task_device_entities": {
-          "name": "在设备页面上启用任务实体",
+          "name": "设备页面实体",
           "description": "启用每个任务添加到其设备页面上的“标记完成”按钮以及到期和逾期传感器。关闭时会禁用它们，并保留其实体 ID。"
         }
       }
@@ -847,11 +847,11 @@
       "description": "分离零件的附件文件（收据/规格表/照片），并删除磁盘上保存的副本。请通过面板上传或替换文件；此服务仅处理移除操作。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "该零件所属设备的 ID。名称同样可用。面板中会显示 ID。"
         },
         "part_id": {
-          "name": "零件名称或 ID",
+          "name": "部件",
           "description": "要移除文件的零件的 ID。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -861,7 +861,7 @@
       "description": "将链接文档（手册/保修/收据）附加到设备。请从面板上传文件；此服务仅处理链接。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要附加文档的设备的 id。名称同样可用。面板中会显示 ID。"
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "从设备分离文档。对于上传的文件，存储的副本也会从磁盘中删除。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "文档所属设备的 id。名称同样可用。面板中会显示 ID。"
         },
         "document_id": {
-          "name": "文档名称或 ID",
+          "name": "文档",
           "description": "要删除的文档的 id。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -889,11 +889,11 @@
       "description": "编辑设备上的现有文档——重命名它，或（对于链接文档）更改其 URL。上传的文件只能重命名。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "文档所属设备的 id。名称同样可用。面板中会显示 ID。"
         },
         "document_id": {
-          "name": "文档名称或 ID",
+          "name": "文档",
           "description": "要编辑的文档的 id。名称同样可用。面板中会显示 ID。"
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "为已记录的完成项重新设置时间戳(将其改为更早的日期或更正它),通过其当前时间戳标识。与更新完成记录不同,此操作会更改完成项的日期/时间,并根据结果重新计算任务的上次完成和下次到期日期。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要移动其完成记录的任务的 id。名称同样可用。面板中会显示 ID。"
         },
         "old_ts": {
@@ -925,7 +925,7 @@
       "description": "从任务历史中移除一条完成记录（撤销误点的“完成”），通过其时间戳标识。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要移除完成记录的任务的 ID。名称同样可用。面板中会显示 ID。"
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "从设备的归档历史中移除一条完成记录，通过原始任务 ID 和时间戳标识。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "要编辑归档历史的设备的 ID。名称同样可用。面板中会显示 ID。"
         },
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "归档完成记录所属的原始任务的 ID。名称同样可用。面板中会显示 ID。"
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "生成一个短期有效的 URL（无需身份验证标头），外部调用方可通过它获取文档的字节数据，例如通过 MCP 连接的智能体。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "文档所属设备的 id。名称同样可用。面板中会显示 ID。"
         },
         "document_id": {
-          "name": "文档名称或 ID",
+          "name": "文档",
           "description": "要为其签署 URL 的文档的 ID。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "生成一个短期有效的 URL（无需身份验证标头），外部调用方可通过它获取零件附件文件的字节数据，例如通过 MCP 连接的智能体。",
       "fields": {
         "asset_id": {
-          "name": "资产名称或 ID",
+          "name": "电器",
           "description": "该零件所属设备的 ID。名称同样可用。面板中会显示 ID。"
         },
         "part_id": {
-          "name": "零件名称或 ID",
+          "name": "部件",
           "description": "要签署其附件文件 URL 的零件的 ID。名称同样可用。面板中会显示 ID。"
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "从任务中移除一张照片并删除其文件。请在面板中添加照片，因为服务调用无法携带文件。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "拥有该照片的任务的 ID。名称同样可用。面板中会显示 ID。"
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "将一张照片设为其任务的封面。封面是第一张照片，会显示在任务列表、任务页面和完成对话框中。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "拥有该照片的任务的 ID。名称同样可用。面板中会显示 ID。"
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "生成一个短期有效的 URL（无需身份验证标头），用于获取任务照片的字节数据，例如在通知中显示照片。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "拥有该照片的任务的 ID。名称同样可用。面板中会显示 ID。"
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "按时间戳修改已记录跳过的详情。跳过保留原有日期，计划安排不受影响。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要编辑其跳过记录的任务 id。名称同样可用。面板中会显示 ID。"
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "为什么这一次被跳过。留空即清除。"
         },
         "who": {
-          "name": "执行人",
+          "name": "人员",
           "description": "由谁决定跳过。留空即清除。"
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "按时间戳移除一条已记录的跳过。撤销最近一次重置用量计的跳过时，该计数也会一并还原。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要移除其跳过记录的任务 id。名称同样可用。面板中会显示 ID。"
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "按当前时间戳为一条已记录的跳过改期。任务的计划安排不受影响。",
       "fields": {
         "task_id": {
-          "name": "任务名称或 ID",
+          "name": "任务",
           "description": "要移动其跳过记录的任务 id。名称同样可用。面板中会显示 ID。"
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "没有名为 {notification} 的通知。"
     },
     "notify_no_targets": {
-      "message": "此通知没有发送目标——请在设置 → 通知中添加“发送至”设备，或在调用时传入 target:。"
+      "message": "此通知没有发送目标——请在设置 → 通知的“发送目标”中添加设备，或在调用时传入 target:。"
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

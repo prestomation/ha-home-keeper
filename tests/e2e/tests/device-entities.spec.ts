@@ -115,7 +115,7 @@ test.describe('Home Keeper panel — task entities on device pages', () => {
       const panel = page.locator('home-keeper-panel').first();
       await openSettingsSection(panel, 'general');
       const card = panel.locator('#hk-settings-general');
-      await expect(card).toContainText('Enable task entities on device pages');
+      await expect(card).toContainText('Device page entities');
       expect(await readOption()).toBe(true);
 
       // The card draws again when the options load, which can drop a click on the old

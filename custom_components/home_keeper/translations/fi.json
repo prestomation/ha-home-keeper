@@ -16,16 +16,16 @@
         "title": "Home Keeper -asetukset",
         "description": "Synkronoi laiteluokan ”ongelma” binäärianturit tehtäviksi. Synkronoitu tehtävä pysyy aktiivisena niin kauan kuin anturi ilmoittaa ongelmasta ja tyhjenee automaattisesti, kun lähdeintegraatio ratkaisee sen; sitä ei voi merkitä valmiiksi Home Keeperissä. Sulje alta pois tietyt anturit, alueet tai tunnisteet.",
         "data": {
-          "sync_problem_sensors": "Synkronoi ongelma-anturit tehtäviksi",
+          "sync_problem_sensors": "Ongelma-anturien synkronointi",
           "problem_sensor_exclude_entities": "Poissuljetut anturit",
           "problem_sensor_exclude_devices": "Poissuljetut laitteet",
           "problem_sensor_exclude_areas": "Poissuljetut alueet",
           "problem_sensor_exclude_labels": "Poissuljetut tunnisteet",
           "one_off_retention_days": "Kertaluonteisten säilytys (päivää)",
           "shopping_list_entity": "Ostoslista",
-          "shopping_line_style": "Teksti ostoslistalla",
+          "shopping_line_style": "Ostoslistarivin teksti",
           "due_time_mode": "Erääntymisaika",
-          "due_time": "Kiinteä erääntymisaika"
+          "due_time": "Kellonaika"
         },
         "data_description": {
           "sync_problem_sensors": "Synkronoitu tehtävä sulkeutuu vasta, kun lähdeintegraatio ratkaisee ongelman, ei Valmis-painikkeesta. Sen muistutukset tarjoavat Torkun Valmis-painikkeen sijaan.",
@@ -84,7 +84,7 @@
           "description": "Anturitehtäville: kartta sidotusta numeerisesta anturista – entity_id, tila (usage tai threshold) ja sen kentät."
         },
         "last_completed": {
-          "name": "Viimeksi suoritettu",
+          "name": "Viimeisin suoritus",
           "description": "Valinnainen 'viimeksi tehty' -päivämäärä. Lisää aloitussuorituksen, jolloin kelluvaa tehtävää aletaan mitata tästä päivämäärästä (seuraava eräpäivä = viimeksi tehty + aikaväli) sen sijaan, että se erääntyisi heti. Jätä pois tehtävälle, jota ei ole koskaan tehty."
         },
         "device_id": {
@@ -116,7 +116,7 @@
           "description": "Home Assistant -tunnisteen tunnus (Tunnisteet-näkymästä), jonka lukeminen suorittaa tämän tehtävän. Lukeminen merkitsee tehtävän tehdyksi."
         },
         "require_tag_scan": {
-          "name": "Vaadi tunnisteen lukemista",
+          "name": "Pakollinen tunnisteen luku",
           "description": "Vain liitetty tunniste voi suorittaa tämän tehtävän. Kaikki muut tavat merkitä se tehdyksi hylätään. Vaatii tunnisteen."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Mitkä suorituksen metatietokentät paneeli tekee pakollisiksi, kun suorituksen tiedot on required – mikä tahansa seuraavista: note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktiivinen kausi",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Päivitä olemassa olevan tehtävän kenttiä.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Päivitettävän tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "Sen Home Assistant -tunnisteen tunnus, jonka lukeminen suorittaa tämän tehtävän. Tyhjä arvo poistaa liitoksen; se epäonnistuu, kun lukemista vaaditaan."
         },
         "require_tag_scan": {
-          "name": "Vaadi tunnisteen lukemista",
+          "name": "Pakollinen tunnisteen luku",
           "description": "Vain liitetty tunniste voi suorittaa tämän tehtävän. Vaatii tunnisteen."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Mitkä suorituksen metatietokentät paneeli tekee pakollisiksi, kun suorituksen tiedot on required – mikä tahansa seuraavista: note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Aktiivinen kausi",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Poista tehtävä.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Poistettavan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Merkitse tehtävä valmiiksi ja siirrä sen toistuvuutta eteenpäin.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Valmistuvan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "completed_at": {
-          "name": "Valmistumisaika",
+          "name": "Suoritusaika",
           "description": "Valinnainen valmistumisaika (oletuksena nykyhetki)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Valinnainen Home Assistant -kuvan lähetystunnus, joka liitetään suorituskuvaksi (paneeli asettaa tämän, kun lähetät kuvan suoritusvalintaikkunasta)."
         },
         "who": {
-          "name": "Kuka",
+          "name": "Henkilö",
           "description": "Valinnainen henkilö, joka suoritti tehtävän (person-entiteetin tunnus)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Muokkaa jo tallennetun suorituksen metatietoja (muistiinpano, kustannus, kuva, kuka), joka tunnistetaan aikaleimasta. Ei muuta aikataulua eikä eräpäivää.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jonka suoritusta muokkaat. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Uusi kuvan lähetystunnus (jätä pois tai tyhjäksi tyhjentääksesi sen)."
         },
         "who": {
-          "name": "Kuka",
+          "name": "Henkilö",
           "description": "Uusi person-entiteetin tunnus (jätä pois tai tyhjäksi tyhjentääksesi sen)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Viritä ehtopohjainen (laukaistava) tehtävä niin, että se näkyy nyt erääntyneenä — käyttäjälle suunnattu vastine toiminnolle Merkitse tehtävä valmiiksi (joka palauttaa sen lepotilaan). Idempotentti; pätee vain laukaistaviin tehtäviin.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Viritettävän laukaistavan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Ankkuroi käyttöön perustuvan (mittari-) anturitehtävän lähtöarvon uudelleen kirjaamatta suoritusta. Käytä sitä, kun työ tehtiin ennen kuin Home Keeper seurasi sitä, tai kun sidottu mittari vaihdettiin tai nollattiin. Jos jätät lähtöarvon pois, ankkurointi tehdään anturin nykyiseen lukemaan. Pätee vain käyttötilassa olevaan anturitehtävään.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Uudelleen ankkuroitavan käyttöanturitehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Lykkää tehtävän eräpäivää tallentamatta suoritusta tai siirtämättä sen toistoa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Lykättävän tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "hours": {
           "name": "Tunnit",
-          "description": "Kuinka monta tuntia tehtävää lykätään (oletus 24). Älä aseta Tunnit- ja Mihin asti -kenttää samassa kutsussa."
+          "description": "Kuinka monta tuntia tehtävää lykätään (oletus 24). Älä aseta Tunnit- ja Lykkäyksen päättymisaika -kenttää samassa kutsussa."
         },
         "until": {
-          "name": "Mihin asti",
-          "description": "Lykkää tehtävän tarkalleen tähän päivämäärään ja kellonaikaan tuntimäärän sijaan. Älä aseta Tunnit- ja Mihin asti -kenttää samassa kutsussa."
+          "name": "Lykkäyksen päättymisaika",
+          "description": "Lykkää tehtävän tarkalleen tähän päivämäärään ja kellonaikaan tuntimäärän sijaan. Älä aseta Tunnit- ja Lykkäyksen päättymisaika -kenttää samassa kutsussa."
         },
         "origin": {
           "name": "Alkuperä",
@@ -392,7 +392,7 @@
       "description": "Siirtää tehtävän seuraavaan esiintymäänsä kirjaamatta suoritusta. Ohitus kirjataan erikseen, joten se ei koskaan käy suorituksesta.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Ohitettavan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Miksi tämä kerta ohitettiin."
         },
         "who": {
-          "name": "Kuka",
+          "name": "Henkilö",
           "description": "Kuka päätti ohittaa sen."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Kuittaa tehtävän 1 vaiheen tai poistaa sen kuittauksen. Jos vaiheella on alivaiheita, tämä asettaa ne kaikki. Tehtävä pysyy avoimena, kunnes merkitset sen valmiiksi.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Tehtävän tunnus tai nimi."
         },
         "step_id": {
-          "name": "Vaiheen teksti tai tunnus",
+          "name": "Vaihe",
           "description": "Vaiheen teksti tai tunnus. Käytä tunnusta, jos 2 vaiheella on sama teksti."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Siirtää tehtävän eräpäivän tähän hetkeen sen toistuvasta aikataulusta riippumatta, kirjaamatta suoritusta tai muuttamatta sen toistoa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Aikaistettavan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Siirtää kiinteän tehtävän aikataulun yhden päivän uuteen päivään ja kellonaikaan. Muut päivät eivät muutu. Kumoa siirto siirtämällä päivä takaisin alkuperäiseen aikaansa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Tehtävän tunnus. Myös nimi toimii. Paneeli näyttää tunnuksen."
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "Linkittää tehtävän 1 tai useampaan laitteen kulutustarvikkeeseen tai osaan. Jokainen suoritus vähentää kunkin osan määrän sen varastosta. Osa, joka laskee tilausrajalle, laukaisee vähäisen varaston tapahtuman. Lähetä parts-luettelo. Poista linkit lähettämällä tyhjä parts-luettelo.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Viritettävän laukaistavan tehtävän tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "asset_id": {
-          "name": "Laitteen nimi tai ID (vanhentunut)",
+          "name": "Laite (vanhentunut)",
           "description": "Vanhentunut. Käytä parts-kenttää. Tämä kenttä poistetaan myöhemmässä versiossa. Linkitettävän yhden osan laite, ID:n tai nimen mukaan."
         },
         "part_id": {
-          "name": "Osan nimi tai ID (vanhentunut)",
+          "name": "Osa (vanhentunut)",
           "description": "Vanhentunut. Käytä parts-kenttää. Tämä kenttä poistetaan myöhemmässä versiossa. Linkitettävä yksi osa, ID:n tai nimen mukaan."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Ohittaa profiilin oman tilan tässä kutsussa: overdue (vain myöhässä olevat tehtävät), due_soon (myöhässä olevat ja pian erääntyvät tehtävät), all (kaikki ajastetut tehtävät) tai none (ei vastaa mitään tehtävää, jolloin Kaikki tehty -ilmoitus lähetetään tarvittaessa)."
         },
         "when_empty": {
-          "name": "Kun mikään ei vastaa",
+          "name": "Tyhjä tulos",
           "description": "Mitä kutsu lähettää, jos suodatin ei vastaa mitään tehtävää. Oletuksena on skip: mitään ei lähetetä. Aseta se arvoon all_clear lähettääksesi Kaikki tehty -ilmoituksen sen sijaan."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Päivitä olemassa olevan laitteen/kohteen kenttiä.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Päivitettävän kohteen tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Päivitä nimi ja osaluettelo laitteelle, jota toinen integraatio hallinnoi. Kunkin osan varastokentät eivät muutu.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Päivitettävän kohteen tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Poista laite/kohde. Sen virtuaalilaite (jos sellainen on) poistetaan ja siihen liitetyt tehtävät muuttuvat itsenäisiksi.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Poistettavan kohteen tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Piilota laite/kohde oletusnäkymästä poistamatta sen tietoja. Sen laite, entiteetit ja liitetyt tehtävät pysyvät koskemattomina; restore_asset kumoaa tämän.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Arkistoitavan kohteen tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Kumoaa archive_asset-toiminnon ja palauttaa arkistoidun laitteen oletusnäkymään.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Palautettavan kohteen tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Muuta varaosan varastomäärää etumerkillisellä erotuksella (rajoitettu nollaan); desimaalit ovat sallittuja. Kun vähennys saavuttaa tilausrajan tai ylittää sen, käynnistyy alhaisen varaston tapahtuma.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon varaosa kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "part_id": {
-          "name": "Varaosan nimi tai tunnus",
+          "name": "Osa",
           "description": "Sen varaosan tunnus, jonka varastoa säädetään. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Palauttaa jokaisen tehtävän ja laitteen yhtenä siirrettävänä asiakirjana sekä saman asiakirjan valmiina YAML-tiedostona avaimen \"yaml\" alla.",
       "fields": {
         "include": {
-          "name": "Ota mukaan",
+          "name": "Osiot",
           "description": "Mitkä osat viedään: laitteet, tehtävät, asetukset tai kumppanin toimialue. Oletuksena kaikki."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Pakettitiedoston nimi kansiossa home_keeper_exports. Käytä sitä asiakirjan sijaan."
         },
         "dry_run": {
-          "name": "Vain esikatselu",
+          "name": "Esikatselu",
           "description": "Tarkistaa asiakirjan ja kertoo, mikä muuttuisi, kirjoittamatta mitään."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Miten tarkoitettu tietue haetaan. \"auto\" hakee tunnuksella, sitten external_id-arvolla, sitten nimellä. \"none\" luo jokaisen tietueen."
         },
         "include_settings": {
-          "name": "Sisällytä asetukset",
+          "name": "Asetusten tuonti",
           "description": "Tuo myös asiakirjan profiilit, ilmoitukset ja asetukset."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Päivitä Home Keeperin integraatioasetukset – samat kuin paneelin Asetukset-välilehdellä ja asetusvalintaikkunassa. Vain annetut kentät muuttuvat.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Synkronoi ongelma-anturit tehtäviksi"
+          "name": "Ongelma-anturien synkronointi"
         },
         "problem_sensor_exclude_entities": {
           "name": "Poissuljetut anturit"
@@ -809,7 +809,7 @@
           "description": "Olemassa oleva tehtävälista, johon automaattiset ostomuistutukset synkronoidaan. Siellä tehdyksi merkitty kohde kuittaa muistutuksen ja täydentää varaston. Tyhjä kenttä poistaa toiminnon käytöstä."
         },
         "shopping_line_style": {
-          "name": "Teksti ostoslistalla",
+          "name": "Ostoslistarivin teksti",
           "description": "Miten ostomuistutus näkyy ostoslistalla. with_verb (oletus) näyttää muistutuksen nimen, esimerkiksi ”Osta huuhteluaine”. product_only näyttää vain varaosan nimen."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Milloin jokaisen suorituksen jälkeen toistuva tehtävä erääntyy. completion (oletus) säilyttää viimeisen suorituksen, lykkäyksen tai ohituksen kellonajan. set_time asettaa erääntymisen eräpäivän kellonaikaan due_time."
         },
         "due_time": {
-          "name": "Kiinteä erääntymisaika",
+          "name": "Kellonaika",
           "description": "Paikallinen kellonaika (HH:MM) asetukselle set_time. Oletus on 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "Huoltokulujen summien jaksot päivinä. 1–4 lukua väliltä 1–3650. Jokainen jakso saa anturin."
         },
         "cost_summary_panel": {
-          "name": "Näytä kulut paneelissa",
+          "name": "Kulujen yhteenveto",
           "description": "Näyttää kulujen summat tehtäväluettelon yläpuolella paneelissa."
         },
         "task_device_entities": {
-          "name": "Ota tehtäväentiteetit käyttöön laitesivuilla",
+          "name": "Laitesivun entiteetit",
           "description": "Ottaa käyttöön Merkitse tehdyksi -painikkeen sekä erääntymis- ja myöhästymisanturit, jotka kukin tehtävä lisää laitteensa sivulle. Pois päältä poistaa ne käytöstä ja säilyttää niiden entiteettitunnukset."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Irrottaa varaosan liitetyn tiedoston (kuitti/tietolomake/kuva) ja poistaa sen tallennetun kopion levyltä. Lataa tai korvaa tiedosto paneelista; tämä palvelu käsittelee vain poistamisen.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon varaosa kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "part_id": {
-          "name": "Varaosan nimi tai tunnus",
+          "name": "Osa",
           "description": "Sen varaosan tunnus, jonka tiedosto poistetaan. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Liittää linkkiasiakirjan (opas/takuu/kuitti) laitteeseen. Lataa tiedostot paneelista; tämä palvelu käsittelee vain linkkejä.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon asiakirja liitetään. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Irrottaa asiakirjan laitteesta. Ladatun tiedoston tallennettu kopio poistetaan myös levyltä.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon asiakirja kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "document_id": {
-          "name": "Asiakirjan nimi tai tunnus",
+          "name": "Asiakirja",
           "description": "Poistettavan asiakirjan tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Muokkaa laitteen olemassa olevaa asiakirjaa – nimeä se uudelleen tai (linkkiasiakirjoille) vaihda sen URL-osoite. Ladatut tiedostot voi vain nimetä uudelleen.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon asiakirja kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "document_id": {
-          "name": "Asiakirjan nimi tai tunnus",
+          "name": "Asiakirja",
           "description": "Muokattavan asiakirjan tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Antaa jo tallennetulle suoritukselle uuden aikaleiman (siirtää sen menneisyyteen tai korjaa sen), tunnistettuna nykyisestä aikaleimasta. Toisin kuin Päivitä suoritus, tämä muuttaa suorituksen päivämäärää/aikaa ja laskee tehtävän viimeisimmän suorituksen ja seuraavan eräpäivän uudelleen tuloksen perusteella.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jonka suoritusta siirrät. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "old_ts": {
@@ -925,7 +925,7 @@
       "description": "Poistaa yhden suorituksen tehtävän historiasta (kumoaa vahingossa tehdyn ”valmis”), tunnistettuna aikaleimalla.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jonka suorituksen poistat. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Poistaa yhden suorituksen laitteen arkistoidusta historiasta, tunnistettuna alkuperäisen tehtävän tunnuksella ja aikaleimalla.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, jonka arkistoitua historiaa muokkaat. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Alkuperäisen tehtävän tunnus, johon arkistoitu suoritus kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Luo lyhytikäisen URL-osoitteen (ei vaadi todennusotsaketta), josta ulkoinen kutsuja voi noutaa asiakirjan tavut, esim. MCP-yhdistetty agentti.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon asiakirja kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "document_id": {
-          "name": "Asiakirjan nimi tai tunnus",
+          "name": "Asiakirja",
           "description": "Sen asiakirjan tunnus, jolle URL allekirjoitetaan. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Luo lyhytikäisen URL-osoitteen (ei vaadi todennusotsaketta), josta ulkoinen kutsuja voi noutaa varaosan liitetyn tiedoston tavut, esim. MCP-yhdistetty agentti.",
       "fields": {
         "asset_id": {
-          "name": "Kohteen nimi tai tunnus",
+          "name": "Laite",
           "description": "Sen laitteen tunnus, johon varaosa kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "part_id": {
-          "name": "Varaosan nimi tai tunnus",
+          "name": "Osa",
           "description": "Sen varaosan tunnus, jonka liitetylle tiedostolle URL allekirjoitetaan. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Poistaa valokuvan tehtävästä ja sen tiedoston. Lisää valokuvat paneelissa, koska palvelukutsu ei voi kuljettaa tiedostoa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jolla valokuva on. Myös nimi toimii. Paneeli näyttää tunnuksen."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Tekee valokuvasta tehtävänsä kansikuvan. Kansikuva on ensimmäinen valokuva. Se näkyy tehtäväluettelossa, tehtäväsivulla ja valmis-ikkunassa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jolla valokuva on. Myös nimi toimii. Paneeli näyttää tunnuksen."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Luo lyhytikäisen URL-osoitteen (ei todennusotsaketta), joka antaa tehtävän valokuvan tavut, esimerkiksi valokuvan näyttämiseen ilmoituksessa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jolla valokuva on. Myös nimi toimii. Paneeli näyttää tunnuksen."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Muokkaa kirjatun ohituksen tietoja, jotka tunnistetaan aikaleimasta. Ohitus säilyttää päivämääränsä eikä aikatauluun kosketa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jonka ohitusta muokkaat. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Miksi tämä kerta ohitettiin. Tyhjä arvo poistaa sen."
         },
         "who": {
-          "name": "Kuka",
+          "name": "Henkilö",
           "description": "Kuka päätti ohittaa sen. Tyhjä arvo poistaa sen."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Poistaa kirjatun ohituksen, joka tunnistetaan aikaleimasta. Viimeksi käyttömittarin nollanneen ohituksen kumoaminen palauttaa kyseisen mittarin.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jonka ohituksen poistat. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Muuttaa kirjatun ohituksen päivämäärää; ohitus tunnistetaan nykyisestä aikaleimastaan. Tehtävän aikatauluun ei kosketa.",
       "fields": {
         "task_id": {
-          "name": "Tehtävän nimi tai tunnus",
+          "name": "Tehtävä",
           "description": "Sen tehtävän tunnus, jonka ohitusta siirrät. Myös sen nimi käy. Paneeli näyttää tunnuksen."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Ei ilmoitusta nimeltä {notification}."
     },
     "notify_no_targets": {
-      "message": "Tällä ilmoituksella ei ole lähetyskohdetta – lisää \"Lähetä laitteelle\" -laite kohdassa Asetukset → Ilmoitukset tai anna target: kutsussa."
+      "message": "Tällä ilmoituksella ei ole lähetyskohdetta – lisää laite kenttään \"Vastaanottajat\" kohdassa Asetukset → Ilmoitukset tai anna target: kutsussa."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

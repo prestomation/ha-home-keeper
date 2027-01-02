@@ -16,16 +16,16 @@
         "title": "Opzioni di Home Keeper",
         "description": "Sincronizza i sensori binari con classe dispositivo «problema» come attività. Un'attività sincronizzata resta attiva finché il sensore segnala un problema e si azzera automaticamente quando l'integrazione di origine lo risolve; non può essere completata in Home Keeper. Escludi sotto sensori, aree o etichette specifici.",
         "data": {
-          "sync_problem_sensors": "Sincronizza i sensori di problema come attività",
+          "sync_problem_sensors": "Sincronizzazione sensori di problema",
           "problem_sensor_exclude_entities": "Sensori esclusi",
           "problem_sensor_exclude_devices": "Dispositivi esclusi",
           "problem_sensor_exclude_areas": "Aree escluse",
           "problem_sensor_exclude_labels": "Etichette escluse",
           "one_off_retention_days": "Conservazione delle attività singole (giorni)",
           "shopping_list_entity": "Lista della spesa",
-          "shopping_line_style": "Testo nella lista della spesa",
+          "shopping_line_style": "Testo della riga della spesa",
           "due_time_mode": "Ora di scadenza",
-          "due_time": "Ora di scadenza fissa"
+          "due_time": "Ora del giorno"
         },
         "data_description": {
           "sync_problem_sensors": "Un'attività sincronizzata si chiude solo quando l'integrazione di origine risolve il problema, non toccando Fatto. I suoi promemoria offrono Posticipa invece di Fatto.",
@@ -116,7 +116,7 @@
           "description": "Id di un'etichetta di Home Assistant (dal pannello Etichette) la cui scansione completa questa attività. Scansionarla segna l'attività come fatta."
         },
         "require_tag_scan": {
-          "name": "Richiedi la scansione dell'etichetta",
+          "name": "Scansione del tag obbligatoria",
           "description": "Solo l'etichetta collegata può completare questa attività. Qualsiasi altro modo di segnarla come fatta viene rifiutato. Richiede un'etichetta."
         },
         "snooze_hours": {
@@ -136,7 +136,7 @@
           "description": "Quali campi di metadati del completamento il pannello rende obbligatori quando il dettaglio del completamento è required — uno tra note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Stagione attiva",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
         "enabled": {
@@ -150,7 +150,7 @@
       "description": "Aggiorna i campi di un'attività esistente.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività da aggiornare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "name": {
@@ -222,7 +222,7 @@
           "description": "Id dell'etichetta di Home Assistant la cui scansione completa questa attività. Invia un valore vuoto per scollegarla; fallisce finché la scansione è richiesta."
         },
         "require_tag_scan": {
-          "name": "Richiedi la scansione dell'etichetta",
+          "name": "Scansione del tag obbligatoria",
           "description": "Solo l'etichetta collegata può completare questa attività. Richiede un'etichetta."
         },
         "snooze_hours": {
@@ -242,7 +242,7 @@
           "description": "Quali campi di metadati del completamento il pannello rende obbligatori quando il dettaglio del completamento è required — uno tra note, cost, photo, who."
         },
         "active_season": {
-          "name": "Active season",
+          "name": "Stagione attiva",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
         "enabled": {
@@ -256,7 +256,7 @@
       "description": "Elimina un'attività.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività da eliminare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "force": {
@@ -274,11 +274,11 @@
       "description": "Contrassegna un'attività come completata e fai avanzare la sua ricorrenza.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività da completare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "completed_at": {
-          "name": "Completata il",
+          "name": "Data di completamento",
           "description": "Timestamp di completamento facoltativo (predefinito: adesso)."
         },
         "origin": {
@@ -298,7 +298,7 @@
           "description": "Id facoltativo di un'immagine caricata in Home Assistant da allegare come foto del completamento (il pannello lo imposta quando carichi dalla finestra di completamento)."
         },
         "who": {
-          "name": "Chi",
+          "name": "Persona",
           "description": "Persona facoltativa che ha eseguito l'attività (un id di entità persona)."
         },
         "reading": {
@@ -312,7 +312,7 @@
       "description": "Modifica i metadati (nota, costo, foto, chi) di un completamento già registrato, identificato dalla sua marca temporale. Non modifica la pianificazione né la data di scadenza.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività di cui stai modificando il completamento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "ts": {
@@ -332,7 +332,7 @@
           "description": "Nuovo id di immagine caricata (ometti o lascia vuoto per cancellarlo)."
         },
         "who": {
-          "name": "Chi",
+          "name": "Persona",
           "description": "Nuovo id di entità persona (ometti o lascia vuoto per cancellarlo)."
         },
         "reading": {
@@ -346,7 +346,7 @@
       "description": "Arma un'attività guidata da condizione (attivata) in modo che risulti dovuta ora — la controparte rivolta all'utente di Completa attività (che la riporta in stato dormiente). Idempotente; valido solo per attività attivate.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività attivata da armare. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -356,7 +356,7 @@
       "description": "Riancora il valore di partenza di un'attività con sensore di utilizzo (contatore) senza registrare un completamento. Utile quando il lavoro è stato svolto prima che Home Keeper lo monitorasse, o quando il contatore collegato è stato sostituito o azzerato. Omettendo il valore di partenza si ancora alla lettura attuale del sensore. Valido solo per un'attività con sensore in modalità utilizzo.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività con sensore di utilizzo da riancorare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "baseline": {
@@ -370,16 +370,16 @@
       "description": "Rinvia la data di scadenza di un'attività senza registrare un completamento né far avanzare la ricorrenza.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività da posporre. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "hours": {
           "name": "Ore",
-          "description": "Di quante ore rinviare l'attività (24 come predefinito). Non impostare Ore e Fino a nella stessa chiamata."
+          "description": "Di quante ore rinviare l'attività (24 come predefinito). Non impostare Ore e Fine del rinvio nella stessa chiamata."
         },
         "until": {
-          "name": "Fino a",
-          "description": "Rinvia l'attività a questa data e ora esatte anziché di un numero di ore. Non impostare Ore e Fino a nella stessa chiamata."
+          "name": "Fine del rinvio",
+          "description": "Rinvia l'attività a questa data e ora esatte anziché di un numero di ore. Non impostare Ore e Fine del rinvio nella stessa chiamata."
         },
         "origin": {
           "name": "Origine",
@@ -392,7 +392,7 @@
       "description": "Porta un'attività alla sua occorrenza successiva senza registrare un completamento. Il salto viene annotato a parte, quindi non conta mai come completamento.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività da saltare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "note": {
@@ -400,7 +400,7 @@
           "description": "Perché questa occorrenza è stata lasciata passare."
         },
         "who": {
-          "name": "Chi",
+          "name": "Persona",
           "description": "Chi ha deciso di saltarla."
         },
         "reading": {
@@ -418,11 +418,11 @@
       "description": "Spunta 1 passaggio di un'attività o toglie la spunta. Per un passaggio con sottopassaggi, questo vale per tutti i suoi sottopassaggi. L'attività resta aperta finché non la completi.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id o il nome dell'attività."
         },
         "step_id": {
-          "name": "Testo o ID del passaggio",
+          "name": "Passaggio",
           "description": "Il testo o l'id del passaggio. Usa l'id se 2 passaggi hanno lo stesso testo."
         },
         "done": {
@@ -440,7 +440,7 @@
       "description": "Anticipa a oggi la data di scadenza di un'attività, indipendentemente dalla sua pianificazione periodica, senza registrare un completamento né modificare la ricorrenza.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività da anticipare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "origin": {
@@ -454,7 +454,7 @@
       "description": "Sposta una data del calendario di un'attività fissa a una nuova data e ora. Le altre date non cambiano. Per annullare uno spostamento, riporta la data alla sua ora originale.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività. Funziona anche il nome. Il pannello mostra l'id."
         },
         "occurrence": {
@@ -476,15 +476,15 @@
       "description": "Collega un'attività a 1 o più materiali di consumo o parti di un apparecchio. Ogni completamento preleva la quantità di ogni parte dalla sua scorta. Una parte che scende alla soglia di riordino genera un evento di scorta bassa. Invia l'elenco parts. Invia un elenco parts vuoto per rimuovere i collegamenti.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività attivata da armare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "asset_id": {
-          "name": "Nome o ID dell'apparecchio (deprecato)",
+          "name": "Elettrodomestico (deprecato)",
           "description": "Deprecato. Usa parts. Questo campo sarà rimosso in una versione successiva. L'apparecchio dell'unica parte da collegare, per ID o nome."
         },
         "part_id": {
-          "name": "Nome o ID della parte (deprecato)",
+          "name": "Componente (deprecato)",
           "description": "Deprecato. Usa parts. Questo campo sarà rimosso in una versione successiva. L'unica parte da collegare, per ID o nome."
         },
         "quantity": {
@@ -518,7 +518,7 @@
           "description": "Sostituisce lo stato del profilo per questa chiamata: overdue (solo attività scadute), due_soon (attività scadute e in scadenza), all (tutte le attività programmate) o none (non corrisponde a nessuna attività, per inviare la notifica Tutto in ordine su richiesta)."
         },
         "when_empty": {
-          "name": "Quando nulla corrisponde",
+          "name": "Risultato vuoto",
           "description": "Cosa invia una chiamata se il filtro non corrisponde a nessuna attività. Il valore predefinito è skip: non viene inviato nulla. Impostalo su all_clear per inviare invece la notifica Tutto in ordine."
         }
       }
@@ -602,7 +602,7 @@
       "description": "Aggiorna i campi di un elettrodomestico/asset esistente.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'asset da aggiornare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "name": {
@@ -668,7 +668,7 @@
       "description": "Aggiorna il nome e l'elenco dei componenti di un elettrodomestico gestito da un'altra integrazione. I campi di scorta di ogni componente non cambiano.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'asset da aggiornare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "name": {
@@ -686,7 +686,7 @@
       "description": "Elimina un elettrodomestico/asset. Il suo dispositivo virtuale (se presente) viene rimosso e le attività ad esso collegate diventano autonome.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'asset da eliminare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "force": {
@@ -700,7 +700,7 @@
       "description": "Nasconde un elettrodomestico/asset dalla vista predefinita senza eliminarne i dati. Il suo dispositivo, le entità e le attività collegate restano intatti; restore_asset annulla l'operazione.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'asset da archiviare. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -710,7 +710,7 @@
       "description": "Annulla archive_asset, riportando un elettrodomestico archiviato nella vista predefinita.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'asset da ripristinare. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -724,11 +724,11 @@
       "description": "Modifica la quantità di ricambi disponibili di un delta con segno (limitato a zero); sono ammessi i decimali. Quando una diminuzione raggiunge o supera la soglia di riordino, viene attivato un evento di scorte basse.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui appartiene il ricambio. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "part_id": {
-          "name": "Nome o ID ricambio",
+          "name": "Componente",
           "description": "L'id del ricambio di cui regolare le scorte. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "delta": {
@@ -746,7 +746,7 @@
       "description": "Restituisce ogni attività e ogni elettrodomestico in un documento trasferibile, insieme allo stesso documento come file YAML pronto da salvare, sotto la chiave \"yaml\".",
       "fields": {
         "include": {
-          "name": "Includi",
+          "name": "Sezioni",
           "description": "Quali sezioni esportare: elettrodomestici, attività, impostazioni o il dominio di un compagno. Tutte per impostazione predefinita."
         },
         "kind": {
@@ -768,7 +768,7 @@
           "description": "Il nome di un file pacchetto nella cartella home_keeper_exports. Usalo al posto del documento."
         },
         "dry_run": {
-          "name": "Solo anteprima",
+          "name": "Anteprima",
           "description": "Controlla il documento e riferisce che cosa cambierebbe, senza scrivere nulla."
         },
         "match": {
@@ -776,7 +776,7 @@
           "description": "Come si trova il record a cui si riferisce. \"auto\" cerca per id, poi external_id, poi il nome. \"none\" crea ogni record."
         },
         "include_settings": {
-          "name": "Includi le impostazioni",
+          "name": "Importazione delle impostazioni",
           "description": "Importa anche i profili, le notifiche e le opzioni del documento."
         }
       }
@@ -786,7 +786,7 @@
       "description": "Aggiorna le opzioni dell'integrazione Home Keeper: le stesse impostazioni della scheda Impostazioni del pannello e del flusso opzioni. Cambiano solo i campi forniti.",
       "fields": {
         "sync_problem_sensors": {
-          "name": "Sincronizza i sensori di problema come attività"
+          "name": "Sincronizzazione sensori di problema"
         },
         "problem_sensor_exclude_entities": {
           "name": "Sensori esclusi"
@@ -809,7 +809,7 @@
           "description": "Una lista attività esistente con cui sincronizzare i promemoria di acquisto automatico. Spuntare una voce lì completa il promemoria e ripristina la scorta. Un campo vuoto disattiva la funzione."
         },
         "shopping_line_style": {
-          "name": "Testo nella lista della spesa",
+          "name": "Testo della riga della spesa",
           "description": "Come appare un promemoria di acquisto nella lista della spesa. with_verb (predefinito) mostra il nome del promemoria, per esempio «Comprare ammorbidente». product_only mostra solo il nome del ricambio."
         },
         "due_time_mode": {
@@ -817,7 +817,7 @@
           "description": "Quando scade un'attività che si ripete dopo ogni completamento. completion (predefinito) mantiene l'ora dell'ultimo completamento, rinvio o salto. set_time la fa scadere a due_time nel giorno di scadenza."
         },
         "due_time": {
-          "name": "Ora di scadenza fissa",
+          "name": "Ora del giorno",
           "description": "L'ora locale (HH:MM) per set_time. Il valore predefinito è 08:00."
         },
         "dismissed_companions": {
@@ -833,11 +833,11 @@
           "description": "I periodi dei totali di spesa di manutenzione, in giorni. Da 1 a 4 numeri tra 1 e 3650. Ogni periodo ha un sensore."
         },
         "cost_summary_panel": {
-          "name": "Mostra la spesa nel pannello",
+          "name": "Riepilogo spese",
           "description": "Mostra i totali di spesa sopra l'elenco delle attività nel pannello."
         },
         "task_device_entities": {
-          "name": "Abilita le entità delle attività nelle pagine dei dispositivi",
+          "name": "Entità nelle pagine dei dispositivi",
           "description": "Abilita il pulsante Segna come fatto e i sensori di scadenza e di ritardo che ogni attività aggiunge alla pagina del suo dispositivo. Disattivato, li disabilita e mantiene i loro ID entità."
         }
       }
@@ -847,11 +847,11 @@
       "description": "Scollega il file allegato di un ricambio (ricevuta/scheda tecnica/foto), eliminandone la copia salvata su disco. Carica/sostituisci un file dal pannello; questo servizio gestisce solo la rimozione.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui appartiene il ricambio. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "part_id": {
-          "name": "Nome o ID ricambio",
+          "name": "Componente",
           "description": "L'id del ricambio di cui rimuovere il file. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -861,7 +861,7 @@
       "description": "Allega un documento di tipo link (manuale/garanzia/ricevuta) a un elettrodomestico. Carica i file dal pannello; questo servizio gestisce solo i link.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui allegare il documento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "document": {
@@ -875,11 +875,11 @@
       "description": "Scollega un documento da un elettrodomestico. Per un file caricato, anche la copia salvata viene eliminata dal disco.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui appartiene il documento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "document_id": {
-          "name": "Nome o ID documento",
+          "name": "Documento",
           "description": "L'id del documento da rimuovere. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -889,11 +889,11 @@
       "description": "Modifica un documento esistente di un elettrodomestico: rinominalo o (per i documenti di tipo collegamento) cambia il suo URL. I file caricati possono solo essere rinominati.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui appartiene il documento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "document_id": {
-          "name": "Nome o ID documento",
+          "name": "Documento",
           "description": "L'id del documento da modificare. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "changes": {
@@ -907,7 +907,7 @@
       "description": "Assegna una nuova marca temporale a un completamento già registrato (retrodatandolo o correggendolo), identificato dalla sua marca temporale attuale. A differenza di Aggiorna completamento, questo modifica la data/ora del completamento e ricalcola le date dell'ultimo completamento e della prossima scadenza dell'attività a partire dal risultato.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività di cui stai spostando il completamento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "old_ts": {
@@ -915,7 +915,7 @@
           "description": "La marca temporale ISO (ts) della voce di completamento da spostare."
         },
         "new_completed_at": {
-          "name": "Nuovo completamento il",
+          "name": "Nuova data di completamento",
           "description": "La nuova data/ora in cui registrare il completamento."
         }
       }
@@ -925,7 +925,7 @@
       "description": "Rimuove un completamento dalla cronologia di un'attività (annulla un «fatto» accidentale), identificato dal suo timestamp.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività di cui rimuovi il completamento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "ts": {
@@ -943,11 +943,11 @@
       "description": "Rimuove un completamento dalla cronologia archiviata di un elettrodomestico, identificato dall'id dell'attività originale e dal timestamp.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico di cui modifichi la cronologia archiviata. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività originale a cui appartiene il completamento archiviato. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "ts": {
@@ -1027,11 +1027,11 @@
       "description": "Genera un URL di breve durata (senza bisogno di intestazione di autenticazione) da cui un chiamante esterno può recuperare i byte del documento, ad es. un agente connesso tramite MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui appartiene il documento. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "document_id": {
-          "name": "Nome o ID documento",
+          "name": "Documento",
           "description": "L'id del documento per cui firmare un URL. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -1041,11 +1041,11 @@
       "description": "Genera un URL di breve durata (senza bisogno di intestazione di autenticazione) da cui un chiamante esterno può recuperare i byte del file allegato di un ricambio, ad es. un agente connesso tramite MCP.",
       "fields": {
         "asset_id": {
-          "name": "Nome o ID asset",
+          "name": "Elettrodomestico",
           "description": "L'id dell'elettrodomestico a cui appartiene il ricambio. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "part_id": {
-          "name": "Nome o ID ricambio",
+          "name": "Componente",
           "description": "L'id del ricambio il cui file allegato va firmato. Funziona anche il suo nome. Il pannello mostra l'id."
         }
       }
@@ -1055,7 +1055,7 @@
       "description": "Rimuove una foto da un'attività ed elimina il suo file. Aggiungi le foto dal pannello, perché una chiamata di servizio non può trasportare un file.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'ID dell'attività con la foto. Funziona anche il nome. Il pannello mostra l'ID."
         },
         "photo_id": {
@@ -1069,7 +1069,7 @@
       "description": "Rende una foto la copertina della sua attività. La copertina è la prima foto. Appare nell'elenco delle attività, nella pagina dell'attività e nella finestra di completamento.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'ID dell'attività con la foto. Funziona anche il nome. Il pannello mostra l'ID."
         },
         "photo_id": {
@@ -1083,7 +1083,7 @@
       "description": "Genera un URL di breve durata (senza intestazione di autenticazione) che fornisce i byte di una foto dell'attività, ad esempio per mostrare la foto in una notifica.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'ID dell'attività con la foto. Funziona anche il nome. Il pannello mostra l'ID."
         },
         "photo_id": {
@@ -1101,7 +1101,7 @@
       "description": "Modifica i dettagli di un salto registrato, identificato dalla sua marca temporale. Il salto mantiene la data e la pianificazione non viene toccata.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività di cui stai modificando il salto. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "ts": {
@@ -1113,7 +1113,7 @@
           "description": "Perché questa occorrenza è stata lasciata passare. Un valore vuoto la cancella."
         },
         "who": {
-          "name": "Chi",
+          "name": "Persona",
           "description": "Chi ha deciso di saltarla. Un valore vuoto lo cancella."
         },
         "reading": {
@@ -1127,7 +1127,7 @@
       "description": "Rimuove un salto registrato, identificato dalla sua marca temporale. Annullare il salto che ha azzerato per ultimo un contatore a consumo ripristina quel contatore.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività di cui stai rimuovendo il salto. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "ts": {
@@ -1141,7 +1141,7 @@
       "description": "Ridata un salto registrato, identificato dalla sua marca temporale attuale. La pianificazione dell'attività non viene toccata.",
       "fields": {
         "task_id": {
-          "name": "Nome o ID attività",
+          "name": "Attività",
           "description": "L'id dell'attività di cui stai spostando il salto. Funziona anche il suo nome. Il pannello mostra l'id."
         },
         "old_ts": {
@@ -1463,7 +1463,7 @@
       "message": "Nessuna notifica chiamata {notification}."
     },
     "notify_no_targets": {
-      "message": "Questa notifica non ha una destinazione: aggiungi un dispositivo \"Invia a\" in Impostazioni → Notifiche, oppure passa target: nella chiamata."
+      "message": "Questa notifica non ha una destinazione: aggiungi un dispositivo in \"Destinazioni\" in Impostazioni → Notifiche, oppure passa target: nella chiamata."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

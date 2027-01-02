@@ -135,8 +135,8 @@ test.describe('Home Keeper — several consumables on 1 task @responsive', () =>
     // order of the links, each named for its part.
     const amounts = panel.locator('#hk-task-form-placement ha-selector-number');
     await expect(amounts).toHaveCount(2);
-    await expect(form.getByText(`${WATER.sediment}: takes per completion`)).toHaveCount(1);
-    await expect(form.getByText(`${WATER.carbon}: takes per completion`)).toHaveCount(1);
+    await expect(form.getByText(`${WATER.sediment}: amount per completion`)).toHaveCount(1);
+    await expect(form.getByText(`${WATER.carbon}: amount per completion`)).toHaveCount(1);
     const sediment = amounts.nth(0).locator('input');
     const carbon = amounts.nth(1).locator('input');
     await expect(sediment).toHaveValue('2');

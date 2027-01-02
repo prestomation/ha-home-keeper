@@ -284,7 +284,7 @@ async def _send(
         if queue:
             _LOGGER.warning(
                 "Home Keeper notification %r matched %d task(s) but has no notify "
-                "target, so nothing was sent. Add a 'Send to' device in "
+                "target, so nothing was sent. Add a device in 'Targets' under "
                 "Settings → Notifications.",
                 notification["name"],
                 len(queue),
@@ -490,7 +490,7 @@ async def async_run_notify(
     notification = notifications.normalize_notification(notif_raw)
     if not notification["targets"]:
         # A profile is only a filter — it carries no delivery target. Sending a bare
-        # profile (or a saved notification with no 'Send to') would match tasks but push
+        # profile (or a saved notification with no 'Targets') would match tasks but push
         # nowhere, which reads as "the service did nothing". Fail loudly instead.
         return {}, {"key": "notify_no_targets", "placeholders": {}}
     # A send to targets that no saved notification holds gets a route id. The tag is

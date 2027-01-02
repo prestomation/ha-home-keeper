@@ -78,7 +78,7 @@ Open **Settings → Cost tracking** to change:
 
 - **Spend periods (days)**: 1 to 4 periods, from 1 to 3650 days. Select a period from the
   list, or type a number of days. When you remove a period, Home Keeper removes its sensor.
-- **Show spend above the task list**: turn the strip in the panel on or off. The sensors
+- **Spend summary**: turn the strip above the task list on or off. The sensors
   stay when the strip is off.
 
 An automation can change the same settings with `home_keeper.set_options`:

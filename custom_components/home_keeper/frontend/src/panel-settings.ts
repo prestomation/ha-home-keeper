@@ -1488,7 +1488,7 @@ function paintSyncChip(p: PanelHost, chip: HTMLElement, entityId: string): void 
   chip.innerHTML = `<ha-icon icon="mdi:swap-horizontal" class="hk-chip-ic"></ha-icon>${escapeHTML(name)}`;
 }
 
-/** A profile's collapsible **Sync to a to-do list** group: the list to sync the
+/** A profile's collapsible **To-do list sync** group: the list to sync the
  *  profile's tasks onto, plus what a change over there means here. There is no
  *  delete button — clearing the picker is the off switch, which is why the schema
  *  round-trips a cleared value to `''` rather than dropping the key. */
@@ -1516,7 +1516,16 @@ function profileSyncGroup(
           // Clearing the picker emits `undefined`, which JSON drops on the way to the
           // backend; normalizing to '' is what makes "switch the sync off" stick.
           (value) => onChange(toProfileSync(value)),
-          { computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : '') },
+          {
+            computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : ''),
+            computeHelper: (s) => {
+              if (s.name === 'two_way') return t('todo_sync.two_way_help');
+              if (s.name === 'vanish_as_completed') {
+                return t('todo_sync.vanish_as_completed_help');
+              }
+              return '';
+            },
+          },
         ),
       );
     },
@@ -2327,8 +2336,11 @@ function renderTransfer(p: PanelHost, host: HTMLElement): void {
       ? [
           `<label class="hk-transfer-optin">`,
           `<input type="checkbox" id="transfer-settings"`,
+          ` aria-describedby="transfer-settings-help"`,
           `${state.includeSettings ? ' checked' : ''}${busy ? ' disabled' : ''}>`,
           `<span>${escapeHTML(t('transfer.includeSettings'))}</span></label>`,
+          `<div class="hk-transfer-helper" id="transfer-settings-help">`,
+          `${escapeHTML(t('transfer.includeSettingsHelp'))}</div>`,
         ].join('')
       : '',
     `<div class="hk-transfer-actions">`,

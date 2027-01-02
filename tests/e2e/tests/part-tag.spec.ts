@@ -78,7 +78,7 @@ test.describe('a tag on a wear item', () => {
       anode.locator('ha-selector-select').filter({ hasText: 'NFC/RFID tag' }),
     ).toBeVisible();
     await expect(
-      anode.locator('ha-selector-boolean').filter({ hasText: 'Require a tag scan to complete' }),
+      anode.locator('ha-selector-boolean').filter({ hasText: 'Required tag scan' }),
     ).toBeVisible();
 
     // Third part: the descaling solution, a consumable. It creates no task, so there

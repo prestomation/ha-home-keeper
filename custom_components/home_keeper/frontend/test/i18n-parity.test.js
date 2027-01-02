@@ -69,10 +69,9 @@ const DECLARATIVE_COGNATES = {
     'declarative.companions.platform.sensor',
     'declarative.companions.section_exclusions',
     'declarative.companions.summary_exclusions.other',
-    'transfer.documentLabel',
-  ],
-  da: ['declarative.companions.platform.sensor', 'declarative.companions.summary_filters.one'],
-  de: ['declarative.companions.field_name', 'declarative.companions.platform.sensor'],
+    'transfer.documentLabel', 'field.interval'],
+  da: ['declarative.companions.platform.sensor', 'declarative.companions.summary_filters.one', 'field.interval', 'field.skipWho', 'field.who', 'notify.status', 'transfer.importHeading'],
+  de: ['declarative.companions.field_name', 'declarative.companions.platform.sensor', 'field.skipWho', 'field.who', 'notify.status', 'transfer.exportHeading', 'transfer.importHeading'],
   es: ['declarative.companions.chip_error', 'declarative.companions.platform.sensor'],
   fr: [
     'declarative.companions.field_description',
@@ -80,9 +79,8 @@ const DECLARATIVE_COGNATES = {
     'declarative.companions.summary_exclusions.one',
     'declarative.companions.summary_exclusions.other',
     'field.skipNote',
-    'transfer.documentLabel',
-  ],
-  nb: ['declarative.companions.platform.sensor', 'declarative.companions.summary_filters.one'],
+    'transfer.documentLabel'],
+  nb: ['declarative.companions.platform.sensor', 'declarative.companions.summary_filters.one', 'field.skipWho', 'field.who', 'notify.status', 'transfer.importHeading'],
   nl: [
     'declarative.companions.platform.sensor',
     'declarative.companions.platform.update',
@@ -92,16 +90,15 @@ const DECLARATIVE_COGNATES = {
     'defer.preset.1w',
     // "Filters" is the Dutch plural too, as the summary_filters keys above show.
     'filter.toggle',
-    'transfer.documentLabel',
-  ],
-  sv: ['declarative.companions.platform.sensor', 'declarative.companions.summary_filters.one'],
-  pl: ['declarative.companions.platform.sensor'],
-  'pt-BR': ['declarative.companions.platform.sensor'],
+    'transfer.documentLabel', 'field.interval', 'notify.status', 'transfer.exportHeading', 'transfer.importHeading'],
+  sv: ['declarative.companions.platform.sensor', 'declarative.companions.summary_filters.one', 'field.skipWho', 'field.who', 'notify.status', 'transfer.exportHeading', 'transfer.importHeading'],
+  pl: ['declarative.companions.platform.sensor', 'notify.status', 'transfer.importHeading'],
+  'pt-BR': ['declarative.companions.platform.sensor', 'notify.status'],
 };
 
 const COGNATE_IDENTICAL = {
   ca: ['detail.id', 'field.cost', 'field.doc_url', 'field.model', 'field.notes', 'field.sensor_entity_id', 'meta.seed.notes', 'notify.opt.normal', 'opt.meta.text', 'section.notes', 'settings.exclusions', 'settings.general_heading', 'tab.documents'],
-  cs: ['detail.id', 'field.doc_url', 'field.model', 'opt.meta.text'],
+  cs: ['detail.id', 'field.doc_url', 'field.model', 'opt.meta.text', 'field.interval', 'transfer.exportHeading', 'transfer.importHeading'],
   da: ['chip.note', 'chip.orphaned', 'detail.id', 'field.doc_url', 'field.kind', 'field.model', 'field.note', 'field.sensor_entity_id', 'field.skipNote', 'field.type', 'group.integration', 'group.status', 'notify.opt.normal', 'notify.test', 'opt.meta.link', 'opt.month.11', 'opt.month.12', 'opt.month.4', 'opt.month.8', 'opt.month.9'],
   de: ['chip.orphaned', 'detail.about', 'detail.id', 'due.in_units', 'field.doc_name', 'field.doc_url', 'field.name', 'field.sensor_entity_id', 'group.integration', 'group.status', 'notify.opt.normal', 'opt.meta.link', 'opt.meta.text', 'opt.month.11', 'opt.month.4', 'opt.month.8', 'opt.month.9'],
   es: ['detail.id', 'field.doc_url', 'field.sensor_entity_id', 'notify.opt.normal', 'settings.general_heading'],

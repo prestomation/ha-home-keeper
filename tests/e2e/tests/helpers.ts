@@ -444,7 +444,7 @@ export async function openPanelAt(page: Page, size: Viewport): Promise<Locator> 
 /**
  * Make the task list's filter controls visible (#488). A phone folds them behind the
  * Filters button, and the fold is kept per browser, so a spec that clicks a scope pill
- * or a Group by menu calls this first. On a wider screen the controls always show and
+ * or a Grouping menu calls this first. On a wider screen the controls always show and
  * this does nothing.
  */
 export async function openListFilters(panel: Locator): Promise<void> {
@@ -456,14 +456,14 @@ export async function openListFilters(panel: Locator): Promise<void> {
 }
 
 /**
- * Open the "Send to" list of a notification row (#521). The control is Home Assistant's
+ * Open the "Targets" list of a notification row (#521). The control is Home Assistant's
  * own multi-select, and its markup moves between releases: on 2026.10 the label is the
  * opener, and on 2026.11 the label is a plain `span` and only the Add button opens the
  * list. The Add button is the one part that is a button in both, so click that. Never
  * click the label text: it matches 2 elements on the beta, and the first one is inert.
  */
 export async function openSendTo(form: Locator): Promise<void> {
-  const field = form.locator('ha-selector').filter({ hasText: 'Send to' });
+  const field = form.locator('ha-selector').filter({ hasText: 'Targets' });
   await expect(field).toHaveCount(1);
   await field.locator('ha-button').first().click();
 }

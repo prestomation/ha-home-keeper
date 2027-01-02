@@ -137,7 +137,7 @@ describe('the preset picker', () => {
     expect(ids(panel, 'general')).toEqual(['firmware_update_available', 'device_pulse']);
     expect(ids(panel, 'other')).toEqual([]);
     const heads = [...panel.shadowRoot.querySelectorAll('.hk-decl-preset-group')].map((h) => h.textContent);
-    expect(heads).toEqual(['For your devices', 'General']);
+    expect(heads).toEqual(['Your devices', 'General']);
     // The card says how many entities the preset would match.
     expect(
       panel.shadowRoot.querySelector('[data-preset-id="roborock_life_low"] .hk-decl-preset-count').textContent,

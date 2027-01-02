@@ -350,9 +350,9 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(searchBox).toHaveValue('');
   await page.waitForTimeout(BEAT);
 
-  // 1f. The Layout menu, beside Group by. Rows is the list this tour has walked so
+  // 1f. The Layout menu, beside Grouping. Rows is the list this tour has walked so
   //     far; Tiles redraws every task as a card, three to a row, and Board turns the
-  //     Group by sections into columns read across. The actions a row carries inline
+  //     Grouping sections into columns read across. The actions a row carries inline
   //     have nowhere to go on a card that small, so a press opens them as a sheet —
   //     which is the beat between the two layouts here. Back to Rows at the end,
   //     because the choice is stored per user and every later beat is a list.
@@ -667,7 +667,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   }
   await expect(dayRow.locator('.hk-day-btn[aria-pressed="true"]')).toHaveCount(2);
   await page.waitForTimeout(BEAT);
-  // A weekday of the month (#391): pick monthly, then "Monthly on" the weekday that
+  // A weekday of the month (#391): pick monthly, then "Day of month" the weekday that
   // the start date falls on, such as "the second Tuesday". The day row goes away.
   await panel.locator('#hk-task-form-cadence ha-select').first().click();
   await page.getByRole('menuitem', { name: /^monthly$/i }).first().click();
@@ -711,7 +711,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
 
   // 3a. Switch the same form to a **sensor** task and build the shape a real service
   //     interval has: a meter target plus a time backstop. Typing the target, then
-  //     the "Or every" months, makes the live hint *and* the rule summary above the
+  //     the "Time interval" months, makes the live hint *and* the rule summary above the
   //     submit button rewrite themselves — watching "Every 300 of use" become
   //     "Every 300 of use, or every 6 months" as you type is the whole argument for
   //     that strip, and a still screenshot can't show it. Give each field a beat.
@@ -731,12 +731,12 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await numberAt(1).fill('700'); // Starting reading
   await expect(panel.locator('#hk-sensor-hint')).toContainText('The count starts from 700');
   await page.waitForTimeout(BEAT * 3);
-  // Flip "Also come due on a schedule" — the three backstop fields appear, already
+  // Flip "Time limit" — the three backstop fields appear, already
   // seeded, and the summary gains its second half. That reveal is the beat.
   await panel.locator('#hk-task-form ha-selector-boolean ha-switch').first().click();
   await expect(panel.locator('#hk-task-form ha-selector-number')).toHaveCount(3);
   await page.waitForTimeout(BEAT);
-  await numberAt(2).fill('6'); // Or every … (the time backstop)
+  await numberAt(2).fill('6'); // Time interval … (the time backstop)
   await expect(panel.locator('#hk-form-summary-value')).toHaveText(
     'Every 300 of use, or every 6 months',
   );
@@ -1006,7 +1006,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.waitForTimeout(BEAT);
 
   // 4b. Auto-buy — open the editor, reveal the Parts section, and flip on
-  //     "Auto-create buy task" for a stocked consumable so its Restock quantity
+  //     "Automatic buy task" for a stocked consumable so its Restock quantity
   //     appears: the low → buy → restocked loop, configured in a single toggle.
   await panel.locator('.d-edit').click();
   const assetForm = panel.locator('#hk-asset-form');
@@ -1018,8 +1018,8 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     const open = await partsSection.first().evaluate((d: HTMLDetailsElement) => d.open);
     if (!open) await partsSection.first().locator('summary').click();
   }
-  // The measured part's own editor first: a Stock unit and a Used-per-completion
-  // amount sit beside the ordinary Stock and Reorder at.
+  // The measured part's own editor first: a Stock unit and an Amount per completion
+  // amount sit beside the ordinary Stock and Reorder level.
   // Parts are folded rows; opening one closes the others (issue #296).
   const measuredPart = partsSection.locator('.hk-part').nth(2);
   await openPart(measuredPart);
@@ -1119,7 +1119,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   //    Settings → General holds the switch for the task entities on device pages
   //    (#496). Shown, not changed: the other beats show the device page entities.
   await expect(panel.locator('#hk-settings-general')).toContainText(
-    'Enable task entities on device pages',
+    'Device page entities',
   );
   await page.waitForTimeout(BEAT * 2);
   await expect(panel.locator('#hk-settings-duetime ha-form')).toBeVisible();
@@ -1262,7 +1262,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // 6c. Settings → Profiles — a saved filter, and inside it the to-do list the
   //     household already checks. A sync *is* a profile: the same filter that
   //     chooses the chores also says where they go, so the tour opens the profile
-  //     and then its **Sync to a to-do list** group.
+  //     and then its **To-do list sync** group.
   //
   //     The profile is seeded over the public service rather than added on camera:
   //     saving options reloads the config entry, which unregisters and re-registers
@@ -1712,7 +1712,7 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   //    The General section: the switch for the task entities on device pages (#496).
   await panel.locator('.hk-index-row[data-section="general"]').click();
   await expect(panel.locator('#hk-settings-general')).toContainText(
-    'Enable task entities on device pages',
+    'Device page entities',
   );
   await page.waitForTimeout(BEAT * 2);
   await panel.locator('#settings-back').click();

@@ -54,6 +54,9 @@ _INTENTIONALLY_IDENTICAL: frozenset[str] = frozenset(
 _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     "ca": frozenset(
         {
+            "services.remove_asset_document.fields.document_id.name",
+            "services.sign_document_url.fields.document_id.name",
+            "services.update_asset_document.fields.document_id.name",
             "services.add_asset.fields.cost.name",
             "services.add_asset.fields.documents.name",
             "services.add_asset.fields.model.name",
@@ -86,6 +89,10 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     ),
     "da": frozenset(
         {
+            "services.complete_task.fields.who.name",
+            "services.skip_task.fields.who.name",
+            "services.update_completion.fields.who.name",
+            "services.update_skip.fields.who.name",
             "services.add_asset.fields.metadata.name",
             "services.add_asset.fields.model.name",
             "services.add_task.fields.interval.name",
@@ -102,6 +109,10 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     ),
     "de": frozenset(
         {
+            "services.complete_task.fields.who.name",
+            "services.skip_task.fields.who.name",
+            "services.update_completion.fields.who.name",
+            "services.update_skip.fields.who.name",
             "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.name.name",
             "services.add_task.fields.labels.name",  # "Labels" — DE loanword (HA UI)
@@ -119,6 +130,10 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     "es": frozenset({"services.adjust_part_stock.fields.delta.name"}),
     "fr": frozenset(
         {
+            "services.export_data.fields.include.name",
+            "services.remove_asset_document.fields.document_id.name",
+            "services.sign_document_url.fields.document_id.name",
+            "services.update_asset_document.fields.document_id.name",
             "services.add_asset.fields.documents.name",  # "Documents" — FR cognate
             "services.add_asset.fields.notes.name",  # "Notes" — FR cognate
             "services.add_asset_document.fields.document.name",
@@ -150,6 +165,10 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     ),
     "nb": frozenset(
         {
+            "services.complete_task.fields.who.name",
+            "services.skip_task.fields.who.name",
+            "services.update_completion.fields.who.name",
+            "services.update_skip.fields.who.name",
             "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.metadata.name",
             "services.update_asset.fields.metadata.name",
@@ -157,6 +176,9 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     ),
     "nl": frozenset(
         {
+            "services.remove_asset_document.fields.document_id.name",
+            "services.sign_document_url.fields.document_id.name",
+            "services.update_asset_document.fields.document_id.name",
             "services.add_asset.fields.metadata.name",
             "services.add_asset.fields.model.name",
             "services.add_asset_document.fields.document.name",
@@ -186,6 +208,10 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     ),
     "sv": frozenset(
         {
+            "services.complete_task.fields.who.name",
+            "services.skip_task.fields.who.name",
+            "services.update_completion.fields.who.name",
+            "services.update_skip.fields.who.name",
             "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.metadata.name",
             "services.update_asset.fields.metadata.name",
@@ -201,8 +227,8 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
 # moment a locale's exception strings are translated they simply stop matching.
 _PENDING_TRANSLATION_PREFIXES = (
     "exceptions.",
-    "services.add_task.fields.active_season.",
-    "services.update_task.fields.active_season.",
+    "services.add_task.fields.active_season.description",
+    "services.update_task.fields.active_season.description",
 )
 
 # Token of the form ``{name}`` used by HA/Python ``str.format`` placeholders.
