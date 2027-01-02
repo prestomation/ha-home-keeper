@@ -85,7 +85,7 @@ describe('the place of a part', () => {
     expect(places(panel.shadowRoot)).toEqual([
       ['Garage <1> · Shelf <2>', false, 'Location'],
       ['Blue box', false, 'Location'],
-      ['Kitchen', true, 'Area of the appliance'],
+      ['Kitchen', true, 'Appliance area'],
     ]);
   });
 

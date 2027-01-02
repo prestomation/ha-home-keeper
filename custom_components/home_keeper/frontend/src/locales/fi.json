@@ -897,7 +897,7 @@
   "parts.group.location": "Sijainti",
   "parts.noLocation": "Ei sijaintia",
   "parts.sort.label": "Lajittele",
-  "parts.sort.manual": "Oma järjestys",
+  "parts.sort.manual": "Manuaalinen järjestys",
   "parts.status.ok": "Varastossa",
   "parts.buy": "Osta",
   "parts.buyAria": "Avaa osan {part} ostotehtävä",

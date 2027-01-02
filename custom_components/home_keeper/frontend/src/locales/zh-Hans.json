@@ -897,7 +897,7 @@
   "parts.group.location": "存放位置",
   "parts.noLocation": "无存放位置",
   "parts.sort.label": "排序方式",
-  "parts.sort.manual": "自定义顺序",
+  "parts.sort.manual": "手动排序",
   "parts.status.ok": "有库存",
   "parts.buy": "购买",
   "parts.buyAria": "打开 {part} 的购买任务",

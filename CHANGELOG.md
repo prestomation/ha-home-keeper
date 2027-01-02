@@ -10,7 +10,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[Part locations](https://prestomation.github.io/ha-home-keeper/docs/guide/parts-overview#group-by-location).**
+- **[Part location](https://prestomation.github.io/ha-home-keeper/docs/guide/parts-overview#location-groups).**
   Give a part an area, a place such as "Shelf 2", or both, then group the Parts view by location
   to see what each place holds. In the appliance form, the arrow buttons of a part change its
   position in the list. (Fixes #593) (Thanks @justthatjoeguy!)

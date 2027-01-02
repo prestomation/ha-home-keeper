@@ -949,7 +949,7 @@
   "parts.group.location": "Umístění",
   "parts.noLocation": "Bez umístění",
   "parts.sort.label": "Řadit podle",
-  "parts.sort.manual": "Vaše pořadí",
+  "parts.sort.manual": "Ruční pořadí",
   "parts.status.ok": "Skladem",
   "parts.buy": "Koupit",
   "parts.buyAria": "Otevřít úkol nákupu pro {part}",

@@ -923,7 +923,7 @@
   "parts.group.location": "Ubicació",
   "parts.noLocation": "Sense ubicació",
   "parts.sort.label": "Ordena per",
-  "parts.sort.manual": "El teu ordre",
+  "parts.sort.manual": "Ordre manual",
   "parts.status.ok": "En estoc",
   "parts.buy": "Compra",
   "parts.buyAria": "Obre la tasca de compra de {part}",

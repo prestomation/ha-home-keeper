@@ -949,7 +949,7 @@
   "parts.group.location": "Lokalizacja",
   "parts.noLocation": "Brak lokalizacji",
   "parts.sort.label": "Sortuj wg",
-  "parts.sort.manual": "Twoja kolejność",
+  "parts.sort.manual": "Ręczna kolejność",
   "parts.status.ok": "W magazynie",
   "parts.buy": "Kup",
   "parts.buyAria": "Otwórz zadanie zakupu dla: {part}",

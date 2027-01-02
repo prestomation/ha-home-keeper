@@ -897,7 +897,7 @@
   "parts.group.location": "Placering",
   "parts.noLocation": "Ingen placering",
   "parts.sort.label": "Sortér efter",
-  "parts.sort.manual": "Din rækkefølge",
+  "parts.sort.manual": "Manuel rækkefølge",
   "parts.status.ok": "På lager",
   "parts.buy": "Køb",
   "parts.buyAria": "Åbn købsopgaven for {part}",

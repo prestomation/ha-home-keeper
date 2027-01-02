@@ -107,14 +107,14 @@ If you leave both fields empty, the part shows the area of its appliance in a qu
 an appliance on a device of another integration, that can be the area of the device.
 
 The location shows on the part row of the appliance page and under the part name in the
-[Parts view](parts-overview.md#group-by-location). On a task page, the line of a linked part
+[Parts view](parts-overview.md#location-groups). On a task page, the line of a linked part
 shows the location that you set on the part.
 
 ![The part form in the appliance drawer, with the Area field set to Kitchen and the Place field set to Drawer 4](../../images/593c-panel-part-place-form.png)
 
 ![The Parts tab of an appliance, with an area and a place under each part name](../../images/593a-panel-part-place.png)
 
-##### Change the order of the parts
+##### Part order
 
 You can put the parts of an appliance in the order that you want. In the appliance drawer,
 select the up or down arrow on a part row, then select **Save**. The arrows show when the
