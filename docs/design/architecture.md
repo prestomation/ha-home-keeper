@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: 695fa4c94ea9
+source_hash: 581f3a55b26c
 ---
 
 # Architecture
@@ -67,10 +67,10 @@ deletes, `set_options`, the appliance report, export and import with their HTTP 
 
 ### Setup
 
-`async_setup` calls `_register_services` 1 time for each Home Assistant run, so services
-stay through reloads. A call in a reload waits up to 3 s for the entry, and then a handler raises
-`integration_not_loaded`. Each websocket command calls the same store method as its service twin.
-`async_setup_entry` then runs these steps in order:
+`async_setup` calls `_register_services` 1 time for each Home Assistant run, so services stay
+through reloads. A service, a command or an HTTP view that needs the entry waits up to 3 s for a
+reload. Then it gives the error `integration_not_loaded`. Each websocket command calls the same
+store method as its service twin. `async_setup_entry` then runs these steps in order:
 
 1. Load the backend strings, then `HomeKeeperStore`, and apply the set due time
    (`store.async_apply_due_time`). Repair split device ids (`devices.async_heal_split_device_ids`).

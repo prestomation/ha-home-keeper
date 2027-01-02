@@ -66,10 +66,15 @@ def service(
     return _with_caller
 
 
+async def _no_wait() -> None:
+    """The *ready* step of a service that works with no loaded entry."""
+
+
 class ContextServices:
     """``hass.services`` that registers each handler with :func:`service`.
 
-    *ready* runs before each call. It waits for an entry that reloads.
+    *ready* runs before the call of each service that needs the entry. It waits for an
+    entry that reloads.
     """
 
     def __init__(
@@ -84,11 +89,18 @@ class ContextServices:
         name: str,
         handler: ServiceHandler,
         schema: Any = None,
+        *,
+        needs_entry: bool = True,
         **kwargs: Any,
     ) -> None:
-        """Register *handler* as ``hass.services.async_register`` does."""
+        """Register *handler* as ``hass.services.async_register`` does.
+
+        With *needs_entry* off, a call does not wait for the entry. A companion
+        registers while the entry sets up, and a wait would announce it as new.
+        """
+        ready = self._ready if needs_entry else _no_wait
         self._services.async_register(
-            domain, name, service(handler, self._ready), schema, **kwargs
+            domain, name, service(handler, ready), schema, **kwargs
         )
 
 

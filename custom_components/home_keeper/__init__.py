@@ -2317,6 +2317,7 @@ def _register_services(hass: HomeAssistant) -> None:
         "register_companion",
         handle_register_companion,
         companions.REGISTER_COMPANION_SCHEMA,
+        needs_entry=False,
         supports_response=SupportsResponse.OPTIONAL,
     )
     services.async_register(
@@ -2324,6 +2325,7 @@ def _register_services(hass: HomeAssistant) -> None:
         "register_presets",
         handle_register_presets,
         companions.REGISTER_PRESETS_SCHEMA,
+        needs_entry=False,
         supports_response=SupportsResponse.OPTIONAL,
     )
     services.async_register(
@@ -2331,6 +2333,7 @@ def _register_services(hass: HomeAssistant) -> None:
         "unregister_presets",
         handle_unregister_presets,
         companions.UNREGISTER_PRESETS_SCHEMA,
+        needs_entry=False,
     )
     companions.async_watch_companion_entries(hass)
     services.async_register(
@@ -2338,6 +2341,7 @@ def _register_services(hass: HomeAssistant) -> None:
         "list_companions",
         handle_list_companions,
         schema=vol.Schema({}),
+        needs_entry=False,
         supports_response=SupportsResponse.ONLY,
     )
     # Declarative-companion CRUD. Schemas kept minimal (dict pass-through) here

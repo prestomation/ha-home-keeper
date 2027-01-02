@@ -96,6 +96,42 @@ def test_a_service_handler_runs_with_the_context_of_its_call():
     assert wrapped.__name__ == "handle"
 
 
+def test_a_service_that_needs_no_entry_does_not_wait():
+    async def ready():
+        raise AssertionError("the call waited")
+
+    async def handle(call):
+        return "answer"
+
+    services = _Services()
+    caller.ContextServices(services, ready).async_register(
+        "home_keeper", "x", handle, needs_entry=False
+    )
+    [(_, _, wrapped, _, kwargs)] = services.registered
+    assert kwargs == {}
+    assert asyncio.run(wrapped(types.SimpleNamespace(context=_Ctx()))) == "answer"
+
+
+def test_exactly_the_services_that_use_the_coordinator_wait_for_the_entry():
+    tree = _tree("__init__.py")
+    uses = {
+        node.name: "_coordinator()" in ast.unparse(node)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.AsyncFunctionDef) and node.name.startswith("handle_")
+    }
+    waits = {
+        ast.unparse(node.args[2]): not any(
+            k.arg == "needs_entry" and ast.unparse(k.value) == "False"
+            for k in node.keywords
+        )
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func) == "services.async_register"
+    }
+    assert len(waits) > 50
+    assert waits == {name: uses[name] for name in waits}
+
+
 class _Services:
     def __init__(self) -> None:
         self.registered: list[tuple] = []

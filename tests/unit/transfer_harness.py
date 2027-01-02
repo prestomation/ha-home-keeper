@@ -437,5 +437,9 @@ def load_http(runner: types.ModuleType) -> types.ModuleType:
     module.documents = sys.modules["hk_documents"]
     module.dt_util = types.SimpleNamespace(now=lambda: NOW)
     # The view finds the coordinator at call time. The fake hass holds it.
-    module._coordinator = lambda hass: hass.coord
+
+    async def loaded(hass):
+        return hass.coord
+
+    module._coordinator = loaded
     return module

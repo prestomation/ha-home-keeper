@@ -20,7 +20,7 @@ implements:
   - custom_components/home_keeper/services.yaml
   - custom_components/home_keeper/testing.py
 related: [architecture, store, coordinator-entities, appliances, profiles-notifications]
-source_hash: a3b145b8d720
+source_hash: b8bc11915f3d
 ---
 
 # Events and API surface
@@ -99,8 +99,8 @@ at startup, often before the entry loads. `event.py` mirrors events onto 1 event
 
 ### Services and websocket commands
 
-`__init__._register_services` runs 1 time, from `async_setup`. A call waits up to 3 s for a reload.
-Then a handler raises `integration_not_loaded`. Read services use `SupportsResponse.ONLY`.
+`__init__._register_services` runs 1 time, from `async_setup`. With `needs_entry`, a call waits for
+a reload, then raises `integration_not_loaded`. Read services use `SupportsResponse.ONLY`.
 `services.yaml` and `strings.json` hold labels. `websocket_api._with_coordinator` finds the
 coordinator and maps store errors to codes. `backend_i18n.resolve_exception` localizes the text, as
 a websocket error gets no later translation. Task commands reuse the service schemas. Each

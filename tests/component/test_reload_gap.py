@@ -1,4 +1,4 @@
-"""A file view and a service wait in each step of a real entry reload."""
+"""Each way into Home Keeper waits in each step of a real entry reload."""
 
 from __future__ import annotations
 
@@ -6,9 +6,16 @@ import asyncio
 
 import pytest
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
+from custom_components.home_keeper import (
+    companions,
+    manuals,
+    transfer_http,
+    websocket_api,
+)
 from custom_components.home_keeper.coordinator import (
     entry_is_reloading,
     find_coordinator,
@@ -97,3 +104,64 @@ async def test_a_service_call_with_a_disabled_entry_fails_at_once(
                 "home_keeper", "list_tasks", {}, blocking=True, return_response=True
             )
     assert err.value.translation_key == "integration_not_loaded"
+
+
+@pytest.mark.parametrize(
+    "lookup",
+    [
+        manuals._coordinator_after_reload,
+        transfer_http._coordinator,
+        websocket_api._coordinator,
+    ],
+    ids=["files", "transfer", "websocket"],
+)
+async def test_each_lookup_of_a_view_or_a_command_waits_for_the_reload(
+    hass: HomeAssistant, hk, lookup
+) -> None:
+    """A tap in the panel and an upload work in the gap, as a service call does."""
+    entry = hass.config_entries.async_entries("home_keeper")[0]
+    lookups: list[asyncio.Task] = []
+
+    @callback
+    def look() -> None:
+        if entry.state is not ConfigEntryState.LOADED:
+            lookups.append(hass.async_create_task(lookup(hass)))
+
+    entry.async_on_state_change(look)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    found = await asyncio.gather(*lookups)
+
+    assert len(found) >= 2
+    assert set(found) == {find_coordinator(hass)}
+
+
+async def test_a_companion_that_registers_during_the_setup_is_not_new(
+    hass: HomeAssistant, hk
+) -> None:
+    """Home Keeper asks the companions to register while it sets up.
+
+    The answer must arrive in the setup. After it, the registry is live, and the event
+    ``home_keeper_companion_connected`` would run the automations of the user.
+    """
+    MockConfigEntry(domain="acme_glue").add_to_hass(hass)
+    entry = hass.config_entries.async_entries("home_keeper")[0]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.data.pop(companions.DATA_COMPANIONS, None)
+    connected = async_capture_events(hass, "home_keeper_companion_connected")
+    states: list[ConfigEntryState] = []
+
+    async def register(_event: Event) -> None:
+        await hass.services.async_call(
+            "home_keeper",
+            "register_companion",
+            {"domain": "acme_glue", "name": "Acme"},
+            blocking=True,
+        )
+        states.append(entry.state)
+
+    hass.bus.async_listen("home_keeper_register_companions", register)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert states == [ConfigEntryState.SETUP_IN_PROGRESS]
+    assert connected == []

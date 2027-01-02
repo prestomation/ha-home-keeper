@@ -779,7 +779,7 @@ async def _begin_upload(
     if not _uploader_is_a_real_user(request):
         message = resolve_exception(lang, "upload_requires_user")
         return view.json_message(message, HTTPStatus.UNAUTHORIZED)
-    coord = _coordinator(hass)
+    coord = await _coordinator_after_reload(hass)
     if coord is None:
         message = resolve_exception(lang, "integration_not_loaded")
         return view.json_message(message, HTTPStatus.NOT_FOUND)
@@ -1119,7 +1119,7 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
         if not _uploader_is_a_real_user(request):
             message = resolve_exception(lang, "upload_requires_user")
             return self.json_message(message, HTTPStatus.UNAUTHORIZED)
-        coord = _coordinator(hass)
+        coord = await _coordinator_after_reload(hass)
         if coord is None:
             message = resolve_exception(lang, "integration_not_loaded")
             return self.json_message(message, HTTPStatus.NOT_FOUND)

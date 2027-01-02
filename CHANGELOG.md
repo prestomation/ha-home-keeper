@@ -10,9 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Actions during reload.** An automation or a script no longer stops with the error "Home Keeper
-  isn't loaded right now" when Home Keeper reloads at that moment, for example 30 seconds after
-  you enable one of its entities. The action now waits for a moment and then runs.
+- **Actions during reload.** An automation, a tap in the panel or an upload no longer fails with
+  "Home Keeper isn't loaded right now" when Home Keeper reloads at that moment, for example 30
+  seconds after you enable one of its entities. It now waits for a moment and then runs.
   Docs: none
 
 ## [0.41.0b2] - 2027-01-02
