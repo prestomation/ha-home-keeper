@@ -111,6 +111,10 @@ def _install_components(ha: types.ModuleType) -> None:
             def start_datetime_local(self):
                 return self.start
 
+            @property
+            def end_datetime_local(self):
+                return self.end
+
         comp_cal.CalendarEntity = CalendarEntity
         comp_cal.CalendarEvent = CalendarEvent
     components.calendar = comp_cal
