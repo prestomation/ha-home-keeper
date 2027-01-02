@@ -63,8 +63,12 @@ describe('PressHold model', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  const event = (type, id, button = 0) =>
-    Object.assign(new Event(type, { bubbles: true, composed: true }), { pointerId: id, button });
+  const event = (type, id, button = 0, isPrimary = false) =>
+    Object.assign(new Event(type, { bubbles: true, composed: true }), {
+      pointerId: id,
+      button,
+      isPrimary,
+    });
 
   class Page {
     constructor() {
@@ -95,9 +99,10 @@ describe('PressHold model', () => {
       `press(${id})`,
       (m) => !m.down.has(id),
       (m, page) => {
-        m.down.add(id);
+        // The browser calls the first finger primary, and no later one.
         page.pressed.set(id, page.drawing);
-        page.el.dispatchEvent(event('pointerdown', id));
+        page.el.dispatchEvent(event('pointerdown', id, 0, m.down.size === 0));
+        m.down.add(id);
       },
     );
   const release = (id, clickAfter) =>
@@ -119,6 +124,11 @@ describe('PressHold model', () => {
         window.dispatchEvent(event('pointercancel', id));
       },
     );
+  const leave = () =>
+    command('leave', always, (m) => {
+      m.down.clear();
+      window.dispatchEvent(new FocusEvent('blur'));
+    });
   const change = () =>
     command('change', always, (m, page) => {
       page.changed = true;
@@ -133,6 +143,7 @@ describe('PressHold model', () => {
       fc.tuple(id, fc.integer({ min: 1, max: CLICK_WAIT_MS - 1 })).map((a) => release(...a)),
       id.map(cancel),
       fc.constant(change()),
+      fc.constant(leave()),
       fc.integer({ min: 1, max: 2 * CLICK_WAIT_MS }).map(wait),
     ];
     await fc.assert(
@@ -170,6 +181,52 @@ describe('PressHold model', () => {
     page.advance(1);
     expect(page.drawing).toBe(1);
     page.hold.stop();
+  });
+
+  it('ends the press when the window loses the focus, and not at a focus change in it', () => {
+    const page = new Page();
+    const input = page.el.appendChild(document.createElement('input'));
+    page.el.dispatchEvent(event('pointerdown', 1));
+    page.hold.ask();
+    input.dispatchEvent(new FocusEvent('blur'));
+    page.advance(CLICK_WAIT_MS);
+    expect(page.drawing).toBe(0);
+    window.dispatchEvent(new FocusEvent('blur'));
+    page.advance(CLICK_WAIT_MS);
+    expect(page.drawing).toBe(1);
+    page.hold.stop();
+  });
+
+  it('holds the press of the first finger when a second one comes', () => {
+    const page = new Page();
+    page.el.dispatchEvent(event('pointerdown', 1, 0, true));
+    page.el.dispatchEvent(event('pointerdown', 2));
+    page.hold.ask();
+    window.dispatchEvent(event('pointerup', 2));
+    page.advance(CLICK_WAIT_MS);
+    expect(page.drawing).toBe(0);
+    page.hold.stop();
+  });
+
+  it('removes each listener when it stops', () => {
+    const left = new Set();
+    for (const target of [window, HTMLElement.prototype]) {
+      const key = (type, fn, capture) => `${type} ${Boolean(capture)}`;
+      vi.spyOn(target, 'addEventListener').mockImplementation((...a) => left.add(key(...a)));
+      vi.spyOn(target, 'removeEventListener').mockImplementation((...a) => left.delete(key(...a)));
+    }
+    const hold = new PressHold(document.createElement('div'), () => {});
+    hold.start();
+    expect([...left].sort()).toEqual([
+      'blur false',
+      'contextmenu true',
+      'pointercancel true',
+      'pointerdown true',
+      'pointerup true',
+    ]);
+    hold.stop();
+    expect(left.size).toBe(0);
+    vi.restoreAllMocks();
   });
 
   it('forgets a press that lost its release at the next first finger', () => {

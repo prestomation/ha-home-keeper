@@ -2577,11 +2577,20 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   // A part that goes back to a time unit keeps its backstop and the words of the user
   // (`use_noun`, `use_task_name`) in the draft, so a look at another unit loses nothing.
   // No surface shows the backstop then (`partCountsUses`), and the backend clears it on
-  // the save.
-  if (partCountsUses(next) && next.replace_interval != null) {
-    next.replace_interval = Math.min(next.replace_interval, MAX_USE_TARGET);
-  }
+  // the save. The interval stays too: only `partsToSave` holds a count to its limit.
   return next;
+}
+
+/** The parts that a save of the appliance form sends: no row without a name, and no count
+ *  of uses above its limit, because the backend refuses the whole save for it. */
+export function partsToSave(parts: Part[] | undefined): Part[] {
+  return (parts ?? [])
+    .filter((part) => part.name?.trim())
+    .map((part) =>
+      partCountsUses(part) && Number(part.replace_interval) > MAX_USE_TARGET
+        ? { ...part, replace_interval: MAX_USE_TARGET }
+        : part,
+    );
 }
 
 /**

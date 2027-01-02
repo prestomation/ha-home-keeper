@@ -60,6 +60,10 @@ export function drawDue(s: PressState): boolean {
  *  beside the element. Some browsers send no release after a context menu. */
 const ENDS = ['pointerup', 'pointercancel', 'contextmenu'];
 
+/** The window lost the focus, so the release of a press can be lost too. Each focus event
+ *  of an element is in the capture phase of the window, so this one listens without it. */
+const WINDOW_LEFT = 'blur';
+
 export class PressHold {
   private _state = NO_PRESS;
   private _timer?: number;
@@ -74,12 +78,14 @@ export class PressHold {
     // In the capture phase, because a control can stop the event.
     this._el.addEventListener('pointerdown', this._onDown, true);
     for (const type of ENDS) window.addEventListener(type, this._onEnd, true);
+    window.addEventListener(WINDOW_LEFT, this._onEnd);
   }
 
   /** The element leaves the page, so no click can come. */
   stop(): void {
     this._el.removeEventListener('pointerdown', this._onDown, true);
     for (const type of ENDS) window.removeEventListener(type, this._onEnd, true);
+    window.removeEventListener(WINDOW_LEFT, this._onEnd);
     window.clearTimeout(this._timer);
     this._step({ type: 'up' });
     this._step({ type: 'settled' });
@@ -100,7 +106,9 @@ export class PressHold {
   };
 
   private _onEnd = (e: Event): void => {
-    const id = e.type === 'contextmenu' ? undefined : (e as PointerEvent).pointerId;
+    // A context menu and a lost focus name no pointer that is down: they end all presses.
+    const all = e.type === 'contextmenu' || e.type === WINDOW_LEFT;
+    const id = all ? undefined : (e as PointerEvent).pointerId;
     const before = this._state;
     this._step({ type: 'up', id });
     if (this._state === before) return;

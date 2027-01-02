@@ -3,6 +3,7 @@ import { statusBucket } from '../src/card-filter.ts';
 import { setLanguage } from '../src/i18n.ts';
 import {
   mergePartForm,
+  partsToSave,
   partBackstopLabel,
   partCountsUses,
   partDependentSchema,
@@ -453,13 +454,11 @@ describe('mergePartForm', () => {
     expect('action' in next).toBe(false);
   });
 
-  it('caps a counted target at the ceiling the backend enforces', () => {
-    expect(mergePartForm(counted, { replace_interval: 900 }).replace_interval).toBe(250);
-  });
-
-  it('leaves a time-measured interval uncapped', () => {
-    const timed = { ...counted, replace_unit: 'months' };
-    expect(mergePartForm(timed, { replace_interval: 900 }).replace_interval).toBe(900);
+  it('keeps the interval when the unit goes to uses and back', () => {
+    const timed = { ...counted, replace_interval: 730, replace_unit: 'days' };
+    const looked = mergePartForm(timed, { replace_interval: 730, replace_unit: 'uses' });
+    const back = mergePartForm(looked, { replace_interval: 730, replace_unit: 'days' });
+    expect(back.replace_interval).toBe(730);
   });
 
   it('keeps a chosen unit on a wear item that has no interval yet', () => {
@@ -511,9 +510,20 @@ describe('mergePartForm', () => {
     expect(off.replace_also_every).toBeNull();
   });
 
-  it('caps the target at the ceiling only for a counted part', () => {
-    expect(mergePartForm(counted, { replace_interval: 250 }).replace_interval).toBe(250);
-    expect(mergePartForm(counted, { replace_interval: 251 }).replace_interval).toBe(250);
+  it('holds a count to the limit of the backend at the save, and no time interval', () => {
+    const saved = (replace_interval, over) =>
+      partsToSave([{ ...counted, replace_interval, ...over }])[0].replace_interval;
+    expect(saved(249)).toBe(249);
+    expect(saved(250)).toBe(250);
+    expect(saved(251)).toBe(250);
+    expect(saved('900')).toBe(250);
+    expect(saved(null)).toBeNull();
+    expect(saved(730, { replace_unit: 'days' })).toBe(730);
+  });
+
+  it('saves no row without a name', () => {
+    expect(partsToSave([counted, { name: ' ' }, {}])).toEqual([counted]);
+    expect(partsToSave(undefined)).toEqual([]);
   });
 
   it('leaves a null target alone rather than capping it', () => {

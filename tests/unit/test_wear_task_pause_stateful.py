@@ -21,7 +21,6 @@ from datetime import UTC, datetime, time, timedelta
 
 import hk_reconcile as rc
 import hk_recurrence as recurrence
-import hk_schedule_edit as schedule_edit
 import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -75,9 +74,8 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
     def _pass(self) -> None:
         self.now += timedelta(hours=1)
         self.tasks, _ = rc.reconcile_part_tasks(
-            {"a1": self.asset}, self.tasks, now=self.now
+            {"a1": self.asset}, self.tasks, now=self.now, due_time=self.due_time
         )
-        schedule_edit.retime_floating(self.tasks, self.due_time, now=self.now)
         self._settle()
         for tid in self.tasks:
             self.written.setdefault(tid, {"notes": "", "photos": [], "done": []})
@@ -134,7 +132,7 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
             self.now += timedelta(hours=1)
             task = self.tasks[tid]
             self.tasks[tid] = recurrence.apply_completion(
-                dict(task), self.now, now=self.now
+                dict(task), self.now, now=self.now, due_time=self.due_time
             )
             self.written[tid]["done"].append(self.now.isoformat())
             self._settle()
@@ -161,9 +159,18 @@ class WearTaskKeepsContent(RuleBasedStateMachine):
             assert (replace["next_due"] is not None) is reached
 
     @invariant()
+    def a_measured_date_has_the_set_time(self) -> None:
+        for task in self.tasks.values():
+            part_date = self.asset["parts"][0]["last_replaced"]
+            measured = task["last_completed"] and task["recurrence_type"] == "floating"
+            if self.due_time and measured and part_date:
+                due = datetime.fromisoformat(task["next_due"])
+                assert due.time() == self.due_time, task
+
+    @invariant()
     def a_second_pass_changes_nothing(self) -> None:
         again, changed = rc.reconcile_part_tasks(
-            {"a1": self.asset}, self.tasks, now=self.now
+            {"a1": self.asset}, self.tasks, now=self.now, due_time=self.due_time
         )
         assert not changed
         assert again == self.tasks

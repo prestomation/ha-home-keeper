@@ -11,6 +11,8 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from test_store_consumable import NOW, TZ, _FakeHass, _FakeStore, _run, store_mod
 
 EIGHT = time(8, 0)
@@ -224,6 +226,91 @@ def test_an_overdue_new_replacement_date_has_the_set_due_time(store):
     [event] = store._hass.bus.of(UPDATED)
     assert event["next_due"] == at(2026, 4, 1, 8).isoformat()
     assert store._tasks[task_id]["next_due"] == event["next_due"]
+
+
+def test_a_new_overdue_task_has_the_set_due_time(store):
+    _run(store.async_apply_due_time(EIGHT))
+    part = {**_wear("2026-01-01")}
+    _run(store.add_asset({"name": "Furnace", "parts": [part]}))
+    _run(store.reconcile_part_tasks())
+
+    [event] = store._hass.bus.of("home_keeper_task_created")
+    assert event["next_due"] == at(2026, 4, 1, 8).isoformat()
+    assert store._tasks[event["task_id"]]["next_due"] == event["next_due"]
+
+
+def test_a_new_date_and_a_new_interval_in_1_save_give_1_event(store):
+    asset, task_id = _furnace(store)
+    part = {**asset["parts"][0], "last_replaced": "2026-06-01", "replace_interval": 30}
+
+    _edit(store, asset, [part])
+    _run(store.reconcile_part_tasks())
+
+    [event] = store._hass.bus.of(UPDATED)
+    assert event["changed_fields"] == ["last_completed", "next_due", "interval"]
+    assert event["next_due"] == at(2026, 7, 1).isoformat()
+    assert store._tasks[task_id]["next_due"] == event["next_due"]
+
+
+def test_a_new_interval_alone_tells_the_new_date(store):
+    _run(store.async_apply_due_time(EIGHT))
+    asset, task_id = _furnace(store)
+
+    _edit(store, asset, [{**asset["parts"][0], "replace_interval": 10}])
+    _run(store.reconcile_part_tasks())
+
+    [event] = store._hass.bus.of(UPDATED)
+    assert event["changed_fields"] == ["next_due", "interval"]
+    assert event["next_due"] == at(2026, 5, 11, 8).isoformat()
+    assert store._tasks[task_id]["next_due"] == event["next_due"]
+
+
+_PART_EDIT = st.fixed_dictionaries(
+    {},
+    optional={
+        "last_replaced": st.sampled_from(["2026-01-01", "2026-05-01", "2026-06-10"]),
+        "replace_interval": st.sampled_from([2, 30, 90]),
+        "replace_unit": st.sampled_from(["days", "weeks", "uses"]),
+    },
+)
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    due_time=st.sampled_from([None, EIGHT]),
+    write=st.sampled_from([_edit, _owner_edit, _import]),
+    steps=st.lists(st.one_of(_PART_EDIT, st.sampled_from(["done", "snooze"]))),
+)
+def test_the_last_event_of_a_task_has_the_date_of_the_store(due_time, write, steps):
+    prior = store_mod.Store
+    store_mod.Store = _FakeStore
+    try:
+        store = store_mod.HomeKeeperStore(_FakeHass())
+        _run(store.async_apply_due_time(due_time))
+        owner = {"integration": "glue", "display_name": "Glue"}
+        extra = {"managed_by": owner} if write is _owner_edit else {}
+        asset, _ = _furnace(store, **extra)
+        for step in steps:
+            live = [t["id"] for t in store._tasks.values() if t["enabled"]]
+            if step == "done":
+                _run(store.complete_task(live[-1]))
+            elif step == "snooze":
+                if store._tasks[live[0]]["next_due"]:
+                    _run(store.snooze_task(live[0], at(2026, 6, 20, 18)))
+            else:
+                part = store.get_asset(asset["id"])["parts"][0]
+                write(store, store.get_asset(asset["id"]), [{**part, **step}])
+                _run(store.reconcile_part_tasks())
+                _run(store.settle_use_tasks())
+            told = {
+                data["task_id"]: data["next_due"]
+                for _name, data in store._hass.bus.fired
+                if "task_id" in data and "next_due" in data
+            }
+            kept = {tid: task["next_due"] for tid, task in store._tasks.items()}
+            assert told == kept
+    finally:
+        store_mod.Store = prior
 
 
 @pytest.mark.parametrize("is_new", [True, False])
