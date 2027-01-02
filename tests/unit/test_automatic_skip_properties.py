@@ -1,4 +1,4 @@
-"""Properties of Skip if late (#280) over time zones, clock changes and long stops.
+"""Properties of Automatic skip (#280) over time zones, clock changes and long stops.
 
 Run just these: `pytest tests/unit -m property`.
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 import copy
 from datetime import UTC, datetime, timedelta
 
-import hk_late_skip as late_skip
+import hk_automatic_skip as automatic_skip
 import hk_models as models
 import hk_recurrence as r
 import pytest
@@ -32,7 +32,7 @@ def test_the_limit_is_the_first_instant_that_shows_the_time(zone, minutes, at):
     """A walk over each minute after the date gives the same limit."""
     start = datetime(2026, 1, 1, tzinfo=zone).timestamp()
     date = datetime.fromtimestamp(start + minutes * 60, zone)
-    limit = late_skip.limit_after(date, at)
+    limit = automatic_skip.limit_after(date, at)
     gap = limit.timestamp() - date.timestamp()
     assert 0 < gap < timedelta(hours=26).total_seconds()
     shown = datetime.fromtimestamp(limit.timestamp(), zone)
@@ -68,21 +68,21 @@ def test_1_skip_ends_at_the_first_date_that_is_still_open(
             "recurrence_type": "fixed",
             "rrule": rule,
             "anchor": datetime(2025, 12, 1, hour, minute, tzinfo=zone).isoformat(),
-            "skip_if_late": {"at": at},
+            "automatic_skip": {"at": at},
         },
         now=now,
     )
     first = task["next_due"]
     now = datetime.fromtimestamp(now.timestamp() + minutes * 60, zone)
-    late = late_skip.due_to_skip(task, now=now)
+    late = automatic_skip.due_to_skip(task, now=now)
     if late is None:
-        assert late_skip.limit_of(task, now=now).timestamp() > now.timestamp()
+        assert automatic_skip.limit_of(task, now=now).timestamp() > now.timestamp()
         return
     r.skip_occurrence(task, now=now, past=late.past)
     due = r.local_date_of(task["next_due"], now)
     assert due.timestamp() > datetime.fromisoformat(first).timestamp()
-    assert late_skip.limit_after(due, at).timestamp() > now.timestamp()
-    assert late_skip.limit_after(late.past, at).timestamp() <= now.timestamp()
+    assert automatic_skip.limit_after(due, at).timestamp() > now.timestamp()
+    assert automatic_skip.limit_after(late.past, at).timestamp() <= now.timestamp()
     assert len(task["skips"]) == 1
 
 
@@ -93,6 +93,6 @@ _START = datetime(2026, 1, 1, 12, tzinfo=UTC)
 def test_time_alone_never_changes_a_task_without_the_setting(task, days):
     now = _START + timedelta(days=days)
     before = copy.deepcopy(task)
-    assert late_skip.due_to_skip(task, now=now) is None
-    assert late_skip.limit_of(task, now=now) is None
+    assert automatic_skip.due_to_skip(task, now=now) is None
+    assert automatic_skip.limit_of(task, now=now) is None
     assert task == before

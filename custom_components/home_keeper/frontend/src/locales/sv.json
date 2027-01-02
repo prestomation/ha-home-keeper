@@ -1118,11 +1118,9 @@
   "steps.tooMany": "En uppgift kan ha upp till {max} steg.",
   "steps.tooLong": "Ett steg kan ha upp till {max} tecken.",
   "steps.needsText": "Skriv en text för varje steg eller ta bort det tomma steget.",
-  "field.skip_late_on": "Hoppa över vid försening",
-  "field.skip_late_at": "Hoppa över kl.",
-  "help.skip_late_on": "Om uppgiften inte görs i tid hoppar Home Keeper över det här datumet och väntar på nästa.",
-  "form.skipLate.next": "Första gången klockan är {time} efter förfallotiden. Nästa: förfaller {due}, hoppas över {skipped}.",
-  "detail.ifLate": "Vid försening",
-  "detail.ifLateValue": "Hoppas över {date}",
+  "field.automatic_skip_on": "Automatisk överhoppning",
+  "field.automatic_skip_at": "Tid för överhoppning",
+  "help.automatic_skip_on": "Om uppgiften inte görs i tid hoppar Home Keeper över det här datumet och väntar på nästa.",
+  "form.automaticSkip.next": "Första gången klockan är {time} efter förfallotiden. Nästa: förfaller {due}, hoppas över {skipped}.",
   "history.notDoneBy": "Inte gjord före {time}"
 }

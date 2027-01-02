@@ -1118,11 +1118,9 @@
   "steps.tooMany": "Eine Aufgabe kann bis zu {max} Schritte haben.",
   "steps.tooLong": "Ein Schritt kann bis zu {max} Zeichen haben.",
   "steps.needsText": "Gib für jeden Schritt einen Text ein oder entferne den leeren Schritt.",
-  "field.skip_late_on": "Bei Verspätung überspringen",
-  "field.skip_late_at": "Überspringen um",
-  "help.skip_late_on": "Wenn die Aufgabe nicht rechtzeitig erledigt ist, überspringt Home Keeper diesen Termin und wartet auf den nächsten.",
-  "form.skipLate.next": "Das erste Mal um {time} nach der Fälligkeit. Nächster Termin: fällig {due}, übersprungen {skipped}.",
-  "detail.ifLate": "Bei Verspätung",
-  "detail.ifLateValue": "Wird übersprungen: {date}",
+  "field.automatic_skip_on": "Automatisches Überspringen",
+  "field.automatic_skip_at": "Uhrzeit zum Überspringen",
+  "help.automatic_skip_on": "Wenn die Aufgabe nicht rechtzeitig erledigt ist, überspringt Home Keeper diesen Termin und wartet auf den nächsten.",
+  "form.automaticSkip.next": "Das erste Mal um {time} nach der Fälligkeit. Nächster Termin: fällig {due}, übersprungen {skipped}.",
   "history.notDoneBy": "Nicht erledigt bis {time}"
 }

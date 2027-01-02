@@ -1159,11 +1159,9 @@
   "steps.tooMany": "Una tarea puede tener hasta {max} pasos.",
   "steps.tooLong": "Un paso puede tener hasta {max} caracteres.",
   "steps.needsText": "Escribe un texto para cada paso o elimina el paso vacío.",
-  "field.skip_late_on": "Omitir si se retrasa",
-  "field.skip_late_at": "Omitir a las",
-  "help.skip_late_on": "Si la tarea no se hace a tiempo, Home Keeper omite esta fecha y espera a la siguiente.",
-  "form.skipLate.next": "La primera vez que el reloj marca {time} después de la hora de vencimiento. Próxima: vence {due}, se omite {skipped}.",
-  "detail.ifLate": "Si se retrasa",
-  "detail.ifLateValue": "Se omite: {date}",
+  "field.automatic_skip_on": "Omisión automática",
+  "field.automatic_skip_at": "Hora de omisión",
+  "help.automatic_skip_on": "Si la tarea no se hace a tiempo, Home Keeper omite esta fecha y espera a la siguiente.",
+  "form.automaticSkip.next": "La primera vez que el reloj marca {time} después de la hora de vencimiento. Próxima: vence {due}, se omite {skipped}.",
   "history.notDoneBy": "No se hizo a tiempo (límite: {time})"
 }

@@ -1200,11 +1200,9 @@
   "steps.tooMany": "Zadanie może mieć maksymalnie {max} kroków.",
   "steps.tooLong": "Krok może mieć maksymalnie {max} znaków.",
   "steps.needsText": "Wpisz tekst każdego kroku albo usuń pusty krok.",
-  "field.skip_late_on": "Pomiń w razie spóźnienia",
-  "field.skip_late_at": "Pomiń o",
-  "help.skip_late_on": "Jeśli zadanie nie zostanie wykonane na czas, Home Keeper pomija ten termin i czeka na następny.",
-  "form.skipLate.next": "Pierwszy raz po terminie, gdy zegar wskaże {time}. Następne: termin {due}, pominięcie {skipped}.",
-  "detail.ifLate": "W razie spóźnienia",
-  "detail.ifLateValue": "Pominięcie: {date}",
+  "field.automatic_skip_on": "Automatyczne pominięcie",
+  "field.automatic_skip_at": "Godzina pominięcia",
+  "help.automatic_skip_on": "Jeśli zadanie nie zostanie wykonane na czas, Home Keeper pomija ten termin i czeka na następny.",
+  "form.automaticSkip.next": "Pierwszy raz po terminie, gdy zegar wskaże {time}. Następne: termin {due}, pominięcie {skipped}.",
   "history.notDoneBy": "Niewykonane do {time}"
 }

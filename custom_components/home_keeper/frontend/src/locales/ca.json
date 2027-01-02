@@ -1159,11 +1159,9 @@
   "steps.tooMany": "Una tasca pot tenir fins a {max} passos.",
   "steps.tooLong": "Un pas pot tenir fins a {max} caràcters.",
   "steps.needsText": "Escriu un text per a cada pas o elimina el pas buit.",
-  "field.skip_late_on": "Omet si es retarda",
-  "field.skip_late_at": "Omet a les",
-  "help.skip_late_on": "Si la tasca no es fa a temps, Home Keeper omet aquesta data i espera la següent.",
-  "form.skipLate.next": "La primera vegada que el rellotge marca {time} després de l'hora de venciment. Pròxima: venç {due}, s'omet {skipped}.",
-  "detail.ifLate": "Si es retarda",
-  "detail.ifLateValue": "S'omet {date}",
+  "field.automatic_skip_on": "Omissió automàtica",
+  "field.automatic_skip_at": "Hora d'omissió",
+  "help.automatic_skip_on": "Si la tasca no es fa a temps, Home Keeper omet aquesta data i espera la següent.",
+  "form.automaticSkip.next": "La primera vegada que el rellotge marca {time} després de l'hora de venciment. Pròxima: venç {due}, s'omet {skipped}.",
   "history.notDoneBy": "No feta a temps (límit: {time})"
 }

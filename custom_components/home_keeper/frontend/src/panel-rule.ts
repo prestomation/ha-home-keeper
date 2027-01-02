@@ -217,28 +217,28 @@ export function previewLine(): HTMLElement {
   return line;
 }
 
-/** The empty line under **Skip at**; see {@link paintSkipLate}. */
-export function skipLateLine(): HTMLElement {
+/** The empty line under **Skip at**; see {@link paintAutomaticSkip}. */
+export function automaticSkipLine(): HTMLElement {
   const line = document.createElement('div');
-  line.className = 'hk-skip-late-next';
-  line.id = 'hk-skip-late-next';
+  line.className = 'hk-automatic-skip-next';
+  line.id = 'hk-automatic-skip-next';
   line.hidden = true;
   return line;
 }
 
 /** Say when the first date is skipped, with the real dates, or hide the line. */
-function paintSkipLate(
+function paintAutomaticSkip(
   p: PanelHost,
   at?: string,
   due?: string,
   skipAt?: string | null,
 ): void {
-  const line = p.shadowRoot?.getElementById('hk-skip-late-next');
+  const line = p.shadowRoot?.getElementById('hk-automatic-skip-next');
   if (!line) return;
   line.hidden = !(at && due && skipAt);
   if (!at || !due || !skipAt) return;
   const lang = getLanguage();
-  line.textContent = t('form.skipLate.next', {
+  line.textContent = t('form.automaticSkip.next', {
     time: formatClock(at, lang),
     due: formatOccurrenceTime(due, lang),
     skipped: formatOccurrenceTime(skipAt, lang),
@@ -277,11 +277,11 @@ export async function refreshPreview(p: PanelHost): Promise<void> {
       rrule: taskRule(task),
       anchor,
       activeSeason: draft.active_season ?? undefined,
-      skipIfLate: draft.skip_if_late ?? undefined,
+      automaticSkip: draft.automatic_skip ?? undefined,
     });
     if (previewSeq.get(p) !== seq) return;
     const lang = getLanguage();
-    paintSkipLate(p, draft.skip_if_late?.at, rows[0]?.start, skipAt);
+    paintAutomaticSkip(p, draft.automatic_skip?.at, rows[0]?.start, skipAt);
     line.classList.remove('hk-form-summary-error');
     line.textContent = rows.length
       ? t('form.summary.next', {
@@ -290,7 +290,7 @@ export async function refreshPreview(p: PanelHost): Promise<void> {
       : t('form.summary.noDates');
   } catch (err) {
     if (previewSeq.get(p) !== seq) return;
-    paintSkipLate(p);
+    paintAutomaticSkip(p);
     line.classList.add('hk-form-summary-error');
     line.textContent = (err as { message?: string })?.message || String(err);
   }

@@ -47,7 +47,7 @@ def test_the_guide_automation_skips_the_linked_task(ha):
     config = {"alias": "HK guide linked task", **_guide_automation()}
     tasks = []
     try:
-        late = {"skip_if_late": {"at": "09:00"}}
+        late = {"automatic_skip": {"at": "09:00"}}
         out = _add(ha, "Take the bin out", "2030-01-02T19:00:00", **late)
         tasks.append(out)
         back = _add(ha, "Bring the bin in", "2030-01-03T20:00:00")

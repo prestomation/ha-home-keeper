@@ -104,7 +104,7 @@ export default captureConfig('walkthrough.capture.ts', {
   // before that cut and 4.6m (about 276s) after it, the same as before the PR. The
   // phone walk ran 53s. The cap stays 360s.
   //
-  // The Skip if late PR (#280) added 2 beats to the fixed schedule form and took 2 beats
+  // The Automatic skip PR (#280) added 2 beats to the fixed schedule form and took 2 beats
   // out of the season step, so the net is 0. The cap stays 360s.
   //
   // **This cap is the last thing that bounds a hung tour**, and the aim is that it

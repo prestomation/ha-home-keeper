@@ -139,8 +139,8 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
-        "skip_if_late": {
-          "name": "Ignorer en cas de retard",
+        "automatic_skip": {
+          "name": "Saut automatique",
           "description": "Ignore une date d'un calendrier fixe si la tâche n'est pas faite avant une heure de la journée. Transmettez un objet avec at au format HH:MM, ou null pour désactiver."
         },
         "enabled": {
@@ -249,8 +249,8 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
-        "skip_if_late": {
-          "name": "Ignorer en cas de retard",
+        "automatic_skip": {
+          "name": "Saut automatique",
           "description": "Ignore une date d'un calendrier fixe si la tâche n'est pas faite avant une heure de la journée. Transmettez un objet avec at au format HH:MM, ou null pour désactiver."
         },
         "enabled": {

@@ -219,8 +219,8 @@ add_task:
       example: '[{"start": "04-01", "end": "05-31"}, {"start": "09-01", "end": "10-31"}]'
       selector:
         object:
-    skip_if_late:
-      name: Skip if late
+    automatic_skip:
+      name: Automatic skip
       description: >-
         Skip a date of a fixed schedule that is not done by a time of day. Pass an
         object with "at" as HH:MM, or null to turn it off.
@@ -438,8 +438,8 @@ update_task:
       example: '[{"start": "04-01", "end": "05-31"}, {"start": "09-01", "end": "10-31"}]'
       selector:
         object:
-    skip_if_late:
-      name: Skip if late
+    automatic_skip:
+      name: Automatic skip
       description: >-
         Skip a date of a fixed schedule that is not done by a time of day. Pass an
         object with "at" as HH:MM, or null to turn it off.

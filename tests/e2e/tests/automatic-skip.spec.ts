@@ -3,9 +3,9 @@ import { callService, deleteTask, listTasks, trackPanelErrors } from './helpers'
 import { importBinTask } from '../bin-task';
 
 /**
- * Skip if late (#280) through the real panel: the switch, the time and the line with
- * the real dates on the task form, the "If late" row and the reason in the history.
- * `tests/component/test_skip_if_late.py` covers the skip itself, because only that tier
+ * Automatic skip (#280) through the real panel: the switch, the time and the line with
+ * the real dates on the task form, the "Automatic skip" row and the reason in the history.
+ * `tests/component/test_automatic_skip.py` covers the skip itself, because only that tier
  * can move the clock.
  */
 
@@ -16,9 +16,9 @@ async function openTask(page: Page, id: string, tab = '') {
   return panel;
 }
 
-const skipIfLate = async (id: string) => (await listTasks()).find((t) => t.id === id)?.skip_if_late;
+const automaticSkip = async (id: string) => (await listTasks()).find((t) => t.id === id)?.automatic_skip;
 
-test.describe('Home Keeper panel — Skip if late', { tag: '@responsive' }, () => {
+test.describe('Home Keeper panel — Automatic skip', { tag: '@responsive' }, () => {
   let taskId: string | undefined;
 
   test.beforeEach(async () => {
@@ -35,21 +35,21 @@ test.describe('Home Keeper panel — Skip if late', { tag: '@responsive' }, () =
     const id = taskId!;
     const panel = await openTask(page, id);
     await panel.locator('.d-edit').click();
-    const toggle = panel.locator('#hk-task-form-skip-late ha-switch');
+    const toggle = panel.locator('#hk-task-form-automatic-skip ha-switch');
     await expect(toggle).toBeVisible();
-    await expect(panel.locator('#hk-task-form-skip-late-at')).toHaveCount(0);
+    await expect(panel.locator('#hk-task-form-automatic-skip-at')).toHaveCount(0);
 
     await toggle.click();
-    await expect(panel.locator('#hk-task-form-skip-late-at ha-selector-time')).toBeVisible();
-    const line = panel.locator('#hk-skip-late-next');
+    await expect(panel.locator('#hk-task-form-automatic-skip-at ha-selector-time')).toBeVisible();
+    const line = panel.locator('#hk-automatic-skip-next');
     await expect(line).toHaveText(
       /^The first 9:00\sAM after the due time\. Next: due Wed, .*7:00\sPM, skipped Thu, .*9:00\sAM\.$/,
       { timeout: 10_000 },
     );
     await panel.locator('#f-save').click();
     await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
-    expect(await skipIfLate(id)).toEqual({ at: '09:00' });
-    await expect(panel.locator('#hk-if-late .v')).toHaveText(/^Skipped .*9:00\sAM$/);
+    expect(await automaticSkip(id)).toEqual({ at: '09:00' });
+    await expect(panel.locator('#hk-automatic-skip .v')).toHaveText(/, .*9:00\sAM$/);
 
     // Off again: the time, the line and the row go away.
     await panel.locator('.d-edit').click();
@@ -57,8 +57,8 @@ test.describe('Home Keeper panel — Skip if late', { tag: '@responsive' }, () =
     await expect(line).toHaveCount(0);
     await panel.locator('#f-save').click();
     await expect(panel.locator('#hk-form')).toHaveCount(0, { timeout: 10_000 });
-    expect(await skipIfLate(id)).toBeUndefined();
-    await expect(panel.locator('#hk-if-late')).toHaveCount(0);
+    expect(await automaticSkip(id)).toBeUndefined();
+    await expect(panel.locator('#hk-automatic-skip')).toHaveCount(0);
     expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
   });
 
@@ -72,7 +72,7 @@ test.describe('Home Keeper panel — Skip if late', { tag: '@responsive' }, () =
     const panel = await openTask(page, taskId!);
     await panel.locator('.d-edit').click();
     await expect(panel.locator('#hk-task-form-season')).toBeVisible();
-    await expect(panel.locator('#hk-task-form-skip-late')).toHaveCount(0);
+    await expect(panel.locator('#hk-task-form-automatic-skip')).toHaveCount(0);
   });
 
   test('the history says why a date was skipped', async ({ page }) => {

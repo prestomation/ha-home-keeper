@@ -11,7 +11,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Added
 
 - **[Automatic skip](https://prestomation.github.io/ha-home-keeper/docs/guide/snooze-and-skip).**
-  Turn on **Skip if late** for a task on a fixed schedule, such as taking the bin out, and pick a
+  Turn on **Automatic skip** for a task on a fixed schedule, such as taking the bin out, and pick a
   time. If nobody does the task by then, it moves to its next date, and the history shows why.
   (Fixes #280) (Thanks @DaRealGuGu!)
   Docs: docs/guide/tasks/snooze-and-skip.md, docs/guide/tasks/fixed-schedules.md

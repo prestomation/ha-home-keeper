@@ -677,11 +677,11 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.getByRole('menuitem', { name: /^the (first|second|third|fourth|last) /i }).first().click();
   await expect(panel.locator('#hk-form-summary-value')).toContainText(/on the /i);
   await page.waitForTimeout(BEAT);
-  // **Skip if late** (#280): the switch opens the time, and the line below it gives the
+  // **Automatic skip** (#280): the switch opens the time, and the line below it gives the
   // real dates. Off again, so the next beat finds the form as it was.
-  const lateSwitch = panel.locator('#hk-task-form-skip-late ha-switch');
+  const lateSwitch = panel.locator('#hk-task-form-automatic-skip ha-switch');
   await lateSwitch.click();
-  const lateLine = panel.locator('#hk-skip-late-next');
+  const lateLine = panel.locator('#hk-automatic-skip-next');
   await expect(lateLine).toBeVisible({ timeout: 10_000 });
   await lateLine.scrollIntoViewIfNeeded();
   await page.waitForTimeout(BEAT * 2);

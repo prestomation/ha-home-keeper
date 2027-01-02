@@ -4,7 +4,7 @@ summary: Builds and validates the task dict and computes when each task is due n
 implements:
   - custom_components/home_keeper/recurrence.py
   - custom_components/home_keeper/schedule_edit.py
-  - custom_components/home_keeper/late_skip.py
+  - custom_components/home_keeper/automatic_skip.py
   - custom_components/home_keeper/models.py
   - custom_components/home_keeper/frontend/src/defer.ts
   - custom_components/home_keeper/frontend/src/defer-dialogs.ts
@@ -14,7 +14,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: b7b2201e9766
+source_hash: 2aee781246c6
 ---
 
 # Task model and recurrence
@@ -144,9 +144,9 @@ only as the first one, or after a deferral. A wear `start` fills an empty log.
 becomes due 1 interval from `now`. A fixed task moves as it does on completion. Every other type
 becomes dormant. A one-off is due again only when an undo empties both logs.
 
-A fixed task that is not `completion_blocked` can have `skip_if_late: {"at": "HH:MM"}`. Its limit
-(`late_skip.limit_after`) is the first such clock time after the date on the schedule, which a
-snooze keeps in `deferred_from`. `late_skip.due_to_skip` passes all dates over their limit in 1
+A fixed task that is not `completion_blocked` can have `automatic_skip: {"at": "HH:MM"}`. Its limit
+(`automatic_skip.limit_after`) is the first such clock time after the date on the schedule, which a
+snooze keeps in `deferred_from`. `automatic_skip.due_to_skip` passes all dates over their limit in 1
 skip.
 
 ### Snooze and due today
@@ -193,7 +193,7 @@ in which `normalize_rule` needs a date. `models.require_season_date` refuses a r
 
 - Stored: `recurrence_type` values, `interval`, `unit`, `rrule`, `anchor`, `moved_occurrences`
   (`from`, `to`), `due`, `next_due`, `last_completed`, `enabled`, `active_season`, `snooze_hours`,
-  `skips`, `skip_if_late` (`at`), `not_done_by`,
+  `skips`, `automatic_skip` (`at`), `not_done_by`,
   internal `prior_due`, `pruned_moves`, `deferred_from`, `due_cause`.
 - Services: `add_task`, `update_task` (also the legacy `freq`), `snooze_task`, `skip_task`,
   `set_due_today`, `move_occurrence`, `trigger_task` ([INTEGRATING](../INTEGRATING.md)).

@@ -151,9 +151,9 @@ only_mutate = [
     # The checklist of steps in a task (#658). Pure, and driven by tests/unit/test_steps.py
     # and test_task_lifecycle_stateful.py.
     "custom_components/home_keeper/steps.py",
-    # The limit of Skip if late (#280). Pure, and driven by tests/unit/test_late_skip.py
-    # and test_late_skip_properties.py.
-    "custom_components/home_keeper/late_skip.py",
+    # The limit of Automatic skip (#280). Pure, and driven by tests/unit/test_automatic_skip.py
+    # and test_automatic_skip_properties.py.
+    "custom_components/home_keeper/automatic_skip.py",
     "custom_components/home_keeper/card_resource.py",
     "custom_components/home_keeper/resolve.py",
     "custom_components/home_keeper/todo_list.py",

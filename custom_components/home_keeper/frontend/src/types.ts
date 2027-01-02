@@ -134,7 +134,7 @@ export interface Skip {
   steps_total?: number;
   /** The ids of the steps with sub-steps that were checked. */
   steps_groups_checked?: string[];
-  /** The limit of Skip if late, when the clock made this skip. */
+  /** The limit of Automatic skip, when the clock made this skip. */
   not_done_by?: string;
 }
 
@@ -208,7 +208,7 @@ export interface Task {
   snooze_hours?: number | null;
   /** The time of day (`HH:MM`) when a fixed task that is not done skips its date.
    *  Absent when the switch is off. */
-  skip_if_late?: { at: string } | null;
+  automatic_skip?: { at: string } | null;
   active_season?: Array<{ start: string; end: string }> | { start: string; end: string } | null;
   // Which metadata fields a `required` task makes mandatory. The panel gates a
   // required completion by reading this list (not a hard-coded field), so a future

@@ -1,7 +1,7 @@
-"""Skip if late in the real integration (#280): the start, the events and the cards.
+"""Automatic skip in the real integration (#280): the start, the events and the cards.
 
 The ``clock`` fixture moves only ``dt_util.now``, as in ``test_overdue_repeats.py``.
-The limits themselves are in ``tests/unit/test_late_skip.py``.
+The limits themselves are in ``tests/unit/test_automatic_skip.py``.
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def hk_store(due: datetime) -> dict[str, Any]:
     now = dt_util.now()
     spec = {"rrule": "FREQ=WEEKLY", "anchor": due.isoformat()}
     late = models.build_task(
-        {**spec, "name": "Bin", "skip_if_late": {"at": "09:00"}}, now=now
+        {**spec, "name": "Bin", "automatic_skip": {"at": "09:00"}}, now=now
     )
     plain = models.build_task({**spec, "name": "Plants"}, now=now)
     return {
@@ -114,7 +114,7 @@ async def test_a_late_task_is_skipped_1_time_with_1_event(
 
     (event,) = skipped
     assert event.data["task_id"] == "bin"
-    assert event.data["origin"] == "skip_if_late"
+    assert event.data["origin"] == "automatic_skip"
     assert event.context.user_id is None
     assert [e.data["task_id"] for e in resolved] == ["bin"]
     assert len(overdue) == 2
@@ -223,16 +223,16 @@ async def test_the_services_set_change_and_remove_the_limit(
         )
 
     fields = {"rrule": "FREQ=DAILY", "anchor": dt_util.now().isoformat()}
-    added = await call("add_task", name="Dog", skip_if_late={"at": "21:00"}, **fields)
+    added = await call("add_task", name="Dog", automatic_skip={"at": "21:00"}, **fields)
     task_id = added["task_id"]
-    assert _task(hass, task_id)["skip_if_late"] == {"at": "21:00"}
-    await call("update_task", task_id=task_id, skip_if_late={"at": "22:15:00"})
-    assert _task(hass, task_id)["skip_if_late"] == {"at": "22:15"}
-    await call("update_task", task_id=task_id, skip_if_late=None)
-    assert "skip_if_late" not in _task(hass, task_id)
+    assert _task(hass, task_id)["automatic_skip"] == {"at": "21:00"}
+    await call("update_task", task_id=task_id, automatic_skip={"at": "22:15:00"})
+    assert _task(hass, task_id)["automatic_skip"] == {"at": "22:15"}
+    await call("update_task", task_id=task_id, automatic_skip=None)
+    assert "automatic_skip" not in _task(hass, task_id)
 
     with pytest.raises(ServiceValidationError):
-        await call("add_task", name="Cat", skip_if_late={"at": "21:00"})
+        await call("add_task", name="Cat", automatic_skip={"at": "21:00"})
     for bad in ("21:00", {}, {"at": "21:00", "days": 1}):
         with pytest.raises(vol.Invalid):
-            await call("update_task", task_id=task_id, skip_if_late=bad)
+            await call("update_task", task_id=task_id, automatic_skip=bad)

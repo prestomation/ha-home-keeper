@@ -1163,8 +1163,8 @@ def _advance_fixed_schedule(
     :func:`remove_completion`) and the wrong tool for advancing it.
 
     With *past*, the schedule moves past that date and no further, also when the next
-    date is before *now*. ``late_skip`` uses it, so that a skip on the clock leaves a
-    later date open while that date is still inside its limit.
+    date is before *now*. ``automatic_skip`` uses it, so that a skip on the clock leaves
+    a later date open while that date is still inside its limit.
     """
     if past is not None:
         prune_moves(task, before=past - timedelta(days=1))

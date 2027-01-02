@@ -69,7 +69,7 @@ early, the date after it is still the first Tuesday of the next month.
 ## Late dates
 
 A missed date stays overdue until you complete or skip it. To skip it automatically when it is
-too late, turn on **Skip if late** and pick a time of day. See
+too late, turn on **Automatic skip** and pick a time of day. See
 [Automatic skip](snooze-and-skip.md#automatic-skip).
 
 ## Move one date

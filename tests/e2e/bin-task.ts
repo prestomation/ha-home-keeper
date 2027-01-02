@@ -26,13 +26,13 @@ function zoned(local: string): string {
  * before, and skipped by the clock in between. Only an import can write that skip,
  * because a browser test cannot move the clock. Returns the id of the task.
  */
-export async function importBinTask(name: string, skipIfLate?: string): Promise<string> {
+export async function importBinTask(name: string, automaticSkip?: string): Promise<string> {
   const task = {
     name,
     recurrence_type: 'fixed',
     rrule: 'FREQ=WEEKLY',
     anchor: wednesday(),
-    ...(skipIfLate ? { skip_if_late: { at: skipIfLate } } : {}),
+    ...(automaticSkip ? { automatic_skip: { at: automaticSkip } } : {}),
     history: [{ completed_at: wednesday(-28) }, { completed_at: wednesday(-14) }],
     skips: [
       {

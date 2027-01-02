@@ -482,10 +482,10 @@ ORIGIN_SENSOR_RECOVER = f"{DOMAIN}_sensor_recover"
 # a system marker, of which this is the one a real scan produces. See ``tags.py``.
 ORIGIN_TAG_SCAN = f"{DOMAIN}_tag_scan"
 
-# Origin of the skip that the clock makes for a task with Skip if late
-# (``late_skip.py``). It authorizes nothing. An automation reads it on
+# Origin of the skip that the clock makes for a task with Automatic skip
+# (``automatic_skip.py``). It authorizes nothing. An automation reads it on
 # ``home_keeper_task_skipped`` to tell this skip from one that a user made.
-ORIGIN_SKIP_IF_LATE = "skip_if_late"
+ORIGIN_AUTOMATIC_SKIP = "automatic_skip"
 
 # The bus event Home Assistant core's ``tag`` integration fires when a tag is
 # scanned; its ``tag_id`` field is the scanned tag's id. Named here rather than

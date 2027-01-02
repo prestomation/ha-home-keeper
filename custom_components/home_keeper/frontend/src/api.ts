@@ -436,10 +436,10 @@ export async function upcomingOccurrences(
 /** A stored task, or the draft of one. */
 type ScheduleSource =
   | { taskId: string }
-  | { rrule: string; anchor: string; activeSeason?: unknown; skipIfLate?: unknown };
+  | { rrule: string; anchor: string; activeSeason?: unknown; automaticSkip?: unknown };
 
 /**
- * {@link upcomingOccurrences}, with the time when Skip if late skips a date: the date
+ * {@link upcomingOccurrences}, with the time when Automatic skip skips a date: the date
  * that a stored task shows, or the first date of a draft. `null` when that never
  * happens.
  */
@@ -460,7 +460,7 @@ export async function upcomingSchedule(
           rrule: source.rrule,
           anchor: source.anchor,
           ...(source.activeSeason ? { active_season: source.activeSeason } : {}),
-          ...(source.skipIfLate ? { skip_if_late: source.skipIfLate } : {}),
+          ...(source.automaticSkip ? { automatic_skip: source.automaticSkip } : {}),
         }),
   });
   return { occurrences: res?.occurrences ?? [], skipAt: res?.skip_at ?? null };

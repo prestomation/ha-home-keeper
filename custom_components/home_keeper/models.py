@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
-from . import due_cause, late_skip, lifecycle, recurrence, schedule_edit
+from . import automatic_skip, due_cause, lifecycle, recurrence, schedule_edit
 from .const import (
     COMPLETION_DETAIL_MODES,
     COMPLETION_DETAIL_NONE,
@@ -95,7 +95,7 @@ _TASK_DATETIME_KEYS = (
 #: The task lists of entries, and the keys of an entry that hold 1 ISO datetime.
 _TASK_DATETIME_LISTS = {
     "completions": ("ts", "prior_due"),
-    "skips": ("ts", "prior_due", late_skip.NOT_DONE_BY),
+    "skips": ("ts", "prior_due", automatic_skip.NOT_DONE_BY),
     "moved_occurrences": ("from", "to"),
 }
 
@@ -668,10 +668,10 @@ def normalize_snooze_hours(value: Any) -> int | None:
     return hours
 
 
-def normalize_skip_if_late(
+def normalize_automatic_skip(
     value: Any, rec_type: str, managed_by: Any
 ) -> dict[str, str] | None:
-    """Normalize ``skip_if_late``, the time of day when a task is late enough to skip.
+    """Normalize ``automatic_skip``, the time of day when a task is late enough to skip.
 
     ``None`` means that the task never skips a date by itself. Anything else is
     ``{"at": "HH:MM"}``, on a fixed schedule only. A task that only its integration can
@@ -682,14 +682,14 @@ def normalize_skip_if_late(
     at = recurrence.clock_time(value.get("at")) if isinstance(value, dict) else None
     if at is None:
         raise TaskValidationError(
-            'skip_if_late must be an object such as {"at": "09:00"}, with a time of '
+            'automatic_skip must be an object such as {"at": "09:00"}, with a time of '
             "day, or null"
         )
     if rec_type != REC_FIXED:
-        raise TaskValidationError("skip_if_late needs a task on a fixed schedule")
+        raise TaskValidationError("automatic_skip needs a task on a fixed schedule")
     if lifecycle.is_completion_blocked({"managed_by": managed_by}):
         raise TaskValidationError(
-            "skip_if_late cannot be set on a task that only its integration completes"
+            "automatic_skip cannot be set on a task that only its integration completes"
         )
     return {"at": at}
 
@@ -1570,10 +1570,10 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         "snooze_hours": normalize_snooze_hours(data.get("snooze_hours")),
         **fields,
     }
-    if late := normalize_skip_if_late(
-        data.get(late_skip.SKIP_IF_LATE), rec_type, data.get("managed_by")
+    if late := normalize_automatic_skip(
+        data.get(automatic_skip.AUTOMATIC_SKIP), rec_type, data.get("managed_by")
     ):
-        task[late_skip.SKIP_IF_LATE] = late
+        task[automatic_skip.AUTOMATIC_SKIP] = late
     seed = data.get("last_completed")
     if seed not in (None, ""):
         # Recording the seed as a completion both stamps last_completed and lets the
@@ -1831,17 +1831,19 @@ def merge_update(
         ):
             hours = MAX_SNOOZE_HOURS
         merged["snooze_hours"] = normalize_snooze_hours(hours)
-    # Skip if late follows the same rule, and a type change to another type removes it.
-    # It never changes ``next_due``: the clock reads it (``late_skip.py``).
-    if late_skip.SKIP_IF_LATE in updates:
-        late = normalize_skip_if_late(
-            updates[late_skip.SKIP_IF_LATE], merged["recurrence_type"], managed_by
+    # Automatic skip follows the same rule, and a change to another type removes it.
+    # It never changes ``next_due``: the clock reads it (``automatic_skip.py``).
+    if automatic_skip.AUTOMATIC_SKIP in updates:
+        late = normalize_automatic_skip(
+            updates[automatic_skip.AUTOMATIC_SKIP],
+            merged["recurrence_type"],
+            managed_by,
         )
-        merged.pop(late_skip.SKIP_IF_LATE, None)
+        merged.pop(automatic_skip.AUTOMATIC_SKIP, None)
         if late:
-            merged[late_skip.SKIP_IF_LATE] = late
+            merged[automatic_skip.AUTOMATIC_SKIP] = late
     elif merged["recurrence_type"] != REC_FIXED:
-        merged.pop(late_skip.SKIP_IF_LATE, None)
+        merged.pop(automatic_skip.AUTOMATIC_SKIP, None)
     # Checked against the *merged* task rather than the payload: requiring a scan with
     # no tag to scan would lock the task out of every completion surface, and that
     # state is reachable by clearing the tag alone (leaving the flag standing) just as

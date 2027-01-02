@@ -1159,11 +1159,9 @@
   "steps.tooMany": "Une tâche peut avoir jusqu'à {max} étapes.",
   "steps.tooLong": "Une étape peut avoir jusqu'à {max} caractères.",
   "steps.needsText": "Saisissez un texte pour chaque étape, ou supprimez l'étape vide.",
-  "field.skip_late_on": "Ignorer en cas de retard",
-  "field.skip_late_at": "Ignorer à",
-  "help.skip_late_on": "Si la tâche n'est pas faite à temps, Home Keeper ignore cette date et attend la suivante.",
-  "form.skipLate.next": "La première fois qu'il est {time} après l'échéance. Prochaine : échéance {due}, ignorée {skipped}.",
-  "detail.ifLate": "En cas de retard",
-  "detail.ifLateValue": "Sera ignorée le {date}",
+  "field.automatic_skip_on": "Saut automatique",
+  "field.automatic_skip_at": "Heure du saut",
+  "help.automatic_skip_on": "Si la tâche n'est pas faite à temps, Home Keeper ignore cette date et attend la suivante.",
+  "form.automaticSkip.next": "La première fois qu'il est {time} après l'échéance. Prochaine : échéance {due}, ignorée {skipped}.",
   "history.notDoneBy": "Non faite avant {time}"
 }

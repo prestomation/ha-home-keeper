@@ -1,6 +1,6 @@
 """Task life cycle as a state machine: add, complete, undo, skip, move and edit.
 
-A task can also have Skip if late, and then the clock skips its late dates.
+A task can also have Automatic skip, and then the clock skips its late dates.
 
 Each rule is one user action on a fixed task. After every step, the invariants say that
 the task shows a time the user can explain: a date of the schedule (a move counts), or a
@@ -18,7 +18,7 @@ import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import hk_late_skip as late_skip
+import hk_automatic_skip as automatic_skip
 import hk_models as models
 import hk_recurrence as r
 import pytest
@@ -59,7 +59,7 @@ class TaskLifeCycle(RuleBasedStateMachine):
                 "recurrence_type": "fixed",
                 "rrule": rrule,
                 "anchor": anchor.isoformat(),
-                "skip_if_late": {"at": at} if at else None,
+                "automatic_skip": {"at": at} if at else None,
             },
             now=self.now,
         )
@@ -119,22 +119,25 @@ class TaskLifeCycle(RuleBasedStateMachine):
         """The clock looks for a late task, as it does every 5 minutes (#280)."""
         self._tick(minutes)
         before = copy.deepcopy(self.task)
-        late = late_skip.due_to_skip(self.task, now=self.now)
+        late = automatic_skip.due_to_skip(self.task, now=self.now)
         assert self.task == before, "a question changed the task"
         if late is None:
-            limit = late_skip.limit_of(self.task, now=self.now)
+            limit = automatic_skip.limit_of(self.task, now=self.now)
             assert limit is None or limit.timestamp() > self.now.timestamp()
             return
         assert late.limit.timestamp() <= self.now.timestamp()
         # The first date whose limit is still to come, found by a walk over them all.
-        at = self.task["skip_if_late"]["at"]
-        open_date = late_skip.shown_date(self.task, now=self.now)
-        while late_skip.limit_after(open_date, at).timestamp() <= self.now.timestamp():
+        at = self.task["automatic_skip"]["at"]
+        open_date = automatic_skip.shown_date(self.task, now=self.now)
+        while (
+            automatic_skip.limit_after(open_date, at).timestamp()
+            <= self.now.timestamp()
+        ):
             open_date = r.next_date(self.task, after=open_date)
         r.skip_occurrence(self.task, now=self.now, past=late.past)
         assert self._shown().timestamp() == open_date.timestamp()
         # 1 skip is enough, and it is not a completion.
-        assert late_skip.due_to_skip(self.task, now=self.now) is None
+        assert automatic_skip.due_to_skip(self.task, now=self.now) is None
         assert len(self.task["skips"]) == min(
             len(before["skips"]) + 1, r.MAX_COMPLETION_HISTORY
         )

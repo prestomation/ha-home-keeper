@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     appliance_report,
+    automatic_skip,
     caller,
     companions,
     cost_summary,
@@ -28,7 +29,6 @@ from . import (
     declarative_presets,
     deprecations,
     devices,
-    late_skip,
     manuals,
     models,
     notifier,
@@ -724,7 +724,7 @@ async def ws_move_occurrence(
         vol.Optional("rrule"): str,
         vol.Optional("anchor"): str,
         vol.Optional("active_season"): vol.Any(dict, list, None),
-        vol.Optional("skip_if_late"): vol.Any(dict, None),
+        vol.Optional("automatic_skip"): vol.Any(dict, None),
         vol.Optional("count", default=4): vol.All(int, vol.Range(min=1, max=12)),
     }
 )
@@ -741,7 +741,7 @@ async def ws_upcoming_occurrences(
     season, answers ``invalid_rule`` with the message that ``models`` gives, which
     the form shows as is. The expansion runs in the executor.
 
-    ``skip_at`` is when Skip if late skips a date: the date that a stored task shows,
+    ``skip_at`` is when Automatic skip skips a date: the date that a stored task shows,
     or the first date of a draft. It is ``null`` when that never happens.
     """
     now = dt_util.now()
@@ -773,10 +773,10 @@ async def ws_upcoming_occurrences(
                 if msg.get("active_season")
                 else None,
             }
-            if late := models.normalize_skip_if_late(
-                msg.get("skip_if_late"), REC_FIXED, None
+            if late := models.normalize_automatic_skip(
+                msg.get("automatic_skip"), REC_FIXED, None
             ):
-                task["skip_if_late"] = late
+                task["automatic_skip"] = late
             # The season check is the bounded season walk, so it runs in the
             # executor too.
             await hass.async_add_executor_job(models.require_season_date, task)
@@ -798,7 +798,7 @@ async def ws_upcoming_occurrences(
         # A draft has no due date. The form shows the limit of its first date.
         task["next_due"] = rows[0]["start"]
     skip_at = await hass.async_add_executor_job(
-        functools.partial(late_skip.limit_of, task, now=now)
+        functools.partial(automatic_skip.limit_of, task, now=now)
     )
     connection.send_result(
         msg["id"],

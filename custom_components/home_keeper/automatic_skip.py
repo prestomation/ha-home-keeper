@@ -1,7 +1,7 @@
-"""When a task with Skip if late is late enough to skip (#280).
+"""When a task with Automatic skip is late enough to skip (#280).
 
-A task on a fixed schedule can hold ``skip_if_late: {"at": "HH:MM"}``. Its limit is the
-first time that the local clock shows ``at`` after the due time. At the limit, Home
+A task on a fixed schedule can hold ``automatic_skip: {"at": "HH:MM"}``. Its limit is
+the first time that the local clock shows ``at`` after the due time. At the limit, Home
 Keeper skips the date, and the task waits for the next one.
 
 The limit counts from the date on the schedule, so a snooze or a due-today does not
@@ -23,7 +23,7 @@ from typing import Any, NamedTuple
 from . import due_cause, lifecycle, recurrence
 from .const import REC_FIXED
 
-SKIP_IF_LATE = "skip_if_late"
+AUTOMATIC_SKIP = "automatic_skip"
 """Task key: ``{"at": "HH:MM"}``. A task with no limit does not have the key."""
 
 NOT_DONE_BY = "not_done_by"
@@ -78,7 +78,7 @@ def shown_date(task: dict[str, Any], *, now: datetime) -> datetime | None:
 
 def limit_of(task: dict[str, Any], *, now: datetime) -> datetime | None:
     """When Home Keeper skips the date that *task* shows, or ``None`` for never."""
-    setting = task.get(SKIP_IF_LATE)
+    setting = task.get(AUTOMATIC_SKIP)
     if (
         not setting
         or task.get("recurrence_type") != REC_FIXED
@@ -116,7 +116,7 @@ def due_to_skip(task: dict[str, Any], *, now: datetime) -> LateSkip | None:
         return None
     shown = shown_date(task, now=now)
     assert shown is not None
-    at = task[SKIP_IF_LATE]["at"]
+    at = task[AUTOMATIC_SKIP]["at"]
     # Each date up to here is past its limit, so the walk does not visit them.
     past = max(shown, now - _LONGEST, key=datetime.timestamp)
     try:

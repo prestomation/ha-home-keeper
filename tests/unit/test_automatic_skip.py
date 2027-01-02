@@ -1,7 +1,7 @@
-"""Skip if late (#280): ``late_skip.py``, its input rules and the store.
+"""Automatic skip (#280): ``automatic_skip.py``, its input rules and the store.
 
 The sequences with Done, snooze, move and undo are in ``test_recurrence_stateful.py``,
-and the clock changes are in ``test_late_skip_properties.py``.
+and the clock changes are in ``test_automatic_skip_properties.py``.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import types
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-import hk_late_skip as late_skip
+import hk_automatic_skip as automatic_skip
 import hk_models as models
 import hk_recurrence as r
 import hk_transfer as transfer
@@ -31,7 +31,7 @@ def _spec(**fields) -> dict:
         "recurrence_type": "fixed",
         "rrule": "FREQ=WEEKLY",
         "anchor": (WED - 4 * WEEK).isoformat(),
-        "skip_if_late": {"at": "09:00"},
+        "automatic_skip": {"at": "09:00"},
         **fields,
     }
 
@@ -44,9 +44,9 @@ def _due(task: dict) -> datetime:
     return datetime.fromisoformat(task["next_due"])
 
 
-def _skip(task: dict, now: datetime) -> late_skip.LateSkip | None:
+def _skip(task: dict, now: datetime) -> automatic_skip.LateSkip | None:
     """What the store does with the answer at *now*."""
-    late = late_skip.due_to_skip(task, now=now)
+    late = automatic_skip.due_to_skip(task, now=now)
     if late is not None:
         r.skip_occurrence(task, now=now, past=late.past)
     return late
@@ -83,17 +83,17 @@ def _skip(task: dict, now: datetime) -> late_skip.LateSkip | None:
     ],
 )
 def test_the_limit_is_the_first_such_time_after_the_date(date, at, limit):
-    assert late_skip.limit_after(date, at).timestamp() == limit.timestamp()
+    assert automatic_skip.limit_after(date, at).timestamp() == limit.timestamp()
 
 
 def test_the_limit_of_the_date_that_a_task_shows():
-    assert late_skip.limit_of(_bin(), now=WED - timedelta(hours=12)) == LIMIT
+    assert automatic_skip.limit_of(_bin(), now=WED - timedelta(hours=12)) == LIMIT
 
 
 @pytest.mark.parametrize(
     "fields",
     [
-        {"skip_if_late": None},
+        {"automatic_skip": None},
         {"enabled": False},
         {"next_due": None},
         {"recurrence_type": "floating", "interval": 7, "unit": "days"},
@@ -102,14 +102,14 @@ def test_the_limit_of_the_date_that_a_task_shows():
 )
 def test_a_task_that_never_skips_has_no_limit(fields):
     task = {**_bin(), **fields}
-    assert late_skip.limit_of(task, now=LIMIT + WEEK) is None
-    assert late_skip.due_to_skip(task, now=LIMIT + WEEK) is None
+    assert automatic_skip.limit_of(task, now=LIMIT + WEEK) is None
+    assert automatic_skip.due_to_skip(task, now=LIMIT + WEEK) is None
 
 
 def test_a_task_with_no_enabled_key_has_a_limit():
     task = _bin()
     del task["enabled"]
-    assert late_skip.limit_of(task, now=WED) == LIMIT
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT
 
 
 # ── the skip ─────────────────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ def test_a_later_date_inside_its_limit_stays_open():
 
 
 def test_a_limit_at_the_due_time_leaves_the_new_date():
-    task = _bin(rrule="FREQ=DAILY", skip_if_late={"at": "19:00"})
+    task = _bin(rrule="FREQ=DAILY", automatic_skip={"at": "19:00"})
     thursday = WED + timedelta(days=1)
     assert _skip(task, thursday) == (thursday, WED)
     assert _due(task) == thursday
@@ -160,7 +160,7 @@ def test_a_snooze_does_not_move_the_limit():
     task = _bin()
     snoozed = LIMIT + timedelta(hours=8)
     r.defer(task, snoozed, now=WED)
-    assert late_skip.limit_of(task, now=WED) == LIMIT
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT
     assert _skip(task, LIMIT) is not None
     assert _due(task) == WED + WEEK
 
@@ -182,7 +182,7 @@ def test_a_snooze_of_1_week_makes_1_skip_only():
     assert _skip(task, LIMIT) is not None
     assert _due(task) == WED + WEEK
     assert _skip(task, LIMIT + 5 * MINUTE) is None
-    assert late_skip.limit_of(task, now=LIMIT) == LIMIT + WEEK
+    assert automatic_skip.limit_of(task, now=LIMIT) == LIMIT + WEEK
 
 
 def test_an_old_snooze_date_is_open_when_the_schedule_gets_there():
@@ -194,7 +194,7 @@ def test_an_old_snooze_date_is_open_when_the_schedule_gets_there():
     r.apply_completion(task, done, now=done)
     assert _due(task) == WED + 2 * WEEK
     assert _skip(task, done + MINUTE) is None
-    assert late_skip.limit_of(task, now=done) == LIMIT + 2 * WEEK
+    assert automatic_skip.limit_of(task, now=done) == LIMIT + 2 * WEEK
 
 
 def test_an_undo_gives_back_a_snooze_onto_a_schedule_date():
@@ -210,14 +210,14 @@ def test_a_due_today_does_not_move_the_limit():
     task = _bin()
     monday = WED - timedelta(days=2)
     r.defer(task, monday, now=monday)
-    assert late_skip.limit_of(task, now=monday) == LIMIT
+    assert automatic_skip.limit_of(task, now=monday) == LIMIT
 
 
 def test_a_moved_date_moves_the_limit():
     task = _bin()
     friday = WED + timedelta(days=2)
     r.move_occurrence(task, WED, friday, now=WED - MINUTE)
-    assert late_skip.limit_of(task, now=WED) == LIMIT + timedelta(days=2)
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT + timedelta(days=2)
     assert _skip(task, LIMIT) is None
     assert _skip(task, LIMIT + timedelta(days=2)) is not None
     assert _due(task) == WED + WEEK
@@ -226,10 +226,10 @@ def test_a_moved_date_moves_the_limit():
 def test_a_date_with_no_record_of_its_schedule_date_stands_for_itself():
     # A store from an older version: a snooze with no ``deferred_from``.
     task = {**_bin(), "next_due": (WED + timedelta(hours=3)).isoformat()}
-    assert late_skip.limit_of(task, now=WED) == LIMIT
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT
     task["next_due"] = (WED + timedelta(hours=16)).isoformat()
     task[r.DEFERRED_FROM] = (WED - MINUTE).isoformat()
-    assert late_skip.limit_of(task, now=WED) == LIMIT + timedelta(days=1)
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT + timedelta(days=1)
 
 
 def test_the_next_date_is_in_the_season():
@@ -240,7 +240,7 @@ def test_the_next_date_is_in_the_season():
 
 def test_a_rule_with_no_later_date_skips_nothing():
     task = {**_bin(), "rrule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"}
-    assert late_skip.due_to_skip(task, now=LIMIT) is None
+    assert automatic_skip.due_to_skip(task, now=LIMIT) is None
 
 
 # ── the setting ──────────────────────────────────────────────────────────────
@@ -250,27 +250,27 @@ def test_a_rule_with_no_later_date_skips_nothing():
     "at", ["09:00", "9:00", "09:00:00", " 09:00 ", time(9, 0, 30)], ids=str
 )
 def test_a_time_of_day_is_stored_in_1_form(at):
-    assert _bin(skip_if_late={"at": at})["skip_if_late"] == {"at": "09:00"}
+    assert _bin(automatic_skip={"at": at})["automatic_skip"] == {"at": "09:00"}
 
 
 @pytest.mark.parametrize(
     "value", [{}, {"at": ""}, {"at": "24:00"}, {"at": "9"}, {"at": None}, "09:00", True]
 )
 def test_a_value_that_is_not_a_time_is_an_error(value):
-    with pytest.raises(models.TaskValidationError, match="skip_if_late must be"):
-        _bin(skip_if_late=value)
-    with pytest.raises(models.TaskValidationError, match="skip_if_late must be"):
-        models.merge_update(_bin(), {"skip_if_late": value}, now=WED)
+    with pytest.raises(models.TaskValidationError, match="automatic_skip must be"):
+        _bin(automatic_skip=value)
+    with pytest.raises(models.TaskValidationError, match="automatic_skip must be"):
+        models.merge_update(_bin(), {"automatic_skip": value}, now=WED)
 
 
 def test_only_a_fixed_schedule_takes_the_setting():
     floating = {"name": "x", "interval": 1, "unit": "days"}
     with pytest.raises(models.TaskValidationError, match="fixed schedule"):
-        models.build_task({**floating, "skip_if_late": {"at": "09:00"}}, now=WED)
-    task = models.build_task({**floating, "skip_if_late": None}, now=WED)
-    assert "skip_if_late" not in task
+        models.build_task({**floating, "automatic_skip": {"at": "09:00"}}, now=WED)
+    task = models.build_task({**floating, "automatic_skip": None}, now=WED)
+    assert "automatic_skip" not in task
     with pytest.raises(models.TaskValidationError, match="fixed schedule"):
-        models.merge_update(task, {"skip_if_late": {"at": "09:00"}}, now=WED)
+        models.merge_update(task, {"automatic_skip": {"at": "09:00"}}, now=WED)
 
 
 def test_a_task_that_only_its_integration_completes_cannot_have_the_setting():
@@ -281,37 +281,37 @@ def test_a_task_that_only_its_integration_completes_cannot_have_the_setting():
     }
     with pytest.raises(models.TaskValidationError, match="only its integration"):
         _bin(managed_by=owner)
-    task = _bin(managed_by=owner, skip_if_late=None)
+    task = _bin(managed_by=owner, automatic_skip=None)
     with pytest.raises(models.TaskValidationError, match="only its integration"):
-        models.merge_update(task, {"skip_if_late": {"at": "09:00"}}, now=WED)
+        models.merge_update(task, {"automatic_skip": {"at": "09:00"}}, now=WED)
 
 
 def test_an_edit_changes_or_removes_the_setting_and_no_date():
     task = _bin()
     r.defer(task, WED + timedelta(hours=1), now=WED)
     renamed = models.merge_update(task, {"name": "Bin"}, now=WED)
-    assert renamed["skip_if_late"] == {"at": "09:00"}
-    later = models.merge_update(task, {"skip_if_late": {"at": "10:30"}}, now=WED)
-    assert later["skip_if_late"] == {"at": "10:30"}
-    off = models.merge_update(task, {"skip_if_late": None}, now=WED)
-    assert "skip_if_late" not in off
+    assert renamed["automatic_skip"] == {"at": "09:00"}
+    later = models.merge_update(task, {"automatic_skip": {"at": "10:30"}}, now=WED)
+    assert later["automatic_skip"] == {"at": "10:30"}
+    off = models.merge_update(task, {"automatic_skip": None}, now=WED)
+    assert "automatic_skip" not in off
     assert {t["next_due"] for t in (renamed, later, off)} == {task["next_due"]}
 
 
 def test_a_new_recurrence_type_removes_the_setting():
     update = {"recurrence_type": "floating", "interval": 1, "unit": "weeks"}
-    assert "skip_if_late" not in models.merge_update(_bin(), update, now=WED)
+    assert "automatic_skip" not in models.merge_update(_bin(), update, now=WED)
 
 
 def test_the_integration_can_lock_the_setting():
     owner = {
         "integration": "glue",
         "display_name": "Glue",
-        "locked_fields": ["skip_if_late"],
+        "locked_fields": ["automatic_skip"],
     }
     task = _bin(managed_by=owner)
-    kept = models.merge_update(task, {"skip_if_late": None}, now=WED)
-    assert kept["skip_if_late"] == {"at": "09:00"}
+    kept = models.merge_update(task, {"automatic_skip": None}, now=WED)
+    assert kept["automatic_skip"] == {"at": "09:00"}
 
 
 # ── the record of the skip ───────────────────────────────────────────────────
@@ -330,13 +330,13 @@ def test_the_integration_can_lock_the_setting():
     ],
 )
 def test_only_a_date_is_read_from_a_skip(value, kept):
-    record = late_skip.log_record({"ts": LIMIT.isoformat(), "not_done_by": value})
+    record = automatic_skip.log_record({"ts": LIMIT.isoformat(), "not_done_by": value})
     assert record == ({"not_done_by": value} if kept else {})
 
 
 def test_the_setting_and_the_record_travel_in_a_file():
     task = _bin()
-    late = late_skip.due_to_skip(task, now=LIMIT)
+    late = automatic_skip.due_to_skip(task, now=LIMIT)
     metadata = {"not_done_by": late.limit.isoformat()}
     r.skip_occurrence(task, now=LIMIT, metadata=metadata, past=late.past)
     text = transfer.document_to_yaml(transfer.build_document([task], [], now=LIMIT))
@@ -344,7 +344,7 @@ def test_the_setting_and_the_record_travel_in_a_file():
     assert plan.ok
     assert not plan.problems
     (record,) = plan.records
-    assert record.payload["skip_if_late"] == {"at": "09:00"}
+    assert record.payload["automatic_skip"] == {"at": "09:00"}
     assert record.payload["skips"] == task["skips"]
     assert record.payload["skips"][0]["not_done_by"] == LIMIT.isoformat()
 
@@ -384,14 +384,14 @@ def _skipped(store) -> list[dict]:  # noqa: F811
 def test_the_store_skips_each_late_task_1_time(store, at):  # noqa: F811
     at(WED - timedelta(hours=12))
     late = _run(store.add_task(_spec()))["id"]
-    other = _run(store.add_task(_spec(name="Plants", skip_if_late=None)))["id"]
+    other = _run(store.add_task(_spec(name="Plants", automatic_skip=None)))["id"]
     off = _run(store.add_task(_spec(name="Off", enabled=False)))["id"]
     at(LIMIT + MINUTE)
     _run(store.skip_late_tasks())
     _run(store.skip_late_tasks())
     (event,) = _skipped(store)
     assert event["task_id"] == late
-    assert event["origin"] == "skip_if_late"
+    assert event["origin"] == "automatic_skip"
     assert event["ts"] == (LIMIT + MINUTE).isoformat()
     task = store.get_task(late)
     assert task["skips"] == [

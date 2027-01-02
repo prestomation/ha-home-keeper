@@ -519,8 +519,8 @@ EVENTS: tuple[EventSpec, ...] = (
             Field(
                 "origin",
                 "str | None",
-                "the marker the caller passed, or skip_if_late when the clock skipped "
-                "a date that was not done in time",
+                "the marker the caller passed, or automatic_skip when the clock "
+                "skipped a date that was not done in time",
             ),
         ),
     ),

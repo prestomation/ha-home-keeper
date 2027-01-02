@@ -22,11 +22,11 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     assets,
+    automatic_skip,
     caller,
     declarative_companions,
     due_cause,
     events,
-    late_skip,
     lifecycle,
     models,
     recurrence,
@@ -69,9 +69,9 @@ from .const import (
     EVENT_TASK_UNCOMPLETED,
     EVENT_TASK_UPDATED,
     MAX_DECLARATIVE_COMPANIONS,
+    ORIGIN_AUTOMATIC_SKIP,
     ORIGIN_PROBLEM_SENSOR_SYNC,
     ORIGIN_SENSOR_RECOVER,
-    ORIGIN_SKIP_IF_LATE,
     SENSOR_MODE_TEMPLATE,
     SENSOR_MODE_USAGE,
     SIGNAL_DATA_CHANGED,
@@ -1357,7 +1357,7 @@ class HomeKeeperStore:
         *,
         origin: str | None = None,
         metadata: dict[str, Any] | None = None,
-        late: late_skip.LateSkip | None = None,
+        late: automatic_skip.LateSkip | None = None,
     ) -> dict[str, Any]:
         """Advance a task to its next occurrence with **no** completion recorded.
 
@@ -1409,7 +1409,7 @@ class HomeKeeperStore:
             if reading is not None:
                 clean_metadata["reading"] = reading
         if late is not None:
-            clean_metadata[late_skip.NOT_DONE_BY] = late.limit.isoformat()
+            clean_metadata[automatic_skip.NOT_DONE_BY] = late.limit.isoformat()
         updated = recurrence.skip_occurrence(
             dict(existing),
             now=now,
@@ -1437,14 +1437,14 @@ class HomeKeeperStore:
         return updated
 
     async def skip_late_tasks(self) -> None:
-        """Skip the date of each task whose Skip if late limit has passed (#280).
+        """Skip the date of each task whose Automatic skip limit has passed (#280).
 
         The coordinator calls this before it looks for overdue tasks, so a date that is
         skipped here does not become overdue first.
 
         Loop guard: a skip moves the task to a date whose limit is later than now
-        (``late_skip.due_to_skip``), so the next refresh finds no task to skip. Each
-        task is read directly before its skip, because a save comes between 2 tasks.
+        (``automatic_skip.due_to_skip``), so the next refresh finds no task to skip.
+        Each task is read directly before its skip, because a save comes between 2.
         """
         # The clock makes this skip, also when a refresh for a user runs it.
         with caller.caller(None):
@@ -1452,9 +1452,11 @@ class HomeKeeperStore:
                 task = self._tasks.get(task_id)
                 if task is None:
                     continue
-                late = late_skip.due_to_skip(task, now=dt_util.now())
+                late = automatic_skip.due_to_skip(task, now=dt_util.now())
                 if late is not None:
-                    await self.skip_task(task_id, origin=ORIGIN_SKIP_IF_LATE, late=late)
+                    await self.skip_task(
+                        task_id, origin=ORIGIN_AUTOMATIC_SKIP, late=late
+                    )
 
     async def check_step(
         self, task_id: str, step_id: str, done: bool, *, origin: str | None = None

@@ -139,8 +139,8 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Outside the active windows the next due date moves to the nearest upcoming window start. Each object has start and end as MM-DD strings; pass a list or a single object. Wrapping seasons (Nov through Mar) are supported. Null clears the season."
         },
-        "skip_if_late": {
-          "name": "Overslaan indien te laat",
+        "automatic_skip": {
+          "name": "Automatisch overslaan",
           "description": "Sla een datum van een vast schema over die niet vóór een bepaald tijdstip is gedaan. Geef een object met at als HH:MM, of null om dit uit te schakelen."
         },
         "enabled": {
@@ -249,8 +249,8 @@
           "name": "Active season",
           "description": "Restrict this task to one or more date ranges each year. Each object has start and end as MM-DD strings; pass a list, a single object, or null to clear."
         },
-        "skip_if_late": {
-          "name": "Overslaan indien te laat",
+        "automatic_skip": {
+          "name": "Automatisch overslaan",
           "description": "Sla een datum van een vast schema over die niet vóór een bepaald tijdstip is gedaan. Geef een object met at als HH:MM, of null om dit uit te schakelen."
         },
         "enabled": {

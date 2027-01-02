@@ -3,7 +3,7 @@ import {
   buildTaskPayload,
   duplicateTaskSeed,
   schemaFieldNames,
-  skipLateEnabled,
+  automaticSkipEnabled,
   taskFormData,
   taskFormSchemaKey,
   taskSchemaSections,
@@ -12,7 +12,7 @@ import { formatClock, formatTime, setTimeZone } from '../src/utils.ts';
 import { definePanelStubs, emitChange, makeHass, waitFor } from './panel-harness.js';
 
 /**
- * Skip if late (#280): the switch and the time on the task form, the "If late" row of
+ * Automatic skip (#280): the switch and the time on the task form, the "Automatic skip" row of
  * the task page and the reason in the history.
  */
 
@@ -24,26 +24,26 @@ const bin = (overrides = {}) => ({
   anchor: '2027-01-06T19:00:00-05:00',
   next_due: '2027-01-06T19:00:00-05:00',
   enabled: true,
-  skip_if_late: { at: '09:30' },
+  automatic_skip: { at: '09:30' },
   completions: [],
   skips: [],
   ...overrides,
 });
-const off = (overrides = {}) => bin({ skip_if_late: undefined, ...overrides });
+const off = (overrides = {}) => bin({ automatic_skip: undefined, ...overrides });
 const keys = (task) => taskSchemaSections(task).map((s) => s.key);
 // A space before AM can be a narrow no-break space, which depends on the ICU data.
 const plain = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
 
-describe('the Skip if late fields', () => {
+describe('the Automatic skip fields', () => {
   it('shows the switch only, until it is on', () => {
-    expect(keys(off())).toContain('skip-late');
-    expect(keys(off())).not.toContain('skip-late-at');
+    expect(keys(off())).toContain('automatic-skip');
+    expect(keys(off())).not.toContain('automatic-skip-at');
     const sections = taskSchemaSections(bin());
-    const at = sections.findIndex((s) => s.key === 'skip-late');
-    expect(sections[at].fields.map((f) => f.name)).toEqual(['skip_late_on']);
+    const at = sections.findIndex((s) => s.key === 'automatic-skip');
+    expect(sections[at].fields.map((f) => f.name)).toEqual(['automatic_skip_on']);
     expect(sections[at + 1]).toEqual({
-      key: 'skip-late-at',
-      fields: [{ name: 'skip_late_at', required: true, selector: { time: { no_second: true } } }],
+      key: 'automatic-skip-at',
+      fields: [{ name: 'automatic_skip_at', required: true, selector: { time: { no_second: true } } }],
     });
     expect(sections[at + 2].key).toBe('placement');
   });
@@ -53,55 +53,55 @@ describe('the Skip if late fields', () => {
     ['a one-off', bin({ recurrence_type: 'one-off' })],
     ['a sensor task', bin({ recurrence_type: 'sensor' })],
     ['a triggered task', bin({ recurrence_type: 'triggered' })],
-    ['a locked field', bin({ managed_by: { locked_fields: ['skip_if_late'] } })],
+    ['a locked field', bin({ managed_by: { locked_fields: ['automatic_skip'] } })],
     ['a task that its integration completes', bin({ managed_by: { completion_blocked: true } })],
   ])('leaves the switch out for %s', (_what, task) => {
     const names = taskSchemaSections(task).flatMap((s) => schemaFieldNames(s.fields));
-    expect(names.filter((n) => n.startsWith('skip_late'))).toEqual([]);
+    expect(names.filter((n) => n.startsWith('automatic_skip'))).toEqual([]);
   });
 
   it('reads the switch from the edit, then from the task', () => {
-    expect(skipLateEnabled(bin())).toBe(true);
-    expect(skipLateEnabled(off())).toBe(false);
-    expect(skipLateEnabled(bin({ skip_late_on: false }))).toBe(false);
-    expect(skipLateEnabled(off({ skip_late_on: true }))).toBe(true);
-    expect(skipLateEnabled({ skip_if_late: null })).toBe(false);
+    expect(automaticSkipEnabled(bin())).toBe(true);
+    expect(automaticSkipEnabled(off())).toBe(false);
+    expect(automaticSkipEnabled(bin({ automatic_skip_on: false }))).toBe(false);
+    expect(automaticSkipEnabled(off({ automatic_skip_on: true }))).toBe(true);
+    expect(automaticSkipEnabled({ automatic_skip: null })).toBe(false);
   });
 
   it('starts with the stored time, or 09:00', () => {
-    expect(taskFormData(bin())).toMatchObject({ skip_late_on: true, skip_late_at: '09:30' });
-    expect(taskFormData(off())).toMatchObject({ skip_late_on: false, skip_late_at: '09:00' });
-    expect(taskFormData(bin({ skip_late_at: '10:15:00' })).skip_late_at).toBe('10:15');
+    expect(taskFormData(bin())).toMatchObject({ automatic_skip_on: true, automatic_skip_at: '09:30' });
+    expect(taskFormData(off())).toMatchObject({ automatic_skip_on: false, automatic_skip_at: '09:00' });
+    expect(taskFormData(bin({ automatic_skip_at: '10:15:00' })).automatic_skip_at).toBe('10:15');
   });
 
   it('draws the form again when the switch changes, not when the time changes', () => {
     const key = taskFormSchemaKey(bin());
-    expect(taskFormSchemaKey(bin({ skip_late_at: '10:00' }))).toBe(key);
-    expect(taskFormSchemaKey(bin({ skip_late_on: false }))).not.toBe(key);
+    expect(taskFormSchemaKey(bin({ automatic_skip_at: '10:00' }))).toBe(key);
+    expect(taskFormSchemaKey(bin({ automatic_skip_on: false }))).not.toBe(key);
   });
 });
 
-describe('the payload of Skip if late', () => {
+describe('the payload of Automatic skip', () => {
   it('sends the time, or null', () => {
-    expect(buildTaskPayload(bin()).skip_if_late).toEqual({ at: '09:30' });
-    expect(buildTaskPayload(bin({ skip_late_at: '10:15:00' })).skip_if_late).toEqual({
+    expect(buildTaskPayload(bin()).automatic_skip).toEqual({ at: '09:30' });
+    expect(buildTaskPayload(bin({ automatic_skip_at: '10:15:00' })).automatic_skip).toEqual({
       at: '10:15',
     });
-    expect(buildTaskPayload(off()).skip_if_late).toBeNull();
-    expect(buildTaskPayload(bin({ skip_late_on: false })).skip_if_late).toBeNull();
+    expect(buildTaskPayload(off()).automatic_skip).toBeNull();
+    expect(buildTaskPayload(bin({ automatic_skip_on: false })).automatic_skip).toBeNull();
   });
 
   it('sends the field for a fixed schedule only', () => {
     const floating = buildTaskPayload(bin({ recurrence_type: 'floating', interval: 1 }));
-    expect(floating).not.toHaveProperty('skip_if_late');
+    expect(floating).not.toHaveProperty('automatic_skip');
   });
 
   it('goes with a copy of the task', () => {
     const task = bin();
     const copy = duplicateTaskSeed(task);
-    expect(copy.skip_if_late).toEqual({ at: '09:30' });
-    expect(copy.skip_if_late).not.toBe(task.skip_if_late);
-    expect(duplicateTaskSeed(off()).skip_if_late).toBeNull();
+    expect(copy.automatic_skip).toEqual({ at: '09:30' });
+    expect(copy.automatic_skip).not.toBe(task.automatic_skip);
+    expect(duplicateTaskSeed(off()).automatic_skip).toBeNull();
   });
 });
 
@@ -124,7 +124,7 @@ describe('a time of day as text', () => {
   });
 });
 
-describe('Skip if late in the panel', () => {
+describe('Automatic skip in the panel', () => {
   beforeAll(definePanelStubs);
 
   afterEach(() => {
@@ -161,15 +161,15 @@ describe('Skip if late in the panel', () => {
   it('says on the form when the first date is skipped', async () => {
     const { root, asked } = await open('/tasks/t1', off(), dates);
     await edit(root);
-    const form = await waitFor(() => root.querySelector('#hk-task-form-skip-late'));
-    expect(root.querySelector('#hk-task-form-skip-late-at')).toBeNull();
-    expect(root.querySelector('#hk-skip-late-next')).toBeNull();
-    emitChange(form, { skip_late_on: true });
+    const form = await waitFor(() => root.querySelector('#hk-task-form-automatic-skip'));
+    expect(root.querySelector('#hk-task-form-automatic-skip-at')).toBeNull();
+    expect(root.querySelector('#hk-automatic-skip-next')).toBeNull();
+    emitChange(form, { automatic_skip_on: true });
     const line = await waitFor(() => {
-      const el = root.querySelector('#hk-skip-late-next');
+      const el = root.querySelector('#hk-automatic-skip-next');
       return el && !el.hidden ? el : null;
     });
-    expect(asked.at(-1).skip_if_late).toEqual({ at: '09:00' });
+    expect(asked.at(-1).automatic_skip).toEqual({ at: '09:00' });
     expect(plain(line.textContent)).toMatch(
       /^The first 9:00 AM after the due time\. Next: due Wed, Jan 6,? (at )?7:00 PM, skipped Thu, Jan 7,? (at )?9:30 AM\.$/,
     );
@@ -181,20 +181,20 @@ describe('Skip if late in the panel', () => {
     const { root } = await open('/tasks/t1', bin(), new Error('no dates'));
     await edit(root);
     await waitFor(() => root.querySelector('.hk-form-summary-error'));
-    expect(root.querySelector('#hk-skip-late-next').hidden).toBe(true);
+    expect(root.querySelector('#hk-automatic-skip-next').hidden).toBe(true);
     log.mockRestore();
   });
 
   it('shows on the task page when the date is skipped', async () => {
     const { root, asked } = await open('/tasks/t1', bin(), dates);
     const value = await waitFor(() => {
-      const el = root.querySelector('#hk-if-late .v');
+      const el = root.querySelector('#hk-automatic-skip .v');
       return el?.textContent ? el : null;
     });
-    expect(plain(value.textContent)).toMatch(/^Skipped Jan 7, 2027,? (at )?9:30 AM$/);
+    expect(plain(value.textContent)).toMatch(/^Jan 7, 2027,? (at )?9:30 AM$/);
     expect(asked).toHaveLength(1);
     expect(asked[0].task_id).toBe('t1');
-    expect(root.querySelector('#hk-if-late').previousElementSibling.textContent).toContain(
+    expect(root.querySelector('#hk-automatic-skip').previousElementSibling.textContent).toContain(
       'Next due',
     );
   });
@@ -206,7 +206,7 @@ describe('Skip if late in the panel', () => {
   ])('has no such row when %s', async (_why, task) => {
     const { root, asked } = await open('/tasks/t1', task, dates);
     await waitFor(() => root.querySelector('.hk-detail-row'));
-    expect(root.querySelector('#hk-if-late')).toBeNull();
+    expect(root.querySelector('#hk-automatic-skip')).toBeNull();
     expect(asked).toEqual([]);
   });
 

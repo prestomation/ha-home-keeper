@@ -42,7 +42,7 @@ import {
   previewLine,
   ruleControls,
   schedulePreview,
-  skipLateLine,
+  automaticSkipLine,
 } from './panel-rule';
 import type { PanelHost } from './panel-host';
 import { formPhotosSection } from './panel-task-photos';
@@ -583,14 +583,14 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       : 0;
     if (seasonIndex) {
       formWrap.appendChild(seasonWindow(p, seasonIndex, seasonCount(task), form));
-    } else if (section.key === 'season' || section.key === 'skip-late') {
+    } else if (section.key === 'season' || section.key === 'automatic-skip') {
       // The switch that reveals the windows, sitting directly on top of them with no
-      // heading of its own — the field names itself. Skip if late is the same.
+      // heading of its own — the field names itself. Automatic skip is the same.
       form.classList.add('hk-season-switch');
       formWrap.appendChild(form);
-    } else if (section.key === 'skip-late-at') {
-      form.classList.add('hk-skip-late-at');
-      formWrap.append(form, skipLateLine());
+    } else if (section.key === 'automatic-skip-at') {
+      form.classList.add('hk-automatic-skip-at');
+      formWrap.append(form, automaticSkipLine());
     } else if (section.dependent) {
       // A run that only exists because of the answer above it, indented behind a
       // rule and captioned with what revealed it. A fixed task's rule section
