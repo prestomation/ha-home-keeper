@@ -321,25 +321,10 @@ async def real_http(hass: HomeAssistant) -> Any:
     return hass.http
 
 
-@pytest.mark.parametrize("answer", ["complete", "put_back"])
-async def test_the_user_answers_when_all_tasks_are_gone(
-    hass: HomeAssistant,
-    real_http: Any,
-    family: FamilyList,
-    hk: MockConfigEntry,
-    hass_client: Any,
-    monkeypatch: pytest.MonkeyPatch,
-    answer: str,
-) -> None:
-    """The list loses 2 tasks at once, and a repair issue asks what that means."""
-    hass.http = real_http
-    assert await async_setup_component(hass, "repairs", {})
-    profile = hk.options["profiles"][0]
-    sync_all = profile["sync"] | {"vanish_as_completed": True}
-    hass.config_entries.async_update_entry(
-        hk, options={"profiles": [profile | {"sync": sync_all}]}
-    )
-    names = [NAME, "Sweep the chimney"]
+ISSUE_ID = f"todo_list_tasks_gone_{LIST}"
+
+
+async def _add_tasks(hass: HomeAssistant, *names: str) -> list[str]:
     task_ids = []
     for name in names:
         reply = await hass.services.async_call(
@@ -356,23 +341,55 @@ async def test_the_user_answers_when_all_tasks_are_gone(
         )
         task_ids.append(str(reply["task_id"]))
     await hass.async_block_till_done()
+    return task_ids
+
+
+async def _all_gone(
+    hass: HomeAssistant, family: FamilyList, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The list loses all items, and shows none for 5 minutes."""
     sync = coordinator(hass).todo_list_sync
     assert sync is not None
     await sync.async_sync(force=True)
-    assert len(family.open_uids()) == 2
-
     family._attr_todo_items = []
     await sync.async_sync(force=True)
-    later = time.monotonic() + ABSENT_GRACE.total_seconds()
+    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds()
     monkeypatch.setattr(
         todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
     )
     await sync.async_sync(force=True)
     await hass.async_block_till_done()
+
+
+async def _vanish_as_completed(
+    hass: HomeAssistant, hk: MockConfigEntry, real_http: Any
+) -> None:
+    hass.http = real_http
+    assert await async_setup_component(hass, "repairs", {})
+    profile = hk.options["profiles"][0]
+    sync_all = profile["sync"] | {"vanish_as_completed": True}
+    hass.config_entries.async_update_entry(
+        hk, options={"profiles": [profile | {"sync": sync_all}]}
+    )
+
+
+@pytest.mark.parametrize("answer", ["complete", "put_back"])
+async def test_the_user_answers_when_all_tasks_are_gone(
+    hass: HomeAssistant,
+    real_http: Any,
+    family: FamilyList,
+    hk: MockConfigEntry,
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: str,
+) -> None:
+    """The list loses 2 tasks at once, and a repair issue asks what that means."""
+    await _vanish_as_completed(hass, hk, real_http)
+    task_ids = await _add_tasks(hass, NAME, "Sweep the chimney")
+    await _all_gone(hass, family, monkeypatch)
     assert [_completions(hass, task_id) for task_id in task_ids] == [0, 0]
-    issue_id = f"todo_list_tasks_gone_{LIST}"
     issues = ir.async_get(hass)
-    issue = issues.async_get_issue(DOMAIN, issue_id)
+    issue = issues.async_get_issue(DOMAIN, ISSUE_ID)
     assert issue is not None
     assert issue.translation_placeholders == {
         "list": "Family",
@@ -382,7 +399,7 @@ async def test_the_user_answers_when_all_tasks_are_gone(
     client = await hass_client()
     flow = await (
         await client.post(
-            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": ISSUE_ID}
         )
     ).json()
     assert flow["menu_options"] == ["complete", "put_back"]
@@ -391,7 +408,53 @@ async def test_the_user_answers_when_all_tasks_are_gone(
     done = await (await client.post(url, json={"next_step_id": answer})).json()
     assert done["type"] == "create_entry"
     await hass.async_block_till_done()
-    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert issues.async_get_issue(DOMAIN, ISSUE_ID) is None
     count = 1 if answer == "complete" else 0
     assert [_completions(hass, task_id) for task_id in task_ids] == [count, count]
     assert len(family.open_uids()) == 2
+
+
+async def test_a_task_goes_while_the_question_is_open_or_ignored(
+    hass: HomeAssistant,
+    real_http: Any,
+    family: FamilyList,
+    hk: MockConfigEntry,
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The answer is for the tasks on the screen, and a new task ends "Ignore"."""
+    await _vanish_as_completed(hass, hk, real_http)
+    first = await _add_tasks(hass, NAME, "Sweep the chimney")
+    await _all_gone(hass, family, monkeypatch)
+    client = await hass_client()
+    flow = await (
+        await client.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": ISSUE_ID}
+        )
+    ).json()
+    issues = ir.async_get(hass)
+    issues.async_ignore(DOMAIN, ISSUE_ID, True)
+    sync = coordinator(hass).todo_list_sync
+    assert sync is not None
+    await sync.async_sync(force=True)
+    ignored = issues.async_get_issue(DOMAIN, ISSUE_ID)
+    assert ignored is not None
+    assert ignored.dismissed_version is not None
+
+    third = await _add_tasks(hass, "Clean the pump")
+    await _all_gone(hass, family, monkeypatch)
+    issue = issues.async_get_issue(DOMAIN, ISSUE_ID)
+    assert issue is not None
+    assert issue.dismissed_version is None
+    assert [_completions(hass, task_id) for task_id in first + third] == [0, 0, 0]
+
+    url = f"/api/repairs/issues/fix/{flow['flow_id']}"
+    await client.post(url, json={"next_step_id": "complete"})
+    await hass.async_block_till_done()
+    assert [_completions(hass, task_id) for task_id in first + third] == [1, 1, 0]
+    # Home Assistant deletes the issue after the answer. The next pass asks again.
+    await sync.async_sync(force=True)
+    issue = issues.async_get_issue(DOMAIN, ISSUE_ID)
+    assert issue is not None
+    assert issue.translation_placeholders is not None
+    assert issue.translation_placeholders["tasks"] == "- Clean the pump"

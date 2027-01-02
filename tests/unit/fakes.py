@@ -183,6 +183,8 @@ class FakeIssues:
 
     def __init__(self) -> None:
         self.open: dict[str, dict] = {}
+        # Home Assistant hides an ignored issue until it is deleted.
+        self.ignored: set[str] = set()
 
     def async_create_issue(self, _hass, domain, issue_id, **issue) -> None:
         assert domain == "home_keeper"
@@ -190,4 +192,5 @@ class FakeIssues:
 
     def async_delete_issue(self, _hass, domain, issue_id) -> None:
         assert domain == "home_keeper"
-        del self.open[issue_id]
+        self.open.pop(issue_id, None)
+        self.ignored.discard(issue_id)

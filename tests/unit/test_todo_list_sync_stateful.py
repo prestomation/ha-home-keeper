@@ -189,6 +189,11 @@ class _Services:
         else:
             line = next(line for line in fake.lines if line["uid"] == data["item"])
             line["status"] = data.get("status", line["status"])
+            if line["status"] == DONE:
+                # The task starts again, so the next add is a first add.
+                for other in fake.lines:
+                    if other["task"] == line["task"]:
+                        other["empty_until"] = world.now
             line["summary"] = data.get("rename", line["summary"])
             line["due"] = data.get("due_date", line["due"])
         # A list reads itself again after a change that came from Home Assistant.
@@ -428,11 +433,12 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         for entity_id in self.store.get_todo_lists():
             assert not self.lists[entity_id].drops_ticked
 
-    def _answer(self, *, completed: bool) -> None:
-        """A person answers each question that Home Keeper has now."""
+    def _answer(self, *, completed: bool, shown: frozenset[str] | None = None) -> None:
+        """A person answers each question, or the one that showed them these tasks."""
         for entity_id in sorted(self.driver._issues):
             before = set(self.acts)
-            asked = [key.removeprefix("m1:") for key in self.driver._ask]
+            keys = shown or self.driver.async_asked(entity_id)
+            asked = [key.removeprefix("m1:") for key in sorted(keys)]
             fake = self.lists[entity_id]
             there = {line["uid"] for line in self._open(entity_id)}
             if fake.wrong_until > self.now or fake.wrong_for:
@@ -448,9 +454,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             # The list can show the old lines again later.
             for line in self.lists[entity_id].lines:
                 line["unsure"] = True
-            asyncio.run(self.driver.async_answer(entity_id, completed=completed))
+            asyncio.run(self.driver.async_answer(keys, completed=completed))
             assert self.broken == []
-            if entity_id not in self.driver._answers:
+            if not keys & self.driver._answers.keys():
                 # It counts only for the lines that were still gone.
                 for task_id in set(asked) - before:
                     self.acts.pop(task_id, None)
@@ -852,3 +858,33 @@ def test_the_list_is_right_again_when_the_answer_comes():
         world.lists[A].wrong_until = world.now
         # The entity still has the empty answer in memory.
         world.answers(completed=True)
+
+
+@pytest.mark.parametrize("option", ["two_way", "vanish"])
+@pytest.mark.parametrize("milk", [False, True])
+@pytest.mark.parametrize("minutes", [0, 5])
+def test_an_option_goes_off_and_on_in_a_loss(minutes, milk, option):
+    with _world() as world:
+        world.is_empty_for_hours(hours=3, shape="new", milk=milk, restarts=False)
+        for on in (False, True):
+            setattr(world, option, on)
+            world.entry.options = world._options()
+            world.sync()
+            world.a_pass(minutes=minutes)
+        world.sweeps(3)
+
+
+@pytest.mark.parametrize("completed", [False, True])
+def test_a_task_goes_while_the_question_is_on_the_screen(completed):
+    with _world() as world:
+        world.is_empty_for_hours(hours=3, shape="new", milk=True, restarts=False)
+        fake = world.lists[A]
+        fake.shape, fake.some = "some", {fake.lines[0]["uid"]}
+        world.sweeps(2)
+        shown = world.driver.async_asked(A)
+        assert len(shown) == 2
+        fake.shape = "new"
+        world.sweeps(2)
+        assert len(world.driver.async_asked(A)) == 3
+        world._answer(completed=completed, shown=shown)
+        assert world.driver._issues

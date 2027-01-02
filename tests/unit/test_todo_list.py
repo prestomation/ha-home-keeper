@@ -2409,6 +2409,30 @@ def test_an_item_that_came_in_the_loss_never_becomes_proof():
     assert (later.complete, later.ask) == ([], {KEY, KEY2})
 
 
+def test_an_option_that_goes_off_and_on_gives_no_proof():
+    """Each pass with the option off still knows what the list showed before."""
+    milk = _item("Milk", uid="milk")
+    off = [_synced_profile(vanish_as_completed=False)]
+    lost = _pass_two(items=[milk], read={LIST: {"i1", "i2"}})
+    held = _pass_two(lost, items=[milk], synced=off)
+    assert (held.complete, held.ask) == ([], set())
+    for between in (held, _pass_two(held, lists={}, synced=off)):
+        again = _pass_two(between, items=[milk])
+        assert again.tracked == _marked(_two())
+        later = _pass_two(again, seconds=GRACE_S, items=[milk])
+        assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_a_list_that_goes_off_and_on_gives_no_proof():
+    """The same for a profile whose list is cleared and selected again."""
+    milk = _item("Milk", uid="milk")
+    lost = _pass_two(items=[milk], read={LIST: {"i1", "i2"}})
+    held = _pass_two(lost, items=[milk], synced=[_synced_profile(M1, "")])
+    again = _pass_two(held, items=[milk])
+    later = _pass_two(again, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
 def test_a_list_that_cannot_be_read_keeps_the_proof():
     """Else an item that came after the line went counts as proof."""
     milk, chimney = _item("Milk", uid="milk"), _item("Sweep the chimney", uid="i2")
@@ -2481,20 +2505,17 @@ def test_the_answer_completes_the_tasks_or_puts_them_back():
     no = _pass_two(tracked=tracked, **_asked(False))
     assert no.complete == []
     assert [op.key for op in no.add] == [KEY, KEY2]
-    # An answer about another list, a list that cannot be read, and a line with no
+    # An answer about another task, a list that cannot be read, and a line with no
     # mark change nothing.
-    asked = {KEY, KEY2}
-    for more in ({"answers": {OTHER: True}}, {"answers": {LIST: True}, "lists": {}}):
-        same = _pass_two(tracked=tracked, asked=asked, **more)
+    for more in ({"answers": {"m1:t9": True}}, {**_asked(True), "lists": {}}):
+        same = _pass_two(tracked=tracked, **more)
         assert (same.complete, same.add, same.tracked) == ([], [], tracked)
     unmarked = _pass_two(**_asked(True))
     assert (unmarked.complete, unmarked.add) == ([], [])
 
 
 def test_the_answer_is_only_about_the_tasks_in_the_question():
-    plan = _pass_two(
-        tracked=_marked(_two()), lists={LIST: []}, answers={LIST: True}, asked={KEY}
-    )
+    plan = _pass_two(tracked=_marked(_two()), lists={LIST: []}, answers={KEY: True})
     assert [op.key for op in plan.complete] == [KEY]
     assert set(plan.tracked) == {KEY2}
     assert tm.GONE_AT in plan.tracked[KEY2]
@@ -2579,7 +2600,7 @@ def test_a_task_keeps_its_earlier_lines_over_a_completion_and_an_adoption():
 
 
 def _asked(completed):
-    return {"answers": {LIST: completed}, "asked": {KEY, KEY2}}
+    return {"answers": dict.fromkeys((KEY, KEY2), completed)}
 
 
 @pytest.mark.parametrize(
