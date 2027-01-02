@@ -216,7 +216,35 @@ describe('F01-8: the saved Counted filter is restored', () => {
   });
 });
 
+describe('the next dates of a rule', () => {
+  it('does not ask for them after the panel left the page', async () => {
+    const hass = makeHass({ tasks: [task] });
+    let asked = 0;
+    const callWS = hass.callWS;
+    hass.callWS = (msg) => {
+      if (msg.type === 'home_keeper/upcoming_occurrences') {
+        asked++;
+        return Promise.resolve({ occurrences: [] });
+      }
+      return callWS(msg);
+    };
+    const { panel } = await mountPanel('/tasks', hass);
+    const fixed = { ...task, recurrence_type: 'fixed', anchor: '2026-10-01T10:00:00Z' };
+    panel._openEdit(fixed);
+    await waitFor(() => asked === 1);
+    expect(asked).toBe(1);
+    panel._closeForm();
+    panel._openEdit(fixed);
+    panel.remove();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(asked).toBe(1);
+  });
+});
+
 describe('X12-7: the panel loads again after a change on another surface', () => {
+  /** Longer than the wait of a live load. */
+  const afterWait = () => new Promise((r) => setTimeout(r, 400));
+
   /** A hass whose get_tasks calls are counted, and a way to push new entity states. */
   async function setup() {
     const hass = makeHass({ tasks: [task] });
@@ -250,7 +278,26 @@ describe('X12-7: the panel loads again after a change on another surface', () =>
     await waitFor(() => !panel._refreshing);
     panel._live = { ...panel._live, echoUntil: 0 };
     push('2026-10-01T10:00:00Z');
+    await afterWait();
     expect(loads()).toBe(1 + 1);
+  });
+
+  it('loads 1 time for its own action, whose entity state comes first', async () => {
+    const { panel, push, loads } = await setup();
+    panel._live = { ...panel._live, echoUntil: 0 };
+    push('2026-10-01T10:00:00Z');
+    await panel._refresh();
+    await afterWait();
+    expect(loads()).toBe(2);
+  });
+
+  it('does not load after it left the page', async () => {
+    const { panel, push, loads } = await setup();
+    panel._live = { ...panel._live, echoUntil: 0 };
+    push('2026-10-01T10:00:00Z');
+    panel.remove();
+    await afterWait();
+    expect(loads()).toBe(1);
   });
 
   it('waits while a form is open, and loads on the first push after it closes', async () => {
@@ -258,6 +305,7 @@ describe('X12-7: the panel loads again after a change on another surface', () =>
     panel._live = { ...panel._live, echoUntil: 0 };
     panel._openEdit(task);
     push('2026-10-01T11:00:00Z');
+    await afterWait();
     expect(loads()).toBe(1);
     panel._closeForm();
     panel._live = { ...panel._live, echoUntil: 0 };
@@ -270,10 +318,12 @@ describe('X12-7: the panel loads again after a change on another surface', () =>
     const { panel, push, loads } = await setup();
     // The echo window opened when the initial load ended.
     push('2026-10-01T12:00:00Z');
+    await afterWait();
     expect(loads()).toBe(1);
     // The echo is consumed, so it does not load later either.
     panel._live = { ...panel._live, echoUntil: 0 };
     push('2026-10-01T12:00:00Z');
+    await afterWait();
     expect(loads()).toBe(1);
   });
 });

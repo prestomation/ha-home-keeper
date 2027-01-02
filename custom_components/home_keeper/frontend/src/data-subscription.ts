@@ -14,10 +14,31 @@ type Connection = NonNullable<Hass['connection']>;
  *  Assistant refuses the command until Home Keeper is set up after a restart. */
 export const SUBSCRIBE_RETRY_MS = 10_000;
 
-/** How long a pushed change waits before it starts a load. The push of a page's own save
- *  comes before the answer of its command, and the page then loads the data itself. So 1
- *  load covers both. */
+/** How long a change waits before it starts a load. The push and the entity state of a
+ *  page's own save can come before the answer of its command, and the page then loads the
+ *  data itself. So 1 load covers all. */
 export const PUSH_WAIT_MS = 300;
+
+/** The 1 wait of a page before a live load. The page ends it when a load starts and when it
+ *  leaves the DOM. */
+export class LoadWait {
+  private _timer?: number;
+
+  constructor(private readonly _load: () => void) {}
+
+  /** Start the wait, if none runs. */
+  start(): void {
+    this._timer ??= window.setTimeout(() => {
+      this._timer = undefined;
+      this._load();
+    }, PUSH_WAIT_MS);
+  }
+
+  stop(): void {
+    window.clearTimeout(this._timer);
+    this._timer = undefined;
+  }
+}
 
 export class DataSubscription {
   private _conn?: Connection;

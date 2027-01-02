@@ -64,7 +64,7 @@ import {
   uploadStaged,
 } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
-import { DataSubscription, PUSH_WAIT_MS } from './data-subscription';
+import { DataSubscription, LoadWait } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
 import {
   NO_OVERLAY,
@@ -627,11 +627,9 @@ export class HomeKeeperCard extends HTMLElement {
   // snooze (F09-3) or the check of a step (#658).
   private _push = new DataSubscription(() => {
     this._live = refreshStep(this._live, { type: 'change' });
-    // The card loads the data itself after its own action, so wait for that load.
-    window.setTimeout(() => {
-      if (this.isConnected) this._loadIfPending();
-    }, PUSH_WAIT_MS);
+    this._wait.start();
   });
+  private _wait = new LoadWait(() => this._loadIfPending());
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
   static async getConfigElement(): Promise<HTMLElement> {
@@ -707,11 +705,15 @@ export class HomeKeeperCard extends HTMLElement {
       busy: !this._loaded,
       now: Date.now(),
     });
-    this._loadIfPending();
+    if (this._loadDue()) this._wait.start();
+  }
+
+  private _loadDue(): boolean {
+    return shouldLoad(this._live, !this._loaded, Date.now());
   }
 
   private _loadIfPending(): void {
-    if (shouldLoad(this._live, !this._loaded, Date.now())) void this._refresh();
+    if (this._loadDue()) void this._refresh();
   }
   get hass(): Hass | undefined {
     return this._hass;
@@ -729,6 +731,7 @@ export class HomeKeeperCard extends HTMLElement {
     this._confirmHandle?.close();
     this._confirmHandle = null;
     this._push.stop();
+    this._wait.stop();
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -790,6 +793,7 @@ export class HomeKeeperCard extends HTMLElement {
 
   /** The load itself. `_refresh` calls it only when `_hass` is set. */
   private async _load(): Promise<void> {
+    this._wait.stop();
     this._live = refreshStep(this._live, { type: 'start', sig: this._stateSignal(this._hass!) });
     let ok = false;
     try {
@@ -1718,6 +1722,8 @@ export class HomeKeeperCard extends HTMLElement {
         b.addEventListener('pointerdown', () => {
           explained = false;
           timer = window.setTimeout(() => {
+            // A render replaced the button, so its `pointerup` never came here.
+            if (!b.isConnected) return;
             explained = true;
             toast(this, pressKey ? t(pressKey) : `${t(labelKey)} — ${t(hintKey)}`);
           }, LONG_PRESS_MS);

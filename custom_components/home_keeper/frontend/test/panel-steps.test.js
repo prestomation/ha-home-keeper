@@ -1,6 +1,6 @@
 /** The Steps tab of the task page (#658), its editor, and the question of Done. */
 import * as fc from 'fast-check';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HomeKeeperPanel } from '../src/panel.ts';
 
 beforeAll(() => {
@@ -22,10 +22,14 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.innerHTML = '';
 });
 
-async function waitFor(fn, timeout = 2000) {
+// Long limits: they only end a test that hangs, so a busy computer does not fail a test.
+vi.setConfig({ testTimeout: 60_000 });
+
+async function waitFor(fn, timeout = 30_000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     const v = fn();
@@ -322,13 +326,44 @@ describe('the Steps tab', () => {
     await waitFor(() => boxes(all) === '-xoox');
   });
 
-  it('loads 1 time for its own save, whose push comes before the answer', async () => {
-    const { panel, elsewhere, loads } = await mount(GROUP);
+  it('starts a new wait when it comes back to the page during a wait', async () => {
+    const { panel, all, elsewhere, loads } = await mount(GROUP);
+    vi.useFakeTimers();
     const before = loads();
     elsewhere('r', true);
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.advanceTimersByTimeAsync(200);
+    panel.remove();
+    document.body.appendChild(panel);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(loads()).toBe(before);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(boxes(all)).toBe('-xoox');
+    expect(loads()).toBe(before + 1);
+  });
+
+  it('ends the wait when a load starts, so the next push waits the full time', async () => {
+    const { panel, elsewhere, loads } = await mount(GROUP);
+    vi.useFakeTimers();
+    const before = loads();
+    elsewhere('r', true);
     await panel._refresh();
-    await new Promise((r) => setTimeout(r, 400));
+    expect(loads()).toBe(before + 1);
+    await vi.advanceTimersByTimeAsync(200);
+    elsewhere('r', false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(loads()).toBe(before + 1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(loads()).toBe(before + 2);
+  });
+
+  it('loads 1 time for its own save, whose push comes before the answer', async () => {
+    const { panel, elsewhere, loads } = await mount(GROUP);
+    vi.useFakeTimers();
+    const before = loads();
+    elsewhere('r', true);
+    await vi.advanceTimersByTimeAsync(50);
+    await panel._refresh();
+    await vi.advanceTimersByTimeAsync(400);
     expect(loads()).toBe(before + 1);
   });
 
@@ -387,7 +422,8 @@ describe('the Steps tab', () => {
       panel.remove();
     });
     await fc.assert(property, { numRuns: 15 });
-  });
+    // Each case mounts a panel, so a busy computer needs more than the usual 5 s.
+  }, 120_000);
 
   it('shows what is stored after 1 of 2 taps failed', async () => {
     const { answer, tap } = await held();

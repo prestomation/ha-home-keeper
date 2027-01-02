@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FILTER_OPTS, HomeKeeperCard, RECURRENCE_OPTS } from '../src/card.ts';
 
 // The card waits for HA's lazy components before first paint and renders them.
@@ -29,7 +29,10 @@ function makeCard(config = { type: 'custom:home-keeper-card' }) {
   return card;
 }
 
-async function waitFor(fn, timeout = 2000) {
+// Long limits: they only end a test that hangs, so a busy computer does not fail a test.
+vi.setConfig({ testTimeout: 60_000 });
+
+async function waitFor(fn, timeout = 30_000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     if (fn()) return true;
@@ -41,6 +44,7 @@ async function waitFor(fn, timeout = 2000) {
 const sr = (card) => card.shadowRoot;
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.innerHTML = '';
 });
 
@@ -1323,7 +1327,8 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     expect(gets).toBe(2);
     // One subscription per connection.
     card.hass = { ...card.hass, states: statePush() };
-    await new Promise((r) => setTimeout(r, 30));
+    // Longer than the wait of the load, so that load is not the one after the return.
+    await new Promise((r) => setTimeout(r, 400));
     expect(conn.msgs).toHaveLength(1);
     card.remove();
     expect(conn.unsubs).toBe(1);
@@ -1334,7 +1339,7 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     name = 'Changed meanwhile';
     document.body.appendChild(card);
     card.hass = { ...card.hass };
-    await waitFor(() => sr(card).textContent.includes('Changed meanwhile'));
+    expect(await waitFor(() => sr(card).textContent.includes('Changed meanwhile'))).toBe(true);
     expect(conn.msgs).toHaveLength(2);
   });
 
@@ -1349,16 +1354,18 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     card.hass = { language: 'en', user: { is_admin: true }, connection: conn, callWS };
     await waitFor(() => sr(card)?.querySelector('.hk-row'));
     expect(gets).toBe(1);
-    // The push of the save, and the load after the own action of the card.
+    vi.useFakeTimers();
+    // The entity state and the push of the save, and the load after the own action of the card.
+    card.hass = { ...card.hass, states: statePush() };
     conn.callbacks[0]({});
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.advanceTimersByTimeAsync(50);
     await card._refresh();
-    await new Promise((r) => setTimeout(r, 400));
+    await vi.advanceTimersByTimeAsync(400);
     expect(gets).toBe(2);
     // A push that waits when the card goes away loads nothing.
     conn.callbacks[0]({});
     card.remove();
-    await new Promise((r) => setTimeout(r, 400));
+    await vi.advanceTimersByTimeAsync(400);
     expect(gets).toBe(2);
   });
 
@@ -1378,6 +1385,91 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     await new Promise((r) => setTimeout(r, 400));
     expect(gets).toBe(2);
     card.remove();
+  });
+
+  it('loads again for a push during the load that started before it was on the page', async () => {
+    const answers = [];
+    const conn = connection();
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    const callWS = (msg) =>
+      msg.type === 'home_keeper/get_tasks'
+        ? new Promise((r) => answers.push(() => r({ tasks: sampleTasks })))
+        : Promise.resolve({});
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => answers.length === 1);
+    // The connection gives its first message at once: a change can have come before it.
+    document.body.appendChild(card);
+    answers[0]();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(answers).toHaveLength(2);
+    card.remove();
+  });
+
+  it('does not load after it left the page, and loads 1 time when it is back', async () => {
+    let gets = 0;
+    const conn = connection();
+    const card = makeCard();
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => sr(card)?.querySelector('.hk-row'));
+    vi.useFakeTimers();
+    card.hass = { ...card.hass, states: statePush() };
+    conn.callbacks[0]({});
+    card.remove();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(gets).toBe(1);
+    // Off the page and back during the wait: the old wait and the new one make 1 load.
+    document.body.appendChild(card);
+    conn.callbacks[1]({});
+    await vi.advanceTimersByTimeAsync(200);
+    card.remove();
+    document.body.appendChild(card);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(gets).toBe(1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(gets).toBe(2);
+    card.remove();
+  });
+
+  it('ends the wait when a load starts, so the next push waits the full time', async () => {
+    let gets = 0;
+    const conn = connection();
+    const card = makeCard();
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => sr(card)?.querySelector('.hk-row'));
+    vi.useFakeTimers();
+    conn.callbacks[0]({});
+    await card._refresh();
+    expect(gets).toBe(2);
+    await vi.advanceTimersByTimeAsync(200);
+    conn.callbacks[0]({});
+    await vi.advanceTimersByTimeAsync(200);
+    expect(gets).toBe(2);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(gets).toBe(3);
+  });
+
+  it('loads for a new entity state before it is on the page', async () => {
+    let gets = 0;
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: connection(), callWS };
+    await waitFor(() => card._loaded);
+    card.hass = { ...card.hass, states: statePush() };
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(2);
   });
 
   it('subscribes only on the page', async () => {

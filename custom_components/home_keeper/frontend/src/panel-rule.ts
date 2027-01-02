@@ -234,7 +234,8 @@ export function schedulePreview(p: PanelHost): void {
 export async function refreshPreview(p: PanelHost): Promise<void> {
   const line = p.shadowRoot?.getElementById('hk-form-next') as HTMLElement | null;
   const task = p._edit.task ?? {};
-  if (!line) return;
+  // The panel can leave the page while the timer of `schedulePreview` runs.
+  if (!line?.isConnected) return;
   const anchor = haDateTimeToIso(task.anchor) ?? task.anchor;
   if (task.recurrence_type !== 'fixed' || !p._hass || !anchor) {
     line.hidden = true;

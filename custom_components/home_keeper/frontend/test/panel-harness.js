@@ -7,7 +7,8 @@
  * Not a `*.test.js` file on purpose: `vitest.config.js` only collects those, so this
  * stays a plain module the spec files import.
  */
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
+import { PUSH_WAIT_MS } from '../src/data-subscription.ts';
 import { HomeKeeperPanel } from '../src/panel.ts';
 
 /**
@@ -121,4 +122,15 @@ export function stubLazyMarkdown() {
       customElements.define('ha-markdown', class extends HTMLElement {});
     }
   };
+}
+
+const realSetTimeout = window.setTimeout;
+
+/** Make the wait of a live load end at once, so a test does not take `PUSH_WAIT_MS` for
+ *  each change. `vi.restoreAllMocks` ends it. It finds the timer by its time, so it also
+ *  shortens each other timer of 300 ms, such as `STOCK_SETTLE_MS`. */
+export function shortLoadWait() {
+  vi.spyOn(window, 'setTimeout').mockImplementation((fn, ms, ...args) =>
+    realSetTimeout(fn, ms === PUSH_WAIT_MS ? 0 : ms, ...args),
+  );
 }

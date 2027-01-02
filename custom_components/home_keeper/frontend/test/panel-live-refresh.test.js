@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { definePanelStubs, makeHass, mountPanel, waitFor } from './panel-harness.js';
+import { definePanelStubs, makeHass, mountPanel, shortLoadWait, waitFor } from './panel-harness.js';
 
 /**
  * A change on another surface that arrives while the panel loads, or before a load
@@ -30,6 +30,7 @@ const task = (name) => ({
  * store does.
  */
 async function setup() {
+  shortLoadWait();
   const hass = makeHass({ tasks: [task('v0')] });
   // `ended` counts the loads that answered. At most 1 load runs, so they end in order.
   const ctl = { server: 'v0', pending: [], loads: 0, ended: 0 };
@@ -265,6 +266,21 @@ describe('live refresh model on the real panel', () => {
         m.bump();
         m.advance(idle(m) ? ECHO_MS + 1 : 1);
         m.push();
+      }),
+    ),
+    fc.constant(
+      // The entity state of the panel's own action comes before the answer: 1 load.
+      cmd('OwnSave', (m) => idle(m) && !m.panel._busy(), async (m) => {
+        m.ctl.server = `v${++m.version}`;
+        m.bump();
+        m.advance(ECHO_MS + 1);
+        const before = m.ctl.loads;
+        m.push();
+        void m.panel._refresh();
+        await ticks();
+        m.ctl.pending.shift().ok();
+        await ticks();
+        expect(m.ctl.loads, 'loads for 1 own save').toBe(before + 1);
       }),
     ),
     fc.constant(cmd('OpenForm', (m) => !m.panel._isOpen('taskForm'), (m) => m.panel._openEdit(task('x')))),
