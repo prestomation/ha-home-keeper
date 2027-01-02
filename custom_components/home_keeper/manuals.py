@@ -389,7 +389,7 @@ async def async_delete_task_photo_dirs(
 
 
 def _photo_uploads(hass: HomeAssistant) -> list[tuple[str, str]]:
-    """The ``(task_id, photo_id)`` pairs that an upload or a removal holds."""
+    """The ``(task_id, photo_id)`` pairs that an upload, import or removal holds."""
     uploads: list[tuple[str, str]] = hass.data.setdefault(_PHOTO_UPLOADS_KEY, [])
     return uploads
 
@@ -438,7 +438,8 @@ async def async_sweep_task_photos(
     store removes a gone task's folder after the save that drops it. This catches
     what that cannot: a delete that a restart cut short, an upload that finished
     just after its task was deleted, or an upload that stopped between the file
-    write and the save. The files of an upload in flight stay.
+    write and the save. The files of an upload or an import in flight
+    stay.
     """
     in_flight: dict[str, set[str]] = {}
     for task_id, photo_id in _photo_uploads(hass):
