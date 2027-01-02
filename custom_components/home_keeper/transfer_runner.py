@@ -1113,29 +1113,37 @@ async def async_import_bundle(
 
     The bundle is extracted into a new run folder, which is deleted at the end, also
     after an error. A bundle that is not safe to extract is an error row.
+    The import itself runs to its end, also if the caller stops: a stop in the middle
+    would leave a file with no record.
     """
-    dry_run = bool(data.get("dry_run"))
     run_dir = await async_new_run(hass)
+    root = run_dir / "bundle"
     try:
-        root = run_dir / "bundle"
-        try:
-            await hass.async_add_executor_job(
-                transfer_bundle.safe_extract, zip_path, root
-            )
-            text = await hass.async_add_executor_job(
-                transfer_bundle.read_document_text, root
-            )
-        except transfer_bundle.BundleError as err:
-            return transfer.merge_reports(
-                transfer.ImportPlan(problems=(err.as_problem(),)).as_report(
-                    dry_run=dry_run
-                ),
-                sections={},
-            )
-        payload = {key: value for key, value in data.items() if key != "bundle"}
-        payload["document"] = text
-        return await async_import_document(
-            hass, coord, payload, context=context, files_root=root
+        await hass.async_add_executor_job(transfer_bundle.safe_extract, zip_path, root)
+        text = await hass.async_add_executor_job(
+            transfer_bundle.read_document_text, root
         )
-    finally:
+    except transfer_bundle.BundleError as err:
         await async_remove_run(hass, run_dir)
+        return transfer.merge_reports(
+            transfer.ImportPlan(problems=(err.as_problem(),)).as_report(
+                dry_run=bool(data.get("dry_run"))
+            ),
+            sections={},
+        )
+    except BaseException:
+        # Also for a cancel: nothing is imported yet, so the import can stop here.
+        await async_remove_run(hass, run_dir)
+        raise
+    payload = {key: value for key, value in data.items() if key != "bundle"}
+    payload["document"] = text
+
+    async def _import() -> dict[str, Any]:
+        try:
+            return await async_import_document(
+                hass, coord, payload, context=context, files_root=root
+            )
+        finally:
+            await async_remove_run(hass, run_dir)
+
+    return await manuals.async_run_to_end(hass, _import(), "bundle import")

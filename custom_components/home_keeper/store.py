@@ -8,7 +8,6 @@ change so entities stay in sync within the current HA tick.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable, Collection
@@ -1655,9 +1654,10 @@ class HomeKeeperStore:
         # A raised limit clears the task that the old limit made due.
         cleared = _clear_unreached_limits(existing, merged, self._tasks, now=now)
         self._tasks.update(cleared)
-        await self._save()
-        await self._delete_dropped_part_files(
-            asset_id, existing.get("parts"), merged.get("parts")
+        await self._save_then(
+            lambda: self._delete_dropped_part_files(
+                asset_id, existing.get("parts"), merged.get("parts")
+            )
         )
         self._fire_reanchored(reanchored)
         for event_type, data in resumed:
@@ -1826,9 +1826,14 @@ class HomeKeeperStore:
             limits_cleared = _clear_unreached_limits(before, after, untouched, now=now)
             self._tasks.update(limits_cleared)
             cleared.update(limits_cleared)
-        await self._save()
-        for asset_id, parts_before, parts_after in replaced_parts:
-            await self._delete_dropped_part_files(asset_id, parts_before, parts_after)
+
+        async def delete_files() -> None:
+            for asset_id, parts_before, parts_after in replaced_parts:
+                await self._delete_dropped_part_files(
+                    asset_id, parts_before, parts_after
+                )
+
+        await self._save_then(delete_files)
         _LOGGER.debug(
             "Imported %d appliances and %d tasks",
             len(assets_to_write),
@@ -1881,10 +1886,12 @@ class HomeKeeperStore:
         """Remove a photo from a task and delete its files; return the task.
 
         Raises ``KeyError`` for an unknown task or photo. The save comes before the
-        file delete. If the delete does not finish, a file stays on disk with no
+        file delete. If a restart stops the delete, a file stays on disk with no
         record, and the setup sweep removes it. The other order can leave a record
-        whose file is gone.
+        whose file is gone. It runs to its end, as :meth:`_remove_file` does.
         """
+        from . import manuals  # lazy: manuals -> devices would cycle at load
+
         removed: list[dict[str, Any]] = []
 
         async def remove(task: dict[str, Any]) -> dict[str, Any]:
@@ -1894,13 +1901,17 @@ class HomeKeeperStore:
             removed.append(photo)
             return task
 
-        task = await self._mutate_task_photos(task_id, remove)
-        from . import manuals  # lazy: manuals -> devices would cycle at load
+        async def save_and_delete() -> dict[str, Any]:
+            with manuals.reserved_photo(self._hass, task_id, photo_id):
+                task: dict[str, Any] = await self._mutate_task_photos(task_id, remove)
+                await manuals.async_delete_task_photo(
+                    self._hass, task_id, photo_id, removed[0]["filename"]
+                )
+                return task
 
-        await manuals.async_delete_task_photo(
-            self._hass, task_id, photo_id, removed[0]["filename"]
+        return await manuals.async_run_to_end(
+            self._hass, save_and_delete(), "remove photo"
         )
-        return task
 
     async def set_task_photo_cover(self, task_id: str, photo_id: str) -> dict[str, Any]:
         """Make a photo the cover (the first photo) of a task; return the task.
@@ -1971,7 +1982,7 @@ class HomeKeeperStore:
         *detach* returns the removed entry, or ``None`` if there is nothing to remove.
         The file goes after the save: a save that fails must not lose the file. The lock
         keeps an upload out between the two: it would lose a new file of the same name.
-        It runs in a task of its own, so a caller that stops leaves no file behind.
+        It runs to its end, so a caller that stops leaves no file behind.
         """
         from . import manuals  # lazy: manuals -> devices would cycle at load
 
@@ -1991,9 +2002,7 @@ class HomeKeeperStore:
                     await delete(self._hass, asset_id, item_id, removed["filename"])
                 return asset
 
-        return await asyncio.shield(
-            self._hass.async_create_task(remove(), "home_keeper remove file")
-        )
+        return await manuals.async_run_to_end(self._hass, remove(), "remove file")
 
     async def remove_asset_document(
         self, asset_id: str, document_id: str
@@ -2079,12 +2088,25 @@ class HomeKeeperStore:
             changed_field="parts",
         )
 
+    async def _save_then(self, delete: Callable[[], Awaitable[None]]) -> None:
+        """Save, then *delete* the files that no record names now.
+
+        Both run to their end, so a caller that stops leaves no file behind.
+        """
+        from . import manuals  # lazy: manuals -> devices would cycle at load
+
+        async def work() -> None:
+            await self._save()
+            await delete()
+
+        await manuals.async_run_to_end(self._hass, work(), "save and delete files")
+
     async def _delete_dropped_part_files(
         self, asset_id: str, before: Any, after: Any
     ) -> None:
         """Delete the file of each part the update removed (B06-3).
 
-        Call it after ``_save``: if the save fails, the record still names the file.
+        Call it in ``_save_then``: if the save fails, the record still names the file.
         """
         dropped = assets.dropped_part_files(before or [], after or [])
         if not dropped:
@@ -2449,9 +2471,10 @@ class HomeKeeperStore:
         resumed = self._resume_part_tasks(before, asset)
         cleared = _clear_unreached_limits(before, asset, self._tasks, now=now)
         self._tasks.update(cleared)
-        await self._save()
-        await self._delete_dropped_part_files(
-            asset_id, before.get("parts"), asset.get("parts")
+        await self._save_then(
+            lambda: self._delete_dropped_part_files(
+                asset_id, before.get("parts"), asset.get("parts")
+            )
         )
         self._fire_reanchored(reanchored)
         for event_type, data in resumed:
@@ -2525,11 +2548,12 @@ class HomeKeeperStore:
         for child in self._assets.values():
             if child.get("parent_asset_id") == asset_id:
                 child["parent_asset_id"] = None
-        await self._save()
         # Drop any uploaded-document blobs the appliance owned (best-effort cleanup).
         from . import manuals  # lazy import: avoids a load-time import cycle
 
-        await manuals.async_delete_asset_documents(self._hass, asset_id)
+        await self._save_then(
+            lambda: manuals.async_delete_asset_documents(self._hass, asset_id)
+        )
         # The appliance and the wear-part tasks it owned are both gone — announce each.
         for task in dropped:
             self._fire(EVENT_TASK_DELETED, self._task_event_data(task))

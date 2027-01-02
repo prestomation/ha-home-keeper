@@ -165,6 +165,9 @@ class _Hass:
         # A real thread, like Home Assistant. Inline would run file calls on the loop.
         return await asyncio.get_running_loop().run_in_executor(None, func, *args)
 
+    def async_create_task(self, coro, name):
+        return asyncio.get_running_loop().create_task(coro, name=name)
+
 
 class _Store:
     def __init__(self, assets: dict) -> None:

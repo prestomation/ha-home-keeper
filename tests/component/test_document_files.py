@@ -8,14 +8,16 @@ the property tests for the names and the paths.
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
 import os
+import random
 import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -33,7 +35,7 @@ from homeassistant.setup import async_setup_component
 from PIL import Image
 from pytest_homeassistant.common import MockUser, async_capture_events
 
-from custom_components.home_keeper import manuals, transfer_runner
+from custom_components.home_keeper import manuals, task_photos, transfer_runner
 from custom_components.home_keeper.const import DOMAIN
 from custom_components.home_keeper.transfer_bundle import FileAction, FilesPlan
 
@@ -57,7 +59,11 @@ async def client(
     app = web.Application()
     app[KEY_HASS] = hass
     await async_setup_auth(hass, app)
-    for view in (manuals.HomeKeeperDocumentView(), manuals.HomeKeeperPartFileView()):
+    for view in (
+        manuals.HomeKeeperDocumentView(),
+        manuals.HomeKeeperPartFileView(),
+        manuals.HomeKeeperTaskPhotoView(),
+    ):
         view.register(hass, app, app.router)
     headers = {"Authorization": f"Bearer {hass_access_token}"}
     async with TestClient(TestServer(app), headers=headers) as test_client:
@@ -948,3 +954,259 @@ async def test_the_websocket_twin_has_the_same_gate_and_rules(
     [document] = reply["result"]["asset"]["documents"]
     assert document["name"] == "Boiler manual"
     assert len(_files(hass)) == 1
+
+
+# ── a caller that stops ─────────────────────────────────────────────────────
+def _png() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (9, 9)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+PNG = _png()
+
+
+def _task(hass: HomeAssistant) -> dict[str, Any]:
+    return coordinator(hass).store.list_tasks()[0]
+
+
+def _stored(hass: HomeAssistant) -> dict[str, int]:
+    """The size of each file on the disk. A thumbnail has no size in its record."""
+    return {
+        str(path.relative_to(hass.config.config_dir)): (
+            0 if path.name.startswith("thumb_") else path.stat().st_size
+        )
+        for folder in (manuals.MANUALS_SUBDIR, manuals.TASK_PHOTOS_SUBDIR)
+        for path in _files_under(Path(hass.config.path(folder)))
+    }
+
+
+def _recorded(hass: HomeAssistant) -> dict[str, int]:
+    """The path and the size that each record names."""
+    found: dict[Path, int] = {}
+    for asset in coordinator(hass).store.list_assets():
+        for document in asset["documents"]:
+            path = manuals._document_path(
+                hass, asset["id"], document["id"], document["filename"]
+            )
+            found[path] = document["size"]
+        for part in asset["parts"]:
+            if part.get("file_name"):
+                path = manuals._document_path(
+                    hass, asset["id"], f"part_{part['id']}", part["file_name"]
+                )
+                found[path] = part["file_size"]
+    root = manuals._photo_root(hass)
+    for task in coordinator(hass).store.list_tasks():
+        for photo in task.get("photos") or []:
+            ids = (root, task["id"], photo["id"])
+            found[task_photos.photo_path(*ids, photo["filename"])] = photo["size"]
+            found[task_photos.thumb_path(*ids)] = 0
+    top = Path(hass.config.config_dir).resolve()
+    return {str(path.relative_to(top)): size for path, size in found.items()}
+
+
+def _upload(
+    hass: HomeAssistant, client: TestClient, kind: str, tail: bytes = b"", name="a.pdf"
+) -> Awaitable[Any]:
+    if kind == "photo":
+        url = manuals.task_photo_path(_task(hass)["id"], str(uuid.uuid4()))
+        return client.post(url, data=_form(PNG + tail, "a.png"))
+    url = _url(hass, to_part=kind == "part")
+    return client.post(url, data=_form(PDF + tail, name))
+
+
+def _take_away(hass: HomeAssistant, kind: str) -> Awaitable[Any]:
+    if kind == "photo":
+        task = _task(hass)
+        store = coordinator(hass).store
+        return store.remove_task_photo(task["id"], task["photos"][0]["id"])
+    return _remove(hass, to_part=kind == "part")
+
+
+def _attach_media(hass: HomeAssistant) -> Awaitable[Any]:
+    return manuals.async_attach_media_document(
+        hass, coordinator(hass), _asset(hass)["id"], BOILER, {"name": "M"}
+    )
+
+
+@contextmanager
+def _pause_at(hass: HomeAssistant, point: str) -> Iterator[tuple[asyncio.Event, Any]]:
+    """Stop the first file change, or the first save, until the test lets it go."""
+    reached, go = asyncio.Event(), threading.Event()
+    store = coordinator(hass).store
+
+    def _slow(real: Callable[..., Any]) -> Callable[..., Any]:
+        def _call(*args: Any) -> Any:
+            hass.loop.call_soon_threadsafe(reached.set)
+            go.wait(5)
+            return real(*args)
+
+        return _call
+
+    real_save = store._save
+
+    async def _slow_save() -> None:
+        reached.set()
+        await hass.async_add_executor_job(go.wait, 5)
+        await real_save()
+
+    targets = {
+        "record": [(store, "_save", _slow_save)],
+        "file": [
+            (owner, name, _slow(getattr(owner, name)))
+            for owner, name in (
+                (manuals, "_move"),
+                (manuals, "_unlink"),
+                (manuals, "_rmtree"),
+                (transfer_runner, "_place_file"),
+                (transfer_runner, "_place_photo"),
+            )
+        ],
+    }[point]
+    with ExitStack() as stack:
+        for owner, name, slow in targets:
+            stack.enter_context(patch.object(owner, name, slow))
+        yield reached, go
+
+
+async def _stop_at(
+    hass: HomeAssistant, point: str, call: Callable[[], Awaitable[Any]]
+) -> None:
+    with _pause_at(hass, point) as (reached, go):
+        running = asyncio.ensure_future(call())
+        async with asyncio.timeout(5):
+            await reached.wait()
+        running.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await running
+        await asyncio.sleep(0.05)  # The server sees the lost connection.
+        go.set()
+        await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("point", ["file", "record"])
+@pytest.mark.parametrize(
+    ("action", "kind"),
+    [
+        ("add", "document"),
+        ("add", "part"),
+        ("add", "photo"),
+        ("add", "media"),
+        ("replace", "part"),
+        ("rename", "part"),
+        ("remove", "document"),
+        ("remove", "part"),
+        ("remove", "photo"),
+        ("delete", "document"),
+        ("drop", "part"),
+    ],
+)
+async def test_a_caller_that_stops_leaves_files_and_records_that_agree(
+    hass: HomeAssistant, client, media: Path, point: str, action: str, kind: str
+) -> None:
+    """The caller is gone, and the work still runs to its end."""
+    if action != "add":
+        assert (await _upload(hass, client, kind)).status == 200
+        assert _stored(hass) == _recorded(hass) != {}
+
+    store, asset_id = coordinator(hass).store, _asset(hass)["id"]
+    added = {"photo": 2}.get(kind, 1)
+
+    def _call() -> Awaitable[Any]:
+        if action == "remove":
+            return _take_away(hass, kind)
+        if action == "delete":
+            return store.delete_asset(asset_id)
+        if action == "drop":
+            return store.update_asset(asset_id, {"parts": []})
+        if kind == "media":
+            return _attach_media(hass)
+        name = "b.pdf" if action == "rename" else "a.pdf"
+        return _upload(hass, client, kind, b"new", name)
+
+    await _stop_at(hass, point, _call)
+    stored = _stored(hass)
+    assert stored == _recorded(hass)
+    assert len(stored) == (0 if action in ("remove", "delete", "drop") else added)
+
+
+async def test_an_upload_during_the_removal_of_a_photo_gets_a_new_id(
+    hass: HomeAssistant, client
+) -> None:
+    """The removal deletes the files of its id after the save."""
+    assert (await _upload(hass, client, "photo")).status == 200
+    task = _task(hass)
+    url = manuals.task_photo_path(task["id"], task["photos"][0]["id"])
+    with _pause_at(hass, "record") as (reached, go):
+        removal = asyncio.ensure_future(_take_away(hass, "photo"))
+        await reached.wait()
+        upload = asyncio.ensure_future(client.post(url, data=_form(PNG, "a.png")))
+        await asyncio.sleep(0.1)
+        go.set()
+        await removal
+        assert (await upload).status == 200
+    assert len(_stored(hass)) == 2
+    assert _stored(hass) == _recorded(hass)
+
+
+@pytest.mark.parametrize("point", ["file", "record"])
+async def test_a_caller_that_stops_gets_its_whole_import(
+    hass: HomeAssistant, client, tmp_path: Path, point: str
+) -> None:
+    """The bundle stays on the disk until the import is at its end."""
+    kinds = ("document", "part", "photo")
+    for kind in kinds:
+        assert (await _upload(hass, client, kind)).status == 200
+    before, bundle = _stored(hass), tmp_path / "bundle.zip"
+    for task in coordinator(hass).store.list_tasks():
+        # The store of the tests puts entries here that an import refuses.
+        task.pop("history", None)
+    await transfer_runner.async_export_bundle(
+        hass, coordinator(hass), {}, zip_path=bundle
+    )
+    for kind in kinds:
+        await _take_away(hass, kind)
+    assert _stored(hass) == {}
+
+    await _stop_at(
+        hass,
+        point,
+        lambda: transfer_runner.async_import_bundle(
+            hass, coordinator(hass), bundle, {}
+        ),
+    )
+    assert sorted(_stored(hass).values()) == sorted(before.values())
+    assert _stored(hass) == _recorded(hass)
+    assert _files_under(transfer_runner.runs_root(hass)) == []
+
+
+@pytest.mark.parametrize("seed", range(6))
+async def test_changes_and_stops_in_any_order_keep_files_and_records_equal(
+    hass: HomeAssistant, client, media: Path, seed: int
+) -> None:
+    pick = random.Random(seed)
+
+    async def _change() -> None:
+        kind = pick.choice(("document", "part", "photo"))
+        await asyncio.sleep(pick.random() / 20)
+        if pick.random() < 0.4:
+            # Nothing to remove is an error of the caller.
+            with suppress(KeyError, IndexError):
+                await _take_away(hass, kind)
+        elif kind == "document" and pick.random() < 0.3:
+            await _attach_media(hass)
+        else:
+            tail, name = b"x" * pick.randrange(9), pick.choice(("a.pdf", "b.pdf"))
+            await _upload(hass, client, kind, tail, name)
+
+    async def _change_or_stop() -> None:
+        with suppress(TimeoutError):
+            async with asyncio.timeout(pick.choice((None, pick.random() / 20))):
+                await _change()
+
+    for _round in range(3):
+        await asyncio.gather(*(_change_or_stop() for _ in range(10)))
+        await asyncio.sleep(0.05)
+        await hass.async_block_till_done()
+        assert _stored(hass) == _recorded(hass)

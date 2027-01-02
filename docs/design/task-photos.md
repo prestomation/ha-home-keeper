@@ -68,7 +68,7 @@ It has no admin gate. A multipart `POST` runs these steps:
 2. `manuals._parse_upload` streams the file to a temp file and stops at 25 MB.
 3. `task_photos.validate_photo_upload` runs the document checks. Then it refuses a type
    outside `IMAGE_TYPES`: PNG, JPEG, WebP and GIF.
-4. An id that a photo or an upload in flight holds gets a new uuid (`manuals._photo_uploads`).
+4. An id that a photo, an upload or a removal holds gets a new uuid (`manuals.reserved_photo`).
    `manuals._store_task_photo` makes the thumbnail first, then moves the file into place.
 5. `store.add_task_photo` saves the entry. If the task is gone or full, or the store closed,
    the view deletes the files. The reply holds the task and the entry.

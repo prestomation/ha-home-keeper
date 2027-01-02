@@ -35,6 +35,10 @@ TZ = timezone(timedelta(hours=-4))
 NOW = datetime(2026, 6, 13, 10, tzinfo=TZ)
 
 
+async def _run_to_end(hass: object, work: Awaitable[Any], name: str) -> Any:
+    return await work
+
+
 def _fake(name: str, **attrs: object) -> types.ModuleType:
     module = types.ModuleType(name)
     module.__dict__.update(attrs)
@@ -89,7 +93,11 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
         ),
         "hk.companions": FakeCompanions().module(),
         # The component tier tests the real lock, against an upload.
-        "hk.manuals": _fake("hk.manuals", stored_file_lock=lambda hass: asyncio.Lock()),
+        "hk.manuals": _fake(
+            "hk.manuals",
+            stored_file_lock=lambda hass: asyncio.Lock(),
+            async_run_to_end=_run_to_end,
+        ),
         **extra,
     }
     saved = {name: sys.modules.get(name) for name in fakes}

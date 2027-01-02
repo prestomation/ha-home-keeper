@@ -29,7 +29,7 @@ import os
 import shutil
 import stat
 import tempfile
-from collections.abc import Callable, Collection, Coroutine, Iterable
+from collections.abc import Callable, Collection, Coroutine, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import wraps
@@ -77,10 +77,10 @@ _TMP_SUBDIR = ".incoming"
 # ``async_cleanup_temp_uploads``). Generous: a big upload over a slow link can run for
 # a long time, and deleting a live one is far worse than keeping a stray for a day.
 _TEMP_MAX_AGE_S = 24 * 60 * 60
-# The ``(task_id, photo_id)`` pairs of the photo uploads in flight. An upload writes
-# its files before it saves the record, so 2 uploads with the same id would write to
-# the same path. The set is in ``hass.data`` and not on the store, so it outlives an
-# entry reload, and the setup sweep skips the files of an upload in flight.
+# The ``(task_id, photo_id)`` pairs of the photo uploads and the photo removals in
+# flight. Each changes the files at another time than the record, so another upload with
+# the same id would use the same path. The set is in ``hass.data`` and not on the store,
+# so it outlives an entry reload, and the setup sweep skips these files.
 _PHOTO_UPLOADS_KEY = f"{DOMAIN}_photo_uploads_in_flight"
 # How long a signed document/part-file URL stays valid for the dashboard card,
 # which pre-signs file documents and embeds the URL as a plain <a href> (so a tap
@@ -116,9 +116,11 @@ __all__ = [
     "async_cleanup_temp_uploads",
     "async_delete_part_file",
     "async_register_http",
+    "async_run_to_end",
     "async_sign_document_url",
     "async_sign_part_file_url",
     "async_sign_task_photo_url",
+    "reserved_photo",
     "stored_file_lock",
     "validate_upload",
     "validate_upload_stream",
@@ -192,6 +194,19 @@ async def _async_unlink(hass: HomeAssistant, path: Path) -> None:
     so the executor job is shielded.
     """
     await asyncio.shield(hass.async_add_executor_job(_unlink, path))
+
+
+async def async_run_to_end[T](
+    hass: HomeAssistant, work: Coroutine[Any, Any, T], name: str
+) -> T:
+    """Run *work* to its end, also if the caller is cancelled, and return its result.
+
+    A lost connection or a script that stops cancels the caller. A stop between a file
+    and its record would leave 1 without the other, so each change of both runs here.
+    *work* also deletes its own temp files: the caller can be gone before it ends.
+    """
+    task = hass.async_create_task(work, f"home_keeper {name}")
+    return await asyncio.shield(task)
 
 
 def _rmtree(path: Path) -> None:
@@ -360,9 +375,23 @@ async def async_delete_task_photo_dirs(
 
 
 def _photo_uploads(hass: HomeAssistant) -> set[tuple[str, str]]:
-    """The ``(task_id, photo_id)`` pairs of the photo uploads in flight."""
+    """The ``(task_id, photo_id)`` pairs that an upload or a removal holds."""
     uploads: set[tuple[str, str]] = hass.data.setdefault(_PHOTO_UPLOADS_KEY, set())
     return uploads
+
+
+@contextlib.contextmanager
+def reserved_photo(hass: HomeAssistant, task_id: str, photo_id: str) -> Iterator[None]:
+    """Keep the id of a photo, so that an upload with the same id gets a new one.
+
+    An upload and a removal hold it while the files and the record do not agree.
+    """
+    uploads = _photo_uploads(hass)
+    uploads.add((task_id, photo_id))
+    try:
+        yield
+    finally:
+        uploads.discard((task_id, photo_id))
 
 
 async def async_sweep_task_photos(
@@ -1211,10 +1240,7 @@ async def async_attach_media_document(
         finally:
             await async_discard_upload(hass, uploaded)
 
-    # A task of its own: a script that stops must not leave a file with no record.
-    return await asyncio.shield(
-        hass.async_create_task(_copy_and_attach(), "home_keeper media document")
-    )
+    return await async_run_to_end(hass, _copy_and_attach(), "media document")
 
 
 class HomeKeeperDocumentView(HomeAssistantView):
@@ -1260,25 +1286,29 @@ class HomeKeeperDocumentView(HomeAssistantView):
         if isinstance(parsed, web.Response):
             return parsed
         uploaded, filename, display_name = parsed
-        # The temp file is ours from here; drop it on every exit path (a no-op once
-        # it has been moved into place).
-        try:
-            entry = await _attach_document(
-                hass,
-                coord,
-                asset_id,
-                uploaded,
-                filename=filename,
-                document_id=document_id,
-                display_name=display_name,
-            )
-            return self.json(
-                {"asset": coord.store.get_asset(asset_id), "document": entry}
-            )
-        except AttachError as err:
-            return err.response(hass, self)
-        finally:
-            await async_discard_upload(hass, uploaded)
+
+        async def _finish() -> web.Response:
+            # The temp file is ours from here; drop it on every exit path (a no-op
+            # once it has been moved into place).
+            try:
+                entry = await _attach_document(
+                    hass,
+                    coord,
+                    asset_id,
+                    uploaded,
+                    filename=filename,
+                    document_id=document_id,
+                    display_name=display_name,
+                )
+                return self.json(
+                    {"asset": coord.store.get_asset(asset_id), "document": entry}
+                )
+            except AttachError as err:
+                return err.response(hass, self)
+            finally:
+                await async_discard_upload(hass, uploaded)
+
+        return await async_run_to_end(hass, _finish(), "document upload")
 
 
 class HomeKeeperPartFileView(HomeAssistantView):
@@ -1324,17 +1354,21 @@ class HomeKeeperPartFileView(HomeAssistantView):
         if isinstance(parsed, web.Response):
             return parsed
         uploaded, filename, _display_name = parsed
-        try:
-            updated_part = await _attach_part_file(
-                hass, coord, asset_id, part_id, uploaded, filename=filename
-            )
-            return self.json(
-                {"asset": coord.store.get_asset(asset_id), "part": updated_part}
-            )
-        except AttachError as err:
-            return err.response(hass, self)
-        finally:
-            await async_discard_upload(hass, uploaded)
+
+        async def _finish() -> web.Response:
+            try:
+                updated_part = await _attach_part_file(
+                    hass, coord, asset_id, part_id, uploaded, filename=filename
+                )
+                return self.json(
+                    {"asset": coord.store.get_asset(asset_id), "part": updated_part}
+                )
+            except AttachError as err:
+                return err.response(hass, self)
+            finally:
+                await async_discard_upload(hass, uploaded)
+
+        return await async_run_to_end(hass, _finish(), "part file upload")
 
 
 class HomeKeeperTaskPhotoView(HomeAssistantView):
@@ -1418,46 +1452,46 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
         if isinstance(parsed, web.Response):
             return parsed
         uploaded, filename, display_name = parsed
-        try:
+
+        async def _finish() -> web.Response:
             try:
-                content_type, safe_name = task_photos.validate_photo_upload(
-                    filename, uploaded.header, uploaded.size
-                )
-            except TaskValidationError as err:
-                message = resolve_exception(lang, "invalid_task", error=str(err))
-                return self.json_message(message, HTTPStatus.BAD_REQUEST)
-            if replaced := _replaced_response(hass, self, coord, lang):
-                return replaced
-            current = coord.store.get_task(task_id) or {}
-            uploads = _photo_uploads(hass)
-            # An id that a saved photo or an upload in flight has gets a new one. No
-            # await comes between this check and the reservation below.
-            photo_id = documents.upload_document_id(
-                photo_id,
-                [
-                    *(str(p.get("id")) for p in task_photos.photos_of(current)),
-                    *(pid for tid, pid in uploads if tid == task_id),
-                ],
-            )
-            reserved = (task_id, photo_id)
-            uploads.add(reserved)
-            try:
-                return await self._store_photo(
-                    hass,
-                    coord,
-                    lang,
-                    task_id,
+                try:
+                    content_type, safe_name = task_photos.validate_photo_upload(
+                        filename, uploaded.header, uploaded.size
+                    )
+                except TaskValidationError as err:
+                    message = resolve_exception(lang, "invalid_task", error=str(err))
+                    return self.json_message(message, HTTPStatus.BAD_REQUEST)
+                if replaced := _replaced_response(hass, self, coord, lang):
+                    return replaced
+                current = coord.store.get_task(task_id) or {}
+                uploads = _photo_uploads(hass)
+                # An id that a saved photo or an upload in flight has gets a new one. No
+                # await comes between this check and the reservation below.
+                free_id = documents.upload_document_id(
                     photo_id,
-                    safe_name,
-                    content_type,
-                    filename,
-                    display_name,
-                    uploaded,
+                    [
+                        *(str(p.get("id")) for p in task_photos.photos_of(current)),
+                        *(pid for tid, pid in uploads if tid == task_id),
+                    ],
                 )
+                with reserved_photo(hass, task_id, free_id):
+                    return await self._store_photo(
+                        hass,
+                        coord,
+                        lang,
+                        task_id,
+                        free_id,
+                        safe_name,
+                        content_type,
+                        filename,
+                        display_name,
+                        uploaded,
+                    )
             finally:
-                uploads.discard(reserved)
-        finally:
-            await async_discard_upload(hass, uploaded)
+                await async_discard_upload(hass, uploaded)
+
+        return await async_run_to_end(hass, _finish(), "photo upload")
 
     async def _store_photo(
         self,

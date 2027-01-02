@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: a4a6d7152391
+source_hash: 23545ac102d1
 ---
 
 # Documents and photos
@@ -71,7 +71,8 @@ into `.incoming/`, which no id can map onto, and an atomic `os.replace` moves th
 
 Steps 3 to 5 are `manuals._attach_document` and `_attach_part_file`. `manuals.stored_file_lock`
 makes the check, the move and the record of a file 1 step, also in an import and a removal.
-Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup and daily,
+`manuals.async_run_to_end` runs each change of a file and its record to the end, also if the
+client is gone. Every exit path calls `manuals.async_discard_upload`. At setup and daily,
 `manuals.async_cleanup_temp_uploads` deletes only temp files that are older than 24 hours.
 
 ### A file of the media folders
@@ -81,8 +82,7 @@ Home Assistant has. `documents.document_source` is that rule, and a later source
 `manuals.async_attach_media_document` takes only ids of `media-source://media_source/`, because
 another source can fetch a web address. `documents.resolve_media_file` follows each symlink and
 refuses a path outside `media_dirs`, as Home Assistant checks only the text of the path. 1 executor
-job copies the file, and `_attach_document` stores it. The copy is a task of its own, so a script
-that stops leaves no file without a record.
+job copies the file, and `_attach_document` stores it.
 
 ### File names, including Unicode
 
