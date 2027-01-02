@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Lägg till uppgift",
-      "description": "Skapa en ny underhållsuppgift eller syssla.",
+      "description": "Skapa en ny underhållsuppgift eller syssla. Se exempel på {guide_url}.",
       "fields": {
         "name": {
           "name": "Namn",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Lägg till apparat",
-      "description": "Registrera en apparat/tillgång. Som standard skapar Home Keeper en virtuell enhet för den; ställ in kind på existing för att koppla metadata till en enhet från en annan integration.",
+      "description": "Registrera en apparat/tillgång. Som standard skapar Home Keeper en virtuell enhet för den; ställ in kind på existing för att koppla metadata till en enhet från en annan integration. Se exempel på {guide_url}.",
       "fields": {
         "name": {
           "name": "Namn",
@@ -660,6 +660,108 @@
         "documents": {
           "name": "Dokument",
           "description": "Dokument (länkar/filer) på apparaten (se add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Uppdatera del",
+      "description": "Ändra några fält på 1 del i en apparat. Fält som inte finns i anropet behåller sina värden, och ett tomt värde rensar ett fält.",
+      "fields": {
+        "asset_id": {
+          "name": "Tillgångsnamn eller -ID",
+          "description": "ID för den apparat som delen tillhör. Namnet fungerar också. Panelen visar id:t."
+        },
+        "part_id": {
+          "name": "Delnamn eller -ID",
+          "description": "ID för den del som ska ändras. Namnet fungerar också. Panelen visar id:t."
+        },
+        "name": {
+          "name": "Namn",
+          "description": "Nytt namn på delen. Det får inte vara tomt."
+        },
+        "part_number": {
+          "name": "Delnr.",
+          "description": "Delnumret från tillverkaren eller säljaren."
+        },
+        "type": {
+          "name": "Typ",
+          "description": "consumable eller wear. Den får inte vara tom."
+        },
+        "vendor": {
+          "name": "Leverantör",
+          "description": "Var du köper delen."
+        },
+        "cost": {
+          "name": "Kostnad",
+          "description": "Kostnaden för delen."
+        },
+        "url": {
+          "name": "Produkt-URL",
+          "description": "Webbadressen till produktsidan med http eller https."
+        },
+        "notes": {
+          "name": "Anteckningar",
+          "description": "Fritextanteckningar om delen."
+        },
+        "replace_interval": {
+          "name": "Byt var",
+          "description": "Intervallet för en slitdel. Om du rensar det rensas även replace_unit och replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Enhet",
+          "description": "days, weeks, months eller uses. Ett nytt intervall utan enhet räknas i månader, och uses räknar användningar (max 250)."
+        },
+        "replace_also_every": {
+          "name": "Även var",
+          "description": "En tidsgräns bredvid ett intervall i användningar, med interval och unit. Fungerar bara med uses."
+        },
+        "last_replaced": {
+          "name": "Senast bytt",
+          "description": "Datum för det senaste bytet. Det får inte ligga i framtiden. Om du rensar det behåller en uppgift med ett tidsintervall sina datum."
+        },
+        "action": {
+          "name": "Åtgärd",
+          "description": "Åtgärden som namnger underhållsuppgiften."
+        },
+        "use_noun": {
+          "name": "Räkna användningar som",
+          "description": "Ordet i plural för användningarna av en räknad slitdel, till exempel vandringar."
+        },
+        "use_task_name": {
+          "name": "Namn på användningsuppgift",
+          "description": "Namnet på användningsuppgiften för en räknad slitdel."
+        },
+        "tag_id": {
+          "name": "NFC-/RFID-tagg",
+          "description": "ID för taggen som slutför uppgiften för en slitdel. Sätt även require_tag_scan till false för att rensa taggen."
+        },
+        "require_tag_scan": {
+          "name": "Kräv taggskanning för att slutföra",
+          "description": "Slitdelens uppgift slutförs bara efter en skanning av taggen."
+        },
+        "stock": {
+          "name": "Lager",
+          "description": "Antalet reservdelar som du har."
+        },
+        "reorder_at": {
+          "name": "Beställ vid",
+          "description": "Delen håller på att ta slut när lagret är på eller under denna mängd."
+        },
+        "stock_unit": {
+          "name": "Lagerenhet",
+          "description": "Vad lagret räknas i, till exempel ml."
+        },
+        "consume_quantity": {
+          "name": "Förbrukning per slutförande",
+          "description": "Lagret som 1 slutförande förbrukar. Standard är 1."
+        },
+        "restock_quantity": {
+          "name": "Påfyllningsantal",
+          "description": "Lagret som köpuppgiften lägger till när du slutför den."
+        },
+        "create_buy_task": {
+          "name": "Skapa köpuppgift automatiskt",
+          "description": "Lägg till en köpuppgift medan lagret är lågt. Kräver reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Värdet för {field} passar inte intervallet och enheten för den här delen. Inget ändrades."
     },
     "complete_failed": {
       "message": "{error}"

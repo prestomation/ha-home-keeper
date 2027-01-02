@@ -544,6 +544,8 @@ export interface Asset {
   kind: AssetKind;
   name: string;
   device_id?: string | null;
+  // The last name of the device, for an appliance with no name of its own.
+  device_name?: string | null;
   area_id?: string | null;
   icon?: string;
   manufacturer?: string;

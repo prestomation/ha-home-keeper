@@ -16,7 +16,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -123,6 +123,37 @@ async def async_apply_asset_change(
     await store.reconcile_part_tasks()
     await store.reconcile_buy_tasks()
     await entry.runtime_data.async_refresh_entities()
+
+
+@callback
+def async_track_device_names(
+    hass: HomeAssistant, entry: ConfigEntry, store: HomeKeeperStore
+) -> CALLBACK_TYPE:
+    """Keep the task names in step with the devices that name them.
+
+    An appliance with no name of its own takes the name of its device, and the wear
+    part tasks have that name in theirs. Returns the callback that stops it.
+
+    No loop: Home Keeper sets the name of its own virtual devices only, and a virtual
+    appliance always has a name, so no pass that starts here renames such a device.
+    """
+
+    async def _rename_tasks(came_back: bool) -> None:
+        # A device that comes back has no entities, also when its name is the same.
+        if await store.reconcile_part_tasks() or came_back:
+            await entry.runtime_data.async_refresh_entities()
+
+    @callback
+    def _handle_device_update(
+        event: Event[dr.EventDeviceRegistryUpdatedData],
+    ) -> None:
+        if store.names_tasks_by_device(event.data):
+            came_back = event.data["action"] == "create"
+            entry.async_create_task(hass, _rename_tasks(came_back))
+
+    return hass.bus.async_listen(
+        dr.EVENT_DEVICE_REGISTRY_UPDATED, _handle_device_update
+    )
 
 
 async def async_reconcile_assets(

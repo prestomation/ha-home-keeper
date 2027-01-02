@@ -24,7 +24,7 @@ outcome than an error naming both ids.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 
@@ -64,6 +64,20 @@ def _folds_to(value: Any, wanted: str) -> bool:
     return isinstance(value, str) and _norm(value) == wanted
 
 
+def _hits(
+    candidates: Iterable[tuple[str, Any]], key: str, field: str, *, exact: bool
+) -> list[str]:
+    """The ids whose *field* equals *key*: as it is, or folded when not *exact*."""
+    if not isinstance(key, str) or not key.strip():
+        return []
+    wanted = _norm(key)
+    return [
+        obj_id
+        for obj_id, obj in candidates
+        if (obj.get(field) == key if exact else _folds_to(obj.get(field), wanted))
+    ]
+
+
 def _by_name(candidates: Sequence[tuple[str, Any]], key: str, field: str) -> str | None:
     """The single id whose *field* equals *key*, exactly then case-folded.
 
@@ -73,23 +87,12 @@ def _by_name(candidates: Sequence[tuple[str, Any]], key: str, field: str) -> str
     tasks named "Filter" and "filter" are told apart by the exact pass and only
     collide if the caller types neither exactly.
     """
-    if not isinstance(key, str) or not key.strip():
-        return None
-    wanted = _norm(key)
-    for match_exact in (True, False):
-        hits = [
-            obj_id
-            for obj_id, obj in candidates
-            if (
-                (obj.get(field) == key)
-                if match_exact
-                else _folds_to(obj.get(field), wanted)
-            )
-        ]
-        if hits:
-            if len(hits) == 1:
-                return hits[0]
+    for exact in (True, False):
+        hits = _hits(candidates, key, field, exact=exact)
+        if len(hits) > 1:
             raise AmbiguousName(key, hits)
+        if hits:
+            return hits[0]
     return None
 
 
@@ -117,9 +120,35 @@ def match_by_name(objects: Mapping[str, Any], key: str) -> str | None:
     return _by_name(list(objects.items()), key, "name")
 
 
-def resolve_task_id(tasks: Mapping[str, Any], key: str) -> str:
-    """The id of the task *key* refers to, by id or by name."""
-    return _resolve(tasks.items(), key, "name")
+def resolve_task_id(
+    tasks: Mapping[str, Any],
+    key: str,
+    old_names: Callable[[], Mapping[str, Any]] = dict,
+) -> str:
+    """The id of the task *key* refers to, by id or by name, also an old name.
+
+    Before 0.41.0 each made task of an appliance with no name of its own said
+    "(Appliance)", and an automation can still hold that text. *old_names* gives every
+    made task by id, with the name from that time. It is called only for a name.
+
+    * An exact match comes before one that ignores the case, for an old name too.
+    * In each of these 2 steps, a present name comes before an old one. But if the task
+      that has it now is a made task that always had it, the other tasks with that old
+      name count too. The call was ambiguous then, and it still is.
+    """
+    if key in tasks:
+        return key
+    old = old_names()
+    for exact in (True, False):
+        hits = set(_hits(tasks.items(), key, "name", exact=exact))
+        had_it = set(_hits(old.items(), key, "name", exact=exact))
+        if not hits or hits & had_it:
+            hits |= had_it
+        if len(hits) > 1:
+            raise AmbiguousName(key, hits)
+        if hits:
+            return hits.pop()
+    raise NotFound(key)
 
 
 def resolve_asset_id(assets: Mapping[str, Any], key: str) -> str:

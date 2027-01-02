@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from datetime import datetime, time, tzinfo
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Context, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -87,6 +88,7 @@ from .const import (
     resolve_use_task_naming,
     resolve_wear_task_naming,
 )
+from .device_compat import device_name, resolve_device
 from .models import StoreClosedError
 from .problem_tasks import problem_sensor_entity_id as _problem_entity
 from .problem_tasks import problem_source as _problem_source
@@ -98,12 +100,16 @@ from .reconcile import adopt_part_tags as _adopt_part_tags
 from .reconcile import buy_level as _buy_level
 from .reconcile import buy_source as _buy_source
 from .reconcile import clear_unreached_limits as _clear_unreached_limits
+from .reconcile import device_event_names_tasks as _device_event_names_tasks
+from .reconcile import device_names_to_store as _device_names_to_store
 from .reconcile import is_manual_part_link as _is_manual_part_link
+from .reconcile import is_named_by_device as _is_named_by_device
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_paused_part_task as _is_paused_part_task
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
+from .reconcile import old_made_task_names as _old_made_task_names
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import qualify_iso as _qualify_iso
@@ -419,6 +425,7 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
     ignore.add(due_cause.DUE_CAUSE)
+    ignore.add("device_name")
     if (
         before.get("recurrence_type")
         == after.get("recurrence_type")
@@ -1662,6 +1669,32 @@ class HomeKeeperStore:
         )
         now = dt_util.now()
         merged = assets.merge_update(existing, updates, now=now)
+        return await self._commit_asset_edit(existing, merged, now=now)
+
+    async def update_part(
+        self, asset_id: str, part_id: str, changes: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Change only the fields in *changes* on 1 part; returns the appliance.
+
+        The twin of :meth:`update_asset` for a caller that does not have the full part
+        list. Raises ``KeyError`` for an unknown appliance or part.
+        """
+        existing = self._assets.get(asset_id)
+        if existing is None:
+            raise KeyError(asset_id)
+        now = dt_util.now()
+        merged = assets.merge_part_update(existing, part_id, changes, now=now)
+        return await self._commit_asset_edit(existing, merged, now=now)
+
+    async def _commit_asset_edit(
+        self, existing: dict[str, Any], merged: dict[str, Any], *, now: datetime
+    ) -> dict[str, Any]:
+        """Write an edited appliance, and do all that follows from the edit.
+
+        Every edit by a user ends here, for the full part list and for 1 part, so both
+        move the same tasks, delete the same files and fire the same events.
+        """
+        asset_id = existing["id"]
         if merged == existing:
             # An edit that changes no field writes nothing and announces nothing
             # (#467 audit, R2). Nothing moved, so no part task moves.
@@ -2557,6 +2590,54 @@ class HomeKeeperStore:
         self._fire(EVENT_ASSET_RESTORED, events.asset_event_data(asset))
         return asset
 
+    def _naming_devices(self) -> set[str]:
+        """The ids of the devices of the appliances with no name of their own."""
+        return {
+            asset["device_id"]
+            for asset in self._assets.values()
+            if not asset.get("name") and asset.get("device_id")
+        }
+
+    def names_tasks_by_device(self, event: Mapping[str, Any]) -> bool:
+        """Whether a device registry *event* can change the name of a made task."""
+        return _device_event_names_tasks(event, self._naming_devices())
+
+    def task_has_device_name(self, task: dict[str, Any]) -> bool:
+        """Whether the name of *task* comes from the device of its appliance."""
+        return _is_named_by_device(task, self._assets)
+
+    def _unnamed_appliance_device_names(self) -> dict[str, str]:
+        """The names of the devices of the unnamed appliances, by device id.
+
+        A device that Home Assistant does not have now is not in the result.
+        """
+        device_ids = self._naming_devices()
+        if not device_ids:
+            return {}
+        registry = dr.async_get(self._hass)
+        return {
+            device_id: device_name(device)
+            for device_id in device_ids
+            if (device := resolve_device(registry, device_id)) is not None
+        }
+
+    def _task_naming(self) -> dict[str, Any]:
+        """The localized strings of the names of the made tasks."""
+        language = self._hass.config.language
+        name_template, appliance_fallback = resolve_wear_task_naming(language)
+        return {
+            "name_template": name_template,
+            "appliance_fallback": appliance_fallback,
+            "use_name_template": resolve_use_task_naming(language),
+            "language": language,
+        }
+
+    def old_part_task_names(self) -> dict[str, dict[str, Any]]:
+        """Every made task by id, with its name from before 0.41.0. It is not stored."""
+        return _old_made_task_names(
+            self._assets, self._tasks, now=dt_util.now(), **self._task_naming()
+        )
+
     async def reconcile_part_tasks(self) -> bool:
         """Create/update/pause/remove the maintenance tasks derived from wear parts.
 
@@ -2571,16 +2652,16 @@ class HomeKeeperStore:
         one immediately).
         """
         old_tasks = self._tasks
-        language = self._hass.config.language
-        name_template, appliance_fallback = resolve_wear_task_naming(language)
+        device_names = self._unnamed_appliance_device_names()
+        last_names = _device_names_to_store(self._assets, device_names)
+        for asset_id, name in last_names.items():
+            self._assets[asset_id] = {**self._assets[asset_id], "device_name": name}
         new_tasks, changed = _reconcile_part_tasks(
             self._assets,
             old_tasks,
-            name_template=name_template,
-            appliance_fallback=appliance_fallback,
-            use_name_template=resolve_use_task_naming(language),
-            language=language,
+            device_names=device_names,
             now=dt_util.now(),
+            **self._task_naming(),
         )
         # The pure reconciler measures a wear-part task from ``last_replaced`` with
         # no set due time. Snap its future dates here (#438).
@@ -2624,6 +2705,8 @@ class HomeKeeperStore:
                         EVENT_TASK_UPDATED,
                         self._task_event_data(task, extra={"changed_fields": fields}),
                     )
+        elif last_names:
+            await self._save()
         return changed
 
     async def reconcile_buy_tasks(self) -> bool:

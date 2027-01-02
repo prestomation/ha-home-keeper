@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Aggiungi attività",
-      "description": "Crea una nuova attività di manutenzione o faccenda domestica.",
+      "description": "Crea una nuova attività di manutenzione o faccenda domestica. Per gli esempi, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nome",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Aggiungi elettrodomestico",
-      "description": "Registra un elettrodomestico/asset. Per impostazione predefinita Home Keeper crea un dispositivo virtuale per esso; imposta kind su existing per collegare i metadati a un dispositivo di un'altra integrazione.",
+      "description": "Registra un elettrodomestico/asset. Per impostazione predefinita Home Keeper crea un dispositivo virtuale per esso; imposta kind su existing per collegare i metadati a un dispositivo di un'altra integrazione. Per gli esempi, consulta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nome",
@@ -660,6 +660,108 @@
         "documents": {
           "name": "Documenti",
           "description": "Documenti (link/file) dell'elettrodomestico (vedi add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Aggiorna ricambio",
+      "description": "Modifica alcuni campi di 1 ricambio di un elettrodomestico. I campi non presenti nella chiamata mantengono i valori, e un valore vuoto cancella un campo.",
+      "fields": {
+        "asset_id": {
+          "name": "Nome o ID asset",
+          "description": "L'id dell'elettrodomestico a cui appartiene il ricambio. Funziona anche il suo nome. Il pannello mostra l'id."
+        },
+        "part_id": {
+          "name": "Nome o ID ricambio",
+          "description": "L'id del ricambio da modificare. Funziona anche il suo nome. Il pannello mostra l'id."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Nuovo nome del ricambio. Non può essere vuoto."
+        },
+        "part_number": {
+          "name": "N. componente",
+          "description": "Il numero di parte del produttore o del venditore."
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "consumable o wear. Non può essere vuoto."
+        },
+        "vendor": {
+          "name": "Venditore",
+          "description": "Dove compri il ricambio."
+        },
+        "cost": {
+          "name": "Costo",
+          "description": "Il costo del ricambio."
+        },
+        "url": {
+          "name": "URL del prodotto",
+          "description": "L'indirizzo web della pagina del prodotto, con http o https."
+        },
+        "notes": {
+          "name": "Note",
+          "description": "Note in testo libero sul ricambio."
+        },
+        "replace_interval": {
+          "name": "Sostituisci ogni",
+          "description": "L'intervallo di una parte soggetta a usura. Se lo cancelli, vengono cancellati anche replace_unit e replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Unità",
+          "description": "days, weeks, months o uses. Un nuovo intervallo senza unità conta in mesi, e uses conta gli utilizzi (max 250)."
+        },
+        "replace_also_every": {
+          "name": "Anche ogni",
+          "description": "Un limite di tempo accanto a un intervallo in utilizzi, con interval e unit. Funziona solo con uses."
+        },
+        "last_replaced": {
+          "name": "Sostituito l'ultima volta",
+          "description": "La data dell'ultima sostituzione. Non può essere nel futuro. Se la cancelli, un'attività con un intervallo di tempo mantiene le sue date."
+        },
+        "action": {
+          "name": "Azione",
+          "description": "L'azione che dà il nome all'attività di manutenzione."
+        },
+        "use_noun": {
+          "name": "Conta gli utilizzi come",
+          "description": "La parola al plurale per gli utilizzi di una parte soggetta a usura conteggiata, ad esempio escursioni."
+        },
+        "use_task_name": {
+          "name": "Nome dell'attività di utilizzo",
+          "description": "Il nome dell'attività di utilizzo di una parte soggetta a usura conteggiata."
+        },
+        "tag_id": {
+          "name": "Tag NFC/RFID",
+          "description": "L'id del tag che completa l'attività di una parte soggetta a usura. Per cancellare il tag, imposta anche require_tag_scan su false."
+        },
+        "require_tag_scan": {
+          "name": "Richiedi la scansione del tag per completare",
+          "description": "L'attività della parte soggetta a usura si completa solo dopo la scansione del tag."
+        },
+        "stock": {
+          "name": "Scorte",
+          "description": "La quantità di ricambi che hai."
+        },
+        "reorder_at": {
+          "name": "Riordina a",
+          "description": "Il ricambio sta per finire quando le scorte sono pari o inferiori a questa quantità."
+        },
+        "stock_unit": {
+          "name": "Unità delle scorte",
+          "description": "In cosa si contano le scorte, ad esempio ml."
+        },
+        "consume_quantity": {
+          "name": "Consumo per completamento",
+          "description": "Le scorte che 1 completamento consuma. Il valore predefinito è 1."
+        },
+        "restock_quantity": {
+          "name": "Quantità di rifornimento",
+          "description": "Le scorte che l'attività di acquisto aggiunge quando la completi."
+        },
+        "create_buy_task": {
+          "name": "Crea attività di acquisto automaticamente",
+          "description": "Aggiunge un'attività di acquisto finché le scorte sono basse. Richiede reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Il valore di {field} non è adatto all'intervallo e all'unità di questo ricambio. Non è cambiato nulla."
     },
     "complete_failed": {
       "message": "{error}"

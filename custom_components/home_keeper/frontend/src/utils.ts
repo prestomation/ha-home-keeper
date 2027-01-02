@@ -1472,12 +1472,24 @@ export function usesSinceReplacement(useTask: Task, replaceTask?: Task): number 
   }).length;
 }
 
+// parity: meter_consumed
+/**
+ * What a usage meter counted from `start` to `raw`, never below 0, or `null` when 1 of
+ * the 2 is not a number. Every surface of the panel uses this. The backend has the same
+ * rule (`sensor_tasks.meter_consumed`), and `tests/fixtures/parity.json` keeps the 2 equal.
+ */
+export function meterConsumed(raw: unknown, start: unknown): number | null {
+  const [now, then] = [raw, start].map((v) =>
+    v == null || String(v).trim() === '' ? NaN : Number(v),
+  );
+  return Number.isFinite(now) && Number.isFinite(then) ? Math.max(0, now - then) : null;
+}
+
 /**
  * Units left before a dormant usage/meter task next comes due, or `null` when there
  * is no live countdown to show.
  *
- * `target - max(0, currentReading - baseline)`, clamped at 0 — the same arithmetic
- * the detail page's meter bar uses (`panel._sensorProgressBar`). Returns `null` for
+ * `target - meterConsumed(...)`, clamped at 0. Returns `null` for
  * anything that isn't a `usage` sensor task with a numeric `target`/`baseline` and a
  * readable numeric value on the bound entity (a threshold/state task, an un-anchored
  * meter, or an unavailable sensor), so a caller falls back to "Monitored".
@@ -1495,11 +1507,8 @@ export function meterRemaining(
       ? (state.attributes?.[s.attribute] as unknown)
       : state.state
     : undefined;
-  if (raw == null || raw === '') return null;
-  const reading = Number(raw);
-  if (Number.isNaN(reading)) return null;
-  const consumed = Math.max(0, reading - s.baseline);
-  return Math.max(0, s.target - consumed);
+  const consumed = meterConsumed(raw, s.baseline);
+  return consumed === null ? null : Math.max(0, s.target - consumed);
 }
 
 /**
@@ -1778,16 +1787,20 @@ export function deviceName(
 }
 
 /**
- * The title an appliance shows: its name, else its device's name, else the generic
- * fallback. An appliance on an existing device can have no name of its own, so every
- * surface that shows or sorts by the title must use this, not `asset.name`
- * (F07-6, F07-11).
+ * The title an appliance shows: its name, else its device's name, else the last name of
+ * a device that is missing, else the generic fallback. An appliance on an existing
+ * device can have no name of its own, so every surface that shows or sorts by the title
+ * must use this, not `asset.name` (F07-6, F07-11).
  */
 export function assetTitle(
-  asset: { name?: string; device_id?: string | null },
+  asset: { name?: string; device_id?: string | null; device_name?: string | null },
   devices: Record<string, { name?: string; name_by_user?: string | null }> | undefined,
 ): string {
-  return asset.name || deviceName(devices, asset.device_id) || t('appliance.fallbackName');
+  const device = asset.device_id ? devices?.[asset.device_id] : undefined;
+  const last = device ? '' : asset.device_name;
+  return (
+    asset.name || deviceName(devices, asset.device_id) || last || t('appliance.fallbackName')
+  );
 }
 
 /**

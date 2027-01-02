@@ -33,6 +33,11 @@ from .tags import completion_allowed
 _TRIM = " \t:-\u2013\u2014,"
 
 
+# How the name templates in ``const`` add the appliance after the part. Chinese has its
+# own parentheses.
+_ADDED_DEVICE = ("({})", "（{}）")  # noqa: RUF001
+
+
 def companion_name(task: dict[str, Any]) -> str | None:
     """The name of the declarative companion that owns *task*, else ``None``.
 
@@ -78,6 +83,8 @@ def entity_name_prefix(
     task: dict[str, Any],
     device_name: str | None,
     tasks: Iterable[dict[str, Any]] = (),
+    *,
+    named_by_device: bool = False,
 ) -> str:
     """The label for *task* in front of its entity names on *device_name*'s page.
 
@@ -90,6 +97,10 @@ def entity_name_prefix(
     *tasks* is every task. When one companion has more than one enabled task on the
     device, as a printer preset has one per ink, the companion name is the same on
     each, so each task uses its own name as any other task does (B15-1).
+
+    *named_by_device* is a made task of an appliance with no name of its own. Home
+    Keeper put "(device name)" at the end of its name, so that is cut off too. For any
+    other task the text in parentheses stays, because the user wrote it.
     """
     companion = companion_name(task)
     if companion is not None and not _shares_companion_on_device(task, tasks):
@@ -97,6 +108,9 @@ def entity_name_prefix(
     name = str(task.get("name") or "").strip()
     if not name or not device_name or not device_name.strip():
         return name
+    if named_by_device:
+        for added in _ADDED_DEVICE:
+            name = name.removesuffix(added.format(device_name.strip())).strip()
     return _strip_device_name(name, device_name) or name
 
 

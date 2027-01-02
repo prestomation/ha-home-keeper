@@ -70,6 +70,16 @@ page gets a **Mark done** button and a next-due sensor for it. When you complete
 the **last replaced** date of the part is updated. If you last replaced the part before
 you added it, set that date yourself so that the schedule starts from it.
 
+The task name includes the name of the appliance. If an appliance on an existing device has no
+name of its own, Home Keeper uses the name of the device. A name that you gave the device in
+Home Assistant comes first. If you rename the device, the tasks get the new name, so use the
+task id in your automations. The tasks keep the last name while Home Assistant does not have the
+device.
+
+In a `home_keeper` action, the name from before version 0.41.0, such as
+`Replace Descaler (Appliance)`, also finds the task. To get that old text back everywhere, give
+the appliance the name in the parentheses, here "Appliance".
+
 If you clear the interval, Home Keeper turns the task off. The task keeps its notes, photos,
 snooze and history. It leaves your lists and reminders, and you can still find it on the
 **Tasks** tab under **All**. To turn it on again, set the interval of the part. If you

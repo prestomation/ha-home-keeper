@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Ajouter une tâche",
-      "description": "Créer une nouvelle tâche d'entretien ou tâche ménagère.",
+      "description": "Créer une nouvelle tâche d'entretien ou tâche ménagère. Pour des exemples, consultez {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Ajouter un appareil",
-      "description": "Enregistrer un appareil/actif. Par défaut, Home Keeper crée un appareil virtuel pour celui-ci ; définissez kind sur existing pour rattacher des métadonnées à un appareil d'une autre intégration.",
+      "description": "Enregistrer un appareil/actif. Par défaut, Home Keeper crée un appareil virtuel pour celui-ci ; définissez kind sur existing pour rattacher des métadonnées à un appareil d'une autre intégration. Pour des exemples, consultez {guide_url}.",
       "fields": {
         "name": {
           "name": "Nom",
@@ -660,6 +660,108 @@
         "documents": {
           "name": "Documents",
           "description": "Documents (liens/fichiers) de l'appareil (voir add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Mettre à jour la pièce",
+      "description": "Modifier certains champs de 1 pièce d'un appareil. Les champs absents de l'appel gardent leurs valeurs, et une valeur vide efface un champ.",
+      "fields": {
+        "asset_id": {
+          "name": "Nom ou ID de l'actif",
+          "description": "L'identifiant de l'appareil auquel la pièce appartient. Son nom fonctionne aussi. Le panneau affiche l'id."
+        },
+        "part_id": {
+          "name": "Nom ou ID de la pièce",
+          "description": "L'identifiant de la pièce à modifier. Son nom fonctionne aussi. Le panneau affiche l'id."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nouveau nom de la pièce. Il ne peut pas être vide."
+        },
+        "part_number": {
+          "name": "Réf. pièce",
+          "description": "La référence de la pièce chez le fabricant ou le vendeur."
+        },
+        "type": {
+          "name": "Type",
+          "description": "consumable ou wear. Il ne peut pas être vide."
+        },
+        "vendor": {
+          "name": "Vendeur",
+          "description": "Où vous achetez la pièce."
+        },
+        "cost": {
+          "name": "Coût",
+          "description": "Le coût de la pièce."
+        },
+        "url": {
+          "name": "URL du produit",
+          "description": "L'adresse web de la page du produit, avec http ou https."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Notes en texte libre sur la pièce."
+        },
+        "replace_interval": {
+          "name": "Remplacer tous les",
+          "description": "L'intervalle d'une pièce d'usure. Si vous l'effacez, replace_unit et replace_also_every sont aussi effacés."
+        },
+        "replace_unit": {
+          "name": "Unité",
+          "description": "days, weeks, months ou uses. Un nouvel intervalle sans unité compte en mois, et uses compte les utilisations (max. 250)."
+        },
+        "replace_also_every": {
+          "name": "Aussi tous les",
+          "description": "Une limite de temps à côté d'un intervalle en utilisations, avec interval et unit. Fonctionne uniquement avec uses."
+        },
+        "last_replaced": {
+          "name": "Dernier remplacement",
+          "description": "La date du dernier remplacement. Elle ne peut pas être dans le futur. Si vous l'effacez, une tâche avec un intervalle de temps garde ses dates."
+        },
+        "action": {
+          "name": "Intervention",
+          "description": "L'intervention qui nomme la tâche d'entretien."
+        },
+        "use_noun": {
+          "name": "Compter les utilisations comme",
+          "description": "Le mot au pluriel pour les utilisations d'une pièce d'usure comptée, comme randonnées."
+        },
+        "use_task_name": {
+          "name": "Nom de la tâche d'utilisation",
+          "description": "Le nom de la tâche d'utilisation d'une pièce d'usure comptée."
+        },
+        "tag_id": {
+          "name": "Badge NFC/RFID",
+          "description": "L'identifiant du badge qui termine la tâche d'une pièce d'usure. Pour effacer le badge, réglez aussi require_tag_scan sur false."
+        },
+        "require_tag_scan": {
+          "name": "Exiger le scan du badge pour terminer",
+          "description": "La tâche de la pièce d'usure se termine uniquement après un scan du badge."
+        },
+        "stock": {
+          "name": "Stock",
+          "description": "La quantité de rechanges dont vous disposez."
+        },
+        "reorder_at": {
+          "name": "Réapprovisionner à",
+          "description": "La pièce est en stock faible quand le stock est égal ou inférieur à cette quantité."
+        },
+        "stock_unit": {
+          "name": "Unité de stock",
+          "description": "L'unité dans laquelle le stock est compté, comme ml."
+        },
+        "consume_quantity": {
+          "name": "Quantité utilisée par exécution",
+          "description": "Le stock que 1 exécution consomme. La valeur par défaut est 1."
+        },
+        "restock_quantity": {
+          "name": "Quantité de réapprovisionnement",
+          "description": "Le stock que la tâche d'achat ajoute quand vous la terminez."
+        },
+        "create_buy_task": {
+          "name": "Créer une tâche d'achat automatiquement",
+          "description": "Ajouter une tâche d'achat tant que le stock de la pièce est faible. Nécessite reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "La valeur de {field} ne correspond pas à l'intervalle et à l'unité de cette pièce. Rien n'a changé."
     },
     "complete_failed": {
       "message": "{error}"

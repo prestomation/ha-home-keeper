@@ -71,6 +71,8 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.update_completion.fields.cost.name",  # "Cost" — CA cognate
             "services.update_task.fields.interval.name",
             "services.update_task.fields.notes.name",
+            "services.update_part.fields.cost.name",  # "Cost" — CA cognate
+            "services.update_part.fields.notes.name",  # "Notes" — CA cognate
         }
     ),
     "cs": frozenset(
@@ -98,6 +100,7 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.update_completion.fields.note.name",  # "Note" — DA cognate
             "services.update_skip.fields.note.name",  # "Note" — DA cognate
             "services.update_task.fields.interval.name",
+            "services.update_part.fields.type.name",  # "Type" — DA cognate
         }
     ),
     "de": frozenset(
@@ -114,6 +117,7 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.update_managed_asset.fields.name.name",  # "Name" — DE cognate
             "services.update_task.fields.labels.name",  # "Labels" — DE loanword (HA UI)
             "services.update_task.fields.name.name",
+            "services.update_part.fields.name.name",  # "Name" — DE cognate
         }
     ),
     "es": frozenset({"services.adjust_part_stock.fields.delta.name"}),
@@ -137,6 +141,9 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.update_skip.fields.note.name",  # "Note" — FR cognate
             "services.update_task.fields.notes.name",
             "services.update_task.fields.source.name",  # "Source" — FR cognate
+            "services.update_part.fields.notes.name",  # "Notes" — FR cognate
+            "services.update_part.fields.stock.name",  # "Stock" — FR loanword
+            "services.update_part.fields.type.name",  # "Type" — FR cognate
         }
     ),
     "it": frozenset(
@@ -153,6 +160,7 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.metadata.name",
             "services.update_asset.fields.metadata.name",
+            "services.update_part.fields.type.name",  # "Type" — NB cognate
         }
     ),
     "nl": frozenset(
@@ -168,6 +176,7 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.update_asset.fields.model.name",
             "services.update_task.fields.interval.name",
             "services.update_task.fields.labels.name",  # "Labels" — NL loanword (HA UI)
+            "services.update_part.fields.type.name",  # "Type" — NL cognate
         }
     ),
     "pl": frozenset(

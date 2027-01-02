@@ -3,6 +3,7 @@ add_task:
   description: >-
     Create a new maintenance task or chore. Returns the created task's id as
     {"task_id": ...} when called with return_response.
+    For examples, see {guide_url}.
   fields:
     name:
       name: Name
@@ -1120,6 +1121,7 @@ add_asset:
     Register an appliance/asset. By default Home Keeper creates a virtual device
     for it so tasks can share one device page; set kind to "existing" to attach
     metadata to a device from another integration instead.
+    For examples, see {guide_url}.
   fields:
     name:
       name: Name
@@ -1314,6 +1316,179 @@ update_asset:
       selector:
         device:
           multiple: true
+
+update_part:
+  name: Update part
+  description: >-
+    Change some fields of 1 part of an appliance. Fields that are not in the call keep their
+    values, and an empty value clears a field.
+  fields:
+    asset_id:
+      name: Appliance name or ID
+      description: >-
+        The id of the appliance the part belongs to. Its name works too. The panel shows the
+        id.
+      required: true
+      selector:
+        text:
+    part_id:
+      name: Part name or ID
+      description: The id of the part to change. Its name works too. The panel shows the id.
+      required: true
+      selector:
+        text:
+    name:
+      name: Name
+      description: New name of the part. It cannot be empty.
+      selector:
+        text:
+    part_number:
+      name: Part number
+      description: The part number from the maker or the seller.
+      selector:
+        text:
+    type:
+      name: Type
+      description: consumable or wear. It cannot be empty.
+      selector:
+        select:
+          options:
+            - consumable
+            - wear
+    vendor:
+      name: Vendor
+      description: Where you buy the part.
+      selector:
+        text:
+    cost:
+      name: Cost
+      description: The cost of the part.
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: 0.01
+    url:
+      name: Product URL
+      description: The web address of the product page, with http or https.
+      selector:
+        text:
+    notes:
+      name: Notes
+      description: Free-text notes about the part.
+      selector:
+        text:
+          multiline: true
+    replace_interval:
+      name: Replace every
+      description: >-
+        The interval of a wear item. If you clear it, replace_unit and replace_also_every
+        are cleared too.
+      selector:
+        number:
+          min: 1
+          mode: box
+    replace_unit:
+      name: Unit
+      description: >-
+        days, weeks, months or uses. A new interval with no unit counts in months, and uses
+        counts uses (max 250).
+      selector:
+        select:
+          options:
+            - days
+            - weeks
+            - months
+            - uses
+    replace_also_every:
+      name: Also every
+      description: >-
+        A time limit beside an interval in uses, with interval and unit. It works only with
+        uses.
+      selector:
+        object:
+    last_replaced:
+      name: Last replaced
+      description: >-
+        The date of the last replacement. It cannot be in the future. If you clear it, a
+        task with a time interval keeps its dates.
+      selector:
+        date:
+    action:
+      name: Action
+      description: The action that names the maintenance task.
+      selector:
+        select:
+          options:
+            - replace
+            - clean
+            - service
+            - renew
+            - sharpen
+            - rotate
+            - inspect
+    use_noun:
+      name: Count uses as
+      description: The plural word for the uses of a counted wear item, such as hikes.
+      selector:
+        text:
+    use_task_name:
+      name: Use task name
+      description: The name of the use task of a counted wear item.
+      selector:
+        text:
+    tag_id:
+      name: NFC/RFID tag
+      description: >-
+        The id of the tag that completes the task of a wear item. To clear the tag, also set
+        require_tag_scan to false.
+      selector:
+        text:
+    require_tag_scan:
+      name: Require a tag scan to complete
+      description: The task of the wear item completes only after a scan of the tag.
+      selector:
+        boolean:
+    stock:
+      name: Stock
+      description: The quantity of spares that you have.
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    reorder_at:
+      name: Reorder at
+      description: The part is low when stock is at or below this quantity.
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    stock_unit:
+      name: Stock unit
+      description: What the stock is counted in, such as ml.
+      selector:
+        text:
+    consume_quantity:
+      name: Used per completion
+      description: The stock that 1 completion uses. The default is 1.
+      selector:
+        number:
+          mode: box
+          step: any
+    restock_quantity:
+      name: Restock quantity
+      description: The stock that the buy task adds when you complete it.
+      selector:
+        number:
+          mode: box
+          step: any
+    create_buy_task:
+      name: Auto-create buy task
+      description: Add a buy task while the part is low. It needs reorder_at.
+      selector:
+        boolean:
 
 update_managed_asset:
   name: Update managed appliance

@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Lisää tehtävä",
-      "description": "Luo uusi huoltotehtävä tai askare.",
+      "description": "Luo uusi huoltotehtävä tai askare. Katso esimerkkejä osoitteesta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nimi",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Lisää laite",
-      "description": "Rekisteröi laite/kohde. Oletuksena Home Keeper luo sille virtuaalilaitteen; aseta kind arvoksi existing liittääksesi metatiedot toisen integraation laitteeseen.",
+      "description": "Rekisteröi laite/kohde. Oletuksena Home Keeper luo sille virtuaalilaitteen; aseta kind arvoksi existing liittääksesi metatiedot toisen integraation laitteeseen. Katso esimerkkejä osoitteesta {guide_url}.",
       "fields": {
         "name": {
           "name": "Nimi",
@@ -660,6 +660,108 @@
         "documents": {
           "name": "Asiakirjat",
           "description": "Laitteen asiakirjat (linkit/tiedostot) (katso add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Päivitä varaosa",
+      "description": "Muuta laitteen 1 varaosan joitakin kenttiä. Kentät, joita kutsussa ei ole, säilyttävät arvonsa, ja tyhjä arvo tyhjentää kentän.",
+      "fields": {
+        "asset_id": {
+          "name": "Kohteen nimi tai tunnus",
+          "description": "Sen laitteen tunnus, johon varaosa kuuluu. Myös sen nimi käy. Paneeli näyttää tunnuksen."
+        },
+        "part_id": {
+          "name": "Varaosan nimi tai tunnus",
+          "description": "Muutettavan varaosan tunnus. Myös sen nimi käy. Paneeli näyttää tunnuksen."
+        },
+        "name": {
+          "name": "Nimi",
+          "description": "Varaosan uusi nimi. Se ei voi olla tyhjä."
+        },
+        "part_number": {
+          "name": "Osanumero",
+          "description": "Valmistajan tai myyjän osanumero."
+        },
+        "type": {
+          "name": "Tyyppi",
+          "description": "consumable tai wear. Se ei voi olla tyhjä."
+        },
+        "vendor": {
+          "name": "Myyjä",
+          "description": "Mistä ostat varaosan."
+        },
+        "cost": {
+          "name": "Hinta",
+          "description": "Varaosan hinta."
+        },
+        "url": {
+          "name": "Tuotteen URL-osoite",
+          "description": "Tuotesivun verkko-osoite, jossa on http tai https."
+        },
+        "notes": {
+          "name": "Muistiinpanot",
+          "description": "Vapaamuotoiset muistiinpanot varaosasta."
+        },
+        "replace_interval": {
+          "name": "Vaihda joka",
+          "description": "Kuluvan osan aikaväli. Jos tyhjennät sen, myös replace_unit ja replace_also_every tyhjennetään."
+        },
+        "replace_unit": {
+          "name": "Yksikkö",
+          "description": "days, weeks, months tai uses. Uusi aikaväli ilman yksikköä lasketaan kuukausina, ja uses laskee käyttökertoja (enintään 250)."
+        },
+        "replace_also_every": {
+          "name": "Myös joka",
+          "description": "Aikaraja käyttökertojen aikavälin rinnalla, kentät interval ja unit. Toimii vain, kun yksikkö on uses."
+        },
+        "last_replaced": {
+          "name": "Viimeksi vaihdettu",
+          "description": "Viimeisimmän vaihdon päivämäärä. Se ei voi olla tulevaisuudessa. Jos tyhjennät sen, aikaväliin perustuva tehtävä säilyttää päivämääränsä."
+        },
+        "action": {
+          "name": "Toimenpide",
+          "description": "Toimenpide, jonka mukaan huoltotehtävä nimetään."
+        },
+        "use_noun": {
+          "name": "Laske käytöt nimellä",
+          "description": "Lasketun kuluvan osan käyttökertojen monikkomuotoinen sana, esimerkiksi vaellukset."
+        },
+        "use_task_name": {
+          "name": "Käyttötehtävän nimi",
+          "description": "Lasketun kuluvan osan käyttötehtävän nimi."
+        },
+        "tag_id": {
+          "name": "NFC-/RFID-tunniste",
+          "description": "Sen tunnisteen tunnus, joka suorittaa kuluvan osan tehtävän. Kun poistat tunnisteen, aseta myös require_tag_scan arvoon false."
+        },
+        "require_tag_scan": {
+          "name": "Vaadi tunnisteen lukeminen valmistumiseen",
+          "description": "Kuluvan osan tehtävä valmistuu vain, kun tunniste on luettu."
+        },
+        "stock": {
+          "name": "Varasto",
+          "description": "Omistamiesi varaosien määrä."
+        },
+        "reorder_at": {
+          "name": "Tilausraja",
+          "description": "Varaosa on vähissä, kun varasto on tässä määrässä tai sen alle."
+        },
+        "stock_unit": {
+          "name": "Varastoyksikkö",
+          "description": "Missä yksikössä varasto lasketaan, esimerkiksi ml."
+        },
+        "consume_quantity": {
+          "name": "Kulutus suorituskertaa kohden",
+          "description": "Varaston määrä, jonka 1 suorituskerta kuluttaa. Oletus on 1."
+        },
+        "restock_quantity": {
+          "name": "Täydennysmäärä",
+          "description": "Määrä, jonka ostotehtävä lisää varastoon, kun suoritat sen."
+        },
+        "create_buy_task": {
+          "name": "Luo ostotehtävä automaattisesti",
+          "description": "Lisää ostotehtävä, kun varaosa on vähissä. Vaatii kentän reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Kentän {field} arvo ei sovi tämän varaosan aikaväliin ja yksikköön. Mitään ei muutettu."
     },
     "complete_failed": {
       "message": "{error}"

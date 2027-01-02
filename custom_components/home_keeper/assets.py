@@ -71,7 +71,22 @@ from .models import TaskValidationError, normalize_tag_id
 
 
 class AssetValidationError(ValueError):
-    """Raised when asset input fails validation."""
+    """Raised when asset input fails validation.
+
+    *translation_key* names a message in ``strings.json`` with its *placeholders*. An
+    error without one goes to the user as its own text.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        translation_key: str | None = None,
+        placeholders: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.translation_key = translation_key
+        self.placeholders = placeholders or {}
 
 
 # Structured text fields kept verbatim. These are special: they sync into the Home
@@ -929,6 +944,20 @@ def _merge_managed_parts(stored: list[dict], incoming: list[dict]) -> list[dict]
     return merged
 
 
+def _merge_user_parts(
+    stored: list[dict], incoming: list[dict], *, locked: bool
+) -> list[dict]:
+    """A user's edit of parts, already normalized, merged with the stored ones.
+
+    The one rule for :func:`merge_update` (the full list) and
+    :func:`merge_part_update` (1 part). *locked* is a managed appliance, whose part
+    list belongs to its owner: the edit then reaches the stock fields of the parts
+    that are already there, and nothing else (:func:`_merge_managed_parts`).
+    """
+    merged = _merge_parts(stored, incoming)
+    return _merge_managed_parts(stored, merged) if locked else merged
+
+
 def apply_managed_parts(
     stored: list[dict], incoming: Any, *, today: date | None = None
 ) -> list[dict]:
@@ -1648,6 +1677,9 @@ def build_asset(data: dict, *, now: datetime) -> dict:
         "device_id": fields.pop("device_id", None),
         "identifiers": [],
         "connections": [],
+        # The last name of the device. Only an appliance with no name of its own stores
+        # it, for its tasks while the device is missing (``reconcile.appliance_name``).
+        "device_name": None,
         # An author-chosen stable key for import/export. Normalized here rather than
         # in ``normalize_fields`` so an update can only set it when actually sent.
         "external_id": normalize_external_id(data.get("external_id")),
@@ -1711,14 +1743,9 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
     fields = normalize_fields(candidate, today=now.date())
     # Preserve backend-managed part fields across the edit.
     if "parts" in updates:
-        fields["parts"] = _merge_parts(existing.get("parts", []), fields["parts"])
-        if "parts" in locked:
-            # A managed appliance's part list belongs to its owner. The user's edit
-            # reaches the stock fields of the parts that are already there, and
-            # nothing else — see :func:`_merge_managed_parts`.
-            fields["parts"] = _merge_managed_parts(
-                existing.get("parts", []), fields["parts"]
-            )
+        fields["parts"] = _merge_user_parts(
+            existing.get("parts", []), fields["parts"], locked="parts" in locked
+        )
     else:
         # Normalizing a stored part again clears its file fields and can refuse a
         # value that was valid when it was stored, so keep the parts as stored.
@@ -1743,6 +1770,11 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
     # (re-)chosen target. Either way the kind and virtual identifier are immutable.
     merged.update(fields)
     merged["kind"] = existing.get("kind", ASSET_KIND_VIRTUAL)
+    # The stored name is for an appliance with no name of its own, on this device.
+    if merged.get("device_name") and (
+        merged["name"] or merged.get("device_id") != existing.get("device_id")
+    ):
+        merged["device_name"] = None
     # Only rewrite the import/export key when the caller actually sent it, so an
     # import that updates an appliance without restating the key leaves it in place.
     if "external_id" in updates:
@@ -1754,6 +1786,76 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
     if "managed_by" in updates and updates["managed_by"] is None:
         merged["managed_by"] = None
     return merged
+
+
+def merge_part_update(
+    existing: dict, part_id: str, changes: dict, *, now: datetime
+) -> dict:
+    """Return *existing* with *changes* applied to 1 part.
+
+    A key that *changes* does not hold keeps its stored value, and ``None`` or ``""``
+    clears it. The result goes through the same normalizer and the same merge as the
+    part list of :func:`merge_update`, so a new part field works in both. The other
+    parts stay as they are stored: they are not normalized again.
+
+    4 rules differ from a part list, because a list cannot say which fields its
+    caller meant to change:
+
+    * An empty ``last_replaced`` clears the date. In a list it can be a field that the
+      caller did not know about, so :func:`_merge_parts` keeps the stored date. The
+      task of a time interval keeps its dates, because no date is no evidence of a new
+      one (:func:`reconcile.reanchor_edited_parts`). The time limit of a counted part
+      starts at the last done date or skip of its task (``reconcile.cycle_start``),
+      else at the creation of the task.
+    * A value that the part cannot use is refused: a unit with no interval, or a time
+      limit beside an interval that does not count uses. A list drops it.
+    * An empty ``replace_unit`` is refused while the part has an interval. A list reads
+      it as months, which would make 200 uses into 200 months.
+    * On a managed appliance, a change of a field that the owner writes is refused. In
+      a list the field is ignored, because a caller sends it back with the stock.
+
+    Raises ``KeyError`` for an unknown part.
+    """
+    stored = find_part(existing, part_id)
+    if stored is None:
+        raise KeyError(part_id)
+    wanted = _normalize_part(
+        {**stored, **changes, "id": stored["id"]}, today=now.date()
+    )
+    if (
+        "replace_unit" in changes
+        and not changes["replace_unit"]
+        and wanted["replace_interval"] is not None
+    ):
+        raise AssetValidationError(
+            "replace_unit must not be empty while the part has a replace_interval"
+        )
+    # The 2 fields that the normalizer drops when the interval does not need them.
+    for key in ("replace_unit", "replace_also_every"):
+        if changes.get(key) and wanted[key] is None:
+            raise AssetValidationError(
+                f"{key} does not fit the interval and the unit of the part",
+                translation_key="part_value_not_used",
+                placeholders={"field": key},
+            )
+    locked = "parts" in asset_locked_fields(existing)
+    if locked:
+        refused = [
+            key
+            for key in PART_OWNER_KEYS
+            if key in changes and wanted[key] != stored.get(key)
+        ]
+        if refused:
+            raise AssetValidationError(
+                f"the integration that manages this appliance sets {', '.join(refused)}"
+            )
+    [part] = _merge_user_parts([stored], [wanted], locked=locked)
+    if "last_replaced" in changes:
+        part = {**part, "last_replaced": wanted["last_replaced"]}
+    return {
+        **existing,
+        "parts": [part if p is stored else p for p in existing["parts"]],
+    }
 
 
 def migrate_legacy_part_numbers(asset: dict) -> bool:

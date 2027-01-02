@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: f38b183c49d6
+source_hash: 468082b1ceb4
 ---
 
 # Coordinator and entities
@@ -93,10 +93,10 @@ entities on `entity.HomeKeeperTaskEntity` (ids from `task_entities.task_entity_u
 with no origin: a problem-sensor task, a self-clearing companion task, a tag-scan task.
 
 `coordinator.device_link_for_task` returns exactly 1 of `(DeviceInfo, DeviceEntry)`. If the
-`device_id` resolves through `device_compat.resolve_device`, the entity sets `device_entry`
-and links to the device without a claim. If not, it gets a self-owned device with the task
-name (warned once per task and run). On a shared device, `task_entities.entity_name_prefix` puts a
-label before each name: the companion name, or the task name without the device name.
+`device_id` resolves through `device_compat.resolve_device`, the entity links to the device
+without a claim. If not, it gets a self-owned device with the task name (warned once per task and
+run). On a shared device, `task_entities.entity_name_prefix` puts a label before each name: the
+companion name, or the task name without the device name, and without the "(device)" of a made task.
 
 With the `task_device_entities` option off, `entity.HomeKeeperTaskEntity` sets
 `entity_registry_enabled_default` false, so a new entity starts disabled. A change runs

@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 0e4806e80571
+source_hash: 3e8ecbb812da
 ---
 
 # Appliances and parts
@@ -40,11 +40,11 @@ integration. Wear parts generate maintenance tasks, and the part counts the spar
 
 ### The record
 
-`assets.build_asset` and `assets.merge_update` validate through `assets.normalize_fields`
-and raise `AssetValidationError`. `assets.py` has no Home Assistant imports.
+`assets.build_asset`, `merge_update` and `merge_part_update` validate the input, with no Home
+Assistant imports. `update_part` adds or removes no part. To clear a tag that needs
+a scan, also send `require_tag_scan: false`.
 
-- `kind` is `virtual` (Home Keeper owns a device) or `existing` (metadata on another
-  device). `kind` and the virtual identifier never change.
+- `kind`, `virtual` (Home Keeper owns a device) or `existing` (another device), never changes.
 - `manufacturer`, `model`, `serial_number` are first-class; `notes` is Markdown; `cost`
   feeds the report. `metadata` is a list of `{id, type, label, value}` (`text`, `link`,
   `date`). A `date` entry with `track: true` becomes a `date` sensor.
@@ -101,6 +101,8 @@ and a part it drops stays if the part tracks stock.
 
 `reconcile.reconcile_part_tasks` keys tasks by `source.part`. A part that needs no task now keeps it
 disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
+An unnamed appliance takes its device name, and stores it as `device_name` for a missing device
+(`reconcile.appliance_name`). `resolve.resolve_task_id` also finds the task by its old name.
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and

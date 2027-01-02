@@ -44,6 +44,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import assets as asset_model
 from .const import DOMAIN, OPTION_TASK_DEVICE_ENTITIES, SIGNAL_PART_STOCK_CHANGED
 from .coordinator import HomeKeeperCoordinator
+from .device_compat import device_name
 from .task_entities import (
     entity_name_prefix,
     entity_set_key,
@@ -63,7 +64,10 @@ def task_name_prefix(
     if device is None:
         return ""
     label = entity_name_prefix(
-        task, device.name_by_user or device.name, coordinator.data.values()
+        task,
+        device_name(device),
+        coordinator.data.values(),
+        named_by_device=coordinator.store.task_has_device_name(task),
     )
     return f"{label}: " if label else ""
 

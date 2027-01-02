@@ -59,6 +59,7 @@ import {
 import type { Asset, AssetDocument, Hass, MetadataEntry, MetadataType, Part } from './types';
 import {
   assetPartsLocked,
+  assetTitle,
   consumableLinks,
   escapeHTML,
   isHttpUrl,
@@ -805,7 +806,10 @@ function partBox(
   const preview = document.createElement('div');
   preview.className = 'hk-form-summary hk-part-preview';
   const drawPreview = (x: Part): void => {
-    const { lines, detail } = partPreview(x, p._assetEdit.asset?.name ?? '');
+    const { lines, detail } = partPreview(
+      x,
+      assetTitle(p._assetEdit.asset ?? {}, p._hass?.devices),
+    );
     preview.hidden = !lines.length;
     if (!lines.length) return;
     const body = lines

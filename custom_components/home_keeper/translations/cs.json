@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Přidat úkol",
-      "description": "Vytvořit nový úkol údržby nebo domácí práci.",
+      "description": "Vytvořit nový úkol údržby nebo domácí práci. Příklady najdete na {guide_url}.",
       "fields": {
         "name": {
           "name": "Název",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Přidat spotřebič",
-      "description": "Zaregistrovat spotřebič/majetek. Ve výchozím nastavení Home Keeper vytvoří virtuální zařízení; nastavte kind na existing pro připojení metadat k zařízení z jiné integrace.",
+      "description": "Zaregistrovat spotřebič/majetek. Ve výchozím nastavení Home Keeper vytvoří virtuální zařízení; nastavte kind na existing pro připojení metadat k zařízení z jiné integrace. Příklady najdete na {guide_url}.",
       "fields": {
         "name": {
           "name": "Název",
@@ -660,6 +660,108 @@
         "documents": {
           "name": "Dokumenty",
           "description": "Dokumenty (odkazy/soubory) spotřebiče (viz add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Aktualizovat díl",
+      "description": "Změní některá pole 1 dílu spotřebiče. Pole, která ve volání nejsou, si ponechají hodnoty a prázdná hodnota pole vymaže.",
+      "fields": {
+        "asset_id": {
+          "name": "Název nebo ID majetku",
+          "description": "Id spotřebiče, ke kterému díl patří. Funguje i jeho název. Panel zobrazuje id."
+        },
+        "part_id": {
+          "name": "Název nebo ID dílu",
+          "description": "Id dílu, který chcete změnit. Funguje i jeho název. Panel zobrazuje id."
+        },
+        "name": {
+          "name": "Název",
+          "description": "Nový název dílu. Nesmí být prázdný."
+        },
+        "part_number": {
+          "name": "Číslo dílu",
+          "description": "Číslo dílu od výrobce nebo prodejce."
+        },
+        "type": {
+          "name": "Typ",
+          "description": "consumable nebo wear. Nesmí být prázdný."
+        },
+        "vendor": {
+          "name": "Prodejce",
+          "description": "Kde díl kupujete."
+        },
+        "cost": {
+          "name": "Cena",
+          "description": "Cena dílu."
+        },
+        "url": {
+          "name": "URL produktu",
+          "description": "Webová adresa stránky produktu s http nebo https."
+        },
+        "notes": {
+          "name": "Poznámky",
+          "description": "Poznámky ve volném textu k dílu."
+        },
+        "replace_interval": {
+          "name": "Vyměnit každých",
+          "description": "Interval opotřebitelné položky. Když ho vymažete, vymažou se i replace_unit a replace_also_every."
+        },
+        "replace_unit": {
+          "name": "Jednotka",
+          "description": "days, weeks, months nebo uses. Nový interval bez jednotky se počítá v měsících a uses počítá použití (max. 250)."
+        },
+        "replace_also_every": {
+          "name": "Také každých",
+          "description": "Časový limit vedle intervalu v použitích, s interval a unit. Funguje jen s uses."
+        },
+        "last_replaced": {
+          "name": "Naposledy vyměněno",
+          "description": "Datum poslední výměny. Nesmí být v budoucnosti. Když ho vymažete, úkol s časovým intervalem si ponechá své termíny."
+        },
+        "action": {
+          "name": "Akce",
+          "description": "Akce, podle které se jmenuje úkol údržby."
+        },
+        "use_noun": {
+          "name": "Počítat použití jako",
+          "description": "Slovo v množném čísle pro použití počítané opotřebitelné položky, například výlety."
+        },
+        "use_task_name": {
+          "name": "Název úlohy použití",
+          "description": "Název úkolu použití počítané opotřebitelné položky."
+        },
+        "tag_id": {
+          "name": "NFC/RFID štítek",
+          "description": "Id štítku, který dokončí úkol opotřebitelné položky. Chcete-li štítek vymazat, nastavte také require_tag_scan na false."
+        },
+        "require_tag_scan": {
+          "name": "Vyžadovat naskenování štítku k dokončení",
+          "description": "Úkol opotřebitelné položky se dokončí jen po naskenování štítku."
+        },
+        "stock": {
+          "name": "Zásoba",
+          "description": "Počet náhradních kusů, které máte."
+        },
+        "reorder_at": {
+          "name": "Objednat při",
+          "description": "Dílu je málo, když je zásoba na této hodnotě nebo pod ní."
+        },
+        "stock_unit": {
+          "name": "Jednotka zásoby",
+          "description": "V čem se zásoba počítá, například ml."
+        },
+        "consume_quantity": {
+          "name": "Spotřeba na jedno dokončení",
+          "description": "Zásoba, kterou spotřebuje 1 dokončení. Výchozí hodnota je 1."
+        },
+        "restock_quantity": {
+          "name": "Množství k doplnění",
+          "description": "Zásoba, kterou přidá úkol k nákupu, když ho dokončíte."
+        },
+        "create_buy_task": {
+          "name": "Automaticky vytvořit úkol k nákupu",
+          "description": "Přidá úkol k nákupu, dokud je dílu málo. Potřebuje reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Hodnota {field} neodpovídá intervalu a jednotce tohoto dílu. Nic se nezměnilo."
     },
     "complete_failed": {
       "message": "{error}"

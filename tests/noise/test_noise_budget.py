@@ -368,6 +368,47 @@ def test_asset_device_repoint(ha: HomeAssistantClient, baseline: Baseline) -> No
     assert options["problem_sensor_exclude_devices"] == [new_device]
 
 
+def test_rename_naming_device(ha: HomeAssistantClient, baseline: Baseline) -> None:
+    # The listener of devices.async_track_device_names. An appliance with no name of
+    # its own takes the name of its device, so a rename of the device renames 1 task.
+    # It must write 1 time and reload nothing.
+    device = next(
+        d
+        for d in ha.ws({"type": "config/device_registry/list"})
+        if all(domain != HK for domain, _ident in d["identifiers"])
+    )
+    part = {
+        "name": "Belt",
+        "type": "wear",
+        "replace_interval": 6,
+        "replace_unit": "months",
+    }
+    data = {"kind": "existing", "device_id": device["id"], "parts": [part]}
+    ha.call(HK, "add_asset", data)
+    ha.settle()
+
+    def rename(name: str | None) -> None:
+        ha.ws(
+            {
+                "type": "config/device_registry/update",
+                "device_id": device["id"],
+                "name_by_user": name,
+            }
+        )
+
+    _run(ha, baseline, "rename_naming_device", lambda: rename("Noise renamed"))
+    tasks = ha.call(HK, "list_tasks", {})["tasks"]
+    assert "Replace Belt (Noise renamed)" in [t["name"] for t in tasks]
+    asset = next(
+        a
+        for a in ha.call(HK, "list_assets", {})["assets"]
+        if a["device_id"] == device["id"]
+    )
+    ha.call(HK, "delete_asset", {"asset_id": asset["id"]})
+    rename(None)
+    ha.settle()
+
+
 # --- Scale ---------------------------------------------------------------------------
 
 

@@ -45,6 +45,7 @@ export const USER_SECTIONS = [
   {slug: 'costs', title: 'Cost totals', label: 'Cost totals', group: 'views'},
   {slug: 'settings', title: 'Settings', group: 'views'},
   {slug: 'import-export', title: 'Import and export', label: 'Import and export', group: 'automation'},
+  {slug: 'use-services', title: 'Use Home Keeper through services', label: 'Use through services', group: 'automation'},
   {slug: 'services', title: 'Services', group: 'automation'},
   {slug: 'events', title: 'Events & automations', label: 'Events', group: 'automation'},
   {slug: 'integrations', title: 'Integrations', group: 'automation'},

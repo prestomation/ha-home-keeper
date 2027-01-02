@@ -19,8 +19,10 @@ the real ``DeviceRegistry`` contract is exercised against a genuine Home Assista
 """
 
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 
 import hk_device_compat as device_compat
+import pytest
 
 
 @dataclass(frozen=True)
@@ -131,6 +133,31 @@ def test_resolve_device_answers_none_for_an_absent_reference_without_asking():
 
     assert device_compat.resolve_device(Exploding(), None) is None
     assert device_compat.resolve_device(Exploding(), "") is None
+
+
+# ── device_name ──────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("name_by_user", "name", "expected"),
+    [
+        ("Espresso", "Linea Mini", "Espresso"),
+        (None, "Linea Mini", "Linea Mini"),
+        ("", "Linea Mini", "Linea Mini"),
+        (None, None, ""),
+        # Spaces at the ends would change a task name on each pass.
+        (" Espresso ", "Linea Mini", "Espresso"),
+        ("  ", " Linea Mini ", "Linea Mini"),
+        (None, "  ", ""),
+    ],
+)
+def test_device_name_puts_the_name_of_the_user_first(name_by_user, name, expected):
+    device = SimpleNamespace(name_by_user=name_by_user, name=name)
+    assert device_compat.device_name(device) == expected
+
+
+def test_device_name_of_a_missing_device_is_empty():
+    assert device_compat.device_name(None) == ""
 
 
 # ── device_connections ───────────────────────────────────────────────────────

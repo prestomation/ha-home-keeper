@@ -474,6 +474,20 @@
         "unavailable_flips",
         "entry_reloads"
       ]
+    },
+    "rename_naming_device": {
+      "budget": {
+        "logbook_rows": 0,
+        "unavailable_flips": 0,
+        "events": 0,
+        "storage_writes": 1,
+        "entry_reloads": 0
+      },
+      "pinned": [
+        "logbook_rows",
+        "unavailable_flips",
+        "entry_reloads"
+      ]
     }
   }
 }

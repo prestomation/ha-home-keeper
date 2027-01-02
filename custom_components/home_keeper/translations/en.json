@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Add task",
-      "description": "Create a new maintenance task or chore.",
+      "description": "Create a new maintenance task or chore. For examples, see {guide_url}.",
       "fields": {
         "name": {
           "name": "Name",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Add appliance",
-      "description": "Register an appliance/asset. By default Home Keeper creates a virtual device for it. Set kind to existing to attach metadata to a device from another integration.",
+      "description": "Register an appliance/asset. By default Home Keeper creates a virtual device for it. Set kind to existing to attach metadata to a device from another integration. For examples, see {guide_url}.",
       "fields": {
         "name": {
           "name": "Name",
@@ -660,6 +660,108 @@
         "related_device_ids": {
           "name": "Related devices",
           "description": "Other registry devices to associate with this appliance."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Update part",
+      "description": "Change some fields of 1 part of an appliance. Fields that are not in the call keep their values, and an empty value clears a field.",
+      "fields": {
+        "asset_id": {
+          "name": "Appliance name or ID",
+          "description": "The id of the appliance the part belongs to. Its name works too. The panel shows the id."
+        },
+        "part_id": {
+          "name": "Part name or ID",
+          "description": "The id of the part to change. Its name works too. The panel shows the id."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New name of the part. It cannot be empty."
+        },
+        "part_number": {
+          "name": "Part number",
+          "description": "The part number from the maker or the seller."
+        },
+        "type": {
+          "name": "Type",
+          "description": "consumable or wear. It cannot be empty."
+        },
+        "vendor": {
+          "name": "Vendor",
+          "description": "Where you buy the part."
+        },
+        "cost": {
+          "name": "Cost",
+          "description": "The cost of the part."
+        },
+        "url": {
+          "name": "Product URL",
+          "description": "The web address of the product page, with http or https."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Free-text notes about the part."
+        },
+        "replace_interval": {
+          "name": "Replace every",
+          "description": "The interval of a wear item. If you clear it, replace_unit and replace_also_every are cleared too."
+        },
+        "replace_unit": {
+          "name": "Unit",
+          "description": "days, weeks, months or uses. A new interval with no unit counts in months, and uses counts uses (max 250)."
+        },
+        "replace_also_every": {
+          "name": "Also every",
+          "description": "A time limit beside an interval in uses, with interval and unit. It works only with uses."
+        },
+        "last_replaced": {
+          "name": "Last replaced",
+          "description": "The date of the last replacement. It cannot be in the future. If you clear it, a task with a time interval keeps its dates."
+        },
+        "action": {
+          "name": "Action",
+          "description": "The action that names the maintenance task."
+        },
+        "use_noun": {
+          "name": "Count uses as",
+          "description": "The plural word for the uses of a counted wear item, such as hikes."
+        },
+        "use_task_name": {
+          "name": "Use task name",
+          "description": "The name of the use task of a counted wear item."
+        },
+        "tag_id": {
+          "name": "NFC/RFID tag",
+          "description": "The id of the tag that completes the task of a wear item. To clear the tag, also set require_tag_scan to false."
+        },
+        "require_tag_scan": {
+          "name": "Require a tag scan to complete",
+          "description": "The task of the wear item completes only after a scan of the tag."
+        },
+        "stock": {
+          "name": "Stock",
+          "description": "The quantity of spares that you have."
+        },
+        "reorder_at": {
+          "name": "Reorder at",
+          "description": "The part is low when stock is at or below this quantity."
+        },
+        "stock_unit": {
+          "name": "Stock unit",
+          "description": "What the stock is counted in, such as ml."
+        },
+        "consume_quantity": {
+          "name": "Used per completion",
+          "description": "The stock that 1 completion uses. The default is 1."
+        },
+        "restock_quantity": {
+          "name": "Restock quantity",
+          "description": "The stock that the buy task adds when you complete it."
+        },
+        "create_buy_task": {
+          "name": "Auto-create buy task",
+          "description": "Add a buy task while the part is low. It needs reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "The value of {field} does not fit the interval and the unit of this part. Nothing changed."
     },
     "complete_failed": {
       "message": "{error}"

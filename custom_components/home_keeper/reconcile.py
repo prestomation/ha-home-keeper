@@ -13,7 +13,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
@@ -743,6 +743,83 @@ def is_part_owned_name_update(task: dict[str, Any], updates: dict[str, Any]) -> 
     return str(updates["name"]).strip() != task.get("name")
 
 
+def appliance_name(
+    asset: Mapping[str, Any], device_names: Mapping[str, str] | None
+) -> str:
+    """The name of *asset*: its own, else the name of its device, else ``""``.
+
+    ``device_names`` maps the id of each device that exists to its name. For a missing
+    device it is the last name that the appliance stored. ``None`` is the rule from
+    before 0.41.0, when a device gave no name. The panel shows the same name
+    (``assetTitle`` in ``utils.ts``).
+    """
+    if asset.get("name"):
+        return asset["name"]
+    device_id = asset.get("device_id")
+    if device_names is None or not device_id:
+        return ""
+    return device_names.get(device_id, asset.get("device_name")) or ""
+
+
+def device_event_names_tasks(
+    event: Mapping[str, Any], naming_device_ids: Collection[str]
+) -> bool:
+    """Whether a device registry *event* can change the name of a made task.
+
+    *naming_device_ids* are the devices of the appliances with no name of their own.
+    A new name from the user or from the integration counts. So does a "create": a
+    device that was removed comes back with that event, and it can have a new name.
+    A "remove" changes nothing, because the tasks keep the last name of the device.
+    """
+    if event.get("device_id") not in naming_device_ids:
+        return False
+    if event.get("action") == "create":
+        return True
+    changes = event.get("changes") or {}
+    return event.get("action") == "update" and (
+        "name" in changes or "name_by_user" in changes
+    )
+
+
+def device_names_to_store(
+    assets: Mapping[str, Mapping[str, Any]], device_names: Mapping[str, str]
+) -> dict[str, str]:
+    """The ``device_name`` that each appliance must get, by asset id.
+
+    An appliance with no name of its own stores the last name of its device, so its
+    tasks keep that name while the device is missing. *device_names* holds only the
+    devices that exist.
+    """
+    return {
+        asset_id: device_names[asset["device_id"]]
+        for asset_id, asset in assets.items()
+        if not asset.get("name")
+        and asset.get("device_id") in device_names
+        and asset.get("device_name") != device_names[asset["device_id"]]
+    }
+
+
+def is_named_by_device(
+    task: dict[str, Any], assets: Mapping[str, Mapping[str, Any]]
+) -> bool:
+    """Whether the device of an appliance gives the name in *task*.
+
+    It is a made task of an appliance with no name of its own. A use task whose name
+    the user wrote in the part is not one.
+    """
+    source = part_source(task)
+    if source is None or is_manual_part_link(task):
+        return False
+    asset = assets.get(source["asset_id"])
+    if asset is None or asset.get("name"):
+        return False
+    return part_role(task) != PART_ROLE_USE or not any(
+        part.get("use_task_name")
+        for part in asset.get("parts") or []
+        if part.get("id") == source["part_id"]
+    )
+
+
 def part_task_roles(part: dict[str, Any]) -> tuple[str, ...]:
     """The roles of the tasks that *part* needs now. With no interval it needs none."""
     if part.get("type") != PART_WEAR or not part.get("replace_interval"):
@@ -823,6 +900,7 @@ def reconcile_part_tasks(
     appliance_fallback: str = _DEFAULT_APPLIANCE_FALLBACK,
     use_name_template: str = _DEFAULT_USE_NAME_TEMPLATE,
     language: str | None = None,
+    device_names: Mapping[str, str] | None = None,
     now: datetime,
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     """Compute the task map derived from wear parts.
@@ -832,12 +910,16 @@ def reconcile_part_tasks(
     without a part source are carried through untouched.
 
     ``name_template`` (with ``{part}``/``{asset}`` placeholders) and
-    ``appliance_fallback`` (substituted for an unnamed appliance) are the localized
+    ``appliance_fallback`` (for an appliance with no name of its own, whose device has
+    no name in ``device_names`` either) are the localized
     strings for the generated task name; the caller resolves them from
     ``hass.config.language`` (see ``const.resolve_wear_task_naming``). Defaulting to
     English keeps this function pure and independently testable. Because the name is
     recomputed here on every pass, a language change is picked up as ordinary name
     drift — the existing ``before.get("name") != name`` branch rewrites it.
+
+    ``device_names`` holds each device that exists, with ``""`` for one with no name
+    (:func:`appliance_name`).
 
     ``name_template`` covers the ``replace`` action only, which is what every wear part
     used before actions existed. The other 6 actions resolve from *language* through
@@ -867,7 +949,7 @@ def reconcile_part_tasks(
 
     def task_name(asset: dict[str, Any], part: dict[str, Any], role: str) -> str:
         """The localized name of the *role* task of *part*."""
-        asset_name = asset.get("name") or appliance_fallback
+        asset_name = appliance_name(asset, device_names) or appliance_fallback
         if role == PART_ROLE_USE:
             # A part may name its use task outright ("Wear rain jacket"); otherwise it
             # gets the localized "Use {asset}". The part is not named either way — the
@@ -1083,6 +1165,26 @@ def reconcile_part_tasks(
             changed = True
 
     return result, changed
+
+
+def old_made_task_names(
+    assets: dict[str, dict[str, Any]],
+    tasks: dict[str, dict[str, Any]],
+    *,
+    now: datetime,
+    **naming: Any,
+) -> dict[str, dict[str, Any]]:
+    """Every made part task by id, with its name from before 0.41.0.
+
+    Until then the device never gave its name. *naming* holds the localized strings of
+    :func:`reconcile_part_tasks`. The result feeds :func:`resolve.resolve_task_id`.
+    """
+    derived, _changed = reconcile_part_tasks(assets, tasks, now=now, **naming)
+    return {
+        tid: {"name": task["name"]}
+        for tid, task in derived.items()
+        if tid in tasks and part_source(task) and not is_manual_part_link(task)
+    }
 
 
 def reanchor_edited_parts(

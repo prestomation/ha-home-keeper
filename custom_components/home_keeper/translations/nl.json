@@ -41,7 +41,7 @@
   "services": {
     "add_task": {
       "name": "Taak toevoegen",
-      "description": "Maak een nieuwe onderhoudstaak of klus aan.",
+      "description": "Maak een nieuwe onderhoudstaak of klus aan. Zie {guide_url} voor voorbeelden.",
       "fields": {
         "name": {
           "name": "Naam",
@@ -533,7 +533,7 @@
     },
     "add_asset": {
       "name": "Apparaat toevoegen",
-      "description": "Registreer een apparaat/asset. Standaard maakt Home Keeper hiervoor een virtueel apparaat aan; stel kind in op existing om metadata aan een apparaat van een andere integratie te koppelen.",
+      "description": "Registreer een apparaat/asset. Standaard maakt Home Keeper hiervoor een virtueel apparaat aan; stel kind in op existing om metadata aan een apparaat van een andere integratie te koppelen. Zie {guide_url} voor voorbeelden.",
       "fields": {
         "name": {
           "name": "Naam",
@@ -660,6 +660,108 @@
         "documents": {
           "name": "Documenten",
           "description": "Documenten (links/bestanden) van het apparaat (zie add_asset)."
+        }
+      }
+    },
+    "update_part": {
+      "name": "Onderdeel bijwerken",
+      "description": "Wijzig enkele velden van 1 onderdeel van een apparaat. Velden die niet in de aanroep staan, houden hun waarden, en een lege waarde wist een veld.",
+      "fields": {
+        "asset_id": {
+          "name": "Assetnaam of -ID",
+          "description": "De id van het apparaat waartoe het onderdeel behoort. De naam werkt ook. Het paneel toont het id."
+        },
+        "part_id": {
+          "name": "Onderdeelnaam of -ID",
+          "description": "De id van het onderdeel dat moet worden gewijzigd. De naam werkt ook. Het paneel toont het id."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Nieuwe naam van het onderdeel. Deze mag niet leeg zijn."
+        },
+        "part_number": {
+          "name": "Onderdeelnr.",
+          "description": "Het onderdeelnummer van de fabrikant of verkoper."
+        },
+        "type": {
+          "name": "Type",
+          "description": "consumable of wear. Dit mag niet leeg zijn."
+        },
+        "vendor": {
+          "name": "Leverancier",
+          "description": "Waar je het onderdeel koopt."
+        },
+        "cost": {
+          "name": "Kosten",
+          "description": "De kosten van het onderdeel."
+        },
+        "url": {
+          "name": "Product-URL",
+          "description": "Het webadres van de productpagina, met http of https."
+        },
+        "notes": {
+          "name": "Notities",
+          "description": "Vrije tekstnotities over het onderdeel."
+        },
+        "replace_interval": {
+          "name": "Vervangen elke",
+          "description": "Het interval van een slijtdeel. Als je het wist, worden replace_unit en replace_also_every ook gewist."
+        },
+        "replace_unit": {
+          "name": "Eenheid",
+          "description": "days, weeks, months of uses. Een nieuw interval zonder eenheid telt in maanden, en uses telt gebruiken (max. 250)."
+        },
+        "replace_also_every": {
+          "name": "Ook elke",
+          "description": "Een tijdslimiet naast een interval in gebruiken, met interval en unit. Werkt alleen met uses."
+        },
+        "last_replaced": {
+          "name": "Laatst vervangen",
+          "description": "De datum van de laatste vervanging. Deze mag niet in de toekomst liggen. Als je deze wist, houdt een taak met een tijdsinterval zijn datums."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "De actie waarnaar de onderhoudstaak is genoemd."
+        },
+        "use_noun": {
+          "name": "Tel gebruik als",
+          "description": "Het meervoudswoord voor het gebruik van een geteld slijtdeel, zoals wandelingen."
+        },
+        "use_task_name": {
+          "name": "Naam van de gebruikstaak",
+          "description": "De naam van de gebruikstaak van een geteld slijtdeel."
+        },
+        "tag_id": {
+          "name": "NFC-/RFID-tag",
+          "description": "De id van de tag die de taak van een slijtdeel afrondt. Zet ook require_tag_scan op false om de tag te wissen."
+        },
+        "require_tag_scan": {
+          "name": "Tag scannen vereist om te voltooien",
+          "description": "De taak van het slijtdeel wordt alleen na een scan van de tag voltooid."
+        },
+        "stock": {
+          "name": "Voorraad",
+          "description": "Het aantal reserveonderdelen dat je hebt."
+        },
+        "reorder_at": {
+          "name": "Bijbestellen bij",
+          "description": "Het onderdeel is bijna op als de voorraad gelijk aan of lager dan deze hoeveelheid is."
+        },
+        "stock_unit": {
+          "name": "Voorraadeenheid",
+          "description": "Waarin de voorraad wordt geteld, zoals ml."
+        },
+        "consume_quantity": {
+          "name": "Verbruik per voltooiing",
+          "description": "De voorraad die 1 voltooiing verbruikt. De standaard is 1."
+        },
+        "restock_quantity": {
+          "name": "Aanvulhoeveelheid",
+          "description": "De voorraad die de kooptaak toevoegt als je die voltooit."
+        },
+        "create_buy_task": {
+          "name": "Kooptaak automatisch aanmaken",
+          "description": "Voeg een kooptaak toe zolang de voorraad laag is. Vereist reorder_at."
         }
       }
     },
@@ -1452,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "De waarde van {field} past niet bij het interval en de eenheid van dit onderdeel. Er is niets gewijzigd."
     },
     "complete_failed": {
       "message": "{error}"

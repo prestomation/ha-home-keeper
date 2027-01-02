@@ -6,6 +6,37 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b10] - 2027-01-02
+
+### Added
+
+- **[Services guide page](https://prestomation.github.io/ha-home-keeper/docs/guide/use-services).**
+  A new guide page shows how to set up Home Keeper with only services. It helps you to choose the
+  kind of task, and it has 6 examples that you can copy.
+
+### Changed
+
+- **Appliance task names.** The tasks of an appliance with no name of its own now show the
+  device name, also after you rename the device. To keep an old name such as
+  `Replace Descaler (Appliance)` in a `todo` action or a text comparison, give the appliance
+  the name from the parentheses.
+
+## [0.41.0b9] - 2027-01-02
+
+### Added
+
+- **[Usage reply fields](https://prestomation.github.io/ha-home-keeper/docs/guide/services#used-amount-and-limit).**
+  The `list_tasks` and `list_assets` services now show how much of its limit a usage meter task
+  or a counted wear item has used. An automation can read these numbers from the `usage` object.
+
+## [0.41.0b8] - 2027-01-02
+
+### Added
+
+- **[Part update service](https://prestomation.github.io/ha-home-keeper/docs/guide/services#appliances).**
+  The `home_keeper.update_part` service changes only the fields that you send for 1 part of an
+  appliance.
+
 ## [0.41.0b3] - 2027-01-02
 
 ### Fixed

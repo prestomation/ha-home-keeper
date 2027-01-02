@@ -2313,3 +2313,26 @@ def test_b21_3_has_archived_completion_finds_the_pair():
 )
 def test_b21_3_has_archived_completion_rejects_another_pair(asset, task_id, ts):
     assert a.has_archived_completion(asset, task_id, ts) is False
+
+
+@pytest.mark.parametrize(
+    ("updates", "expected"),
+    [
+        ({"notes": "New"}, "Linea Mini"),
+        ({"device_id": "d1"}, "Linea Mini"),
+        # The stored name is not for another device, or beside a name of its own.
+        ({"device_id": "d2"}, None),
+        ({"name": "Coffee machine"}, None),
+    ],
+)
+def test_the_stored_device_name_goes_with_the_device(updates, expected):
+    asset = a.build_asset({"kind": "existing", "device_id": "d1"}, now=NOW)
+    assert asset["device_name"] is None
+    stored = {**asset, "device_name": "Linea Mini"}
+    assert a.merge_update(stored, updates, now=NOW)["device_name"] == expected
+
+
+def test_an_edit_adds_no_device_name_to_an_old_appliance():
+    asset = a.build_asset({"kind": "existing", "device_id": "d1"}, now=NOW)
+    del asset["device_name"]
+    assert "device_name" not in a.merge_update(asset, {"name": "New"}, now=NOW)

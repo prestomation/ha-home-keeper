@@ -16,7 +16,7 @@ PLATFORMS = [
 # Frontend panel.
 # PANEL_VERSION is the single source of truth that release.yml validates against
 # manifest.json's "version" (mirrors Pawsistant's CARD_VERSION check).
-PANEL_VERSION = "0.41.0b3"
+PANEL_VERSION = "0.41.0b10"
 PANEL_URL_PATH = "home-keeper"  # sidebar route -> /home-keeper
 PANEL_STATIC_URL = "/home_keeper_panel"  # static path that serves the JS bundle
 PANEL_JS_FILENAME = "home-keeper-panel.js"
@@ -129,6 +129,14 @@ TRANSFER_SCHEMA_URL = (
     "https://prestomation.github.io/ha-home-keeper"
     f"/schema/home-keeper-{TRANSFER_FORMAT}.schema.json"
 )
+
+# The guide page for a caller that uses only services. Home Assistant permits no URL in
+# a service string, so the strings hold ``{guide_url}``, and the registration gives the
+# value.
+SERVICES_GUIDE_URL = (
+    "https://prestomation.github.io/ha-home-keeper/docs/guide/use-services"
+)
+SERVICE_PLACEHOLDERS = {"guide_url": SERVICES_GUIDE_URL}
 
 # ── Bundles and companion sections of the import and export ──────────────────
 # A companion that adds this capability in ``register_companion`` has the services
