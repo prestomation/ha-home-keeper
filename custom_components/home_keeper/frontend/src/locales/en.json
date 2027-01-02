@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} holds the stock of: {users}. Give each of them another stock first.",
   "confirm.useStock": "Use the stock of {part}?",
   "confirm.useStockBody": "Save removes the stock and the location of this part. The stock is now {n}.",
+  "confirm.useStockAmount": "Used per completion is now {n}, and this stock has another unit. Save removes the amount, so enter a new one.",
   "confirm.useStockPlace": "Save removes the location of this part: {place}.",
   "counted.progress": "{count} of {target} {noun}",
   "counted.use.one": "use",

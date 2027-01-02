@@ -60,7 +60,7 @@ import {
   MDI_WEAR,
 } from './panel-icons';
 import { UPLOAD_KEY_DOCUMENT, uploadKeyPart } from './panel-types';
-import { moveItem, partPlace, stockChoices, stockHolder } from './parts-overview';
+import { moveItem, partPlace, stockChoices, stockUnitOf } from './parts-overview';
 import {
   failInline,
   filePicker,
@@ -892,7 +892,7 @@ function partBox(
   const preview = document.createElement('div');
   preview.className = 'hk-form-summary hk-part-preview';
   const drawPreview = (x: Part): void => {
-    const unit = stockHolder(draftAssets(p), { id: '' } as Asset, x).part.stock_unit;
+    const unit = stockUnitOf(draftAssets(p), x);
     const { lines, detail } = partPreview(x, p._assetEdit.asset?.name ?? '', unit);
     preview.hidden = !lines.length;
     if (!lines.length) return;
@@ -919,7 +919,15 @@ function partBox(
     const from = value.stock_from;
     // Its own place, as text. An appliance with no area adds nothing to it.
     const spot = partPlace(before, { id: '' } as Asset, undefined, p._hass?.areas)?.text;
-    if (stockSourceFrom(from) && (before.stock != null || spot)) {
+    const source = stockSourceFrom(from);
+    const unitNow = stockUnitOf(draft(), before);
+    // An amount in ml must not become the same number of bottles.
+    const amount = before.consume_quantity;
+    const clears =
+      source != null &&
+      amount != null &&
+      stockUnitOf(draft(), { ...before, stock_source: source }) !== unitNow;
+    if (source && (before.stock != null || spot || clears)) {
       // The part loses its own count and place, and no undo gives them back. Show the old
       // choice until the user says yes. The form takes the new value first, because a
       // value that does not change draws nothing.
@@ -931,13 +939,20 @@ function partBox(
       confirmDestructive(p, {
         title: t('confirm.useStock', { part: choice?.label ?? '' }),
         confirmLabel: t('btn.useStock'),
-        body:
+        body: [
           before.stock != null
             ? t('confirm.useStockBody', { n: formatQuantity(before.stock, before.stock_unit) })
-            : t('confirm.useStockPlace', { place: spot ?? '' }),
+            : spot && t('confirm.useStockPlace', { place: spot }),
+          clears && t('confirm.useStockAmount', { n: formatQuantity(amount, unitNow) }),
+        ]
+          .filter(Boolean)
+          .join(' '),
         onConfirm: () => {
           const all = [...(p._assetEdit.asset?.parts || [])];
-          all[i] = mergePartForm(before, { stock_from: from });
+          all[i] = mergePartForm(before, {
+            stock_from: from,
+            ...(clears ? { consume_quantity: null } : {}),
+          });
           p._assetEdit.asset!.parts = all;
         },
       });
@@ -1124,7 +1139,7 @@ async function uploadPartFile(p: PanelHost, part: Part, file: File): Promise<voi
 
 /** The appliances with the open draft in place of its stored appliance, so a rule about
  *  other parts sees what Save will send. */
-function draftAssets(p: PanelHost): Asset[] {
+export function draftAssets(p: PanelHost): Asset[] {
   const draft = p._assetEdit.asset;
   if (!draft?.id) return p._assets;
   return p._assets.map((a) => (a.id === draft.id ? { ...a, parts: draft.parts } : a));

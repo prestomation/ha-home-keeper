@@ -454,6 +454,184 @@ def test_a_file_with_a_link_to_a_part_that_it_removes_is_an_error():
     assert not _plan(document, home).ok
 
 
+# ── the unit of an amount ────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def units(store):
+    """A part that takes 250 ml from its own stock, and a stock in bottles."""
+    bottle = {"name": "Oil", "stock": 9, "stock_unit": "bottles"}
+    cellar = _run(store.add_asset({"name": "Cellar", "parts": [bottle]}))
+    own = {"name": "Fuel", "stock": 900, "stock_unit": "ml", "consume_quantity": 250}
+    return cellar, _run(store.add_asset({"name": "Mower", "parts": [own]}))
+
+
+@pytest.mark.parametrize(
+    ("sent", "fault"),
+    [
+        # A caller that reads the part and sends it back with a link.
+        ({"stock_unit": "ml", "consume_quantity": 250}, "'ml'"),
+        ({"stock_unit": "", "consume_quantity": 250}, "'ml'"),
+        ({"consume_quantity": 250}, "'ml'"),
+        ({"stock_unit": "l", "consume_quantity": 2}, "'l'"),
+        ({"stock_unit": "ml", "consume_quantity": 2}, "'ml'"),
+        # The caller states a new amount, or the unit of the new stock.
+        ({"consume_quantity": 2}, None),
+        ({"stock_unit": " bottles ", "consume_quantity": 250}, None),
+        ({"stock_unit": "ml"}, None),
+        ({"consume_quantity": None}, None),
+    ],
+)
+def test_a_link_to_a_stock_in_another_unit_needs_a_new_amount(
+    store, units, sent, fault
+):
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", **sent}
+    part["stock_source"] = _link(cellar)
+    if fault is None:
+        _edit(store, mower, part)
+        (now,) = _parts(store, mower)
+        assert now["consume_quantity"] == sent.get("consume_quantity")
+        assert now["stock_unit"] == ""
+        return
+    with pytest.raises(a.AssetValidationError) as err:
+        _edit(store, mower, part)
+    text = str(err.value)
+    assert f"of Fuel is in {fault}, but the stock of Oil is in 'bottles'" in text
+    assert _parts(store, mower)[0]["stock"] == 900
+
+
+def test_a_new_part_can_state_the_unit_of_its_amount(store, units):
+    cellar, _mower = units
+    part = {"name": "P", "consume_quantity": 2, "stock_source": _link(cellar)}
+    with pytest.raises(a.AssetValidationError, match="of P is in 'ml'"):
+        _run(store.add_asset({"name": "A", "parts": [{**part, "stock_unit": "ml"}]}))
+    _run(store.add_asset({"name": "A", "parts": [part]}))
+
+
+def test_the_same_unit_keeps_the_amount(store, units):
+    _cellar, mower = units
+    can = {"name": "Can", "stock": 5000, "stock_unit": "ml"}
+    shed = _run(store.add_asset({"name": "Shed", "parts": [can]}))
+    _link_task(store, mower, 100)
+    _edit(
+        store, mower, {**mower["parts"][0], "stock": None, "stock_source": _link(shed)}
+    )
+    assert _parts(store, mower)[0]["consume_quantity"] == 250
+
+
+def test_a_move_to_another_stock_compares_the_units_of_the_2_holders(store, units):
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 2}
+    _edit(store, mower, {**part, "stock_source": _link(cellar)})
+    can = {"name": "Can", "stock": 5000, "stock_unit": "ml"}
+    shed = _run(store.add_asset({"name": "Shed", "parts": [can]}))
+    with pytest.raises(a.AssetValidationError, match="is in 'bottles', but"):
+        _edit(store, mower, {**part, "stock_source": _link(shed)})
+    # A link that stays takes each amount, and the field may be left out.
+    _edit(store, mower, part)
+    _edit(store, mower, {**part, "stock_source": _link(cellar), "vendor": "Shop"})
+
+
+def test_a_new_name_of_the_unit_in_the_same_call_keeps_the_amount(store):
+    parts = [
+        {"id": "h", "name": "Oil", "stock": 9, "stock_unit": "bottle"},
+        {"id": "u", "name": "Fuel", "consume_quantity": 2},
+    ]
+    asset = _run(store.add_asset({"name": "Shed", "parts": parts}))
+    parts[1]["stock_source"] = {"asset_id": asset["id"], "part_id": "h"}
+    parts[1]["stock_unit"] = "bottle"
+    _edit(store, asset, *parts)
+    del parts[1]["stock_unit"]
+    _edit(store, asset, {**parts[0], "stock_unit": "bottles"}, parts[1])
+    assert _parts(store, asset)[1]["consume_quantity"] == 2
+
+
+def _link_task(store, asset, quantity):
+    task = _task(store)
+    part_id = asset["parts"][0]["id"]
+    links = [{"asset_id": asset["id"], "part_id": part_id, "quantity": quantity}]
+    _run(store.set_task_consumables(task["id"], links))
+    return task
+
+
+def test_a_task_with_its_own_amount_stops_a_link_to_another_unit(store, units):
+    cellar, mower = units
+    task = _link_task(store, mower, 100)
+    _link_task(store, mower, None)
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel"}
+    part["stock_source"] = _link(cellar)
+    with pytest.raises(a.AssetValidationError) as err:
+        _edit(store, mower, part)
+    assert str(err.value).endswith(
+        f"Fuel was in 'ml'. First clear the amount of this part on: {task['name']}."
+    )
+    document = tr.build_document([], [mower], now=NOW)
+    (raw,) = document["appliances"][0]["parts"]
+    for key in ("stock", "stock_unit", "consume_quantity"):
+        del raw[key]
+    raw["stock_source"] = _link(cellar)
+    stored = {x["id"]: x for x in (cellar, mower)}
+    plan = tr.plan_import(document, tasks=store._tasks, assets=stored, now=LATER)
+    (problem,) = plan.problems
+    assert "First clear the amount" in problem.message
+    _link_task(store, cellar, 3)
+    _run(store.set_task_consumables(task["id"], []))
+    _edit(store, mower, part)
+
+
+@pytest.mark.parametrize(
+    ("unit", "ok"), [("ml", False), ("bottles", True), (None, True)]
+)
+def test_an_import_compares_the_unit_that_the_file_states(units, unit, ok):
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 250}
+    part["stock_source"] = _link(cellar)
+    if unit:
+        part["stock_unit"] = unit
+    record = {"id": mower["id"], "name": "Mower", "parts": [part]}
+    for stored in ([cellar, mower], [cellar]):
+        plan = _plan(_document(record), stored)
+        assert plan.ok is ok
+        assert [(x.severity, x.path) for x in plan.problems] == (
+            [] if ok else [("error", "appliances[0].parts[0].consume_quantity")]
+        )
+
+
+def test_a_file_that_renames_the_unit_of_the_holder_keeps_the_amounts(store, units):
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 2}
+    _edit(store, mower, {**part, "stock_source": _link(cellar)})
+    _link_task(store, mower, 3)
+    home = [store.get_asset(x["id"]) for x in (cellar, mower)]
+    document = tr.build_document([], home, now=NOW)
+    for record in document["appliances"]:
+        if record["name"] == "Cellar":
+            record["parts"][0]["stock_unit"] = "flasks"
+    stored = {x["id"]: x for x in home}
+    plan = tr.plan_import(document, tasks=store._tasks, assets=stored, now=LATER)
+    assert plan.problems == ()
+
+
+def test_an_old_file_does_not_bring_back_an_amount_in_the_old_unit(store, units):
+    cellar, mower = units
+    document = tr.build_document([], [mower], now=NOW)
+    del document["appliances"][0]["parts"][0]["stock_source"]
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 2}
+    _edit(store, mower, {**part, "stock_source": _link(cellar)})
+    linked = store.get_asset(mower["id"])
+    plan = _plan(document, [cellar, linked])
+    assert plan.ok
+    (problem,) = plan.problems
+    assert "its consume_quantity in the file are not used" in problem.message
+    assert _planned(plan, "Mower")["parts"] == linked["parts"]
+    raw = document["appliances"][0]["parts"][0]
+    raw.pop("stock", None)
+    assert len(_plan(document, [cellar, linked]).problems) == 1
+    raw["consume_quantity"] = 2
+    assert _plan(document, [cellar, linked]).problems == ()
+
+
 _LINKS = st.sampled_from([None, "", 0, 1, 2, "gone"])
 
 

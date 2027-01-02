@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} har lageret for: {users}. Gi først hver av dem et annet lager.",
   "confirm.useStock": "Vil du bruke lageret til {part}?",
   "confirm.useStockBody": "Når du lagrer, fjernes lageret og plasseringen til denne delen. Lageret er nå {n}.",
+  "confirm.useStockAmount": "«Forbruk per fullføring» er nå {n}, og lagerenheten er en annen. Når du lagrer, fjernes mengden, så skriv inn en ny.",
   "confirm.useStockPlace": "Når du lagrer, fjernes plasseringen til denne delen: {place}.",
   "counted.progress": "{count} av {target} {noun}",
   "counted.use.one": "bruk",

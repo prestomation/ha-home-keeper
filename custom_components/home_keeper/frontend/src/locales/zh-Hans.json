@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} 存有以下部件的库存：{users}。请先为它们分别选择其他库存。",
   "confirm.useStock": "使用 {part} 的库存？",
   "confirm.useStockBody": "保存会移除此部件的库存和存放位置。当前库存为 {n}。",
+  "confirm.useStockAmount": "“每次完成消耗”当前为 {n}，而此库存使用另一种库存单位。保存会移除该数量，请重新输入。",
   "confirm.useStockPlace": "保存会移除此部件的存放位置：{place}。",
   "counted.progress": "{count} / {target} {noun}",
   "counted.use.one": "次",

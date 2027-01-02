@@ -161,6 +161,7 @@
   "confirm.stockUsed": "{part} guarda o estoque de: {users}. Primeiro, dê outro estoque a cada uma.",
   "confirm.useStock": "Usar o estoque de {part}?",
   "confirm.useStockBody": "Ao salvar, o estoque e a localização desta peça são removidos. O estoque agora é {n}.",
+  "confirm.useStockAmount": "\"Consumo por conclusão\" agora é {n}, e a unidade do estoque é diferente. Ao salvar, a quantidade é removida; informe uma nova.",
   "confirm.useStockPlace": "Ao salvar, a localização desta peça é removida: {place}.",
   "counted.progress": "{count} de {target} {noun}",
   "counted.use.many": "usos",

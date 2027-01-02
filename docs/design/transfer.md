@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: d44806c15ecc
+source_hash: 839d3b8c48da
 ---
 
 # Import and export
@@ -107,7 +107,7 @@ a severity: an `error` blocks, a `warning` is applied. Appliances come first:
 3. An update merges (`models.merge_update`, `assets.merge_update`); a create builds.
 4. `transfer.apply_history` folds `history` and `skips` onto it. Each date must be in the window.
 5. `transfer._colliding_external_ids` and `transfer._looping_parents` refuse clashes and loops.
-   `transfer._settle_stock_sources` refuses a bad `stock_source` that would erase a stored stock.
+   `transfer._settle_stock_sources` refuses a link that erases a stock or has a wrong unit.
 
 A stated `area_id` (parts too) or `device_id` that exists wins, else the name. A task's `appliance`
 resolves in the document, then the store; a planned one gets a `hk-planned-asset:` placeholder.

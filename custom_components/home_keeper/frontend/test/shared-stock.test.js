@@ -117,6 +117,13 @@ describe('the Parts view rules', () => {
     expect(of(filterParts(found, 'low'))).toEqual(['Cartridge']);
   });
 
+  it('counts a low stock on the holder when a part that uses it comes first', () => {
+    const turned = [...rows].reverse();
+    expect(of(turned).indexOf('Cartridge')).toBeLessThan(of(turned).indexOf('Filter <1>'));
+    expect(of(filterParts(turned, 'low'))).toEqual(['Filter <1>']);
+    expect(countParts(turned).low).toBe(1);
+  });
+
   it('sorts by the shared count and gives the place of the stock', () => {
     expect(of(sortParts(rows, 'stock'))).toEqual(['Cartridge', 'Filter <1>', 'Seal', 'Lamp']);
     expect(rows.map((r) => r.place?.label)).toEqual(['Shelf 2', 'Shelf 2', undefined, undefined]);
@@ -290,6 +297,49 @@ describe('the appliance form', () => {
     emitChange(form(panel, 1), { stock_from: 'a1/p1' });
     expect(document.querySelector('.hk-confirm-body')).toBeNull();
     expect(draft(panel, 1).stock_source).toEqual(LINK);
+  });
+
+  const OIL = { id: 'p7', name: 'Oil', type: 'consumable', stock: 9, stock_unit: ' bottles ' };
+  const FUEL = { id: 'p8', name: 'Fuel', type: 'consumable', stock: 900, stock_unit: 'ml', consume_quantity: 250 };
+  const shed = (parts) => [{ ...FRIDGE, parts: [OIL, FILTER] }, { ...TAP, parts }];
+  const saved = async (panel, calls) => {
+    await panel._submitAssetForm();
+    return calls.find((c) => c.type === 'home_keeper/update_asset').updates.parts;
+  };
+
+  it('clears an amount in another unit, says so, and sends the unit of the new one', async () => {
+    const calls = [];
+    const panel = await edit('/appliances/a2', { assets: shed([FUEL]), calls });
+    emitChange(form(panel, 0), { stock_from: 'a1/p7' });
+    expect(dialog()).toContain('The stock is now 900 ml. Used per completion is now 250 ml, and this stock has another unit.');
+    buttons().at(-1).click();
+    expect(draft(panel, 0)).toMatchObject({ consume_quantity: null, stock_source: { part_id: 'p7' } });
+    draft(panel, 0).consume_quantity = 250;
+    expect(await saved(panel, calls)).toMatchObject([{ consume_quantity: 250, stock_unit: 'bottles' }]);
+  });
+
+  it('asks when only the amount changes its unit, and not when the unit is the same', async () => {
+    const linked = { ...CARTRIDGE, stock_source: { asset_id: 'a1', part_id: 'p7' } };
+    const calls = [];
+    const panel = await edit('/appliances/a2', { assets: shed([linked, CARTRIDGE]), calls });
+    emitChange(form(panel, 1), { stock_from: 'a1/p7' });
+    expect(dialog()).toBe(
+      'Used per completion is now 2, and this stock has another unit. ' +
+        'Save removes the amount, so enter a new one.',
+    );
+    buttons()[0].click();
+    expect(draft(panel, 1)).toMatchObject({ consume_quantity: 2, stock_source: LINK });
+    const [first] = await saved(panel, calls);
+    expect(first.stock_unit).toBeUndefined();
+  });
+
+  it('keeps the amount for a stock in the same unit', async () => {
+    const bottles = { ...FUEL, stock_unit: 'bottles', stock: null, where: 'Shelf 9' };
+    const panel = await edit('/appliances/a2', { assets: shed([bottles]) });
+    emitChange(form(panel, 0), { stock_from: 'a1/p7' });
+    expect(dialog()).toBe('Save removes the location of this part: Shelf 9.');
+    buttons().at(-1).click();
+    expect(draft(panel, 0).consume_quantity).toBe(250);
   });
 
   it('does not remove a part whose stock another part uses', async () => {

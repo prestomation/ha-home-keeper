@@ -1290,6 +1290,77 @@ def check_stock_sources(assets_by_id: dict[str, dict], asset: dict) -> None:
             raise AssetValidationError(fault)
 
 
+def shared_amount_fault(
+    held: dict,
+    sent: dict,
+    *,
+    unit_before: str | None = None,
+    amount_before: float | None = None,
+    tasks: Iterable[str] = (),
+) -> str | None:
+    """Why an amount cannot be taken from the stock of *held*, or ``None``.
+
+    An amount is a number with no unit of its own, so 250 (ml) on a part that gets a
+    stock in bottles would take 250 bottles. *sent* is the part as the caller sent it.
+    Its ``stock_unit`` says the unit of its amount. Without one, an amount that is still
+    *amount_before* is in *unit_before*, and any other amount is a new one. *tasks*
+    names the tasks that have their own amount of this part.
+    """
+    unit = part_stock_unit(held)
+    moved = unit_before is not None and unit_before != unit
+    amount = sent.get("consume_quantity")
+    stated = part_stock_unit(sent)
+    wrong = stated != unit if stated else moved and amount == amount_before
+    name = sent.get("name")
+    if amount is not None and wrong:
+        return (
+            f"the consume_quantity of {name} is in {(stated or unit_before)!r}, but "
+            f"the stock of {held['name']} is in {unit!r}. Send the amount in {unit!r}, "
+            "and send that unit as stock_unit"
+        )
+    if moved and (found := ", ".join(tasks)):
+        return (
+            f"the stock of {held['name']} is in {unit!r}, and {name} was in "
+            f"{unit_before!r}. First clear the amount of this part on: {found}"
+        )
+    return None
+
+
+def check_shared_amounts(
+    before: dict[str, dict],
+    after: dict[str, dict],
+    asset_id: str,
+    sent: Iterable[dict],
+    task_amounts: dict[tuple[str, str], list[str]],
+) -> None:
+    """Raise when a new link gives an amount another unit (:func:`shared_amount_fault`).
+
+    *before* and *after* are the store around the change, and *sent* is the part list of
+    the call. *task_amounts* is :func:`reconcile.own_amounts`.
+    """
+    asset = before.get(asset_id) or {}
+    for raw in sent:
+        part_id = str(raw.get("id") or "")
+        old = find_part(asset, part_id)
+        link = _normalize_stock_source(
+            raw.get("stock_source", (old or {}).get("stock_source"))
+        )
+        if link is None:
+            continue
+        held = stock_owner(after, {}, {"stock_source": link})[1]
+        known: dict[str, Any] = {}
+        # A link that stays has its amounts in the unit of the holder already, also when
+        # the same call gives that unit another name.
+        if old is not None and old.get("stock_source") != link:
+            known = {
+                "unit_before": part_stock_unit(stock_owner(before, asset, old)[1]),
+                "amount_before": old.get("consume_quantity"),
+                "tasks": task_amounts.get((asset_id, part_id), ()),
+            }
+        if fault := shared_amount_fault(held, raw, **known):
+            raise AssetValidationError(f"{fault}.")
+
+
 def drop_broken_stock_sources(assets_by_id: dict[str, dict]) -> list[str]:
     """Remove each link that :func:`check_stock_sources` refuses; return the labels.
 

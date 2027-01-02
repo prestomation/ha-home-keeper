@@ -168,6 +168,7 @@
   "confirm.stockUsed": "{part} drží zásobu pro: {users}. Nejprve každému z nich nastavte jinou zásobu.",
   "confirm.useStock": "Použít zásobu dílu {part}?",
   "confirm.useStockBody": "Uložením se odstraní zásoba a umístění tohoto dílu. Zásoba je nyní {n}.",
+  "confirm.useStockAmount": "„Spotřeba na jedno dokončení“ je nyní {n} a jednotka zásoby je jiná. Uložením se toto množství odstraní, zadejte tedy nové.",
   "confirm.useStockPlace": "Uložením se odstraní umístění tohoto dílu: {place}.",
   "counted.progress": "{count} z {target} {noun}",
   "counted.use.few": "použití",

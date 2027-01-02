@@ -161,6 +161,7 @@
   "confirm.stockUsed": "{part} contiene le scorte di: {users}. Assegna prima altre scorte a ciascuno.",
   "confirm.useStock": "Usare le scorte di {part}?",
   "confirm.useStockBody": "Il salvataggio rimuove le scorte e la posizione di questo componente. Le scorte attuali sono {n}.",
+  "confirm.useStockAmount": "«Consumo per completamento» è ora {n}, e l'unità delle scorte è diversa. Il salvataggio rimuove la quantità, quindi inseriscine una nuova.",
   "confirm.useStockPlace": "Il salvataggio rimuove la posizione di questo componente: {place}.",
   "counted.progress": "{count} di {target} {noun}",
   "counted.use.many": "utilizzi",

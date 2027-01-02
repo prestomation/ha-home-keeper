@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} har lagret för: {users}. Ge först var och en av dem ett annat lager.",
   "confirm.useStock": "Använda lagret för {part}?",
   "confirm.useStockBody": "När du sparar tas lagret och förvaringsplatsen för den här delen bort. Lagret är nu {n}.",
+  "confirm.useStockAmount": "”Förbrukning per slutförande” är nu {n}, och lagerenheten är en annan. När du sparar tas mängden bort, så ange en ny.",
   "confirm.useStockPlace": "När du sparar tas förvaringsplatsen för den här delen bort: {place}.",
   "counted.progress": "{count} av {target} {noun}",
   "counted.use.one": "användning",

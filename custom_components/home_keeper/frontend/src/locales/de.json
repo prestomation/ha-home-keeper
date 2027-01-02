@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} enthält den Bestand von: {users}. Gib zuerst jedem davon einen anderen Bestand.",
   "confirm.useStock": "Den Bestand von {part} nutzen?",
   "confirm.useStockBody": "Beim Speichern werden der Bestand und der Aufbewahrungsort dieses Teils entfernt. Der Bestand ist jetzt {n}.",
+  "confirm.useStockAmount": "„Verbrauch pro Abschluss“ ist jetzt {n}, und die Bestandseinheit ist eine andere. Beim Speichern wird die Menge entfernt, gib also eine neue ein.",
   "confirm.useStockPlace": "Beim Speichern wird der Aufbewahrungsort dieses Teils entfernt: {place}.",
   "counted.progress": "{count} von {target} {noun}",
   "counted.use.one": "Nutzung",

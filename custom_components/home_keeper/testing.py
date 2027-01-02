@@ -60,7 +60,7 @@ from .const import (
     REC_TRIGGERED,
     TASK_SOURCE_PARTS,
 )
-from .reconcile import is_use_task, stock_links
+from .reconcile import is_use_task, own_amounts, stock_links
 from .service_errors import store_errors
 from .store import _changed_fields as _store_changed_fields
 from .store import _check_deletable, _reject_completion_blocked
@@ -177,7 +177,10 @@ class FakeHomeKeeper:
         # No response, because the real ``add_asset`` has none: a caller finds the
         # appliance it just made with ``list_assets`` (or ``get_asset_by_source``).
         asset = assets_model.build_asset(dict(call.data), now=dt_util.now())
-        assets_model.check_stock_sources({**self.assets, asset["id"]: asset}, asset)
+        after = {**self.assets, asset["id"]: asset}
+        assets_model.check_stock_sources(after, asset)
+        sent = call.data.get("parts") or []
+        assets_model.check_shared_amounts(self.assets, after, asset["id"], sent, {})
         self.assets[asset["id"]] = asset
         self.hass.bus.async_fire(EVENT_ASSET_CREATED, events.asset_event_data(asset))
 
@@ -191,6 +194,13 @@ class FakeHomeKeeper:
         gone = [p for p in before.get("parts") or [] if p["id"] not in kept]
         assets_model.refuse_used_stock(after, merged, gone)
         assets_model.check_stock_sources(after, merged)
+        assets_model.check_shared_amounts(
+            self.assets,
+            after,
+            asset_id,
+            data.get("parts") or [],
+            own_amounts(self.tasks.values()),
+        )
         self.assets[asset_id] = merged
         self._announce_asset(before, merged)
 

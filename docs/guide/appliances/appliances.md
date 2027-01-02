@@ -178,6 +178,11 @@ on your fridge.
 other parts keeps its own stock. If the part has its own count or location, a dialog asks you
 first. **Save** then removes the count and the location.
 
+If the stock that you select has another unit, Home Keeper asks first and removes the old
+amount. Then enter **Used per completion** in the new unit. A linked task can have its own amount
+for the part. Clear that amount on the task first, because **Save** shows an error that names
+the task.
+
 ![The part form in the appliance drawer, with another part selected in Stock from](../../images/589a-panel-shared-stock-form.png)
 
 The part that holds the stock keeps the count, reorder-at number, unit, buy settings and

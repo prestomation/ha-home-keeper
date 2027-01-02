@@ -161,6 +161,7 @@
   "confirm.stockUsed": "{part} contient le stock de : {users}. Attribuez d'abord un autre stock à chacune.",
   "confirm.useStock": "Utiliser le stock de {part} ?",
   "confirm.useStockBody": "L'enregistrement supprime le stock et le lieu de rangement de cette pièce. Le stock est maintenant de {n}.",
+  "confirm.useStockAmount": "« Quantité utilisée par exécution » est maintenant de {n}, et l'unité de stock est différente. L'enregistrement supprime cette quantité ; saisissez-en une nouvelle.",
   "confirm.useStockPlace": "L'enregistrement supprime le lieu de rangement de cette pièce : {place}.",
   "counted.progress": "{count} sur {target} {noun}",
   "counted.use.many": "utilisations",

@@ -86,6 +86,11 @@ export function stockHolder(assets: readonly Asset[], asset: Asset, part: Part):
   return owner && held ? { asset: owner, part: held } : { asset, part };
 }
 
+/** The unit of the stock that *part* takes its amount from (`assets.part_stock_unit`). */
+export function stockUnitOf(assets: readonly Asset[], part: Part): string {
+  return (stockHolder(assets, { id: '' } as Asset, part).part.stock_unit ?? '').trim();
+}
+
 /** The parts that use the stock of the part *partId* of *assetId*. */
 export function stockUsers(
   assets: readonly Asset[],

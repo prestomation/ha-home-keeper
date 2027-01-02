@@ -161,6 +161,7 @@
   "confirm.stockUsed": "{part} tiene las existencias de: {users}. Primero asigna otras existencias a cada una.",
   "confirm.useStock": "¿Usar las existencias de {part}?",
   "confirm.useStockBody": "Al guardar se eliminan las existencias y la ubicación de esta pieza. Las existencias actuales son {n}.",
+  "confirm.useStockAmount": "«Consumo por finalización» es ahora {n}, y la unidad de existencias es distinta. Al guardar se elimina la cantidad, así que introduce una nueva.",
   "confirm.useStockPlace": "Al guardar se elimina la ubicación de esta pieza: {place}.",
   "counted.progress": "{count} de {target} {noun}",
   "counted.use.many": "usos",

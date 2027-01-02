@@ -18,6 +18,7 @@ import {
   seasonFieldLabelKey,
   type FormField,
   type HaFormElement,
+  stockSourceKey,
 } from './forms';
 import { setLanguage, t, tn } from './i18n';
 import { CONTROLS_FOLDED, CONTROLS_OPEN, parseControlsOpen } from './list-bar';
@@ -78,7 +79,9 @@ import {
   type PartsFilter,
   type PartsGroup,
   type PartsSort,
+  stockUnitOf,
 } from './parts-overview';
+import { draftAssets } from './panel-asset-editors';
 import {
   assetsList,
   renderActionSheet,
@@ -2170,7 +2173,17 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       this._render();
       return;
     }
-    const parts = (a.parts || []).filter((p) => p.name && p.name.trim());
+    const stored = this._assets.find((x) => x.id === a.id)?.parts;
+    const parts = (a.parts || [])
+      .filter((p) => p.name && p.name.trim())
+      .map((p) => {
+        // With a new stock, say the unit of the amount. Home Keeper refuses an amount
+        // that can be in the old unit (`assets.shared_amount_fault`).
+        const old = stored?.find((x) => x.id === p.id)?.stock_source;
+        return p.stock_source && stockSourceKey(p.stock_source) !== stockSourceKey(old)
+          ? { ...p, stock_unit: stockUnitOf(draftAssets(this), p) }
+          : p;
+      });
     // Drop half-finished metadata rows (no label) so they don't fail validation.
     const metadata = (a.metadata || []).filter((m) => m.label && m.label.trim());
     // For a saved appliance, documents are managed live (their own backend calls), so

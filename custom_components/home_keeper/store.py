@@ -100,6 +100,7 @@ from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
 from .reconcile import is_paused_part_task as _is_paused_part_task
 from .reconcile import is_use_task as _is_use_task
 from .reconcile import migrate_consumable_link as _migrate_consumable_link
+from .reconcile import own_amounts as _own_amounts
 from .reconcile import part_source as _part_source
 from .reconcile import prune_consumable_links as _prune_consumable_links
 from .reconcile import qualify_iso as _qualify_iso
@@ -1578,7 +1579,10 @@ class HomeKeeperStore:
         """Create and persist a new asset; returns the created asset dict."""
         self._validate_parent(None, data.get("parent_asset_id"))
         asset = assets.build_asset(data, now=dt_util.now())
-        assets.check_stock_sources({**self._assets, asset["id"]: asset}, asset)
+        after = {**self._assets, asset["id"]: asset}
+        assets.check_stock_sources(after, asset)
+        sent = data.get("parts") or []
+        assets.check_shared_amounts(self._assets, after, asset["id"], sent, {})
         self._assets[asset["id"]] = asset
         await self._save()
         _LOGGER.debug("Added asset %s (%s)", asset["id"], asset.get("name"))
@@ -1610,6 +1614,13 @@ class HomeKeeperStore:
         gone = [p for p in existing.get("parts") or [] if p["id"] not in kept]
         assets.refuse_used_stock(after, merged, gone)
         assets.check_stock_sources(after, merged)
+        assets.check_shared_amounts(
+            self._assets,
+            after,
+            asset_id,
+            updates.get("parts") or [],
+            _own_amounts(self._tasks.values()),
+        )
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)

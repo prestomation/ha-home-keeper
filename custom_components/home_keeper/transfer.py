@@ -1271,6 +1271,8 @@ def plan_import(
         assets,
         asset_refs=asset_refs,
         shared_refs=shared_refs,
+        records=document.get("appliances") or [],
+        task_amounts=reconcile.own_amounts(tasks.values()),
         problems=problems,
     )
 
@@ -1706,23 +1708,30 @@ def _drop_counts_of_shared_stock(
 
     A file from before ``stock_source`` can state a count for a part that uses the
     stock of another part now. The link stays, as each field that the file leaves out,
-    so the count has no place to go. The warning names it.
+    so the count has no place to go. Its amount for 1 completion is in the unit of that
+    count, so the stored amount stays too. The warning names both.
     """
-    shared = {p["id"] for p in stored.get("parts") or [] if p.get("stock_source")}
+    shared = {p["id"]: p for p in stored.get("parts") or [] if p.get("stock_source")}
     parts = payload.get("parts")
     for position, part in enumerate(parts if isinstance(parts, list) else []):
         if not isinstance(part, dict) or "stock_source" in part:
             continue
-        if str(part.get("id")) not in shared:
+        old = shared.get(str(part.get("id")))
+        if old is None:
             continue
-        if part.pop("stock", None) is not None:
+        kept = old.get("consume_quantity")
+        amount = part.get("consume_quantity")
+        part["consume_quantity"] = kept
+        part.pop("stock_unit", None)
+        lost = part.pop("stock", None) is not None or amount != kept
+        if lost:
             problems.append(
                 Problem(
                     "appliances",
                     index,
                     f"appliances[{index}].parts[{position}].stock",
-                    "this part uses the stock of another part, so its own count in "
-                    "the file is not used.",
+                    "this part uses the stock of another part, so its own count and "
+                    "its consume_quantity in the file are not used.",
                     severity="warning",
                 )
             )
@@ -2157,12 +2166,44 @@ def _refuse_or_drop_faulty_link(
     )
 
 
+def _shared_amount_fault(
+    after: dict[str, dict[str, Any]],
+    stored: dict[str, dict[str, Any]],
+    record: PlannedRecord,
+    part: dict[str, Any],
+    raw: list[dict[str, Any]],
+    task_names: list[str],
+) -> str | None:
+    """``assets.shared_amount_fault`` for a planned *part*, which is *raw* in the file.
+
+    An amount in a file is in the unit that the file states, or in the unit of the stock
+    that it links to, as in an export. So an amount that is equal to the stored one is
+    no sign of an old unit.
+    """
+    link = part["stock_source"]
+    asset = stored.get(record.record_id) or {}
+    old = assets_model.find_part(asset, part["id"])
+    was = None
+    if old is not None and old.get("stock_source") != link:
+        held = assets_model.stock_owner(stored, asset, old)[1]
+        was = assets_model.part_stock_unit(held)
+    linked = raw[0] if raw and "stock_source" in raw[0] else {}
+    return assets_model.shared_amount_fault(
+        assets_model.stock_owner(after, {}, part)[1],
+        {**linked, "name": part["name"]},
+        unit_before=was,
+        tasks=task_names,
+    )
+
+
 def _settle_stock_sources(
     planned_assets: list[PlannedRecord],
     stored: dict[str, dict[str, Any]],
     *,
     asset_refs: dict[str, str],
     shared_refs: dict[str, set[str]],
+    records: list[dict[str, Any]],
+    task_amounts: dict[tuple[str, str], list[str]],
     problems: list[Problem],
 ) -> None:
     """Point each planned ``stock_source`` at a part that is there after the import.
@@ -2193,6 +2234,18 @@ def _settle_stock_sources(
         if fault := assets_model.stock_source_fault(after, record.payload, part):
             problems.append(
                 _refuse_or_drop_faulty_link(fault, record, position, part, stored)
+            )
+            continue
+        raw = (records[record.index].get("parts") or [])[position:][:1]
+        names = task_amounts.get((record.record_id, part["id"]), [])
+        if fault := _shared_amount_fault(after, stored, record, part, raw, names):
+            problems.append(
+                Problem(
+                    "appliances",
+                    record.index,
+                    f"appliances[{record.index}].parts[{position}].consume_quantity",
+                    f"{fault}.",
+                )
             )
     for record in planned_assets:
         kept = {part["id"] for part in record.payload["parts"]}

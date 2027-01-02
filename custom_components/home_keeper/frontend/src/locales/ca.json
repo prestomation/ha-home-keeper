@@ -161,6 +161,7 @@
   "confirm.stockUsed": "{part} té l'estoc de: {users}. Primer assigna un altre estoc a cadascuna.",
   "confirm.useStock": "Vols usar l'estoc de {part}?",
   "confirm.useStockBody": "En desar, s'eliminen l'estoc i la ubicació d'aquesta peça. L'estoc ara és {n}.",
+  "confirm.useStockAmount": "«Quantitat consumida en completar» ara és {n}, i la unitat d'estoc és diferent. En desar, s'elimina la quantitat; introdueix-ne una de nova.",
   "confirm.useStockPlace": "En desar, s'elimina la ubicació d'aquesta peça: {place}.",
   "counted.progress": "{count} de {target} {noun}",
   "counted.use.many": "usos",

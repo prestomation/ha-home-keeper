@@ -102,6 +102,23 @@ async def test_an_empty_link_from_an_export_gives_the_part_its_own_stock(
     assert (stored["stock_source"], stored["stock"]) == (None, 4)
 
 
+async def test_an_amount_in_the_old_unit_is_refused(
+    hass: HomeAssistant, hk: Any
+) -> None:
+    oil = {"name": "Oil", "stock": 9, "stock_unit": "bottles"}
+    fuel = {"name": "Fuel", "stock_unit": "ml", "consume_quantity": 250}
+    await _call(hass, "add_asset", name="Cellar", parts=[oil])
+    await _call(hass, "add_asset", name="Mower", parts=[{**fuel, "stock": 900}])
+    part = {**fuel, "id": _part(hass, "Mower")["id"]}
+    part["stock_source"] = {"asset_id": "Cellar", "part_id": "Oil"}
+    with pytest.raises(ServiceValidationError, match="of Fuel is in 'ml'"):
+        await _call(hass, "update_asset", asset_id="Mower", parts=[part])
+    assert _part(hass, "Mower")["stock"] == 900
+    part |= {"consume_quantity": 1, "stock_unit": "bottles"}
+    await _call(hass, "update_asset", asset_id="Mower", parts=[part])
+    assert _part(hass, "Mower")["consume_quantity"] == 1
+
+
 async def test_a_completion_draws_the_shared_stock_and_fires_1_event(
     hass: HomeAssistant, hk: Any
 ) -> None:

@@ -13,7 +13,7 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
@@ -164,6 +164,19 @@ def consumable_links(task: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(links, list):
         return []
     return [link for link in links if _is_link(link)]
+
+
+def own_amounts(
+    tasks: Iterable[dict[str, Any]],
+) -> dict[tuple[str, str], list[str]]:
+    """``{(asset id, part id): [task name, …]}``: the tasks with their own amount."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for task in tasks:
+        for link in consumable_links(task):
+            if link.get("quantity") is not None:
+                key = (link["asset_id"], link["part_id"])
+                found.setdefault(key, []).append(task["name"])
+    return found
 
 
 def stock_links(task: dict[str, Any]) -> list[dict[str, Any]]:

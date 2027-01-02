@@ -168,6 +168,7 @@
   "confirm.stockUsed": "{part} przechowuje zapas dla: {users}. Najpierw przypisz każdej z nich inny zapas.",
   "confirm.useStock": "Użyć zapasu części {part}?",
   "confirm.useStockBody": "Zapisanie usuwa zapas i lokalizację tej części. Zapas wynosi teraz {n}.",
+  "confirm.useStockAmount": "„Zużycie na ukończenie” wynosi teraz {n}, a jednostka zapasu jest inna. Zapisanie usuwa tę ilość, więc wpisz nową.",
   "confirm.useStockPlace": "Zapisanie usuwa lokalizację tej części: {place}.",
   "counted.progress": "{count} z {target} {noun}",
   "counted.use.few": "użycia",

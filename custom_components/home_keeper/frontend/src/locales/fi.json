@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} sisältää näiden varaston: {users}. Anna ensin jokaiselle toinen varasto.",
   "confirm.useStock": "Käytetäänkö osan {part} varastoa?",
   "confirm.useStockBody": "Tallennus poistaa tämän osan varaston ja sijainnin. Varasto on nyt {n}.",
+  "confirm.useStockAmount": "”Kulutus suorituskertaa kohden” on nyt {n}, ja tämän varaston varastoyksikkö on eri. Tallennus poistaa määrän, joten anna uusi.",
   "confirm.useStockPlace": "Tallennus poistaa tämän osan sijainnin: {place}.",
   "counted.progress": "{count}/{target} {noun}",
   "counted.use.one": "käyttö",

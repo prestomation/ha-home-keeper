@@ -154,6 +154,7 @@
   "confirm.stockUsed": "{part} bevat de voorraad van: {users}. Geef ze eerst allemaal een andere voorraad.",
   "confirm.useStock": "De voorraad van {part} gebruiken?",
   "confirm.useStockBody": "Opslaan verwijdert de voorraad en de locatie van dit onderdeel. De voorraad is nu {n}.",
+  "confirm.useStockAmount": "‘Verbruik per voltooiing’ is nu {n}, en de voorraadeenheid is anders. Opslaan verwijdert de hoeveelheid, dus voer een nieuwe in.",
   "confirm.useStockPlace": "Opslaan verwijdert de locatie van dit onderdeel: {place}.",
   "counted.progress": "{count} van {target} {noun}",
   "counted.use.one": "gebruik",
