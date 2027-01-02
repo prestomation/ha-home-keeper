@@ -305,7 +305,8 @@ jobs:
                 body: `The \`Random model search\` job failed or timed out: ${runUrl}\n\n` +
                   `This is not a Home Assistant beta check. A stateful model test got new ` +
                   `random inputs. The job log shows the failing sequence of steps. Add that ` +
-                  `sequence to the test file as a plain test, then fix the defect.`,
+                  `sequence to the test file as a plain test, then fix the defect. ` +
+                  `A pass on a later night does not close this issue. Close it after the fix.`,
               });
             }
 
@@ -338,10 +339,15 @@ jobs:
 
   close:
     name: Close the regression issue
-    needs: [integration, e2e, upgrade, typing, stateful]
-    # Only a scheduled run closes an issue, and only when each job of that issue
-    # passed. A dispatch can test another tag, so it does not close one.
-    if: github.event_name == 'schedule' && !cancelled()
+    needs: [integration, e2e, upgrade, typing]
+    # Only a scheduled run in which every beta test job passed closes the issue. A
+    # dispatch can test another tag, so it does not close it. `stateful` is not here:
+    # it draws new inputs each night, so a pass does not show that a defect is gone.
+    # A person closes its issue after the fix.
+    if: >
+      github.event_name == 'schedule' && !cancelled() &&
+      needs.integration.result == 'success' && needs.e2e.result == 'success' &&
+      needs.upgrade.result == 'success' && needs.typing.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -349,45 +355,28 @@ jobs:
     steps:
       - name: Close the open tracking issue
         uses: actions/github-script@v9
-        env:
-          NEEDS: ${{ toJSON(needs) }}
         with:
           script: |
-            const needs = JSON.parse(process.env.NEEDS);
-            const passed = (job) => needs[job].result === 'success';
+            const label = 'ha-beta-regression';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
 
-            const kinds = [
-              {
-                label: 'ha-beta-regression',
-                jobs: ['integration', 'e2e', 'upgrade', 'typing'],
-                text: `The nightly Home Assistant \`beta\` run passed: ${runUrl}`,
-              },
-              {
-                label: 'stateful-search-failure',
-                jobs: ['stateful'],
-                // A new night draws new inputs, so a pass does not show that the
-                // defect is gone. The text says so.
-                text: `The nightly random model search passed: ${runUrl}\n\n` +
-                  `It draws new inputs each night. Open this issue again if the ` +
-                  `failing sequence is not fixed.`,
-              },
-            ];
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo, labels: label, state: 'open', per_page: 100,
+            });
+            const issues = open.filter((issue) => !issue.pull_request);
+            if (!issues.length) {
+              core.info('No open regression issue. Nothing to close.');
+              return;
+            }
 
-            for (const { label, jobs, text } of kinds) {
-              if (!jobs.every(passed)) continue;
-              const open = await github.paginate(github.rest.issues.listForRepo, {
-                ...context.repo, labels: label, state: 'open', per_page: 100,
+            for (const issue of issues) {
+              await github.rest.issues.createComment({
+                ...context.repo, issue_number: issue.number,
+                body: `The nightly Home Assistant \`beta\` run passed: ${runUrl}\n\nClosing this issue.`,
               });
-              for (const issue of open.filter((item) => !item.pull_request)) {
-                await github.rest.issues.createComment({
-                  ...context.repo, issue_number: issue.number,
-                  body: `${text}\n\nClosing this issue.`,
-                });
-                await github.rest.issues.update({
-                  ...context.repo, issue_number: issue.number,
-                  state: 'closed', state_reason: 'completed',
-                });
-                core.notice(`Closed issue #${issue.number}`);
-              }
+              await github.rest.issues.update({
+                ...context.repo, issue_number: issue.number,
+                state: 'closed', state_reason: 'completed',
+              });
+              core.notice(`Closed issue #${issue.number}`);
             }

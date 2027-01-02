@@ -1,4 +1,7 @@
-"""The nightly workflow reports each of its jobs, and searches each stateful model."""
+"""The nightly workflow reports each of its jobs, and searches each stateful model.
+
+A person closes the issue of a failed search. A later pass draws other inputs.
+"""
 
 from __future__ import annotations
 
@@ -16,14 +19,29 @@ def _jobs() -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
 
 
-@pytest.mark.parametrize("name", ["report", "close"])
-def test_each_test_job_is_counted(name: str) -> None:
-    jobs = _jobs()
-    assert set(jobs[name]["needs"]) == set(jobs) - {"report", "close"}
+def _test_jobs() -> set[str]:
+    return set(_jobs()) - {"report", "close"}
+
+
+def _step(name: str) -> dict:
+    (step,) = _jobs()[name]["steps"]
+    return step
+
+
+def test_the_report_counts_each_test_job() -> None:
+    assert set(_jobs()["report"]["needs"]) == _test_jobs()
     # The script names the jobs of each issue. A job that it does not name is lost.
-    (step,) = jobs[name]["steps"]
-    for job in jobs[name]["needs"]:
-        assert f"'{job}'" in step["with"]["script"], job
+    script = _step("report")["with"]["script"]
+    for job in _test_jobs():
+        assert f"'{job}'" in script, job
+
+
+def test_a_passing_search_closes_no_issue_of_its_own() -> None:
+    close = _jobs()["close"]
+    assert set(close["needs"]) == _test_jobs() - {"stateful"}
+    for job in close["needs"]:
+        assert f"needs.{job}.result == 'success'" in close["if"], job
+    assert "stateful-search-failure" not in _step("close")["with"]["script"]
 
 
 def test_the_search_takes_each_stateful_file() -> None:
