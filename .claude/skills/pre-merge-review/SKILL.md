@@ -6,8 +6,8 @@ description: Review a pull request with Sonnet subagents before it is merged, fo
 # Review before a merge
 
 Each pull request gets this review before its merge, in Home Keeper and in each repository in the
-"Scope" section of the [coordinator skill](../coordinator/SKILL.md). The reviewers are Sonnet subagents. They read and report. They change no file in the
-repository and post nothing on GitHub.
+"Scope" section of the [coordinator skill](../coordinator/SKILL.md). The reviewers are Sonnet
+subagents. They read and report. They change no file in the repository and post nothing on GitHub.
 
 ## Steps
 
