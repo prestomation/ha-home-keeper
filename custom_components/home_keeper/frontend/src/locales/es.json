@@ -480,6 +480,7 @@
   "todo_sync.group_help": "Sincroniza las tareas de este perfil con una lista de tareas existente. Si borras la lista, la sincronización se apaga.",
   "todo_sync.two_way": "Sincronización bidireccional (marcar para completar)",
   "todo_sync.vanish_as_completed": "Tratar los elementos eliminados como completados",
+  "todo_sync.vanish_help": "Para una lista que oculta los elementos completados. En una lista que muestra los elementos completados, esto no tiene efecto: un elemento eliminado se vuelve a añadir.",
   "note.add": "Añadir una nota",
   "note.edit": "Editar nota",
   "note.placeholder": "Notas para recordar la próxima vez que ocurra este problema: p. ej. la solución, un número de pieza, dónde está la llave de paso…",

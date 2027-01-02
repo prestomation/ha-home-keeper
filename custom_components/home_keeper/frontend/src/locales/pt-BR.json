@@ -480,6 +480,7 @@
   "todo_sync.group_help": "Sincroniza as tarefas deste perfil com uma lista de tarefas existente. Limpe a lista para desligar a sincronização.",
   "todo_sync.two_way": "Sincronização nos dois sentidos (marcar conclui)",
   "todo_sync.vanish_as_completed": "Tratar itens removidos como concluídos",
+  "todo_sync.vanish_help": "Para uma lista que oculta os itens concluídos. Em uma lista que mostra os itens concluídos, isto não tem efeito: um item removido é adicionado novamente.",
   "note.add": "Adicionar uma nota",
   "note.edit": "Editar nota",
   "note.placeholder": "Notas para lembrar na próxima vez que este problema ocorrer — por exemplo, a solução, um número de peça, onde fica o registro de fechamento…",

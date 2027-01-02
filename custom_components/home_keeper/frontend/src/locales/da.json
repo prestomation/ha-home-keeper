@@ -467,6 +467,7 @@
   "todo_sync.group_help": "Synkroniserer denne profils opgaver til en eksisterende opgaveliste. Ryd listen for at slå synkroniseringen fra.",
   "todo_sync.two_way": "Tovejssynkronisering (kryds af for at fuldføre)",
   "todo_sync.vanish_as_completed": "Behandl fjernede punkter som fuldførte",
+  "todo_sync.vanish_help": "Til en liste, der skjuler fuldførte punkter. På en liste, der viser fuldførte punkter, har dette ingen virkning: et fjernet punkt tilføjes igen.",
   "note.add": "Tilføj en note",
   "note.edit": "Rediger note",
   "note.placeholder": "Noter, du skal huske næste gang dette problem opstår – f.eks. løsningen, et reservedelsnummer, hvor stophanen sidder …",

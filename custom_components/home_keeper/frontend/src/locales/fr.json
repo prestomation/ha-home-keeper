@@ -480,6 +480,7 @@
   "todo_sync.group_help": "Synchronise les tâches de ce profil avec une liste de tâches existante. Videz la liste pour désactiver la synchronisation.",
   "todo_sync.two_way": "Synchronisation bidirectionnelle (cocher pour terminer)",
   "todo_sync.vanish_as_completed": "Considérer les éléments supprimés comme terminés",
+  "todo_sync.vanish_help": "Pour une liste qui masque les éléments terminés. Sur une liste qui affiche les éléments terminés, cette option n’a aucun effet : un élément supprimé est ajouté à nouveau.",
   "note.add": "Ajouter une note",
   "note.edit": "Modifier la note",
   "note.placeholder": "Notes à retenir la prochaine fois que ce problème se produit — p. ex. la solution, une référence de pièce, où se trouve la vanne d'arrêt…",
