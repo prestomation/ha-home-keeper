@@ -149,7 +149,8 @@ value they have.
 
 An update adds the `history` and `skips` of the file to the entries the task has, in
 date order. If the file has a completion that the task already has, the note, the cost,
-the photo and the person come from the file. You can still undo it: the spare parts go
+the photo and the person come from the file. A meter reading comes from the file too, and if
+the file has none, the task keeps its own. You can still undo it: the spare parts go
 back into stock. The earlier due date also comes back. When the task was done after the
 last date in the file, the task keeps its last completion and its due date. So an import
 of the same file again does not move a task back. The task also keeps the checks of its

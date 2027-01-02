@@ -10,7 +10,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Undo after an import.** An import can contain completions that Home Keeper already has. The undo of
+- **Undo after import.** An import can contain completions that Home Keeper already has. The undo of
   such a completion now gives the spare parts back to the stock. The earlier due date also comes back.
 
 ## [0.41.0b3] - 2027-01-02
