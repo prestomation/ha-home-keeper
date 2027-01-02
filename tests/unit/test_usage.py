@@ -260,7 +260,7 @@ def test_the_usage_of_a_listed_part_is_dropped():
         "vendor": "",
         "create_buy_task": False,
     }
-    assert usage.sendable_part(listed) == {
+    assert usage.sendable_part(listed, {"name", "cost", "stock"}) == {
         "name": "A",
         "stock": 0,
         "vendor": "",
@@ -270,4 +270,13 @@ def test_the_usage_of_a_listed_part_is_dropped():
 
 @pytest.mark.parametrize("value", [None, "text", ["usage"]])
 def test_a_value_that_is_no_part_goes_to_the_schema(value):
-    assert usage.sendable_part(value) is value
+    assert usage.sendable_part(value, {"usage"}) is value
+
+
+def test_null_in_a_field_that_needs_a_value_goes_to_the_schema():
+    part = {"id": None, "type": None, "stok": None, "cost": None}
+    assert usage.sendable_part(part, {"cost"}) == {
+        "id": None,
+        "type": None,
+        "stok": None,
+    }

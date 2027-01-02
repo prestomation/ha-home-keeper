@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -548,8 +549,16 @@ _PART_SCHEMA = vol.Schema(
 )
 
 # A part list. A caller can send a part of ``list_assets`` back as it is: the read-only
-# keys and the empty fields are dropped first.
-_PART_LIST = [vol.All(usage.sendable_part, _PART_SCHEMA)]
+# keys and the empty fields are dropped first. A part always has an id, a name and a type:
+# no id would make a new part, and no type would make a consumable.
+_CLEARABLE_PART_KEYS = frozenset(map(str, _PART_SCHEMA.schema)) - {
+    "id",
+    "name",
+    "type",
+}
+_PART_LIST = [
+    vol.All(partial(usage.sendable_part, clearable=_CLEARABLE_PART_KEYS), _PART_SCHEMA)
+]
 
 # Free-form metadata entry for the add/update asset schema. ``value`` is a plain
 # string (the pure model validates it per type — date / link / text).
