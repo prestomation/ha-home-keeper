@@ -76,6 +76,9 @@ def _tasks(reply: tools.Reply, key: str = "tasks") -> list[str]:
         ("กรอง", "เปลี่ยนไส้กรองน้ำ", True),
         ("фильтр", "Заменить фильтр", True),
         ("फ़िल्टर", "फ़िल्टर बदलें", True),
+        ("מסנן", "תנקה מְסַנֵּן", True),
+        ("الفلتر", "تنظيف الفِلْتَر", True),
+        ("ضبط الانذار", "أعد ضبط الإنذار", True),
         ("", "Replace water filter", False),
         ("?!", "Replace water filter", False),
     ],
@@ -721,7 +724,7 @@ def test_a_request_has_a_limit_of_writes() -> None:
     assert gate.decide("b", lambda: _WRITE) is _WRITE
     assert tools.LIMIT.error
     assert tools.LIMIT.data["done"] is False
-    assert tools.LIMIT.data["error"].startswith("Nothing changed. 5 changes")
+    assert tools.LIMIT.data["error"].startswith("Nothing changed. An agent can try 5 ")
 
 
 def test_the_wait_reply_says_that_nothing_changed() -> None:
@@ -1040,6 +1043,27 @@ def test_a_completed_task_does_not_answer_for_another_one() -> None:
     home = _home(done, other)
     for call in ({"task": "mow lawn"}, {"task_id": other["id"]}, {"task": "lawn"}):
         assert tools.complete_task(home, **call).write == {"task_id": other["id"]}
+    for call in ({"task": "piano"}, {"task_id": "gone"}):
+        reply = tools.complete_task(home, **call)
+        assert reply.error
+        assert "already_done" not in reply.data
+
+
+def test_the_same_job_of_last_year_gives_no_question() -> None:
+    steps = [{"text": "Drain hose"}]
+    old = _once("Winter prep", -2, steps=steps)
+    old |= {"next_due": None, "last_completed": _ago(365)}
+    new = _once("Winter prep", 1, steps=steps)
+    home = _home(old, new)
+    for call in (
+        {"step": "drain hose"},
+        {"step": "drain hose", "task": "winter prep"},
+        {"step": "hose", "task": "winter prep"},
+    ):
+        reply = tools.check_step(home, **call)
+        assert reply.write and reply.write["task_id"] == new["id"]
+    done = tools.complete_task(home, task="winter prep")
+    assert done.write == {"task_id": new["id"]}
 
 
 @pytest.mark.parametrize("kind", ["triggered", "sensor"])

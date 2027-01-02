@@ -13,9 +13,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **[AI agent tools](https://prestomation.github.io/ha-home-keeper/docs/guide/ai-agents).** On Home
   Assistant 2026.8 and later, your AI agent can answer questions about your home maintenance and
   can add a task or mark a task or a step as done. Each agent that can control your devices gets
-  this with the update, and sends task names, steps, completion notes, and the parts, dates and
-  note of an appliance to its AI service. To turn it off, go to
-  **Settings → Voice assistants → Expose** and turn off **Assist** for **Home Keeper Tasks**.
+  this with the update and sends names, steps, notes, dates and parts to its AI service, until you
+  turn off **Assist** for **Home Keeper Tasks** in **Settings → Voice assistants → Expose**.
   (Thanks @mdarocha!)
 
 ## [0.41.0b2] - 2027-01-02

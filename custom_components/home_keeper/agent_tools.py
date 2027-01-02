@@ -96,8 +96,8 @@ WAIT = Reply(
 LIMIT = Reply(
     {
         "done": False,
-        "error": f"Nothing changed. {MAX_WRITES} changes in 1 request is the limit. "
-        "Tell the user what you changed, and ask if you must go on.",
+        "error": f"Nothing changed. An agent can try {MAX_WRITES} changes in 1 "
+        "request. Tell the user which ones were done, and ask if you must go on.",
     },
     error=True,
 )
@@ -169,18 +169,37 @@ def _no_spaces(char: str) -> bool:
     )
 
 
+def _is_optional_mark(char: str) -> bool:
+    """Whether people leave *char* out, so that it makes no different word.
+
+    These are the accents of Latin, Greek and Cyrillic letters, the vowel points of
+    Hebrew and Arabic, and the selector that makes an emoji colored.
+    """
+    return unicodedata.category(char) == "Mn" and any(
+        first <= char <= last
+        for first, last in (
+            ("\u0300", "\u036f"),
+            ("\u0591", "\u05c7"),
+            ("\u0610", "\u061a"),
+            ("\u064b", "\u065f"),
+            ("\u0670", "\u0670"),
+            ("\u06d6", "\u06ed"),
+            ("\ufe00", "\ufe0f"),
+        )
+    )
+
+
 def words(text: str | None) -> list[str]:
     """The words of *text*, with no case, accents or punctuation.
 
-    Only the accents of Latin, Greek and Cyrillic letters go. In Japanese, Hindi and
-    Thai a mark makes a different word: ガス is gas and カス is waste. The selector that
-    makes an emoji colored is a mark too, but it is in no word.
+    The marks of Japanese, Hindi and Thai stay, because they make a different word:
+    ガス is gas and カス is waste.
     """
     folded = unicodedata.normalize("NFKD", (text or "").casefold())
     kept = [
         char if char.isalnum() or unicodedata.category(char) in ("Mc", "Mn") else " "
         for char in folded
-        if not ("\u0300" <= char <= "\u036f" or "\ufe00" <= char <= "\ufe0f")
+        if not _is_optional_mark(char)
     ]
     return "".join(kept).split()
 
@@ -732,7 +751,7 @@ def check_step(
             )
     if len(hits) > 1:
         return _ask("Which step is it?", choices(hits))
-    if hits and not step_id and not task_id:
+    if hits and not step_id:
         # As in complete_task: the words are the full name of a task or a step that is
         # not open, and only a longer name is open.
         found = hits[0]["of"]
@@ -745,7 +764,8 @@ def check_step(
             and not is_name(step, hits[0]["step"]["text"])
         ):
             return _ask(
-                "The step with this name is not open. Is it this one?", choices(hits)
+                "The task or step with this name is not open. Is it this one?",
+                choices(hits),
             )
     if not hits:
         return _wrong("No step fits. Nothing changed.")

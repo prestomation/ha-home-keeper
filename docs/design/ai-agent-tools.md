@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/agent_tools.py
   - custom_components/home_keeper/llm.py
 related: [events-api, store, recurrence, architecture, task-steps]
-source_hash: 4f650e2c35c4
+source_hash: 87e6a07201d1
 ---
 
 # AI agent tools
@@ -55,7 +55,7 @@ again for each request, so a change on the Expose page applies at once.
 ### Match a name
 
 `words` makes lowercase words with no accents. It keeps the marks of Japanese, Hindi and Thai,
-because they make a different word. `has_all` needs each word of the search in the name of the
+because they make a different word, and drops the vowel points of Hebrew and Arabic. `has_all` needs each word of the search in the name of the
 task or of its appliance. A word of a language with no spaces, such as Chinese, matches inside a
 name.
 

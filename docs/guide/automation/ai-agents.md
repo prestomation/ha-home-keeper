@@ -8,9 +8,10 @@ that lets it control your devices.
 The agent gets the Home Keeper tools when the Home Keeper to-do list is exposed to Assist.
 Home Assistant exposes a to-do list by default, so in most homes you have nothing to set up.
 
-For an answer, the tools send data to the AI service of your agent. This is the names and steps of
-tasks, the notes of completions, and the parts, dates and note of an appliance. See the
-[full list](#what-the-ai-service-gets), or [turn the tools off](#turn-the-tools-off).
+For an answer, the tools send data to the AI service of your agent. This is the names of tasks,
+appliances and areas, the steps of tasks, the notes of completions, and the parts, dates and note
+of an appliance. See the [full list](#what-the-ai-service-gets), or
+[turn the tools off](#turn-the-tools-off).
 
 The chats on this page are examples. The words of your agent can be different.
 
@@ -68,9 +69,9 @@ service. If your AI model runs at home, the data stays at home.
 
 | Sent for your question | Never sent by these tools |
 | --- | --- |
-| Names, steps, due dates and history dates of tasks | Costs |
+| Names, areas, steps, due dates and history dates of tasks | Costs |
 | Completion notes, and the note of 1 appliance | Serial numbers |
-| Brand, model and dates of appliances | Persons |
+| Name, brand, model and dates of appliances | Persons |
 | Part numbers and stock | Photos and links |
 | | Names and content of documents |
 
