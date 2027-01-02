@@ -41,9 +41,10 @@ planner/HA-driver split, not a mechanism.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -78,6 +79,14 @@ _TODO_SERVICE_DOMAIN = "todo"
 # line that Home Keeper just added has no uid until the next pass, and a tick on such a
 # line does not count.
 FOLLOW_UP_DELAY = 1.0
+
+# How many times to refresh a list for 1 answer that is new for sure. An entity can skip
+# the full read while its server reports no change: the CalDAV entity does that 3 times
+# at most. With no such skip, the calls after the first cost nearly nothing.
+REFRESHES = 4
+
+# How long to wait, in seconds, for 1 refresh.
+REFRESH_TIMEOUT = 30.0
 
 
 class TodoSyncDriver(ABC):
@@ -125,6 +134,10 @@ class TodoSyncDriver(ABC):
         # Set by the first pass after Home Assistant has started. A pass before then
         # reads lists that other integrations have not set up yet (B10-8).
         self._started = False
+        # The lines that the last pass held, and since when, on the clock of
+        # ``time.monotonic`` (``todo_items.hold_absent``). Not stored on purpose: a
+        # restart starts the time again.
+        self._absent: dict[str, float] = {}
         # Reasons already logged at warning level, so a permanently misconfigured
         # target says its piece once instead of on every event that pokes a pass.
         self._warned: set[str] = set()
@@ -274,7 +287,11 @@ class TodoSyncDriver(ABC):
 
     # ── reading ──────────────────────────────────────────────────────────────
     async def _read_lists(
-        self, entity_ids: list[str], *, targets: set[str]
+        self,
+        entity_ids: list[str],
+        *,
+        targets: set[str],
+        refresh: Collection[str] = (),
     ) -> dict[str, list[dict[str, Any]]]:
         """Snapshot each list we care about, skipping any we cannot see.
 
@@ -285,6 +302,9 @@ class TodoSyncDriver(ABC):
         *targets* is what is configured right now, as opposed to the lists we
         merely still hold items on: only a configured one that has gone missing
         is worth telling the user about.
+
+        *refresh* names the lists that must give a new answer, not the one they have in
+        memory (``todo_items.lists_to_refresh``). One that cannot is left out.
         """
         snapshots: dict[str, list[dict[str, Any]]] = {}
         for entity_id in entity_ids:
@@ -308,6 +328,9 @@ class TodoSyncDriver(ABC):
             if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 self._logger.debug(self._unavailable_list_debug, entity_id)
                 continue
+            if entity_id in refresh and not await self._refresh(entity_id):
+                self._logger.debug("To-do list %s gave no new answer", entity_id)
+                continue
             try:
                 response = await self._hass.services.async_call(
                     _TODO_SERVICE_DOMAIN,
@@ -328,6 +351,34 @@ class TodoSyncDriver(ABC):
                 continue
             snapshots[entity_id] = items
         return snapshots
+
+    async def _refresh(self, entity_id: str) -> bool:
+        """Make a list ask its server again. Returns whether it did.
+
+        The action gives no error when the update of an entity fails: then the entity is
+        unavailable, or it does not report its state again.
+        """
+        for _ in range(REFRESHES):
+            before = self._hass.states.get(entity_id)
+            # Home Assistant changes this on the same state object.
+            reported = before.last_reported if before is not None else None
+            try:
+                async with asyncio.timeout(REFRESH_TIMEOUT):
+                    await self._hass.services.async_call(
+                        "homeassistant",
+                        "update_entity",
+                        {"entity_id": entity_id},
+                        blocking=True,
+                    )
+            except Exception as err:  # someone else's integration, someone else's bugs
+                self._logger.debug("Could not refresh %s: %s", entity_id, err)
+                return False
+            state = self._hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                return False
+            if state.last_reported == reported:
+                return False
+        return True
 
     def _gone_lists(self, entity_ids: list[str]) -> frozenset[str]:
         """The lists in *entity_ids* that do not exist at all any more.
@@ -352,7 +403,12 @@ class TodoSyncDriver(ABC):
         data: dict[str, Any],
     ) -> bool:
         """Make one ``todo`` service call. Returns whether it landed."""
-        if not self._supports(entity_id, feature):
+        if self._hass.states.get(entity_id) is None:
+            self._logger.debug(
+                "todo.%s: %s went away during the pass", service, entity_id
+            )
+            return False
+        if self._lacks(entity_id, feature):
             self._warn_once(
                 f"feature:{entity_id}:{service}",
                 self._unsupported_feature_warning,
@@ -388,6 +444,16 @@ class TodoSyncDriver(ABC):
         if state is None:
             return False
         return bool(int(state.attributes.get("supported_features") or 0) & feature)
+
+    def _lacks(self, entity_id: str, feature: TodoListEntityFeature) -> bool:
+        """Whether the list says that it has no *feature*.
+
+        A list that went away during the pass says nothing, so this is not the
+        opposite of :meth:`_supports`.
+        """
+        return self._hass.states.get(entity_id) is not None and not self._supports(
+            entity_id, feature
+        )
 
     def _warn_once(self, reason: str, message: str, *args: Any) -> None:
         if reason in self._warned:

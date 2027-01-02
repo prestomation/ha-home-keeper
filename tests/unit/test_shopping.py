@@ -1483,3 +1483,31 @@ def test_a_title_in_upper_case_on_a_list_with_no_uid_gets_no_rename():
         items=[_item(summary="BUY ANODE ROD", uid=None)],
     )
     assert plan.update == []
+
+
+def test_an_old_ticked_line_never_buys_for_the_new_line():
+    """A slow list hides the new line, so the text finds the line of last time."""
+    old = _item(uid="old", status=sh.STATUS_COMPLETED)
+    first = _plan(desired=_desired(amount=None), items=[old])
+    entry = first.tracked[KEY]
+    assert entry["older"] == {"old": False}
+    late = {**entry, "added_at": (NOW - timedelta(minutes=21)).isoformat()}
+    plan = _plan(tracked={KEY: late}, desired=_desired(amount=None), items=[old])
+    assert plan.complete == []
+
+
+def test_a_new_line_on_a_list_with_no_such_text_has_no_older_lines():
+    assert "older" not in _plan(desired=_desired(), items=[]).tracked[KEY]
+
+
+def test_a_missing_line_does_not_take_the_line_of_another_part():
+    """2 parts with the same text. The line of the first one is gone."""
+    other = "asset2:part2"
+    tracked = {**_tracked(uid="gone"), **_tracked(uid="i2", key=other)}
+    wanted = _desired(amount=None)[KEY]
+    plan = _plan(
+        tracked=tracked,
+        desired={KEY: wanted, other: {**wanted, "task_id": "t2"}},
+        items=[_item(uid="i2", status=sh.STATUS_COMPLETED)],
+    )
+    assert plan.complete == [sh.CompleteOp(other, "t2")]

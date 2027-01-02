@@ -65,10 +65,11 @@ class FakeSyncStore:
     def get_tasks(self) -> dict:
         return self._tasks
 
-    async def complete_task(self, task_id, *, origin=None):
+    async def complete_task(self, task_id, completed_at=None, *, origin=None):
         if self.complete_error is not None:
             raise self.complete_error
         self.completed.append((task_id, origin))
+        self.completed_at = completed_at
         self._tasks.pop(task_id, None)
         return {}
 
@@ -125,8 +126,18 @@ class FakeTodoServices:
         self.reads: list[str] = []
         self.fail: set[str] = set()
         self.get_items_error: Exception | None = None
+        # Each list that was asked for a new answer. *on_refresh* is what its entity
+        # does then. It gives ``False`` when the update failed with no error.
+        self.refreshes: list[str] = []
+        self.on_refresh = lambda _entity_id: True
+        self.state_of = lambda _entity_id: None
 
     async def async_call(self, domain, service, data, blocking=False, **kwargs):
+        if (domain, service) == ("homeassistant", "update_entity"):
+            self.refreshes.append(data["entity_id"])
+            if self.on_refresh(data["entity_id"]):
+                self.state_of(data["entity_id"]).last_reported += 1
+            return None
         assert domain == "todo"
         if service == "get_items":
             self.reads.append(data["entity_id"])
@@ -151,6 +162,7 @@ class FakeTodoHass:
     def __init__(self, lists) -> None:
         self.services = FakeTodoServices(lists)
         self._states: dict[str, object] = {}
+        self.services.state_of = lambda entity_id: self._states[entity_id]
         self.tasks: list = []
         # The shopping sync formats amounts in the household's language.
         self.config = types.SimpleNamespace(language="en")
@@ -162,3 +174,23 @@ class FakeTodoHass:
     def async_create_task(self, coro) -> None:
         self.tasks.append(coro)
         coro.close()
+
+
+class FakeIssues:
+    """The issue registry: the repair issues that the user can see, by id."""
+
+    IssueSeverity = types.SimpleNamespace(WARNING="warning")
+
+    def __init__(self) -> None:
+        self.open: dict[str, dict] = {}
+        # Home Assistant hides an ignored issue until it is deleted.
+        self.ignored: set[str] = set()
+
+    def async_create_issue(self, _hass, domain, issue_id, **issue) -> None:
+        assert domain == "home_keeper"
+        self.open[issue_id] = issue
+
+    def async_delete_issue(self, _hass, domain, issue_id) -> None:
+        assert domain == "home_keeper"
+        self.open.pop(issue_id, None)
+        self.ignored.discard(issue_id)
