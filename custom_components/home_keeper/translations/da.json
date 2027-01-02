@@ -1566,7 +1566,7 @@
         "step": {
           "init": {
             "title": "Alle opgaver er væk fra {list}",
-            "description": "Disse opgaver er ikke længere på opgavelisten {list}:\n\n{tasks}\n\nHar du fuldført dem?",
+            "description": "Disse opgaver er ikke længere på opgavelisten {list}:\n\n{tasks}\n\nHar du fuldført dem?\n\nDu kan også fuldføre opgaverne i Home Keeper eller tilføje punkterne til listen igen. Så forsvinder dette spørgsmål.",
             "menu_options": {
               "complete": "Markér som fuldført",
               "put_back": "Sæt dem tilbage på listen"

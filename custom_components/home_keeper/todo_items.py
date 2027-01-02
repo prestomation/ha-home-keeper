@@ -74,6 +74,10 @@ CAP_DESCRIPTION = "description"
 # stay unconditional for this to repair at all; its docstring says so.
 UNCONFIRMED_GRACE = timedelta(minutes=20)
 
+# The same hold on a list that shows no items at all. A list that is empty by mistake
+# can still take new lines, so each repeated add is 1 more line when it works again.
+EMPTY_LIST_GRACE = timedelta(days=1)
+
 # How long a line that Home Keeper saw before must stay off the list before it counts
 # as gone. A list can give no items, or only some of them, for 1 read: during a slow
 # start, or after an error of its service. Each line that is missing then would read as
@@ -85,6 +89,12 @@ UNCONFIRMED_GRACE = timedelta(minutes=20)
 # minutes. There is 1 time for all cases. A shorter time for a few missing lines would
 # not help a list with 1 or 2 tasks, which is then empty or half empty.
 ABSENT_GRACE = timedelta(minutes=5)
+
+# The key of an entry that holds the uids of its earlier lines, and how many of them.
+# Home Keeper put a new line on the list when they were gone. If an old one comes back,
+# it goes, or the task is on the list 2 times.
+REPLACES = "replaces"
+MAX_REPLACES = 5
 
 
 def _text_key(text: str) -> str:
@@ -248,12 +258,13 @@ def resolve_tracked(
 
 
 def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
-    """The uids that the tracked entries hold, by list."""
+    """The uids that the tracked entries hold, or held before, by list."""
     held: dict[str, set[str]] = {}
     for entry in tracked.values():
-        if entry.get("uid"):
-            entity_id = str(entry.get("entity_id") or "")
-            held.setdefault(entity_id, set()).add(str(entry["uid"]))
+        entity_id = str(entry.get("entity_id") or "")
+        for uid in (entry.get("uid"), *entry.get(REPLACES, ())):
+            if uid:
+                held.setdefault(entity_id, set()).add(str(uid))
     return held
 
 
@@ -336,6 +347,17 @@ def add_unconfirmed(
         return False
 
 
+def replaced_by_next(entry: dict[str, Any]) -> list[str]:
+    """The ``REPLACES`` of the new line for a task whose line in *entry* is gone.
+
+    A line that a person wrote is not ours to remove, so it is not in there.
+    """
+    earlier = [str(uid) for uid in entry.get(REPLACES, ())]
+    if entry.get("uid") and not entry.get("adopted"):
+        earlier.append(str(entry["uid"]))
+    return earlier[-MAX_REPLACES:]
+
+
 def lists_to_refresh(
     tracked: dict[str, dict[str, Any]], *, absent: dict[str, float], uptime: float
 ) -> set[str]:
@@ -395,6 +417,7 @@ def hold_absent(
     since: float | None,
     uptime: float,
     now: datetime,
+    empty: bool = False,
 ) -> tuple[dict[str, Any], float] | None:
     """What to keep for a tracked line that is not on its list in this read.
 
@@ -411,12 +434,13 @@ def hold_absent(
 
     An entry with no uid points at a line that no pass saw yet, or at a list that gives
     no uids. The line can be late, so it counts as gone only when its add is old enough
-    too (:func:`add_unconfirmed`).
+    too (:func:`add_unconfirmed`). That is later on a list that is *empty*.
     """
     first = uptime if since is None else since
     gone = uptime - first >= ABSENT_GRACE.total_seconds()
     if entry.get("uid"):
         return None if gone else (dict(entry), first)
-    if gone and add_unconfirmed(entry, now=now):
+    grace = EMPTY_LIST_GRACE if empty else UNCONFIRMED_GRACE
+    if gone and add_unconfirmed(entry, now=now, grace=grace):
         return None
     return {**entry, "added_at": added_stamp(entry, now=now)}, first

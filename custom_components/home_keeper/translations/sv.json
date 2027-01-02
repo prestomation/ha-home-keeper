@@ -1566,7 +1566,7 @@
         "step": {
           "init": {
             "title": "Alla uppgifter är borta från {list}",
-            "description": "De här uppgifterna finns inte längre på att göra-listan {list}:\n\n{tasks}\n\nHar du slutfört dem?",
+            "description": "De här uppgifterna finns inte längre på att-göra-listan {list}:\n\n{tasks}\n\nHar du slutfört dem?\n\nDu kan också slutföra uppgifterna i Home Keeper eller lägga till posterna på listan igen. Då försvinner frågan.",
             "menu_options": {
               "complete": "Markera som slutförda",
               "put_back": "Lägg tillbaka dem på listan"

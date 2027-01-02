@@ -109,6 +109,7 @@ class _List:
         self.shape, self.wrong_for, self.wrong_until = "empty", NO_TIME, START
         # The last answer that Home Keeper got was wrong.
         self.was_wrong = False
+        self.newest = 0
         self.lag = NO_TIME
         self.fail: set[str] = set()
         self.poll, self.skips = poll, skips
@@ -132,7 +133,11 @@ class _List:
         self.skips_left, self.known = 3, repr(truth)
         if self.wrong_for:
             self.wrong_for, self.wrong_until = NO_TIME, now + self.wrong_for
-        answer = SHAPES[self.shape](truth) if now < self.wrong_until else truth
+        answer = truth
+        if now < self.wrong_until:
+            # A list that lost its items can still show the lines that are newer.
+            new = [item for item in truth if int(item["uid"][1:]) > self.newest]
+            answer = new if self.shape == "new" else SHAPES[self.shape](truth)
         self.memory, self.read_at = (answer, answer != truth), now
 
     def read(self, now: datetime) -> list[dict[str, Any]]:
@@ -242,6 +247,7 @@ class TodoListSyncWorld(RuleBasedStateMachine):
             spec = {"name": name, "interval": 3, "unit": "days"}
             task = {**models.build_task(spec, now=START), "id": f"t{number}"}
             self.tasks[task["id"]] = task
+        self.all_tasks = dict(self.tasks)
         self.by_name = {task["name"]: task["id"] for task in self.tasks.values()}
         self.store = _Store(self.tasks)
         self.store.world = self
@@ -315,7 +321,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         )
 
     def finish(self, task_id: str, at: datetime | None = None) -> None:
-        recurrence.apply_completion(self.tasks[task_id], at or self.now, now=self.now)
+        recurrence.apply_completion(
+            self.all_tasks[task_id], at or self.now, now=self.now
+        )
         self.acts.pop(task_id, None)
         self.expected.discard(task_id)
 
@@ -333,6 +341,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def _expect(self, entity_id: str, line: dict[str, Any], *, gone: bool) -> None:
         """Home Keeper knows this line, so what a person did to it must arrive."""
         task_id = line["task"]
+        if task_id not in self.tasks:
+            return
         entry = self.store.get_todo_list_items().get(tm.sync_key("m1", task_id), {})
         known = entry.get("uid") == line["uid"] and entity_id == self.target
         alone = [x["task"] for x in self._open(entity_id)].count(task_id) == 0
@@ -376,9 +386,24 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def answers(self, completed: bool) -> None:
         self._answer(completed=completed)
 
-    @precondition(lambda self: self.target)
+    @precondition(lambda self: self.driver._issues)
     @rule()
-    def is_empty_for_hours(self) -> None:
+    def nobody_answers_for_days(self) -> None:
+        for _ in range(3):
+            self._wait(timedelta(hours=25))
+            self.sync()
+
+    @precondition(lambda self: self.driver._issues)
+    @rule(data=st.data())
+    def deletes_a_task(self, data: st.DataObject) -> None:
+        task_id = data.draw(st.sampled_from(sorted(self.tasks) or [""]))
+        self.tasks.pop(task_id, None)
+        self.expected.discard(task_id)
+        self.sync()
+
+    @precondition(lambda self: self.target)
+    @rule(hours=st.sampled_from([3, 100]), shape=st.sampled_from(["empty", "new"]))
+    def is_empty_for_hours(self, hours: int, shape: str) -> None:
         """Nothing tells that the answer is wrong. 2 lines or more were open."""
         fake = self.lists[self.target]
         if fake.wrong_until > self.now:
@@ -394,7 +419,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         for line in fake.lines:
             # Home Keeper adds a task again that it cannot find.
             line["unsure"] = True
-        fake.shape, fake.wrong_until = "empty", self.now + timedelta(hours=3)
+        fake.shape, fake.wrong_until = shape, self.now + timedelta(hours=hours)
+        fake.newest = self.made
         fake.skips_left, fake.read_at = 0, None
         self.sync()
 
@@ -439,6 +465,35 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         self.driver = _Driver(hass, self.entry, _FakeCoordinator(self.store))
         self.driver._started = True
 
+    @precondition(
+        lambda self: (
+            not any(
+                {tm.GONE_AT, "older"} & entry.keys()
+                for entry in self.store.get_todo_list_items().values()
+            )
+        )
+    )
+    @rule()
+    def an_older_version_ran(self) -> None:
+        """Version 0.40.0 does not keep the new keys of the store.
+
+        With a mark, it completes the tasks itself. Without ``older``, an old ticked
+        line can read as a tick on the new one, as in that version.
+        """
+        old = {
+            key: {name: value for name, value in entry.items() if name != "replaces"}
+            for key, entry in self.store.get_todo_list_items().items()
+        }
+        if self.vanish:
+            # It counts a removed item as completed on each list, and so does Home
+            # Keeper until it learns again that the list shows completed items.
+            there = {line["uid"] for _, line in self._visible()}
+            for key, entry in old.items():
+                if entry["uid"] not in there:
+                    self._act(key.removeprefix("m1:"))
+        asyncio.run(self.store.async_set_todo_list_items(old, {}))
+        self.restart()
+
     def _options(self) -> dict[str, Any]:
         profile = _synced_profile(
             entity_id=self.target,
@@ -478,7 +533,8 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     @rule(name=st.sampled_from(NAMES))
     def completed_in_home_keeper(self, name: str) -> None:
         self._wait(timedelta(seconds=1))
-        self.finish(self.by_name[name])
+        if self.by_name[name] in self.tasks:
+            self.finish(self.by_name[name])
 
     # ── people ───────────────────────────────────────────────────────────────
 
@@ -495,7 +551,9 @@ class TodoListSyncWorld(RuleBasedStateMachine):
     def delete(self, data: st.DataObject) -> None:
         entity_id, line = data.draw(st.sampled_from(self._visible()))
         self.lists[entity_id].lines.remove(line)
-        if self.vanish or line["blind"]:
+        # Home Keeper knows that such a list shows each check-off.
+        keeps = entity_id in self.store.get_todo_lists()
+        if (self.vanish and not keeps) or line["blind"]:
             self._act(line["task"])
         self._expect(entity_id, line, gone=True)
 
@@ -557,6 +615,10 @@ class TodoListSyncWorld(RuleBasedStateMachine):
         assert not self.expected, "a check-off did not complete its task"
         if not self.target:
             return
+        if not self._open(self.target):
+            # A new line that nobody saw on an empty list (``EMPTY_LIST_GRACE``).
+            self._wait(timedelta(days=1))
+            self.sweeps(3)
         for task_id, task in self.tasks.items():
             lines = [x for x in self._open(self.target) if x["task"] == task_id]
             # With two-way sync off, a ticked line stays as it is, with no new one.

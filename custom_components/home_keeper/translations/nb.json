@@ -1566,7 +1566,7 @@
         "step": {
           "init": {
             "title": "Alle oppgaver er borte fra {list}",
-            "description": "Disse oppgavene er ikke lenger på gjøremålslisten {list}:\n\n{tasks}\n\nHar du fullført dem?",
+            "description": "Disse oppgavene er ikke lenger på oppgavelisten {list}:\n\n{tasks}\n\nHar du fullført dem?\n\nDu kan også fullføre oppgavene i Home Keeper eller legge elementene til på listen igjen. Da forsvinner dette spørsmålet.",
             "menu_options": {
               "complete": "Marker som fullført",
               "put_back": "Legg dem tilbake på listen"

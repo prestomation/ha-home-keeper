@@ -487,6 +487,7 @@
   "todo_sync.group_help": "Synchronizuje zadania tego profilu z istniejącą listą zadań. Wyczyść listę, aby wyłączyć synchronizację.",
   "todo_sync.two_way": "Synchronizacja dwukierunkowa (odhaczenie kończy)",
   "todo_sync.vanish_as_completed": "Usunięte pozycje traktuj jako ukończone",
+  "todo_sync.vanish_help": "Dla listy, która ukrywa ukończone pozycje. Na liście, która pokazuje ukończone pozycje, nie ma to wpływu: usunięta pozycja zostaje ponownie dodana.",
   "note.add": "Dodaj notatkę",
   "note.edit": "Edytuj notatkę",
   "note.placeholder": "Notatki do zapamiętania na następny raz, gdy pojawi się ten problem — np. rozwiązanie, numer części, gdzie jest zawór odcinający…",

@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: f1d2789582ea
+source_hash: ed56d3ed7f0a
 ---
 
 # To-do, calendar and list sync
@@ -65,10 +65,9 @@ own event. `event` builds 1 event, the soonest. Range queries run in an executor
 `todo_list.py` and `shopping.py` plan, with the shared item rules of `todo_items.py`.
 `todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds ops plus
 the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op. The base class
-`todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard and the 4-pass budget (`_run_passes`),
-`_read_lists`, `_gone_lists`, `_call`, `_capabilities` and `_warn_once`. A list that is unavailable
-or does not answer is left out of the snapshot. The planner then keeps its entries, so an unreadable
-list never reads as an empty one. No driver writes to our own list (`own_todo_entity_ids`).
+`todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard, the 4-pass budget (`_run_passes`) and
+the calls to the lists. A list that is unavailable or does not answer is left out of the snapshot,
+and its entries stay. No driver writes to our own list (`own_todo_entity_ids`).
 
 ### Item matching and the hold
 
@@ -80,13 +79,13 @@ and marks the entry `adopted: True`. Home Keeper changes only items it added: a 
 item still counts, but it is never removed, ticked off, renamed or rewritten, and its date is never
 a move. When the item is not needed, the entry goes and the item stays. Due date and description (by
 `same_text`) are written and compared only when the list supports them (`CAP_DUE_DATE`,
-`CAP_DESCRIPTION`), or each pass rewrites them.
+`CAP_DESCRIPTION`).
 
 The `add_item` service returns no uid, so a new entry has `uid: None` and `added_at`. The CalDAV
 entity shows a new item late, so a pass that cannot find the item keeps the entry verbatim. The item
-is added again after `todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll).
-`todo_items.added_stamp` replaces a bad or future stamp, so a hold ends. During a hold, a ticked
-item with the same summary is not a tick, and never if its uid is in `older`.
+is added again after `UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll), or after
+`EMPTY_LIST_GRACE` (1 day) on an empty list. `added_stamp` replaces a bad or future stamp. During a
+hold, a ticked item with the same summary is not a tick, and never if its uid is in `older`.
 
 ### Profile sync
 
@@ -96,7 +95,7 @@ not stored, so no sync runs for it. A use task has no date: its want has `due: "
 someone puts on its item is cleared. `todo_list.desired_by_sync` gives the wanted tasks of a profile
 (name, local due date, notes, `last_completed`, `blocked`), minus the buy reminders of the mirror.
 The store key `todo_list_items` maps `todo_list.sync_key` (profile id, task id) to `{entity_id, uid,
-summary, due, last_completed, added_at}`, plus `user_named` and `adopted`. When
+summary, due, last_completed, added_at}`, plus `user_named`, `adopted`, `older`. When
 `todo_list.completed_since` finds a newer `last_completed`, Home Keeper completed the task, so the
 item is ticked off. When the task is due again, a new item goes next to it. Adds use `order_key`.
 
@@ -105,10 +104,11 @@ item is ticked off. When the task is due again, a new item goes next to it. Adds
 - **Vanish.** `todo_items.hold_absent` holds an absent item until no read shows it for
   `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Before the last
   read, `_refresh` gets a new answer: 4 `update_entity` calls, as CalDAV skips 3. If `_means_done`
-  then allows it, the task completes, at the time of the first read. Else the item is added again.
-  On a list that shows completed items (`completed_shown`), an absent item never completes a task.
-- **All gone.** If 2 or more items of a list are absent and no item of the first such read is left,
-  nothing completes. The entries get `gone_at` (see `_Missing`), and a repair issue asks the user.
+  then allows it, the task completes, at the time of the first read. Else the item is added again,
+  and the old one goes if it comes back (`replaces`). An absent item never completes a task on a
+  list that shows completed items (`completed_shown`).
+- **All gone.** If 2 or more items are absent and no item of the first such read is left, the
+  entries get `gone_at`, nothing completes, and a repair issue asks the user (see `_Missing`).
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
@@ -123,7 +123,7 @@ The `shopping_list_entity` option names the list. `shopping.buy_tasks_by_part` k
 `shopping.part_key`, because each low episode makes a new reminder. The `shopping_line_style` option
 sets the title: the reminder name or the part name. `shopping.line_for` puts the amount in the
 description, or in brackets after the title. A tick completes the reminder with
-`ORIGIN_SHOPPING_LIST`. A deleted line stays deleted. A note that a person wrote is kept
+`ORIGIN_SHOPPING_LIST`. A deleted line stays deleted, and a note that a person wrote is kept
 (`user_described`). `coordinator.async_settle_buy_tasks` runs the mirror before and after the
 reconcile. `shopping-preview.ts` is the panel copy of both functions, for the Settings preview.
 

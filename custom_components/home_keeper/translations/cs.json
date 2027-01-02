@@ -1566,7 +1566,7 @@
         "step": {
           "init": {
             "title": "Ze seznamu {list} zmizely všechny úkoly",
-            "description": "Tyto úkoly už nejsou na seznamu úkolů {list}:\n\n{tasks}\n\nDokončili jste je?",
+            "description": "Tyto úkoly už nejsou na seznamu úkolů {list}:\n\n{tasks}\n\nDokončili jste je?\n\nÚkoly můžete také dokončit v Home Keeperu nebo položky znovu přidat na seznam. Tato otázka pak zmizí.",
             "menu_options": {
               "complete": "Označit jako dokončené",
               "put_back": "Vrátit je na seznam"

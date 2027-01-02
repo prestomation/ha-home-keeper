@@ -902,10 +902,21 @@ def test_an_add_still_missing_when_the_hold_runs_out_is_put_on_again():
     plan = _plan_gone(
         tracked=_tracked(_added(minutes_ago=21)),
         desired=_desired([_want()]),
-        items=[],
+        items=[_item(summary="Milk", uid="x")],
     )
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due=DUE)]
     assert plan.tracked == {KEY: _added()}
+
+
+@pytest.mark.parametrize("hours", [23, 25])
+def test_an_empty_list_gets_a_repeated_add_only_after_a_day(hours):
+    # An empty answer can be wrong for hours, and each repeated add is 1 more line.
+    plan = _plan_gone(
+        tracked=_tracked(_added(minutes_ago=60 * hours)),
+        desired=_desired([_want()]),
+        items=[],
+    )
+    assert len(plan.add) == (1 if hours > 24 else 0)
 
 
 def test_an_add_is_still_held_just_short_of_the_hold_running_out():
@@ -2437,29 +2448,118 @@ def test_a_list_that_shows_some_lines_again_works_so_the_wait_starts_again():
     assert done.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
 
 
-@pytest.mark.parametrize("items", [[], None])
-def test_the_answer_completes_the_tasks_or_puts_them_back(items):
+def test_the_answer_completes_the_tasks_or_puts_them_back():
     at = "2026-06-15T08:30:00-04:00"
     tracked = _marked(_two(), at=at)
-    yes = _pass_two(tracked=tracked, lists=_lists(items), answers={LIST: True})
+    yes = _pass_two(tracked=tracked, **_asked(True))
     when = datetime.fromisoformat(at)
     assert yes.complete == [
         tm.CompleteOp(KEY, T1, when),
         tm.CompleteOp(KEY2, "t2", when),
     ]
     assert (yes.tracked, yes.add) == ({}, [])
-    no = _pass_two(tracked=tracked, lists=_lists(items), answers={LIST: False})
+    no = _pass_two(tracked=tracked, **_asked(False))
     assert no.complete == []
-    assert [op.key for op in no.add] == ([] if items is None else [KEY, KEY2])
-    # An answer about another list, and a line with no mark, change nothing.
-    other = _pass_two(tracked=tracked, lists=_lists(items), answers={OTHER: True})
-    assert (other.complete, other.add, other.tracked) == ([], [], tracked)
-    unmarked = _pass_two(lists=_lists(items), answers={LIST: True})
+    assert [op.key for op in no.add] == [KEY, KEY2]
+    # An answer about another list, a list that cannot be read, and a line with no
+    # mark change nothing.
+    asked = {KEY, KEY2}
+    for more in ({"answers": {OTHER: True}}, {"answers": {LIST: True}, "lists": {}}):
+        same = _pass_two(tracked=tracked, asked=asked, **more)
+        assert (same.complete, same.add, same.tracked) == ([], [], tracked)
+    unmarked = _pass_two(**_asked(True))
     assert (unmarked.complete, unmarked.add) == ([], [])
 
 
-def _lists(items):
-    return {} if items is None else {LIST: items}
+def test_the_answer_is_only_about_the_tasks_in_the_question():
+    plan = _pass_two(
+        tracked=_marked(_two()), lists={LIST: []}, answers={LIST: True}, asked={KEY}
+    )
+    assert [op.key for op in plan.complete] == [KEY]
+    assert set(plan.tracked) == {KEY2}
+    assert tm.GONE_AT in plan.tracked[KEY2]
+
+
+def test_a_line_that_completes_nothing_counts_as_gone_too():
+    # The second line is new and has no uid, or its task cannot be completed there.
+    for second in ({**_two()[KEY2], "uid": None}, {**_two()[KEY2], "entity_id": LIST}):
+        tracked = {KEY: _two()[KEY], KEY2: second}
+        wants = _desired([_want(), _want("t2", "Sweep the chimney", blocked=True)])
+        first = _pass_two(tracked=tracked, lists={LIST: []}, desired=wants)
+        assert tm.GONE_AT in first.tracked[KEY]
+        later = _pass_two(first, seconds=GRACE_S, lists={LIST: []}, desired=wants)
+        assert later.complete == []
+        assert KEY in later.ask
+
+
+def test_old_lines_that_come_back_after_put_them_back_go_away():
+    no = _pass_two(tracked=_marked(_two()), lists={LIST: []}, **_asked(False))
+    assert no.tracked[KEY]["replaces"] == [_two()[KEY]["uid"]]
+    old = [_item(summary=e["summary"], uid=e["uid"]) for e in _two().values()]
+    new = [_item(summary=op.summary, uid=f"new-{op.key}") for op in no.add]
+    plan = _pass_two(no, lists={LIST: old + new})
+    assert sorted(op.item for op in plan.remove) == sorted(i["uid"] for i in old)
+    assert {k: e["uid"] for k, e in plan.tracked.items()} == {
+        k: f"new-{k}" for k in (KEY, KEY2)
+    }
+    assert plan.add == []
+
+
+def test_a_task_keeps_its_earlier_lines_over_a_completion_and_an_adoption():
+    """Each line that Home Keeper put on the list for a task goes if it comes back."""
+    lost = {**_entry(uid="new"), "replaces": ["old"]}
+    back = _item(uid="old")
+    done = _plan(
+        tracked=_tracked(lost),
+        desired=_desired([_want(last_completed=NOW_ISO)]),
+        items=[_item(uid="new")],
+    )
+    assert done.tracked[KEY]["replaces"] == ["old"]
+    # A person writes the line before Home Keeper does.
+    gone = _marked(_two())
+    same = _pass_two(tracked=gone, items=[_item(uid="theirs")])
+    assert (same.tracked[KEY]["uid"], same.tracked[KEY]["replaces"]) == (
+        "theirs",
+        ["i1"],
+    )
+    renamed = {**gone[KEY], "summary": "Our words", "user_named": True}
+    theirs = _pass_two(
+        tracked=gone | {KEY: renamed}, items=[_item(uid="theirs")], **_asked(False)
+    )
+    assert theirs.tracked[KEY]["adopted"] is True
+    assert theirs.tracked[KEY]["replaces"] == ["i1"]
+    for _ in range(2):
+        theirs = _pass_two(theirs, items=[_item(uid="theirs"), _item(uid="i1")])
+        assert [op.item for op in theirs.remove] == ["i1"]
+        assert theirs.tracked[KEY]["uid"] == "theirs"
+    # The list moved, so a uid of the old list means nothing.
+    other = _plan(
+        tracked=_tracked({**lost, "entity_id": OTHER}),
+        desired=_desired([_want()]),
+        lists={LIST: [_item(uid="old")], OTHER: [_item(uid="new")]},
+    )
+    assert other.add == []
+    again = _pass_two(tracked=gone, items=[back], **_asked(False))
+    assert again.tracked[KEY]["uid"] == "old"
+
+
+def test_a_line_that_a_person_wrote_again_does_not_end_the_question():
+    """Only the same line proves that the list works again."""
+    tracked = {**_marked(_two()), "m1:t3": {**_entry(uid="i3", summary="C")}}
+    tracked["m1:t3"][tm.GONE_AT] = NOW_ISO
+    wants = _desired([_want(), _want("t2", "Sweep the chimney"), _want("t3", "C")])
+    typed = _pass_two(tracked=tracked, desired=wants, items=[_item(uid="typed")])
+    later = _pass_two(typed, seconds=GRACE_S, desired=wants, items=[_item(uid="typed")])
+    assert (later.complete, later.ask) == ([], {KEY2, "m1:t3"})
+    same = _pass_two(tracked=tracked, desired=wants, items=[_item()])
+    assert tm.GONE_AT not in same.tracked[KEY2]
+    later = _pass_two(same, seconds=GRACE_S, desired=wants, items=[_item()])
+    assert later.ask == set()
+    assert [op.task_id for op in later.complete] == ["t2", "t3"]
+
+
+def _asked(completed):
+    return {"answers": {LIST: completed}, "asked": {KEY, KEY2}}
 
 
 @pytest.mark.parametrize(

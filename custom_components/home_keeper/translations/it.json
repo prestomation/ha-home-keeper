@@ -1566,9 +1566,9 @@
         "step": {
           "init": {
             "title": "Tutte le attività sono sparite da {list}",
-            "description": "Queste attività non sono più nella lista di cose da fare {list}:\n\n{tasks}\n\nLe hai completate?",
+            "description": "Queste attività non sono più nella lista attività {list}:\n\n{tasks}\n\nLe hai completate?\n\nPuoi anche completare le attività in Home Keeper o aggiungere di nuovo le voci alla lista. Questa domanda allora scompare.",
             "menu_options": {
-              "complete": "Segnale come completate",
+              "complete": "Contrassegnale come completate",
               "put_back": "Rimettile nella lista"
             }
           }

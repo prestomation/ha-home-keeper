@@ -1566,7 +1566,7 @@
         "step": {
           "init": {
             "title": "Todas as tarefas sumiram de {list}",
-            "description": "Estas tarefas não estão mais na lista de tarefas {list}:\n\n{tasks}\n\nVocê as concluiu?",
+            "description": "Estas tarefas não estão mais na lista de tarefas {list}:\n\n{tasks}\n\nVocê as concluiu?\n\nVocê também pode concluir as tarefas no Home Keeper ou adicionar os itens à lista novamente. Então esta pergunta desaparece.",
             "menu_options": {
               "complete": "Marcar como concluídas",
               "put_back": "Colocar de volta na lista"

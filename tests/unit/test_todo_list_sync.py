@@ -765,6 +765,49 @@ def test_the_answer_of_the_user_closes_the_question(monkeypatch, completed):
     assert world.sync._answers == {}
 
 
+def test_the_answer_is_for_the_lines_that_are_still_gone(monkeypatch):
+    """The list works again, but its entity still has the empty answer in memory."""
+    world = _all_gone(monkeypatch)
+    services = world.hass.services
+    back = [_item(), _item("Sweep the chimney", uid="i2")]
+    services.on_refresh = lambda _: services._lists.update({LIST: back}) or True
+    asyncio.run(world.sync.async_answer(LIST, completed=True))
+    assert world.store.completed == []
+    assert world.issues.open == {}
+
+
+def test_an_add_that_fails_keeps_the_earlier_lines_and_comes_again(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.hass.services.fail = {"add_item"}
+    asyncio.run(world.sync.async_answer(LIST, completed=False))
+    world.hass.services.fail = set()
+    tried = len(_services(world.hass, "add_item"))
+    world.read([])
+    world.read([])
+    assert len(_services(world.hass, "add_item")) == tried + 2
+    assert world.store.completed == []
+    entries = world.store.get_todo_list_items().values()
+    assert sorted(e["replaces"] for e in entries) == [["i1"], ["i2"]]
+
+
+def test_an_answer_waits_for_a_list_that_cannot_be_read(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.hass.services.get_items_error = RuntimeError("offline")
+    asyncio.run(world.sync.async_answer(LIST, completed=True))
+    assert world.store.completed == []
+    # The user answered, so the question does not come again.
+    assert world.issues.open == {}
+    world.hass.services.get_items_error = None
+    world.read([])
+    assert world.store.completed == [(T1, ORIGIN), ("t2", ORIGIN)]
+
+
+def test_a_name_in_the_question_shows_as_it_is():
+    assert todo_list_sync._plain("Fix [A](b) *now*\n# 2") == (
+        r"Fix \[A\](b) \*now\* \# 2"
+    )
+
+
 def test_an_unload_takes_the_question_back(monkeypatch):
     world = _all_gone(monkeypatch)
     world.sync._take_back_questions()

@@ -24,6 +24,7 @@ driver only supplies the inputs it needs.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -52,7 +53,12 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
-from .todo_items import completed_shown, lists_to_refresh
+from .todo_items import (
+    EMPTY_LIST_GRACE,
+    REPLACES,
+    completed_shown,
+    lists_to_refresh,
+)
 from .todo_sync_driver import TodoSyncDriver
 
 if TYPE_CHECKING:
@@ -67,6 +73,11 @@ ISSUE_TASKS_GONE = "todo_list_tasks_gone"
 def gone_issue_id(entity_id: str) -> str:
     """The id of the repair issue about 1 list."""
     return f"{ISSUE_TASKS_GONE}_{entity_id}"
+
+
+def _plain(text: str) -> str:
+    """*text* as 1 line of Markdown that shows as it is."""
+    return re.sub(r"([\\`*_\[\]<>~#|])", r"\\\1", " ".join(text.split()))
 
 
 # Every store mutation that can change which tasks a profile surfaces, or what a
@@ -233,10 +244,14 @@ class TodoListSync(TodoSyncDriver):
         unasked = {key: entry for key, entry in tracked.items() if key not in self._ask}
         # Before the reads: the plan must not end a hold that this asked no list about.
         uptime = time.monotonic()
+        # Before it does what the user said, it looks 1 last time. An answer that comes
+        # during the reads waits for the next pass, which does that.
+        answers = dict(self._answers)
         items_by_entity = await self._read_lists(
             to_read,
             targets=targets,
-            refresh=lists_to_refresh(unasked, absent=self._absent, uptime=uptime),
+            refresh=lists_to_refresh(unasked, absent=self._absent, uptime=uptime)
+            | answers.keys(),
         )
         if self._stopped:
             return False
@@ -248,7 +263,10 @@ class TodoListSync(TodoSyncDriver):
         )
         lists = {k: v for k, v in store.get_todo_lists().items() if k in to_read}
         lists |= {entity_id: {"shows_completed": True} for entity_id in sorted(keeps)}
-        answers, self._answers = self._answers, {}
+        # An answer about a list that cannot be read waits for it.
+        answers = {k: v for k, v in answers.items() if k in items_by_entity}
+        for entity_id in answers:
+            del self._answers[entity_id]
         plan = todo_list.plan_sync(
             synced=synced,
             tracked=tracked,
@@ -262,6 +280,7 @@ class TodoListSync(TodoSyncDriver):
             shown=self._shown,
             keeps_completed=[k for k, v in lists.items() if v.get("shows_completed")],
             answers=answers,
+            asked=self._ask,
         )
         self._absent, self._shown = plan.absent, plan.shown
         settled = await self._apply(plan, before=tracked)
@@ -274,6 +293,8 @@ class TodoListSync(TodoSyncDriver):
         # refresh — re-enters this class. What they find should be what this pass
         # concluded, not what the one before it did.
         await store.async_set_todo_list_items(settled, lists)
+        if self._stopped:
+            return completed
         self._ask = {
             key
             for key, entry in settled.items()
@@ -303,7 +324,9 @@ class TodoListSync(TodoSyncDriver):
         gone: dict[str, set[str]] = {}
         for key in self._ask:
             entry = tracked[key]
-            gone.setdefault(entry["entity_id"], set()).add(str(entry["summary"]))
+            if entry["entity_id"] not in self._answers:
+                names = gone.setdefault(entry["entity_id"], set())
+                names.add(str(entry["summary"]))
         for entity_id in self._issues - gone.keys():
             ir.async_delete_issue(self._hass, DOMAIN, gone_issue_id(entity_id))
         for entity_id, names in gone.items():
@@ -318,13 +341,16 @@ class TodoListSync(TodoSyncDriver):
                 translation_key=ISSUE_TASKS_GONE,
                 translation_placeholders={
                     "list": state.name if state is not None else entity_id,
-                    "tasks": "\n".join(f"- {name}" for name in sorted(names)),
+                    "tasks": "\n".join(f"- {_plain(name)}" for name in sorted(names)),
                 },
             )
         self._issues = set(gone)
 
     async def async_answer(self, entity_id: str, *, completed: bool) -> None:
-        """Do what the user said about the lines that are all gone from a list."""
+        """Do what the user said about the lines that are all gone from a list.
+
+        Only for the lines that are still gone in a new answer of the list.
+        """
         self._answers[entity_id] = completed
         await self.async_sync(force=True)
 
@@ -516,5 +542,11 @@ class TodoListSync(TodoSyncDriver):
                 payload,
             )
             if not ok:
-                settled.pop(add.key, None)
+                entry = settled.pop(add.key, None)
+                if entry and entry.get(REPLACES):
+                    # It still has to know the earlier lines, so it stays, as an add
+                    # that is old enough to be repeated.
+                    added_at = datetime.fromisoformat(str(entry["added_at"]))
+                    old = (added_at - 2 * EMPTY_LIST_GRACE).isoformat()
+                    settled[add.key] = {**entry, "added_at": old}
         return settled

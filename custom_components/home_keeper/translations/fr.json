@@ -1566,7 +1566,7 @@
         "step": {
           "init": {
             "title": "Toutes les tâches ont disparu de {list}",
-            "description": "Ces tâches ne sont plus dans la liste de tâches {list} :\n\n{tasks}\n\nLes avez-vous terminées ?",
+            "description": "Ces tâches ne sont plus dans la liste de tâches {list} :\n\n{tasks}\n\nLes avez-vous terminées ?\n\nVous pouvez aussi terminer les tâches dans Home Keeper ou ajouter à nouveau les éléments à la liste. Cette question disparaît alors.",
             "menu_options": {
               "complete": "Les marquer comme terminées",
               "put_back": "Les remettre dans la liste"
