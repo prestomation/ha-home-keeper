@@ -353,7 +353,9 @@ async def _all_gone(
     await sync.async_sync(force=True)
     family._attr_todo_items = []
     await sync.async_sync(force=True)
-    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds()
+    # 1 second more. In a second call of this helper, the clock of the first call still
+    # stands still, and the difference of 2 floats can be less than the grace time.
+    later = todo_list_sync.time.monotonic() + ABSENT_GRACE.total_seconds() + 1
     monkeypatch.setattr(
         todo_list_sync, "time", SimpleNamespace(monotonic=lambda: later)
     )
