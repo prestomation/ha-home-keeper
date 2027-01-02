@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { auditOutlines } from '../outline-audit';
 import { ASSET, PART, TASK } from '../fixture-ids';
+import { FamilyCar, openMeterDialog, removeFamilyCar, seedFamilyCar } from '../family-car';
 import { openListFilters, setTaskLayout } from './helpers';
 
 /**
@@ -74,6 +75,8 @@ const SETTINGS = [
   'companions',
   'transfer',
 ];
+
+let familyCar: FamilyCar | null = null;
 
 const VIEWS: View[] = [
   // Tasks
@@ -254,6 +257,20 @@ const VIEWS: View[] = [
     before: async (page) => {
       await panel(page).locator('.d-edit').click();
       await expect(panel(page).locator('.hk-drawer[data-open] .hk-drawer-sticky')).toBeVisible();
+    },
+  },
+  {
+    name: 'Appliance page, meter dialog with a warning',
+    url: '/home-keeper/appliances',
+    before: async (page) => {
+      familyCar = await seedFamilyCar();
+      const dialog = await openMeterDialog(page, familyCar);
+      await dialog.locator('ha-form input').fill('61000');
+      await expect(dialog.locator('.hk-meter-alerts ha-alert')).toBeVisible();
+    },
+    after: async () => {
+      await removeFamilyCar(familyCar);
+      familyCar = null;
     },
   },
   // Settings

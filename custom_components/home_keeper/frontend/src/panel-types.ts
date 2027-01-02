@@ -7,6 +7,7 @@
  * panel, so they stay here rather than widening the shared surface.
  */
 
+import type { Meter } from './meters';
 import type { StagedPhoto } from './photo-staging';
 import type { StepRow } from './steps';
 import type {
@@ -14,6 +15,7 @@ import type {
   Completion,
   DeclarativeCompanion,
   ImportReport,
+  MeterPreview,
   Skip,
   Task,
 } from './types';
@@ -162,6 +164,30 @@ export interface MoveCompletionDialogState {
    *  one date field on one entry — so the two share a dialog and differ only in
    *  which service the save calls. */
   kind?: 'completion' | 'skip';
+}
+/** The dialog that sets a meter (`panel-meters.ts`). */
+export interface MeterDialogState {
+  /** Set while the call runs, so a second press is ignored. */
+  busy?: boolean;
+  meter: Meter | null;
+  /** The number in the field, or undefined when the field has none. */
+  value?: number;
+  /** The user pressed the button once for a value that needs a second press. */
+  confirmed?: boolean;
+  error?: string;
+  /** The last answer about what a value does to the tasks. */
+  preview?: MeterPreview;
+  /** Why there is no answer. */
+  previewError?: string;
+  /** The field changed, and there is no answer for the new value yet. */
+  waiting?: boolean;
+  /** A question waits for its time or for its answer. */
+  asking?: boolean;
+  /** The number of the last question. An answer to an older one is dropped. */
+  asked?: number;
+  timer?: number;
+  /** What the home looked like at the last question. A change asks again. */
+  seen?: string;
 }
 /** One task's completion list within a history dialog (live or archived). */
 export interface HistoryGroup {

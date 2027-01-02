@@ -34,6 +34,7 @@ export const OVERLAY_KINDS = [
   'declarative',
   'preset',
   'label',
+  'meter',
   'confirm',
   'spendSheet',
   'deferMenu',

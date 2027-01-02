@@ -39,6 +39,7 @@ import type {
   DeclarativeDialogState,
   EditState,
   GroupBy,
+  MeterDialogState,
   MoveCompletionDialogState,
   NoteTarget,
   PresetDialogState,
@@ -265,6 +266,10 @@ export interface PanelHost extends HTMLElement {
     editable: boolean,
     placeholder?: string,
   ): string;
+  /** The state of the dialog that sets a meter (`panel-meters.ts`). */
+  _meterDialog: MeterDialogState;
+  /** How many times the store said that the data changed. */
+  _dataPushes: number;
   /** The "move completion date" dialog's state. Its `kind` says whether the entry
    *  being re-dated is a completion or a skip — the interaction is the same. */
   _moveCompletion: MoveCompletionDialogState;

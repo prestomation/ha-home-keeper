@@ -98,6 +98,10 @@ Any signed-in user can use these surfaces:
   task data, so it follows the task.
 - Check off, add, change and remove the steps of a task (`home_keeper.check_step`).
 - Read tasks and profiles.
+- Learn that the data changed (`home_keeper/subscribe`). The message holds no data.
+- Ask what a new value of a meter does to the tasks that read it
+  (`home_keeper/preview_meter`). It writes nothing, and it shows only task data that the read
+  of the tasks shows.
 - Read the full record of each appliance, with its parts, documents, costs and serial
   numbers (`home_keeper/get_assets` and `home_keeper.list_assets`).
 - Read the spend and purchase totals, from the cost sensors and from

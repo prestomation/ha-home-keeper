@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 try:
-    from custom_components.home_keeper import sensor_watcher
+    from custom_components.home_keeper import sensor_step, sensor_tasks, sensor_watcher
 except ImportError as err:  # pragma: no cover - the lane without a real HA
     pytest.skip(
         f"sensor_watcher needs a real Home Assistant: {err}", allow_module_level=True
@@ -256,19 +256,13 @@ def test_b14_2_a_folded_request_runs_after_the_pass_and_refreshes():
 def test_b14_2_a_clear_skips_a_task_that_is_already_dormant():
     tasks, states = _six_armed_availability_tasks()
     watcher, _hass, store = _watcher(tasks, states)
-    decision = {
-        "action": "clear",
-        "condition_met": False,
-        "crossed_at": None,
-        "hold_due_at": None,
-    }
+    edge = {"condition_met": False, "crossed_at": None, "condition": ()}
+    step = sensor_step.Step("clear", sensor_step.Memory(edge=edge))
 
     async def go():
         store.tasks["t0"] = {**store.tasks["t0"], "next_due": None}
         # The old armed dict, as a pass that read it before an await still has it.
-        return await watcher._apply_edge(
-            "t0", tasks["t0"] | {"next_due": "x"}, decision
-        )
+        return await watcher._apply("t0", tasks["t0"] | {"next_due": "x"}, step)
 
     assert _run(go) is False
     assert store.completed == []
@@ -303,11 +297,11 @@ def test_b14_6_a_template_that_names_the_entity_is_evaluated():
     cfg = {"entity_id": "sensor.x", "mode": "template", "template": "{{ 1 }}"}
     names = dict(cfg, template="{{ states('sensor.other') == 'on' }}")
     only = frozenset({"sensor.other"})
-    assert sensor_watcher._bound_to_any(cfg, only) is False
-    assert sensor_watcher._bound_to_any(names, only) is True
-    assert sensor_watcher._bound_to_any(cfg, frozenset({"sensor.x"})) is True
+    assert sensor_tasks.reads_any(cfg, only) is False
+    assert sensor_tasks.reads_any(names, only) is True
+    assert sensor_tasks.reads_any(cfg, frozenset({"sensor.x"})) is True
     state_cfg = {"entity_id": "sensor.x", "mode": "state", "state": "sensor.other"}
-    assert sensor_watcher._bound_to_any(state_cfg, only) is False
+    assert sensor_tasks.reads_any(state_cfg, only) is False
 
 
 # ── B14-1 / B14-4: a baseline taken before the entity loaded ─────────────────
@@ -795,16 +789,16 @@ def test_a_task_that_raises_is_logged_and_the_pass_evaluates_the_rest(
 ):
     tasks, states = _six_armed_availability_tasks()
     watcher, _hass, store = _watcher(tasks, states)
-    real = watcher._evaluate_availability
+    real = watcher._evaluate_task
 
-    async def _evaluate(tid, task, **kwargs):
+    async def _evaluate(tid, *args, **kwargs):
         if tid == "t0":
             raise ValueError("year must be in 1..9999, not 10000")
-        return await real(tid, task, **kwargs)
+        return await real(tid, *args, **kwargs)
 
     async def go():
         await watcher.async_baseline()
-        monkeypatch.setattr(watcher, "_evaluate_availability", _evaluate)
+        monkeypatch.setattr(watcher, "_evaluate_task", _evaluate)
         for i in range(6):
             states[f"sensor.d{i}"] = _state("on")
         await watcher.async_evaluate(refresh=False)

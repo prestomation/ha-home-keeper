@@ -9,7 +9,17 @@ import {
   weekdayName,
   type SimpleFreq,
 } from './rrule';
-import type { Asset, Completion, Hass, HassArea, HassLabel, Part, PartLink, Task } from './types';
+import type {
+  Asset,
+  Completion,
+  Hass,
+  HassArea,
+  HassEntity,
+  HassLabel,
+  Part,
+  PartLink,
+  Task,
+} from './types';
 
 /** Home Keeper's own integration domain (`const.DOMAIN`). A task Home Keeper syncs
  *  or materializes itself carries it in `managed_by.integration`, which is how the
@@ -632,12 +642,58 @@ export function formatQuantity(value: number, unit?: string | null, lang?: strin
  * language has to reach the formatter. One decimal at most, the same resolution
  * `round1` keeps, because a maintenance interval does not need more.
  */
-export function formatReading(value: number, unit?: string | null, lang?: string): string {
+export function formatReading(
+  value: number,
+  unit?: string | null,
+  lang?: string,
+  digits = 1,
+): string {
   const text = new Intl.NumberFormat(lang || undefined, {
-    maximumFractionDigits: 1,
+    maximumFractionDigits: digits,
   }).format(value);
   const label = (unit || '').trim();
   return label ? `${text} ${label}` : text;
+}
+
+/** Round a used amount down, so that 99.96 of 100 does not read as a reached target. */
+export function roundUsed(value: number, digits = 1): number {
+  const scale = 10 ** digits;
+  // A difference of 2 readings has float noise: 1000.3 - 1000 is 0.2999999999999545.
+  return Math.floor(value * scale + 1e-6) / scale;
+}
+
+/** A finite number, or undefined for anything else, such as `unavailable`. */
+export function toFinite(raw: unknown): number | undefined {
+  if (raw == null || raw === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** The number that an entity, or one attribute of it, shows now. */
+export function readNumber(
+  state: HassEntity | undefined,
+  attribute?: string | null,
+): number | undefined {
+  return toFinite(attribute ? state?.attributes?.[attribute] : state?.state);
+}
+
+/** How much of its interval a usage task has used. */
+export interface MeterUse {
+  readonly used: number;
+  readonly target: number;
+}
+
+/** The use of a usage task now, or null with no target, no start or no reading. */
+export function meterUse(
+  task: Partial<Task> | null | undefined,
+  hass?: Hass,
+): MeterUse | null {
+  const s = task?.sensor;
+  if (!s || s.mode !== 'usage') return null;
+  if (typeof s.target !== 'number' || typeof s.baseline !== 'number') return null;
+  const reading = readNumber(hass?.states?.[s.entity_id], s.attribute);
+  if (reading === undefined) return null;
+  return { used: Math.max(0, reading - s.baseline), target: s.target };
 }
 
 /**
@@ -1476,8 +1532,7 @@ export function usesSinceReplacement(useTask: Task, replaceTask?: Task): number 
  * Units left before a dormant usage/meter task next comes due, or `null` when there
  * is no live countdown to show.
  *
- * `target - max(0, currentReading - baseline)`, clamped at 0 — the same arithmetic
- * the detail page's meter bar uses (`panel._sensorProgressBar`). Returns `null` for
+ * `target - used` from {@link meterUse}, clamped at 0. Returns `null` for
  * anything that isn't a `usage` sensor task with a numeric `target`/`baseline` and a
  * readable numeric value on the bound entity (a threshold/state task, an un-anchored
  * meter, or an unavailable sensor), so a caller falls back to "Monitored".
@@ -1486,20 +1541,9 @@ export function meterRemaining(
   task: Partial<Task> | null | undefined,
   hass?: Hass,
 ): number | null {
-  const s = task?.sensor;
-  if (!s || task?.recurrence_type !== 'sensor' || s.mode !== 'usage') return null;
-  if (typeof s.target !== 'number' || typeof s.baseline !== 'number') return null;
-  const state = s.entity_id ? hass?.states?.[s.entity_id] : undefined;
-  const raw = state
-    ? s.attribute
-      ? (state.attributes?.[s.attribute] as unknown)
-      : state.state
-    : undefined;
-  if (raw == null || raw === '') return null;
-  const reading = Number(raw);
-  if (Number.isNaN(reading)) return null;
-  const consumed = Math.max(0, reading - s.baseline);
-  return Math.max(0, s.target - consumed);
+  const use = task?.recurrence_type === 'sensor' ? meterUse(task, hass) : null;
+  // The used amount is rounded down, so what is left is rounded up.
+  return use && Math.max(0, use.target - roundUsed(use.used));
 }
 
 /**
@@ -1629,8 +1673,7 @@ export function dueLabel(task: Task, now: Date = new Date(), hass?: Hass): strin
     const remaining = meterRemaining(task, hass);
     if (remaining !== null) {
       const unit = readingUnit(task, hass);
-      const value = unit ? `${round1(remaining)} ${unit}` : `${round1(remaining)}`;
-      return t('due.in_units', { value });
+      return t('due.in_units', { value: formatReading(remaining, unit, getLanguage()) });
     }
     return t('due.monitored');
   }

@@ -20,7 +20,8 @@ modes:
 You set a target, and Home Keeper saves the sensor reading when you create the task. The
 task is due when the meter has gone up by the target from that reading. When you complete
 the task, the count starts again from the current reading. If the reading drops because the
-meter was reset, the count also starts again.
+meter was reset, the count also starts again. You can
+[set the value of some meters](../appliances/appliances.md#meters) on the appliance page.
 
 > **Starting reading.** If the equipment was serviced before you added the task, set
 > **Starting reading** to the reading at that service. For example, your odometer reads

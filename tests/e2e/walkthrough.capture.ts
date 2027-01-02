@@ -51,6 +51,7 @@ import {
   openTaskTab,
 } from './tests/helpers';
 import { openAddTrigger, searchTriggers, showDeviceTriggers } from './automation-triggers';
+import { openMeterDialog, removeFamilyCar, seedFamilyCar } from './family-car';
 import { ASSET, PART, TASK } from './fixture-ids';
 import { FIRMWARE_PRESET, markAllPresetsSeen, suggestOnly } from './user-data';
 import { DESKTOP, PHONE, Viewport } from './viewports';
@@ -325,14 +326,14 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   const countChip = countedRow.locator('ha-assist-chip.hk-counted').first();
   await expect(countChip).toHaveAttribute('label', /^\d+ of 25 wears$/);
   const wears = Number(((await countChip.getAttribute('label')) ?? '').split(' ')[0]);
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
   // Done on the row counts one use. The chip is the feedback, so linger on the new
   // number rather than cutting away the moment the click lands.
   await countedRow.locator('.done-btn').first().click();
   await expect(countChip).toHaveAttribute('label', `${wears + 1} of 25 wears`, {
     timeout: 15_000,
   });
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
   await allBtn.click();
   await page.waitForTimeout(BEAT);
 
@@ -345,7 +346,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await searchBox.click();
   await searchBox.pressSequentially('filter', { delay: 110 });
   await expect(panel.locator('#hk-list ha-card.hk-card')).not.toHaveCount(0);
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
   await panel.locator('.hk-search-clear').click();
   await expect(searchBox).toHaveValue('');
   await page.waitForTimeout(BEAT);
@@ -507,7 +508,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   //      the tour changes nothing here either.
   await panel.locator('.d-edit').click();
   await expect(panel.locator('#hk-task-form')).toBeVisible();
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
   await panel.locator('#f-cancel').click();
   await expect(panel.locator('#hk-form')).toHaveCount(0);
   await page.waitForTimeout(BEAT);
@@ -536,7 +537,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.waitForTimeout(BEAT);
   await panel.locator('.d-dup').click();
   await expect(panel.locator('#hk-task-form')).toBeVisible();
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
   await panel
     .locator('#hk-task-form ha-selector-text input')
     .first()
@@ -730,7 +731,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   // rewrite is the argument for the field, and only motion shows it.
   await numberAt(1).fill('700'); // Starting reading
   await expect(panel.locator('#hk-sensor-hint')).toContainText('The count starts from 700');
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
   // Flip "Also come due on a schedule" — the three backstop fields appear, already
   // seeded, and the summary gains its second half. That reveal is the beat.
   await panel.locator('#hk-task-form ha-selector-boolean ha-switch').first().click();
@@ -741,7 +742,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     'Every 300 of use, or every 6 months',
   );
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(BEAT * 3); // linger on the summary + "whichever comes first"
+  await page.waitForTimeout(BEAT * 2); // linger on the summary + "whichever comes first"
 
   // 3a2. **State** mode — the binary-sensor case, and the one that only reads as a
   //      motion: bind a binary_sensor and the value control *changes shape*, from a
@@ -779,7 +780,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     'When it changes to on',
   );
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(BEAT * 3);
+  await page.waitForTimeout(BEAT * 2);
 
   // Reset by re-opening the panel fresh — closing the create form does a full
   // route change back to /home-keeper that can race a click (the screenshots
@@ -889,6 +890,19 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await panel.locator('.hk-subtab[data-tab="history"]').click();
   await expect(panel.locator('.hk-hist-group').first()).toBeVisible();
   await page.waitForTimeout(BEAT * 2);
+
+  // 4-meter. Meters (#603): the Tasks tab lists the odometer that 3 tasks share, and
+  //          the dialog shows what a new value does to each one.
+  const car = await seedFamilyCar();
+  const meterDialog = await openMeterDialog(page, car);
+  await meterDialog.locator('ha-form input').fill('49500');
+  await expect(meterDialog.locator('.hk-meter-effects')).toContainText('4,500 of 10,000 km');
+  await page.waitForTimeout(BEAT * 2);
+  await meterDialog.locator('.hk-meter-set').click();
+  await expect(panel.locator('.hk-meter-value').first()).toHaveText('49,500 km');
+  await page.waitForTimeout(BEAT);
+  await removeFamilyCar(car);
+  await page.goto(`/home-keeper/appliances/${ASSET.waterHeater}`, { waitUntil: 'domcontentloaded' });
 
   // 4b. An appliance an integration manages. Battery Notes owns the Batteries
   //     appliance and its part list, one part per battery type; the counts are the

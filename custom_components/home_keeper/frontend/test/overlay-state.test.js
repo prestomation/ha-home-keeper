@@ -21,7 +21,7 @@ describe('overlayStep', () => {
     expect(isBusy(NO_OVERLAY)).toBe(false);
     expect(topOverlay(NO_OVERLAY)).toBeNull();
     expect(MENU_KINDS).toEqual(['deferMenu', 'actionSheet']);
-    expect(OVERLAY_KINDS).toHaveLength(15);
+    expect(OVERLAY_KINDS).toHaveLength(16);
   });
 
   it('is busy while any overlay is open, also a menu or a sheet', () => {

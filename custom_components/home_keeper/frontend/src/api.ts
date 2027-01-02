@@ -9,8 +9,9 @@ import type {
   EntityKeyList,
   Hass,
   HassLabel,
-  ImportReport,
   HomeKeeperOptions,
+  ImportReport,
+  MeterPreview,
   NotifyRun,
   NotifyRunOptions,
   PanelTabInfo,
@@ -183,6 +184,38 @@ export async function runNotification(
     return_response: true,
   });
   return { matched: res?.response?.matched ?? 0, sent: res?.response?.sent ?? null };
+}
+
+/**
+ * Set a meter entity to *value* through the native `set_value` action of its domain.
+ *
+ * The call goes over the user's own connection, so Home Assistant checks the permission
+ * and the limits, and its message comes back in the error. The value is in another
+ * integration, so no Home Keeper service changes it.
+ */
+export async function setMeterValue(hass: Hass, entityId: string, value: number): Promise<void> {
+  await hass.callWS({
+    type: 'call_service',
+    domain: entityId.split('.', 1)[0],
+    service: 'set_value',
+    service_data: { value },
+    target: { entity_id: entityId },
+  });
+}
+
+/** Ask the backend what *value* does to each task that reads the meter. Writes nothing. */
+export async function previewMeter(
+  hass: Hass,
+  entityId: string,
+  attribute: string,
+  value: number,
+): Promise<MeterPreview> {
+  return hass.callWS<MeterPreview>({
+    type: 'home_keeper/preview_meter',
+    entity_id: entityId,
+    attribute: attribute || null,
+    value,
+  });
 }
 
 const INTRO_DISMISSED_KEY = 'home_keeper_intro_dismissed';

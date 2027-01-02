@@ -51,6 +51,12 @@ import {
   wireControls,
 } from './panel-controls';
 import { renderDeclarativeDialog } from './panel-declarative';
+import {
+  emptyMeterDialog,
+  leaveMeterDialog,
+  patchMeters,
+  renderMeterDialog,
+} from './panel-meters';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
 import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
@@ -156,6 +162,7 @@ import {
   type EditState,
   type GroupBy,
   type ActionSheetState,
+  type MeterDialogState,
   type MoveCompletionDialogState,
   type NoteTarget,
   type PresetDialogState,
@@ -287,6 +294,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     task: null,
     ts: '',
   };
+  _meterDialog: MeterDialogState = emptyMeterDialog();
+  _dataPushes = 0;
   _snooze: SnoozeState = emptySnoozeState();
   _skip: SkipState = emptySkipState();
   _actionSheet: ActionSheetState = { task: null };
@@ -506,6 +515,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // Keep selectors/pickers current without a disruptive full re-render.
     for (const el of this._liveHassEls) el.hass = hass;
     feedTabsHass(this, hass);
+    patchMeters(this);
     if (this.isConnected) void this._push.update(hass);
     if (first && !this._loaded && !this._refreshing) void this._refresh();
     else this._liveRefresh(hass);
@@ -549,6 +559,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    *  another person (#658). The card uses the same one. */
   private _push = new DataSubscription(() => {
     this._live = refreshStep(this._live, { type: 'change' });
+    // The load waits for an open meter dialog, which asks for its results again itself.
+    this._dataPushes += 1;
+    patchMeters(this);
     window.setTimeout(() => this._loadIfDue(), PUSH_WAIT_MS);
   });
 
@@ -733,8 +746,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     this._setAssetEdit({ open: false, asset: null });
     this._setNoteEdit(null);
     this._setStepEdit(null);
-    // The spend sheet belongs to the task list.
+    // The spend sheet belongs to the task list, and the meter dialog to its appliance.
     this._closeOverlay('spendSheet', false);
+    leaveMeterDialog(this);
     // A confirmation asks about the page that opened it. Its button would act on a
     // record of the page before, so it closes too. Its opener is not on the new page,
     // so the keyboard goes to the start of the new page, not to the body.
@@ -3155,6 +3169,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       ['declarative', renderDeclarativeDialog],
       ['preset', renderPresetDialog],
       ['label', renderLabelDialog],
+      ['meter', renderMeterDialog],
     ];
     for (const [kind, draw] of dialogs) if (dialogHost && this._isOpen(kind)) draw(this, dialogHost);
     // renderConfirmDeleteDialog appends directly to document.body (not shadow root).

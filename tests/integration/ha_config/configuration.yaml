@@ -84,6 +84,13 @@ template:
         unit_of_measurement: "h"
         state_class: total_increasing
         state: "{{ 780 }}"
+  # A read-only hour meter, for the row with no button on the Meters card.
+  - sensor:
+      - name: "Engine hours"
+        unique_id: demo_engine_hours
+        unit_of_measurement: "h"
+        state_class: total_increasing
+        state: "{{ 1204 }}"
   # Two parts that report the life they have left, in two different time units, so the
   # integration presets' time template can be rendered in a real Home Assistant (see
   # tests/integration/test_declarative_presets.py). 600 minutes is 10 hours, under the
@@ -149,6 +156,15 @@ input_number:
     max: 1000000
     step: 1
     initial: 0
+  # An odometer that a person keeps by hand, for the Meters card of an appliance
+  # (tests/e2e/family-car.ts). Each start sets it back to the same value.
+  demo_car_odometer:
+    name: Car odometer
+    min: 0
+    max: 999999
+    step: 1
+    initial: 48210
+    unit_of_measurement: km
 
 # Drives ``binary_sensor.hk_demo_water_tank_low`` above, so the state-mode sensor
 # task test can flip a real binary sensor between off and on.

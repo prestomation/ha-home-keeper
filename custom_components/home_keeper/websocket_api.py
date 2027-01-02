@@ -249,6 +249,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(
         hass, caller.websocket(ws_upcoming_occurrences)
     )
+    websocket_api.async_register_command(hass, caller.websocket(ws_preview_meter))
     websocket_api.async_register_command(hass, caller.websocket(ws_update_skip))
     websocket_api.async_register_command(hass, caller.websocket(ws_move_skip))
     websocket_api.async_register_command(hass, caller.websocket(ws_delete_skip))
@@ -714,6 +715,39 @@ async def ws_move_occurrence(
         return
     await coord.async_request_refresh()
     connection.send_result(msg["id"], {"task": task})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_keeper/preview_meter",
+        vol.Required("entity_id"): str,
+        vol.Required("value"): finite_float,
+        vol.Optional("attribute"): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+@_with_coordinator()
+async def ws_preview_meter(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    coord: HomeKeeperCoordinator,
+) -> None:
+    """What a new value of a meter does to each task of the entity.
+
+    The dialog that sets a meter asks this before it calls the native action. The
+    watcher answers with the rules of a real pass (``sensor_step``), and nothing is
+    written. Open to each user: it shows only tasks that ``get_tasks`` shows.
+    """
+    if coord.sensor_watcher is None:
+        _not_loaded(hass, connection, msg)
+        return
+    connection.send_result(
+        msg["id"],
+        coord.sensor_watcher.preview_meter(
+            msg["entity_id"], msg.get("attribute"), msg["value"]
+        ),
+    )
 
 
 @websocket_api.websocket_command(

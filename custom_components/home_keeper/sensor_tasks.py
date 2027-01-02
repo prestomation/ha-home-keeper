@@ -117,6 +117,21 @@ def bound_entity_id(task: dict[str, Any]) -> str | None:
     return cfg.get("entity_id") if cfg else None
 
 
+def reads_any(cfg: dict[str, Any], entity_ids: frozenset[str]) -> bool:
+    """Whether a state change of one of *entity_ids* can change this binding.
+
+    The bound entity always can. A template can also read other entities, so a
+    template that names one of them is evaluated too. A template that reads an
+    entity in some other way waits for the periodic pass.
+    """
+    if cfg.get("entity_id") in entity_ids:
+        return True
+    if cfg.get("mode") != SENSOR_MODE_TEMPLATE:
+        return False
+    template = str(cfg.get("template") or "")
+    return any(eid in template for eid in entity_ids)
+
+
 def parse_reading(raw: Any) -> float | None:
     """Coerce a raw state / attribute value to ``float``, or ``None`` if not numeric.
 

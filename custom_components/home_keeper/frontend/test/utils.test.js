@@ -34,6 +34,10 @@ import {
   isOverdue,
   isSafeImageUrl,
   meterRemaining,
+  meterUse,
+  readNumber,
+  roundUsed,
+  toFinite,
   navigateTo,
   normalizeIcon,
   notifyRowChip,
@@ -731,7 +735,7 @@ describe('dueLabel', () => {
       },
     };
     const hass = { states: { 'sensor.odometer': { state: '48000' } } };
-    expect(dueLabel(task, now, hass)).toBe('in 7000 miles');
+    expect(dueLabel(task, now, hass)).toBe('in 7,000 miles');
   });
   it('falls back to the entity unit_of_measurement when the binding has no unit', () => {
     const task = {
@@ -801,7 +805,56 @@ describe('dueLabel', () => {
   });
 });
 
+describe('roundUsed', () => {
+  it('rounds down, so a target that is not reached does not read as reached', () => {
+    expect(roundUsed(99.96)).toBe(99.9);
+    expect(roundUsed(99.6, 0)).toBe(99);
+    expect(roundUsed(100, 0)).toBe(100);
+    expect(roundUsed(1.239, 2)).toBe(1.23);
+  });
+  it('ignores the float noise of a difference', () => {
+    expect(roundUsed(1000.3 - 1000)).toBe(0.3);
+  });
+});
+
+describe('readNumber', () => {
+  it('reads the state, or the attribute', () => {
+    const state = { entity_id: 'x', state: '5', attributes: { total: 7 } };
+    expect(readNumber(state)).toBe(5);
+    expect(readNumber(state, null)).toBe(5);
+    expect(readNumber(state, 'total')).toBe(7);
+    expect(readNumber(state, 'none')).toBeUndefined();
+    expect(readNumber(undefined)).toBeUndefined();
+    expect(readNumber(undefined, 'total')).toBeUndefined();
+  });
+  it('has no number for a text, an empty value and an infinite one', () => {
+    for (const raw of ['', null, undefined, 'unavailable', 'inf', 'Infinity', NaN]) {
+      expect(toFinite(raw)).toBeUndefined();
+    }
+    expect(toFinite(0)).toBe(0);
+  });
+});
+
+describe('meterUse', () => {
+  it('gives the exact use and the target', () => {
+    const task = { sensor: { mode: 'usage', entity_id: 's', target: 100, baseline: 20 } };
+    const at = (value) => ({ states: { s: { state: value } } });
+    expect(meterUse(task, at('119.96'))).toEqual({ used: 119.96 - 20, target: 100 });
+    expect(meterUse(task, at('10'))).toEqual({ used: 0, target: 100 });
+    expect(meterUse({ sensor: { ...task.sensor, mode: 'state' } }, at('50'))).toBeNull();
+  });
+});
+
 describe('meterRemaining', () => {
+  it('rounds up, so the used amount and what is left make the target', () => {
+    const task = {
+      recurrence_type: 'sensor',
+      sensor: { mode: 'usage', entity_id: 's', target: 100, baseline: 0 },
+    };
+    const left = meterRemaining(task, { states: { s: { state: '99.96' } } });
+    expect(left).toBeCloseTo(0.1, 9);
+  });
+
   const usage = (over = {}) => ({
     recurrence_type: 'sensor',
     sensor: { entity_id: 'sensor.m', mode: 'usage', target: 100, baseline: 20, ...over },

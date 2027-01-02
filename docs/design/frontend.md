@@ -8,13 +8,12 @@ implements:
   - custom_components/home_keeper/frontend/src/data-subscription.ts
   - custom_components/home_keeper/frontend/src/overlay-state.ts
   - custom_components/home_keeper/frontend/src/panel-host.ts
-  - custom_components/home_keeper/frontend/src/panel-chips.ts
-  - custom_components/home_keeper/frontend/src/panel-controls.ts
+  - custom_components/home_keeper/frontend/src/panel-c*.ts
   - custom_components/home_keeper/frontend/src/panel-detail.ts
   - custom_components/home_keeper/frontend/src/panel-i*.ts
   - custom_components/home_keeper/frontend/src/panel-list*.ts
-  - custom_components/home_keeper/frontend/src/panel-parts.ts
-  - custom_components/home_keeper/frontend/src/parts-overview.ts
+  - custom_components/home_keeper/frontend/src/*meters.ts
+  - custom_components/home_keeper/frontend/src/*parts*.ts
   - custom_components/home_keeper/frontend/src/panel-styles.ts
   - custom_components/home_keeper/frontend/src/panel-task-form.ts
   - custom_components/home_keeper/frontend/src/panel-types.ts
@@ -37,7 +36,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 9ec181a8297a
+source_hash: c7732038b1aa
 ---
 
 # Frontend
@@ -104,7 +103,8 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 when to load. A load covers the changes seen at its start: `utils.hkStateSignal`, and the pushes of
 `home_keeper/subscribe` (`data-subscription.ts`). A change during a load or before a failed one
 loads again. The panel waits while `_busy()` or a tap on a step has no answer, and 300 ms after a
-push. For 2 s after its own load, a new state is its echo, but a push is not.
+push. For 2 s after its own load, a new state is its echo, but a push is not. `panel-meters.ts`
+writes live meter states in place. Its dialog gets the results from `home_keeper/preview_meter`.
 
 ### Task layouts, the list bar, preferences and styles
 
