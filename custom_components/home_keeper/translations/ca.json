@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Última substitució",
-          "description": "La data de l'última substitució. No pot ser futura. Si l'esborres, la tasca conserva les seves dates."
+          "description": "La data de l'última substitució. No pot ser futura. Si l'esborres, una tasca amb un interval de temps conserva les seves dates."
         },
         "action": {
           "name": "Acció",

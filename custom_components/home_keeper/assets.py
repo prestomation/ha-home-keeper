@@ -1803,8 +1803,9 @@ def merge_part_update(
 
     * An empty ``last_replaced`` clears the date. In a list it can be a field that the
       caller did not know about, so :func:`_merge_parts` keeps the stored date. The
-      task keeps its dates, because no date is no evidence of a new one
-      (:func:`reconcile.reanchor_edited_parts`).
+      task of a time interval keeps its dates, because no date is no evidence of a new
+      one (:func:`reconcile.reanchor_edited_parts`). The time limit of a counted part
+      then starts at the creation of its task (``reconcile.replacement_backstop_due``).
     * A value that the part cannot use is refused: a unit with no interval, or a time
       limit beside an interval that does not count uses. A list drops it.
     * An empty ``replace_unit`` is refused while the part has an interval. A list reads
@@ -1828,10 +1829,9 @@ def merge_part_update(
         raise AssetValidationError(
             "replace_unit must not be empty while the part has a replace_interval"
         )
-    for key, value in changes.items():
-        blank = not value or (isinstance(value, str) and not value.strip())
-        editable = key in PART_USER_KEYS or key in PART_OWNER_KEYS
-        if editable and not blank and not wanted[key]:
+    # The 2 fields that the normalizer drops when the interval does not need them.
+    for key in ("replace_unit", "replace_also_every"):
+        if changes.get(key) and wanted[key] is None:
             raise AssetValidationError(
                 f"{key} does not fit the interval and the unit of the part",
                 translation_key="part_value_not_used",

@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Reemplazada por última vez",
-          "description": "La fecha del último reemplazo. No puede ser futura. Si la borras, la tarea conserva sus fechas."
+          "description": "La fecha del último reemplazo. No puede ser futura. Si la borras, una tarea con un intervalo de tiempo conserva sus fechas."
         },
         "action": {
           "name": "Acción",

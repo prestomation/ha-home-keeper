@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Última troca",
-          "description": "A data da última troca. Não pode estar no futuro. Se você a limpar, a tarefa mantém as suas datas."
+          "description": "A data da última troca. Não pode estar no futuro. Se você a limpar, uma tarefa com um intervalo de tempo mantém as suas datas."
         },
         "action": {
           "name": "Ação",

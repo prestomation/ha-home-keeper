@@ -7,6 +7,7 @@ edit of the full part list.
 from __future__ import annotations
 
 import copy
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -15,7 +16,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 
 import custom_components.home_keeper as integration
-from custom_components.home_keeper import assets
+from custom_components.home_keeper import assets, reconcile
 from custom_components.home_keeper.const import DOMAIN
 
 from .conftest import coordinator
@@ -134,6 +135,30 @@ async def test_a_cleared_date_leaves_the_dates_of_the_task(hass: HomeAssistant, 
     await _call(hass, "update_part", {**part, "last_replaced": ""})
     assert _parts(hass)["Water filter"]["last_replaced"] is None
     assert _task(hass, f"Replace Water filter ({NAME})") == before
+
+
+async def test_a_cleared_date_moves_the_time_limit_of_a_counted_part(
+    hass: HomeAssistant, hk
+):
+    """The limit then starts at the creation of the task, as the guide says."""
+    await _machine(hass)
+    part = {"asset_id": NAME, "part_id": "Descaler"}
+    limit = {"replace_also_every": {"interval": 12, "unit": "months"}}
+    await _call(hass, "update_part", {**part, **limit, "last_replaced": "2020-01-01"})
+    await hass.async_block_till_done()
+    task = _task(hass, f"Replace Descaler ({NAME})")
+    assert task is not None
+    stored = _parts(hass)["Descaler"]
+    due = reconcile.replacement_backstop_due(stored, task, tz=UTC)
+    assert due is not None
+    assert due.year == 2021
+    await _call(hass, "update_part", {**part, "last_replaced": None})
+    task = _task(hass, f"Replace Descaler ({NAME})")
+    assert task is not None
+    due = reconcile.replacement_backstop_due(_parts(hass)["Descaler"], task, tz=UTC)
+    assert due is not None
+    assert due.year == datetime.fromisoformat(task["created"]).year + 1
+    assert task["next_due"] is None
 
 
 async def test_a_low_stock_makes_the_buy_task(hass: HomeAssistant, hk):

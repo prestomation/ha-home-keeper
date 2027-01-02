@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Sostituito l'ultima volta",
-          "description": "La data dell'ultima sostituzione. Non può essere nel futuro. Se la cancelli, l'attività mantiene le sue date."
+          "description": "La data dell'ultima sostituzione. Non può essere nel futuro. Se la cancelli, un'attività con un intervallo di tempo mantiene le sue date."
         },
         "action": {
           "name": "Azione",
@@ -1556,7 +1556,7 @@
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
     },
     "part_value_not_used": {
-      "message": "Il valore di {field} non è adatto all'intervallo e all'unità di questa parte. Non è cambiato nulla."
+      "message": "Il valore di {field} non è adatto all'intervallo e all'unità di questo ricambio. Non è cambiato nulla."
     },
     "complete_failed": {
       "message": "{error}"

@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Dernier remplacement",
-          "description": "La date du dernier remplacement. Elle ne peut pas être dans le futur. Si vous l'effacez, la tâche garde ses dates."
+          "description": "La date du dernier remplacement. Elle ne peut pas être dans le futur. Si vous l'effacez, une tâche avec un intervalle de temps garde ses dates."
         },
         "action": {
           "name": "Intervention",
