@@ -367,7 +367,7 @@ describe('typing into a part must not rebuild the appliance form (issue #296)', 
     expect(baseOf(panel, 0)).toBe(base);
   });
 
-  it('turns the scan switch off on screen when the tag is cleared', async () => {
+  it('takes the scan switch away when the tag is cleared', async () => {
     // Found in review: the part saved the flag off, but the switch still showed on.
     heater.parts[0] = { ...heater.parts[0], tag_id: 'kitchen', require_tag_scan: true };
     try {
@@ -379,7 +379,7 @@ describe('typing into a part must not rebuild the appliance form (issue #296)', 
         new CustomEvent('value-changed', { detail: { value: { ...dep.data, part_tag_id: '' } } }),
       );
       expect(panel._assetEdit.asset.parts[0].require_tag_scan).toBe(false);
-      expect(dep.data.part_require_tag_scan).toBe(false);
+      expect(names(dep)).not.toContain('part_require_tag_scan');
       expect(dep.data.part_tag_id).toBeUndefined();
     } finally {
       delete heater.parts[0].tag_id;

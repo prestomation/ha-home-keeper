@@ -30,6 +30,7 @@
   "mutate": [
     "custom_components/home_keeper/frontend/src/utils.ts",
     "custom_components/home_keeper/frontend/src/forms.ts",
+    "custom_components/home_keeper/frontend/src/form-changes.ts",
     "custom_components/home_keeper/frontend/src/card-filter.ts",
     "custom_components/home_keeper/frontend/src/documents.ts",
     "custom_components/home_keeper/frontend/src/markdown.ts",

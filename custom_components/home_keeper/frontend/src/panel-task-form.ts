@@ -25,6 +25,7 @@ import {
   daysInMonth,
   formRecurrenceSummary,
   isConsumableQtyField,
+  lockedTaskFields,
   pickFormData,
   seasonCount,
   sensorHintText,
@@ -615,6 +616,25 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         if (photos) formWrap.appendChild(photos);
       }
     }
+  }
+  // Only the owner can change these fields. One line says who that is.
+  const locked = lockedTaskFields(
+    task,
+    consumableOptions(p, task),
+    documentOptions(p, task),
+    p._tags,
+    { readOnly: p._readOnly() },
+  );
+  if (locked.length) {
+    const heading = document.createElement('div');
+    heading.className = 'hk-eyebrow hk-form-section';
+    heading.textContent = t('managed.fieldLocked', { name: task.managed_by?.display_name ?? '' });
+    const form = p._makeForm(locked, pickFormData(formData, locked), () => undefined, {
+      computeLabel: (s) => t('field.' + s.name),
+      computeHelper: () => '',
+    });
+    form.id = 'hk-task-form-locked';
+    formWrap.append(heading, form);
   }
   inner.appendChild(formWrap);
 

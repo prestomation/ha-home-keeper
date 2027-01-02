@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 5adb902fd940
+source_hash: 1a5bc8974355
 ---
 
 # Profiles and notifications
@@ -124,10 +124,10 @@ files on first use, so `notifier` builds payloads in the executor.
 
 `profiles`, `notifications`, `allow_snooze` and `allow_skip` are config entry options, normalized on
 each read by `options.current_options`. The Settings tab (`panel-settings.ts`) edits both lists
-through `set_options`. Its Test button sends `status: all` with `when_empty: all_clear`, so a card
-always arrives. A second button sends `status: none` for the all-clear card, and `profileHasAnyTask`
-decides which of the 2 cards is the other one. `options.profile_removals_in_use` refuses a save that
-deletes a profile that a remaining notification uses.
+through `set_options` and sends only the changes of the user. Its Test button sends `status: all`
+with `when_empty: all_clear`, so a card always arrives. A second button sends `status: none` for the
+all-clear card, and `profileHasAnyTask` selects the other one. `options.profile_removals_in_use`
+refuses a save that deletes a profile that a remaining notification uses.
 
 ## Trade-offs
 

@@ -7,6 +7,7 @@
  */
 
 import * as api from './api';
+import { changesToSend } from './form-changes';
 import { t, tn } from './i18n';
 import { MAX_STEP_TEXT_LEN, MAX_TASK_STEPS } from './limits';
 import { confirmDestructive } from './panel-dialogs';
@@ -26,6 +27,8 @@ import {
   stepCountText,
   stepCounts,
   stepIndent,
+  stepItemRows,
+  stepItems,
   stepRows,
   stepRowsProblem,
   stepsPayload,
@@ -230,7 +233,8 @@ export function patchChecklist(p: PanelHost, taskId: string): void {
 // ── the editor ───────────────────────────────────────────────────────────────
 
 function openStepEditor(p: PanelHost, task: Task): void {
-  p._setStepEdit({ taskId: task.id, rows: stepRows(taskSteps(task)), add: '' });
+  const steps = taskSteps(task);
+  p._setStepEdit({ taskId: task.id, rows: stepRows(steps), opened: stepRows(steps), add: '' });
   p._render();
   p._focus(p.shadowRoot?.querySelector<HTMLElement>('.hk-step-add input') ?? null);
 }
@@ -413,7 +417,20 @@ async function saveSteps(p: PanelHost, edit: StepEditState, button?: Element): P
     async () => {
       if (!p._hass) return;
       try {
-        await api.saveSteps(p._hass, edit.taskId, stepsPayload(edit.rows));
+        const hass = p._hass;
+        const form = { steps: stepItems(edit.rows) };
+        const attempts = (edit.attempts ??= []);
+        const { steps } = await changesToSend(
+          { steps: stepItems(edit.opened) },
+          form,
+          async () => {
+            const task = (await api.getTasks(hass)).find((x) => x.id === edit.taskId);
+            return task && { steps: stepItems(stepRows(taskSteps(task))) };
+          },
+          attempts,
+        );
+        if (steps) attempts.push({ form, sent: { steps } });
+        if (steps) await api.saveSteps(hass, edit.taskId, stepsPayload(stepItemRows(steps)));
         // Another page can be open when the answer comes.
         if (p._stepEdit === edit) closeStepEditor(p);
         await p._refresh();

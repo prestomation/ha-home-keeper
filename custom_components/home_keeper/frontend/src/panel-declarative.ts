@@ -51,6 +51,7 @@ import {
   selText,
   type FormField,
 } from './forms';
+import { changesToSend } from './form-changes';
 import { t, tn } from './i18n';
 import { makeDialog } from './dialogs';
 import { confirmDestructive } from './panel-dialogs';
@@ -469,7 +470,8 @@ export async function openDeclarativeForm(
   const draft = seed
     ? (JSON.parse(JSON.stringify(seed)) as DeclarativeCompanion)
     : emptyDeclarativeCompanion();
-  p._declDialog = { kind: 'form', draft };
+  const opened = seed?.id ? structuredClone(seed) : undefined;
+  p._declDialog = { kind: 'form', draft, opened };
   p._openOverlay('declarative');
   p._render();
 }
@@ -485,15 +487,25 @@ function closeDeclarativeDialog(p: PanelHost): void {
 }
 
 async function saveDeclarative(p: PanelHost, draft: DeclarativeCompanion): Promise<void> {
-  if (!p._hass) return;
+  const hass = p._hass;
+  if (!hass) return;
+  const { opened } = p._declDialog;
   try {
-    if (draft.id) {
-      await api.updateDeclarativeCompanion(p._hass, draft.id, draft);
+    if (opened) {
+      const attempts = (p._declDialog.attempts ??= []);
+      const changes = await changesToSend(
+        opened,
+        draft,
+        async () => (await api.listDeclarativeCompanions(hass)).find((x) => x.id === opened.id),
+        attempts,
+      );
+      attempts.push({ form: structuredClone(draft), sent: changes });
+      await api.updateDeclarativeCompanion(hass, opened.id, changes);
     } else {
       // The backend assigns the id.
       const { id: _drop, ...body } = draft;
       void _drop;
-      await api.addDeclarativeCompanion(p._hass, body);
+      await api.addDeclarativeCompanion(hass, body);
     }
     p._declDialog = { kind: 'picker', draft: null };
     p._closeOverlay('declarative');

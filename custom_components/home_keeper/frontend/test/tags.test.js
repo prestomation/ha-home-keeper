@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../src/api.ts';
-import { buildTaskPayload, selSelectCustom, taskFormData, taskSchema } from '../src/forms.ts';
+import { buildTaskPayload, selSelectCustom, taskFormData, taskFormSchemaKey, taskSchema } from '../src/forms.ts';
 import { setLanguage } from '../src/i18n.ts';
 import { scanRequired, tagName } from '../src/utils.ts';
 
@@ -38,9 +38,24 @@ describe('selSelectCustom', () => {
 });
 
 describe('taskSchema tag fields', () => {
+  it('offers the scan switch only after a tag is set', () => {
+    // With no tag the switch saved as off, and said nothing about it.
+    for (const recurrence_type of ['floating', 'fixed', 'one-off', 'sensor', 'triggered']) {
+      for (const tag_id of [undefined, null, '']) {
+        const got = names(taskSchema({ recurrence_type, tag_id }, [], [], TAGS));
+        expect(got).toContain('tag_id');
+        expect(got).not.toContain('require_tag_scan');
+      }
+    }
+    // The form draws again when a tag comes or goes, and not when it changes.
+    const key = (tag_id) => taskFormSchemaKey({ recurrence_type: 'floating', tag_id });
+    expect(key('a')).not.toBe(key(''));
+    expect(key('a')).toBe(key('b'));
+  });
+
   it('offers both tag controls on every task kind, including triggered', () => {
     for (const recurrence_type of ['floating', 'fixed', 'one-off', 'sensor', 'triggered']) {
-      const got = names(taskSchema({ recurrence_type }, [], [], TAGS));
+      const got = names(taskSchema({ recurrence_type, tag_id: 'a' }, [], [], TAGS));
       expect(got, recurrence_type).toContain('tag_id');
       expect(got, recurrence_type).toContain('require_tag_scan');
     }
@@ -49,7 +64,7 @@ describe('taskSchema tag fields', () => {
   it('offers the tag picker even when no tags are registered', () => {
     // An empty registry is the *normal* first-time state; hiding the field there
     // would leave no way to bind a brand-new sticker at all.
-    const fields = taskSchema({ recurrence_type: 'floating' });
+    const fields = taskSchema({ recurrence_type: 'floating', tag_id: 'a' });
     const got = names(fields);
     expect(got).toContain('tag_id');
     expect(got).toContain('require_tag_scan');
@@ -59,7 +74,7 @@ describe('taskSchema tag fields', () => {
   });
 
   it('threads the live tag list into the picker options', () => {
-    const field = taskSchema({ recurrence_type: 'floating' }, [], [], TAGS).find(
+    const field = taskSchema({ recurrence_type: 'floating', tag_id: 'a' }, [], [], TAGS).find(
       (f) => f.name === 'tag_id',
     );
     expect(field.selector.select.options).toEqual(TAGS);
@@ -67,14 +82,14 @@ describe('taskSchema tag fields', () => {
   });
 
   it('gives the require-scan switch a boolean selector', () => {
-    const field = taskSchema({ recurrence_type: 'floating' }, [], [], TAGS).find(
+    const field = taskSchema({ recurrence_type: 'floating', tag_id: 'a' }, [], [], TAGS).find(
       (f) => f.name === 'require_tag_scan',
     );
     expect(field.selector).toEqual({ boolean: {} });
   });
 
   it('sits with the other attachment fields, right after the area picker', () => {
-    const got = names(taskSchema({ recurrence_type: 'floating' }, [], [], TAGS));
+    const got = names(taskSchema({ recurrence_type: 'floating', tag_id: 'a' }, [], [], TAGS));
     expect(got.indexOf('tag_id')).toBe(got.indexOf('area_id') + 1);
     expect(got.indexOf('require_tag_scan')).toBe(got.indexOf('tag_id') + 1);
   });
@@ -82,6 +97,7 @@ describe('taskSchema tag fields', () => {
   it('omits tag_id alone when the managing integration locks it', () => {
     const locked = {
       recurrence_type: 'floating',
+        tag_id: 'a',
       managed_by: { integration: 'x', display_name: 'X', locked_fields: ['tag_id'] },
     };
     const got = names(taskSchema(locked, [], [], TAGS));
@@ -89,7 +105,7 @@ describe('taskSchema tag fields', () => {
     // Locking one must not take the other with it.
     expect(got).toContain('require_tag_scan');
     expect(taskSchema(locked, [], [], TAGS).length).toBe(
-      taskSchema({ recurrence_type: 'floating' }, [], [], TAGS).length - 1,
+      taskSchema({ recurrence_type: 'floating', tag_id: 'a' }, [], [], TAGS).length - 1,
     );
   });
 
@@ -97,6 +113,7 @@ describe('taskSchema tag fields', () => {
     const fields = taskSchema(
       {
         recurrence_type: 'floating',
+        tag_id: 'a',
         managed_by: { integration: 'x', locked_fields: ['require_tag_scan'] },
       },
       [],
@@ -110,7 +127,7 @@ describe('taskSchema tag fields', () => {
     // `names()`, so only this catches the locked branch contributing anything at
     // all to the schema instead of nothing.
     expect(fields.length).toBe(
-      taskSchema({ recurrence_type: 'floating' }, [], [], TAGS).length - 1,
+      taskSchema({ recurrence_type: 'floating', tag_id: 'a' }, [], [], TAGS).length - 1,
     );
   });
 
@@ -119,6 +136,7 @@ describe('taskSchema tag fields', () => {
     const fields = taskSchema(
       {
         recurrence_type: 'triggered',
+        tag_id: 'a',
         managed_by: { integration: 'x', locked_fields: ['tag_id', 'require_tag_scan'] },
       },
       [],
@@ -130,7 +148,7 @@ describe('taskSchema tag fields', () => {
     expect(got).not.toContain('require_tag_scan');
     expect(got).toContain('area_id');
     expect(fields.length).toBe(
-      taskSchema({ recurrence_type: 'triggered' }, [], [], TAGS).length - 2,
+      taskSchema({ recurrence_type: 'triggered', tag_id: 'a' }, [], [], TAGS).length - 2,
     );
   });
 });

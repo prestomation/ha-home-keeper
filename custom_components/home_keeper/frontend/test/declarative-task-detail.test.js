@@ -163,7 +163,7 @@ describe('a declarative companion task’s page', () => {
     expect(before(dup, companion), 'Duplicate comes before Edit companion').toBe(true);
   });
 
-  it('opens an Edit form without the fields the companion owns, and no Delete', async () => {
+  it('opens an Edit form with the fields of the companion read-only, and no Delete', async () => {
     const panel = await mountTask([task()]);
     panel.shadowRoot.querySelector('.d-edit').click();
 
@@ -175,24 +175,29 @@ describe('a declarative companion task’s page', () => {
       .map((f) => f.name);
     expect(names).toContain('labels');
     expect(names, 'no notes template here, so the notes are the person').toContain('notes');
+    const locked = panel.shadowRoot.querySelector('#hk-task-form-locked');
     for (const owned of ['name', 'recurrence_type', 'device_id', 'area_id', 'sensor_entity_id']) {
-      expect(names, `${owned} belongs to the companion`).not.toContain(owned);
+      expect(names.filter((n) => n === owned), `${owned} belongs to the companion`).toEqual([owned]);
+      expect(locked.schema.find((f) => f.name === owned).disabled).toBe(true);
     }
+    expect(locked.previousElementSibling.textContent).toBe(`Set by ${MANAGED_BY.display_name}`);
     expect(panel.shadowRoot.querySelector('.hk-drawer-delete')).toBeNull();
   });
 
-  it('leaves the notes out of Edit when a notes template writes them', async () => {
+  it('makes the notes read-only when a notes template writes them', async () => {
     const panel = await mountTask([
       task({ managed_by: { ...MANAGED_BY, locked_fields: [...MANAGED_BY.locked_fields, 'notes'] } }),
     ]);
     panel.shadowRoot.querySelector('.d-edit').click();
 
     await waitFor(() => panel.shadowRoot.querySelector('#hk-form'), 5000);
-    const names = [...panel.shadowRoot.querySelectorAll('#hk-form ha-form')]
+    const names = [...panel.shadowRoot.querySelectorAll('#hk-form ha-form:not(#hk-task-form-locked)')]
       .flatMap((f) => f.schema ?? [])
       .map((f) => f.name);
     expect(names).toContain('labels');
     expect(names).not.toContain('notes');
+    const locked = panel.shadowRoot.querySelector('#hk-task-form-locked').schema;
+    expect(locked.find((f) => f.name === 'notes').disabled).toBe(true);
   });
 
   // Done on an armed task the companion auto-clears is worse than a no-op: the

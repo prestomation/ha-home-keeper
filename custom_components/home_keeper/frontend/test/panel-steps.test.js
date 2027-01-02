@@ -601,6 +601,23 @@ describe('the step editor', () => {
     await waitFor(() => !q('.hk-steps-editor'));
   });
 
+  it('keeps the step that another person added while the editor was open', async () => {
+    const { sent, q, panel } = await edit();
+    await panel._hass.callWS({
+      type: 'home_keeper/update_task',
+      updates: { steps: [...TASK.steps, { id: 'd', text: 'Lock the gate' }] },
+    });
+    type(q('[data-step-row="b"] input'), 'Cover the pool pump');
+    q('.hk-steps-save').click();
+    await waitFor(() => saved(sent).length > 1);
+    expect(saved(sent)[1].updates.steps.map((s) => s.text)).toEqual([
+      'Drain <b>hose</b>',
+      'Cover the pool pump',
+      'Close the tap',
+      'Lock the gate',
+    ]);
+  });
+
   it('removes a new row with no question', async () => {
     const { sent, q, all } = await edit();
     type(q('.hk-step-add input'), 'New');
@@ -608,7 +625,9 @@ describe('the step editor', () => {
     all('.hk-step-row').at(-1).querySelector('.hk-step-remove').click();
     q('.hk-steps-save').click();
     expect(scrim()).toBeNull();
-    await waitFor(() => saved(sent).length);
+    // The list is as it was, so there is nothing to send. The editor closes.
+    await waitFor(() => !q('.hk-steps-editor'));
+    expect(saved(sent)).toEqual([]);
   });
 
   it('saves the text that is still in the add box', async () => {

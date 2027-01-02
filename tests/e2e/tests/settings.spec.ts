@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   BLOCKED_SERVICE_WORKER_ERROR,
   callService,
@@ -10,6 +10,19 @@ import {
   trackPanelErrors,
 } from './helpers';
 import { settleToasts } from '../shots';
+
+/** The stored options. A save reloads the entry, and a read in that moment gets
+ *  `not_loaded`, so the read tries again until the entry is there. */
+async function storedOptions(page: Page): Promise<any> {
+  let options: any;
+  await expect(async () => {
+    options = await page.evaluate(async () => {
+      const hass = (document.querySelector('home-assistant') as any).hass;
+      return (await hass.callWS({ type: 'home_keeper/get_options' })).options;
+    });
+  }).toPass({ timeout: 15_000 });
+  return options;
+}
 
 /**
  * Block service workers. A fresh browser context loads Home Assistant, installs its
@@ -263,12 +276,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       await channelField.locator('input').fill('Trash');
       await expect
         .poll(
-          () =>
-            page.evaluate(async () => {
-              const hass = (document.querySelector('home-assistant') as any).hass;
-              const res = await hass.callWS({ type: 'home_keeper/get_options' });
-              return res.options.notifications.find((n: any) => n.id === 'e2e_send')?.channel;
-            }),
+          async () => (await storedOptions(page)).notifications.find((n: any) => n.id === 'e2e_send')?.channel,
           { timeout: 15_000 },
         )
         .toBe('Trash');
@@ -359,12 +367,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       await page.keyboard.press('Escape');
       await expect
         .poll(
-          () =>
-            page.evaluate(async () => {
-              const hass = (document.querySelector('home-assistant') as any).hass;
-              const res = await hass.callWS({ type: 'home_keeper/get_options' });
-              return res.options.notifications.find((n: any) => n.id === 'e2e_pick')?.targets;
-            }),
+          async () => (await storedOptions(page)).notifications.find((n: any) => n.id === 'e2e_pick')?.targets,
           { timeout: 15_000 },
         )
         .toEqual(['persistent_notification']);
@@ -447,12 +450,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
 
       await expect
         .poll(
-          () =>
-            page.evaluate(async () => {
-              const hass = (document.querySelector('home-assistant') as any).hass;
-              const res = await hass.callWS({ type: 'home_keeper/get_options' });
-              return res.options.notifications.map((n: any) => n.channel);
-            }),
+          async () => (await storedOptions(page)).notifications.map((n: any) => n.channel),
           { timeout: 15_000 },
         )
         .toEqual(['Trash', 'Medication']);
@@ -529,11 +527,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
 
       // Nothing was sent, so the profile is still there.
       expect(
-        await page.evaluate(async () => {
-          const hass = (document.querySelector('home-assistant') as any).hass;
-          const res = await hass.callWS({ type: 'home_keeper/get_options' });
-          return res.options.profiles.map((p: any) => p.id);
-        }),
+        (await storedOptions(page)).profiles.map((p: any) => p.id),
       ).toContain('e2e_guard_used');
 
       // The free profile: asked for first, then deleted.
@@ -543,12 +537,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       await scrim.locator('ha-button', { hasText: 'Delete' }).click();
       await expect
         .poll(
-          () =>
-            page.evaluate(async () => {
-              const hass = (document.querySelector('home-assistant') as any).hass;
-              const res = await hass.callWS({ type: 'home_keeper/get_options' });
-              return res.options.profiles.map((p: any) => p.id);
-            }),
+          async () => (await storedOptions(page)).profiles.map((p: any) => p.id),
           { timeout: 15_000 },
         )
         .toEqual(['home_keeper_all_tasks', 'e2e_guard_used']);
