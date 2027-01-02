@@ -6,16 +6,17 @@ then gets disabled entities. On enables only what the option disabled: an entity
 the user disabled stays disabled. The entity ids stay through off and on.
 """
 
-import re
 import time
 from datetime import UTC, datetime
 
-from conftest import HA_URL, call_service, get_state
+from conftest import HA_URL, call_service, count_log, get_state, wait_for_log
 from ha_registry import entity_registry, find_device, ws_send
 
 STUB_DOMAIN = "home_keeper_battery_notes"
 STUB_DEVICE_KEY = "e2e_battery_device"
 SUFFIXES = ("_done", "_next_due", "_overdue")
+#: Home Assistant writes this when it reloads the entry after an enable.
+RELOAD = r"Reloading configuration entries because disabled_by changed.*home_keeper"
 
 
 def _task_entries(ha, task_id: str) -> dict[str, dict]:
@@ -70,6 +71,28 @@ def _set_disabled_by(ha, entity_id: str, disabled_by: str | None) -> None:
     assert msg.get("success"), msg
 
 
+def _enable_and_wait(ha) -> None:
+    """Set the option to on, and wait for the reload that it causes.
+
+    Home Assistant reloads the entry about 30 seconds after an enable. Without this
+    wait, a later test calls a service while Home Keeper is not loaded.
+    """
+    reloads = count_log(ha, RELOAD)
+    call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
+    assert wait_for_log(ha, RELOAD, 90, seen=reloads)
+    time.sleep(1)  # The reload starts after the log line.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        reply = ws_send(
+            ha.headers["Authorization"].split(" ", 1)[1],
+            {"type": "config_entries/get", "domain": "home_keeper"},
+        )
+        if [entry["state"] for entry in reply["result"]] == ["loaded"]:
+            return
+        time.sleep(1)
+    raise AssertionError("Home Keeper did not load again")
+
+
 def _unavailable_rows(ha, entity_ids: set[str], start: datetime) -> list[str]:
     r = ha.get(
         f"{HA_URL}/api/logbook/{start.isoformat()}",
@@ -92,29 +115,11 @@ def _hk_entities(ha) -> set[str]:
     return set(r.json())
 
 
-def _enable_reloads(ha) -> int:
-    """How many times Home Assistant reloaded Home Keeper after an enable."""
-    r = ha.get(f"{HA_URL}/api/error_log", timeout=30)
-    r.raise_for_status()
-    return len(
-        re.findall(
-            r"because disabled_by changed in entity registry: .*home_keeper_test_entry",
-            r.text,
-        )
-    )
-
-
-def _is_live(ha, entity_id: str) -> bool:
-    """Whether the entity is there and Home Keeper is loaded."""
-    state = get_state(ha, entity_id)
-    return state is not None and state["state"] != "unavailable"
-
-
 def test_the_switch_disables_and_enables_the_task_entities(ha):
     device = find_device(ha, STUB_DOMAIN, STUB_DEVICE_KEY)
     assert device is not None, "the battery-notes stub should own a device"
     task_id = _add_task(ha, "Device entities switch probe", device["id"])
-    later_id = None
+    later_id, is_off = None, False
     try:
         before = _wait_entries(
             ha, task_id, lambda e: all(x["disabled_by"] is None for x in e.values())
@@ -127,6 +132,7 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
 
         start = datetime.now(UTC)
         call_service(ha, "home_keeper", "set_options", {"task_device_entities": False})
+        is_off = True
         off = _task_entries(ha, task_id)
         assert off["_done"]["disabled_by"] == "integration"
         assert off["_overdue"]["disabled_by"] == "integration"
@@ -145,25 +151,19 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
             lambda e: all(x["disabled_by"] == "integration" for x in e.values()),
         )
 
-        reloads = _enable_reloads(ha)
-        call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
+        _enable_and_wait(ha)
+        is_off = False
         on = _task_entries(ha, task_id)
         assert on["_done"]["disabled_by"] is None
         assert on["_overdue"]["disabled_by"] is None
         assert on["_next_due"]["disabled_by"] == "user"
         assert {s: e["entity_id"] for s, e in on.items()} == ids
-        # Home Assistant reloads the entry about 30 seconds after an enable, and that
-        # adds the entities again. Wait for the reload itself: a state can be there
-        # before it, and then the reload comes in the middle of a later test.
-        deadline = time.monotonic() + 90
-        while time.monotonic() < deadline and _enable_reloads(ha) == reloads:
-            time.sleep(1)
-        assert _enable_reloads(ha) > reloads
-        while time.monotonic() < deadline and not _is_live(ha, ids["_overdue"]):
-            time.sleep(1)
-        assert _is_live(ha, ids["_overdue"])
+        assert (get_state(ha, ids["_overdue"]) or {}).get("state") in ("on", "off")
     finally:
-        call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
-        for tid in (task_id, later_id):
-            if tid:
-                call_service(ha, "home_keeper", "delete_task", {"task_id": tid})
+        try:
+            if is_off:
+                _enable_and_wait(ha)
+        finally:
+            for tid in (task_id, later_id):
+                if tid:
+                    call_service(ha, "home_keeper", "delete_task", {"task_id": tid})
