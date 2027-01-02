@@ -72,7 +72,8 @@ Order: P0, then bugs, then dependency batches, then features that the maintainer
 - **Bug.** Always fix it. A worker writes the failing test first. This holds for bugs that
   a human opened and for bugs that a bot opened.
 - **Feature request.** A worker makes an options Artifact (see below), and then builds the
-  recommended option at once. Do not wait for an answer. The maintainer tests and merges it.
+  recommended option at once. Before the merge, the person who asked gets at least 3 days to
+  try the preview ("How a request becomes a feature" in `docs/INTENT.md`). Set a reminder.
 - **Design item.** Make an Artifact with options and a recommendation. Do not ask first.
 - **Dependency update.** Test all updates together. Ship them when green. Skip an update that
   breaks something. File a `needs-operator` item only if a deep problem blocks later updates.
@@ -116,8 +117,7 @@ Put its link in the backlog item. An answer that differs corrects `INTENT.md` an
 
 - Open the PR as a draft. Follow `pr-workflow.md` and `changelog-and-release.md`.
 - A PR for a bug or feature that a human reported: the maintainer merges it, unless it meets
-  the auto-merge rubric below. The coordinator makes it green, fixes review findings, and
-  reports it.
+  the auto-merge rubric below. The coordinator makes it green, fixes findings and reports it.
 - A dependency PR: the coordinator may squash merge it after every check is green. Read the
   checks yourself. Do not tag, release or bump a version.
 - A PR that changes only this skill: the coordinator may squash merge it after every check
