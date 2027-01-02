@@ -1571,9 +1571,9 @@ def build_task(data: dict, *, now: datetime, due_time: time | None = None) -> di
         **fields,
     }
     if late := normalize_automatic_skip(
-        data.get(automatic_skip.AUTOMATIC_SKIP), rec_type, data.get("managed_by")
+        data.get(recurrence.AUTOMATIC_SKIP), rec_type, data.get("managed_by")
     ):
-        task[automatic_skip.AUTOMATIC_SKIP] = late
+        task[recurrence.AUTOMATIC_SKIP] = late
     seed = data.get("last_completed")
     if seed not in (None, ""):
         # Recording the seed as a completion both stamps last_completed and lets the
@@ -1833,17 +1833,17 @@ def merge_update(
         merged["snooze_hours"] = normalize_snooze_hours(hours)
     # Automatic skip follows the same rule, and a change to another type removes it.
     # It never changes ``next_due``: the clock reads it (``automatic_skip.py``).
-    if automatic_skip.AUTOMATIC_SKIP in updates:
+    if recurrence.AUTOMATIC_SKIP in updates:
         late = normalize_automatic_skip(
-            updates[automatic_skip.AUTOMATIC_SKIP],
+            updates[recurrence.AUTOMATIC_SKIP],
             merged["recurrence_type"],
             managed_by,
         )
-        merged.pop(automatic_skip.AUTOMATIC_SKIP, None)
+        merged.pop(recurrence.AUTOMATIC_SKIP, None)
         if late:
-            merged[automatic_skip.AUTOMATIC_SKIP] = late
+            merged[recurrence.AUTOMATIC_SKIP] = late
     elif merged["recurrence_type"] != REC_FIXED:
-        merged.pop(automatic_skip.AUTOMATIC_SKIP, None)
+        merged.pop(recurrence.AUTOMATIC_SKIP, None)
     # Checked against the *merged* task rather than the payload: requiring a scan with
     # no tag to scan would lock the task out of every completion surface, and that
     # state is reachable by clearing the tag alone (leaving the flag standing) just as

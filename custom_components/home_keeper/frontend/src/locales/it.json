@@ -1163,5 +1163,6 @@
   "field.automatic_skip_at": "Ora del salto",
   "help.automatic_skip_on": "Se l'attività non viene svolta in tempo, Home Keeper salta questa data e attende la successiva.",
   "form.automaticSkip.next": "La prima volta che l'orologio segna {time} dopo la scadenza. Prossima: scade {due}, saltata {skipped}.",
+  "form.automaticSkip.open": "L'ora del salto della scadenza attuale è passata. Dopo il salvataggio, Home Keeper salta quella data.",
   "history.notDoneBy": "Non svolta in tempo (limite: {time})"
 }

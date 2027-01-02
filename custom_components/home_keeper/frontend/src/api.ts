@@ -435,7 +435,7 @@ export async function upcomingOccurrences(
 
 /** A stored task, or the draft of one. */
 type ScheduleSource =
-  | { taskId: string }
+  | { taskId: string; automaticSkip?: unknown }
   | { rrule: string; anchor: string; activeSeason?: unknown; automaticSkip?: unknown };
 
 /**
@@ -460,8 +460,8 @@ export async function upcomingSchedule(
           rrule: source.rrule,
           anchor: source.anchor,
           ...(source.activeSeason ? { active_season: source.activeSeason } : {}),
-          ...(source.automaticSkip ? { automatic_skip: source.automaticSkip } : {}),
         }),
+    ...(source.automaticSkip ? { automatic_skip: source.automaticSkip } : {}),
   });
   return { occurrences: res?.occurrences ?? [], skipAt: res?.skip_at ?? null };
 }

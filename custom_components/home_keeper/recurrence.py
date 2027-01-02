@@ -72,12 +72,16 @@ Store bookkeeping like :data:`PRIOR_DUE`. :func:`remove_completion` puts the row
 so a ``prior_due`` that was a moved date is again backed by its move record.
 """
 
+AUTOMATIC_SKIP = "automatic_skip"
+"""Task key: ``{"at": "HH:MM"}``. A task with no limit does not have the key. See
+``automatic_skip.py``."""
+
 DEFERRED_FROM = "deferred_from"
 """Task key: the grid occurrence that a snooze or a due-today moved on a fixed task.
 
 :func:`defer` writes it. :func:`_advance_fixed_schedule` reads it only while
-``next_due`` is off the grid, so a value that stays after the schedule moves on has
-no effect.
+``next_due`` is off the grid, and :func:`shown_date` only while the date is a chosen
+one or is off the grid. So a value that stays after the schedule moves on has no effect.
 """
 
 
@@ -1363,6 +1367,25 @@ def snooze_from(task: dict, now: datetime) -> datetime:
     return now if due is None else max(due, now)
 
 
+def shown_date(task: dict, *, now: datetime) -> datetime | None:
+    """The date on the schedule that *task* is due for.
+
+    A snooze or a due-today keeps that date in ``deferred_from``. A date with no such
+    record stands for itself.
+    """
+    due = local_date_of(task.get("next_due"), now)
+    if due is None:
+        return None
+    deferred = local_date_of(task.get(DEFERRED_FROM), now)
+    if due_cause.cause_of(task) == due_cause.CAUSE_CHOSEN:
+        return deferred or due
+    if is_task_occurrence(task, due):
+        return due
+    if deferred is not None and is_task_occurrence(task, deferred):
+        return deferred
+    return due
+
+
 def defer(task: dict, until: datetime, *, now: datetime) -> dict:
     """Return *task* with ``next_due`` moved to *until* by a snooze or a due-today.
 
@@ -1370,13 +1393,19 @@ def defer(task: dict, until: datetime, *, now: datetime) -> dict:
     task the occurrence that the task showed goes in ``deferred_from``, so that a
     completion or a skip on the deferred date moves the schedule past that
     occurrence (B07-5). A second deferral keeps the first record, because the first
-    one moved the occurrence off the grid.
+    one moved the occurrence off the grid. A first one that ended on a schedule date
+    did not. So on a task with Automatic skip each deferral records the date that the
+    task stood for before it, and no deferral moves the limit (#280).
     """
     if task.get("recurrence_type") == REC_FIXED:
         current = _parse(task.get("next_due"))
         anchor = _parse(task["anchor"])
         assert anchor is not None
-        if current is not None and _is_occurrence(
+        if task.get(AUTOMATIC_SKIP):
+            shown = shown_date(task, now=now)
+            if shown is not None:
+                task[DEFERRED_FROM] = shown.isoformat()
+        elif current is not None and _is_occurrence(
             task, anchor, current.astimezone(now.tzinfo)
         ):
             task[DEFERRED_FROM] = task["next_due"]

@@ -213,6 +213,25 @@ def test_an_undo_gives_back_a_snooze_onto_a_schedule_date():
     assert {k: task[k] for k in before} == before
 
 
+def test_a_second_snooze_does_not_move_the_limit():
+    """The first one ends on a date of the schedule, which has a limit of its own."""
+    task = _bin()
+    r.defer(task, WED + WEEK, now=WED)
+    r.defer(task, WED + WEEK + timedelta(days=1), now=WED)
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT
+    assert _skip(task, LIMIT) is not None
+    assert _due(task) == WED + WEEK
+
+
+def test_an_edit_of_the_schedule_time_keeps_the_date_of_a_snooze():
+    task = _bin()
+    r.defer(task, WED + WEEK, now=WED)
+    later = (WED - 4 * WEEK).replace(hour=20).isoformat()
+    task = models.merge_update(task, {"anchor": later}, now=WED)
+    assert _due(task) == WED + WEEK
+    assert automatic_skip.limit_of(task, now=WED) == LIMIT
+
+
 def test_a_due_today_does_not_move_the_limit():
     task = _bin()
     monday = WED - timedelta(days=2)
@@ -228,6 +247,16 @@ def test_a_moved_date_moves_the_limit():
     assert _skip(task, LIMIT) is None
     assert _skip(task, LIMIT + timedelta(days=2)) is not None
     assert _due(task) == WED + WEEK
+
+
+def test_a_skip_drops_the_old_moves():
+    task = _bin()
+    friday = WED + timedelta(days=2)
+    r.move_occurrence(task, WED, friday, now=WED - MINUTE)
+    assert len(task["moved_occurrences"]) == 1
+    _skip(task, LIMIT + timedelta(days=2))
+    _skip(task, LIMIT + WEEK)
+    assert task["moved_occurrences"] == []
 
 
 def test_a_date_with_no_record_of_its_schedule_date_stands_for_itself():

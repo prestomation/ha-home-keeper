@@ -742,7 +742,8 @@ async def ws_upcoming_occurrences(
     the form shows as is. The expansion runs in the executor.
 
     ``skip_at`` is when Automatic skip skips a date: the date that a stored task shows,
-    or the first date of a draft. It is ``null`` when that never happens.
+    or the first date of a draft. It is ``null`` when that never happens. With
+    ``task_id``, ``automatic_skip`` asks for the answer that a new setting would give.
     """
     now = dt_util.now()
     task: dict[str, Any]
@@ -763,6 +764,24 @@ async def ws_upcoming_occurrences(
             )
             return
         task = stored
+        if "automatic_skip" in msg:
+            try:
+                late = models.normalize_automatic_skip(
+                    msg["automatic_skip"],
+                    stored["recurrence_type"],
+                    stored.get("managed_by"),
+                )
+            except TaskValidationError as err:
+                _err(
+                    hass,
+                    connection,
+                    msg,
+                    "invalid_rule",
+                    "invalid_task",
+                    error=str(err),
+                )
+                return
+            task = {**stored, "automatic_skip": late}
     else:
         try:
             task = {

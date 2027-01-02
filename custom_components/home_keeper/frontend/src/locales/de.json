@@ -1122,5 +1122,6 @@
   "field.automatic_skip_at": "Uhrzeit zum Überspringen",
   "help.automatic_skip_on": "Wenn die Aufgabe nicht rechtzeitig erledigt ist, überspringt Home Keeper diesen Termin und wartet auf den nächsten.",
   "form.automaticSkip.next": "Das erste Mal um {time} nach der Fälligkeit. Nächster Termin: fällig {due}, übersprungen {skipped}.",
+  "form.automaticSkip.open": "Die Uhrzeit zum Überspringen des aktuellen Termins ist vorbei. Nach dem Speichern überspringt Home Keeper diesen Termin.",
   "history.notDoneBy": "Nicht erledigt bis {time}"
 }

@@ -1163,5 +1163,6 @@
   "field.automatic_skip_at": "Horário da omissão",
   "help.automatic_skip_on": "Se a tarefa não for feita a tempo, o Home Keeper pula esta data e espera a próxima.",
   "form.automaticSkip.next": "A primeira vez que o relógio marca {time} após o horário de vencimento. Próxima: vence {due}, pulada {skipped}.",
+  "form.automaticSkip.open": "O horário da omissão do vencimento atual já passou. Depois que você salvar, o Home Keeper vai pular essa data.",
   "history.notDoneBy": "Não feita até {time}"
 }

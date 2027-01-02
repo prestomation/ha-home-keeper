@@ -8,6 +8,7 @@ import {
   taskFormSchemaKey,
   taskSchemaSections,
 } from '../src/forms.ts';
+import { refreshPreview } from '../src/panel-rule.ts';
 import { formatClock, formatTime, setTimeZone } from '../src/utils.ts';
 import { definePanelStubs, emitChange, makeHass, waitFor } from './panel-harness.js';
 
@@ -173,6 +174,24 @@ describe('Automatic skip in the panel', () => {
     expect(plain(line.textContent)).toMatch(
       /^The first 9:00 AM after the due time\. Next: due Wed, Jan 6,? (at )?7:00 PM, skipped Thu, Jan 7,? (at )?9:30 AM\.$/,
     );
+  });
+
+  it('says on the form that a save skips the date that is late already', async () => {
+    const late = { ...dates, skip_at: '2026-01-01T09:00:00-05:00' };
+    const { panel, root, asked } = await open('/tasks/t1', off(), late);
+    await edit(root);
+    const form = await waitFor(() => root.querySelector('#hk-task-form-automatic-skip'));
+    emitChange(form, { automatic_skip_on: true });
+    const text = () => root.querySelector('#hk-automatic-skip-next')?.textContent ?? '';
+    await waitFor(() => text().startsWith('The skip time of the present due date has passed.'));
+    expect(text()).toContain('The first 9:00 AM after the due time.');
+    expect(asked).toContainEqual(
+      expect.objectContaining({ task_id: 't1', automatic_skip: { at: '09:00' } }),
+    );
+    // A limit that is still to come needs no such sentence.
+    late.skip_at = '2099-01-07T09:30:00-05:00';
+    await refreshPreview(panel);
+    expect(text()).toMatch(/^The first/);
   });
 
   it('hides the line when the schedule is not valid', async () => {

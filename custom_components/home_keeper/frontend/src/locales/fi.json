@@ -1122,5 +1122,6 @@
   "field.automatic_skip_at": "Ohitusaika",
   "help.automatic_skip_on": "Jos tehtävää ei tehdä ajoissa, Home Keeper ohittaa tämän ajankohdan ja odottaa seuraavaa.",
   "form.automaticSkip.next": "Ensimmäinen kerta eräajan jälkeen, kun kello on {time}. Seuraava: erääntyy {due}, ohitetaan {skipped}.",
+  "form.automaticSkip.open": "Nykyisen eräpäivän ohitusaika on mennyt. Kun tallennat, Home Keeper ohittaa kyseisen päivämäärän.",
   "history.notDoneBy": "Ei tehty määräaikaan {time} mennessä"
 }

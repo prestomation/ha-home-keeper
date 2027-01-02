@@ -20,11 +20,8 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta
 from typing import Any, NamedTuple
 
-from . import due_cause, lifecycle, recurrence
+from . import lifecycle, recurrence
 from .const import REC_FIXED
-
-AUTOMATIC_SKIP = "automatic_skip"
-"""Task key: ``{"at": "HH:MM"}``. A task with no limit does not have the key."""
 
 NOT_DONE_BY = "not_done_by"
 """Skip entry key: the limit that made Home Keeper skip the date."""
@@ -58,27 +55,9 @@ def limit_after(date: datetime, at: str) -> datetime:
         day += timedelta(days=1)
 
 
-def shown_date(task: dict[str, Any], *, now: datetime) -> datetime | None:
-    """The date on the schedule that *task* is due for.
-
-    A snooze or a due-today keeps that date in ``deferred_from``. A date with no such
-    record stands for itself.
-    """
-    due = recurrence.local_date_of(task.get("next_due"), now)
-    if due is None:
-        return None
-    chosen = due_cause.cause_of(task) == due_cause.CAUSE_CHOSEN
-    if not chosen and recurrence.is_task_occurrence(task, due):
-        return due
-    deferred = recurrence.local_date_of(task.get(recurrence.DEFERRED_FROM), now)
-    if deferred is not None and recurrence.is_task_occurrence(task, deferred):
-        return deferred
-    return due
-
-
 def limit_of(task: dict[str, Any], *, now: datetime) -> datetime | None:
     """When Home Keeper skips the date that *task* shows, or ``None`` for never."""
-    setting = task.get(AUTOMATIC_SKIP)
+    setting = task.get(recurrence.AUTOMATIC_SKIP)
     if (
         not setting
         or task.get("recurrence_type") != REC_FIXED
@@ -86,7 +65,7 @@ def limit_of(task: dict[str, Any], *, now: datetime) -> datetime | None:
         or lifecycle.is_completion_blocked(task)
     ):
         return None
-    shown = shown_date(task, now=now)
+    shown = recurrence.shown_date(task, now=now)
     return None if shown is None else limit_after(shown, setting["at"])
 
 
@@ -114,9 +93,9 @@ def due_to_skip(task: dict[str, Any], *, now: datetime) -> LateSkip | None:
     limit = limit_of(task, now=now)
     if limit is None or limit.timestamp() > now.timestamp():
         return None
-    shown = shown_date(task, now=now)
+    shown = recurrence.shown_date(task, now=now)
     assert shown is not None
-    at = task[AUTOMATIC_SKIP]["at"]
+    at = task[recurrence.AUTOMATIC_SKIP]["at"]
     # Each date up to here is past its limit, so the walk does not visit them.
     past = max(shown, now - _LONGEST, key=datetime.timestamp)
     try:

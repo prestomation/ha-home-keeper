@@ -1122,5 +1122,6 @@
   "field.automatic_skip_at": "Skip time",
   "help.automatic_skip_on": "If the task is not done in time, Home Keeper skips this date and waits for the next one.",
   "form.automaticSkip.next": "The first {time} after the due time. Next: due {due}, skipped {skipped}.",
+  "form.automaticSkip.open": "The skip time of the present due date has passed. After you save, Home Keeper skips that date.",
   "history.notDoneBy": "Not done by {time}"
 }

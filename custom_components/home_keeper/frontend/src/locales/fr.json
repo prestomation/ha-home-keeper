@@ -1163,5 +1163,6 @@
   "field.automatic_skip_at": "Heure d'omission",
   "help.automatic_skip_on": "Si la tâche n'est pas faite à temps, Home Keeper ignore cette date et attend la suivante.",
   "form.automaticSkip.next": "La première fois qu'il est {time} après l'échéance. Prochaine : échéance {due}, ignorée {skipped}.",
+  "form.automaticSkip.open": "L'heure d'omission de l'échéance actuelle est passée. Après l'enregistrement, Home Keeper ignore cette date.",
   "history.notDoneBy": "Non faite avant {time}"
 }

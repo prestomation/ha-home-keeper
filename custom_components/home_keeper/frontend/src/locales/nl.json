@@ -1122,5 +1122,6 @@
   "field.automatic_skip_at": "Tijdstip van overslaan",
   "help.automatic_skip_on": "Als de taak niet op tijd is gedaan, slaat Home Keeper deze datum over en wacht op de volgende.",
   "form.automaticSkip.next": "De eerste keer dat het {time} is na de vervaltijd. Volgende: vervalt {due}, overgeslagen {skipped}.",
+  "form.automaticSkip.open": "Het tijdstip van overslaan van de huidige vervaldatum is voorbij. Na het opslaan slaat Home Keeper die datum over.",
   "history.notDoneBy": "Niet gedaan vóór {time}"
 }

@@ -228,7 +228,10 @@ def _rehome_shown(
     at its new time.
     """
     source: datetime | None = shown
-    if not recurrence.is_task_occurrence(before, shown):
+    if before.get(recurrence.AUTOMATIC_SKIP):
+        # A snooze can end on a date of the schedule and still stand for another one.
+        source = recurrence.shown_date(before, now=now)
+    elif not recurrence.is_task_occurrence(before, shown):
         source = recurrence.local_date_of(before.get(recurrence.DEFERRED_FROM), now)
     found = _on_day(after, source.date(), now) if source is not None else None
     if found is None:

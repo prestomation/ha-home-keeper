@@ -1204,5 +1204,6 @@
   "field.automatic_skip_at": "Čas přeskočení",
   "help.automatic_skip_on": "Pokud úkol není hotový včas, Home Keeper tento termín přeskočí a počká na další.",
   "form.automaticSkip.next": "Poprvé po termínu, kdy hodiny ukážou {time}. Další: termín {due}, přeskočí se {skipped}.",
+  "form.automaticSkip.open": "Čas přeskočení aktuálního termínu už uplynul. Po uložení Home Keeper tento termín přeskočí.",
   "history.notDoneBy": "Nesplněno do {time}"
 }

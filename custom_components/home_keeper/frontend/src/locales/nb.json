@@ -1122,5 +1122,6 @@
   "field.automatic_skip_at": "Tidspunkt for overhopping",
   "help.automatic_skip_on": "Hvis oppgaven ikke er gjort i tide, hopper Home Keeper over denne datoen og venter på den neste.",
   "form.automaticSkip.next": "Første gang klokken er {time} etter forfallstidspunktet. Neste: forfaller {due}, hoppes over {skipped}.",
+  "form.automaticSkip.open": "Tidspunktet for overhopping av den nåværende forfallsdatoen er passert. Når du lagrer, hopper Home Keeper over den datoen.",
   "history.notDoneBy": "Ikke gjort innen {time}"
 }
