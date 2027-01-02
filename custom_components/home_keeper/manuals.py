@@ -1169,10 +1169,6 @@ async def async_attach_media_document(
                 return None
             return _copy_to_temp(source, tmp_root)
 
-    name = document.get("name") or ""
-    if isinstance(name, str):
-        name = name.strip()
-
     async def _copy_and_attach() -> dict[str, Any]:
         try:
             uploaded = await hass.async_add_executor_job(_job)
@@ -1190,7 +1186,7 @@ async def async_attach_media_document(
                 asset_id,
                 uploaded,
                 filename=path.name,
-                display_name=name,  # The store checks it.
+                display_name=(document.get("name") or "").strip(),
             )
         finally:
             await async_discard_upload(hass, uploaded)

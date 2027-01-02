@@ -9,6 +9,7 @@ live here so they stay unit-testable without an HA runtime (see
 
 from __future__ import annotations
 
+import os
 import re
 import time
 import unicodedata
@@ -206,6 +207,8 @@ def media_document_refusal(media_content_id: str, document: dict) -> str | None:
         return "media_not_local"
     if document.get("kind", "file") != "file" or document.keys() - {"kind", "name"}:
         return "media_document_fields"
+    if not isinstance(document.get("name", ""), str | None):
+        return "media_document_fields"
     return None
 
 
@@ -215,7 +218,8 @@ def resolve_media_file(path: Path, roots: Iterable[str]) -> Path:
     Home Assistant checks the text of the path only, so a link in a media folder can
     lead to a file such as ``secrets.yaml``. Raises ``OSError`` if there is no file.
     """
-    real = path.resolve(strict=True)
+    # ``Path.resolve`` raises ``RuntimeError`` for a loop of links before Python 3.13.
+    real = Path(os.path.realpath(path, strict=True))
     if not any(real.is_relative_to(Path(root).resolve()) for root in roots):
         raise OutsideMediaError("media path escapes the media folders")
     return real
