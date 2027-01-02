@@ -8,6 +8,7 @@ change so entities stay in sync within the current HA tick.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Callable, Collection
@@ -1956,6 +1957,44 @@ class HomeKeeperStore:
 
         return await self._mutate_asset(asset_id, append, changed_field="documents")
 
+    async def _remove_file(
+        self,
+        asset_id: str,
+        item_id: str,
+        detach: Callable[[dict[str, Any]], dict[str, Any] | None],
+        delete: Callable[[HomeAssistant, str, str, str], Awaitable[None]],
+        *,
+        changed_field: str,
+    ) -> dict[str, Any]:
+        """Take an entry off an asset, save, then *delete* its file; return the asset.
+
+        *detach* returns the removed entry, or ``None`` if there is nothing to remove.
+        The file goes after the save: a save that fails must not lose the file. The lock
+        keeps an upload out between the two: it would lose a new file of the same name.
+        It runs in a task of its own, so a caller that stops leaves no file behind.
+        """
+        from . import manuals  # lazy: manuals -> devices would cycle at load
+
+        removed: dict[str, Any] | None = None
+
+        async def detach_entry(asset: dict[str, Any]) -> Any:
+            nonlocal removed
+            removed = detach(asset)
+            return _UNCHANGED if removed is None else asset
+
+        async def remove() -> dict[str, Any]:
+            async with manuals.part_file_lock(self._hass):
+                asset: dict[str, Any] = await self._mutate_asset(
+                    asset_id, detach_entry, changed_field=changed_field
+                )
+                if removed is not None and removed.get("filename"):
+                    await delete(self._hass, asset_id, item_id, removed["filename"])
+                return asset
+
+        return await asyncio.shield(
+            self._hass.async_create_task(remove(), "home_keeper remove file")
+        )
+
     async def remove_asset_document(
         self, asset_id: str, document_id: str
     ) -> dict[str, Any]:
@@ -1964,20 +2003,21 @@ class HomeKeeperStore:
         Returns the updated asset. Raises ``KeyError`` for an unknown asset or
         document. Fires ``home_keeper_asset_updated`` with documents in changed_fields.
         """
+        from . import manuals  # lazy: manuals -> devices would cycle at load
 
-        async def remove(asset: dict[str, Any]) -> dict[str, Any]:
-            from . import manuals  # lazy: manuals -> devices would cycle at load
-
+        def detach(asset: dict[str, Any]) -> dict[str, Any]:
             removed = assets.remove_document(asset, document_id)
             if removed is None:
                 raise KeyError(document_id)
-            if removed.get("kind") == "file" and removed.get("filename"):
-                await manuals.async_delete_document(
-                    self._hass, asset_id, document_id, removed["filename"]
-                )
-            return asset
+            return removed
 
-        return await self._mutate_asset(asset_id, remove, changed_field="documents")
+        return await self._remove_file(
+            asset_id,
+            document_id,
+            detach,
+            manuals.async_delete_document,
+            changed_field="documents",
+        )
 
     async def update_asset_document(
         self, asset_id: str, document_id: str, changes: dict[str, Any]
@@ -2026,24 +2066,18 @@ class HomeKeeperStore:
         """
         from . import manuals  # lazy: manuals -> devices would cycle at load
 
-        removed: dict[str, Any] | None = None
-
-        async def detach(asset: dict[str, Any]) -> Any:
-            nonlocal removed
+        def detach(asset: dict[str, Any]) -> dict[str, Any] | None:
             if assets.find_part(asset, part_id) is None:
                 raise KeyError(part_id)
-            removed = assets.clear_part_file(asset, part_id)
-            return _UNCHANGED if removed is None else asset
+            return assets.clear_part_file(asset, part_id)
 
-        # An upload between the two steps would lose its new file of the same name.
-        # The file goes after the save: a save that fails must not lose the file.
-        async with manuals.part_file_lock(self._hass):
-            asset = await self._mutate_asset(asset_id, detach, changed_field="parts")
-            if removed is not None and removed.get("filename"):
-                await manuals.async_delete_part_file(
-                    self._hass, asset_id, part_id, removed["filename"]
-                )
-            return asset
+        return await self._remove_file(
+            asset_id,
+            part_id,
+            detach,
+            manuals.async_delete_part_file,
+            changed_field="parts",
+        )
 
     async def _delete_dropped_part_files(
         self, asset_id: str, before: Any, after: Any

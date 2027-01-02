@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: 533967bcbd00
+source_hash: 78fc75d7739a
 ---
 
 # Documents and photos
@@ -105,7 +105,7 @@ re-signs after 45 minutes. `openDocument` and `openPartFile` are a fallback unti
 
 ### Deletion follows the owner
 
-`store.remove_asset_document` and `store.remove_part_file` delete 1 file, and
+`store.remove_asset_document` and `store.remove_part_file` delete 1 file after the save, and
 `store._delete_dropped_part_files` deletes the file of a part that an update removed.
 `store.delete_asset` removes the directory with 1 `rmtree`, and `async_remove_entry` removes this
 tree and the task photo tree. A generic asset write keeps stored `file` documents unchanged.

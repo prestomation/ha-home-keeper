@@ -267,10 +267,17 @@ async def async_cleanup_temp_uploads(hass: HomeAssistant) -> None:
 async def async_delete_document(
     hass: HomeAssistant, asset_id: str, document_id: str, filename: str
 ) -> None:
-    """Delete a single uploaded document's bytes (no-op if already gone)."""
+    """Delete a single uploaded document's bytes (no-op if already gone).
+
+    The record is right at this point, so a disk error is a warning and not an error of
+    the call: the error text would show the caller a path of the host.
+    """
 
     def _job() -> None:
-        _unlink(_document_path(hass, asset_id, document_id, filename))
+        try:
+            _unlink(_document_path(hass, asset_id, document_id, filename))
+        except OSError as err:
+            _LOGGER.warning("Failed to delete a file of asset %s: %s", asset_id, err)
 
     await hass.async_add_executor_job(_job)
 
@@ -993,7 +1000,7 @@ async def _attach_document(
 
 
 def part_file_lock(hass: HomeAssistant) -> asyncio.Lock:
-    """Hold this to change the file of a part: the blob and its record together."""
+    """Hold this to change a stored file: the blob and its record together."""
     lock: asyncio.Lock = hass.data.setdefault(_PART_FILE_LOCK_KEY, asyncio.Lock())
     return lock
 

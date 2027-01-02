@@ -364,18 +364,24 @@ async def test_an_import_after_a_reload_places_no_photo(
     place.assert_not_called()
 
 
-@pytest.mark.parametrize("to_part", [False, True])
+@pytest.mark.parametrize(
+    ("to_part", "has_file"), [(False, False), (True, False), (True, True)]
+)
 async def test_an_upload_stops_when_the_entry_reloads(
-    hass: HomeAssistant, client, hk, to_part: bool
+    hass: HomeAssistant, client, hk, to_part: bool, has_file: bool
 ) -> None:
     """The store of the start is gone, so a write to it would be lost."""
     url = _url(hass, to_part=to_part)
+    if has_file:
+        assert (await client.post(url, data=_form(PDF + b"old"))).status == 200
     response = await _post_and_pause(
         client, url, lambda: hass.config_entries.async_reload(hk.entry_id)
     )
     assert response.status == 404
     assert "loaded" in (await response.json())["message"]
-    assert _files(hass) == []
+    paths = _files_under(Path(hass.config.path(manuals.MANUALS_SUBDIR)))
+    contents = [await hass.async_add_executor_job(path.read_bytes) for path in paths]
+    assert contents == ([PDF + b"old"] if has_file else [])
 
 
 @pytest.mark.parametrize("to_part", [False, True])
@@ -442,16 +448,69 @@ async def test_an_unload_keeps_the_old_file_of_the_same_name(
     assert _files(hass) == before
 
 
+def _remove(hass: HomeAssistant, to_part: bool) -> Awaitable[dict[str, Any]]:
+    """Remove the one file of the appliance or of its part."""
+    asset, store = _asset(hass), coordinator(hass).store
+    if to_part:
+        return store.remove_part_file(asset["id"], asset["parts"][0]["id"])
+    return store.remove_asset_document(asset["id"], asset["documents"][0]["id"])
+
+
+def _names_a_file(hass: HomeAssistant, to_part: bool) -> bool:
+    asset = _asset(hass)
+    return bool(asset["parts"][0]["file_name"] if to_part else asset["documents"])
+
+
+@pytest.mark.parametrize("to_part", [False, True])
 async def test_a_removal_that_cannot_save_keeps_the_file(
-    hass: HomeAssistant, client
+    hass: HomeAssistant, client, to_part: bool
 ) -> None:
-    assert (await client.post(_url(hass, to_part=True), data=_form())).status == 200
-    asset, before, store = _asset(hass), _files(hass), coordinator(hass).store
+    assert (await client.post(_url(hass, to_part=to_part), data=_form())).status == 200
+    before, store = _files(hass), coordinator(hass).store
     full = OSError(28, "No space left on device")
     with patch.object(store, "_save", side_effect=full), pytest.raises(OSError):
-        await store.remove_part_file(asset["id"], asset["parts"][0]["id"])
+        await _remove(hass, to_part)
     assert _files(hass) == before
     assert len(before) == 1
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+@pytest.mark.allowed_log("Failed to delete a file", reason="the delete is refused")
+async def test_a_file_that_cannot_be_deleted_does_not_fail_the_removal(
+    hass: HomeAssistant, client, caplog: pytest.LogCaptureFixture, to_part: bool
+) -> None:
+    """The caller must not see a path of the host."""
+    assert (await client.post(_url(hass, to_part=to_part), data=_form())).status == 200
+    refused = PermissionError(13, "Permission denied", "/config/x")
+    with patch.object(manuals, "_unlink", side_effect=refused):
+        assert (await _remove(hass, to_part))["id"] == _asset(hass)["id"]
+    assert not _names_a_file(hass, to_part)
+    assert "Failed to delete a file" in caplog.text
+
+
+@pytest.mark.parametrize("to_part", [False, True])
+async def test_a_removal_that_is_cancelled_in_the_save_deletes_the_file(
+    hass: HomeAssistant, client, to_part: bool
+) -> None:
+    assert (await client.post(_url(hass, to_part=to_part), data=_form())).status == 200
+    store, saving, go = coordinator(hass).store, asyncio.Event(), asyncio.Event()
+    real = store._save
+
+    async def _slow_save() -> None:
+        saving.set()
+        await go.wait()
+        await real()
+
+    with patch.object(store, "_save", _slow_save):
+        removal = asyncio.ensure_future(_remove(hass, to_part))
+        await saving.wait()
+        removal.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await removal
+        go.set()
+        await hass.async_block_till_done()
+    assert not _names_a_file(hass, to_part)
+    assert _files(hass) == []
 
 
 # ── a file of the media folders ─────────────────────────────────────────────
