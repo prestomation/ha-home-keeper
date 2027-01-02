@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Lisää laitteen asiakirja",
-      "description": "Liittää linkkiasiakirjan (opas/takuu/kuitti) laitteeseen. Lataa tiedostot paneelista; tämä palvelu käsittelee vain linkkejä.",
+      "description": "Lisää laitteeseen asiakirjan (opas/takuu/kuitti). Anna linkki tai Home Assistantin mediakansioissa oleva PDF-tiedosto tai kuva. Home Keeper kopioi tiedoston.",
       "fields": {
         "asset_id": {
           "name": "Kohteen nimi tai tunnus",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Asiakirja",
-          "description": "Lisättävä asiakirja: objekti, jossa on nimi ja url."
+          "description": "Lisättävä asiakirja: objekti, jossa on name ja url. Mediatiedoston kanssa anna vain name."
+        },
+        "media_content_id": {
+          "name": "Mediatiedosto",
+          "description": "Home Assistantin mediakansioissa olevan PDF-tiedoston tai kuvan mediatunnus, esimerkiksi media-source://media_source/local/manuals/boiler.pdf. Käytä tätä url-osoitteen sijaan."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Tähän voi lisätä vain linkkiasiakirjoja."
+    },
+    "one_document_source": {
+      "message": "Anna asiakirjalle täsmälleen 1 lähde: url tai media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} ei ole tiedosto Home Assistantin mediakansioissa. Tällaisen tiedoston tunnus alkaa merkkijonolla media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Kun käytät kenttää media_content_id, asiakirjassa voi olla vain name. Poista muut kentät."
+    },
+    "media_not_found": {
+      "message": "Home Assistant ei löytänyt tiedostoa tunnukselle {media_content_id}. Varmista, että tiedosto on olemassa ja että sen nimi päättyy tunnettuun tyyppiin, kuten .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} johtaa tiedostoon, joka on mediakansioiden ulkopuolella. Kopioi tiedosto mediakansioon."
     },
     "unknown_document": {
       "message": "Tuntematon asiakirja: {document_id}"

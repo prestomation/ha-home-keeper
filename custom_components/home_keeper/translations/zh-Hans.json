@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "添加设备文档",
-      "description": "将链接文档（手册/保修/收据）附加到设备。请从面板上传文件；此服务仅处理链接。",
+      "description": "将文档（手册/保修/收据）添加到设备。请提供链接，或 Home Assistant 媒体文件夹中的 PDF 或图片。Home Keeper 会复制该文件。",
       "fields": {
         "asset_id": {
           "name": "资产名称或 ID",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "文档",
-          "description": "要添加的文档：包含名称和 url 的对象。"
+          "description": "要添加的文档：包含 name 和 url 的对象。使用媒体文件时，只需提供 name。"
+        },
+        "media_content_id": {
+          "name": "媒体文件",
+          "description": "Home Assistant 媒体文件夹中 PDF 或图片的媒体 ID，例如 media-source://media_source/local/manuals/boiler.pdf。用它代替 url。"
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "此处只能添加链接类型的文档。"
+    },
+    "one_document_source": {
+      "message": "请为文档提供且仅提供 1 个来源：url 或 media_content_id。"
+    },
+    "media_not_local": {
+      "message": "{media_content_id} 不是 Home Assistant 媒体文件夹中的文件。此类文件的 ID 以 media-source://media_source/ 开头。"
+    },
+    "media_document_fields": {
+      "message": "使用 media_content_id 时，文档只能包含 name。请删除其他字段。"
+    },
+    "media_not_found": {
+      "message": "Home Assistant 未找到 {media_content_id} 对应的文件。请确保该文件存在，并且文件名以已知类型结尾，例如 .pdf。"
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} 指向媒体文件夹之外的文件。请将该文件复制到媒体文件夹中。"
     },
     "unknown_document": {
       "message": "未知文档：{document_id}"

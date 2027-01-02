@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Tilføj apparatdokument",
-      "description": "Vedhæfter et link-dokument (manual/garanti/kvittering) til et apparat. Upload filer fra panelet; denne tjeneste håndterer kun links.",
+      "description": "Tilføjer et dokument (manual/garanti/kvittering) til et apparat. Angiv et link eller en PDF eller et billede i Home Assistants mediemapper. Home Keeper kopierer den fil.",
       "fields": {
         "asset_id": {
           "name": "Aktivnavn eller -ID",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Dokument",
-          "description": "Dokumentet der skal tilføjes: et objekt med navn og url."
+          "description": "Dokumentet der skal tilføjes: et objekt med name og url. Med en mediefil skal du kun angive name."
+        },
+        "media_content_id": {
+          "name": "Mediefil",
+          "description": "Medie-id'et for en PDF eller et billede i Home Assistants mediemapper, f.eks. media-source://media_source/local/manuals/boiler.pdf. Brug det i stedet for en url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Kun link-dokumenter kan tilføjes her."
+    },
+    "one_document_source": {
+      "message": "Angiv præcis 1 kilde til dokumentet: en url eller et media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} er ikke en fil i Home Assistants mediemapper. Id'et for sådan en fil starter med media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Med media_content_id kan dokumentet kun have name. Fjern de andre felter."
+    },
+    "media_not_found": {
+      "message": "Home Assistant fandt ingen fil for {media_content_id}. Sørg for, at filen findes, og at dens navn slutter med en kendt type, f.eks. .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} fører til en fil uden for mediemapperne. Kopiér filen til en mediemappe."
     },
     "unknown_document": {
       "message": "Ukendt dokument: {document_id}"

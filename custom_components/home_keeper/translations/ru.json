@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Добавить документ устройства",
-      "description": "Прикрепляет документ-ссылку (руководство/гарантия/чек) к устройству. Файлы загружайте из панели; эта служба обрабатывает только ссылки.",
+      "description": "Добавляет к устройству документ (руководство/гарантия/чек). Укажите ссылку либо PDF-файл или изображение из медиапапок Home Assistant. Home Keeper копирует этот файл.",
       "fields": {
         "asset_id": {
           "name": "Название или ID объекта",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Документ",
-          "description": "Документ для добавления: объект с именем и url."
+          "description": "Документ для добавления: объект с name и url. Для медиафайла укажите только name."
+        },
+        "media_content_id": {
+          "name": "Медиафайл",
+          "description": "Медиаидентификатор PDF-файла или изображения в медиапапках Home Assistant, например media-source://media_source/local/manuals/boiler.pdf. Используйте его вместо url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Здесь можно добавлять только документы-ссылки."
+    },
+    "one_document_source": {
+      "message": "Укажите для документа ровно 1 источник: url или media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} не является файлом из медиапапок Home Assistant. Идентификатор такого файла начинается с media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Если указан media_content_id, у документа может быть только name. Удалите остальные поля."
+    },
+    "media_not_found": {
+      "message": "Home Assistant не нашёл файл для {media_content_id}. Убедитесь, что файл существует и что его имя заканчивается известным типом, например .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} ведёт к файлу за пределами медиапапок. Скопируйте файл в медиапапку."
     },
     "unknown_document": {
       "message": "Неизвестный документ: {document_id}"

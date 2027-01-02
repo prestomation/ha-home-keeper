@@ -753,7 +753,7 @@
     },
     "add_asset_document": {
       "name": "Add appliance document",
-      "description": "Attach a link document (manual/warranty/receipt) to an appliance. Upload files from the panel. This service handles links only.",
+      "description": "Add a document (manual/warranty/receipt) to an appliance. Give a link, or a PDF or image in the media folders of Home Assistant. Home Keeper copies that file.",
       "fields": {
         "asset_id": {
           "name": "Appliance name or ID",
@@ -761,7 +761,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "The document to add is an object with name and url."
+          "description": "The document to add is an object with name and url. With a media file, give the name only."
+        },
+        "media_content_id": {
+          "name": "Media file",
+          "description": "The media id of a PDF or image in the media folders of Home Assistant, such as media-source://media_source/local/manuals/boiler.pdf. Use this in place of a url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Only link documents can be added here."
+    },
+    "one_document_source": {
+      "message": "Give the document exactly 1 source: a url, or a media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} is not a file in the media folders of Home Assistant. The id of such a file starts with media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "With media_content_id, the document can have a name only. Remove the other fields."
+    },
+    "media_not_found": {
+      "message": "Home Assistant found no file for {media_content_id}. Make sure that the file exists and that its name ends with a known type, such as .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} leads to a file outside the media folders. Copy the file into a media folder."
     },
     "unknown_document": {
       "message": "Unknown document: {document_id}"

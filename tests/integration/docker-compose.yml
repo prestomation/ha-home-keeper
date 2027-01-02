@@ -13,6 +13,8 @@ services:
       # boots twice against the same dir and HA rewrites `.storage` in place — which
       # would otherwise dirty the fixture files tracked in git.
       - ${HA_CONFIG:-./ha_config}:/config
+      # The default media folder (`local`), for the documents that come from a media file.
+      - ./media:/media:ro
       # Mount the integration under test and the test-only stub companions as
       # siblings inside the (writable) /config tree, rather than mounting the whole
       # read-only custom_components over the parent — that blocks Docker from
@@ -39,3 +41,8 @@ services:
       - PYTHONASYNCIODEBUG=${HK_DEVMODE:-}
     tmpfs:
       - /tmp
+      # The folder of the Downloader integration, which a test sets up.
+      - /media/downloads
+    extra_hosts:
+      # The small web server of a test runs on the host.
+      - "host.docker.internal:host-gateway"

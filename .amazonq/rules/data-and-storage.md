@@ -139,6 +139,8 @@ Details are in [completions](../../docs/design/completions.md).
 - `archived_at` is set only by `archive_asset` and `restore_asset`. Archiving hides an
   appliance. It does not remove its device, entities or tasks.
 - Reject a parent cycle with `assets.would_create_cycle`.
+- **A change of a file and its record runs in `manuals.async_run_to_end`.** A lost connection or a
+  script that stops cancels the caller, and a stop between the 2 leaves 1 without the other.
 
 ## Syncs
 

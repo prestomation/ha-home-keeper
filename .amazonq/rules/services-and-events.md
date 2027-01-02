@@ -74,11 +74,14 @@ How the surfaces work is in [events-api](../../docs/design/events-api.md). Integ
   a service or the websocket, so it goes through the `HomeAssistantView`s in `manuals.py`
   and `transfer_http.py`. The import upload calls the same runner as `import_data`.
   The metadata still goes through the store, so the event fires. Removal is a service.
+  A caller with no HTTP gives `add_asset_document` a file of the media folders.
+- **Each file of an appliance goes through `manuals._attach_document` or `_attach_part_file`**,
+  so the type, size, path and count checks are in 1 place.
 - **Stream an upload to disk.** Never read a whole file into memory, and never add a
   `bytes`-returning read or write on this path. Validation works from the header and the
   size. The caller always ends with `async_discard_upload`.
 - A generic `add_asset` or `update_asset` never writes or removes a file document or a
-  part file. Only the upload view and the remove services can.
+  part file. Only the upload view, `add_asset_document` and the remove services can.
 - A document mutation does not call `devices.async_apply_asset_change`. It changes no
   device, so the save and the event are the whole job.
 - Keep the pure upload checks (type sniff, allowlist, size, file name, path guard) in

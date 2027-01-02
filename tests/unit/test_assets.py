@@ -746,6 +746,38 @@ def test_merge_update_preserves_part_last_replaced():
     assert updated["parts"][0]["replace_interval"] == 12
 
 
+def test_upload_refusal_names_what_is_missing():
+    asset = {"parts": [{"id": "p1", "file_name": "a.pdf"}], "documents": [{}] * 49}
+    assert a.upload_refusal(asset, "a1") is None
+    assert a.upload_refusal(asset, "a1", "p1") is None  # An upload can replace a file.
+    assert a.upload_refusal({}, "a1") is None
+    gone = ("asset_not_found", {"asset_id": "a1"})
+    assert a.upload_refusal(None, "a1") == a.upload_refusal(None, "a1", "p1") == gone
+    unknown = ("unknown_part", {"asset_id": "a1", "part_id": "p9"})
+    assert a.upload_refusal(asset, "a1", "p9") == unknown
+
+
+@pytest.mark.parametrize("count", [0, 49, 50, 51])
+def test_upload_refusal_has_the_same_limit_as_the_store(count):
+    """It says before the upload what ``append_document`` says after it."""
+    documents = [
+        {"id": str(i), "kind": "link", "name": "n", "url": "https://e.com"}
+        for i in range(count)
+    ]
+    asset = {"parts": [{"id": "p1"}], "documents": documents}
+    refusal = a.upload_refusal(asset, "a1")
+    assert a.upload_refusal(asset, "a1", "p1") is None
+    new = {"kind": "link", "name": "n", "url": "https://e.com"}
+    if refusal is None:
+        a.append_document(asset, new, created="2026-01-01")
+        assert len(asset["documents"]) == count + 1 <= 50
+    else:
+        key, placeholders = refusal
+        assert key == "invalid_asset"
+        with raises_exactly(a.AssetValidationError, placeholders["error"]):
+            a.append_document(asset, new, created="2026-01-01")
+
+
 def test_find_part_picks_the_matching_part():
     asset = a.build_asset(
         {"name": "Furnace", "parts": [{"name": "Filter"}, {"name": "Igniter"}]},

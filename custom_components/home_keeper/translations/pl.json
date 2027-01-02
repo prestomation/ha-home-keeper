@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Dodaj dokument urządzenia",
-      "description": "Dołącza dokument typu link (instrukcja/gwarancja/paragon) do urządzenia. Pliki prześlij z panelu; ta usługa obsługuje tylko linki.",
+      "description": "Dodaje dokument (instrukcja/gwarancja/paragon) do urządzenia. Podaj link albo plik PDF lub obraz z folderów multimediów Home Assistant. Home Keeper skopiuje ten plik.",
       "fields": {
         "asset_id": {
           "name": "Nazwa lub identyfikator zasobu",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Dokument",
-          "description": "Dokument do dodania: obiekt z nazwą i url."
+          "description": "Dokument do dodania: obiekt z name i url. W przypadku pliku multimedialnego podaj tylko name."
+        },
+        "media_content_id": {
+          "name": "Plik multimedialny",
+          "description": "Identyfikator multimediów pliku PDF lub obrazu z folderów multimediów Home Assistant, na przykład media-source://media_source/local/manuals/boiler.pdf. Użyj go zamiast url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Tutaj można dodawać tylko dokumenty typu link."
+    },
+    "one_document_source": {
+      "message": "Podaj dokładnie 1 źródło dokumentu: url albo media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} nie jest plikiem w folderach multimediów Home Assistant. Identyfikator takiego pliku zaczyna się od media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Gdy podajesz media_content_id, dokument może mieć tylko name. Usuń pozostałe pola."
+    },
+    "media_not_found": {
+      "message": "Home Assistant nie znalazł pliku dla {media_content_id}. Upewnij się, że plik istnieje i że jego nazwa kończy się znanym typem, na przykład .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} prowadzi do pliku poza folderami multimediów. Skopiuj plik do folderu multimediów."
     },
     "unknown_document": {
       "message": "Nieznany dokument: {document_id}"

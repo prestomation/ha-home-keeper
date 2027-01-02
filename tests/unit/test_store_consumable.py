@@ -16,9 +16,10 @@ import importlib.util
 import sys
 import types
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 import hk_assets as assets_model
 import pytest
@@ -60,7 +61,12 @@ def _load_store() -> types.ModuleType:
     async def _delete_documents(hass: object, asset_id: str) -> None:
         return None
 
+    async def _run_to_end(hass: object, work: Any, name: str) -> Any:
+        return await work
+
     manuals.async_delete_asset_documents = _delete_documents
+    manuals.async_run_to_end = _run_to_end
+    manuals.reserved_photo = lambda hass, task_id, photo_id: nullcontext()
     spec = importlib.util.spec_from_file_location(
         "hk.store", str(_COMPONENT_DIR / "store.py")
     )

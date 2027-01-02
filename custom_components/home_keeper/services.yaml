@@ -1442,8 +1442,8 @@ remove_part_file:
 add_asset_document:
   name: Add appliance document
   description: >-
-    Attach a link document (manual / warranty / receipt) to an appliance. Upload
-    file documents from the panel. This service handles links only.
+    Add a document (manual / warranty / receipt) to an appliance. Give a link, or a
+    PDF or image in the media folders of Home Assistant. Home Keeper copies that file.
   fields:
     asset_id:
       name: Appliance name or ID
@@ -1454,11 +1454,20 @@ add_asset_document:
     document:
       name: Document
       description: >-
-        The document to add is an object with name and url (kind defaults to link).
+        The document to add is an object with name and url. With a media file, give the
+        name only.
       required: true
       example: '{"name": "Manual", "url": "https://example.com/manual.pdf"}'
       selector:
         object:
+    media_content_id:
+      name: Media file
+      description: >-
+        The media id of a PDF or image in the media folders of Home Assistant. Use this
+        in place of a url.
+      example: media-source://media_source/local/manuals/boiler.pdf
+      selector:
+        text:
 
 remove_asset_document:
   name: Remove appliance document

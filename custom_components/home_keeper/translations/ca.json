@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Afegeix un document a l'electrodomèstic",
-      "description": "Adjunta un document d'enllaç (manual/garantia/rebut) a un electrodomèstic. Puja els fitxers des del tauler; aquest servei només gestiona enllaços.",
+      "description": "Afegeix un document (manual/garantia/rebut) a un electrodomèstic. Indica un enllaç, o bé un PDF o una imatge de les carpetes multimèdia de Home Assistant. Home Keeper copia aquest fitxer.",
       "fields": {
         "asset_id": {
           "name": "Nom o ID d'actiu",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "El document a afegir: un objecte amb nom i url."
+          "description": "El document a afegir: un objecte amb name i url. Amb un fitxer multimèdia, indica només name."
+        },
+        "media_content_id": {
+          "name": "Fitxer multimèdia",
+          "description": "L'id multimèdia d'un PDF o d'una imatge de les carpetes multimèdia de Home Assistant, com ara media-source://media_source/local/manuals/boiler.pdf. Fes-lo servir en lloc d'una url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Aquí només es poden afegir documents d'enllaç."
+    },
+    "one_document_source": {
+      "message": "Indica exactament 1 origen per al document: una url o un media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} no és un fitxer de les carpetes multimèdia de Home Assistant. L'id d'un fitxer així comença per media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Amb media_content_id, el document només pot tenir name. Elimina els altres camps."
+    },
+    "media_not_found": {
+      "message": "Home Assistant no ha trobat cap fitxer per a {media_content_id}. Comprova que el fitxer existeixi i que el seu nom acabi amb un tipus conegut, com ara .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} porta a un fitxer fora de les carpetes multimèdia. Copia el fitxer a una carpeta multimèdia."
     },
     "unknown_document": {
       "message": "Document desconegut: {document_id}"

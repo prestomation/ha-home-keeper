@@ -9,12 +9,14 @@ live here so they stay unit-testable without an HA runtime (see
 
 from __future__ import annotations
 
+import os
 import re
 import time
 import unicodedata
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path, PurePath
+from typing import Any
 from urllib.parse import quote
 
 from .assets import AssetValidationError
@@ -185,6 +187,59 @@ def purge_stale_temps(tmp_root: Path, max_age_s: float) -> None:
         except OSError:
             # Raced with the upload that owns it, or it vanished — try again next time.
             continue
+
+
+#: The ids of files in the media folders of Home Assistant. Another source can fetch or
+#: make its media when it is asked for it, so only this one is accepted.
+LOCAL_MEDIA_PREFIX = "media-source://media_source/"
+
+
+class OutsideMediaError(AssetValidationError):
+    """A path of a media file leads out of the media folders."""
+
+
+def document_source(call: Mapping[str, Any]) -> str | None:
+    """The field that gives the content of a new document, or None.
+
+    *call* is the data of ``add_asset_document``. It must have exactly 1 source: None
+    means that it has none, or more than 1. An empty value is no source. A new source
+    joins ``sources`` here, and each caller then has 1 branch more.
+    """
+    sources = {
+        "url": call["document"].get("url"),
+        "media_content_id": call.get("media_content_id"),
+    }
+    given = [field for field, value in sources.items() if value not in (None, "")]
+    return given[0] if len(given) == 1 else None
+
+
+def media_document_refusal(media_content_id: str, document: dict) -> str | None:
+    """Why a media file cannot become this *document*, as an error key, or None.
+
+    Home Keeper reads the type, the size and the file name from the file, so the
+    caller gives a name only. An empty url is no source, as in :func:`document_source`.
+    """
+    if not media_content_id.startswith(LOCAL_MEDIA_PREFIX):
+        return "media_not_local"
+    allowed = {"kind", "name"} if document.get("url") else {"kind", "name", "url"}
+    if document.get("kind", "file") != "file" or document.keys() - allowed:
+        return "media_document_fields"
+    if not isinstance(document.get("name", ""), str | None):
+        return "media_document_fields"
+    return None
+
+
+def resolve_media_file(path: Path, roots: Iterable[str]) -> Path:
+    """Follow the links in *path* and assert that it stays in 1 of the media folders.
+
+    Home Assistant checks the text of the path only, so a link in a media folder can
+    lead to a file such as ``secrets.yaml``. Raises ``OSError`` if there is no file.
+    """
+    # ``Path.resolve`` raises ``RuntimeError`` for a loop of links before Python 3.13.
+    real = Path(os.path.realpath(path, strict=True))
+    if not any(real.is_relative_to(Path(root).resolve()) for root in roots):
+        raise OutsideMediaError("media path escapes the media folders")
+    return real
 
 
 def safe_segment(value: str) -> str:

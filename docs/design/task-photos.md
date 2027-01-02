@@ -68,7 +68,7 @@ It has no admin gate. A multipart `POST` runs these steps:
 2. `manuals._parse_upload` streams the file to a temp file and stops at 25 MB.
 3. `task_photos.validate_photo_upload` runs the document checks. Then it refuses a type
    outside `IMAGE_TYPES`: PNG, JPEG, WebP and GIF.
-4. An id that a photo or an upload in flight holds gets a new uuid (`manuals._photo_uploads`).
+4. An id that a photo, upload, import or removal has gets a new uuid (`manuals.new_photo_id`).
    `manuals._store_task_photo` makes the thumbnail first, then moves the file into place.
 5. `store.add_task_photo` saves the entry. If the task is gone or full, or the store closed,
    the view deletes the files. The reply holds the task and the entry.
@@ -99,7 +99,7 @@ first gives no save and no event. `store.remove_task_photo` deletes the 2 files 
 `store._save` keeps the ids of the tasks that have photos. After each save, it removes the
 folder of each such task that the save dropped, whatever path deleted the task. The files
 go only after a save that succeeds. `manuals.async_sweep_task_photos` (setup, and daily) removes
-each folder with no live task, and each file that no photo and no upload in flight names.
+each folder with no live task, and each file that no photo, upload or import in flight names.
 
 ### Panel and card
 

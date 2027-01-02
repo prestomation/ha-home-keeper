@@ -118,6 +118,7 @@ _MAX_DOC_NAME_LEN = 200
 # Bound the per-asset documents list (the whole asset map is one JSON document that's
 # rewritten on every save, and each file can be up to MAX_DOCUMENT_BYTES on disk).
 _MAX_DOCUMENTS = 50
+_TOO_MANY_DOCUMENTS = f"an appliance can have at most {_MAX_DOCUMENTS} documents"
 
 _MAX_URL_LEN = MAX_URL_LEN
 _ICON_RE = re.compile(r"^[a-z0-9-]+:[a-z0-9-]+$")
@@ -266,9 +267,7 @@ def _normalize_documents(value: Any) -> list[dict]:
     if not isinstance(value, list):
         raise AssetValidationError("documents must be a list")
     if len(value) > _MAX_DOCUMENTS:
-        raise AssetValidationError(
-            f"an appliance can have at most {_MAX_DOCUMENTS} documents"
-        )
+        raise AssetValidationError(_TOO_MANY_DOCUMENTS)
     entries = [_normalize_document_entry(entry) for entry in value]
     seen: set[str] = set()
     for entry in entries:
@@ -377,9 +376,7 @@ def append_document(asset: dict, raw: Any, *, created: str) -> dict:
     if not isinstance(documents, list):
         documents = []
     if len(documents) >= _MAX_DOCUMENTS:
-        raise AssetValidationError(
-            f"an appliance can have at most {_MAX_DOCUMENTS} documents"
-        )
+        raise AssetValidationError(_TOO_MANY_DOCUMENTS)
     entry = _normalize_document_entry({**raw, "created": created})
     _require_link_url(entry)
     if entry["id"] in {d.get("id") for d in documents}:
@@ -985,6 +982,28 @@ def find_part(asset: dict[str, Any], part_id: str) -> dict[str, Any] | None:
     for part in asset.get("parts") or []:
         if part.get("id") == part_id:
             return part
+    return None
+
+
+def upload_refusal(
+    asset: dict[str, Any] | None,
+    asset_id: str,
+    part_id: str | None = None,
+) -> tuple[str, dict[str, str]] | None:
+    """Why an upload to this target cannot work, or None if it can.
+
+    *part_id* is the part that gets the file, or None for a document of the appliance.
+    The answer is the key of an error text and its placeholders. An appliance that is
+    full is refused here, so a client does not send a large file for nothing.
+    """
+    if asset is None:
+        return "asset_not_found", {"asset_id": asset_id}
+    if part_id is None:
+        if len(asset.get("documents") or []) >= _MAX_DOCUMENTS:
+            return "invalid_asset", {"error": _TOO_MANY_DOCUMENTS}
+        return None
+    if find_part(asset, part_id) is None:
+        return "unknown_part", {"asset_id": asset_id, "part_id": part_id}
     return None
 
 
@@ -1733,9 +1752,7 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
         # prepends the stored file documents, so the merged total can exceed the cap.
         # Enforce it on the assembled result (mirrors append_document's merged cap).
         if len(fields["documents"]) > _MAX_DOCUMENTS:
-            raise AssetValidationError(
-                f"an appliance can have at most {_MAX_DOCUMENTS} documents"
-            )
+            raise AssetValidationError(_TOO_MANY_DOCUMENTS)
 
     merged = dict(existing)
     # For a virtual asset, normalize_fields omits device_id, so the provisioned

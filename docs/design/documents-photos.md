@@ -8,16 +8,15 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-upload.ts
   - custom_components/home_keeper/frontend/src/markdown.ts
 related: [appliances, completions, store, frontend, events-api]
-source_hash: a193903d9f02
+source_hash: 1fd6ac968f89
 ---
 
 # Documents and photos
 
 An appliance holds a list of documents (manuals, warranties, receipts), and each part has
-1 optional attached file. A document is a `link` (an external URL) or a `file` (an upload
-that Home Keeper keeps on disk, so it opens offline). Notes on tasks, appliances, parts and
-completions render as Markdown. Home Assistant stores a completion photo, and Home Keeper
-keeps only its URL. Photos on a task are in [task-photos](task-photos.md).
+1 optional attached file. A document is a `link` (an external URL) or a `file` (kept on disk, so
+it opens offline). Notes render as Markdown. Home Assistant stores a completion photo, and Home
+Keeper keeps only its URL. Photos on a task are in [task-photos](task-photos.md).
 
 ## Goals
 
@@ -42,26 +41,22 @@ keeps only its URL. Photos on a task are in [task-photos](task-photos.md).
 ### Pure checks and HA input/output are 2 modules
 
 `documents.py` has no Home Assistant import, so unit tests reach every security check.
-`manuals.py` does the disk work, the HTTP views and the URL signing, with every blocking
-file call in the executor (`documents.resolve_under_root` calls `Path.resolve`).
+`manuals.py` does the disk work, the views and the signing, with each file call in the executor.
 
 ### Where files live
 
 The root is `<config>/home_keeper/documents/` (`MANUALS_SUBDIR` in `const.py`).
 `documents.document_path` gives `<asset_id>/<document_id>__<safe_filename>`. A part file uses
-the key `part_<part_id>` in the same appliance directory, so the 2 kinds share 1 tree and
-cannot collide. Uploads stream into `.incoming/`, which no id can map onto, because
-`documents.safe_segment` removes a leading dot. An atomic `os.replace` moves a finished upload
-into place, so a reader never sees half a file.
+the key `part_<part_id>` in the same directory, so the 2 kinds cannot collide. Uploads stream
+into `.incoming/`, which no id can map onto, and an atomic `os.replace` moves them into place.
 
 ### The upload views
 
-`HomeKeeperDocumentView` (`/api/home_keeper/document/{asset_id}/{document_id}`) and
-`HomeKeeperPartFileView` (`/api/home_keeper/part_document/{asset_id}/{part_id}`) take a
-multipart `POST`. The steps:
+`HomeKeeperDocumentView` (`/api/home_keeper/document/…`) and `HomeKeeperPartFileView`
+(`/api/home_keeper/part_document/…`) take a multipart `POST`. The steps:
 
-1. `require_admin`, then `manuals._begin_upload`: the request must carry a real user that is
-   not system-generated, the entry must be loaded, and the appliance must exist.
+1. `require_admin`, then `manuals._begin_upload`: a real user that is not system-generated, a
+   loaded entry, and a target that `assets.upload_refusal` accepts.
 2. `manuals._parse_upload` streams the 1 file part to a temp file in 256 KB reads and
    1 MB writes. It stops at its `max_bytes` cap, by default `MAX_DOCUMENT_BYTES` (100 MB),
    and returns 413. The view raises the aiohttp body cap per request, because Home
@@ -69,14 +64,25 @@ multipart `POST`. The steps:
 3. `documents.validate_upload_stream` rejects an empty file, an oversize file, and a type
    outside `TYPE_EXTENSIONS` (PDF, PNG, JPEG, WebP, GIF). `documents.sniff_content_type` reads
    the magic bytes. The client's MIME header is never read.
-4. `manuals._replaced_response` stops an upload that spans an entry reload, and
+4. `manuals._stop_if_replaced` stops an upload that spans an entry reload, and
    `documents.upload_document_id` keeps the client id only if it is a plain, free uuid.
 5. The file moves into place first, then `store.add_asset_document` writes the metadata and
    fires `home_keeper_asset_updated`, so a listener never sees a record without its file.
 
-Every exit path calls `manuals.async_discard_upload`, also on a client abort. At setup and once
-a day (`async_housekeeping`), `manuals.async_cleanup_temp_uploads` deletes temp files older than
-24 hours, not all of them, because an upload can be in progress.
+Steps 3 to 5 are `manuals._attach_document` and `_attach_part_file`. `manuals.stored_file_lock`
+makes the check, the move and the record of a file 1 step, also in an import and a removal.
+`manuals.async_run_to_end` runs each change of a file and its record to the end, also if the
+client is gone. Every exit path calls `manuals.async_discard_upload`. At setup and daily,
+`manuals.async_cleanup_temp_uploads` deletes only temp files that are older than 24 hours.
+
+### A file of the media folders
+
+A call of `add_asset_document` has exactly 1 source: `url`, or `media_content_id` for a file that
+Home Assistant has. `documents.document_source` is that rule, and a later source joins it there.
+`manuals.async_attach_media_document` takes only ids of `media-source://media_source/`, because
+another source can fetch a web address. `documents.resolve_media_file` follows each symlink and
+refuses a path outside `media_dirs`, as Home Assistant checks only the text of the path. 1 executor
+job copies the file, and `_attach_document` stores it.
 
 ### File names, including Unicode
 
@@ -95,39 +101,33 @@ with `use_content_user=True`: every caller gets the same read-only identity. The
 use `DOCUMENT_URL_TTL` (1 hour). Service results can leave: `SERVICE_DOCUMENT_URL_TTL` (15 min).
 
 In the browser, `SignedUrlCache` in `documents.ts` signs each file ahead of the click and
-re-signs after 45 minutes. It drops entries the surface no longer shows and joins a sign that
-is in progress. `openDocument` and `openPartFile` are a fallback until the first sign.
+re-signs after 45 minutes. `openDocument` and `openPartFile` are a fallback until the first sign.
 
 ### Deletion follows the owner
 
-`store.remove_asset_document` and `store.remove_part_file` delete 1 file, and
+`store.remove_asset_document` and `store.remove_part_file` delete 1 file after the save, and
 `store._delete_dropped_part_files` deletes the file of a part that an update removed.
-`store.delete_asset` removes the appliance directory with 1 `rmtree`, and
-`async_remove_entry` removes this tree and the task photo tree. A generic asset write keeps
-stored `file` documents unchanged, so only the view and these calls can add or remove a file.
+`store.delete_asset` removes the directory with 1 `rmtree`, and `async_remove_entry` removes this
+tree and the task photo tree. A generic asset write keeps stored `file` documents unchanged.
 
 ### Panel upload and completion photos
 
-`panel-upload.ts` runs 1 upload at a time. `runUpload` refuses a file over the limit before
-it sends a byte. The default limit is `MAX_DOCUMENT_BYTES` in `limits.ts`, which mirrors
-`const.py`, and a caller can give a lower one. `runUpload` shows a progress bar after a short
-delay and has a cancel button. A 413 with no Home Keeper message means a reverse proxy refused
-the body, so the error links to the proxy fix. `filePicker` takes the types to accept.
+`panel-upload.ts` runs 1 upload at a time, with a progress bar and a cancel button. `runUpload`
+refuses a file over the limit before it sends a byte: `MAX_DOCUMENT_BYTES` in `limits.ts`, which
+mirrors `const.py`, or a lower one. A 413 with no Home Keeper message means a reverse proxy
+refused the body, so the error links to the proxy fix.
 
 The completion dialog uses Home Assistant's `ha-picture-upload`, which stores the image in
-the `image_upload` integration and returns a path such as `/api/image/serve/<id>/original`.
-The completion's `photo` key holds only that string. `models.normalize_completion_metadata`
-accepts an `http(s)` URL or a site-relative path, and the panel checks it with `isSafeImageUrl`.
+the `image_upload` integration. The completion's `photo` key holds only its path.
+`models.normalize_completion_metadata` accepts an `http(s)` URL or a site-relative path.
 
 ### Markdown notes
 
 `markdown.ts` renders through Home Assistant's `<ha-markdown>`, which parses with `marked`
 and sanitizes with DOMPurify in a Web Worker. Home Keeper bundles no parser or sanitizer.
 `markdownBlock` puts the escaped text in `data-md`, and `wireMarkdown` sets the `content`
-property after the render. `ensureMarkdown` loads the element through the card helpers. Until it
-is there, the note shows as escaped text in `pre-wrap`. In the panel, `upgradeMarkdown` then
-changes only the notes, not the page. `createPreview` shows a debounced preview only when
-`looksLikeMarkdown` finds markup. Its bounded patterns keep each keystroke linear.
+property after the render. Until `ensureMarkdown` loads the element, the note shows as escaped
+text. `createPreview` shows a preview only when `looksLikeMarkdown` finds markup.
 
 ## Trade-offs
 

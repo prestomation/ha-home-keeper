@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Apparaatdocument toevoegen",
-      "description": "Voegt een link-document (handleiding/garantie/bon) toe aan een apparaat. Upload bestanden vanuit het paneel; deze service verwerkt alleen links.",
+      "description": "Voegt een document (handleiding/garantie/bon) toe aan een apparaat. Geef een link, of een PDF of afbeelding uit de mediamappen van Home Assistant. Home Keeper kopieert dat bestand.",
       "fields": {
         "asset_id": {
           "name": "Assetnaam of -ID",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "Het toe te voegen document: een object met naam en url."
+          "description": "Het toe te voegen document: een object met name en url. Geef bij een mediabestand alleen name op."
+        },
+        "media_content_id": {
+          "name": "Mediabestand",
+          "description": "De media-id van een PDF of afbeelding in de mediamappen van Home Assistant, zoals media-source://media_source/local/manuals/boiler.pdf. Gebruik deze in plaats van een url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Hier kunnen alleen linkdocumenten worden toegevoegd."
+    },
+    "one_document_source": {
+      "message": "Geef voor het document precies 1 bron op: een url of een media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} is geen bestand in de mediamappen van Home Assistant. De id van zo'n bestand begint met media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Met media_content_id kan het document alleen name hebben. Verwijder de andere velden."
+    },
+    "media_not_found": {
+      "message": "Home Assistant heeft geen bestand gevonden voor {media_content_id}. Controleer of het bestand bestaat en of de naam eindigt op een bekend type, zoals .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} verwijst naar een bestand buiten de mediamappen. Kopieer het bestand naar een mediamap."
     },
     "unknown_document": {
       "message": "Onbekend document: {document_id}"

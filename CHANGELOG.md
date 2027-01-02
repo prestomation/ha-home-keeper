@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b19]
+
+### Added
+
+- **[Documents from media files](https://prestomation.github.io/ha-home-keeper/docs/guide/services#upload-a-document-from-a-script-or-an-ai-agent).**
+  Your AI agent or a script can now add a PDF or an image to an appliance with the
+  `home_keeper.add_asset_document` service. Put the file in a media folder of Home Assistant and
+  give its media id. (Fixes #585) (Thanks @mdarocha!)
+  Docs: docs/guide/automation/services.md, docs/guide/appliances/appliances.md
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

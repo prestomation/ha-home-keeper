@@ -3,10 +3,10 @@
 ``transfer_runner.py`` and ``transfer_http.py`` import Home Assistant. Like
 ``test_manuals_uploads.py``, this module loads the real files under the synthetic
 ``hk`` package, with fakes for their HA-coupled siblings (``devices``,
-``coordinator``, ``companions``) put in ``sys.modules`` only while they load. The
-fakes here then stand in for the parts of Home Assistant that the runner calls: the
-service registry (with fake companion services), the bus, the config folder, the
-states, the config entries and the store.
+``coordinator``, ``companions``, ``manuals``) put in ``sys.modules`` only while they
+load. The fakes here then stand in for the parts of Home Assistant that the runner
+calls: the service registry (with fake companion services), the bus, the config
+folder, the states, the config entries and the store.
 
 The service registry runs each companion handler with the caller's context, so a
 test can prove that a companion sees the admin user, and a fake companion can raise
@@ -19,12 +19,14 @@ import asyncio
 import importlib.util
 import sys
 import types
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import hk_assets as assets_model
+import hk_documents as documents
 import hk_task_photos as task_photos
 from ha_stubs import install_ha_stubs
 
@@ -33,6 +35,19 @@ _COMPONENT_DIR = (
 )
 TZ = timezone(timedelta(hours=-4))
 NOW = datetime(2026, 6, 13, 10, tzinfo=TZ)
+
+
+async def _run_to_end(hass: object, work: Awaitable[Any], name: str) -> Any:
+    return await work
+
+
+@contextmanager
+def _new_photo_id(
+    hass: object, task_id: str, task: dict[str, Any], photo_id: str
+) -> Iterator[str]:
+    """The component tier tests the ids that an upload or a removal holds."""
+    saved = (str(photo.get("id")) for photo in task_photos.photos_of(task))
+    yield documents.upload_document_id(photo_id, saved)
 
 
 def _fake(name: str, **attrs: object) -> types.ModuleType:
@@ -88,11 +103,18 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
             find_coordinator=lambda hass: getattr(hass, "coord", None),
         ),
         "hk.companions": FakeCompanions().module(),
+        # The component tier tests the real lock, against an upload.
+        "hk.manuals": _fake(
+            "hk.manuals",
+            stored_file_lock=lambda hass: asyncio.Lock(),
+            async_run_to_end=_run_to_end,
+            new_photo_id=_new_photo_id,
+        ),
         **extra,
     }
     saved = {name: sys.modules.get(name) for name in fakes}
     package = sys.modules["hk"]
-    attrs = ("devices", "coordinator", "companions")
+    attrs = ("devices", "coordinator", "companions", "manuals")
     saved_attrs = {name: getattr(package, name, None) for name in attrs}
     sys.modules.update(fakes)
     for name in attrs:

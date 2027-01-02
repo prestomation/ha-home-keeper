@@ -753,7 +753,7 @@
     },
     "add_asset_document": {
       "name": "Додати документ приладу",
-      "description": "Додати до приладу посилання на інструкцію, гарантію або квитанцію. Для завантаження файлу скористайтеся панеллю.",
+      "description": "Додати до приладу документ (інструкцію, гарантію або квитанцію). Вкажіть посилання або PDF-файл чи зображення з папок медіа Home Assistant. Home Keeper копіює цей файл.",
       "fields": {
         "asset_id": {
           "name": "Назва або ID приладу",
@@ -761,7 +761,11 @@
         },
         "document": {
           "name": "Документ",
-          "description": "Об'єкт документа з полями name та url."
+          "description": "Об'єкт документа з полями name та url. Для медіафайлу вкажіть лише name."
+        },
+        "media_content_id": {
+          "name": "Медіафайл",
+          "description": "Медіаідентифікатор PDF-файлу або зображення в папках медіа Home Assistant, наприклад media-source://media_source/local/manuals/boiler.pdf. Використовуйте його замість url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Доступне додавання документів за URL."
+    },
+    "one_document_source": {
+      "message": "Вкажіть для документа рівно 1 джерело: url або media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} не є файлом у папках медіа Home Assistant. Ідентифікатор такого файлу починається з media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Якщо вказано media_content_id, документ може мати лише name. Видаліть інші поля."
+    },
+    "media_not_found": {
+      "message": "Home Assistant не знайшов файл для {media_content_id}. Переконайтеся, що файл існує і що його назва закінчується відомим типом, наприклад .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} веде до файлу поза папками медіа. Скопіюйте файл у папку медіа."
     },
     "unknown_document": {
       "message": "Невідомий документ: {document_id}"

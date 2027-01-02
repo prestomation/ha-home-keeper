@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Ajouter un document d'appareil",
-      "description": "Joint un document de type lien (manuel/garantie/reçu) à un appareil. Téléversez les fichiers depuis le panneau ; ce service ne gère que les liens.",
+      "description": "Ajoute un document (manuel/garantie/reçu) à un appareil. Indiquez un lien, ou un PDF ou une image des dossiers média de Home Assistant. Home Keeper copie ce fichier.",
       "fields": {
         "asset_id": {
           "name": "Nom ou ID de l'actif",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Document",
-          "description": "Le document à ajouter : un objet avec nom et url."
+          "description": "Le document à ajouter : un objet avec name et url. Avec un fichier média, indiquez seulement name."
+        },
+        "media_content_id": {
+          "name": "Fichier média",
+          "description": "L'id média d'un PDF ou d'une image des dossiers média de Home Assistant, par exemple media-source://media_source/local/manuals/boiler.pdf. Utilisez-le à la place d'une url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Seuls les documents de type lien peuvent être ajoutés ici."
+    },
+    "one_document_source": {
+      "message": "Indiquez exactement 1 source pour le document : une url ou un media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} n'est pas un fichier des dossiers média de Home Assistant. L'id d'un tel fichier commence par media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Avec media_content_id, le document ne peut avoir que name. Supprimez les autres champs."
+    },
+    "media_not_found": {
+      "message": "Home Assistant n'a trouvé aucun fichier pour {media_content_id}. Vérifiez que le fichier existe et que son nom se termine par un type connu, par exemple .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} mène à un fichier situé hors des dossiers média. Copiez le fichier dans un dossier média."
     },
     "unknown_document": {
       "message": "Document inconnu : {document_id}"

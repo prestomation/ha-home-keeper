@@ -28,6 +28,7 @@ from . import (
     declarative_presets,
     deprecations,
     devices,
+    documents,
     manuals,
     models,
     notifier,
@@ -1203,6 +1204,7 @@ async def ws_adjust_part_stock(
         vol.Required("type"): "home_keeper/add_asset_document",
         vol.Required("asset_id"): str,
         vol.Required("document"): dict,
+        vol.Optional("media_content_id"): str,
     }
 )
 @websocket_api.require_admin
@@ -1215,12 +1217,26 @@ async def ws_add_asset_document(
     coord: HomeKeeperCoordinator,
 ) -> None:
     document = dict(msg["document"])
-    # Files are uploaded through the HTTP view; this command only adds links.
-    if document.get("kind", "link") != "link":
-        _err(hass, connection, msg, "invalid_asset", "link_documents_only")
+    source = documents.document_source(msg)
+    if source is None:
+        _err(hass, connection, msg, "invalid_asset", "one_document_source")
         return
-    document["kind"] = "link"
-    await coord.store.add_asset_document(msg["asset_id"], document)
+    if source == "media_content_id":
+        try:
+            await manuals.async_attach_media_document(
+                hass, coord, msg["asset_id"], msg["media_content_id"], document
+            )
+        except manuals.AttachError as err:
+            code = "not_found" if err.key == "asset_not_found" else "invalid_asset"
+            _err(hass, connection, msg, code, err.key, **err.placeholders)
+            return
+    else:
+        # Without a media file, this command only adds links.
+        if document.get("kind", "link") != "link":
+            _err(hass, connection, msg, "invalid_asset", "link_documents_only")
+            return
+        document["kind"] = "link"
+        await coord.store.add_asset_document(msg["asset_id"], document)
     # Documents touch no device/entity/task; the store already saved and fired the
     # event, so no device reconcile or entry reload is needed.
     connection.send_result(msg["id"], {"asset": coord.store.get_asset(msg["asset_id"])})

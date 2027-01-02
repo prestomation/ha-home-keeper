@@ -147,6 +147,10 @@ Home Assistant accepts a signature on `GET` and `HEAD` requests only. The
 upload endpoints also require a real authenticated user, so a link that can
 read a file can never replace it.
 
+The `add_asset_document` service can copy a file from the media folders of Home
+Assistant. Home Keeper follows each symlink first, and refuses a file outside these
+folders. The limits of an upload apply. Each user can open the new document.
+
 A signed URL is not admin-only. The card needs one to open a document or a photo on a task
 that any user can complete.
 

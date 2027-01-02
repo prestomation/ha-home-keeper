@@ -28,6 +28,11 @@ ALLOWED_LOGS = {
     "test_definition_edit.py::test_a_condition_with_no_answer_keeps_the_task_due",
     "test_opt_outs.py::test_the_log_check_sees_an_allowed_warning",
     "test_dynamic_entities.py::test_a_self_owned_task_device_goes_with_its_task",
+    "test_document_files.py::test_a_full_disk_leaves_no_media_copy",
+    "test_document_files.py::test_a_link_takes_the_id_of_an_upload_during_the_move",
+    "test_document_files.py::test_an_error_after_the_caller_stops_is_in_the_log",
+    "test_document_files.py::"
+    "test_a_file_that_cannot_be_deleted_does_not_fail_the_removal",
 }
 
 

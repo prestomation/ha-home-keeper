@@ -18,6 +18,10 @@ frontend:
 # default_config, which would otherwise bring it in).
 tag:
 
+# The media folders, which default_config also loads. A test adds a file from there to an
+# appliance.
+media_source:
+
 # A stand-in for a phone. The container has no companion app, so this notify group
 # with no members gives the tests a real ``notify.mobile_app_test`` service. A send to
 # it is accepted and goes nowhere. A target that does not exist is now reported as

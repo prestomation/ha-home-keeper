@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Lägg till apparatdokument",
-      "description": "Bifogar ett länkdokument (manual/garanti/kvitto) till en apparat. Ladda upp filer från panelen; den här tjänsten hanterar endast länkar.",
+      "description": "Lägger till ett dokument (manual/garanti/kvitto) till en apparat. Ange en länk, eller en PDF eller bild i Home Assistants mediamappar. Home Keeper kopierar den filen.",
       "fields": {
         "asset_id": {
           "name": "Tillgångsnamn eller -ID",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Dokument",
-          "description": "Dokumentet som ska läggas till: ett objekt med namn och url."
+          "description": "Dokumentet som ska läggas till: ett objekt med name och url. Med en mediefil anger du endast name."
+        },
+        "media_content_id": {
+          "name": "Mediefil",
+          "description": "Medie-id:t för en PDF eller bild i Home Assistants mediamappar, till exempel media-source://media_source/local/manuals/boiler.pdf. Använd det i stället för en url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Endast länkdokument kan läggas till här."
+    },
+    "one_document_source": {
+      "message": "Ange exakt 1 källa för dokumentet: en url eller ett media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} är inte en fil i Home Assistants mediamappar. Id:t för en sådan fil börjar med media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "Med media_content_id kan dokumentet bara ha name. Ta bort de andra fälten."
+    },
+    "media_not_found": {
+      "message": "Home Assistant hittade ingen fil för {media_content_id}. Kontrollera att filen finns och att dess namn slutar med en känd typ, till exempel .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} leder till en fil utanför mediamapparna. Kopiera filen till en mediamapp."
     },
     "unknown_document": {
       "message": "Okänt dokument: {document_id}"

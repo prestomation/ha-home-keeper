@@ -42,6 +42,7 @@ from . import (
     declarative_companion_sync,
     deprecations,
     devices,
+    documents,
     manuals,
     notifications,
     notifier,
@@ -638,11 +639,13 @@ UPDATE_MANAGED_ASSET_SCHEMA = vol.Schema(
     }
 )
 
-# Add a link document to an existing asset (file uploads go through the HTTP view).
+# Add a document to an existing asset: a link, or with ``media_content_id`` a copy of a
+# file in the media folders of Home Assistant. An upload goes through the HTTP view.
 ADD_ASSET_DOCUMENT_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Required("document"): _DOCUMENT_SCHEMA,
+        vol.Optional("media_content_id"): cv.string,
     }
 )
 REMOVE_ASSET_DOCUMENT_SCHEMA = vol.Schema(
@@ -1832,7 +1835,18 @@ def _register_services(hass: HomeAssistant) -> None:
         coord = _coordinator()
         asset_id = _asset_ref(coord, call.data["asset_id"])
         document = dict(call.data["document"])
-        # Files are uploaded through the HTTP view; the service only adds links.
+        source = documents.document_source(call.data)
+        if source is None:
+            raise service_error("one_document_source")
+        if source == "media_content_id":
+            try:
+                await manuals.async_attach_media_document(
+                    hass, coord, asset_id, call.data["media_content_id"], document
+                )
+            except manuals.AttachError as err:
+                raise service_error(err.key, **err.placeholders) from err
+            return
+        # Without a media file, the service only adds links.
         if document.get("kind", "link") != "link":
             raise service_error("link_documents_only")
         document["kind"] = "link"

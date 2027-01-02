@@ -41,12 +41,13 @@ from . import (
     devices,
     documents,
     events,
+    manuals,
     options,
     task_photos,
     transfer,
     transfer_bundle,
 )
-from .assets import AssetValidationError
+from .assets import AssetValidationError, find_part
 from .const import (
     BUNDLE_FILES_DIR,
     COMPANION_CAPABILITY_IMPORT_EXPORT,
@@ -60,7 +61,7 @@ from .const import (
     PANEL_VERSION,
     TASK_PHOTOS_SUBDIR,
 )
-from .coordinator import HomeKeeperCoordinator
+from .coordinator import HomeKeeperCoordinator, find_coordinator
 from .models import StoreClosedError, TaskValidationError
 
 _LOGGER = logging.getLogger(__name__)
@@ -568,6 +569,16 @@ def _place_photo(source: Path, target: Path, thumb: Path) -> None:
         raise
 
 
+def _stop_after_reload(hass: HomeAssistant, coord: HomeKeeperCoordinator) -> None:
+    """Stop before a file goes in place, if the entry unloaded during the import.
+
+    The new store can already name a file at the same path, and the old one refuses
+    the record, so the cleanup would delete a file that is in use.
+    """
+    if find_coordinator(hass) is not coord:
+        raise StoreClosedError("Home Keeper reloaded during the import")
+
+
 async def _async_apply_file(
     hass: HomeAssistant,
     coord: HomeKeeperCoordinator,
@@ -587,27 +598,29 @@ async def _async_apply_file(
     if action.kind == "task_photo":
         photos_root = Path(hass.config.path(TASK_PHOTOS_SUBDIR))
         task = coord.store.get_task(action.owner_id) or {}
-        photo_id = documents.upload_document_id(
-            action.item_id, (str(p.get("id")) for p in task_photos.photos_of(task))
-        )
-        target, thumb = await hass.async_add_executor_job(
-            _photo_paths, photos_root, action.owner_id, photo_id, safe
-        )
-        await hass.async_add_executor_job(_place_photo, source, target, thumb)
-        try:
-            await coord.store.add_task_photo(
-                action.owner_id,
-                {
-                    "id": photo_id,
-                    "name": name,
-                    "filename": safe,
-                    "content_type": content_type,
-                    "size": size,
-                },
+        # A removal of a photo with the same id can still have to delete its files.
+        with manuals.new_photo_id(
+            hass, action.owner_id, task, action.item_id
+        ) as photo_id:
+            target, thumb = await hass.async_add_executor_job(
+                _photo_paths, photos_root, action.owner_id, photo_id, safe
             )
-        except (KeyError, TaskValidationError, StoreClosedError):
-            await hass.async_add_executor_job(_unlink_all, target, thumb)
-            raise
+            _stop_after_reload(hass, coord)
+            await hass.async_add_executor_job(_place_photo, source, target, thumb)
+            try:
+                await coord.store.add_task_photo(
+                    action.owner_id,
+                    {
+                        "id": photo_id,
+                        "name": name,
+                        "filename": safe,
+                        "content_type": content_type,
+                        "size": size,
+                    },
+                )
+            except (KeyError, TaskValidationError, StoreClosedError):
+                await hass.async_add_executor_job(_unlink_all, target, thumb)
+                raise
         return
     documents_root = Path(hass.config.path(MANUALS_SUBDIR))
     if action.kind == "part_file":
@@ -618,40 +631,49 @@ async def _async_apply_file(
             f"part_{action.item_id}",
             safe,
         )
+        async with manuals.stored_file_lock(hass):
+            _stop_after_reload(hass, coord)
+            # Again, because an upload can come after the plan.
+            asset = coord.store.get_asset(action.owner_id) or {}
+            part = find_part(asset, action.item_id) or {}
+            if part.get("file_name"):
+                raise ValueError("the part has a file")
+            await hass.async_add_executor_job(_place_file, source, target)
+            try:
+                await coord.store.set_part_file(
+                    action.owner_id,
+                    action.item_id,
+                    {"filename": safe, "content_type": content_type, "size": size},
+                )
+            except (KeyError, AssetValidationError, StoreClosedError):
+                await hass.async_add_executor_job(_unlink_all, target)
+                raise
+        return
+    async with manuals.stored_file_lock(hass):
+        asset = coord.store.get_asset(action.owner_id) or {}
+        document_id = documents.upload_document_id(
+            action.item_id, (str(d.get("id")) for d in asset.get("documents") or [])
+        )
+        target = await hass.async_add_executor_job(
+            documents.document_path, documents_root, action.owner_id, document_id, safe
+        )
+        _stop_after_reload(hass, coord)
         await hass.async_add_executor_job(_place_file, source, target)
         try:
-            await coord.store.set_part_file(
+            await coord.store.add_asset_document(
                 action.owner_id,
-                action.item_id,
-                {"filename": safe, "content_type": content_type, "size": size},
+                {
+                    "id": document_id,
+                    "kind": "file",
+                    "name": name,
+                    "filename": safe,
+                    "content_type": content_type,
+                    "size": size,
+                },
             )
-        except (KeyError, AssetValidationError):
+        except (KeyError, AssetValidationError, StoreClosedError):
             await hass.async_add_executor_job(_unlink_all, target)
             raise
-        return
-    asset = coord.store.get_asset(action.owner_id) or {}
-    document_id = documents.upload_document_id(
-        action.item_id, (str(d.get("id")) for d in asset.get("documents") or [])
-    )
-    target = await hass.async_add_executor_job(
-        documents.document_path, documents_root, action.owner_id, document_id, safe
-    )
-    await hass.async_add_executor_job(_place_file, source, target)
-    try:
-        await coord.store.add_asset_document(
-            action.owner_id,
-            {
-                "id": document_id,
-                "kind": "file",
-                "name": name,
-                "filename": safe,
-                "content_type": content_type,
-                "size": size,
-            },
-        )
-    except (KeyError, AssetValidationError):
-        await hass.async_add_executor_job(_unlink_all, target)
-        raise
 
 
 def _photo_paths(
@@ -1092,29 +1114,51 @@ async def async_import_bundle(
 
     The bundle is extracted into a new run folder, which is deleted at the end, also
     after an error. A bundle that is not safe to extract is an error row.
+    The import itself runs to its end, also if the caller stops: a stop in the middle
+    would leave a file with no record.
     """
-    dry_run = bool(data.get("dry_run"))
     run_dir = await async_new_run(hass)
+    root = run_dir / "bundle"
+
+    def _extract() -> str:
+        transfer_bundle.safe_extract(zip_path, root)
+        return transfer_bundle.read_document_text(root)
+
+    extract = asyncio.ensure_future(hass.async_add_executor_job(_extract))
     try:
-        root = run_dir / "bundle"
-        try:
-            await hass.async_add_executor_job(
-                transfer_bundle.safe_extract, zip_path, root
-            )
-            text = await hass.async_add_executor_job(
-                transfer_bundle.read_document_text, root
-            )
-        except transfer_bundle.BundleError as err:
-            return transfer.merge_reports(
-                transfer.ImportPlan(problems=(err.as_problem(),)).as_report(
-                    dry_run=dry_run
-                ),
-                sections={},
-            )
-        payload = {key: value for key, value in data.items() if key != "bundle"}
-        payload["document"] = text
-        return await async_import_document(
-            hass, coord, payload, context=context, files_root=root
-        )
-    finally:
+        await asyncio.wait({extract})
+    except asyncio.CancelledError:
+        # Nothing is imported yet, so the import can stop here. The thread does not
+        # stop, and it would write again into a folder that is gone.
+        async def _drop() -> None:
+            await asyncio.wait({extract})
+            extract.exception()
+            await async_remove_run(hass, run_dir)
+
+        await manuals.async_run_to_end(hass, _drop(), "bundle cleanup")
+        raise
+    try:
+        text = extract.result()
+    except transfer_bundle.BundleError as err:
         await async_remove_run(hass, run_dir)
+        return transfer.merge_reports(
+            transfer.ImportPlan(problems=(err.as_problem(),)).as_report(
+                dry_run=bool(data.get("dry_run"))
+            ),
+            sections={},
+        )
+    except BaseException:
+        await async_remove_run(hass, run_dir)
+        raise
+    payload = {key: value for key, value in data.items() if key != "bundle"}
+    payload["document"] = text
+
+    async def _import() -> dict[str, Any]:
+        try:
+            return await async_import_document(
+                hass, coord, payload, context=context, files_root=root
+            )
+        finally:
+            await async_remove_run(hass, run_dir)
+
+    return await manuals.async_run_to_end(hass, _import(), "bundle import")

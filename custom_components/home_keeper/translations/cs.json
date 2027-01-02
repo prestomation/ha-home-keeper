@@ -858,7 +858,7 @@
     },
     "add_asset_document": {
       "name": "Přidat dokument spotřebiče",
-      "description": "Připojí dokument typu odkaz (manuál/záruka/účtenka) ke spotřebiči. Soubory nahrajte z panelu; tato služba zpracovává pouze odkazy.",
+      "description": "Přidá ke spotřebiči dokument (manuál/záruka/účtenka). Zadejte odkaz, nebo PDF či obrázek ze složek médií aplikace Home Assistant. Home Keeper tento soubor zkopíruje.",
       "fields": {
         "asset_id": {
           "name": "Název nebo ID majetku",
@@ -866,7 +866,11 @@
         },
         "document": {
           "name": "Dokument",
-          "description": "Dokument k přidání: objekt s názvem a url."
+          "description": "Dokument k přidání: objekt s name a url. U souboru médií zadejte pouze name."
+        },
+        "media_content_id": {
+          "name": "Soubor médií",
+          "description": "ID média souboru PDF nebo obrázku ve složkách médií aplikace Home Assistant, například media-source://media_source/local/manuals/boiler.pdf. Použijte ho místo url."
         }
       }
     },
@@ -1479,6 +1483,21 @@
     },
     "link_documents_only": {
       "message": "Zde lze přidat pouze dokumenty typu odkaz."
+    },
+    "one_document_source": {
+      "message": "Zadejte pro dokument právě 1 zdroj: url, nebo media_content_id."
+    },
+    "media_not_local": {
+      "message": "{media_content_id} není soubor ve složkách médií aplikace Home Assistant. ID takového souboru začíná na media-source://media_source/."
+    },
+    "media_document_fields": {
+      "message": "S media_content_id může mít dokument pouze name. Ostatní pole odstraňte."
+    },
+    "media_not_found": {
+      "message": "Home Assistant nenašel pro {media_content_id} žádný soubor. Ujistěte se, že soubor existuje a že jeho název končí známým typem, například .pdf."
+    },
+    "media_outside_folders": {
+      "message": "{media_content_id} vede k souboru mimo složky médií. Zkopírujte soubor do složky médií."
     },
     "unknown_document": {
       "message": "Neznámý dokument: {document_id}"
