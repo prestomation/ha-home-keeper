@@ -214,13 +214,18 @@ def poll_state(ha, entity_id, condition, timeout=20):
     raise TimeoutError(f"Timed out waiting for {entity_id}. Last state: {state_val}")
 
 
-def wait_for_log(ha, pattern: str, timeout: float = 30) -> bool:
-    """Wait until the Home Assistant log holds a line that matches *pattern*."""
+def count_log(ha, pattern: str) -> int:
+    """How many times the Home Assistant log matches *pattern*."""
+    reply = ha.get(f"{HA_URL}/api/error_log", timeout=30)
+    reply.raise_for_status()
+    return len(re.findall(pattern, reply.text))
+
+
+def wait_for_log(ha, pattern: str, timeout: float = 30, *, seen: int = 0) -> bool:
+    """Wait until the log matches *pattern* more than *seen* times."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        reply = ha.get(f"{HA_URL}/api/error_log", timeout=30)
-        reply.raise_for_status()
-        if re.search(pattern, reply.text):
+        if count_log(ha, pattern) > seen:
             return True
         time.sleep(1)
     return False
