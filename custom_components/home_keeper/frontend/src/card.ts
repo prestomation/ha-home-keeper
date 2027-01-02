@@ -19,6 +19,13 @@ import {
   type HomeKeeperCardConfig,
 } from './card-filter';
 import {
+  hidesCard,
+  msToNextCheck,
+  VISIBILITY_EVENT,
+  visibilityStep,
+  type CardFacts,
+} from './card-visibility';
+import {
   buildTaskPayload,
   seasonFieldLabelKey,
   selArea,
@@ -84,6 +91,7 @@ import {
   buildPath,
   deviceName,
   dueLabel,
+  endOfZonedDay,
   escapeHTML,
   isBuyTask,
   isCompletedOneOff,
@@ -616,6 +624,8 @@ export class HomeKeeperCard extends HTMLElement {
   // The next load for the callers that came while `_refreshing` ran. See `_refresh`.
   private _refreshAfter: Promise<void> | null = null;
   private _booted = false;
+  /** The timer of `_waitForNextCheck`. */
+  private _checkTimer?: number;
   // Rows that Show more has added beyond `max_items`. In memory only, never saved.
   private _extraRows = 0;
   // The first task that Show more added, and the text for the live region.
@@ -678,7 +688,7 @@ export class HomeKeeperCard extends HTMLElement {
   getCardSize(): number {
     if (!this._loaded) return 3;
     const n = this._visibleCount();
-    if (this._isHiddenEmpty(n)) return 0;
+    if (hidesCard(this._cardFacts(n))) return 0;
     return Math.max(3, Math.min(n + 1, 12));
   }
 
@@ -695,6 +705,7 @@ export class HomeKeeperCard extends HTMLElement {
     for (const el of this._liveHassEls) el.hass = hass;
     if (this.isConnected) void this._push.update(hass);
     if (first) {
+      this._waitForNextCheck();
       if (this._booted) void this._refresh();
       else void this._boot();
       return;
@@ -717,9 +728,16 @@ export class HomeKeeperCard extends HTMLElement {
     return this._hass;
   }
 
+  /** Home Assistant keeps a hidden card on the page only if this is true. Then the card still
+   *  gets the changes of the data, and comes back by itself (#780). */
+  get connectedWhileHidden(): boolean {
+    return !!this._config.hide_when_empty;
+  }
+
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._inPicker = isInCardPicker(this);
+    this._waitForNextCheck();
     if (this._loaded || this._refreshing) this._push.miss();
     void this._push.update(this._hass);
     void this._boot();
@@ -728,7 +746,26 @@ export class HomeKeeperCard extends HTMLElement {
   disconnectedCallback(): void {
     this._confirmHandle?.close();
     this._confirmHandle = null;
+    this._closeOverlay('confirm');
+    // The user is on another page now. Do not move the keyboard when the card comes back.
+    this._overlay = overlayStep(this._overlay, { type: 'focused' });
     this._push.stop();
+    window.clearTimeout(this._checkTimer);
+  }
+
+  /** Look at the tasks again when the time alone can change what the filter matches (#780):
+   *  at the end of the day, and more often while the card is hidden. A card that stays hidden
+   *  does not draw. */
+  private _waitForNextCheck(): void {
+    window.clearTimeout(this._checkTimer);
+    // The zone comes with the first `hass`.
+    if (!this._hass || !this.isConnected) return;
+    const now = Date.now();
+    this._checkTimer = window.setTimeout(() => {
+      const staysHidden = this.hidden && hidesCard(this._cardFacts(this._visibleCount()));
+      if (this._loaded && !staysHidden) this._renderAfterRefresh();
+      this._waitForNextCheck();
+    }, msToNextCheck(!!this.hidden, now, endOfZonedDay(now)));
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -862,13 +899,17 @@ export class HomeKeeperCard extends HTMLElement {
    * then go to the global hotkeys of Home Assistant. While an overlay is open, we
    * replace only the list. The form and the dialogs stay in the DOM.
    *
-   * An open note is for a task that can be gone now. Then the full render closes
-   * the note (see `_renderNoteDialog`).
+   * An open note is for a task that can be gone now. Then the note closes before the
+   * full render, so that an empty card can hide (#780).
    */
   private _renderAfterRefresh(): void {
     const noteGone =
       this._isOpen('note') && !this._tasks.some((x) => x.id === this._noteView.task?.id);
-    if (this._busy() && !noteGone && this._patchBody()) return;
+    if (noteGone) {
+      this._noteView = { task: null };
+      this._closeOverlay('note');
+      this._overlay = overlayStep(this._overlay, { type: 'focused' });
+    } else if (this._busy() && this._patchBody()) return;
     this._render();
   }
 
@@ -922,19 +963,16 @@ export class HomeKeeperCard extends HTMLElement {
     return max > 0 ? Math.min(shaped.length, max) : shaped.length;
   }
 
-  /** Whether `hide_when_empty` should collapse the card given `n` visible rows —
-   *  only once loaded without error, and only when nothing matches the
-   *  configured filter (loading/error states always stay visible). Takes `n`
-   *  rather than calling `_visibleCount()` itself so callers that already
-   *  computed it (getCardSize, _render) don't re-run `_shaped()`. */
-  private _isHiddenEmpty(n: number): boolean {
-    return (
-      !!this._config.hide_when_empty &&
-      this._loaded &&
-      !this._error &&
-      !this._profileMissing() &&
-      n === 0
-    );
+  /** What decides if the card hides itself, given *rows* visible rows. */
+  private _cardFacts(rows: number): CardFacts {
+    return {
+      hideWhenEmpty: !!this._config.hide_when_empty,
+      loaded: this._loaded,
+      problem: this._error || this._profileMissing(),
+      preview: this._preview || this._inPicker,
+      busy: this._busy(),
+      rows,
+    };
   }
 
   // ── completion / CRUD ───────────────────────────────────────────────────────
@@ -1219,9 +1257,21 @@ export class HomeKeeperCard extends HTMLElement {
     });
   }
 
-  /** Collapse the card when `hide_when_empty` applies (see getCardSize). */
+  /** Hide or show the card (`card-visibility.ts`), and tell Home Assistant about a change. */
   private _applyHiddenEmpty(): void {
-    this.style.display = this._loaded && this._isHiddenEmpty(this._visibleCount()) ? 'none' : '';
+    const { hidden, notify } = visibilityStep(!!this.hidden, this._cardFacts(this._visibleCount()));
+    if (!notify) return;
+    this.hidden = hidden;
+    // The `display` of `:host` beats the `hidden` attribute.
+    this.style.display = hidden ? 'none' : '';
+    this.dispatchEvent(
+      new CustomEvent(VISIBILITY_EVENT, {
+        detail: { value: !hidden },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    this._waitForNextCheck();
   }
 
   /** The markup inside `.hk-body`: the spinner, the load error, or the list. */
@@ -1799,20 +1849,11 @@ export class HomeKeeperCard extends HTMLElement {
     // Re-resolve by id rather than trusting the captured object: a live entity push
     // re-renders the card while the dialog is open, and `_noteView.task` is then the
     // task as it was at open time, not as the store has it now. A task deleted from
-    // another surface is gone from `_tasks`, and a note for a task that no longer
-    // exists is worse than no note, so close instead of showing the captured copy.
+    // another surface is gone from `_tasks`, and `_renderAfterRefresh` closes its note.
     const open = this._noteView.task;
     if (!open) return;
     const task = this._tasks.find((x) => x.id === open.id);
-    if (!task) {
-      // Clear the state rather than call `_closeNote`: this runs inside `_hydrate`,
-      // and that would re-render the card part way through hydrating it. This pass
-      // already draws no dialog, so there is nothing to undo.
-      this._noteView = { task: null };
-      this._overlay = overlayStep(this._overlay, { type: 'close', kind: 'note' });
-      this._overlay = overlayStep(this._overlay, { type: 'focused' });
-      return;
-    }
+    if (!task) return;
     const { dialog, body, footer, mount } = makeDialog(t('note.viewTitle', { name: task.name }), () => {
       if (this._isOpen('note')) this._closeNote();
     });

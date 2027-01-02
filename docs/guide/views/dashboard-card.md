@@ -28,8 +28,8 @@ In the card editor, you can:
   saved [Profile](./profiles.md)
 - sort and group the tasks, and limit the number of rows
 - choose what each row shows
-- turn on **Hide card when empty**, which removes the card from the dashboard when no task
-  matches. Without it, the card says "No tasks match this filter."
+- turn on **Hide card when empty**, which removes the card and its space from the dashboard
+  when no task matches. Without it, the card says "No tasks match this filter."
 
 If the card uses a Profile, the Profile sets the status, areas, devices, and labels. To
 narrow the list further, use **Limit to labels**.
@@ -54,11 +54,19 @@ filter: today
 hide_when_empty: true
 ```
 
-On any other card, such as the Home Assistant To-do list card, add a visibility condition
-that reads the [count sensor](./profiles.md#attributes). The `due_today` attribute counts the
-tasks with today as the due date. The `overdue` attribute is a separate count of the tasks at
-or past their due date. This example shows the card if 1 of the 2 counts is more than 0. The
-`attribute` key in a visibility condition needs Home Assistant 2026.5 or later.
+With this filter, the card goes away when you complete the last task that is overdue or due
+today. It comes back on the next day that has a task due. While you edit the dashboard, the card
+stays visible so that you can select it.
+
+You can also add a visibility condition to any card, such as the Home Assistant To-do list card
+or the Home Keeper Tasks card. In the **Visibility** tab of the card editor, select **Entity
+numeric state** and not **Entity state**, which compares a count with exact values.
+
+The state of `sensor.home_keeper_tasks` counts only the overdue tasks. To include the tasks that
+are due today, select **Or** and add 2 **Entity numeric state** conditions to it. Set
+**Attribute** to `due_today` in the first and to `overdue` in the second, and set **Above** to 0
+in both. An attribute in a visibility condition needs Home Assistant 2026.5 or later. The
+[count sensor](./profiles.md#attributes) page lists all attributes. In YAML:
 
 ```yaml
 type: todo-list

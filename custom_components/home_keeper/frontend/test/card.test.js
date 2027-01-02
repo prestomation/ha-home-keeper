@@ -1082,7 +1082,7 @@ describe('HomeKeeperCard refresh with an open overlay (X11-3)', () => {
     expect(sr(card).querySelector('.hk-defer-snooze').path).toBeTruthy();
   });
 
-  it('X11-3: hides the card behind an open form when the list goes empty', async () => {
+  it('X11-3: hides an empty card only after the open form closes (#780)', async () => {
     const { card, state, push } = liveCard({
       type: 'custom:home-keeper-card',
       hide_when_empty: true,
@@ -1093,7 +1093,10 @@ describe('HomeKeeperCard refresh with an open overlay (X11-3)', () => {
 
     state.tasks = [];
     push();
-    await waitFor(() => card.style.display === 'none');
+    await waitFor(() => sr(card).querySelector('.hk-body .hk-empty'));
+    expect(card.style.display).toBe('');
+    expect(sr(card).querySelector('.hk-form')).toBeTruthy();
+    card._closeForm();
     expect(card.style.display).toBe('none');
   });
 

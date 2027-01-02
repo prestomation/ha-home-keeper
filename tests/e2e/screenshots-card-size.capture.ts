@@ -1,5 +1,6 @@
 import { test, expect, Locator, Page } from '@playwright/test';
 import { openCardDashboard } from './tests/helpers';
+import { withDashboard } from './tests/temp-dashboard';
 import { docShot, type DocShotOptions } from './shots';
 import { PHONE } from './viewports';
 
@@ -42,55 +43,26 @@ async function setConfig(card: Locator, config: Record<string, unknown>): Promis
   await card.evaluate((el: ConfigurableCard, c) => el.setConfig(c), config);
 }
 
-async function ws(page: Page, msg: Record<string, unknown>): Promise<any> {
-  return page.evaluate(
-    (m) => (document.querySelector('home-assistant') as any).hass.callWS(m),
-    msg,
-  );
-}
-
 /** Make a Sections dashboard with one card in a small grid cell, open it, and shoot it. */
 async function shootSections(page: Page, phone: boolean): Promise<void> {
-  const list: Array<{ url_path: string; id: string }> = await ws(page, {
-    type: 'lovelace/dashboards/list',
-  });
-  let dash = list.find((d) => d.url_path === SECTIONS_DASH);
-  if (!dash) {
-    dash = await ws(page, {
-      type: 'lovelace/dashboards/create',
-      url_path: SECTIONS_DASH,
-      mode: 'storage',
-      title: 'Sections',
-      require_admin: true,
-      show_in_sidebar: false,
-    });
-  }
-  try {
-    await ws(page, {
-      type: 'lovelace/config/save',
-      url_path: SECTIONS_DASH,
-      config: {
-        views: [
+  const view = {
+    type: 'sections',
+    title: 'Sections',
+    max_columns: 1,
+    sections: [
+      {
+        type: 'grid',
+        cards: [
           {
-            type: 'sections',
-            title: 'Sections',
-            max_columns: 1,
-            sections: [
-              {
-                type: 'grid',
-                cards: [
-                  {
-                    type: 'custom:home-keeper-card',
-                    title: 'Home maintenance',
-                    grid_options: { columns: 12, rows: 5 },
-                  },
-                ],
-              },
-            ],
+            type: 'custom:home-keeper-card',
+            title: 'Home maintenance',
+            grid_options: { columns: 12, rows: 5 },
           },
         ],
       },
-    });
+    ],
+  };
+  await withDashboard(page, SECTIONS_DASH, [view], async () => {
     await page.goto(`/${SECTIONS_DASH}/0`, { waitUntil: 'domcontentloaded' });
     const card = page.locator('home-keeper-card').first();
     await expect(card.locator('.hk-row').first()).toBeVisible({ timeout: 45_000 });
@@ -103,9 +75,7 @@ async function shootSections(page: Page, phone: boolean): Promise<void> {
       phone ? 'card-size-sections-mobile' : 'card-size-sections',
       await cardFrame(page, card),
     );
-  } finally {
-    if (dash) await ws(page, { type: 'lovelace/dashboards/delete', dashboard_id: dash.id });
-  }
+  });
 }
 
 test('row limit, Show more and a Sections view at desktop and phone width', async ({ page }) => {

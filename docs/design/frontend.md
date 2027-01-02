@@ -32,12 +32,13 @@ implements:
   - custom_components/home_keeper/frontend/src/i18n.ts
   - custom_components/home_keeper/frontend/src/locales/*
   - custom_components/home_keeper/frontend/src/card.ts
+  - custom_components/home_keeper/frontend/src/card-visibility.ts
   - custom_components/home_keeper/frontend/src/*index.ts
   - custom_components/home_keeper/card*.py
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 90f2f23f431d
+source_hash: 0b7fe7c27b20
 ---
 
 # Frontend
@@ -120,15 +121,14 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 
 ### Dashboard card
 
-`card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`home_keeper/subscribe`, as the panel does. A tap on the left of
-a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
-toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
-[photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one
-delivery path per install: a Lovelace resource in storage mode, else `frontend.add_extra_js_url`.
-Both at once race the element registry. `card_resource.plan_card_resource` matches rows on the URL
-path without the `?v=` token and plans the changes that leave exactly one row. Write `res_type`,
-read `type`. Only `async_remove_entry` removes the panel and card registrations.
+`card.ts` defines the card and its editor, and uses `card-filter.ts`. A tap on the left of a row
+opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A toggle
+beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
+[photos](task-photos.md). A short card scrolls its form. `card-visibility.ts` hides an empty card
+and its `hui-card` wrapper. `card.async_register_card` uses one delivery path per install: a
+Lovelace resource in storage mode, else `frontend.add_extra_js_url`. Both at once race the element
+registry. `card_resource.plan_card_resource` matches rows on the URL path without the `?v=` token
+and leaves exactly one row. Write `res_type`, read `type`.
 
 ### Translations
 
