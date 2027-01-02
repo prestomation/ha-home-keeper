@@ -10,7 +10,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **False task completion with buy tasks.** If a list with 1 task and your buy tasks loses all its
+- **Lost to-do items.** If a list with 1 task and your buy tasks loses all its
   items, Home Keeper no longer completes the task. An admin gets the question that you already
   get for 2 or more tasks.
 

@@ -129,6 +129,25 @@ def test_a_buy_task_that_comes_back_counts_again(monkeypatch):
     assert world.question() is not None
 
 
+def test_a_buy_task_goes_only_after_a_new_answer_of_the_list(monkeypatch):
+    """A list that gives an old answer from memory proves nothing."""
+    world = _World(monkeypatch)
+    world.read(TASK_LINE, BUY_LINE)
+    world.read(TASK_LINE)
+    assert world.hass.services.refreshes == []
+    world.hass.services.on_refresh = lambda _entity_id: False
+    world.read(TASK_LINE)
+    assert world.hass.services.refreshes == [LIST]
+    assert "dismissed" not in world.store._shopping[BUY]
+    world.hass.services.on_refresh = lambda _entity_id: True
+    world.read(TASK_LINE)
+    world.read(TASK_LINE)
+    assert world.store._shopping[BUY]["dismissed"] is True
+    world.hass.services.refreshes.clear()
+    world.read(TASK_LINE)
+    assert world.hass.services.refreshes == []
+
+
 def test_a_mark_stays_while_the_option_is_off(monkeypatch):
     """The buy task counts only for a short time. The task must not complete then."""
     world = _World(monkeypatch)

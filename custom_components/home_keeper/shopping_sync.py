@@ -37,6 +37,7 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping import TODO_DOMAIN
+from .todo_items import lists_to_refresh
 from .todo_sync_driver import TodoSyncDriver
 
 _LOGGER = logging.getLogger(__name__)
@@ -140,7 +141,9 @@ class ShoppingListSync(TodoSyncDriver):
         to_read = shopping.lists_to_read(tracked, target=target)
         uptime = time.monotonic()
         items_by_entity = await self._read_lists(
-            to_read, targets={target} if target else set()
+            to_read,
+            targets={target} if target else set(),
+            refresh=lists_to_refresh(tracked, absent=self._absent, uptime=uptime),
         )
         if self._stopped:
             return False

@@ -1511,3 +1511,45 @@ def test_a_missing_line_does_not_take_the_line_of_another_part():
         items=[_item(uid="i2", status=sh.STATUS_COMPLETED)],
     )
     assert plan.complete == [sh.CompleteOp(other, "t2")]
+
+
+def _without_line(entry, absent=None, *, uptime=0.0, items=()):
+    """1 pass in which the list shows *items*."""
+    return sh.plan_sync(
+        now=NOW,
+        tracked={KEY: entry},
+        desired=_desired(),
+        items_by_entity={TARGET: list(items)},
+        target=TARGET,
+        absent=absent,
+        uptime=uptime,
+    )
+
+
+def test_a_line_that_is_gone_for_5_minutes_was_taken_off():
+    [entry] = _tracked().values()
+    first = _without_line(entry, uptime=10.0)
+    assert (first.tracked, first.absent) == ({KEY: entry}, {KEY: 10.0})
+    held = _without_line(entry, first.absent, uptime=309.0)
+    assert (held.tracked, held.absent) == ({KEY: entry}, {KEY: 10.0})
+    off = _without_line(entry, held.absent, uptime=310.0)
+    assert (off.tracked, off.absent) == ({KEY: {**entry, "dismissed": True}}, {})
+    later = _without_line(off.tracked[KEY], uptime=9999.0)
+    assert (later.tracked, later.absent, later.add) == (off.tracked, {}, [])
+
+
+def test_a_late_line_was_not_taken_off():
+    late = {**_unconfirmed(minutes_ago=19)[KEY]}
+    assert _without_line(late, {KEY: 0.0}, uptime=900.0).tracked == {KEY: late}
+    old = {**_unconfirmed(minutes_ago=21)[KEY]}
+    assert _without_line(old, {KEY: 0.0}, uptime=900.0).tracked[KEY]["dismissed"]
+
+
+def test_a_line_with_no_uid_that_comes_back_ticked_off_counts_at_once():
+    """The list gives no uids. The line was there, so it is no late add."""
+    entry = _tracked(uid=None)[KEY]
+    gone = _without_line(entry)
+    assert gone.tracked == {KEY: entry}
+    ticked = _item(uid=None, status=sh.STATUS_COMPLETED)
+    back = _without_line(gone.tracked[KEY], gone.absent, uptime=60.0, items=[ticked])
+    assert [op.key for op in back.complete] == [KEY]

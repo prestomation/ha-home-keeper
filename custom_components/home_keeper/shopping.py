@@ -37,13 +37,13 @@ from .assets import find_part, part_restock_label
 from .reconcile import buy_source
 from .recurrence import one_off_completed
 from .todo_items import (
+    ABSENT_GRACE,
     CAP_DESCRIPTION,
     STATUS_COMPLETED,
     STATUS_NEEDS_ACTION,
     add_unconfirmed,
     added_stamp,
     find_open,
-    hold_absent,
     item_identity,
     item_is_open,
     resolve_tracked,
@@ -287,7 +287,7 @@ class SyncPlan:
     with nothing left to remember it by. Failure is therefore always "try again
     next pass", never a compensating write.
 
-    ``absent`` has the lines that are not in this read (``todo_items.hold_absent``).
+    ``absent`` has the *uptime* of the first read without each missing line.
     """
 
     add: list[AddOp] = field(default_factory=list)
@@ -391,14 +391,13 @@ def plan_sync(
             # is open so the mirror stays quiet, and let it go when the reminder
             # does.
             if want is not None and not want["completed"]:
-                since = (absent or {}).get(key)
-                kept = None
-                if not entry.get("dismissed"):
-                    kept = hold_absent(entry, since=since, uptime=uptime, now=now)
-                if kept is None:
-                    plan.tracked[key] = {**entry, "dismissed": True}
-                else:
-                    plan.tracked[key], plan.absent[key] = kept
+                plan.tracked[key] = dict(entry)
+                since = (absent or {}).get(key, uptime)
+                late = entry.get("added_at") and not add_unconfirmed(entry, now=now)
+                if uptime - since >= ABSENT_GRACE.total_seconds() and not late:
+                    plan.tracked[key]["dismissed"] = True
+                elif not entry.get("dismissed"):
+                    plan.absent[key] = since
             continue
 
         # The line is on the list, so an earlier deletion counts no more.
