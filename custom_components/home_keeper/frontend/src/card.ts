@@ -1714,9 +1714,13 @@ export class HomeKeeperCard extends HTMLElement {
         const cancel = (): void => {
           if (timer !== undefined) window.clearTimeout(timer);
           timer = undefined;
+          for (const evt of ['pointerup', 'pointercancel']) window.removeEventListener(evt, cancel);
         };
         b.addEventListener('pointerdown', () => {
+          cancel();
           explained = false;
+          // On the window, because a refresh can replace this button before the release.
+          for (const evt of ['pointerup', 'pointercancel']) window.addEventListener(evt, cancel);
           timer = window.setTimeout(() => {
             explained = true;
             toast(this, pressKey ? t(pressKey) : `${t(labelKey)} — ${t(hintKey)}`);

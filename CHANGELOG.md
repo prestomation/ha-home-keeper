@@ -16,6 +16,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Part form scroll.** If you tap or scroll in the form just after you select **Edit** on a part,
   the form stays where you put it.
   Docs: none
+- **Card hint after tap.** A short tap on the Snooze, Skip or Due today button of the dashboard card
+  no longer shows the hint of a long press if the card refreshes during the tap.
+  Docs: none
 
 ## [0.41.0b2] - 2027-01-02
 

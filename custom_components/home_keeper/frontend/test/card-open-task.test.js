@@ -162,6 +162,29 @@ describe('a tap on a card row (#702)', () => {
     },
   );
 
+  it.each([
+    ['a tap', 'pointerup', 0],
+    ['a scroll', 'pointercancel', 0],
+    ['a hold', 'none', 1],
+  ])('%s on a button that a refresh replaces shows the hint only for the hold', async (_name, end, hints) => {
+    const { q } = await mount();
+    vi.useFakeTimers();
+    try {
+      const card = document.querySelector('home-keeper-card');
+      const toasts = vi.fn();
+      card.addEventListener('hass-notification', toasts);
+      const button = q('.hk-defer-snooze');
+      button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      card._render();
+      expect(button.isConnected, 'the render must replace the button').toBe(false);
+      window.dispatchEvent(new Event(end));
+      vi.advanceTimersByTime(600);
+      expect(toasts).toHaveBeenCalledTimes(hints);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a drag over the text selects it and does not open the task page', async () => {
     const { q } = await mount();
     const meta = q('.hk-meta');
