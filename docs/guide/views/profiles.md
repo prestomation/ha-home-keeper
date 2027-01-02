@@ -28,7 +28,7 @@ selects the built-in one.
 
 #### Status tiers
 
-The **Status** setting has 3 tiers. Each tier includes the tiers before it:
+The **Task status** setting has 3 tiers. Each tier includes the tiers before it:
 
 - **Overdue only**: overdue tasks.
 - **Overdue and due soon**: overdue tasks and tasks that are due in the next 3 days.

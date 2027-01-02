@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Ausgeschlossene Geräte",
           "problem_sensor_exclude_areas": "Ausgeschlossene Bereiche",
           "problem_sensor_exclude_labels": "Ausgeschlossene Labels",
-          "one_off_retention_days": "Aufbewahrung einmaliger Aufgaben (Tage)",
+          "one_off_retention_days": "Löschung einmaliger Aufgaben (Tage)",
           "shopping_list_entity": "Einkaufsliste",
           "shopping_line_style": "Text der Einkaufszeile",
           "due_time_mode": "Fälligkeitszeit",
@@ -462,7 +462,7 @@
           "description": "Datum und Uhrzeit im Zeitplan, die verschoben werden sollen."
         },
         "to": {
-          "name": "Neuer Termin",
+          "name": "Neues Fälligkeitsdatum",
           "description": "Das neue Datum und die neue Uhrzeit. Sie müssen in der Zukunft liegen."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Name oder ID eines gespeicherten Benachrichtigungsprofils."
         },
         "target": {
-          "name": "Ziel",
+          "name": "Empfänger",
           "description": "Benachrichtigungsdienste, an die gesendet wird, überschreibt das Profil (z. B. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Aufgabenstatus",
           "description": "Überschreibt den eigenen Status des Profils für diesen Aufruf: overdue (nur überfällige Aufgaben), due_soon (überfällige und bald fällige Aufgaben), all (alle geplanten Aufgaben) oder none (passt auf keine Aufgabe, um die Benachrichtigung „Alles erledigt“ auf Abruf zu senden)."
         },
         "when_empty": {
-          "name": "Leeres Ergebnis",
+          "name": "Aktion ohne Treffer",
           "description": "Was ein Aufruf sendet, wenn der Filter auf keine Aufgabe passt. Standardmäßig ist es skip: es wird nichts gesendet. Setze es auf all_clear, um stattdessen die Benachrichtigung „Alles erledigt“ zu senden."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Ausgeschlossene Labels"
         },
         "one_off_retention_days": {
-          "name": "Aufbewahrung einmaliger Aufgaben (Tage)",
+          "name": "Löschung einmaliger Aufgaben (Tage)",
           "description": "Eine abgeschlossene one-off-Aufgabe (Einmalaufgabe) so viele Tage nach dem Abschluss automatisch löschen. 0 behält sie dauerhaft."
         },
         "shopping_list_entity": {

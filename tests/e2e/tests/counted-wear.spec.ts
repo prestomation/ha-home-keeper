@@ -207,7 +207,7 @@ test.describe('Home Keeper panel — counted wear items', () => {
     // item creates 2 tasks, and this is the only place the form says so.
     const preview = part.locator('.hk-part-preview');
     await expect(preview).toBeVisible();
-    await expect(preview.locator('.hk-form-summary-label')).toHaveText('Preview');
+    await expect(preview.locator('.hk-form-summary-label')).toHaveText('Task preview');
     await expect(preview.locator('.hk-form-summary-task')).toHaveText([
       'Wear rain jacket',
       'Renew DWR coating (Rain jacket)',

@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "排除的设备",
           "problem_sensor_exclude_areas": "排除的区域",
           "problem_sensor_exclude_labels": "排除的标签",
-          "one_off_retention_days": "一次性任务保留天数",
+          "one_off_retention_days": "一次性任务清理天数",
           "shopping_list_entity": "购物清单",
           "shopping_line_style": "购物条目文字",
           "due_time_mode": "到期时间",
@@ -462,7 +462,7 @@
           "description": "计划中要移动的日期和时间。"
         },
         "to": {
-          "name": "新日期",
+          "name": "新到期日期",
           "description": "新的日期和时间。必须在将来。"
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "要发送的已保存通知配置文件的名称或 id。"
         },
         "target": {
-          "name": "目标",
+          "name": "接收方",
           "description": "要发送到的通知服务，覆盖配置文件（例如 mobile_app_phone）。"
         },
         "status": {
-          "name": "状态",
+          "name": "任务状态",
           "description": "覆盖配置文件自身的状态，仅限本次调用：overdue（仅逾期任务）、due_soon（逾期和即将到期的任务）、all（所有已计划的任务）或 none（不匹配任何任务，用于按需发送“全部完成”通知）。"
         },
         "when_empty": {
-          "name": "空结果",
+          "name": "无匹配时的操作",
           "description": "当筛选条件不匹配任何任务时，调用发送的内容。默认是 skip：不发送任何内容。将其设为 all_clear，改为发送“全部完成”通知。"
         }
       }
@@ -801,7 +801,7 @@
           "name": "排除的标签"
         },
         "one_off_retention_days": {
-          "name": "一次性任务保留天数",
+          "name": "一次性任务清理天数",
           "description": "在一次性任务完成后经过此天数自动删除该任务。设为 0 则永久保留。"
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "没有名为 {notification} 的通知。"
     },
     "notify_no_targets": {
-      "message": "此通知没有发送目标——请在设置 → 通知的“发送目标”中添加设备，或在调用时传入 target:。"
+      "message": "此通知没有接收方——请在设置 → 通知的“接收方”中添加设备，或在调用时传入 target:。"
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

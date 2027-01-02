@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Dispositivos excluídos",
           "problem_sensor_exclude_areas": "Áreas excluídas",
           "problem_sensor_exclude_labels": "Etiquetas excluídas",
-          "one_off_retention_days": "Retenção de tarefas avulsas (dias)",
+          "one_off_retention_days": "Limpeza de tarefas avulsas (dias)",
           "shopping_list_entity": "Lista de compras",
           "shopping_line_style": "Texto da linha de compras",
           "due_time_mode": "Horário de vencimento",
@@ -462,7 +462,7 @@
           "description": "A data e hora da agenda a mover."
         },
         "to": {
-          "name": "Nova data",
+          "name": "Nova data de vencimento",
           "description": "A nova data e hora. Deve estar no futuro."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Nome ou id de um perfil de notificação salvo."
         },
         "target": {
-          "name": "Destino",
+          "name": "Destinatários",
           "description": "Serviços de notificação para enviar, substituindo o perfil (ex.: mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Status da tarefa",
           "description": "Substitui o status do perfil para esta chamada: overdue (somente tarefas atrasadas), due_soon (tarefas atrasadas e próximas do prazo), all (todas as tarefas agendadas) ou none (não corresponde a nenhuma tarefa, para enviar a notificação Tudo em dia sob demanda)."
         },
         "when_empty": {
-          "name": "Resultado vazio",
+          "name": "Ação sem correspondência",
           "description": "O que uma chamada envia se o filtro não corresponder a nenhuma tarefa. Por padrão é skip: nada é enviado. Defina como all_clear para enviar a notificação Tudo em dia em vez disso."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Etiquetas excluídas"
         },
         "one_off_retention_days": {
-          "name": "Retenção de tarefas avulsas (dias)",
+          "name": "Limpeza de tarefas avulsas (dias)",
           "description": "Excluir automaticamente uma tarefa avulsa concluída este número de dias após a conclusão. 0 as mantém para sempre."
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "Nenhuma notificação chamada {notification}."
     },
     "notify_no_targets": {
-      "message": "Esta notificação não tem destino para envio — adicione um dispositivo em \"Destinos\" em Configurações → Notificações, ou passe target: na chamada."
+      "message": "Esta notificação não tem destino para envio — adicione um dispositivo em \"Destinatários\" em Configurações → Notificações, ou passe target: na chamada."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

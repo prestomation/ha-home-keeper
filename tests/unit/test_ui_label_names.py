@@ -387,7 +387,7 @@ def test_the_scan_finds_a_label_that_is_not_a_name(label):
         "Shopping list",
         "To-do list sync",
         "Parts & wear items",
-        "One-off retention (days)",
+        "One-off cleanup (days)",
         "{part}: amount per completion",
         "Store",
         "Work order",

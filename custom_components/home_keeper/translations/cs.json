@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Vyloučená zařízení",
           "problem_sensor_exclude_areas": "Vyloučené oblasti",
           "problem_sensor_exclude_labels": "Vyloučené štítky",
-          "one_off_retention_days": "Uchování jednorázových úkolů (dny)",
+          "one_off_retention_days": "Mazání jednorázových úkolů (dny)",
           "shopping_list_entity": "Nákupní seznam",
           "shopping_line_style": "Text řádku nákupu",
           "due_time_mode": "Čas splatnosti",
@@ -462,7 +462,7 @@
           "description": "Datum a čas v rozvrhu, které se má přesunout."
         },
         "to": {
-          "name": "Nový termín",
+          "name": "Nový termín splnění",
           "description": "Nové datum a čas. Musí být v budoucnosti."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Název nebo id uloženého profilu oznámení."
         },
         "target": {
-          "name": "Cíl",
+          "name": "Příjemci",
           "description": "Služby oznámení, na které se má odeslat, přepisující profil (např. mobile_app_phone)."
         },
         "status": {
-          "name": "Stav",
+          "name": "Stav úkolu",
           "description": "Přepisuje vlastní stav profilu pro toto volání: overdue (jen úkoly po termínu), due_soon (úkoly po termínu a blížící se termínu), all (všechny naplánované úkoly) nebo none (neodpovídá žádný úkol, pro odeslání oznámení Vše splněno na vyžádání)."
         },
         "when_empty": {
-          "name": "Prázdný výsledek",
+          "name": "Akce bez shody",
           "description": "Co odešle volání, když filtr neodpovídá žádnému úkolu. Výchozí je skip: neodešle se nic. Nastavte jej na all_clear a odešlete oznámení Vše splněno."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Vyloučené štítky"
         },
         "one_off_retention_days": {
-          "name": "Uchování jednorázových úkolů (dny)",
+          "name": "Mazání jednorázových úkolů (dny)",
           "description": "Automaticky smazat dokončený jednorázový úkol tolik dní po dokončení. Hodnota 0 je ponechá navždy."
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "Žádné oznámení s názvem {notification}."
     },
     "notify_no_targets": {
-      "message": "Toto oznámení nemá žádný cíl pro odeslání – přidejte zařízení do pole „Cíle“ v Nastavení → Oznámení nebo při volání služby předejte target:."
+      "message": "Toto oznámení nemá žádný cíl pro odeslání – přidejte zařízení do pole „Příjemci“ v Nastavení → Oznámení nebo při volání služby předejte target:."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

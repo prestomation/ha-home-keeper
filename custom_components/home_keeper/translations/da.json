@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Ekskluderede enheder",
           "problem_sensor_exclude_areas": "Udeladte områder",
           "problem_sensor_exclude_labels": "Udeladte etiketter",
-          "one_off_retention_days": "Opbevaring af engangsopgaver (dage)",
+          "one_off_retention_days": "Oprydning af engangsopgaver (dage)",
           "shopping_list_entity": "Indkøbsliste",
           "shopping_line_style": "Tekst på indkøbslinjen",
           "due_time_mode": "Forfaldstid",
@@ -462,7 +462,7 @@
           "description": "Den dato og det tidspunkt i tidsplanen, der skal flyttes."
         },
         "to": {
-          "name": "Ny dato",
+          "name": "Ny forfaldsdato",
           "description": "Den nye dato og det nye tidspunkt. Skal ligge i fremtiden."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Navn eller id på en gemt notifikationsprofil."
         },
         "target": {
-          "name": "Mål",
+          "name": "Modtagere",
           "description": "Notifikationstjenester at sende til, der tilsidesætter profilen (f.eks. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Opgavestatus",
           "description": "Tilsidesætter profilens egen status for dette kald: overdue (kun forfaldne opgaver), due_soon (forfaldne og snart forfaldne opgaver), all (alle planlagte opgaver) eller none (matcher ingen opgave, til at sende notifikationen Alt er klaret efter behov)."
         },
         "when_empty": {
-          "name": "Tomt resultat",
+          "name": "Handling uden match",
           "description": "Hvad et kald sender, hvis filteret ikke matcher nogen opgave. Som standard er det skip: der sendes ingenting. Sæt det til all_clear for at sende notifikationen Alt er klaret i stedet."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Udeladte etiketter"
         },
         "one_off_retention_days": {
-          "name": "Opbevaring af engangsopgaver (dage)",
+          "name": "Oprydning af engangsopgaver (dage)",
           "description": "Slet automatisk en fuldført engangsopgave så mange dage efter fuldførelsen. 0 beholder dem for evigt."
         },
         "shopping_list_entity": {

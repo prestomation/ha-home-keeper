@@ -98,7 +98,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.add_task.fields.interval.name",
             "services.complete_task.fields.note.name",  # "Note" — DA cognate
             "services.import_data.fields.document.name",
-            "services.notify.fields.status.name",  # "Status" — cognate
             "services.skip_task.fields.note.name",  # "Note" — DA cognate
             "services.update_asset.fields.metadata.name",
             "services.update_asset.fields.model.name",
@@ -113,7 +112,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.skip_task.fields.who.name",
             "services.update_completion.fields.who.name",
             "services.update_skip.fields.who.name",
-            "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.name.name",
             "services.add_task.fields.labels.name",  # "Labels" — DE loanword (HA UI)
             "services.add_task.fields.name.name",
@@ -169,7 +167,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.skip_task.fields.who.name",
             "services.update_completion.fields.who.name",
             "services.update_skip.fields.who.name",
-            "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.metadata.name",
             "services.update_asset.fields.metadata.name",
         }
@@ -185,7 +182,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.add_task.fields.interval.name",
             "services.add_task.fields.labels.name",  # "Labels" — NL loanword (HA UI)
             "services.import_data.fields.document.name",
-            "services.notify.fields.status.name",  # "Status" — cognate
             "services.update_asset.fields.metadata.name",
             "services.update_asset.fields.model.name",
             "services.update_task.fields.interval.name",
@@ -194,7 +190,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     ),
     "pl": frozenset(
         {
-            "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.model.name",
             "services.adjust_part_stock.fields.delta.name",
             "services.update_asset.fields.model.name",
@@ -203,7 +198,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
     "pt-BR": frozenset(
         {
             "services.adjust_part_stock.fields.delta.name",
-            "services.notify.fields.status.name",  # "Status" — cognate
         }
     ),
     "sv": frozenset(
@@ -212,7 +206,6 @@ _COGNATE_IDENTICAL: dict[str, frozenset[str]] = {
             "services.skip_task.fields.who.name",
             "services.update_completion.fields.who.name",
             "services.update_skip.fields.who.name",
-            "services.notify.fields.status.name",  # "Status" — cognate
             "services.add_asset.fields.metadata.name",
             "services.update_asset.fields.metadata.name",
         }

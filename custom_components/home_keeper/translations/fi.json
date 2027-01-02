@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Poissuljetut laitteet",
           "problem_sensor_exclude_areas": "Poissuljetut alueet",
           "problem_sensor_exclude_labels": "Poissuljetut tunnisteet",
-          "one_off_retention_days": "Kertaluonteisten säilytys (päivää)",
+          "one_off_retention_days": "Kertaluonteisten poisto (päivää)",
           "shopping_list_entity": "Ostoslista",
           "shopping_line_style": "Ostoslistarivin teksti",
           "due_time_mode": "Erääntymisaika",
@@ -462,7 +462,7 @@
           "description": "Aikataulun päivä ja kellonaika, joka siirretään."
         },
         "to": {
-          "name": "Uusi päivä",
+          "name": "Uusi eräpäivä",
           "description": "Uusi päivä ja kellonaika. Sen on oltava tulevaisuudessa."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Tallennetun ilmoitusprofiilin nimi tai tunnus."
         },
         "target": {
-          "name": "Kohde",
+          "name": "Vastaanottajat",
           "description": "Ilmoituspalvelut, joihin lähetetään, ohittaen profiilin (esim. mobile_app_phone)."
         },
         "status": {
-          "name": "Tila",
+          "name": "Tehtävän tila",
           "description": "Ohittaa profiilin oman tilan tässä kutsussa: overdue (vain myöhässä olevat tehtävät), due_soon (myöhässä olevat ja pian erääntyvät tehtävät), all (kaikki ajastetut tehtävät) tai none (ei vastaa mitään tehtävää, jolloin Kaikki tehty -ilmoitus lähetetään tarvittaessa)."
         },
         "when_empty": {
-          "name": "Tyhjä tulos",
+          "name": "Toiminto ilman osumia",
           "description": "Mitä kutsu lähettää, jos suodatin ei vastaa mitään tehtävää. Oletuksena on skip: mitään ei lähetetä. Aseta se arvoon all_clear lähettääksesi Kaikki tehty -ilmoituksen sen sijaan."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Poissuljetut tunnisteet"
         },
         "one_off_retention_days": {
-          "name": "Kertaluonteisten säilytys (päivää)",
+          "name": "Kertaluonteisten poisto (päivää)",
           "description": "Poista valmis kertaluonteinen tehtävä automaattisesti näin monen päivän kuluttua sen suorittamisesta. Arvo 0 säilyttää ne pysyvästi."
         },
         "shopping_list_entity": {

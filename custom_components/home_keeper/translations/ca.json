@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Dispositius exclosos",
           "problem_sensor_exclude_areas": "Àrees excloses",
           "problem_sensor_exclude_labels": "Etiquetes excloses",
-          "one_off_retention_days": "Retenció de tasques úniques (dies)",
+          "one_off_retention_days": "Neteja de tasques úniques (dies)",
           "shopping_list_entity": "Llista de la compra",
           "shopping_line_style": "Text de la línia de compra",
           "due_time_mode": "Hora de venciment",
@@ -462,7 +462,7 @@
           "description": "La data i hora de la programació que cal moure."
         },
         "to": {
-          "name": "Data nova",
+          "name": "Nova data de venciment",
           "description": "La data i hora noves. Han de ser en el futur."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Nom o id d'un perfil de notificació desat."
         },
         "target": {
-          "name": "Destinació",
+          "name": "Destinataris",
           "description": "Serveis de notificació on enviar, substituint el perfil (p. ex. mobile_app_phone)."
         },
         "status": {
-          "name": "Estat",
+          "name": "Estat de la tasca",
           "description": "Substitueix l’estat propi del perfil per a aquesta crida: overdue (només tasques endarrerides), due_soon (tasques endarrerides i properes a vèncer), all (totes les tasques programades) o none (no coincideix cap tasca, per enviar la notificació de tot al dia a petició)."
         },
         "when_empty": {
-          "name": "Resultat buit",
+          "name": "Acció sense coincidències",
           "description": "Què envia una crida quan el filtre no coincideix amb cap tasca. Per defecte és skip: no s’envia res. Estableix-lo a all_clear per enviar la notificació de tot al dia."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Etiquetes excloses"
         },
         "one_off_retention_days": {
-          "name": "Retenció de tasques úniques (dies)",
+          "name": "Neteja de tasques úniques (dies)",
           "description": "Elimina automàticament una tasca única completada aquest nombre de dies després d'haver-se completat. El valor 0 les manté per sempre."
         },
         "shopping_list_entity": {

@@ -9,7 +9,7 @@ You can also change the options under
 
 The tab has these sections:
 
-- **General**: set the **One-off retention (days)** of completed tasks, and turn the
+- **General**: set the **One-off cleanup (days)** of completed tasks, and turn the
   [device page entities](../tasks/device-entities.md) on or off. To save the
   number of days, press **Enter** or select something else.
 - **Due time**: choose what time of day repeating tasks are due. See
@@ -22,7 +22,7 @@ The tab has these sections:
 - **Notifications**: set up [notifications](./notifications.md).
 - **Problem sensor sync**: make tasks from problem sensors. You can exclude entities,
   devices, areas, and labels.
-- **Due date actions**: turn each of these actions on or off. See
+- **Due date buttons**: turn each of these actions on or off. See
   [Snooze, skip and due today](../tasks/snooze-and-skip.md).
 - **Companions**: see the integrations that work with Home Keeper.
 - **Import and export**: save your data to a file, or load it from one. You can also

@@ -14,7 +14,7 @@ A [Profile](./profiles.md) sets which tasks go to the list.
 To stop the sync, clear the picker. Home Keeper then removes the open tasks of the profile
 from the list.
 
-The **Status** setting of the profile sets when a task is added to the list:
+The **Task status** setting of the profile sets when a task is added to the list:
 
 - **Overdue only**: when the task becomes due.
 - **Overdue and due soon**: 3 days before the task is due.

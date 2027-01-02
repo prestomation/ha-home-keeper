@@ -86,7 +86,7 @@ A usage task can also have a time limit, such as these:
 - 500 run hours or 3 months
 
 Turn on **Time limit**, set the time under **Time interval**, and pick one of these under
-**Combination rule**:
+**Due condition**:
 
 - **Whichever comes first** (the default): the task is due when the meter reaches the
   target or when the time is up.

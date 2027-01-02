@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Dispositivos excluidos",
           "problem_sensor_exclude_areas": "Áreas excluidas",
           "problem_sensor_exclude_labels": "Etiquetas excluidas",
-          "one_off_retention_days": "Conservación de tareas únicas (días)",
+          "one_off_retention_days": "Limpieza de tareas únicas (días)",
           "shopping_list_entity": "Lista de la compra",
           "shopping_line_style": "Texto de la línea de compra",
           "due_time_mode": "Hora de vencimiento",
@@ -462,7 +462,7 @@
           "description": "La fecha y hora del calendario que se va a mover."
         },
         "to": {
-          "name": "Nueva fecha",
+          "name": "Nueva fecha de vencimiento",
           "description": "La nueva fecha y hora. Debe estar en el futuro."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Nombre o id de un perfil de notificación guardado."
         },
         "target": {
-          "name": "Destino",
+          "name": "Destinatarios",
           "description": "Servicios de notificación a los que enviar, sustituyendo el perfil (p. ej. mobile_app_phone)."
         },
         "status": {
-          "name": "Estado",
+          "name": "Estado de la tarea",
           "description": "Sustituye el estado propio del perfil para esta llamada: overdue (solo tareas vencidas), due_soon (tareas vencidas y próximas a vencer), all (todas las tareas programadas) o none (no coincide con ninguna tarea, para enviar la notificación Todo al día bajo demanda)."
         },
         "when_empty": {
-          "name": "Resultado vacío",
+          "name": "Acción sin coincidencias",
           "description": "Lo que envía una llamada si el filtro no coincide con ninguna tarea. Por defecto es skip: no se envía nada. Establécelo en all_clear para enviar la notificación Todo al día."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Etiquetas excluidas"
         },
         "one_off_retention_days": {
-          "name": "Conservación de tareas únicas (días)",
+          "name": "Limpieza de tareas únicas (días)",
           "description": "Eliminar automáticamente una tarea única completada transcurridos estos días desde su finalización. El valor 0 las conserva para siempre."
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "No hay ninguna notificación llamada {notification}."
     },
     "notify_no_targets": {
-      "message": "Esta notificación no tiene destino al que enviar: añade un dispositivo en «Destinos», en Ajustes → Notificaciones, o pasa target: al llamar al servicio."
+      "message": "Esta notificación no tiene destino al que enviar: añade un dispositivo en «Destinatarios», en Ajustes → Notificaciones, o pasa target: al llamar al servicio."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

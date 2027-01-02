@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Ekskluderte enheter",
           "problem_sensor_exclude_areas": "Ekskluderte områder",
           "problem_sensor_exclude_labels": "Ekskluderte etiketter",
-          "one_off_retention_days": "Oppbevaring av engangsoppgaver (dager)",
+          "one_off_retention_days": "Opprydding av engangsoppgaver (dager)",
           "shopping_list_entity": "Handleliste",
           "shopping_line_style": "Tekst på handlelinjen",
           "due_time_mode": "Forfallstid",
@@ -462,7 +462,7 @@
           "description": "Datoen og klokkeslettet i tidsplanen som skal flyttes."
         },
         "to": {
-          "name": "Ny dato",
+          "name": "Ny forfallsdato",
           "description": "Den nye datoen og klokkeslettet. Må være i fremtiden."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Navn eller id på en lagret varslingsprofil."
         },
         "target": {
-          "name": "Mål",
+          "name": "Mottakere",
           "description": "Varslingstjenester å sende til, som overstyrer profilen (f.eks. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Oppgavestatus",
           "description": "Overstyrer profilens egen status for dette kallet: overdue (bare forfalte oppgaver), due_soon (forfalte og snart forfalte oppgaver), all (alle planlagte oppgaver) eller none (samsvarer med ingen oppgave, for å sende varselet Alt er unnagjort ved behov)."
         },
         "when_empty": {
-          "name": "Tomt resultat",
+          "name": "Handling uten treff",
           "description": "Hva et kall sender hvis filteret ikke samsvarer med noen oppgave. Som standard er det skip: ingenting sendes. Sett det til all_clear for å sende varselet Alt er unnagjort i stedet."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Ekskluderte etiketter"
         },
         "one_off_retention_days": {
-          "name": "Oppbevaring av engangsoppgaver (dager)",
+          "name": "Opprydding av engangsoppgaver (dager)",
           "description": "Slett automatisk en fullført engangsoppgave så mange dager etter fullføring. 0 beholder dem for alltid."
         },
         "shopping_list_entity": {

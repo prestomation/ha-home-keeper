@@ -73,14 +73,14 @@ async function sendFromPicker(page: Page, phone: boolean): Promise<void> {
   await row.locator('> .hk-item-header').click();
   const form = row.locator('.hk-item-body > ha-form').nth(1);
   await expect(form).toBeVisible({ timeout: 20_000 });
-  await form.getByText('Targets', { exact: true }).first().click();
+  await form.getByText('Recipients', { exact: true }).first().click();
   await page.getByText('persistent_notification', { exact: true }).first().click();
   await page.keyboard.press('Escape');
   // The pick is saved by a debounce; wait until the chip shows and the write is done.
   await expect(card.locator('.hk-save-status')).toHaveText('Saved', { timeout: 15_000 });
   // The saved notification, with the chosen target in the form.
   await expect(form.getByText('persistent_notification', { exact: true })).toBeVisible();
-  await form.getByText('Targets', { exact: true }).first().scrollIntoViewIfNeeded();
+  await form.getByText('Recipients', { exact: true }).first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   await docShot(page, phone ? '22e-panel-mobile-notify-sent' : '22e-panel-notify-sent');
   await row.locator('.hk-notify-test').click();

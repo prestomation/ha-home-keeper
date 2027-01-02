@@ -1,5 +1,5 @@
 /**
- * One-off screenshot capture for the notification "Targets" picker (#521) — not part of
+ * One-off screenshot capture for the notification "Recipients" picker (#521) — not part of
  * the e2e suite (the filename is not *.spec.ts). Run with:
  *   SHOT_DIR=../../docs/images npx playwright test \
  *     --config=screenshots-notify-targets.config.ts
@@ -48,7 +48,7 @@ test.afterAll(async () => {
   await callService('home_keeper', 'set_options', { profiles: savedProfiles, notifications: [] });
 });
 
-test('capture the Targets picker', async ({ page }) => {
+test('capture the Recipients picker', async ({ page }) => {
   const open = async () => {
     await openPanel(page);
     await page.goto('/home-keeper/settings/notifications', { waitUntil: 'domcontentloaded' });
@@ -58,12 +58,12 @@ test('capture the Targets picker', async ({ page }) => {
     await card.locator('.hk-item-header').first().click();
     const form = card.locator('.hk-item-body > ha-form').nth(1);
     await expect(form).toBeVisible({ timeout: 20_000 });
-    await expect(form).toContainText('Targets');
+    await expect(form).toContainText('Recipients');
     return { card, form };
   };
 
   const { card, form } = await open();
-  await form.getByText('Targets', { exact: true }).first().click();
+  await form.getByText('Recipients', { exact: true }).first().click();
   await expect(page.getByText('persistent_notification').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
   await docShot(page, '22d-panel-notify-targets');
@@ -72,7 +72,7 @@ test('capture the Targets picker', async ({ page }) => {
 
   await page.setViewportSize(PHONE);
   const phone = await open();
-  await phone.form.getByText('Targets', { exact: true }).first().click();
+  await phone.form.getByText('Recipients', { exact: true }).first().click();
   await expect(page.getByText('persistent_notification').first()).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
   await docShot(page, '22d-panel-mobile-notify-targets');

@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Dispositivi esclusi",
           "problem_sensor_exclude_areas": "Aree escluse",
           "problem_sensor_exclude_labels": "Etichette escluse",
-          "one_off_retention_days": "Conservazione delle attività singole (giorni)",
+          "one_off_retention_days": "Pulizia delle attività singole (giorni)",
           "shopping_list_entity": "Lista della spesa",
           "shopping_line_style": "Testo della riga della spesa",
           "due_time_mode": "Ora di scadenza",
@@ -462,7 +462,7 @@
           "description": "La data e l'ora del calendario da spostare."
         },
         "to": {
-          "name": "Nuova data",
+          "name": "Nuova data di scadenza",
           "description": "La nuova data e ora. Deve essere nel futuro."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Nome o id di un profilo di notifica salvato."
         },
         "target": {
-          "name": "Destinazione",
+          "name": "Destinatari",
           "description": "Servizi di notifica a cui inviare, sostituendo il profilo (es. mobile_app_phone)."
         },
         "status": {
-          "name": "Stato",
+          "name": "Stato dell’attività",
           "description": "Sostituisce lo stato del profilo per questa chiamata: overdue (solo attività scadute), due_soon (attività scadute e in scadenza), all (tutte le attività programmate) o none (non corrisponde a nessuna attività, per inviare la notifica Tutto in ordine su richiesta)."
         },
         "when_empty": {
-          "name": "Risultato vuoto",
+          "name": "Azione senza corrispondenze",
           "description": "Cosa invia una chiamata se il filtro non corrisponde a nessuna attività. Il valore predefinito è skip: non viene inviato nulla. Impostalo su all_clear per inviare invece la notifica Tutto in ordine."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Etichette escluse"
         },
         "one_off_retention_days": {
-          "name": "Conservazione delle attività singole (giorni)",
+          "name": "Pulizia delle attività singole (giorni)",
           "description": "Elimina automaticamente un'attività singola completata dopo questo numero di giorni dal completamento. 0 le conserva per sempre."
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "Nessuna notifica chiamata {notification}."
     },
     "notify_no_targets": {
-      "message": "Questa notifica non ha una destinazione: aggiungi un dispositivo in \"Destinazioni\" in Impostazioni → Notifiche, oppure passa target: nella chiamata."
+      "message": "Questa notifica non ha una destinazione: aggiungi un dispositivo in \"Destinatari\" in Impostazioni → Notifiche, oppure passa target: nella chiamata."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

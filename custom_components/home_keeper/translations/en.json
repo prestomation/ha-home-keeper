@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Excluded devices",
           "problem_sensor_exclude_areas": "Excluded areas",
           "problem_sensor_exclude_labels": "Excluded labels",
-          "one_off_retention_days": "One-off retention (days)",
+          "one_off_retention_days": "One-off cleanup (days)",
           "shopping_list_entity": "Shopping list",
           "shopping_line_style": "Shopping line text",
           "due_time_mode": "Due time",
@@ -462,7 +462,7 @@
           "description": "The date and time on the schedule to move."
         },
         "to": {
-          "name": "New date",
+          "name": "New due date",
           "description": "The new date and time. It must be in the future."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Name or id of a saved profile (filter) to send."
         },
         "target": {
-          "name": "Target",
+          "name": "Recipients",
           "description": "Notify services to send to, overriding the profile. Must be companion-app services (e.g. mobile_app_phone) or persistent_notification."
         },
         "status": {
-          "name": "Status",
+          "name": "Task status",
           "description": "Overrides the profile's own status for this call. Use overdue, due_soon or all to widen the filter. Use none to match no task, which sends the all-clear notification on demand."
         },
         "when_empty": {
-          "name": "Empty result",
+          "name": "No-match action",
           "description": "What a call sends if the filter matches no task. Defaults to skip, so the call sends nothing. Set it to all_clear to send the all-clear notification instead."
         }
       }
@@ -935,7 +935,7 @@
           "name": "Excluded labels"
         },
         "one_off_retention_days": {
-          "name": "One-off retention (days)",
+          "name": "One-off cleanup (days)",
           "description": "Auto-delete a completed one-off task this many days after completion. 0 keeps them forever."
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "No notification named {notification}."
     },
     "notify_no_targets": {
-      "message": "This notification has no target to send to. Add a device in \"Targets\" under Settings → Notifications, or pass target: when calling the service."
+      "message": "This notification has no target to send to. Add a device in \"Recipients\" under Settings → Notifications, or pass target: when calling the service."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

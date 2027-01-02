@@ -102,6 +102,8 @@ W-01 applies these names. Use these names and no others for these things.
 | To-do list sync | sync to a to-do list | |
 | Reorder level | reorder at, reorder threshold, reorder point | The stock at which a part is low. Code comments can say "reorder point". |
 | Time limit | also come due on a schedule | The time after which a task is due if its count is not reached. |
+| Due condition | combine with, combination rule | If the count, the time limit or both make a task due. |
+| Recipients | targets, send to | The devices that get a notification. |
 | Due time | when tasks are due | The time of day at which repeating tasks are due. |
 | complete (a task) | tick off, mark done, finish, check off, close | "Home Keeper completes the task" when a sensor recovers, not "the task closes". |
 | snooze (a task) | postpone, defer, push back | |

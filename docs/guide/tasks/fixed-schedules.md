@@ -86,7 +86,7 @@ calendar shows each moved date on its new day.
 <img src="../../images/74-panel-snooze-later-date.png" alt="The Snooze dialog of a trash task, with the due date first and a later date selected to move" width="820">
 
 If you change the schedule, a moved date stays only if the new schedule has a date on its original
-day. A move goes away by itself after its date has passed. **Snooze** in **Settings**
+day. A move goes away by itself after its date has passed. **Snooze button** in **Settings**
 also turns off the moves in the dialog.
 
 An automation moves a date with the `home_keeper.move_occurrence` service. Give the

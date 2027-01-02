@@ -899,7 +899,7 @@ move_occurrence:
       selector:
         datetime:
     to:
-      name: New date
+      name: New due date
       description: The new date and time. It must be in the future.
       required: true
       example: "2026-10-11T07:00:00"
@@ -1069,9 +1069,9 @@ notify:
       selector:
         text:
     target:
-      name: Target
+      name: Recipients
       description: >-
-        Notify service name(s) to send to, overriding the profile's targets. Each
+        Notify service name(s) to send to, overriding the saved recipients. Each
         must be a companion-app service (e.g. mobile_app_phone) or
         persistent_notification. The buttons ride on mobile_app payloads, so other
         notify services are rejected.
@@ -1079,7 +1079,7 @@ notify:
         text:
           multiple: true
     status:
-      name: Status
+      name: Task status
       description: >-
         Overrides the profile's own due-state filter for this call. "overdue" keeps
         only overdue tasks. "due_soon" adds the tasks that come due within three days.
@@ -1094,7 +1094,7 @@ notify:
             - all
             - none
     when_empty:
-      name: Empty result
+      name: No-match action
       description: >-
         What a call sends if the filter matches no task. Defaults to "skip", so the
         call sends nothing and an automation on a schedule costs nothing. Set it to
@@ -1631,7 +1631,7 @@ set_options:
       selector:
         boolean:
     one_off_retention_days:
-      name: One-off retention (days)
+      name: One-off cleanup (days)
       description: >-
         Auto-delete a completed one-off task this many days after it is completed.
         0 (the default) keeps completed one-offs forever.

@@ -167,8 +167,8 @@ async def _send_payload(
             else:
                 _FAILED_TARGETS.add(target)
                 _LOGGER.warning(
-                    "Home Keeper could not send to notify.%s: %s. Check the 'Send "
-                    "to' devices in Settings → Notifications.",
+                    "Home Keeper could not send to notify.%s: %s. Check the devices "
+                    "in 'Recipients' under Settings → Notifications.",
                     target,
                     err,
                 )
@@ -284,7 +284,7 @@ async def _send(
         if queue:
             _LOGGER.warning(
                 "Home Keeper notification %r matched %d task(s) but has no notify "
-                "target, so nothing was sent. Add a device in 'Targets' under "
+                "target, so nothing was sent. Add a device in 'Recipients' under "
                 "Settings → Notifications.",
                 notification["name"],
                 len(queue),
@@ -490,8 +490,8 @@ async def async_run_notify(
     notification = notifications.normalize_notification(notif_raw)
     if not notification["targets"]:
         # A profile is only a filter — it carries no delivery target. Sending a bare
-        # profile (or a saved notification with no 'Targets') would match tasks but push
-        # nowhere, which reads as "the service did nothing". Fail loudly instead.
+        # profile (or a saved notification with no 'Recipients') would match tasks but
+        # push nowhere, which reads as "the service did nothing". Fail loudly instead.
         return {}, {"key": "notify_no_targets", "placeholders": {}}
     # A send to targets that no saved notification holds gets a route id. The tag is
     # then the same on each call, so a new card replaces the old one, and a tap can

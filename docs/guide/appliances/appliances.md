@@ -178,10 +178,10 @@ These fields are optional:
 - **Action** names the replacement task. You can pick *Replace*, *Clean*, *Service*,
   *Renew*, *Sharpen*, *Rotate*, or *Inspect*.
 
-Before you save, the **Preview** box at the bottom of the part shows the tasks,
+Before you save, the **Task preview** box at the bottom of the part shows the tasks,
 their schedules, and how much stock each completion uses.
 
-![The part editor for a counted wear item, with the Preview box at the foot naming both tasks](../../images/62d-panel-wear-preview.png)
+![The part editor for a counted wear item, with the Task preview box at the foot naming both tasks](../../images/62d-panel-wear-preview.png)
 
 The highest target is 250 uses.
 
@@ -208,7 +208,7 @@ scan**, which stops the **Done** button from completing it.
 The task of a wear item has no **Edit** button, and `home_keeper.update_task` cannot
 change its tag. Set the tag on the part.
 
-![The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the Preview box](../../images/70-panel-part-tag-field.png)
+![The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the Task preview box](../../images/70-panel-part-tag-field.png)
 
 ##### Auto-create a buy task when a part runs low
 

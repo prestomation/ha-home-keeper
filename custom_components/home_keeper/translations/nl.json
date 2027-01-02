@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Uitgesloten apparaten",
           "problem_sensor_exclude_areas": "Uitgesloten gebieden",
           "problem_sensor_exclude_labels": "Uitgesloten labels",
-          "one_off_retention_days": "Bewaartermijn eenmalige taken (dagen)",
+          "one_off_retention_days": "Opruiming eenmalige taken (dagen)",
           "shopping_list_entity": "Boodschappenlijst",
           "shopping_line_style": "Tekst van de boodschappenregel",
           "due_time_mode": "Vervaltijd",
@@ -462,7 +462,7 @@
           "description": "De datum en tijd in het schema die verplaatst moet worden."
         },
         "to": {
-          "name": "Nieuwe datum",
+          "name": "Nieuwe vervaldatum",
           "description": "De nieuwe datum en tijd. Moet in de toekomst liggen."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Naam of id van een opgeslagen meldingsprofiel."
         },
         "target": {
-          "name": "Doel",
+          "name": "Ontvangers",
           "description": "Meldingsdiensten om naar te sturen, ter overschrijving van het profiel (bijv. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Taakstatus",
           "description": "Overschrijft de eigen status van het profiel voor deze aanroep: overdue (alleen te late taken), due_soon (te late en binnenkort te late taken), all (alle geplande taken) of none (komt met geen enkele taak overeen, om de melding Helemaal bij op aanvraag te versturen)."
         },
         "when_empty": {
-          "name": "Leeg resultaat",
+          "name": "Actie zonder resultaat",
           "description": "Wat een aanroep verstuurt als het filter met geen enkele taak overeenkomt. Standaard is het skip: er wordt niets verzonden. Zet het op all_clear om in plaats daarvan de melding Helemaal bij te versturen."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Uitgesloten labels"
         },
         "one_off_retention_days": {
-          "name": "Bewaartermijn eenmalige taken (dagen)",
+          "name": "Opruiming eenmalige taken (dagen)",
           "description": "Verwijder een voltooide one-off-taak automatisch zoveel dagen na voltooiing. Bij 0 worden ze voor altijd bewaard."
         },
         "shopping_list_entity": {

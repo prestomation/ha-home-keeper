@@ -57,7 +57,7 @@ Home Keeper prints on 2 common label sheets:
 The sheet that is selected first depends on the country in your Home Assistant settings.
 Your choice of size and text is kept in this browser.
 
-If you already used some labels of a sheet, set **Used labels** to that number, and
+If you already used some labels of a sheet, set **Labels already used** to that number, and
 printing starts on the next free label.
 
 So that the labels line up with the sheet, do this in the print dialog:
@@ -141,7 +141,7 @@ external URL, Home Keeper uses the internal URL or the address of this browser:
 2. If not, the code holds the internal URL.
 3. If Home Assistant has no internal URL, the code holds the address of this browser.
 
-Under **Label link**, the dialog shows which address the code uses, and it warns you
+Under **QR code link**, the dialog shows which address the code uses, and it warns you
 if that address does not use HTTPS, because such a label can open only on the home
 network.
 

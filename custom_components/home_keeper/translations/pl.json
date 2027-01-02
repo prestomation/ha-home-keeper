@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Wykluczone urządzenia",
           "problem_sensor_exclude_areas": "Wykluczone obszary",
           "problem_sensor_exclude_labels": "Wykluczone etykiety",
-          "one_off_retention_days": "Przechowywanie jednorazowych (dni)",
+          "one_off_retention_days": "Usuwanie jednorazowych (dni)",
           "shopping_list_entity": "Lista zakupów",
           "shopping_line_style": "Tekst pozycji zakupów",
           "due_time_mode": "Godzina terminu",
@@ -462,7 +462,7 @@
           "description": "Data i godzina w harmonogramie, które mają zostać przeniesione."
         },
         "to": {
-          "name": "Nowy termin",
+          "name": "Nowy termin wykonania",
           "description": "Nowa data i godzina. Musi być w przyszłości."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Nazwa lub identyfikator zapisanego profilu powiadomień."
         },
         "target": {
-          "name": "Cel",
+          "name": "Odbiorcy",
           "description": "Usługi powiadomień, do których wysłać, zastępujące profil (np. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Status zadania",
           "description": "Zastępuje własny status profilu na potrzeby tego wywołania: overdue (tylko zadania po terminie), due_soon (zadania po terminie i wkrótce po terminie), all (wszystkie zaplanowane zadania) lub none (nie pasuje do żadnego zadania, aby wysłać powiadomienie Wszystko zrobione na żądanie)."
         },
         "when_empty": {
-          "name": "Pusty wynik",
+          "name": "Działanie bez dopasowań",
           "description": "Co wysyła wywołanie, jeśli filtr nie pasuje do żadnego zadania. Domyślnie jest to skip: nic nie zostaje wysłane. Ustaw je na all_clear, aby zamiast tego wysłać powiadomienie Wszystko zrobione."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Wykluczone etykiety"
         },
         "one_off_retention_days": {
-          "name": "Przechowywanie jednorazowych (dni)",
+          "name": "Usuwanie jednorazowych (dni)",
           "description": "Automatycznie usuwaj ukończone zadanie jednorazowe po upływie tylu dni od jego ukończenia. Wartość 0 zachowuje je na zawsze."
         },
         "shopping_list_entity": {
@@ -1463,7 +1463,7 @@
       "message": "Brak powiadomienia o nazwie {notification}."
     },
     "notify_no_targets": {
-      "message": "To powiadomienie nie ma celu wysyłki – dodaj urządzenie w polu „Cele“ w Ustawienia → Powiadomienia lub przekaż target: w wywołaniu."
+      "message": "To powiadomienie nie ma celu wysyłki – dodaj urządzenie w polu „Odbiorcy” w Ustawienia → Powiadomienia lub przekaż target: w wywołaniu."
     },
     "notify_invalid_target": {
       "message": "Notify target(s) {target} are not supported. Home Keeper sends actionable notifications through the companion app, so each target must be a {prefix}* notify service (or {persistent})."

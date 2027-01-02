@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { definePanelStubs, waitFor } from './panel-harness.js';
 
-// Settings → Notifications → "Targets" offers every notify service Home Keeper may use,
+// Settings → Notifications → "Recipients" offers every notify service Home Keeper may use,
 // not only the phones (#521). `persistent_notification` is allowed on the server, but the
 // picker once listed `mobile_app_*` only, so a user without a phone could not choose it.
 // A phone is still what gives buttons, so the hint to install the app stays until one is
@@ -108,7 +108,7 @@ const targetOptions = (panel) =>
     .selector.select.options.map((o) => o.value);
 const railDot = (panel) => panel.shadowRoot.querySelector('.hk-rail-dot.warn');
 
-describe('Settings → Notifications — Targets', () => {
+describe('Settings → Notifications — Recipients', () => {
   it('lists persistent_notification for a user with no phone', async () => {
     const { hass } = makeHass({ notifyTargets: ['persistent_notification'] });
     const panel = await mountSettings(hass);
@@ -126,7 +126,7 @@ describe('Settings → Notifications — Targets', () => {
     const { hass } = makeHass({ notifyTargets: ['persistent_notification'] });
     const panel = await mountSettings(hass);
     const label = deliveryForm(panel).computeLabel({ name: 'targets' });
-    expect(label).toBe('Targets');
+    expect(label).toBe('Recipients');
   });
 
   it('keeps the phone hint, and no warning, while only persistent_notification is listed', async () => {

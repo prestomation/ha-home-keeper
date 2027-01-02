@@ -21,7 +21,7 @@
           "problem_sensor_exclude_devices": "Exkluderade enheter",
           "problem_sensor_exclude_areas": "Uteslutna områden",
           "problem_sensor_exclude_labels": "Uteslutna etiketter",
-          "one_off_retention_days": "Lagringstid för engångsuppgifter (dagar)",
+          "one_off_retention_days": "Rensning av engångsuppgifter (dagar)",
           "shopping_list_entity": "Inköpslista",
           "shopping_line_style": "Text på inköpsraden",
           "due_time_mode": "Förfallotid",
@@ -462,7 +462,7 @@
           "description": "Det datum och den tid i schemat som ska flyttas."
         },
         "to": {
-          "name": "Nytt datum",
+          "name": "Nytt förfallodatum",
           "description": "Det nya datumet och tiden. Måste ligga i framtiden."
         },
         "origin": {
@@ -510,15 +510,15 @@
           "description": "Namn eller id för en sparad aviseringsprofil."
         },
         "target": {
-          "name": "Mål",
+          "name": "Mottagare",
           "description": "Aviseringstjänster att skicka till, som åsidosätter profilen (t.ex. mobile_app_phone)."
         },
         "status": {
-          "name": "Status",
+          "name": "Uppgiftsstatus",
           "description": "Åsidosätter profilens egen status för det här anropet: overdue (endast försenade uppgifter), due_soon (försenade och snart förfallna uppgifter), all (alla schemalagda uppgifter) eller none (matchar ingen uppgift, för att skicka aviseringen Allt klart vid behov)."
         },
         "when_empty": {
-          "name": "Tomt resultat",
+          "name": "Åtgärd utan träff",
           "description": "Vad ett anrop skickar om filtret inte matchar någon uppgift. Som standard är det skip: inget skickas. Ställ in det på all_clear för att i stället skicka aviseringen Allt klart."
         }
       }
@@ -801,7 +801,7 @@
           "name": "Uteslutna etiketter"
         },
         "one_off_retention_days": {
-          "name": "Lagringstid för engångsuppgifter (dagar)",
+          "name": "Rensning av engångsuppgifter (dagar)",
           "description": "Radera automatiskt en slutförd engångsuppgift så här många dagar efter slutförandet. 0 behåller dem för alltid."
         },
         "shopping_list_entity": {
