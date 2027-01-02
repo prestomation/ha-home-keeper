@@ -6,13 +6,21 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.41.0b4] - 2027-01-02
+## [0.41.0b28] - 2027-01-02
 
 ### Added
 
 - **[Synced buy tasks](https://prestomation.github.io/ha-home-keeper/docs/guide/todo-sync).**
   To put buy tasks on the to-do list of a profile, turn on **Add buy tasks to this list**.
   In the filter of a profile, **Buy tasks** includes them, leaves them out or selects only them.
+
+## [0.41.0b27] - 2027-01-02
+
+### Fixed
+
+- **Lost to-do items.** If a list with 1 task and your buy tasks loses all its
+  items, Home Keeper no longer completes the task. An admin gets the question that you already
+  get for 2 or more tasks.
 
 ## [0.41.0b3] - 2027-01-02
 
@@ -44,6 +52,19 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **[Built-in task profile](https://prestomation.github.io/ha-home-keeper/docs/guide/profiles).**
   The profile **All tasks** is always there for notifications, the task list and dashboard
   cards. To add use tasks to a profile of your own, turn on **Include use tasks**.
+
+## [0.40.1] - 2027-01-02
+
+### Fixed
+
+- **False task completions.** A synced to-do list that is empty for a moment no longer
+  completes your tasks, and Home Keeper asks an admin if 2 or more tasks are all gone at once.
+  A check-off in Todoist now completes the task after 5 to 10 minutes.
+
+### Changed
+
+- **Removed to-do items.** If a synced list shows completed items, as a Local To-do list does, a
+  task that you delete from the list now comes back. Before, this completed the task.
 
 ## [0.40.0] - 2026-12-31
 

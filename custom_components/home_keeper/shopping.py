@@ -38,12 +38,13 @@ from .reconcile import buy_source
 from .recurrence import one_off_completed
 from .todo_gone import GONE_AT, NOT_ADDED, GoneLines, Missing, gone_since
 from .todo_items import (
+    ABSENT_GRACE,
     CAP_DESCRIPTION,
     REPLACES,
     STATUS_COMPLETED,
     STATUS_NEEDS_ACTION,
+    add_unconfirmed,
     find_open,
-    hold_absent,
     hold_ticked,
     item_identity,
     item_is_open,
@@ -494,7 +495,7 @@ def plan_sync(
     record, not our new line (``todo_items.hold_ticked``).
 
     *absent* is ``absent`` of the last plan, on the clock of *uptime*. A line that is
-    not on its list is held until ``todo_items.hold_absent`` says that it is gone.
+    not on its list is held for ``todo_items.ABSENT_GRACE``, and a late add for longer.
 
     ``task_id`` is the reminder that the line stood for when a pass last saw it. A part
     that is low again has a new reminder with the same key. A tick or an absence that
@@ -595,11 +596,12 @@ def plan_sync(
                         # The entry goes, so the reminder gets a new line.
                         replaces[key] = replaced_by_next(entry)
                     continue
-                kept = hold_absent(
-                    tracked[key], since=absent.get(key), uptime=uptime, now=now
-                )
-                if kept is not None:
-                    plan.tracked[key], plan.absent[key] = kept
+                # No new ``added_at`` here, as ``hold_absent`` sets: a line with no uid
+                # that comes back ticked off would read as a late add (``hold_ticked``).
+                since = absent.get(key, uptime)
+                late = entry.get("added_at") and not add_unconfirmed(entry, now=now)
+                if uptime - since < ABSENT_GRACE.total_seconds() or late:
+                    plan.tracked[key], plan.absent[key] = dict(tracked[key]), since
                     continue
             # Someone deleted our item off the list. Take that as "not this one,
             # thanks" and leave it deleted — re-adding it every five minutes
