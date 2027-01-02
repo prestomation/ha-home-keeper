@@ -10,7 +10,7 @@ due.
 2. In the **Completion** section, pick an entity in **Completion action**.
 3. Select **Save**.
 
-| Entity | Action after **Done** |
+| Entity | Completion action |
 | --- | --- |
 | Button (`button`, `input_button`) | Home Keeper presses it |
 | Toggle helper (`input_boolean`) | Home Keeper turns it off |
@@ -40,8 +40,8 @@ a tag scan or a service. These do not start it:
 
 If you complete the task again in the 10 seconds, the action runs 1 time.
 
-The task page shows the choice as **Completion action**. The **History** tab shows the result of each
-action.
+The task page shows the choice as **Completion action**. The **History** tab shows the result
+of each action.
 
 <img src="../../images/completion-action-task.png" alt="A task page with the row Completion action, which names the helper that Home Keeper turns off" width="820">
 
@@ -49,8 +49,9 @@ action.
 
 ## Scripts
 
-To do more than 1 thing, use a script. It can have as many steps as you need, also with waits. The link **Create a
-script for more than 1 action** in the form opens the script editor of Home Assistant.
+To do more than 1 thing, use a script. It can have as many steps as you need, also with waits.
+The link **Create a script for more than 1 action** in the form opens the script editor of
+Home Assistant.
 
 Home Keeper gives these variables to the script:
 
@@ -84,10 +85,10 @@ Home Keeper stops the usual loops between tasks. An action starts no second acti
 script completes a task, if the script ticks the line of a task on a synced list with
 `todo.update_item`, or if an automation that answers the action completes a task.
 
-Home Keeper cannot see a tick by `shopping_list.complete_item`, or a longer chain. For example,
-the action turns off a helper, which makes automation 1 press a button. Automation 2 answers
-that button and completes the same task, so the action starts again. Make sure that your
-automations end, because Home Assistant does not stop such a loop.
+Home Keeper cannot see a tick by `shopping_list.complete_item`, or a longer chain. For
+example, the action turns off a helper, which makes automation 1 press a button. Automation 2
+answers that button and completes the same task, so the action starts again. Make sure that
+your automations end, because Home Assistant does not stop such a loop.
 
 ## Failed actions
 

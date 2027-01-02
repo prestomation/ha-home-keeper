@@ -46,7 +46,7 @@ history:
 # and integration coverage. A unique_id registers it in the entity registry so the
 # sync's enumeration can find it.
 template:
-  # A real `button` entity for the action after Done. Its press does nothing else.
+  # A real `button` entity for the completion action. Its press does nothing else.
   - button:
       - name: "HK action button"
         unique_id: hk_action_button
@@ -160,13 +160,13 @@ input_number:
 input_boolean:
   hk_demo_flag:
     name: HK demo flag
-  # The action after Done turns these off (test_completion_actions.py).
+  # The completion action turns these off (test_completion_actions.py).
   hk_action_flag:
     name: HK action flag
   hk_action_script_flag:
     name: HK action script flag
 
-# 1 entity of each other kind that the action after Done can use.
+# 1 entity of each other kind that the completion action can use.
 input_button:
   hk_action_press:
     name: HK action press
