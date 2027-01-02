@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, NoReturn
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
@@ -508,10 +508,20 @@ _PART_SCHEMA = vol.Schema(
         # an int, so a plain count still stores as one.
         vol.Optional("stock"): vol.Coerce(float),
         vol.Optional("reorder_at"): vol.Coerce(float),
-        vol.Optional("stock_unit"): cv.string,
+        vol.Optional("stock_unit"): vol.Any(None, cv.string),
         vol.Optional("consume_quantity"): vol.Coerce(float),
         vol.Optional("create_buy_task"): cv.boolean,
         vol.Optional("restock_quantity"): vol.Coerce(float),
+        # Where the part is kept: an area, free text, or both. Null clears the area.
+        vol.Optional("area_id"): vol.Any(None, cv.string),
+        vol.Optional("where"): cv.string,
+        # The part whose stock this part uses. Null or "" gives the part its own stock
+        # again. An export writes "", as for each other empty field.
+        vol.Optional("stock_source"): vol.Any(
+            None,
+            "",
+            {vol.Required("asset_id"): cv.string, vol.Required("part_id"): cv.string},
+        ),
         # A counted wear item: ``replace_unit: "uses"`` above makes the interval a
         # number of uses rather than a span of time, and these 4 shape the pair of
         # tasks it generates. ``replace_also_every`` is the optional time backstop
@@ -860,6 +870,8 @@ TRANSFER_ASSET_RECORD_SCHEMA = vol.Schema(
         vol.Optional("external_id"): cv.string,
         vol.Optional("area"): cv.string,
         vol.Optional("archived"): cv.boolean,
+        # A part names its area as a record does.
+        vol.Optional("parts"): [_PART_SCHEMA.extend({vol.Optional("area"): cv.string})],
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -1316,6 +1328,29 @@ def _register_services(hass: HomeAssistant) -> None:
             data["parent_asset_id"] = _asset_ref(coord, parent)
         return data
 
+    def _with_stock_refs(
+        coord: HomeKeeperCoordinator, data: dict, edited: str | None = None
+    ) -> dict:
+        """Resolve each ``stock_source`` of the parts given as names, in place.
+
+        A link can name the ``id`` of a part that this call adds to *edited*, the id of
+        the appliance that it changes.
+        """
+        parts = []
+        sent = {part.get("id") for part in data.get("parts") or []}
+        for part in data.get("parts") or []:
+            if source := part.get("stock_source"):
+                asset_id = _asset_ref(coord, source["asset_id"])
+                part_id = source["part_id"]
+                if asset_id != edited or part_id not in sent:
+                    part_id = _part_ref(coord, asset_id, part_id)
+                source = {"asset_id": asset_id, "part_id": part_id}
+                part = {**part, "stock_source": source}
+            parts.append(part)
+        if parts:
+            data["parts"] = parts
+        return data
+
     async def _caller_is_admin(call: ServiceCall) -> bool:
         """Whether *call* may see/do administrative things.
 
@@ -1367,13 +1402,23 @@ def _register_services(hass: HomeAssistant) -> None:
             return
         await _verify_admin(call)
 
+    def _refuse_area(area_id: str) -> NoReturn:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="unknown_area",
+            translation_placeholders={"area_id": area_id},
+        )
+
     def _check_area(data: dict) -> None:
         if not devices.area_exists(hass, data.get("area_id")):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="unknown_area",
-                translation_placeholders={"area_id": str(data.get("area_id"))},
-            )
+            _refuse_area(str(data.get("area_id")))
+
+    def _check_part_areas(data: dict, stored: dict | None = None) -> None:
+        unknown = devices.unknown_part_area(
+            hass, data.get("parts"), (stored or {}).get("parts")
+        )
+        if unknown is not None:
+            _refuse_area(unknown)
 
     # The store exceptions become localized service errors (see service_errors).
     _store_errors = store_errors
@@ -1726,8 +1771,11 @@ def _register_services(hass: HomeAssistant) -> None:
         await _verify_admin(call)
         coord = _coordinator()
         _check_area(call.data)
+        _check_part_areas(call.data)
         with _store_errors():
-            await coord.store.add_asset(_with_parent_ref(coord, dict(call.data)))
+            data = dict(call.data)
+            _with_stock_refs(coord, _with_parent_ref(coord, data))
+            await coord.store.add_asset(data)
         await devices.async_apply_asset_change(hass, coord.entry, coord.store)
 
     async def handle_update_asset(call: ServiceCall) -> None:
@@ -1736,8 +1784,9 @@ def _register_services(hass: HomeAssistant) -> None:
         _check_area(call.data)
         data = dict(call.data)
         asset_id = _asset_ref(coord, data.pop("asset_id"))
-        _with_parent_ref(coord, data)
+        _with_stock_refs(coord, _with_parent_ref(coord, data), asset_id)
         before = dict(coord.store.get_asset(asset_id) or {})
+        _check_part_areas(data, before)
         with _store_errors(asset_id=asset_id):
             updated = await coord.store.update_asset(asset_id, data)
         if updated == before:
@@ -1963,9 +2012,11 @@ def _register_services(hass: HomeAssistant) -> None:
         # and value totals. Mirrors ``ws_export_appliance_report``'s ``require_admin``.
         await _verify_admin(call)
         coord = _coordinator()
+        assets = coord.store.list_assets()
         report = appliance_report.build_report(
-            coord.store.list_assets(),
+            assets,
             area_names=devices.area_names(hass),
+            device_areas=devices.device_areas(hass, assets),
             today=dt_util.now().date(),
         )
         # Localize the CSV like ``ws_export_appliance_report`` does — one report,

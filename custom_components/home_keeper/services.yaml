@@ -1204,7 +1204,9 @@ add_asset:
         wear), vendor, cost, an optional http(s) url to the product's page (e.g. an
         Amazon listing), optional stock + reorder_at (spare-inventory tracking, both
         decimal), optional stock_unit (what the stock is counted in, e.g. ml) and
-        consume_quantity (how much one completion uses up, default 1),
+        consume_quantity (how much one completion uses up, default 1). A new
+        stock_unit removes each consume_quantity in the old unit, also of the parts
+        and tasks that share the stock, unless the call gives a new one. Also
         optional create_buy_task + restock_quantity (auto-create a "Buy {part}" task
         while the part is low, adding restock_quantity back when completed), and
         for wear items replace_interval + replace_unit (days/weeks/months/uses)
@@ -1219,7 +1221,14 @@ add_asset:
         or skip the maintenance task. tag_id binds a Home Assistant NFC/RFID tag to
         the task the wear item creates (the use task of a counted wear item), so a
         scan completes it. require_tag_scan blocks Done on that task until the tag
-        is scanned.
+        is scanned. area_id (a Home Assistant area) and where (free text, up to 80
+        characters) say where the part is kept. stock_source ({asset_id, part_id},
+        each an id or a name) makes the part use the stock of another part. The part
+        then has no stock, reorder_at or location of its own, and consume_quantity is
+        the amount that it takes, in the stock_unit of that part. If the part had
+        another unit, send the new unit as stock_unit (null for no
+        unit). An update keeps area_id, where and stock_source when the part does
+        not send them. Null clears them.
       selector:
         object:
     parent_asset_id:
@@ -1319,7 +1328,7 @@ update_managed_asset:
   name: Update managed appliance
   description: >-
     Update the name and the part list of an appliance that another integration
-    manages. The stock fields on each part do not change.
+    manages. The stock and the location of each part do not change.
   fields:
     asset_id:
       name: Appliance name or ID
@@ -1344,7 +1353,8 @@ delete_asset:
   name: Delete appliance
   description: >-
     Delete an appliance/asset. Its virtual device (if any) is removed and tasks
-    attached to it become standalone.
+    attached to it become standalone. First give another stock to each other
+    appliance that uses its parts.
   fields:
     asset_id:
       name: Appliance name or ID
@@ -1355,7 +1365,7 @@ delete_asset:
       name: Force
       description: >-
         Delete an appliance that an integration protects. Use this only if that
-        integration is gone.
+        integration is gone. It also deletes stock that other parts use.
       selector:
         boolean:
 

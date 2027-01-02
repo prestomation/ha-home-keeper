@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Opdater administreret apparat",
-      "description": "Opdater navnet og listen over dele for et apparat, som en anden integration administrerer. Lagerfelterne på hver del ændres ikke.",
+      "description": "Opdater navnet og listen over dele for et apparat, som en anden integration administrerer. Lageret og placeringen for hver del ændres ikke.",
       "fields": {
         "asset_id": {
           "name": "Aktivnavn eller -ID",
@@ -683,7 +683,7 @@
     },
     "delete_asset": {
       "name": "Slet apparat",
-      "description": "Slet et apparat/aktiv. Dets virtuelle enhed (hvis nogen) fjernes, og opgaver tilknyttet det bliver fritstående.",
+      "description": "Slet et apparat/aktiv. Dets virtuelle enhed (hvis nogen) fjernes, og opgaver tilknyttet det bliver fritstående. Giv først et andet lager til hvert andet apparat, der bruger dets dele.",
       "fields": {
         "asset_id": {
           "name": "Aktivnavn eller -ID",
@@ -691,7 +691,7 @@
         },
         "force": {
           "name": "Tving",
-          "description": "Slet et apparat, som en integration beskytter. Brug kun dette, hvis den integration er væk."
+          "description": "Slet et apparat, som en integration beskytter. Brug kun dette, hvis den integration er væk. Det sletter også lager, som andre dele bruger."
         }
       }
     },

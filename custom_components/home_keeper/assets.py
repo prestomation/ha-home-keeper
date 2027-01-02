@@ -36,6 +36,7 @@ import functools
 import math
 import re
 import uuid
+from collections.abc import Callable, Container, Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -136,6 +137,8 @@ _QUANTUM = Decimal(1).scaleb(-_STOCK_DECIMALS)
 _QUANTIZE_PRECISION = 400
 # A unit is a short label rendered beside a number ("ml", "m", "bottles"), not prose.
 _MAX_UNIT_LEN = 16
+# Where a part is kept, in the words of the user ("basket under the sink").
+_MAX_WHERE_LEN = 80
 
 
 def _is_safe_basename(name: str) -> bool:
@@ -563,6 +566,44 @@ def _normalize_stock_unit(value: Any) -> str:
     return text
 
 
+def _normalize_where(value: Any) -> str:
+    """Validate ``where``: the place of a part, as free text. Empty is no text."""
+    if value in (None, ""):
+        return ""
+    text = str(_reject_boolean(value, "where")).strip()
+    if len(text) > _MAX_WHERE_LEN:
+        raise AssetValidationError(f"where must be at most {_MAX_WHERE_LEN} characters")
+    return text
+
+
+def _normalize_stock_source(value: Any) -> dict[str, str] | None:
+    """Validate ``stock_source``: the part whose stock this part uses, or ``None``.
+
+    Only the shape is checked here. The part that it names is on any appliance, so
+    :func:`check_stock_sources` checks the link against the whole store.
+    """
+    if value in (None, "", {}):
+        return None
+    if not isinstance(value, dict):
+        raise AssetValidationError("stock_source must be an object")
+    source = {}
+    for key in ("asset_id", "part_id"):
+        text = str(_reject_boolean(value.get(key), f"stock_source {key}") or "").strip()
+        if not text:
+            raise AssetValidationError(f"stock_source needs {key}")
+        source[key] = text
+    return source
+
+
+def _normalize_area_id(value: Any, field: str = "area_id") -> str | None:
+    """The area id of an appliance or a part, or ``None`` for no own area."""
+    if value in (None, ""):
+        return None
+    if not isinstance(value, str):
+        raise AssetValidationError(f"{field} must be text")
+    return value
+
+
 def _normalize_part_action(value: Any) -> str:
     """Validate a wear part's ``action`` — what its maintenance task is called.
 
@@ -668,6 +709,21 @@ def _normalize_part_tag_id(value: Any) -> str | None:
         raise AssetValidationError(str(err)) from err
 
 
+_NO_OWN_STOCK: dict[str, Any] = {
+    "stock": None,
+    "reorder_at": None,
+    "stock_unit": "",
+    "create_buy_task": False,
+    "restock_quantity": None,
+    "area_id": None,
+    "where": "",
+}
+"""The fields that a part with a ``stock_source`` leaves to that other part."""
+
+STOCK_HOME_KEYS: tuple[str, ...] = (*_NO_OWN_STOCK, "stock_source")
+"""The fields that say where the stock of a part is, and how much there is."""
+
+
 def _normalize_part(raw: Any, *, today: date | None = None) -> dict:
     """Validate and normalize a single part dict.
 
@@ -755,6 +811,13 @@ def _normalize_part(raw: Any, *, today: date | None = None) -> dict:
         # when unset).
         "create_buy_task": bool(raw.get("create_buy_task")),
         "restock_quantity": _normalize_restock_quantity(raw.get("restock_quantity")),
+        # Where the part is kept: a Home Assistant area, free text, or both. Both
+        # empty means the area of the appliance, which the reader works out. The
+        # caller checks the area (:func:`unknown_part_area`).
+        "area_id": _normalize_area_id(raw.get("area_id"), "part area_id"),
+        "where": _normalize_where(raw.get("where")),
+        # The part whose stock this part uses, when it holds none of its own.
+        "stock_source": _normalize_stock_source(raw.get("stock_source")),
         # Upload-only; see the docstring. Always absent here — _merge_parts restores
         # the stored values (or set_part_file/clear_part_file set them directly).
         "file_name": None,
@@ -787,6 +850,17 @@ def _normalize_part(raw: Any, *, today: date | None = None) -> dict:
         part["replace_also_every"] = None
     if part["require_tag_scan"] and part["tag_id"] is None:
         raise AssetValidationError("require_tag_scan needs a tag_id")
+    if part["stock_source"] is not None:
+        # 1 count has 1 home, so a part that uses the stock of another part has no
+        # stock fields and no place of its own. A count in the same call is refused,
+        # because to drop it in silence would lose it. ``consume_quantity`` stays: it
+        # is the amount that this part takes.
+        if part["stock"] is not None:
+            raise AssetValidationError(
+                f"{name} uses the stock of another part, so it has no stock of its "
+                "own. Change the stock on the other part, or clear stock_source."
+            )
+        part.update(_NO_OWN_STOCK)
     # A future "last replaced" would push the derived maintenance task far out and
     # silently hide it; it can only be a past (or today's) date.
     if part["last_replaced"] and date.fromisoformat(part["last_replaced"]) > (
@@ -810,6 +884,53 @@ def _normalize_parts(value: Any, *, today: date | None = None) -> list[dict]:
             part["id"] = str(uuid.uuid4())
         seen.add(part["id"])
     return parts
+
+
+PART_KEEP_KEYS: tuple[str, ...] = ("area_id", "where", "stock_source")
+"""The part fields that an edit keeps when it leaves them out.
+
+A part list replaces the stored one, and most fields that it leaves out are cleared. A
+caller from before these fields existed does not send them, and it must not erase them.
+"""
+
+
+def _keep_unsent(existing: list[dict], incoming: Any) -> Any:
+    """*incoming* with each :data:`PART_KEEP_KEYS` field that it leaves out filled in.
+
+    It runs on the raw list, because after validation a field that was not sent looks
+    the same as a field that was cleared. A list that is not valid goes on unchanged,
+    so the validation reports it.
+    """
+    if not isinstance(incoming, list):
+        return incoming
+    stored = {part.get("id"): part for part in existing}
+    return [
+        {**{key: stored[str(raw["id"])].get(key) for key in PART_KEEP_KEYS}, **raw}
+        if isinstance(raw, dict) and str(raw.get("id")) in stored
+        else raw
+        for raw in incoming
+    ]
+
+
+def unknown_part_area(
+    parts: Any, stored: list[dict] | None, *, exists: Callable[[str], bool]
+) -> str | None:
+    """The first area on *parts* that does not exist, or ``None``.
+
+    An area that the same stored part has already is not checked. Home Assistant can
+    delete an area at any time, and that must not stop a later edit of something else.
+    Another part cannot take that area. *parts* can be input that is not valid yet, so
+    a part that is not a mapping, or an area that is not text, is left for the
+    validation.
+    """
+    kept = {part.get("id"): part.get("area_id") for part in stored or []}
+    for part in parts if isinstance(parts, list) else []:
+        area_id = part.get("area_id") if isinstance(part, dict) else None
+        if not area_id or not isinstance(area_id, str):
+            continue
+        if area_id != kept.get(str(part.get("id"))) and not exists(area_id):
+            return area_id
+    return None
 
 
 def _merge_parts(existing: list[dict], incoming: list[dict]) -> list[dict]:
@@ -874,8 +995,12 @@ PART_USER_KEYS: tuple[str, ...] = (
     "consume_quantity",
     "create_buy_task",
     "restock_quantity",
+    "area_id",
+    "where",
+    "stock_source",
 )
-"""The stock fields a user keeps on a managed part. An owner never writes these."""
+"""The stock and place fields a user keeps on a managed part. An owner never writes
+these."""
 
 PART_OWNER_KEYS: tuple[str, ...] = (
     "name",
@@ -910,7 +1035,7 @@ PART_IDENTITY_KEYS: tuple[str, ...] = (
 
 
 def _merge_managed_parts(stored: list[dict], incoming: list[dict]) -> list[dict]:
-    """The user's edit of a managed appliance's parts: stock fields only.
+    """The user's edit of a managed appliance's parts: stock and place fields only.
 
     The stored list decides which parts exist, in which order — the owner owns that —
     so the result is always ``stored``'s parts, one for one. A stored part the caller
@@ -930,7 +1055,11 @@ def _merge_managed_parts(stored: list[dict], incoming: list[dict]) -> list[dict]
 
 
 def apply_managed_parts(
-    stored: list[dict], incoming: Any, *, today: date | None = None
+    stored: list[dict],
+    incoming: Any,
+    *,
+    used: frozenset[str] = frozenset(),
+    today: date | None = None,
 ) -> list[dict]:
     """The owner's edit of a managed appliance's parts: everything but the stock.
 
@@ -941,11 +1070,13 @@ def apply_managed_parts(
       file, and takes :data:`PART_OWNER_KEYS` from the owner;
     * an unmatched incoming part is a new part, and it starts **untracked** —
       ``stock`` is forced to ``None`` — so a part the household has never counted
-      cannot open a buy reminder for a shelf nobody has looked at;
+      cannot open a buy reminder for a shelf nobody has looked at. It starts with no
+      place of its own, because the household decides where it keeps the part;
     * a stored part the owner leaves out is removed only when it tracks no stock.
       One that does is kept, and appended after the owner's parts: the spares in the
       drawer are the household's, and a glue that miscounts its own catalog must not
-      delete the count with the part.
+      delete the count with the part. A part in *used*, whose stock another part
+      uses, is kept too.
 
     The backend-managed fields come through :func:`_merge_parts` first, exactly as a
     panel edit does, so an owner restating its catalog cannot wipe the
@@ -958,7 +1089,8 @@ def apply_managed_parts(
     for part in parts:
         prior = by_id.get(part["id"])
         if prior is None:
-            result.append({**part, "stock": None})
+            fresh = {"stock": None, "area_id": None, "where": "", "stock_source": None}
+            result.append({**part, **fresh})
             continue
         seen.add(part["id"])
         result.append(
@@ -971,7 +1103,8 @@ def apply_managed_parts(
     result.extend(
         part
         for part in stored
-        if part.get("id") not in seen and part_tracks_stock(part)
+        if part.get("id") not in seen
+        and (part_tracks_stock(part) or part.get("id") in used)
     )
     return result
 
@@ -1055,6 +1188,268 @@ def clear_part_file(asset: dict, part_id: str) -> dict | None:
         asset["parts"] = parts
         return prior
     return None
+
+
+# ── 1 stock for several parts ────────────────────────────────────────────────
+#
+# A part can use the stock of another part (``stock_source``), on the same appliance or
+# on another one. The other part, the *stock owner*, holds the only count, so there is 1
+# spares number, 1 low-stock sensor and 1 buy task. A link has 1 level: a stock owner
+# never uses the stock of a third part.
+
+
+# parity: stock_holder
+def stock_owner(
+    assets_by_id: dict[str, dict], asset: dict, part: dict
+) -> tuple[dict, dict]:
+    """The appliance and the part that hold the stock of *part*: itself, or its source.
+
+    A link to a part that is gone reads as no link. A load drops such a link
+    (:func:`drop_broken_stock_sources`).
+    """
+    source = part.get("stock_source")
+    if source:
+        owner = assets_by_id.get(source["asset_id"])
+        held = find_part(owner, source["part_id"]) if owner else None
+        if owner is not None and held is not None:
+            return owner, held
+    return asset, part
+
+
+def stock_users(
+    assets_by_id: dict[str, dict], asset_id: str
+) -> dict[str, list[tuple[dict, dict]]]:
+    """``{part id: [(appliance, part), …]}``: who uses the stock of each part there."""
+    users: dict[str, list[tuple[dict, dict]]] = {}
+    for asset in assets_by_id.values():
+        for part in asset.get("parts") or []:
+            source = part.get("stock_source")
+            if source and source["asset_id"] == asset_id:
+                users.setdefault(source["part_id"], []).append((asset, part))
+    return users
+
+
+def _part_label(asset: dict, part: dict) -> str:
+    """ "Filter (Fridge)", or only the part for an appliance with no name of its own."""
+    name = asset.get("name")
+    return f"{part['name']} ({name})" if name else str(part["name"])
+
+
+def refuse_used_stock(
+    assets_by_id: dict[str, dict], asset: dict, gone: Iterable[dict]
+) -> None:
+    """Raise when a part in *gone* holds the stock that a part which stays uses.
+
+    *assets_by_id* is the store after the change, so a user that goes in the same
+    change does not count. The message names each user.
+    """
+    users = stock_users(assets_by_id, asset["id"])
+    for part in gone:
+        if found := users.get(part["id"]):
+            names = ", ".join(_part_label(*user) for user in found)
+            raise AssetValidationError(
+                f"{part['name']} holds the stock of: {names}. Give each of them "
+                "another stock first."
+            )
+
+
+def stock_source_fault(
+    assets_by_id: dict[str, dict], asset: dict, part: dict
+) -> str | None:
+    """Why the ``stock_source`` of *part* cannot hold its stock, or ``None``.
+
+    *assets_by_id* is the store after the change, with *asset* in it.
+    """
+    source = part.get("stock_source")
+    if not source:
+        return None
+    name = part["name"]
+    owner = assets_by_id.get(source["asset_id"])
+    held = find_part(owner, source["part_id"]) if owner else None
+    if held is None:
+        return f"the stock_source of {name} is not a part that Home Keeper has"
+    if held is part:
+        return f"{name} cannot be its own stock_source"
+    if held.get("stock_source"):
+        return (
+            f"{held['name']} uses the stock of another part, so {name} cannot use "
+            f"the stock of {held['name']}"
+        )
+    if found := stock_users(assets_by_id, asset["id"]).get(part["id"]):
+        names = ", ".join(_part_label(*user) for user in found)
+        return (
+            f"{name} holds the stock of: {names}. It cannot use the stock of "
+            "another part."
+        )
+    return None
+
+
+def check_stock_sources(assets_by_id: dict[str, dict], asset: dict) -> None:
+    """Raise when a part of *asset* has a link that :func:`stock_source_fault` finds."""
+    for part in asset.get("parts") or []:
+        if fault := stock_source_fault(assets_by_id, asset, part):
+            raise AssetValidationError(fault)
+
+
+# parity: same_unit
+def same_unit(one: str, other: str) -> bool:
+    """Whether 2 units are 1 unit with 2 spellings, such as ``ml`` and ``mL``."""
+    return "".join(one.lower().split()) == "".join(other.lower().split())
+
+
+# parity: new_unit
+def parts_with_new_unit(
+    before: dict[str, dict], after: dict[str, dict], *, linked: bool = False
+) -> dict[tuple[str, str], str]:
+    """``{(asset id, part id): old unit}``: each part whose stock has another unit now.
+
+    *before* and *after* are the store around a change. A part that uses the stock of
+    another part has the unit of that stock. A part with a new link is not here, because
+    :func:`check_shared_amounts` decides about its amount. *linked* adds it: its old
+    completions can still hold amounts in the old unit.
+    """
+    found: dict[tuple[str, str], str] = {}
+    for asset_id, asset in after.items():
+        was = before.get(asset_id) or {}
+        for part in asset.get("parts") or []:
+            old = find_part(was, part["id"])
+            link = part.get("stock_source")
+            if old is None:
+                continue
+            if link and link != old.get("stock_source") and not linked:
+                continue
+            unit = part_stock_unit(stock_owner(before, was, old)[1])
+            now = part_stock_unit(stock_owner(after, asset, part)[1])
+            if not same_unit(unit, now):
+                found[(asset_id, part["id"])] = unit
+    return found
+
+
+def drop_old_amounts(
+    before: dict[str, dict],
+    after: dict[str, dict],
+    moved: Container[tuple[str, str]],
+    given: Container[tuple[str, str]] = (),
+) -> dict[str, dict]:
+    """``{asset id: new record}``: the appliances that lose an amount in an old unit.
+
+    250 ml must not become 250 bottles. *moved* is :func:`parts_with_new_unit`. An
+    amount that the change gives stays: one that is not the old number, or one of a part
+    in *given*.
+    """
+    dropped: dict[str, dict] = {}
+    for asset_id, asset in after.items():
+        parts = []
+        for part in asset.get("parts") or []:
+            key, amount = (asset_id, part["id"]), part.get("consume_quantity")
+            if key in moved and key not in given and amount is not None:
+                old = find_part(before[asset_id], part["id"]) or {}
+                if amount == old.get("consume_quantity"):
+                    part = {**part, "consume_quantity": None}
+                    dropped[asset_id] = asset
+            parts.append(part)
+        if asset_id in dropped:
+            dropped[asset_id] = {**asset, "parts": parts}
+    return dropped
+
+
+def shared_amount_fault(
+    held: dict,
+    sent: dict,
+    *,
+    unit_before: str | None = None,
+    amount_before: float | None = None,
+    tasks: Iterable[str] = (),
+) -> str | None:
+    """Why an amount cannot be taken from the stock of *held*, or ``None``.
+
+    An amount is a number with no unit of its own, so 250 (ml) on a part that gets a
+    stock in bottles would take 250 bottles. *sent* is the part as the caller sent it.
+    Its ``stock_unit`` says the unit of its amount. ``None`` says that it has no unit.
+    Without one, an amount that is still *amount_before* is in *unit_before*, and any
+    other amount is a new one. An empty text says nothing: each part with a link has one
+    in the store, so a caller that sends the part back sends it too. *tasks* names the
+    tasks that have their own amount of this part.
+    """
+    unit = part_stock_unit(held)
+    moved = unit_before is not None and not same_unit(unit_before, unit)
+    amount = _normalize_consume_quantity(sent.get("consume_quantity"))
+    stated = part_stock_unit(sent)
+    if stated or sent.get("stock_unit", "") is None:
+        wrong = not same_unit(stated, unit)
+    else:
+        wrong = moved and amount == amount_before
+    name = sent.get("name")
+    if amount is not None and wrong:
+        return (
+            f"the consume_quantity of {name} is in {(stated or unit_before)!r}, but "
+            f"the stock of {held['name']} is in {unit!r}. Send the amount in {unit!r}, "
+            f"and send {repr(unit) if unit else 'null'} as stock_unit"
+        )
+    if moved and (found := ", ".join(tasks)):
+        return (
+            f"the stock of {held['name']} is in {unit!r}, and {name} was in "
+            f"{unit_before!r}. First clear the amount of this part on: {found}"
+        )
+    return None
+
+
+def check_shared_amounts(
+    before: dict[str, dict],
+    after: dict[str, dict],
+    asset_id: str,
+    sent: Iterable[dict],
+    task_amounts: dict[tuple[str, str], list[str]],
+) -> None:
+    """Raise when a new link gives an amount another unit (:func:`shared_amount_fault`).
+
+    *before* and *after* are the store around the change, and *sent* is the part list of
+    the call. *task_amounts* is :func:`reconcile.own_amounts`.
+    """
+    asset = before.get(asset_id) or {}
+    for raw in sent:
+        part_id = str(raw.get("id") or "")
+        old = find_part(asset, part_id)
+        link = _normalize_stock_source(
+            raw.get("stock_source", (old or {}).get("stock_source"))
+        )
+        if link is None:
+            continue
+        held = stock_owner(after, {}, {"stock_source": link})[1]
+        known: dict[str, Any] = {}
+        # A link that stays has its amounts in the unit of the holder already, also when
+        # the same call gives that unit another name.
+        if old is not None and old.get("stock_source") != link:
+            known = {
+                "unit_before": part_stock_unit(stock_owner(before, asset, old)[1]),
+                "amount_before": old.get("consume_quantity"),
+                "tasks": task_amounts.get((asset_id, part_id), ()),
+            }
+        if fault := shared_amount_fault(held, raw, **known):
+            raise AssetValidationError(f"{fault}.")
+
+
+def drop_broken_stock_sources(assets_by_id: dict[str, dict]) -> list[str]:
+    """Remove each link that :func:`check_stock_sources` refuses; return the labels.
+
+    Only a file that somebody edited by hand can hold one. The part then has no count,
+    which is what it showed before.
+    """
+    dropped = []
+    for asset in assets_by_id.values():
+        for part in asset.get("parts") or []:
+            if not part.get("stock_source"):
+                continue
+            try:
+                part["stock_source"] = _normalize_stock_source(part["stock_source"])
+                _, held = stock_owner(assets_by_id, asset, part)
+                broken = held is part or bool(held.get("stock_source"))
+            except AssetValidationError:
+                broken = True
+            if broken:
+                part["stock_source"] = None
+                dropped.append(_part_label(asset, part))
+    return dropped
 
 
 # parity: part_tracks_stock
@@ -1171,6 +1566,14 @@ def part_consume_quantity(part: dict) -> float:
     replacement-style part consumes.
     """
     return _positive_quantity(part.get("consume_quantity"), 1)
+
+
+def part_draw(part: dict, quantity: Any) -> float:
+    """How much 1 completion takes for *part*: the *quantity* of the link, else its own.
+
+    The amount is that of the part itself, also when the stock is on another part.
+    """
+    return _positive_quantity(quantity, part_consume_quantity(part))
 
 
 def part_restock_quantity(part: dict) -> float:
@@ -1486,7 +1889,10 @@ def normalize_fields(data: dict, *, today: date | None = None) -> dict:
     if kind not in ASSET_KINDS:
         raise AssetValidationError(f"invalid kind: {kind!r}")
 
-    fields: dict[str, Any] = {"kind": kind, "area_id": data.get("area_id") or None}
+    fields: dict[str, Any] = {
+        "kind": kind,
+        "area_id": _normalize_area_id(data.get("area_id")),
+    }
 
     if kind == ASSET_KIND_VIRTUAL:
         # We own this device, so a name is required (it titles the device page).
@@ -1637,6 +2043,10 @@ def build_asset(data: dict, *, now: datetime) -> dict:
     fields["documents"] = [d for d in fields["documents"] if d.get("kind") == "link"]
     validate_source(data.get("source"))
     validate_managed_by(data.get("managed_by"))
+    if "parts" in asset_locked_fields(data):
+        # The household decides where it keeps the parts of a managed appliance.
+        for part in fields["parts"]:
+            part.update(area_id=None, where="", stock_source=None)
     asset_id = str(uuid.uuid4())
     asset: dict[str, Any] = {
         "id": asset_id,
@@ -1698,7 +2108,10 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
         # An update without ``parts`` does not touch them: the stored parts are kept
         # below as they are, never normalized again (B05-1). Equivalent mutant: the
         # default is replaced by the stored parts below, and None normalizes to [].
-        "parts": updates.get("parts", []),  # pragma: no mutate
+        "parts": _keep_unsent(
+            existing.get("parts") or [],
+            updates.get("parts", []),  # pragma: no mutate
+        ),
         "metadata": updates.get("metadata", existing.get("metadata", [])),
         "documents": updates.get("documents", existing.get("documents", [])),
         "related_device_ids": updates.get(
@@ -1771,6 +2184,18 @@ def migrate_legacy_part_numbers(asset: dict) -> bool:
     legacy = asset.pop("part_numbers", None)
     asset["parts"] = [_legacy_part(legacy)] if legacy else []
     return True
+
+
+def backfill_part_fields(asset: dict) -> None:
+    """Give each stored part the place fields, empty, when an older version wrote it.
+
+    Without them, the first edit after an upgrade that changes nothing would compare
+    as a change, and would fire an updated event. Nothing needs a save for it.
+    """
+    for part in asset.get("parts") or []:
+        part.setdefault("area_id", None)
+        part.setdefault("where", "")
+        part.setdefault("stock_source", None)
 
 
 def migrate_documents_from_manual_url(asset: dict) -> bool:

@@ -43,6 +43,7 @@ import { formPhotosSection } from './panel-task-photos';
 import { MDI_CLOSE, SENSOR_DOCS_URL } from './panel-icons';
 import { isDisplayableDocument, documentLabel } from './documents';
 import type { HaFormElement } from './forms';
+import { isLowPart, partPlace, stockHolder } from './parts-overview';
 import type { Asset, PartLink, Task } from './types';
 import {
   assetTitle,
@@ -237,10 +238,11 @@ export function documentOptions(p: PanelHost, task: Partial<Task>): { value: str
 }
 
 /** Resolve each of a task's part links to a "Appliance · Part · In stock: N" detail
- *  line, 1 line per part (#493). HTML — the part name is a clickable link to its
- *  product page when it has a `url`, same anchor pattern as the appliance's
- *  parts-list read view. The appliance name opens the part on its appliance page,
- *  as the part chip does. Empty when no linked part still exists. */
+ *  line, 1 line per part (#493). A part with a place of its own ends with that place
+ *  (#593). HTML: the part name is a clickable link to its product page when it has a
+ *  `url`, same anchor pattern as the appliance's parts-list read view. The appliance
+ *  name opens the part on its appliance page, as the part chip does. Empty when no
+ *  linked part still exists. */
 export function consumableLinkLabel(p: PanelHost, task: Task): string {
   return partLinksToShow(task)
     // A buy reminder gives its store link on the Store row, so the name is plain here.
@@ -270,17 +272,21 @@ function partLinkLine(p: PanelHost, part: PartLink, linkPart = true): string {
   const asset = p._assets.find((a) => a.id === part.asset_id);
   const linked = asset?.parts?.find((x) => x.id === part.part_id);
   if (!asset || !linked) return '';
+  const holder = stockHolder(p._assets, asset, linked);
+  const held = holder.part;
   const stock =
-    linked.stock != null
+    held.stock != null
       ? ` · ${escapeHTML(
           t(
-            linked.reorder_at != null && linked.stock <= linked.reorder_at
+            isLowPart(held)
               ? 'part.lowStock'
               : 'part.inStock',
-            { n: formatQuantity(linked.stock, linked.stock_unit) },
+            { n: formatQuantity(held.stock, held.stock_unit) },
           ),
         )}`
       : '';
+  const place = partPlace(held, holder.asset, p._hass?.devices, p._hass?.areas);
+  const where = place && !place.inherited ? ` · ${escapeHTML(place.text)}` : '';
   const name = linked.url && linkPart
     ? `<a href="${safeHref(linked.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(linked.name)}</a>`
     : escapeHTML(linked.name);
@@ -296,7 +302,7 @@ function partLinkLine(p: PanelHost, part: PartLink, linkPart = true): string {
         asset.id,
       )}" data-part-id="${escapeHTML(linked.id)}">${escapeHTML(title)}</a>`
     : escapeHTML(title);
-  return `${owner} · ${name}${stock}`;
+  return `${owner} · ${name}${stock}${where}`;
 }
 
 /**

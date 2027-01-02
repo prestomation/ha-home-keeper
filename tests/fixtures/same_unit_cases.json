@@ -1,0 +1,85 @@
+{
+  "_comment": "Shared cases for the spelling of a unit. Python (assets.same_unit) and TypeScript (parts-overview.sameUnit) ignore upper and lower case and spaces.",
+  "cases": [
+    {
+      "name": "equal",
+      "input": [
+        "ml",
+        "ml"
+      ],
+      "expected": true
+    },
+    {
+      "name": "another case",
+      "input": [
+        "ml",
+        "mL"
+      ],
+      "expected": true
+    },
+    {
+      "name": "spaces at the ends",
+      "input": [
+        " ml",
+        "ml "
+      ],
+      "expected": true
+    },
+    {
+      "name": "a space inside",
+      "input": [
+        "fl oz",
+        "floz"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a tab and another case",
+      "input": [
+        "FL\toz",
+        "fl oz"
+      ],
+      "expected": true
+    },
+    {
+      "name": "no unit",
+      "input": [
+        "",
+        "  "
+      ],
+      "expected": true
+    },
+    {
+      "name": "another unit",
+      "input": [
+        "ml",
+        "bottles"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a first unit",
+      "input": [
+        "",
+        "ml"
+      ],
+      "expected": false
+    },
+    {
+      "name": "no unit any more",
+      "input": [
+        "ml",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "a longer word",
+      "input": [
+        "bottle",
+        "bottles"
+      ],
+      "expected": false
+    }
+  ]
+}

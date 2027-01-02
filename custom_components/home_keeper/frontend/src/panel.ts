@@ -18,6 +18,7 @@ import {
   seasonFieldLabelKey,
   type FormField,
   type HaFormElement,
+  stockSourceKey,
 } from './forms';
 import { setLanguage, t, tn } from './i18n';
 import { CONTROLS_FOLDED, CONTROLS_OPEN, parseControlsOpen } from './list-bar';
@@ -52,8 +53,9 @@ import {
 } from './panel-controls';
 import { renderDeclarativeDialog } from './panel-declarative';
 import { openSkip, openSnooze, setDueToday, renderSkip, renderSnooze } from './panel-defer';
-import { detailView, wireDetail, wireDetailOpeners } from './panel-detail';
+import { detailView, partOnLabel, wireDetail, wireDetailOpeners } from './panel-detail';
 import {
+  confirmDestructive,
   confirmOpenSteps,
   openCompletionDialog,
   renderCompletionDialog,
@@ -71,6 +73,7 @@ import {
   suspendPatchedList,
 } from './panel-list-patch';
 import {
+  amountsInOldUnit,
   parsePartsFilter,
   parsePartsGroup,
   parsePartsMode,
@@ -79,7 +82,9 @@ import {
   type PartsFilter,
   type PartsGroup,
   type PartsSort,
+  stockUnitOf,
 } from './parts-overview';
+import { draftAssets } from './panel-asset-editors';
 import {
   assetsList,
   renderActionSheet,
@@ -2209,7 +2214,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     await guardWrite(this._assetEdit, () => this._saveAssetForm(), button);
   }
 
-  private async _saveAssetForm(): Promise<void> {
+  private async _saveAssetForm(asked = false): Promise<void> {
     if (!this._hass || !this._assetEdit.asset) return;
     const a = this._assetEdit.asset;
     if (a.kind === 'virtual' && !String(a.name || '').trim()) {
@@ -2222,7 +2227,35 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       this._render();
       return;
     }
-    const parts = (a.parts || []).filter((p) => p.name && p.name.trim());
+    const stored = this._assets.find((x) => x.id === a.id)?.parts;
+    const parts = (a.parts || [])
+      .filter((p) => p.name && p.name.trim())
+      .map((p) => {
+        // With a new stock, say the unit of the amount. Home Keeper refuses an amount
+        // that can be in the old unit (`assets.shared_amount_fault`). Null is "no unit".
+        const old = stored?.find((x) => x.id === p.id)?.stock_source;
+        return p.stock_source && stockSourceKey(p.stock_source) !== stockSourceKey(old)
+          ? { ...p, stock_unit: stockUnitOf(draftAssets(this), p) || null }
+          : p;
+      });
+    // 250 ml must not become 250 bottles, so Home Keeper removes each amount in an old unit.
+    const lost = asked
+      ? []
+      : amountsInOldUnit(this._assets, draftAssets(this), this._tasks, (on) => partOnLabel(this, on));
+    if (lost.length) {
+      const list = lost.map((x) => `${x.name}: ${x.amount}`).join(', ');
+      confirmDestructive(this, {
+        title: t('confirm.changeUnit'),
+        // The integration of a managed task can send its own amount again.
+        body: [
+          t('confirm.changeUnitBody', { list }),
+          ...(lost.some((x) => x.managed) ? [t('confirm.changeUnitManaged')] : []),
+        ].join(' '),
+        confirmLabel: t('btn.changeUnit'),
+        onConfirm: () => void guardWrite(this._assetEdit, () => this._saveAssetForm(true)),
+      });
+      return;
+    }
     // Drop half-finished metadata rows (no label) so they don't fail validation.
     const metadata = (a.metadata || []).filter((m) => m.label && m.label.trim());
     // For a saved appliance, documents are managed live (their own backend calls), so

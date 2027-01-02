@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Actualizar electrodoméstico gestionado",
-      "description": "Actualizar el nombre y la lista de piezas de un electrodoméstico que gestiona otra integración. Los campos de stock de cada pieza no cambian.",
+      "description": "Actualizar el nombre y la lista de piezas de un electrodoméstico que gestiona otra integración. El stock y la ubicación de cada pieza no cambian.",
       "fields": {
         "asset_id": {
           "name": "Nombre o ID del activo",
@@ -683,7 +683,7 @@
     },
     "delete_asset": {
       "name": "Eliminar electrodoméstico",
-      "description": "Eliminar un electrodoméstico/activo. Su dispositivo virtual (si lo hay) se elimina y las tareas adjuntas a él pasan a ser independientes.",
+      "description": "Eliminar un electrodoméstico/activo. Su dispositivo virtual (si lo hay) se elimina y las tareas adjuntas a él pasan a ser independientes. Primero asigna otro stock a cada electrodoméstico que use sus piezas.",
       "fields": {
         "asset_id": {
           "name": "Nombre o ID del activo",
@@ -691,7 +691,7 @@
         },
         "force": {
           "name": "Forzar",
-          "description": "Eliminar un electrodoméstico protegido por una integración. Úsalo solo si esa integración ya no está."
+          "description": "Eliminar un electrodoméstico protegido por una integración. Úsalo solo si esa integración ya no está. También elimina el stock que usan otras piezas."
         }
       }
     },

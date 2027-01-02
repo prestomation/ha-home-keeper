@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import hk_assets as assets
+import hk_declarative_companions as companions
 import hk_notifications as notifications
 import hk_profiles as profiles
 import hk_reconcile as reconcile
@@ -64,6 +65,22 @@ def _usage(case: dict[str, Any], _data: dict[str, Any]) -> dict[str, float]:
     return sensor_tasks.usage_interval_stats(task)
 
 
+def _holder(case: dict[str, Any], data: dict[str, Any]) -> list[str]:
+    by_id = {asset["id"]: asset for asset in data["assets"]}
+    part = {**by_id["tap"]["parts"][0], "stock_source": case["input"]}
+    return [held["id"] for held in assets.stock_owner(by_id, by_id["tap"], part)]
+
+
+def _new_unit(case: dict[str, Any], _data: dict[str, Any]) -> list[list[str]]:
+    before, after = (
+        {asset["id"]: asset for asset in case["input"][when]}
+        for when in ("before", "after")
+    )
+    return [
+        [*key, unit] for key, unit in assets.parts_with_new_unit(before, after).items()
+    ]
+
+
 ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "profile_filter": _profile,
     "companion_keys": lambda c, _d: sorted(profiles.companion_keys(c["input"])),
@@ -76,6 +93,12 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "buy_task": lambda c, _d: reconcile.buy_source(c["input"]) is not None,
     "use_count": _use_count,
     "usage_intervals": _usage,
+    "effective_area": lambda c, _d: companions.effective_area_id(
+        c["input"]["own"], c["input"]["device"]
+    ),
+    "stock_holder": _holder,
+    "same_unit": lambda c, _d: assets.same_unit(*c["input"]),
+    "new_unit": _new_unit,
     "step_counts": lambda c, _d: steps.step_counts(c["input"]),
     "step_targets": lambda c, _d: steps.step_targets(c["steps"], c["input"]),
     "step_checks": lambda c, _d: [

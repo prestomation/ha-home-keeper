@@ -70,6 +70,10 @@ def test_t1_export_then_import_is_a_clean_create_of_the_same_records(tasks, asse
         expected = {k: v for k, v in original.items() if k not in drop}
         assert {k: record.payload.get(k) for k in expected} == expected
 
+    planned = plan.for_section("appliances")
+    for asset, record in zip(assets, planned, strict=True):
+        assert record.payload["parts"] == asset["parts"]
+
 
 @settings(max_examples=60)
 @given(order=st.randoms(use_true_random=False), with_reading=st.booleans())

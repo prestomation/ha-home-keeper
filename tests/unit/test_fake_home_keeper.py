@@ -263,3 +263,36 @@ def test_a_done_clears_the_steps_and_an_undo_checks_them_again(hk):
     for ts, left in ((earlier, ["b"]), (entry["ts"], ["a", "b"])):
         _call(hk, "delete_completion", task_id=task_id, ts=ts)
         assert _checked(hk, task_id) == left
+
+
+def test_a_new_unit_of_a_stock_removes_the_old_amounts(hk):
+    part = {"id": "p", "name": "Oil", "stock": 9, "stock_unit": "ml"}
+    _call(hk, "add_asset", name="Cellar", parts=[part])
+    (asset_id,) = hk.assets
+    task_id = _add(hk)
+    links = [{"asset_id": asset_id, "part_id": "p", "quantity": 250}]
+    _call(hk, "set_task_consumable", task_id=task_id, parts=links)
+    for unit, left in (("mL", {"quantity": 250}), ("bottles", {})):
+        parts = [{**part, "stock_unit": unit, "consume_quantity": 3}]
+        _call(hk, "update_asset", asset_id=asset_id, parts=parts)
+        assert hk.assets[asset_id]["parts"][0]["consume_quantity"] == (
+            3 if left else None
+        )
+        (link,) = hk.tasks[task_id]["source"]["parts"]
+        assert link == {"asset_id": asset_id, "part_id": "p", **left}
+
+
+@pytest.mark.parametrize(("unit", "left"), [("mL", 9), ("bottles", 6)])
+def test_an_undo_gives_no_number_in_an_old_unit_back(hk, unit, left):
+    part = {"id": "p", "name": "Oil", "stock": 9, "stock_unit": "ml"}
+    _call(hk, "add_asset", name="Cellar", parts=[part])
+    (asset_id,) = hk.assets
+    task_id = _add(hk)
+    links = [{"asset_id": asset_id, "part_id": "p", "quantity": 3}]
+    _call(hk, "set_task_consumable", task_id=task_id, parts=links)
+    _call(hk, "complete_task", task_id=task_id)
+    parts = [{**part, "stock": 6, "stock_unit": unit}]
+    _call(hk, "update_asset", asset_id=asset_id, parts=parts)
+    (entry,) = hk.tasks[task_id]["completions"]
+    _call(hk, "delete_completion", task_id=task_id, ts=entry["ts"])
+    assert hk.assets[asset_id]["parts"][0]["stock"] == left

@@ -12,6 +12,7 @@ import {
   assetLockedFields,
   assetPartsLocked,
   assetSummary,
+  effectiveAreaId,
   brandLogoUrl,
   btnAttrs,
   buildAssetTree,
@@ -906,6 +907,20 @@ describe('areaName', () => {
   });
 });
 
+describe('effectiveAreaId', () => {
+  const devices = { d1: { id: 'd1', area_id: 'kitchen' }, d2: { id: 'd2', area_id: null } };
+  it('takes the own area first, then the one of the device', () => {
+    expect(effectiveAreaId({ area_id: 'attic', device_id: 'd1' }, devices)).toBe('attic');
+    expect(effectiveAreaId({ area_id: null, device_id: 'd1' }, devices)).toBe('kitchen');
+    expect(effectiveAreaId({ area_id: '', device_id: 'd1' }, devices)).toBe('kitchen');
+  });
+  it('is nothing when neither has one', () => {
+    for (const record of [{}, { device_id: 'd2' }, { device_id: 'gone' }])
+      expect(effectiveAreaId(record, devices)).toBeUndefined();
+    expect(effectiveAreaId({ device_id: 'd1' })).toBeUndefined();
+  });
+});
+
 describe('assetSummary', () => {
   const areas = { kitchen: { area_id: 'kitchen', name: 'Kitchen' } };
   it('joins make/model and area', () => {
@@ -919,9 +934,14 @@ describe('assetSummary', () => {
           model: 'X1',
           area_id: 'kitchen',
         },
+        {},
         areas,
       ),
     ).toBe('LG X1 · Kitchen');
+  });
+  it('shows the area of the device when the appliance has none', () => {
+    const fridge = { id: 'a', kind: 'existing', name: 'Fridge', device_id: 'd1' };
+    expect(assetSummary(fridge, { d1: { id: 'd1', area_id: 'kitchen' } }, areas)).toBe('Kitchen');
   });
   it('falls back when there are no details', () => {
     expect(assetSummary({ id: 'a', kind: 'virtual', name: 'Fridge' })).toBe('No details yet');

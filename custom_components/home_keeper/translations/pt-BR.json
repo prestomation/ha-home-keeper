@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Atualizar eletrodoméstico gerenciado",
-      "description": "Atualizar o nome e a lista de peças de um eletrodoméstico que outra integração gerencia. Os campos de estoque de cada peça não mudam.",
+      "description": "Atualizar o nome e a lista de peças de um eletrodoméstico que outra integração gerencia. O estoque e a localização de cada peça não mudam.",
       "fields": {
         "asset_id": {
           "name": "Nome ou ID do ativo",
@@ -683,7 +683,7 @@
     },
     "delete_asset": {
       "name": "Excluir eletrodoméstico",
-      "description": "Excluir um eletrodoméstico/ativo. Seu dispositivo virtual (se houver) é removido e as tarefas anexadas a ele tornam-se independentes.",
+      "description": "Excluir um eletrodoméstico/ativo. Seu dispositivo virtual (se houver) é removido e as tarefas anexadas a ele tornam-se independentes. Primeiro, dê outro estoque a cada outro eletrodoméstico que usa as peças dele.",
       "fields": {
         "asset_id": {
           "name": "Nome ou ID do ativo",
@@ -691,7 +691,7 @@
         },
         "force": {
           "name": "Forçar",
-          "description": "Excluir um eletrodoméstico protegido por uma integração. Use isto apenas se essa integração não existir mais."
+          "description": "Excluir um eletrodoméstico protegido por uma integração. Use isto apenas se essa integração não existir mais. Também exclui o estoque que outras peças usam."
         }
       }
     },

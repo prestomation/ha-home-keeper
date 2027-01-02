@@ -121,15 +121,15 @@ test.describe('Home Keeper panel — smoke', { tag: '@responsive' }, () => {
       .filter({ hasText: 'Parts & wear items' })
       .click();
     // Add a part; switching its type to "wear item" reveals the replacement
-    // interval and the action. Three ha-selects then: the part type, the replace
-    // unit, and what the generated maintenance task is called.
+    // interval and the action. Four ha-selects then: the part type, the part that holds
+    // the stock, the replace unit, and what the generated maintenance task is called.
     await panel.locator('#a-add-part').click();
     await expect(panel.locator('.hk-part')).toHaveCount(1);
     const part = panel.locator('.hk-part').first();
     // A new part opens itself (issue #296): it is the one thing the click asked for.
     await expect(part).toHaveAttribute('open', '');
     await chooseHaSelect(part.locator('ha-select').first(), 'wear item');
-    await expect(panel.locator('.hk-part').first().locator('ha-select')).toHaveCount(3);
+    await expect(panel.locator('.hk-part').first().locator('ha-select')).toHaveCount(4);
     // Named, not just counted: a bare count says nothing about which control grew.
     // "Action" is not asserted by text — an `ha-select` keeps its label in a hidden
     // `slot="overline"` span, so there is no visible copy of it to find.
@@ -151,8 +151,8 @@ test.describe('Home Keeper panel — smoke', { tag: '@responsive' }, () => {
     await chooseHaSelect(part.locator('ha-select').first(), 'wear item');
     // Counting is off while the interval measures time.
     await expect(part.getByText('Count uses as', { exact: true })).toHaveCount(0);
-    // The replace unit is the second select; picking "uses" makes it counted.
-    await chooseHaSelect(part.locator('ha-select').nth(1), 'uses');
+    // The replace unit is the third select; picking "uses" makes it counted.
+    await chooseHaSelect(part.locator('ha-select').nth(2), 'uses');
     await expect(part.getByText('Count uses as', { exact: true }).first()).toBeVisible();
     await expect(part.getByText('Use task name', { exact: true }).first()).toBeVisible();
     await expect(part.getByText('Time limit', { exact: true }).first()).toBeVisible();

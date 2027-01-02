@@ -43,7 +43,11 @@ EXPECTED = {
 
 
 class _Home:
-    """One appliance with one part, a task that uses it, and the real store."""
+    """One part with stock, a task that uses it, and the real store.
+
+    A second appliance has a part with no stock of its own. It uses the stock of the
+    first part, 2 at a time (#589).
+    """
 
     def __init__(self) -> None:
         self.hass = _FakeHass()
@@ -69,6 +73,12 @@ class _Home:
         self.part_id = asset["parts"][0]["id"]
         self.task_id = _task(self.store)["id"]
         _run(self.store.set_task_consumable(self.task_id, self.asset_id, self.part_id))
+        link = {"asset_id": self.asset_id, "part_id": self.part_id}
+        part = {"name": "Ink", "consume_quantity": 2, "stock_source": link}
+        sharer = _run(self.store.add_asset({"name": "Copier", "parts": [part]}))
+        self.sharer = (sharer["id"], sharer["parts"][0]["id"])
+        self.sharer_task_id = _task(self.store)["id"]
+        _run(self.store.set_task_consumable(self.sharer_task_id, *self.sharer))
 
     @property
     def part(self) -> dict:
@@ -83,14 +93,26 @@ class _Home:
     def adjust(self, delta: float) -> None:
         self.do(self.store.adjust_part_stock(self.asset_id, self.part_id, delta))
 
+    def adjust_sharer(self, delta: float) -> None:
+        self.do(self.store.adjust_part_stock(*self.sharer, delta))
+
     def do(self, change: Any) -> None:
-        """Run 1 change, check its events, then settle the buy reminder."""
+        """Run 1 change, check its events, then settle the buy reminder.
+
+        Each event names the part with the stock, whichever part moved it.
+        """
         before = _level(self.part)
         fired = len(self.hass.bus.fired)
         _run(change)
         new = [name for name, _data in self.hass.bus.fired[fired:]]
         expected = EXPECTED.get((before, _level(self.part)))
         assert [n for n in new if n in STOCK_EVENTS] == ([expected] if expected else [])
+        for name, data in self.hass.bus.fired[fired:]:
+            if name in STOCK_EVENTS:
+                assert (data["asset_id"], data["part_id"]) == (
+                    self.asset_id,
+                    self.part_id,
+                )
         _run(self.store.reconcile_buy_tasks())
 
     def tick(self) -> datetime:
@@ -133,16 +155,36 @@ class StockEvents(RuleBasedStateMachine):
     def adjust(self, delta):
         self.home.adjust(delta)
 
+    @rule(delta=st.integers(min_value=-3, max_value=3))
+    def adjust_through_the_other_appliance(self, delta):
+        before = self.home.part["stock"]
+        self.home.adjust_sharer(delta)
+        assert self.home.part["stock"] == max(0, before + delta)
+
     @rule()
     def done(self):
-        self.home.complete(self.home.task_id)
+        self._done(self.home.task_id, 1)
 
-    @rule(data=st.data())
-    def undo(self, data):
-        entries = self.home.store._tasks[self.home.task_id]["completions"]
+    @rule()
+    def done_on_the_other_appliance(self):
+        self._done(self.home.sharer_task_id, 2)
+
+    def _done(self, task_id, amount):
+        before = self.home.part["stock"]
+        self.home.complete(task_id)
+        assert self.home.part["stock"] == max(0, before - amount)
+
+    @rule(data=st.data(), other=st.booleans())
+    def undo(self, data, other):
+        home = self.home
+        task_id = home.sharer_task_id if other else home.task_id
+        entries = home.store._tasks[task_id]["completions"]
         if entries:
-            ts = data.draw(st.sampled_from(entries))["ts"]
-            self.home.do(self.home.store.delete_completion(self.home.task_id, ts))
+            entry = data.draw(st.sampled_from(entries))
+            took = sum(r["quantity"] for r in entry.get("stock_drawn", []))
+            before = home.part["stock"]
+            home.do(home.store.delete_completion(task_id, entry["ts"]))
+            assert home.part["stock"] == before + took
 
     @rule()
     def buy_and_maybe_use_more(self):
@@ -164,6 +206,12 @@ class StockEvents(RuleBasedStateMachine):
     @invariant()
     def a_reminder_exists_only_while_low(self):
         assert len(self.home.reminders) == (_level(self.home.part) != "ok")
+
+    @invariant()
+    def only_1_part_has_a_count(self):
+        (part,) = self.home.store.get_asset(self.home.sharer[0])["parts"]
+        assert (part["stock"], part["reorder_at"]) == (None, None)
+        assert part["stock_source"]["part_id"] == self.home.part_id
 
 
 StockEvents.TestCase.settings = settings(

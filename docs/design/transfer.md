@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 5ab1ffc034bb
+source_hash: 409b8fad73d5
 ---
 
 # Import and export
@@ -61,15 +61,15 @@ Other top-level keys (`transfer.RESERVED_SECTIONS`):
 
 ### Export
 
-`transfer.build_document` exports every stored key that `EXCLUDED_TASK_KEYS`,
-`EXCLUDED_ASSET_KEYS` or `EXCLUDED_PART_KEYS` does not name, each with a reason, and
-`transfer._strip` drops empty values. It adds the document-only keys: `id`, `area` as the area
-name, `archived: true`, a task's `appliance` (the `external_id`, else an unshared name, else
-the id, never a device id), `history` and `skips`, an appliance's `device_id`, its link
-documents and each part. `carried_uses` states a counted wear item's use count
-(`reconcile.counted_uses`). `transfer.is_portable_task` and `transfer.is_portable_asset`
-keep out records with `managed_by`, appliances with a `source`, and tasks in a reserved
-reconciler namespace, except a user's consumable links. `skipped` counts what does not travel.
+`transfer.build_document` exports every stored key that `EXCLUDED_TASK_KEYS`, `EXCLUDED_ASSET_KEYS`
+or `EXCLUDED_PART_KEYS` does not name, each with a reason, and `transfer._strip` drops empty values,
+but a part states an empty `assets.PART_KEEP_KEYS` field as `""`, because an import keeps 1 that is
+absent. It adds `id`, `area` (the name), `archived: true`, a task's `appliance` (the `external_id`,
+else an unshared name, else the id, never a device id), `history` and `skips`, an appliance's
+`device_id`, its link documents and each part. `carried_uses` states a counted wear item's use count
+(`reconcile.counted_uses`). `transfer.is_portable_task` and `transfer.is_portable_asset` keep out
+records with `managed_by`, appliances with a `source`, and tasks in a reserved reconciler namespace,
+except a user's consumable links. `skipped` counts what does not travel.
 
 `transfer.resolve_include` splits `include` into sections, companion domains and `settings`,
 and an unknown name raises `unknown_export_section`. The runner calls each ready companion's
@@ -107,17 +107,17 @@ a severity: an `error` blocks, a `warning` is applied. Appliances come first:
 3. An update merges (`models.merge_update`, `assets.merge_update`); a create builds.
 4. `transfer.apply_history` folds `history` and `skips` onto it. A stored task keeps its checks.
 5. `transfer._colliding_external_ids` and `transfer._looping_parents` refuse clashes and loops.
+   `_settle_stock_sources` refuses a bad stock link, `_settle_old_amounts` drops old-unit amounts.
 
-A stated `area_id` or `device_id` that exists wins, else the name. A task's `appliance` resolves in
-the document, then in the store; a planned one gets a `hk-planned-asset:` placeholder.
+A stated `area_id` (parts too) or `device_id` that exists wins, else the name. A task's `appliance`
+resolves in the document, then the store; a planned one gets a `hk-planned-asset:` placeholder.
 `transfer._claim_id` keeps a free uuid. History replays through `recurrence.apply_completion`.
 
 The settings plan (`transfer_bundle.plan_settings`) runs only with `include_settings`. It upserts
-profiles and notifications by id, then name, and a notification follows its profile's kept id. It
-warns on a target, a to-do list or a profile filter id (`transfer_bundle.RegistryIds`) that this
-install lacks, and leaves out a target off the allowlist and a refused value.
-`transfer_bundle.plan_files` maps each file to its record and skips a file that the record has.
-`transfer_runner` checks each file's type and size, then dry-runs each `<domain>.import_data`.
+profiles and notifications by id, then name; a notification follows its profile's kept id. It warns
+on a target, a to-do list or a profile filter id (`transfer_bundle.RegistryIds`) that this install
+lacks, and leaves out a refused target or value. `transfer_bundle.plan_files` maps each new file to
+its record. `transfer_runner` checks each type and size, then dry-runs each `<domain>.import_data`.
 
 ### Applying
 

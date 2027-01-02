@@ -571,6 +571,14 @@ def _asset_out(
                 # A part with nothing to carry says nothing, rather than putting
                 # `carried_uses: 0` on every wear item in every file.
                 part.pop("carried_uses", None)
+            # An edit keeps these fields when it leaves them out, so the file states
+            # them when they are empty too (as "", so the file has no null).
+            # Without that, a restore keeps a newer value. A file from an older version
+            # does not have them, and its import erases nothing.
+            for key in assets_model.PART_KEEP_KEYS:
+                part[key] = stored_part.get(key) or ""
+            if area_id := stored_part.get("area_id"):
+                part["area"] = area_names.get(area_id, area_id)
             stamped.append(part)
         out["parts"] = stamped
     return out
@@ -1267,6 +1275,19 @@ def plan_import(
         planned = [r for r in planned if r.record_id not in looped]
         asset_refs = {k: v for k, v in asset_refs.items() if v not in looped}
 
+    _settle_stock_sources(
+        planned,
+        assets,
+        asset_refs=asset_refs,
+        shared_refs=shared_refs,
+        records=document.get("appliances") or [],
+        task_amounts=reconcile.own_amounts(tasks.values()),
+        problems=problems,
+    )
+    _settle_old_amounts(
+        planned, assets, tasks, document.get("appliances") or [], problems
+    )
+
     planned_tasks, completions, skips = _plan_task_section(
         document,
         tasks=tasks,
@@ -1588,13 +1609,15 @@ def _resolve_area(
     index: int,
     problems: list[Problem],
     check_ids: bool = True,
+    path: str | None = None,
 ) -> str | None:
     """The record's area id: a stated ``area_id`` first, then ``area`` by name.
 
     A stated ``area_id`` is kept only when the area is on this install (B04-6). Area
     ids differ between installs when an area was renamed, so on another install the
     ``area`` name is what finds the area. ``check_ids=False`` keeps every stated id,
-    for a caller that has no area registry to check against.
+    for a caller that has no area registry to check against. *path* names a record
+    inside the record, such as a part.
 
     A name that matches no area on this install is kept verbatim, because the panel
     falls back to showing an unknown area id as its own text and the author's word for
@@ -1604,6 +1627,7 @@ def _resolve_area(
     automation, a dashboard filter — will ever see it. Saying so is the difference
     between a migration the reader can finish and one that looks complete.
     """
+    where = path or f"{section}[{index}]"
     stated = record.get("area_id")
     if stated and (check_ids is False or str(stated) in areas.values()):
         return str(stated)
@@ -1616,7 +1640,7 @@ def _resolve_area(
                 Problem(
                     section=section,
                     index=index,
-                    path=f"{section}[{index}].area_id",
+                    path=f"{where}.area_id",
                     message=(
                         f'no area with the id "{stated}" exists here, so the record '
                         "keeps the id as written. Set the area again to attach it."
@@ -1636,7 +1660,7 @@ def _resolve_area(
         Problem(
             section=section,
             index=index,
-            path=f"{section}[{index}].area",
+            path=f"{where}.area",
             message=(
                 f'no area called "{key}" exists here, so the record keeps the name as '
                 "written. Create the area and set it again to attach it."
@@ -1658,6 +1682,73 @@ def _claim_id(record: dict[str, Any], taken: set[str]) -> str:
     if _is_uuid(stated) and str(stated) not in taken:
         return str(stated)
     return str(uuid.uuid4())
+
+
+def _with_part_area(
+    part: Any,
+    areas: dict[str, str],
+    index: int,
+    position: int,
+    problems: list[Problem],
+    check_ids: bool,
+) -> Any:
+    """*part* with its area name resolved to an id (see :func:`_resolve_area`)."""
+    if not isinstance(part, dict):
+        return part  # the validation of the part refuses it
+    resolved = {key: value for key, value in part.items() if key != "area"}
+    area_id = _resolve_area(
+        part,
+        areas,
+        section="appliances",
+        index=index,
+        problems=problems,
+        check_ids=check_ids,
+        path=f"appliances[{index}].parts[{position}]",
+    )
+    if area_id is not None:
+        resolved["area_id"] = area_id
+    return resolved
+
+
+def _drop_counts_of_shared_stock(
+    payload: dict[str, Any],
+    stored: dict[str, Any],
+    index: int,
+    problems: list[Problem],
+) -> None:
+    """Keep the shared stock of a part when the file says nothing about it.
+
+    A file from before ``stock_source`` can state a count for a part that uses the
+    stock of another part now. The link stays, as each field that the file leaves out,
+    so the count has no place to go. Its amount for 1 completion is in the unit of that
+    count, so the stored amount stays too. The warning names both. In a file with no
+    count and no unit, the amount is in the unit of the shared stock.
+    """
+    shared = {p["id"]: p for p in stored.get("parts") or [] if p.get("stock_source")}
+    parts = payload.get("parts")
+    for position, part in enumerate(parts if isinstance(parts, list) else []):
+        if not isinstance(part, dict) or "stock_source" in part:
+            continue
+        old = shared.get(str(part.get("id")))
+        if old is None:
+            continue
+        stock, unit = part.pop("stock", None), part.pop("stock_unit", None)
+        if stock is None and not unit:
+            continue
+        kept = old.get("consume_quantity")
+        amount = part.get("consume_quantity")
+        part["consume_quantity"] = kept
+        if stock is not None or amount not in (None, kept):
+            problems.append(
+                Problem(
+                    "appliances",
+                    index,
+                    f"appliances[{index}].parts[{position}].stock",
+                    "this part uses the stock of another part, so its own count and "
+                    "its consume_quantity in the file are not used.",
+                    severity="warning",
+                )
+            )
 
 
 def _plan_asset(
@@ -1707,6 +1798,12 @@ def _plan_asset(
         )
     ) is not None:
         payload["area_id"] = area_id
+    if isinstance(parts := payload.get("parts"), list):
+        # A part names its area as an appliance does.
+        payload["parts"] = [
+            _with_part_area(part, areas, index, position, problems, check_area_ids)
+            for position, part in enumerate(parts)
+        ]
     # A subdevice names its parent the same readable way a task names its appliance,
     # and against the same two places: this document first, then the store. Without
     # this a document describing a nested appliance tree would carry the *author's*
@@ -1753,6 +1850,7 @@ def _plan_asset(
     try:
         if matched is not None:
             matcher.claimed.add(matched)
+            _drop_counts_of_shared_stock(payload, stored[matched], index, problems)
             merged = assets_model.merge_update(stored[matched], payload, now=now)
             # An explicit ``archived`` applies to an update too (B04-11). A record
             # that leaves it out keeps the stored value.
@@ -2049,6 +2147,185 @@ def _parent_id(
         if key in (asset_id, asset.get("external_id")):
             return asset_id
     return resolve.match_by_name(stored_assets, key)
+
+
+def _refuse_or_drop_faulty_link(
+    fault: str,
+    record: PlannedRecord,
+    position: int,
+    part: dict[str, Any],
+    stored: dict[str, dict[str, Any]],
+) -> Problem:
+    """Handle a planned link that ``assets.stock_source_fault`` refuses.
+
+    The link has cleared the stock that the part has here. So the link is an error when
+    the stored part has a count, a link or a place, and the import writes nothing. Any
+    other part has nothing to lose: its link is dropped with a warning.
+    """
+    asset = stored.get(record.record_id) or {}
+    old = assets_model.find_part(asset, part["id"]) or {}
+    # A count of 0 is a count, so it is not "empty" here.
+    kept = [old.get(key) for key in assets_model.STOCK_HOME_KEYS]
+    loses = any(value not in (None, "") and value is not False for value in kept)
+    part["stock_source"] = None
+    return Problem(
+        "appliances",
+        record.index,
+        f"appliances[{record.index}].parts[{position}].stock_source",
+        f"{fault.rstrip('.')}, so this part "
+        + (
+            "would lose the stock that it has here. Correct stock_source, or remove "
+            "this appliance from the file."
+            if loses
+            else "has no stock. Select the stock again."
+        ),
+        severity="error" if loses else "warning",
+    )
+
+
+def _shared_amount_fault(
+    after: dict[str, dict[str, Any]],
+    stored: dict[str, dict[str, Any]],
+    record: PlannedRecord,
+    part: dict[str, Any],
+    raw: list[dict[str, Any]],
+    task_names: list[str],
+) -> str | None:
+    """``assets.shared_amount_fault`` for a planned *part*, which is *raw* in the file.
+
+    An amount in a file is in the unit that the file states, or in the unit of the stock
+    that it links to, as in an export. So an amount that is equal to the stored one is
+    no sign of an old unit.
+    """
+    link = part["stock_source"]
+    asset = stored.get(record.record_id) or {}
+    old = assets_model.find_part(asset, part["id"])
+    was = None
+    if old is not None and old.get("stock_source") != link:
+        held = assets_model.stock_owner(stored, asset, old)[1]
+        was = assets_model.part_stock_unit(held)
+    linked = raw[0] if raw and "stock_source" in raw[0] else {}
+    return assets_model.shared_amount_fault(
+        assets_model.stock_owner(after, {}, part)[1],
+        {**linked, "name": part["name"]},
+        unit_before=was,
+        tasks=task_names,
+    )
+
+
+def _settle_stock_sources(
+    planned_assets: list[PlannedRecord],
+    stored: dict[str, dict[str, Any]],
+    *,
+    asset_refs: dict[str, str],
+    shared_refs: dict[str, set[str]],
+    records: list[dict[str, Any]],
+    task_amounts: dict[tuple[str, str], list[str]],
+    problems: list[Problem],
+) -> None:
+    """Point each planned ``stock_source`` at a part that is there after the import.
+
+    It runs when each appliance has its id, because a part can use the stock of an
+    appliance further down in the document. A link that cannot work is an error
+    or a warning (:func:`_refuse_or_drop_faulty_link`). To remove a
+    part whose stock another part still uses is an error, as in each other edit.
+    """
+    after = {**stored, **{r.record_id: r.payload for r in planned_assets}}
+    links = [
+        (record, position, part)
+        for record in planned_assets
+        for position, part in enumerate(record.payload["parts"])
+        if part["stock_source"]
+    ]
+    for _record, _position, part in links:
+        source = part["stock_source"]
+        try:
+            asset_id = _parent_id(source["asset_id"], asset_refs, shared_refs, stored)
+            part_id = resolve.resolve_part_id(
+                after.get(asset_id or ""), source["part_id"]
+            )
+        except resolve.ResolveError:
+            continue  # the check below reports the link as it was written
+        part["stock_source"] = {"asset_id": asset_id, "part_id": part_id}
+    for record, position, part in links:
+        if fault := assets_model.stock_source_fault(after, record.payload, part):
+            problems.append(
+                _refuse_or_drop_faulty_link(fault, record, position, part, stored)
+            )
+            continue
+        raw = (records[record.index].get("parts") or [])[position:][:1]
+        names = task_amounts.get((record.record_id, part["id"]), [])
+        if fault := _shared_amount_fault(after, stored, record, part, raw, names):
+            problems.append(
+                Problem(
+                    "appliances",
+                    record.index,
+                    f"appliances[{record.index}].parts[{position}].consume_quantity",
+                    f"{fault}.",
+                )
+            )
+    for record in planned_assets:
+        kept = {part["id"] for part in record.payload["parts"]}
+        before = stored.get(record.record_id) or {}
+        gone = [p for p in before.get("parts") or [] if p["id"] not in kept]
+        try:
+            assets_model.refuse_used_stock(after, record.payload, gone)
+        except assets_model.AssetValidationError as err:
+            path = f"appliances[{record.index}].parts"
+            message = f"{err} To keep a part, state its id in the file."
+            problems.append(Problem("appliances", record.index, path, message))
+
+
+def _settle_old_amounts(
+    planned_assets: list[PlannedRecord],
+    stored: dict[str, dict[str, Any]],
+    tasks: dict[str, dict[str, Any]],
+    records: list[dict[str, Any]],
+    problems: list[Problem],
+) -> None:
+    """Remove each amount in an old unit from the plan, with a warning for each.
+
+    An amount in the file is in the unit of the file, so it stays. The store removes the
+    amounts of the records that the file does not have, and those of the tasks.
+    """
+    after = {**stored, **{r.record_id: r.payload for r in planned_assets}}
+    index = {r.record_id: r.index for r in planned_assets}
+    given = set()
+    for record in planned_assets:
+        raw = records[record.index].get("parts") or []
+        for part, sent in zip(record.payload["parts"], raw, strict=False):
+            # `_drop_counts_of_shared_stock` can keep the stored amount instead.
+            try:
+                amount = sent.get("consume_quantity")
+                stated = assets_model.normalize_link_quantity(amount)
+            except assets_model.AssetValidationError:
+                continue
+            if stated == part.get("consume_quantity"):
+                given.add((record.record_id, part["id"]))
+    moved = assets_model.parts_with_new_unit(stored, after)
+    lost: list[tuple[int | None, str]] = []
+    for asset_id, asset in assets_model.drop_old_amounts(
+        stored, after, moved, given
+    ).items():
+        old = after[asset_id]["parts"]
+        for part, left in zip(old, asset["parts"], strict=True):
+            if part != left:
+                lost.append((index.get(asset_id), f"{part['name']} ({asset['name']})"))
+        if asset_id in index:
+            after[asset_id]["parts"] = asset["parts"]
+    for task in reconcile.drop_old_amounts(tasks, moved).values():
+        lost.append((None, f"the task {task['name']}"))
+    for at, name in lost:
+        problems.append(
+            Problem(
+                "appliances",
+                at,
+                "appliances" if at is None else f"appliances[{at}].parts",
+                f"the unit of a stock changes, so the amount for each completion is "
+                f"removed from {name}. Enter a new amount.",
+                severity="warning",
+            )
+        )
 
 
 def _looping_parents(

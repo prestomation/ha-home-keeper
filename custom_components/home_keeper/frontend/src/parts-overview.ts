@@ -1,6 +1,13 @@
 import { matchesQuery } from './card-filter';
-import type { Asset, Part, Task } from './types';
-import { isBuyTask, isCompletedOneOff, isUseTask } from './utils';
+import type { Asset, HassArea, HassDevice, Part, Task } from './types';
+import {
+  areaName,
+  effectiveAreaId,
+  formatQuantity,
+  isBuyTask,
+  isCompletedOneOff,
+  isUseTask,
+} from './utils';
 
 /**
  * The pure logic of the Parts view: which parts it lists, how it filters, counts,
@@ -8,21 +15,192 @@ import { isBuyTask, isCompletedOneOff, isUseTask } from './utils';
  * no clock, so each rule has a direct test.
  */
 
-/** One line of the view: a part and the appliance that holds it. */
-export interface PartRow {
+/** A part and its appliance. */
+export interface PartOn {
   asset: Asset;
   part: Part;
+}
+
+/** One line of the view: a part and the appliance that holds it. */
+export interface PartRow extends PartOn {
+  /** The part that holds the stock: the same part, or the one that it shares. */
+  held: PartOn;
   /** The title that the appliance shows (`assetTitle`). */
   title: string;
+  /** The position of the part on its appliance, from 0. */
+  order: number;
+  /** Where the part is kept, or null when nothing says so (`partPlace`). */
+  place: PartPlace | null;
+}
+
+/** Where a part is kept. */
+export interface PartPlace {
+  /** The area name, the text of the user, or both. */
+  text: string;
+  /** The part names no place, and this is the area of its appliance. */
+  inherited: boolean;
+  /** Equal for 2 parts in the same place, and the heading of that place. */
+  key: string;
+  label: string;
+  /** What the user wrote about a spot inside the area. Empty without an area. */
+  spot: string;
+}
+
+/**
+ * The place of a part: its own area and text, else the area of its appliance. An
+ * appliance on a device of another integration can have no area of its own, and its
+ * device then gives it.
+ */
+export function partPlace(
+  part: Part,
+  asset: Asset,
+  devices?: Record<string, HassDevice>,
+  areas?: Record<string, HassArea>,
+): PartPlace | null {
+  const spot = (part.where ?? '').trim();
+  const own = part.area_id || null;
+  if (!own && spot) {
+    return { text: spot, inherited: false, key: `where:${spot.toLowerCase()}`, label: spot, spot: '' };
+  }
+  const areaId = own ?? effectiveAreaId(asset, devices);
+  if (!areaId) return null;
+  const label = areaName(areas, areaId);
+  return {
+    text: spot ? `${label} · ${spot}` : label,
+    inherited: !own,
+    key: `area:${areaId}`,
+    label,
+    spot,
+  };
+}
+
+/** A copy of *list* with the item at *index* moved 1 place, up (-1) or down (1). A move
+ *  past an end changes nothing. */
+export function moveItem<T>(list: readonly T[], index: number, step: -1 | 1): T[] {
+  const moved = [...list];
+  const to = index + step;
+  if (to < 0 || to >= list.length) return moved;
+  [moved[index], moved[to]] = [moved[to], moved[index]];
+  return moved;
+}
+
+// parity: stock_holder
+/** The part that holds the stock of *part*: itself, or the part that it names. A link to
+ *  a part that is gone reads as no link, as in the backend (`assets.stock_owner`). */
+export function stockHolder(assets: readonly Asset[], asset: Asset, part: Part): PartOn {
+  const source = part.stock_source;
+  const owner = source ? assets.find((a) => a.id === source.asset_id) : undefined;
+  const held = owner?.parts?.find((x) => x.id === source?.part_id);
+  return owner && held ? { asset: owner, part: held } : { asset, part };
+}
+
+/** The unit of the stock that *part* takes its amount from (`assets.part_stock_unit`). */
+export function stockUnitOf(assets: readonly Asset[], part: Part): string {
+  return (stockHolder(assets, { id: '' } as Asset, part).part.stock_unit ?? '').trim();
+}
+
+// parity: same_unit
+/** Whether 2 units are 1 unit with 2 spellings, such as `ml` and `mL`. */
+export function sameUnit(one: string, other: string): boolean {
+  const plain = (unit: string): string => unit.toLowerCase().replace(/\s+/g, '');
+  return plain(one) === plain(other);
+}
+
+// parity: new_unit
+/** Each part whose stock has another unit in *after*, as it was before, with its old unit.
+ *  A part with a new link is not here: the form asks about it when you select the stock. */
+export function partsWithNewUnit(
+  before: readonly Asset[],
+  after: readonly Asset[],
+): (PartOn & { unit: string })[] {
+  return after.flatMap((asset) => {
+    const was = before.find((x) => x.id === asset.id);
+    return (asset.parts ?? []).flatMap((part) => {
+      const old = was?.parts?.find((x) => x.id === part.id);
+      const link = part.stock_source;
+      if (!was || !old) return [];
+      const first = old.stock_source;
+      if (link && (link.asset_id !== first?.asset_id || link.part_id !== first.part_id)) return [];
+      const unit = stockUnitOf(before, old);
+      return sameUnit(unit, stockUnitOf(after, part)) ? [] : [{ asset: was, part: old, unit }];
+    });
+  });
+}
+
+/** The amounts that a save of *after* removes, because they are in an old unit
+ *  (`assets.drop_old_amounts`): what has the amount, and the amount with its unit. */
+export function amountsInOldUnit(
+  before: readonly Asset[],
+  after: readonly Asset[],
+  tasks: readonly Task[],
+  label: (on: PartOn) => string,
+): { name: string; amount: string; managed?: boolean }[] {
+  return partsWithNewUnit(before, after).flatMap(({ asset, part, unit }) => {
+    const n = part.consume_quantity;
+    const now = after.find((x) => x.id === asset.id)?.parts?.find((x) => x.id === part.id);
+    const lost: { name: string; amount: string; managed?: boolean }[] =
+      n != null && now?.consume_quantity === n
+        ? [{ name: label({ asset, part }), amount: formatQuantity(n, unit) }]
+        : [];
+    for (const task of tasks) {
+      for (const link of task.source?.parts ?? []) {
+        if (link.asset_id !== asset.id || link.part_id !== part.id) continue;
+        if (link.quantity != null) {
+          const amount = formatQuantity(link.quantity, unit);
+          lost.push({ name: task.name, amount, managed: Boolean(task.managed_by) });
+        }
+      }
+    }
+    return lost;
+  });
+}
+
+/** The parts that use the stock of the part *partId* of *assetId*. */
+export function stockUsers(
+  assets: readonly Asset[],
+  assetId: string | undefined,
+  partId: string | undefined,
+): PartOn[] {
+  if (!assetId || !partId) return [];
+  return assets.flatMap((asset) =>
+    (asset.parts ?? [])
+      .filter(
+        ({ stock_source: s }) => s?.asset_id === assetId && s.part_id === partId,
+      )
+      .map((part) => ({ asset, part })),
+  );
+}
+
+/** The parts whose stock the part *own* can use: each one that has a count and that holds
+ *  it itself. None when *own* holds the stock of other parts, because a link has 1 level. */
+export function stockChoices(
+  assets: readonly Asset[],
+  assetId: string | undefined,
+  own: Part,
+): PartOn[] {
+  if (stockUsers(assets, assetId, own.id).length) return [];
+  return assets
+    .filter((asset) => !asset.archived_at || asset.id === own.stock_source?.asset_id)
+    .flatMap((asset) =>
+      (asset.parts ?? [])
+        .filter(
+          (part) =>
+            part.id &&
+            !(asset.id === assetId && part.id === own.id) &&
+            (part.stock != null ||
+              (own.stock_source?.asset_id === asset.id && own.stock_source.part_id === part.id)),
+        )
+        .map((part) => ({ asset, part })),
+    );
 }
 
 export const PARTS_FILTERS = ['all', 'low', 'wear', 'uncounted'] as const;
 export type PartsFilter = (typeof PARTS_FILTERS)[number];
 
-export const PARTS_GROUPS = ['appliance', 'type'] as const;
+export const PARTS_GROUPS = ['appliance', 'type', 'location'] as const;
 export type PartsGroup = (typeof PARTS_GROUPS)[number];
 
-export const PARTS_SORTS = ['name', 'stock', 'replaced'] as const;
+export const PARTS_SORTS = ['name', 'stock', 'replaced', 'manual'] as const;
 export type PartsSort = (typeof PARTS_SORTS)[number];
 
 /** The 2 modes of the Appliances tab. */
@@ -68,6 +246,7 @@ export function collectParts(
   assets: Asset[],
   archived: boolean,
   titleOf: (asset: Asset) => string,
+  placeOf: (part: Part, asset: Asset) => PartPlace | null = () => null,
 ): PartRow[] {
   const rows: PartRow[] = [];
   for (const asset of assets) {
@@ -75,16 +254,36 @@ export function collectParts(
     const title = titleOf(asset);
     // Stryker disable next-line ArrayDeclaration: equivalent — a fallback element has no
     // `id`, and the check below skips it, so no test can tell it from the empty array.
-    for (const part of asset.parts ?? []) {
-      if (part.id) rows.push({ asset, part, title });
-    }
+    (asset.parts ?? []).forEach((part, order) => {
+      if (!part.id) return;
+      // A shared stock is in 1 place, so the row shows where that is.
+      const held = stockHolder(assets, asset, part);
+      const place = placeOf(held.part, held.asset);
+      rows.push({ asset, part, held, title, order, place });
+    });
   }
   return rows;
 }
 
-/** The text filter: name, part number, vendor and the appliance title. */
+/** The text filter: name, part number, vendor, place and the appliance title. */
 export function partMatchesQuery(row: PartRow, query: string): boolean {
-  return matchesQuery([row.part.name, row.part.part_number, row.part.vendor, row.title], query);
+  return matchesQuery(
+    [row.part.name, row.part.part_number, row.part.vendor, row.place?.text, row.title],
+    query,
+  );
+}
+
+/** The rows with low stock, 1 for each stock. A shared stock shows on the row of its
+ *  holder, or on the first row that uses it when these rows do not have the holder. */
+export function lowRows(rows: PartRow[]): PartRow[] {
+  const listed = new Set(rows.map((r) => r.part));
+  const seen = new Set<Part>();
+  return rows.filter(({ part, held }) => {
+    if (!isLowPart(held.part) || seen.has(held.part)) return false;
+    if (held.part !== part && listed.has(held.part)) return false;
+    seen.add(held.part);
+    return true;
+  });
 }
 
 export interface PartsCounts {
@@ -97,20 +296,20 @@ export interface PartsCounts {
 export function countParts(rows: PartRow[]): PartsCounts {
   return {
     all: rows.length,
-    low: rows.filter((r) => isLowPart(r.part)).length,
+    low: lowRows(rows).length,
     wear: rows.filter((r) => r.part.type === 'wear').length,
-    uncounted: rows.filter((r) => isUncountedPart(r.part)).length,
+    uncounted: rows.filter((r) => isUncountedPart(r.held.part)).length,
   };
 }
 
 export function filterParts(rows: PartRow[], filter: PartsFilter): PartRow[] {
   switch (filter) {
     case 'low':
-      return rows.filter((r) => isLowPart(r.part));
+      return lowRows(rows);
     case 'wear':
       return rows.filter((r) => r.part.type === 'wear');
     case 'uncounted':
-      return rows.filter((r) => isUncountedPart(r.part));
+      return rows.filter((r) => isUncountedPart(r.held.part));
     default:
       return rows;
   }
@@ -129,14 +328,18 @@ function lastWhenMissing<T>(a: T | null | undefined, b: T | null | undefined, cm
 /**
  * Sort a copy of the rows. Name is the tie-break for every order, then the appliance
  * title. Stock goes lowest first with the uncounted last. Last replaced goes oldest
- * first with the never replaced last.
+ * first with the never replaced last. Manual keeps the order that the user gave the
+ * parts of each appliance, and the appliances follow their title.
  */
 export function sortParts(rows: PartRow[], sort: PartsSort): PartRow[] {
   const name = (a: PartRow, b: PartRow): number =>
     byText(a.part.name, b.part.name) || byText(a.title, b.title);
   const key = (a: PartRow, b: PartRow): number => {
+    if (sort === 'manual') {
+      return byText(a.title, b.title) || byText(a.asset.id, b.asset.id) || a.order - b.order;
+    }
     if (sort === 'stock') {
-      return lastWhenMissing(a.part.stock, b.part.stock, (x, y) => x - y);
+      return lastWhenMissing(a.held.part.stock, b.held.part.stock, (x, y) => x - y);
     }
     if (sort === 'replaced') {
       return lastWhenMissing(a.part.last_replaced || null, b.part.last_replaced || null, byText);
@@ -155,20 +358,21 @@ export interface PartsGroupRows {
 /**
  * Split the rows into groups, each with its rows sorted. By appliance the groups follow
  * the appliance title, and 2 appliances with the same title stay apart. By type the wear
- * group comes first, and an empty group is left out. `typeLabels` holds the heading of
- * each type.
+ * group comes first, and an empty group is left out. By location the groups follow the
+ * name of the place, and the parts with no place come last. `labels` holds the heading of
+ * each type and of the parts with no place.
  */
 export function groupParts(
   rows: PartRow[],
   group: PartsGroup,
   sort: PartsSort,
-  typeLabels: { wear: string; consumable: string },
+  labels: { wear: string; consumable: string; nowhere: string },
 ): PartsGroupRows[] {
   if (group === 'type') {
     return (['wear', 'consumable'] as const)
       .map((type) => ({
         key: type,
-        label: typeLabels[type],
+        label: labels[type],
         rows: sortParts(
           rows.filter((r) => r.part.type === type),
           sort,
@@ -176,15 +380,19 @@ export function groupParts(
       }))
       .filter((g) => g.rows.length > 0);
   }
-  const byAsset = new Map<string, PartsGroupRows>();
+  const byKey = new Map<string, PartsGroupRows>();
   for (const row of rows) {
-    const found = byAsset.get(row.asset.id);
+    const { key, label } =
+      group === 'location'
+        ? (row.place ?? { key: '', label: labels.nowhere })
+        : { key: row.asset.id, label: row.title };
+    const found = byKey.get(key);
     if (found) found.rows.push(row);
-    else byAsset.set(row.asset.id, { key: row.asset.id, label: row.title, rows: [row] });
+    else byKey.set(key, { key, label, rows: [row] });
   }
-  return [...byAsset.values()]
+  return [...byKey.values()]
     .map((g) => ({ ...g, rows: sortParts(g.rows, sort) }))
-    .sort((a, b) => byText(a.label, b.label));
+    .sort((a, b) => Number(!a.key) - Number(!b.key) || byText(a.label, b.label));
 }
 
 /** The Buy task of a part, unless it is already done. */

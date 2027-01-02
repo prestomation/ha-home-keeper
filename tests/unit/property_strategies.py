@@ -220,16 +220,34 @@ def tasks(*, now: datetime) -> st.SearchStrategy[dict]:
     )
 
 
+def places() -> st.SearchStrategy[dict]:
+    """Where a part is kept, each of the 2 fields sent, sent empty or not sent."""
+    return st.fixed_dictionaries(
+        {},
+        optional={
+            "area_id": st.sampled_from([None, "garage", "lounge"]),
+            "where": st.sampled_from(["", "Shelf 2", "Drawer"]),
+        },
+    )
+
+
 def assets(*, now: datetime) -> st.SearchStrategy[dict]:
-    """An appliance, built through ``assets.build_asset``."""
+    """An appliance with 0 to 3 parts, built through ``assets.build_asset``."""
     text = st.text(min_size=1, max_size=30).filter(lambda s: s.strip())
     return st.builds(
-        lambda name, maker, model_name: assets_model.build_asset(
-            {"name": name, "manufacturer": maker, "model": model_name}, now=now
+        lambda name, maker, model_name, kept: assets_model.build_asset(
+            {
+                "name": name,
+                "manufacturer": maker,
+                "model": model_name,
+                "parts": [{"name": f"Part {i}", **p} for i, p in enumerate(kept)],
+            },
+            now=now,
         ),
         text,
         st.one_of(st.just(""), text),
         st.one_of(st.just(""), text),
+        st.lists(places(), max_size=3),
     )
 
 

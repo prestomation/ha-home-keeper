@@ -185,30 +185,30 @@ only as `null`. Find your appliance again with `home_keeper.list_assets`.
 ### Locked parts
 
 The vocabulary is `const.ASSET_LOCKED_FIELDS`. Each field except `parts` works as on a task.
-A locked `parts` splits each part: the owner keys are yours, the stock keys are the user's.
+A locked `parts` splits each part: owner keys are yours, stock and place keys are the user's.
 
 | Owner keys (locked) | User keys (never yours) |
 |---|---|
 | `name`, `type`, `notes`, `part_number`, `vendor`, `url`, `cost` | `stock`, `reorder_at`, `stock_unit` |
 | `replace_interval`, `replace_unit`, `replace_also_every`, `action` | `consume_quantity`, `create_buy_task` |
-| `use_noun`, `use_task_name`, `last_replaced`, `carried_uses` | `restock_quantity` |
+| `use_noun`, `use_task_name`, `last_replaced`, `carried_uses` | `restock_quantity`, `area_id`, `where`, `stock_source` |
 
 `update_asset` writes only user keys, on parts that exist. To write owner keys, call
 `home_keeper.update_managed_asset` (admin-only, your appliances only) with `asset_id`, an
 optional `name`, and the full `parts` list. Parts match on `id`. A part without a known `id`
 is new and starts at `stock: null`. Do not send `stock`, because Home Keeper drops it. A part
-you leave out is removed only if it tracks no stock. To name the devices that use shared
-stock, write a "Used by" line in the part `notes`.
+you leave out is removed only if it has no stock and no other part uses it. To name the
+devices that use shared stock, write a "Used by" line in the part `notes`.
 
 ### Stock and `source`
 
-`home_keeper.set_task_consumable` sets the parts of a task in a `parts` list of
-`{asset_id, part_id, quantity}`. It replaces the links. `parts: []` unlinks. The old
-`asset_id`, `part_id` and `quantity` fields log 1 warning per run. They will be removed in a
-later release. A completion takes `quantity` (default: the part `consume_quantity`) off each
-part. The links are in `source["parts"]` and in the task events. The load moves an old
-`source["part"]` link with `manual: true` into that list. A completion keeps 1 `stock_drawn`
-record for each part. `delete_completion` gives each back. Each part fires its stock event.
+`home_keeper.set_task_consumable` sets the parts of a task in a `parts` list of `{asset_id, part_id,
+quantity}`. It replaces the links. `parts: []` unlinks. The old `asset_id`, `part_id` and `quantity`
+fields log 1 warning per run, and a later release removes them. A completion takes `quantity`
+(default: the part `consume_quantity`) off each part. Read the links in `source["parts"]` and in the
+task events. A completion keeps 1 `stock_drawn` record for each part, and `delete_completion` gives
+each back. A part with `stock_source: {asset_id, part_id}` uses that stock: records and events name
+that part. In a new link, `consume_quantity` is in the `stock_unit` you send (null: no unit).
 
 For a use that is not a task, call `home_keeper.adjust_part_stock` with a negative `delta`.
 The response is `{stock, applied_delta, reorder_at, unit, status}`. To undo, send

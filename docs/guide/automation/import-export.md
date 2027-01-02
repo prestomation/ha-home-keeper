@@ -103,8 +103,9 @@ A record also takes these fields:
 | Field | Applies to | What it does |
 | --- | --- | --- |
 | `external_id` | both | Your own name for the record. See below. |
-| `area` | both | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
+| `area` | tasks, appliances, parts | An area name. A stated `area_id` wins, if that area is on this Home Assistant. |
 | `appliance` | tasks | Which appliance the task belongs to, by `external_id`, name, or id. A stated `device_id` wins, if that device is on this Home Assistant. |
+| `stock_source` | parts | The part whose [stock](../appliances/appliances.md#shared-stock) this part uses. It has an `asset_id` and a `part_id`. Export and import keep this link. In a file that you write, give an `id` to each part that holds the stock of other parts. |
 | `history` | tasks | Past completions. Each entry needs `completed_at`, and can add `note`, `cost`, `who`, `photo`. A usage or threshold task can also add `reading`. |
 | `skips` | tasks | Past skips. Each entry needs `skipped_at`. |
 | `steps` | tasks | The [checklist](../tasks/task-steps.md), in order. Each step needs `text`, and can add `id`, `done` and `indent`. The import calculates the check of a step with sub-steps from them. History entries keep `steps_checked`, `steps_total` and `steps_groups_checked`. |
@@ -146,6 +147,10 @@ you meant. To create every record and match no stored record, pass `match: none`
 
 An update only changes the fields the file states. Fields it leaves out keep the
 value they have.
+
+An export also states the area and the place of each part when they are empty. An import of that
+file thus clears a place that you added after the export. A file from an older version does
+not have these fields, so the import keeps the places.
 
 An update adds the `history` and `skips` of the file to the entries the task has, in
 date order. When the task was done after the last date in the file, the task keeps
@@ -281,7 +286,11 @@ on the way back in.
   are not. The `home_keeper` block counts each link. Link the tasks again after an
   import.
 - **Appliances that a companion manages**, with their stock counts. The companion
-  builds the appliance again after an import. Enter the counts again.
+  builds the appliance again after an import. Enter the counts again. If a part uses the
+  stock of one of these parts, and that appliance is missing at import time, the preview
+  shows a warning. Select the stock again after the integration adds the appliance. If a
+  part that is already in Home Keeper would lose its stock, the preview shows an error and the
+  import writes nothing.
 - **Declarative companions.** These stay in Home Keeper.
 - **Records that are not in the file.** An import never deletes a record.
 

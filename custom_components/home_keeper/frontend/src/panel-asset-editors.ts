@@ -41,14 +41,26 @@ import {
   partSummaryLine,
   pickFormData,
   selText,
+  stockSourceFrom,
+  stockSourceKey,
 } from './forms';
 import { t, tn } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import { confirmDestructive } from './panel-dialogs';
+import { blockedByStockUsers, partOnLabel } from './panel-detail';
 import { collapsibleSection, section, setIcon } from './panel-history';
 import type { PanelHost } from './panel-host';
-import { MDI_CONSUMABLE, MDI_DELETE, MDI_EDIT, MDI_OPEN_IN_NEW, MDI_WEAR } from './panel-icons';
+import {
+  MDI_ARROW_DOWN,
+  MDI_ARROW_UP,
+  MDI_CONSUMABLE,
+  MDI_DELETE,
+  MDI_EDIT,
+  MDI_OPEN_IN_NEW,
+  MDI_WEAR,
+} from './panel-icons';
 import { UPLOAD_KEY_DOCUMENT, uploadKeyPart } from './panel-types';
+import { moveItem, partPlace, sameUnit, stockChoices, stockUnitOf } from './parts-overview';
 import {
   failInline,
   filePicker,
@@ -61,6 +73,7 @@ import {
   assetPartsLocked,
   consumableLinks,
   escapeHTML,
+  formatQuantity,
   isHttpUrl,
   randomId,
   setBtnWeight,
@@ -697,7 +710,12 @@ export function renderPartsEditor(p: PanelHost, inner: HTMLElement): void {
   const { details, body } = collapsibleSection(p, t('section.parts'), 'parts', parts.length);
   inner.appendChild(details);
   const openIdx = openPartIndex(p, parts.length);
-  parts.forEach((part, i) => body.appendChild(partBox(p, body, part, i, i === openIdx, locked)));
+  // The owner of a locked list also writes its order, and 1 part has no order.
+  const movable = !locked && parts.length > 1;
+  parts.forEach((part, i) => {
+    const box = partBox(p, body, part, i, i === openIdx, locked);
+    body.appendChild(movable ? movableSlot(p, box, part, i, parts.length) : box);
+  });
 
   if (!locked) {
     const add = document.createElement('ha-button');
@@ -744,6 +762,72 @@ export function renderPartsEditor(p: PanelHost, inner: HTMLElement): void {
 }
 
 /**
+ * Put the 2 move buttons beside *box*. They sit next to the `details` and not inside its
+ * `summary`, because a button in a `summary` can also toggle the row.
+ */
+function movableSlot(
+  p: PanelHost,
+  box: HTMLElement,
+  part: Part,
+  i: number,
+  count: number,
+): HTMLElement {
+  const slot = document.createElement('div');
+  slot.className = 'hk-part-slot';
+  const group = document.createElement('div');
+  group.className = 'hk-part-move';
+  const button = (way: 'up' | 'down', step: -1 | 1, path: string, off: boolean): void => {
+    const el = document.createElement('ha-icon-button') as HTMLElement & {
+      path?: string;
+      label?: string;
+      disabled?: boolean;
+    };
+    el.id = `hk-part-${way}-${i}`;
+    el.path = path;
+    el.disabled = off;
+    el.toggleAttribute('disabled', off);
+    el.addEventListener('click', () => {
+      if (!off) movePartRow(p, i, step);
+    });
+    group.appendChild(el);
+  };
+  button('up', -1, MDI_ARROW_UP, i === 0);
+  button('down', 1, MDI_ARROW_DOWN, i === count - 1);
+  labelMoves(group, part, i);
+  slot.append(group, box);
+  return slot;
+}
+
+/** Name the 2 move buttons after their part, again each time the name changes. */
+function labelMoves(group: ParentNode, part: Part, i: number): void {
+  const name = part.name || t('section.part_n', { n: i + 1 });
+  const [up, down] = group.querySelectorAll<HTMLElement & { label?: string }>('ha-icon-button');
+  for (const [el, key] of [[up, 'btn.movePartUp'], [down, 'btn.movePartDown']] as const) {
+    const label = t(key, { part: name });
+    el.setAttribute('label', label);
+    el.label = label;
+  }
+}
+
+/** Move the part at *i* 1 row in the draft. An open part stays open, and the keyboard
+ *  stays on the part that moved. Save writes the order with the rest of the form. */
+function movePartRow(p: PanelHost, i: number, step: -1 | 1): void {
+  const asset = p._assetEdit.asset;
+  if (!asset) return;
+  const parts = asset.parts || [];
+  const to = i + step;
+  asset.parts = moveItem(parts, i, step);
+  if (p._assetEdit.openPart === i) p._assetEdit.openPart = to;
+  else if (p._assetEdit.openPart === to) p._assetEdit.openPart = i;
+  p._render();
+  // At an end of the list the button that was pressed is off, so take the other one.
+  const atEnd = to === 0 || to === parts.length - 1;
+  const way = (step < 0) === atEnd ? 'down' : 'up';
+  const next = p.shadowRoot?.querySelector<HTMLElement>(`#hk-part-${way}-${to}`);
+  if (next) p._focus(next);
+}
+
+/**
  * One part in the editor: a `details` whose summary names the part and says what a
  * reader most often comes back for (stock, reorder point, interval), and whose body
  * is the part's two forms, its note preview, its attached file and its Remove. Only
@@ -785,6 +869,8 @@ function partBox(
     badge.textContent = t(`opt.part.${x.type ?? 'consumable'}`);
     sum.textContent = partSummaryLine(x);
     sum.hidden = !sum.textContent;
+    const moves = box.parentElement?.querySelector('.hk-part-move');
+    if (moves) labelMoves(moves, x, i);
   };
   updateSummary(part);
 
@@ -793,7 +879,8 @@ function partBox(
   box.appendChild(bodyEl);
 
   // Two forms per part (see `partBaseSchema`): the base one is built once and never
-  // has its schema touched, so the box being typed in survives; the dependent one
+  // has its schema touched by typing, so the box being typed in survives (only the
+  // choice of another stock changes it, which is no typing); the dependent one
   // has its schema reassigned in place when a gate flips. Nothing here calls
   // `_render()` from a keystroke — that was the iOS jump.
   let notePreview: MarkdownPreview | null = null;
@@ -805,7 +892,8 @@ function partBox(
   const preview = document.createElement('div');
   preview.className = 'hk-form-summary hk-part-preview';
   const drawPreview = (x: Part): void => {
-    const { lines, detail } = partPreview(x, p._assetEdit.asset?.name ?? '');
+    const unit = stockUnitOf(draftAssets(p), x);
+    const { lines, detail } = partPreview(x, p._assetEdit.asset?.name ?? '', unit);
     preview.hidden = !lines.length;
     if (!lines.length) return;
     const body = lines
@@ -824,7 +912,56 @@ function partBox(
       `<span class="hk-form-summary-value">${body}</span>${extra}`;
   };
   drawPreview(part);
-  const merge = (value: Record<string, unknown>): void => {
+  const draft = (): Asset[] => draftAssets(p);
+  let sharedNow = Boolean(part.stock_source);
+  const merge = (sent: Record<string, unknown>): void => {
+    const before = p._assetEdit.asset?.parts?.[i] ?? part;
+    const from = sent.stock_from;
+    // Its own place, as text. An appliance with no area adds nothing to it.
+    const spot = partPlace(before, { id: '' } as Asset, undefined, p._hass?.areas)?.text;
+    const source = stockSourceFrom(from);
+    const unitNow = stockUnitOf(draft(), before);
+    // An amount in ml must not become the same number of bottles.
+    const amount = before.consume_quantity;
+    // A part that stops to share keeps its amount and those of its tasks, so it also gets
+    // their unit.
+    const leaves = before.stock_source && 'stock_from' in sent && !source;
+    const value = leaves ? { ...sent, stock_unit: unitNow } : sent;
+    const clears =
+      source != null &&
+      amount != null &&
+      !sameUnit(stockUnitOf(draft(), { ...before, stock_source: source }), unitNow);
+    if (source && (before.stock != null || spot || clears)) {
+      // The part loses its own count and place, and no undo gives them back. Show the old
+      // choice until the user says yes. The form takes the new value first, because a
+      // value that does not change draws nothing.
+      base.data = value;
+      void Promise.resolve(base.updateComplete).then(() => {
+        base.data = pickFormData(partFormData(before), base.schema as FormField[]);
+      });
+      const choice = sources.find((s) => s.value === from);
+      confirmDestructive(p, {
+        title: t('confirm.useStock', { part: choice?.label ?? '' }),
+        confirmLabel: t('btn.useStock'),
+        body: [
+          before.stock != null
+            ? t('confirm.useStockBody', { n: formatQuantity(before.stock, before.stock_unit) })
+            : spot && t('confirm.useStockPlace', { place: spot }),
+          clears && t('confirm.useStockAmount', { n: formatQuantity(amount, unitNow) }),
+        ]
+          .filter(Boolean)
+          .join(' '),
+        onConfirm: () => {
+          const all = [...(p._assetEdit.asset?.parts || [])];
+          all[i] = mergePartForm(before, {
+            stock_from: from,
+            ...(clears ? { consume_quantity: null } : {}),
+          });
+          p._assetEdit.asset!.parts = all;
+        },
+      });
+      return;
+    }
     const all = [...(p._assetEdit.asset?.parts || [])];
     const next = mergePartForm(all[i] ?? part, value);
     all[i] = next;
@@ -832,6 +969,12 @@ function partBox(
     if ('notes' in value) notePreview?.update(next.notes ?? '');
     updateSummary(next);
     drawPreview(next);
+    if (Boolean(next.stock_source) !== sharedNow) {
+      sharedNow = Boolean(next.stock_source);
+      const schema = partBaseSchema(locked, sources, sharedNow);
+      base.schema = schema;
+      base.data = pickFormData(partFormData(next), schema);
+    }
     const key = partDependentKey(next);
     if (key !== depKey) {
       depKey = key;
@@ -845,7 +988,11 @@ function partBox(
       dep.data = pickFormData(partFormData(next), partDependentSchema(next, p._tags, locked));
     }
   };
-  const baseSchema = partBaseSchema(locked);
+  const sources = stockChoices(draft(), p._assetEdit.asset?.id, part).map((on) => ({
+    value: stockSourceKey({ asset_id: on.asset.id, part_id: on.part.id as string }),
+    label: partOnLabel(p, on),
+  }));
+  const baseSchema = partBaseSchema(locked, sources, sharedNow);
   const base = p._makeForm(baseSchema, pickFormData(partFormData(part), baseSchema), merge);
   // An id, so the panel's focus restore can find this form again after a render
   // that had to happen (a file upload, a removed part) — see `_focusKey`.
@@ -877,8 +1024,14 @@ function partBox(
     del.textContent = t('btn.removePart');
     del.addEventListener('click', () => {
       const name = p._assetEdit.asset?.parts?.[i]?.name;
+      const title = name
+        ? t('confirm.removeNamed', { name })
+        : t('confirm.removePart', { n: i + 1 });
+      const asset = draft().find((a) => a.id === p._assetEdit.asset?.id);
+      const mine = asset?.parts?.[i];
+      if (asset && mine && blockedByStockUsers(p, title, draft(), [{ asset, part: mine }])) return;
       confirmDestructive(p, {
-        title: name ? t('confirm.removeNamed', { name }) : t('confirm.removePart', { n: i + 1 }),
+        title,
         confirmLabel: t('btn.removePart'),
         body: removePartBody(p, p._assetEdit.asset?.id, p._assetEdit.asset?.parts?.[i]?.id),
         onConfirm: () => {
@@ -986,6 +1139,14 @@ async function uploadPartFile(p: PanelHost, part: Part, file: File): Promise<voi
     file_content_type: updated.file_content_type,
     file_size: updated.file_size,
   });
+}
+
+/** The appliances with the open draft in place of its stored appliance, so a rule about
+ *  other parts sees what Save will send. */
+export function draftAssets(p: PanelHost): Asset[] {
+  const draft = p._assetEdit.asset;
+  if (!draft?.id) return p._assets;
+  return p._assets.map((a) => (a.id === draft.id ? { ...a, parts: draft.parts } : a));
 }
 
 /**

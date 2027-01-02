@@ -11,7 +11,7 @@
 
 import { t } from './i18n';
 import { seg } from './panel-controls';
-import { stockStepper, wireStockSteppers } from './panel-detail';
+import { placeLine, stockShareLine, stockStepper, wireStockSteppers } from './panel-detail';
 import type { PanelHost } from './panel-host';
 import {
   buyTaskForPart,
@@ -21,6 +21,7 @@ import {
   groupParts,
   isLowPart,
   partMatchesQuery,
+  partPlace,
   replaceTaskForPart,
   useTaskForPart,
   type PartRow,
@@ -63,9 +64,11 @@ function nextText(p: PanelHost, row: PartRow): string {
 function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   const { part, asset } = r;
   const id = part.id as string;
-  const low = isLowPart(part);
-  const counted = part.stock != null;
-  const onHand = counted ? formatQuantity(part.stock as number, part.stock_unit) : '';
+  // The count, its limit and its stepper are those of the part that holds the stock.
+  const held = r.held.part;
+  const low = isLowPart(held);
+  const counted = held.stock != null;
+  const onHand = counted ? formatQuantity(held.stock as number, held.stock_unit) : '';
   const chip = (label: string, cls = ''): string =>
     `<ha-assist-chip class="${cls}" label="${escapeHTML(label)}"></ha-assist-chip>`;
 
@@ -76,6 +79,10 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   const subLine = sub.length
     ? `<div class="hk-pt-sub">${escapeHTML(sub.join(' · '))}</div>`
     : '';
+
+  // Under a heading that names the place, only the spot inside it says something new.
+  const where =
+    p._partsGroup === 'location' ? placeLine(r.place, 'spot') : placeLine(r.place);
 
   const href = p._hrefFor({
     view: 'appliances',
@@ -91,9 +98,9 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
   if (counted) {
     stock = readOnly
       ? chip(t('part.inStock', { n: onHand }), low ? 'hk-overdue' : '')
-      : stockStepper(part, low, onHand, { assetId: asset.id, lowWord: false });
-    if (part.reorder_at != null && part.reorder_at > 0) {
-      const pct = Math.max(0, Math.min(100, ((part.stock as number) / (part.reorder_at * 2)) * 100));
+      : stockStepper(held, low, onHand, { assetId: r.held.asset.id, rowId: id, lowWord: false });
+    if (held.reorder_at != null && held.reorder_at > 0) {
+      const pct = Math.max(0, Math.min(100, ((held.stock as number) / (held.reorder_at * 2)) * 100));
       stock +=
         `<div class="hk-meter hk-part-meter hk-pt-meter${low ? ' low' : ''}" role="progressbar"` +
         ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"` +
@@ -108,25 +115,31 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
       ? chip(t('chip.lowStock'), 'hk-overdue')
       : chip(t('parts.status.ok'));
   // A low part links its Buy task, when it has one.
-  const buyTask = low ? buyTaskForPart(p._tasks, asset.id, id) : undefined;
+  const buyTask = low
+    ? buyTaskForPart(p._tasks, r.held.asset.id, held.id as string)
+    : undefined;
   const buy = buyTask
     ? `<a class="hk-part-link hk-pt-buy" href="${safeHref(
         p._hrefFor({ view: 'tasks', detail: { kind: 'task', id: buyTask.id } }),
       )}" data-open-task="${escapeHTML(buyTask.id)}" aria-label="${escapeHTML(
-        t('parts.buyAria', { part: part.name }),
+        t('parts.buyAria', { part: held.name }),
       )}">${escapeHTML(t('parts.buy'))}</a>`
     : '';
 
   const reorder =
-    part.reorder_at != null
-      ? escapeHTML(formatQuantity(part.reorder_at, part.stock_unit))
+    held.reorder_at != null
+      ? escapeHTML(formatQuantity(held.reorder_at, held.stock_unit))
       : '<span class="hk-pt-none">–</span>';
   const next = nextText(p, r);
   const cell = (cls: string, label: string, html: string): string =>
     `<div class="hk-pt-cell ${cls}" data-label="${escapeHTML(label)}">${html}</div>`;
   return `<div class="hk-pt-row${low ? ' low' : ''}" data-part-row="${escapeHTML(id)}">
       <div class="hk-pt-cell hk-pt-part"><div class="hk-pt-title">${name}</div>
-        <div class="hk-pt-sub hk-pt-asset">${escapeHTML(r.title)}</div>${subLine}</div>
+        <div class="hk-pt-sub hk-pt-asset">${escapeHTML(r.title)}</div>${subLine}${stockShareLine(
+          p,
+          asset,
+          part,
+        )}${where}</div>
       ${cell('hk-pt-type', t('field.type'), `<span class="hk-part-badge">${escapeHTML(t(`opt.part.${part.type}`))}</span>`)}
       ${cell('hk-pt-stock', t('field.stock'), stock)}
       ${cell('hk-pt-reorder', t('field.reorder_at'), reorder)}
@@ -142,7 +155,12 @@ function row(p: PanelHost, r: PartRow, readOnly: boolean): string {
 export function partsBody(p: PanelHost): string {
   const archived = p._assetFilter === 'archived';
   const devices = p._hass?.devices;
-  const scoped = collectParts(p._assets, archived, (a) => assetTitle(a, devices));
+  const scoped = collectParts(
+    p._assets,
+    archived,
+    (a) => assetTitle(a, devices),
+    (part, asset) => partPlace(part, asset, devices, p._hass?.areas),
+  );
   if (!scoped.length) {
     const text = archived ? t('parts.archivedEmpty') : t('parts.empty');
     return `<ha-alert alert-type="info">${escapeHTML(text)}</ha-alert>`;
@@ -168,6 +186,7 @@ export function partsBody(p: PanelHost): string {
   const groups = groupParts(shown, p._partsGroup, p._partsSort, {
     wear: t('opt.part.wear'),
     consumable: t('opt.part.consumable'),
+    nowhere: t('parts.noLocation'),
   });
   const body = groups
     .map(
@@ -185,10 +204,5 @@ export function partsBody(p: PanelHost): string {
 /** Make each stock stepper of the list live. */
 export function wirePartsView(p: PanelHost, root: ParentNode): void {
   if (!p._partsView) return;
-  wireStockSteppers(
-    p,
-    root,
-    (id) => p._assets.find((a) => a.id === id),
-    '.hk-parts-view .hk-stock[data-part]',
-  );
+  wireStockSteppers(p, root, '.hk-parts-view .hk-stock[data-part]');
 }

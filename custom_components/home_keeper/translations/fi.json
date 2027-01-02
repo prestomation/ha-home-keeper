@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Päivitä hallinnoitu laite",
-      "description": "Päivitä nimi ja osaluettelo laitteelle, jota toinen integraatio hallinnoi. Kunkin osan varastokentät eivät muutu.",
+      "description": "Päivitä nimi ja osaluettelo laitteelle, jota toinen integraatio hallinnoi. Kunkin osan varasto ja sijainti eivät muutu.",
       "fields": {
         "asset_id": {
           "name": "Kohteen nimi tai tunnus",
@@ -683,7 +683,7 @@
     },
     "delete_asset": {
       "name": "Poista laite",
-      "description": "Poista laite/kohde. Sen virtuaalilaite (jos sellainen on) poistetaan ja siihen liitetyt tehtävät muuttuvat itsenäisiksi.",
+      "description": "Poista laite/kohde. Sen virtuaalilaite (jos sellainen on) poistetaan ja siihen liitetyt tehtävät muuttuvat itsenäisiksi. Anna ensin toinen varasto jokaiselle muulle laitteelle, joka käyttää sen osia.",
       "fields": {
         "asset_id": {
           "name": "Kohteen nimi tai tunnus",
@@ -691,7 +691,7 @@
         },
         "force": {
           "name": "Pakota",
-          "description": "Poista laite, jota integraatio suojaa. Käytä tätä vain, jos kyseistä integraatiota ei enää ole."
+          "description": "Poista laite, jota integraatio suojaa. Käytä tätä vain, jos kyseistä integraatiota ei enää ole. Poistaa myös varaston, jota muut osat käyttävät."
         }
       }
     },

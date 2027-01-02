@@ -726,8 +726,9 @@ async def _async_apply_records(
     write starts.
     """
     planned_assets = plan.for_section("appliances")
+    new_units: Any = ({}, {})
     if planned_assets:
-        await coord.store.async_import_records(
+        new_units = await coord.store.async_import_records(
             assets_to_write=[
                 (r.record_id, r.payload, r.action == "create") for r in planned_assets
             ],
@@ -752,7 +753,9 @@ async def _async_apply_records(
         )
         # A new error (a name that a new task made ambiguous) keeps the first plan.
         if replanned.ok:
+            # It starts from the stored tasks, which have no amount in an old unit.
             plan = replanned
+            new_units = ({}, {})
 
     planned_tasks = plan.for_section("tasks")
     unattached: list[transfer.Problem] = []
@@ -790,7 +793,7 @@ async def _async_apply_records(
                 (record.record_id, payload, record.action == "create")
             )
         await coord.store.async_import_records(
-            assets_to_write=[], tasks_to_write=tasks_to_write
+            assets_to_write=[], tasks_to_write=tasks_to_write, new_units=new_units
         )
     return plan, unattached
 

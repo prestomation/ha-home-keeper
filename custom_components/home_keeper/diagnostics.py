@@ -4,9 +4,9 @@ Provides a downloadable snapshot (from a device or the config entry) of the task
 and assets Home Keeper manages, to make support/debugging easier. Diagnostics are
 routinely attached to public GitHub issues, so potentially personal fields are
 redacted: appliance serial numbers, costs, vendors, part numbers, links, custom
-fields, the task ``notes`` and the text of its steps, every completion or skip
-``note``, and the per-completion ``who`` (a person entity id) / ``photo`` (an image
-reference).
+fields, file names, the task ``notes`` and the text of its steps, the place of a part,
+every completion or skip ``note``, and the per-completion ``who`` (a person entity id) /
+``photo`` (an image reference).
 Schedules and structural data are kept so the dump is still useful for debugging.
 """
 
@@ -32,12 +32,17 @@ TO_REDACT = {
     # Free text a person wrote.
     "notes",
     "note",
+    # Where a person keeps a part ("behind the gate, key under the pot").
+    "where",
     # Who did it, and a picture of it.
     "who",
     "photo",
     # A task's own photos (#399): their names are what a person typed or the
     # file was called on their phone.
     "photos",
+    # The same for the file of a part and of a document.
+    "file_name",
+    "filename",
     # The text of a step (#658). Its id and its check stay in the dump.
     "text",
     # The appliance record: the same fields the card's narrowed view withholds.
@@ -49,6 +54,20 @@ TO_REDACT = {
     # Document and product links can carry a private share token.
     "url",
 }
+
+
+def _redact_assets(assets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Redact *assets*. The name of a document goes too: an upload with no title takes
+    the name of its file."""
+    return [
+        {
+            **async_redact_data(asset, TO_REDACT),
+            "documents": async_redact_data(
+                asset.get("documents") or [], TO_REDACT | {"name"}
+            ),
+        }
+        for asset in assets
+    ]
 
 
 async def async_get_config_entry_diagnostics(
@@ -66,7 +85,7 @@ async def async_get_config_entry_diagnostics(
             "virtual_devices": sum(1 for a in assets if a.get("kind") == "virtual"),
         },
         "tasks": async_redact_data(tasks, TO_REDACT),
-        "assets": async_redact_data(assets, TO_REDACT),
+        "assets": _redact_assets(assets),
         # Which shopping-list item stands for which buy reminder. Summaries are
         # buy-task names, which the task dump above already carries in full.
         "shopping_items": coordinator.store.get_shopping_items(),
@@ -116,5 +135,5 @@ async def async_get_device_diagnostics(
             "parts": sum(len(a.get("parts", [])) for a in device_assets),
         },
         "tasks": async_redact_data(device_tasks, TO_REDACT),
-        "assets": async_redact_data(device_assets, TO_REDACT),
+        "assets": _redact_assets(device_assets),
     }

@@ -154,12 +154,18 @@ def test_b18_6_the_unload_drops_the_edge_state_of_a_disabled_entry():
 class _StockStore:
     def __init__(self, part: dict) -> None:
         self.asset = {"id": "a1", "parts": [part]}
+        self.others: dict = {}
+        self.adjusted: list = []
         self.buy_changed = False
 
     def get_asset(self, asset_id):
-        return self.asset if asset_id == "a1" else None
+        return self.get_assets().get(asset_id)
+
+    def get_assets(self):
+        return {"a1": self.asset, **self.others}
 
     async def adjust_part_stock(self, asset_id, part_id, delta):
+        self.adjusted.append((asset_id, part_id, delta))
         part = self.asset["parts"][0]
         part["stock"] = (part.get("stock") or 0) + delta
         return {"stock": part["stock"], "applied_delta": delta}
@@ -234,6 +240,22 @@ def test_b15_5_a_part_that_starts_its_count_waits_for_its_entities(monkeypatch):
     assert coord.hass.created == []
     signal = ("signal", coordinator.SIGNAL_PART_STOCK_CHANGED)
     assert log == [signal, "refresh_entities"]
+
+
+@pytest.mark.parametrize("starts", [True, False])
+def test_a_change_through_a_shared_stock_waits_for_the_holder(monkeypatch, starts):
+    """The entities are those of the part that holds the stock (#589)."""
+    held = {"id": "p1", "reorder_at": 1}
+    if not starts:
+        held["stock"] = 3
+    coord, log = _stock_coord(held, monkeypatch)
+    link = {"asset_id": "a1", "part_id": "p1"}
+    user = {"id": "a2", "parts": [{"id": "p2", "stock_source": link}]}
+    coord.store.others = {"a2": user}
+    asyncio.run(coord.async_adjust_part_stock("a2", "p2", 2))
+    assert coord.store.adjusted == [("a1", "p1", 2)]
+    last = "refresh_entities" if starts else "refresh"
+    assert log == [("signal", coordinator.SIGNAL_PART_STOCK_CHANGED), last]
 
 
 def test_b15_5_a_tracked_part_only_refreshes(monkeypatch):

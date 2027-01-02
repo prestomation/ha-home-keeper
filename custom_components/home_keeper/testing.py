@@ -61,7 +61,14 @@ from .const import (
     REC_TRIGGERED,
     TASK_SOURCE_PARTS,
 )
-from .reconcile import is_use_task, stock_links
+from .reconcile import (
+    drop_old_amounts,
+    forget_old_stock,
+    is_use_task,
+    old_stocks,
+    own_amounts,
+    stock_links,
+)
 from .resolve import resolve_step_id
 from .sensor_tasks import is_latest_decision, latest_decision_ts
 from .service_errors import store_errors
@@ -199,6 +206,10 @@ class FakeHomeKeeper:
         # No response, because the real ``add_asset`` has none: a caller finds the
         # appliance it just made with ``list_assets`` (or ``get_asset_by_source``).
         asset = assets_model.build_asset(dict(call.data), now=dt_util.now())
+        after = {**self.assets, asset["id"]: asset}
+        assets_model.check_stock_sources(after, asset)
+        sent = call.data.get("parts") or []
+        assets_model.check_shared_amounts(self.assets, after, asset["id"], sent, {})
         self.assets[asset["id"]] = asset
         self.hass.bus.async_fire(EVENT_ASSET_CREATED, events.asset_event_data(asset))
 
@@ -207,8 +218,32 @@ class FakeHomeKeeper:
         asset_id = data.pop("asset_id")
         before = self.assets[asset_id]
         merged = assets_model.merge_update(before, data, now=dt_util.now())
-        self.assets[asset_id] = merged
-        self._announce_asset(before, merged)
+        after = {**self.assets, asset_id: merged}
+        kept = {part["id"] for part in merged["parts"]}
+        gone = [p for p in before.get("parts") or [] if p["id"] not in kept]
+        assets_model.refuse_used_stock(after, merged, gone)
+        assets_model.check_stock_sources(after, merged)
+        assets_model.check_shared_amounts(
+            self.assets,
+            after,
+            asset_id,
+            data.get("parts") or [],
+            own_amounts(self.tasks.values()),
+        )
+        moved = assets_model.parts_with_new_unit(self.assets, after)
+        resized = assets_model.drop_old_amounts(self.assets, after, moved)
+        units = assets_model.parts_with_new_unit(self.assets, after, linked=True)
+        stocks = old_stocks(units, self.assets, self.tasks.values())
+        self.tasks.update(forget_old_stock(self.tasks, stocks))
+        for changed_id, record in {asset_id: merged, **resized}.items():
+            was, self.assets[changed_id] = self.assets[changed_id], record
+            self._announce_asset(was, record)
+        for task_id, task in drop_old_amounts(self.tasks, moved).items():
+            self.tasks[task_id] = task
+            self.hass.bus.async_fire(
+                EVENT_TASK_UPDATED,
+                events.task_event_data(task, extra={"changed_fields": ["source"]}),
+            )
 
     async def _update_managed_asset(self, call: ServiceCall) -> None:
         data = dict(call.data)
@@ -226,7 +261,10 @@ class FakeHomeKeeper:
             asset["name"] = renamed
         if data.get("parts") is not None:
             asset["parts"] = assets_model.apply_managed_parts(
-                before.get("parts") or [], data["parts"], today=dt_util.now().date()
+                before.get("parts") or [],
+                data["parts"],
+                used=frozenset(assets_model.stock_users(self.assets, asset["id"])),
+                today=dt_util.now().date(),
             )
         self._announce_asset(before, asset)
 
@@ -275,6 +313,7 @@ class FakeHomeKeeper:
             raise assets_model.AssetValidationError(
                 f"asset {call.data['asset_id']!r} has no part {call.data['part_id']!r}"
             )
+        asset, part = assets_model.stock_owner(self.assets, asset, part)
         before = part.get("stock")
         self._emit_stock_event(
             assets_model.adjust_part_stock(part, float(call.data["delta"])),
@@ -335,11 +374,11 @@ class FakeHomeKeeper:
                 if hasattr(when, "date")
                 else str(when)[:10]
             )
+            amount = assets_model.part_draw(part, link.get("quantity"))
+            asset, part = assets_model.stock_owner(self.assets, asset, part)
             before = part.get("stock")
             self._emit_stock_event(
-                assets_model.consume_part_stock(part, quantity=link.get("quantity")),
-                asset,
-                part,
+                assets_model.consume_part_stock(part, quantity=amount), asset, part
             )
             # Record what was really taken on the completion, like the real store,
             # so an undo gives exactly that back.

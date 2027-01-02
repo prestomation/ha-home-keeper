@@ -665,7 +665,7 @@
     },
     "update_managed_asset": {
       "name": "Mettre à jour l'appareil géré",
-      "description": "Mettre à jour le nom et la liste des pièces d'un appareil géré par une autre intégration. Les champs de stock de chaque pièce ne changent pas.",
+      "description": "Mettre à jour le nom et la liste des pièces d'un appareil géré par une autre intégration. Le stock et l'emplacement de chaque pièce ne changent pas.",
       "fields": {
         "asset_id": {
           "name": "Nom ou ID de l'actif",
@@ -683,7 +683,7 @@
     },
     "delete_asset": {
       "name": "Supprimer l'appareil",
-      "description": "Supprimer un appareil/actif. Son appareil virtuel (le cas échéant) est supprimé et les tâches qui y sont rattachées deviennent autonomes.",
+      "description": "Supprimer un appareil/actif. Son appareil virtuel (le cas échéant) est supprimé et les tâches qui y sont rattachées deviennent autonomes. Attribuez d'abord un autre stock à chaque autre appareil qui utilise ses pièces.",
       "fields": {
         "asset_id": {
           "name": "Nom ou ID de l'actif",
@@ -691,7 +691,7 @@
         },
         "force": {
           "name": "Forcer",
-          "description": "Supprimer un appareil protégé par une intégration. À utiliser seulement si cette intégration n'est plus là."
+          "description": "Supprimer un appareil protégé par une intégration. À utiliser seulement si cette intégration n'est plus là. Supprime aussi le stock que d'autres pièces utilisent."
         }
       }
     },

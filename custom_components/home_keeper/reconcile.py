@@ -13,12 +13,13 @@ unit-tested directly (see ``tests/unit/test_reconcile.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from datetime import UTC, datetime, tzinfo
 from typing import Any, TypeGuard
 
 from . import due_cause, models, recurrence, schedule_edit
 from .assets import (
+    find_part,
     part_action,
     part_carried_uses,
     part_counts_uses,
@@ -27,6 +28,8 @@ from .assets import (
     part_tag_role,
     part_use_target,
     part_wants_buy_task,
+    same_unit,
+    stock_owner,
     use_retention_cap,
 )
 from .const import (
@@ -164,6 +167,113 @@ def consumable_links(task: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(links, list):
         return []
     return [link for link in links if _is_link(link)]
+
+
+def own_amounts(
+    tasks: Iterable[dict[str, Any]],
+) -> dict[tuple[str, str], list[str]]:
+    """``{(asset id, part id): [task name, …]}``: the tasks with their own amount."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for task in tasks:
+        for link in consumable_links(task):
+            if link.get("quantity") is not None:
+                key = (link["asset_id"], link["part_id"])
+                found.setdefault(key, []).append(task["name"])
+    return found
+
+
+def drop_old_amounts(
+    tasks: dict[str, dict[str, Any]], moved: Container[tuple[str, str]]
+) -> dict[str, dict[str, Any]]:
+    """``{task id: new record}``: the tasks that lose their amount of a *moved* part.
+
+    *moved* is :func:`assets.parts_with_new_unit`. The link stays, so a completion takes
+    the amount of the part.
+    """
+    dropped: dict[str, dict[str, Any]] = {}
+    for task_id, task in tasks.items():
+        links = consumable_links(task)
+        kept = [
+            {k: v for k, v in link.items() if k != "quantity"}
+            if (link["asset_id"], link["part_id"]) in moved
+            else link
+            for link in links
+        ]
+        if kept != links:
+            dropped[task_id] = {
+                **task,
+                "source": {**task["source"], TASK_SOURCE_PARTS: kept},
+            }
+    return dropped
+
+
+def old_stocks(
+    moved: Mapping[tuple[str, str], str],
+    before: dict[str, dict[str, Any]],
+    tasks: Iterable[dict[str, Any]],
+) -> dict[tuple[str, str], bool]:
+    """``{(asset id, part id): stated}``: each stock whose numbers can have a new unit.
+
+    *moved* is :func:`assets.parts_with_new_unit` with ``linked=True``, and *before* and
+    *tasks* are the store before the change. *stated* says that the change reaches an
+    amount that the user gave for this stock. Without one, each completion took 1, and a
+    new unit can be a better name ("filter" to "filters"). A stock that had no unit is
+    not here, because its first unit only names the number.
+    """
+    own = own_amounts(tasks)
+    owners: dict[tuple[str, str], tuple[str, str]] = {}
+    stated: set[tuple[str, str]] = set()
+    for key in moved:
+        asset = before[key[0]]
+        part = find_part(asset, key[1]) or {}
+        owner, held = stock_owner(before, asset, part)
+        owners[key] = (owner["id"], held["id"])
+        if part.get("consume_quantity") is not None or key in own:
+            stated.add(owners[key])
+    return {
+        key: owners[key] in stated
+        for key, unit in moved.items()
+        if not same_unit(unit, "")
+    }
+
+
+def forget_old_stock(
+    tasks: dict[str, dict[str, Any]], stocks: Mapping[tuple[str, str], bool]
+) -> dict[str, dict[str, Any]]:
+    """``{task id: new record}``: the tasks whose completions moved one of *stocks*.
+
+    *stocks* is :func:`old_stocks`. A deleted completion must not give back (or take
+    back) a number in the old unit. So the record of the completion loses its
+    ``quantity``, and keeps the ids: an old entry names its part only there. If no
+    amount is stated, only a number above 1 goes: it comes from an amount that the user
+    removed since then, or from the restock quantity. Both are in the old unit.
+    """
+
+    def forget(record: Any) -> Any:
+        if not isinstance(record, dict) or "quantity" not in record:
+            return record
+        key = (str(record.get("asset_id")), str(record.get("part_id")))
+        if key not in stocks:
+            return record
+        if not stocks[key] and record["quantity"] <= 1:
+            return record
+        return {k: v for k, v in record.items() if k != "quantity"}
+
+    found: dict[str, dict[str, Any]] = {}
+    for task_id, task in tasks.items():
+        entries = []
+        for entry in task.get("completions") or []:
+            new = {
+                key: [forget(r) for r in entry[key]]
+                if isinstance(entry[key], list)
+                else forget(entry[key])
+                for key in ("stock_drawn", "stock_added")
+                if key in entry
+            }
+            entries.append({**entry, **new})
+        if entries != (task.get("completions") or []):
+            found[task_id] = {**task, "completions": entries}
+    return found
 
 
 def stock_links(task: dict[str, Any]) -> list[dict[str, Any]]:

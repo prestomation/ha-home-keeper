@@ -67,15 +67,35 @@ def _asset_configuration_url(asset_id: str) -> str:
 
 
 def area_exists(hass: HomeAssistant, area_id: str | None) -> bool:
-    """True if *area_id* is empty/None or a real HA area (boundary validation)."""
-    if not area_id:
+    """True if *area_id* is empty/None or a real HA area (boundary validation).
+
+    A value that is not text is no area to look up: the registry raises on it. It is
+    left for the validation of the record, which names the field.
+    """
+    if not area_id or not isinstance(area_id, str):
         return True
     return ar.async_get(hass).async_get_area(area_id) is not None
+
+
+def unknown_part_area(
+    hass: HomeAssistant, parts: Any, stored: Any = None
+) -> str | None:
+    """The first area that an edit puts on a part and that does not exist."""
+    return asset_model.unknown_part_area(
+        parts, stored, exists=lambda area_id: area_exists(hass, area_id)
+    )
 
 
 def area_names(hass: HomeAssistant) -> dict[str, str]:
     """Map ``area_id`` -> human-readable name (for the appliance report)."""
     return {area.id: area.name for area in ar.async_get(hass).async_list_areas()}
+
+
+def device_areas(hass: HomeAssistant, assets: list[dict[str, Any]]) -> dict[str, str]:
+    """Map the device id of each of *assets* -> its area id (for the report)."""
+    registry = dr.async_get(hass)
+    devices = (registry.async_get(a["device_id"]) for a in assets if a.get("device_id"))
+    return {d.id: d.area_id for d in devices if d is not None and d.area_id}
 
 
 def _ancestor_depth(store: HomeKeeperStore, asset: dict[str, Any]) -> int:

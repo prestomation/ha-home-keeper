@@ -19,6 +19,10 @@ one:
 An appliance stores the manufacturer, model, serial number, icon, and replacement cost.
 The **Notes** field supports [Markdown](../tasks/markdown-notes.md).
 
+An appliance with no area of its own uses the area of its Home Assistant device. That area
+applies in the appliance list, in the search, when you group the list by area, on the appliance
+page, in the appliance report and on printed labels.
+
 You can also add **custom fields**. Each one has a label and a **text**, **link**, or
 **date** value, and there are buttons for common ones such as warranty expiry. If you turn
 on **track** for a date field, the device page gets a date **sensor** that you can use in
@@ -90,6 +94,34 @@ the dashboard card. A buy task shows it as a **Store** link with the name of the
 You can attach 1 **file** to each part, such as a receipt or a photo. Upload, open, and
 remove it in the part editor.
 
+##### Part location
+
+You can record where you keep each part, so that you can find a spare when you need it. The
+part form in the appliance drawer has 2 optional fields:
+
+- **Area** is the Home Assistant area where you keep the part.
+- **Place** is your own text for the spot, such as `Shelf 2, blue box`. It can have up to 80
+  characters.
+
+If you leave both fields empty, the part shows the area of its appliance in a quieter color. For
+an appliance on a device of another integration, that can be the area of the device.
+
+The location shows on the part row of the appliance page and under the part name in the
+[Parts view](parts-overview.md#location-groups). On a task page, the line of a linked part
+shows the location that you set on the part.
+
+![The part form in the appliance drawer, with the Area field set to Kitchen and the Place field set to Drawer 4](../../images/593c-panel-part-place-form.png)
+
+![The Parts tab of an appliance, with an area and a place under each part name](../../images/593a-panel-part-place.png)
+
+##### Part order
+
+You can put the parts of an appliance in the order that you want. In the appliance drawer,
+select the up or down arrow on a part row, then select **Save**. The arrows show when the
+appliance has 2 or more parts.
+
+![The parts list in the appliance drawer, with an up arrow and a down arrow on each part row](../../images/593d-panel-part-order.png)
+
 ##### Spare parts in stock
 
 To track the spares of a part, give it a **stock** count and a **reorder-at** number.
@@ -126,9 +158,66 @@ spool. 2 optional fields on the part set this up:
 The stock fields and the `delta` field of `home_keeper.adjust_part_stock` accept
 decimals.
 
+If you change the unit, such as from `ml` to `bottles`, the amounts in the old unit are no
+longer correct. **Save** asks first, and the dialog names each amount that it removes: those of
+the part, of the parts that [share its stock](#shared-stock), and of their linked tasks. Then
+enter new amounts. A linked task with no amount takes the amount of its part, and a part with no
+amount takes 1. For a task from another integration, such as Car Keeper, change the amount in
+that integration too, because it can send the old one again.
+
+If you later delete a completion from before the change, the stock does not change, because its
+number is in the old unit. The stock does come back after a change that only names the unit: a
+new spelling such as `mL`, or a first unit. It also comes back if the part has no amounts and the
+completion took 1, such as after a change from `filter` to `filters`.
+
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 
 ![The same part on the appliance page, its chips reading "In stock: 750 ml" and "Uses 250 ml per completion"](../../images/47b-panel-part-measured-chips.png)
+
+##### Shared stock
+
+A part can use the stock of another part, on the same appliance or on a different one. For
+example, the water filter on your tap can take its cartridges from the stock of the filter
+on your fridge.
+
+1. Open the appliance, and select **Edit**.
+2. In **Parts**, open the part that is to use the other stock.
+3. In **Stock source**, select the part that holds the stock, such as **Filter (Fridge)**.
+4. Set **Used per completion**, the amount that 1 completion of this part takes.
+5. Select **Save**.
+
+**Stock source** shows when there is another stock to select. A part that holds the stock of
+other parts keeps its own stock. If the part has its own count or location, a dialog asks you
+first. **Save** then removes the count and the location.
+
+If the stock that you select has another unit, Home Keeper asks first and removes the old
+amount. Then enter **Used per completion** in the new unit. A linked task can have its own amount
+for the part. Clear that amount on the task first, because **Save** shows an error that names
+the task.
+
+To stop sharing, select **This part** and enter a count. The part keeps its **Used per completion**
+and the unit of that amount.
+
+![The part form in the appliance drawer, with another part selected in Stock source](../../images/589a-panel-shared-stock-form.png)
+
+The part that holds the stock keeps the count, reorder-at number, unit, buy settings and
+location. It also has the 1 stock number entity, low-stock sensor, Buy task and low-stock
+event for all the parts that share it. Each appliance keeps its own replacement schedule and
+its own **last replaced** date.
+
+The page of each part shows the shared count. A line under the part starts with
+**Stock source** or **Shared with**. It then names the other parts, such as
+**Filter (Fridge)**. Select a name to open that part.
+
+![The appliance page Parts tab, with the shared count and the line that names the part that holds the stock](../../images/589b-panel-shared-stock.png)
+
+Before you remove a part that holds the stock of other parts, or delete its appliance, open
+each of those parts. In **Stock source**, select another stock or **This part**, and save. A
+dialog names the parts that use the stock.
+
+You can also share stock with the parts of an appliance that
+[an integration keeps](#stock-an-integration-keeps-for-you), such as the **Batteries**
+appliance.
 
 ##### Count uses instead of months
 
@@ -296,6 +385,10 @@ edit the appliance or add parts to it. You can change these fields on each part:
 - **In stock** and **Reorder at**
 - **Stock unit** and **Used per completion**
 - **Restock quantity** and **Auto-create buy task**
+- **Area** and **Place**
+- **Stock source**
+
+The integration also controls the order of the parts.
 
 A new battery type has no stock number. To count its spares, select **Start counting** on
 the part and enter the number that you have.

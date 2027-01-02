@@ -263,7 +263,9 @@ class FakeStore:
     def list_assets(self):
         return list(self._assets.values())
 
-    async def async_import_records(self, *, assets_to_write, tasks_to_write):
+    async def async_import_records(
+        self, *, assets_to_write, tasks_to_write, new_units=({}, {})
+    ):
         for asset_id, record, _is_new in assets_to_write:
             self._assets[asset_id] = {**record, "id": asset_id}
             self.writes.append(f"asset:{asset_id}")
@@ -271,6 +273,7 @@ class FakeStore:
             self._tasks[task_id] = {**record, "id": task_id}
             self.writes.append(f"task:{task_id}")
         await asyncio.sleep(0)
+        return new_units
 
     async def reconcile_part_tasks(self):
         return False

@@ -66,6 +66,7 @@ import {
   setBtnWeight,
   tasksForAsset,
   toast,
+  effectiveAreaId,
 } from './utils';
 
 export type LabelKind = 'asset' | 'task';
@@ -158,17 +159,21 @@ function assetSource(p: PanelHost, asset: Asset): LabelSource {
   return {
     name: assetTitle(asset, p._hass?.devices),
     model: [asset.manufacturer, asset.model].filter(Boolean).join(' '),
-    area: areaName(p._hass?.areas, asset.area_id),
+    area: areaName(p._hass?.areas, effectiveAreaId(asset, p._hass?.devices)),
   };
 }
 
 /** What a label can say about a task: its appliance stands where a model would. */
 function taskSource(p: PanelHost, task: Task): LabelSource {
+  const devices = p._hass?.devices;
   const asset = assetForTask(task, p._assets);
   return {
     name: task.name,
-    model: asset ? assetTitle(asset, p._hass?.devices) : '',
-    area: areaName(p._hass?.areas, task.area_id ?? asset?.area_id),
+    model: asset ? assetTitle(asset, devices) : '',
+    area: areaName(
+      p._hass?.areas,
+      effectiveAreaId(task, devices) ?? (asset && effectiveAreaId(asset, devices)),
+    ),
     schedule: recurrenceSummary(task),
   };
 }

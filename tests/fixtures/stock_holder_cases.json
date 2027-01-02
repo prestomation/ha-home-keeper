@@ -1,0 +1,106 @@
+{
+  "_comment": "Shared cases for the part that holds a stock. Python (assets.stock_owner) and TypeScript (parts-overview.stockHolder) give the appliance and the part that a link names, or the part itself. A link to a part that is gone counts as no link. In each case, the part is the cartridge of the tap with this link.",
+  "assets": [
+    {
+      "id": "fridge",
+      "parts": [
+        {
+          "id": "filter"
+        },
+        {
+          "id": "bulb"
+        }
+      ]
+    },
+    {
+      "id": "tap",
+      "parts": [
+        {
+          "id": "cartridge"
+        },
+        {
+          "id": "filter"
+        }
+      ]
+    },
+    {
+      "id": "shed"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a part with no link",
+      "input": null,
+      "expected": [
+        "tap",
+        "cartridge"
+      ]
+    },
+    {
+      "name": "a link to another appliance",
+      "input": {
+        "asset_id": "fridge",
+        "part_id": "bulb"
+      },
+      "expected": [
+        "fridge",
+        "bulb"
+      ]
+    },
+    {
+      "name": "a link on the same appliance",
+      "input": {
+        "asset_id": "tap",
+        "part_id": "filter"
+      },
+      "expected": [
+        "tap",
+        "filter"
+      ]
+    },
+    {
+      "name": "the same part id on 2 appliances",
+      "input": {
+        "asset_id": "fridge",
+        "part_id": "filter"
+      },
+      "expected": [
+        "fridge",
+        "filter"
+      ]
+    },
+    {
+      "name": "a part that is gone",
+      "input": {
+        "asset_id": "fridge",
+        "part_id": "gone"
+      },
+      "expected": [
+        "tap",
+        "cartridge"
+      ]
+    },
+    {
+      "name": "an appliance that is gone",
+      "input": {
+        "asset_id": "gone",
+        "part_id": "filter"
+      },
+      "expected": [
+        "tap",
+        "cartridge"
+      ]
+    },
+    {
+      "name": "an appliance with no parts",
+      "input": {
+        "asset_id": "shed",
+        "part_id": "filter"
+      },
+      "expected": [
+        "tap",
+        "cartridge"
+      ]
+    }
+  ]
+}
