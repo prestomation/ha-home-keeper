@@ -190,6 +190,12 @@
                       "type": "null"
                     },
                     {
+                      "type": "string",
+                      "enum": [
+                        ""
+                      ]
+                    },
+                    {
                       "type": "object",
                       "properties": {
                         "asset_id": {

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Appliances | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/docs/guide/appliances"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Appliances | Home Keeper"><meta data-rh="true" name="description" content="You can add your appliances to Home Keeper, such as a fridge, furnace, or water"><meta data-rh="true" property="og:description" content="You can add your appliances to Home Keeper, such as a fridge, furnace, or water"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-779/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/docs/guide/appliances"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/docs/guide/appliances" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/docs/guide/appliances" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appliances","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/docs/guide/appliances"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-779/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-779/assets/js/runtime~main.e5c49c23.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-779/assets/js/runtime~main.f4194245.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-779/assets/js/main.64807418.js" defer="defer"></script>
 </head>
 <body>
@@ -28,6 +28,9 @@ manufacturer, model, and serial number if the device has them.</li>
 </ul>
 <p>An appliance stores the manufacturer, model, serial number, icon, and replacement cost.
 The <strong>Notes</strong> field supports <a class="" href="/ha-home-keeper/pr-preview/pr-779/docs/guide/markdown-notes">Markdown</a>.</p>
+<p>An appliance with no area of its own uses the area of its Home Assistant device. That area
+applies in the appliance list, in the search, when you group the list by area, on the appliance
+page, in the appliance report and on printed labels.</p>
 <p>You can also add <strong>custom fields</strong>. Each one has a label and a <strong>text</strong>, <strong>link</strong>, or
 <strong>date</strong> value, and there are buttons for common ones such as warranty expiry. If you turn
 on <strong>track</strong> for a date field, the device page gets a date <strong>sensor</strong> that you can use in
@@ -39,14 +42,14 @@ If you delete a task, its completions stay in the history of the appliance.</p>
 <strong>Settings → Import and export</strong>. It is a CSV file that lists the make, model, and
 replacement cost of each appliance. It also shows the custom fields, the value of the
 spare parts in stock, and a total.</p>
-<p><img decoding="async" loading="lazy" alt="Appliance detail page" src="/ha-home-keeper/pr-preview/pr-779/assets/images/8-panel-appliance-detail-69fc5b199fa1a644fff4823bea9e8399.png" width="1280" height="1179" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="Appliance detail page" src="/ha-home-keeper/pr-preview/pr-779/assets/images/8-panel-appliance-detail-aa76cb4e692f0fa34f96ad313521773e.png" width="1280" height="1179" class="img_ev3q"></p>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="archiving-appliances">Archiving appliances<a href="#archiving-appliances" class="hash-link" aria-label="Direct link to Archiving appliances" title="Direct link to Archiving appliances" translate="no">​</a></h4>
 <p>If you replace or remove an appliance but want to keep its history, <strong>Archive</strong> it. The
 parts, documents, and maintenance history are all kept, and the device page continues to
 work.</p>
 <p>To see archived appliances, use the <strong>Active / Archived</strong> toggle on the Appliances tab.
 You can <strong>restore</strong> or <strong>delete</strong> an archived appliance from its page.</p>
-<p><img decoding="async" loading="lazy" alt="Archived appliance detail page" src="/ha-home-keeper/pr-preview/pr-779/assets/images/8c-panel-appliance-archived-detail-f69fba1c65ade8e84e495db183d9d350.png" width="1280" height="818" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="Archived appliance detail page" src="/ha-home-keeper/pr-preview/pr-779/assets/images/8c-panel-appliance-archived-detail-0782b66a3ff3a45d589ee29b3fabdbd6.png" width="1280" height="818" class="img_ev3q"></p>
 <p>The panel asks you to confirm before it deletes anything. When you delete an appliance or
 a task, the question also says how many tasks and history entries are deleted with it.</p>
 <p><img decoding="async" loading="lazy" alt="The question before an appliance is deleted, with what goes with it" src="/ha-home-keeper/pr-preview/pr-779/assets/images/99-panel-appliance-delete-confirm-c922eacf98155af62aab509049429e48.png" width="1280" height="720" class="img_ev3q"></p>
@@ -71,7 +74,7 @@ remove the part, Home Keeper deletes its tasks and keeps their history on the ap
 <a class="" href="/ha-home-keeper/pr-preview/pr-779/docs/guide/parts-overview">Parts overview</a>.</p>
 <p>To add or change a part, open the <strong>Parts</strong> tab of the appliance page and select <strong>Add
 part</strong> or the <strong>Edit</strong> icon of a part.</p>
-<p><img decoding="async" loading="lazy" alt="The appliance edit drawer with its parts list folded into collapsible rows" src="/ha-home-keeper/pr-preview/pr-779/assets/images/35b-panel-parts-accordion-304b64785c90250f59c3e5e271f8100c.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The appliance edit drawer with its parts list folded into collapsible rows" src="/ha-home-keeper/pr-preview/pr-779/assets/images/35b-panel-parts-accordion-eeba14827d2a70cfa2eab5405d10dc56.png" width="1280" height="720" class="img_ev3q"></p>
 <p>A part can have a <strong>product URL</strong>. Its name on the appliance page then links to the
 product page. Tasks that use the part show the same link, both on the task page and on
 the dashboard card. A buy task shows it as a <strong>Store</strong> link with the name of the shop.</p>
@@ -90,13 +93,13 @@ an appliance on a device of another integration, that can be the area of the dev
 <p>The location shows on the part row of the appliance page and under the part name in the
 <a class="" href="/ha-home-keeper/pr-preview/pr-779/docs/guide/parts-overview#group-by-location">Parts view</a>. On a task page, the line of a linked part
 shows the location that you set on the part.</p>
-<p><img decoding="async" loading="lazy" alt="The part form in the appliance drawer, with the Area field set to Kitchen and the Place field set to Drawer 4" src="/ha-home-keeper/pr-preview/pr-779/assets/images/593c-panel-part-place-form-6573009901ce74e56106f3e2aa753481.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="The Parts tab of an appliance, with an area and a place under each part name" src="/ha-home-keeper/pr-preview/pr-779/assets/images/593a-panel-part-place-af5bc81fcc1de83b13e6e36176764147.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The part form in the appliance drawer, with the Area field set to Kitchen and the Place field set to Drawer 4" src="/ha-home-keeper/pr-preview/pr-779/assets/images/593c-panel-part-place-form-b87e5fd3001f09c6fa824aae86b48cac.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The Parts tab of an appliance, with an area and a place under each part name" src="/ha-home-keeper/pr-preview/pr-779/assets/images/593a-panel-part-place-9498956fc184a1349198ac4e73361d1a.png" width="1280" height="720" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="change-the-order-of-the-parts">Change the order of the parts<a href="#change-the-order-of-the-parts" class="hash-link" aria-label="Direct link to Change the order of the parts" title="Direct link to Change the order of the parts" translate="no">​</a></h5>
 <p>You can put the parts of an appliance in the order that you want. In the appliance drawer,
 select the up or down arrow on a part row, then select <strong>Save</strong>. The arrows show when the
 appliance has 2 or more parts.</p>
-<p><img decoding="async" loading="lazy" alt="The parts list in the appliance drawer, with an up arrow and a down arrow on each part row" src="/ha-home-keeper/pr-preview/pr-779/assets/images/593d-panel-part-order-d432174c2e827da1c744528e16f08cad.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The parts list in the appliance drawer, with an up arrow and a down arrow on each part row" src="/ha-home-keeper/pr-preview/pr-779/assets/images/593d-panel-part-order-efd634ebda0fe333c54b119232a06669.png" width="1280" height="720" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="spare-parts-in-stock">Spare parts in stock<a href="#spare-parts-in-stock" class="hash-link" aria-label="Direct link to Spare parts in stock" title="Direct link to Spare parts in stock" translate="no">​</a></h5>
 <p>To track the spares of a part, give it a <strong>stock</strong> count and a <strong>reorder-at</strong> number.
 Completing a task that uses the part takes spares out of stock, 1 at a time unless you
@@ -142,7 +145,7 @@ on your fridge.</p>
 <p><strong>Stock from</strong> shows when there is another stock to select. A part that holds the stock of
 other parts keeps its own stock. If the part has its own count or location, a dialog asks you
 first. <strong>Save</strong> then removes the count and the location.</p>
-<p><img decoding="async" loading="lazy" alt="The part form in the appliance drawer, with another part selected in Stock from" src="/ha-home-keeper/pr-preview/pr-779/assets/images/589a-panel-shared-stock-form-1a50ea22e054f2abe62b0d148434ea89.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The part form in the appliance drawer, with another part selected in Stock from" src="/ha-home-keeper/pr-preview/pr-779/assets/images/589a-panel-shared-stock-form-9357fbfe781d2826845edbd80cfb7a28.png" width="1280" height="720" class="img_ev3q"></p>
 <p>The part that holds the stock keeps the count, reorder-at number, unit, buy settings and
 location. It also has the 1 stock number entity, low-stock sensor, Buy task and low-stock
 event for all the parts that share it. Each appliance keeps its own replacement schedule and
@@ -150,7 +153,7 @@ its own <strong>last replaced</strong> date.</p>
 <p>The page of each part shows the shared count. A line under the part starts with
 <strong>Uses the stock of</strong> or <strong>Holds the stock of</strong>. It then names the other parts, such as
 <strong>Filter (Fridge)</strong>. Select a name to open that part.</p>
-<p><img decoding="async" loading="lazy" alt="The appliance page Parts tab, with the shared count and the line that names the part that holds the stock" src="/ha-home-keeper/pr-preview/pr-779/assets/images/589b-panel-shared-stock-31cb890c33fcca17fe3c2b37d9a7e293.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The appliance page Parts tab, with the shared count and the line that names the part that holds the stock" src="/ha-home-keeper/pr-preview/pr-779/assets/images/589b-panel-shared-stock-684074b2ece28fe5fb542010c2810fd2.png" width="1280" height="720" class="img_ev3q"></p>
 <p>Before you remove a part that holds the stock of other parts, or delete its appliance, open
 each of those parts. In <strong>Stock from</strong>, select another stock or <strong>This part</strong>, and save. A
 dialog names the parts that use the stock.</p>
@@ -185,7 +188,8 @@ When you change the unit back to uses, the count continues.</p>
 <p>For example, an automation can complete the use task each time your washing machine
 finishes a cycle.</p>
 <p>The <strong>Tasks</strong> tab has a <strong>Counted</strong> filter for use tasks, and each one shows its count,
-such as <strong>17 of 25 wears</strong>.</p>
+such as <strong>17 of 25 wears</strong>. To add use tasks to a <a class="" href="/ha-home-keeper/pr-preview/pr-779/docs/guide/profiles#use-tasks">Profile</a>,
+turn on <strong>Include use tasks</strong>.</p>
 <p>These fields are optional:</p>
 <ul>
 <li class=""><strong>Count uses as</strong> is the plural word for what you count, such as <code>wears</code>, <code>hikes</code>, or
@@ -199,11 +203,11 @@ comes first. Completing the replacement task restarts both.</li>
 </ul>
 <p>Before you save, the <strong>What this creates</strong> box at the bottom of the part shows the tasks,
 their schedules, and how much stock each completion uses.</p>
-<p><img decoding="async" loading="lazy" alt="The part editor for a counted wear item, with the What this creates box at the foot naming both tasks" src="/ha-home-keeper/pr-preview/pr-779/assets/images/62d-panel-wear-preview-a1c7243929be9901bff525afcb265400.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The part editor for a counted wear item, with the What this creates box at the foot naming both tasks" src="/ha-home-keeper/pr-preview/pr-779/assets/images/62d-panel-wear-preview-30d5acaadd0f967c217d5d34ebd04a74.png" width="1280" height="720" class="img_ev3q"></p>
 <p>The highest target is 250 uses.</p>
-<p><img decoding="async" loading="lazy" alt="The Tasks tab with a Counted section, its use task reading 17 of 25 wears" src="/ha-home-keeper/pr-preview/pr-779/assets/images/61-panel-counted-tasks-ba05963d4b1b9e3cec05715a336a1e08.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="The part editor for a counted wear item, with the unit set to uses and the counting fields below it" src="/ha-home-keeper/pr-preview/pr-779/assets/images/62-panel-counted-part-editor-72f668160a188c94eb9eec4cee4c1120.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="The appliance page Parts tab, the coating showing 17 of 25 wears above a progress meter" src="/ha-home-keeper/pr-preview/pr-779/assets/images/63-panel-counted-part-row-7d65a7c4e375ee981f18fb4daf105eda.png" width="1280" height="818" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The Tasks tab with a Counted section, its use task reading 17 of 25 wears" src="/ha-home-keeper/pr-preview/pr-779/assets/images/61-panel-counted-tasks-4fec97cce1f2c0e3006d442470c2ed00.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The part editor for a counted wear item, with the unit set to uses and the counting fields below it" src="/ha-home-keeper/pr-preview/pr-779/assets/images/62-panel-counted-part-editor-9cc14b187cc4f48f0730a9040015d5be.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The appliance page Parts tab, the coating showing 17 of 25 wears above a progress meter" src="/ha-home-keeper/pr-preview/pr-779/assets/images/63-panel-counted-part-row-bd18593c04394dc991bd6fa74778131f.png" width="1280" height="818" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="scan-a-tag-to-complete-a-wear-items-task">Scan a tag to complete a wear item&#x27;s task<a href="#scan-a-tag-to-complete-a-wear-items-task" class="hash-link" aria-label="Direct link to Scan a tag to complete a wear item&#x27;s task" title="Direct link to Scan a tag to complete a wear item&#x27;s task" translate="no">​</a></h5>
 <p>You can complete the task of a wear item by scanning an
 <a class="" href="/ha-home-keeper/pr-preview/pr-779/docs/guide/nfc-tags">NFC or RFID tag</a>. Edit the part and select the tag in the
@@ -218,7 +222,7 @@ use.</li>
 complete</strong>, which stops the <strong>Done</strong> button from completing it.</p>
 <p>The task of a wear item has no <strong>Edit</strong> button, and <code>home_keeper.update_task</code> cannot
 change its tag. Set the tag on the part.</p>
-<p><img decoding="async" loading="lazy" alt="The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the What this creates box" src="/ha-home-keeper/pr-preview/pr-779/assets/images/70-panel-part-tag-field-56171451eb8b2437250989064abdbaa6.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The part editor for a wear item, with the NFC/RFID tag picker and the require-scan toggle above the What this creates box" src="/ha-home-keeper/pr-preview/pr-779/assets/images/70-panel-part-tag-field-5769a43d36aeec3f1d676ce349cfc446.png" width="1280" height="720" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="auto-create-a-buy-task-when-a-part-runs-low">Auto-create a buy task when a part runs low<a href="#auto-create-a-buy-task-when-a-part-runs-low" class="hash-link" aria-label="Direct link to Auto-create a buy task when a part runs low" title="Direct link to Auto-create a buy task when a part runs low" translate="no">​</a></h5>
 <p>If a part has a reorder-at number, you can turn on <strong>Auto-create buy task</strong>. When the
 stock reaches that number, Home Keeper creates a one-off <strong>&quot;Buy {part}&quot;</strong> task on the
@@ -307,7 +311,7 @@ AAA</strong>.</p>
 <strong>Linked consumables</strong> row of the task opens the same part.</p>
 <p>Each part with a count also gets a spares entity, so any user in your home can put the
 count on a dashboard.</p>
-<p><img decoding="async" loading="lazy" alt="A Replace battery task with a chip that reads Takes 2 AAA, 2 left" src="/ha-home-keeper/pr-preview/pr-779/assets/images/70d-panel-battery-consumable-chip-fbb2963c7882ff9adaeea930c015a225.png" width="992" height="52" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="A Replace battery task with a chip that reads Takes 2 AAA, 2 left" src="/ha-home-keeper/pr-preview/pr-779/assets/images/70d-panel-battery-consumable-chip-bc311287fc272c862a88f1799cf2c2d7.png" width="992" height="52" class="img_ev3q"></p>
 <p><img decoding="async" loading="lazy" alt="The Batteries appliance with the AAA part marked, opened from the chip on a task" src="/ha-home-keeper/pr-preview/pr-779/assets/images/70h-panel-part-chip-focus-3790de303990a50601ab924885327ffa.png" width="1280" height="720" class="img_ev3q"></p>
 <p><strong>A managed appliance is not in the export file.</strong> The
 <a class="" href="/ha-home-keeper/pr-preview/pr-779/docs/guide/import-export">export</a> leaves out the appliance and the stock counts of
@@ -327,13 +331,13 @@ change the URL.</p>
 <p>To manage links from an automation, use <code>home_keeper.add_asset_document</code>,
 <code>home_keeper.update_asset_document</code>, and <code>home_keeper.remove_asset_document</code>. You upload
 files in the panel.</p>
-<p><img decoding="async" loading="lazy" alt="The appliance Manuals &amp;amp; documents editor: existing documents as cards with Open / Edit / Remove actions, plus an add-a-document area with add-link and upload-file controls" src="/ha-home-keeper/pr-preview/pr-779/assets/images/32-panel-appliance-documents-9ffd2820eaf842f4019e4f703417ce9a.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The appliance Manuals &amp;amp; documents editor: existing documents as cards with Open / Edit / Remove actions, plus an add-a-document area with add-link and upload-file controls" src="/ha-home-keeper/pr-preview/pr-779/assets/images/32-panel-appliance-documents-a921a91ace5b892742d871764f76fa64.png" width="1280" height="720" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="upload-progress-and-failures">Upload progress and failures<a href="#upload-progress-and-failures" class="hash-link" aria-label="Direct link to Upload progress and failures" title="Direct link to Upload progress and failures" translate="no">​</a></h5>
 <p>While a file uploads, <strong>Save</strong> is disabled. To stop the upload, select <strong>Cancel upload</strong>.
 If an upload fails, the reason shows under the <strong>Upload file</strong> button and in a Home
 Assistant notification.</p>
-<p><img decoding="async" loading="lazy" alt="An upload rejected for exceeding the 100 MB limit: the error appears directly under the Upload file button, and as a notification toast" src="/ha-home-keeper/pr-preview/pr-779/assets/images/32b-panel-appliance-upload-error-960fdaa6d2e3ef45b66720aaae5974e9.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="An upload in progress: a progress bar with percentage and byte count, and a Cancel upload button" src="/ha-home-keeper/pr-preview/pr-779/assets/images/32c-panel-appliance-upload-progress-d0d5925f7c7f60343006f8f8f6d22783.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="An upload rejected for exceeding the 100 MB limit: the error appears directly under the Upload file button, and as a notification toast" src="/ha-home-keeper/pr-preview/pr-779/assets/images/32b-panel-appliance-upload-error-08e19bb8ffff956ac8f6db4fd8220fb0.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="An upload in progress: a progress bar with percentage and byte count, and a Cancel upload button" src="/ha-home-keeper/pr-preview/pr-779/assets/images/32c-panel-appliance-upload-progress-54f512f6dc4284fea21b9399886d1465.png" width="1280" height="720" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="large-uploads-413">Large uploads (413)<a href="#large-uploads-413" class="hash-link" aria-label="Direct link to Large uploads (413)" title="Direct link to Large uploads (413)" translate="no">​</a></h5>
 <p>The largest file that you can upload is <strong>100 MB</strong>.</p>
 <p>If an upload fails with <strong>HTTP 413</strong> or stops before it finishes, a <strong>reverse proxy in
