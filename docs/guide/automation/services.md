@@ -131,7 +131,8 @@ sequence:
 
 - If the download fails or takes more than 5 minutes, the script adds nothing and gives the response
   `error: The download failed.` A caller must ask for the response of the script to see it. Home
-  Assistant does this for an AI agent that runs the script as a tool.
+  Assistant does this for an AI agent that runs the script as a tool. For a slow download, the
+  response can come only when the download ends.
 - Keep the wait and the download in `parallel`, because some versions of Home Assistant send the
   event before `download_file` returns.
 - Keep `overwrite: true`. If it is off and the name is there already, Downloader saves the file
