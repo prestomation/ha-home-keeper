@@ -249,9 +249,25 @@ def test_the_stored_records_do_not_change():
 
 # ── a listed part goes back to a service ─────────────────────────────────────
 def test_the_usage_of_a_listed_part_is_dropped():
-    assert usage.without_usage({"name": "A", "usage": {}}) == {"name": "A"}
+    listed = {
+        "name": "A",
+        "usage": {},
+        "file_name": "a.pdf",
+        "file_content_type": "application/pdf",
+        "file_size": 9,
+        "cost": None,
+        "stock": 0,
+        "vendor": "",
+        "create_buy_task": False,
+    }
+    assert usage.sendable_part(listed) == {
+        "name": "A",
+        "stock": 0,
+        "vendor": "",
+        "create_buy_task": False,
+    }
 
 
 @pytest.mark.parametrize("value", [None, "text", ["usage"]])
 def test_a_value_that_is_no_part_goes_to_the_schema(value):
-    assert usage.without_usage(value) is value
+    assert usage.sendable_part(value) is value

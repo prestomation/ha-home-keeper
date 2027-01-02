@@ -183,20 +183,31 @@ def test_update_asset_preserves_part_file(ha):
     dl = ha.get(url)
     assert dl.status_code == 200 and dl.content == PDF_BYTES
 
-    # ...nor can a generic write even *attempt* to set file_name on a part: the
-    # service schema doesn't declare it as a recognized field (voluptuous rejects
-    # unknown keys outright — a stronger guarantee than silently stripping it).
+    # ...nor can a generic write set the file fields. The service ignores them, so a
+    # caller can send the parts of list_assets back as they are.
     r = ha.post(
         f"{HA_URL}/api/services/home_keeper/update_asset",
         json={
             "asset_id": asset["id"],
             "parts": [
-                {"id": part_id, "name": "Filter", "type": "consumable"},
-                {"name": "Other", "type": "consumable", "file_name": "hacked.pdf"},
+                {
+                    "id": part_id,
+                    "name": "Filter",
+                    "type": "consumable",
+                    "file_name": "hacked.pdf",
+                },
+                {
+                    "id": "other",
+                    "name": "Other",
+                    "type": "consumable",
+                    "file_name": "hacked.pdf",
+                },
             ],
         },
     )
-    assert r.status_code >= 400, "file_name must not be a settable part field"
+    assert r.status_code == 200
+    assert _part(ha, asset["id"], part_id)["file_name"] == "receipt.pdf"
+    assert _part(ha, asset["id"], "other")["file_name"] is None
     call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 

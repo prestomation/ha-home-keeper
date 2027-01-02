@@ -135,6 +135,19 @@ def parse_reading(raw: Any) -> float | None:
     return value if math.isfinite(value) else None
 
 
+# parity: meter_consumed
+def meter_consumed(reading: Any, start: Any) -> float | None:
+    """What a usage meter counted from *start* to *reading*, never below 0.
+
+    ``None`` when 1 of the 2 is not a number. The panel has the same rule
+    (``meterConsumed`` in ``utils.ts``).
+    """
+    now, then = parse_reading(reading), parse_reading(start)
+    if now is None or then is None:
+        return None
+    return max(0.0, now - then)
+
+
 def compare(reading: float, comparison: str, value: float) -> bool:
     """Evaluate ``reading <comparison> value`` for a threshold task."""
     if comparison == SENSOR_CMP_GE:

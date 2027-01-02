@@ -90,6 +90,7 @@ import {
   isBuyTask,
   isCompletedOneOff,
   isMonitoredDormant,
+  meterConsumed,
   navigateTo,
   partStockButtonStep,
   partStockStep,
@@ -240,8 +241,8 @@ function sensorProgress(p: PanelHost, task: Task): string {
   // usage / meter
   const target = s.target ?? 0;
   const unit = s.unit ? ` ${s.unit}` : '';
-  if (!Number.isNaN(reading) && s.baseline != null) {
-    const consumed = Math.max(0, reading - s.baseline);
+  const consumed = meterConsumed(raw, s.baseline);
+  if (consumed !== null) {
     return t('sensor.usageProgress', {
       consumed: `${round1(consumed)}${unit}`,
       target: `${target}${unit}`,
@@ -265,10 +266,9 @@ function sensorProgressBar(p: PanelHost, task: Task): string {
   const parts: string[] = [];
   const state = p._hass?.states?.[s.entity_id];
   const raw = state ? (s.attribute ? state.attributes?.[s.attribute] : state.state) : undefined;
-  const reading = raw == null || raw === '' ? NaN : Number(raw);
+  const consumed = meterConsumed(raw, s.baseline);
   const target = Number(s.target) || 0;
-  if (!Number.isNaN(reading) && s.baseline != null && target > 0) {
-    const consumed = Math.max(0, reading - s.baseline);
+  if (consumed !== null && target > 0) {
     const pct = Math.max(0, Math.min(100, (consumed / target) * 100));
     const label = t('sensor.usageRemaining', {
       // Clamped like the bar. A due task keeps counting past its target until it is

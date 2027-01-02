@@ -117,15 +117,28 @@ async def test_the_reply_does_not_change_the_store(hass: HomeAssistant, hk):
     assert all("usage" not in p for a in store.list_assets() for p in a["parts"])
 
 
-async def test_a_listed_part_goes_back_to_update_asset(hass: HomeAssistant, hk):
-    """A script takes the parts, drops the empty fields, changes 1 and sends all."""
+async def test_the_listed_parts_go_back_as_they_are(hass: HomeAssistant, hk):
+    """The guide says so. The reply has null fields, file fields and ``usage``."""
     await _add_machine(hass)
     machine = await _machine(hass)
-    parts = [
-        {k: v for k, v in part.items() if v is not None} for part in machine["parts"]
+    assert None in machine["parts"][0].values()
+    assert {"usage", "file_name"} <= set(machine["parts"][0])
+    await _call(hass, "update_asset", {"asset_id": NAME, "parts": machine["parts"]})
+    assert (await _machine(hass))["parts"] == machine["parts"]
+    machine["parts"][0]["replace_interval"] = 70
+    await _call(hass, "update_asset", {"asset_id": NAME, "parts": machine["parts"]})
+    after = (await _machine(hass))["parts"]
+    assert after[0]["usage"]["target"] == 70
+    assert after[1] == machine["parts"][1]
+
+
+async def test_the_listed_parts_make_a_new_appliance(hass: HomeAssistant, hk):
+    await _add_machine(hass)
+    parts = (await _machine(hass))["parts"]
+    await _call(hass, "add_asset", {"name": "Second machine", "parts": parts})
+    [second] = [
+        a
+        for a in coordinator(hass).store.list_assets()
+        if a["name"] == "Second machine"
     ]
-    assert "usage" in parts[0]
-    parts[0]["replace_interval"] = 70
-    await _call(hass, "update_asset", {"asset_id": NAME, "parts": parts})
-    part = (await _machine(hass))["parts"][0]
-    assert part["usage"]["target"] == 70
+    assert [p["name"] for p in second["parts"]] == [p["name"] for p in parts]

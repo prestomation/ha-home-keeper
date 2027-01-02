@@ -545,14 +545,13 @@ _PART_SCHEMA = vol.Schema(
         vol.Optional("carried_uses"): vol.Coerce(int),
         # file_name/file_content_type/file_size are deliberately absent: a part's
         # attached file is upload-only (see manuals.HomeKeeperPartFileView) and must
-        # never be settable through add_asset/update_asset — voluptuous rejects any
-        # part payload that includes them (strict schema, no extra keys allowed).
+        # never be settable through a service. ``_PART_LIST`` below drops them.
     }
 )
 
-# A part list. The ``usage`` that ``list_assets`` adds to a part is dropped, so a caller
-# can send a listed part back.
-_PART_LIST = [vol.All(usage.without_usage, _PART_SCHEMA)]
+# A part list. A caller can send a part of ``list_assets`` back as it is: the read-only
+# keys and the empty fields are dropped first.
+_PART_LIST = [vol.All(usage.sendable_part, _PART_SCHEMA)]
 
 # Free-form metadata entry for the add/update asset schema. ``value`` is a plain
 # string (the pure model validates it per type — date / link / text).

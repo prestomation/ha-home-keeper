@@ -94,8 +94,8 @@ usage:
 For a usage meter task, the next-due sensor shows the same values. Its attribute names start
 with `usage_`, such as `usage_consumed`. The name `backstop_due` is the same in both places.
 
-The `usage` object is read-only. You can send a part from `list_assets` back to `add_asset` or
-`update_asset` with the object in it. Home Keeper ignores the object.
+You can send the parts from `list_assets` back to `add_asset` or `update_asset` as they are. Home
+Keeper ignores the read-only fields: the `usage` object and the fields that start with `file_`.
 
 ## Import and export
 

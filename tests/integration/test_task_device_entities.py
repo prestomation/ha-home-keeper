@@ -6,6 +6,7 @@ then gets disabled entities. On enables only what the option disabled: an entity
 the user disabled stays disabled. The entity ids stay through off and on.
 """
 
+import re
 import time
 from datetime import UTC, datetime
 
@@ -91,6 +92,24 @@ def _hk_entities(ha) -> set[str]:
     return set(r.json())
 
 
+def _enable_reloads(ha) -> int:
+    """How many times Home Assistant reloaded Home Keeper after an enable."""
+    r = ha.get(f"{HA_URL}/api/error_log", timeout=30)
+    r.raise_for_status()
+    return len(
+        re.findall(
+            r"because disabled_by changed in entity registry: .*home_keeper_test_entry",
+            r.text,
+        )
+    )
+
+
+def _is_live(ha, entity_id: str) -> bool:
+    """Whether the entity is there and Home Keeper is loaded."""
+    state = get_state(ha, entity_id)
+    return state is not None and state["state"] != "unavailable"
+
+
 def test_the_switch_disables_and_enables_the_task_entities(ha):
     device = find_device(ha, STUB_DOMAIN, STUB_DEVICE_KEY)
     assert device is not None, "the battery-notes stub should own a device"
@@ -126,6 +145,7 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
             lambda e: all(x["disabled_by"] == "integration" for x in e.values()),
         )
 
+        reloads = _enable_reloads(ha)
         call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
         on = _task_entries(ha, task_id)
         assert on["_done"]["disabled_by"] is None
@@ -133,11 +153,15 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
         assert on["_next_due"]["disabled_by"] == "user"
         assert {s: e["entity_id"] for s, e in on.items()} == ids
         # Home Assistant reloads the entry about 30 seconds after an enable, and that
-        # adds the entities again.
+        # adds the entities again. Wait for the reload itself: a state can be there
+        # before it, and then the reload comes in the middle of a later test.
         deadline = time.monotonic() + 90
-        while time.monotonic() < deadline and get_state(ha, ids["_overdue"]) is None:
-            time.sleep(2)
-        assert get_state(ha, ids["_overdue"]) is not None
+        while time.monotonic() < deadline and _enable_reloads(ha) == reloads:
+            time.sleep(1)
+        assert _enable_reloads(ha) > reloads
+        while time.monotonic() < deadline and not _is_live(ha, ids["_overdue"]):
+            time.sleep(1)
+        assert _is_live(ha, ids["_overdue"])
     finally:
         call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
         for tid in (task_id, later_id):

@@ -1,0 +1,89 @@
+{
+  "_comment": "Shared cases for the amount that a usage meter counted. Python (sensor_tasks.meter_consumed) and TypeScript (utils.meterConsumed) subtract the start from the reading and never go below 0. A reading or a start that is not a finite number gives null.",
+  "cases": [
+    {
+      "name": "counts from the start",
+      "reading": 50,
+      "start": 20,
+      "expected": 30.0
+    },
+    {
+      "name": "a reading is text",
+      "reading": "7500.5",
+      "start": "5000",
+      "expected": 2500.5
+    },
+    {
+      "name": "0 is a start",
+      "reading": 12,
+      "start": 0,
+      "expected": 12.0
+    },
+    {
+      "name": "0 is a reading",
+      "reading": 0,
+      "start": -5,
+      "expected": 5.0
+    },
+    {
+      "name": "a reading below the start is 0",
+      "reading": 10,
+      "start": 20,
+      "expected": 0.0
+    },
+    {
+      "name": "the start itself is 0",
+      "reading": 20,
+      "start": 20,
+      "expected": 0.0
+    },
+    {
+      "name": "no reading",
+      "reading": null,
+      "start": 20,
+      "expected": null
+    },
+    {
+      "name": "no start",
+      "reading": 50,
+      "start": null,
+      "expected": null
+    },
+    {
+      "name": "an unavailable entity",
+      "reading": "unavailable",
+      "start": 20,
+      "expected": null
+    },
+    {
+      "name": "an empty reading",
+      "reading": "",
+      "start": 0,
+      "expected": null
+    },
+    {
+      "name": "a blank reading",
+      "reading": " ",
+      "start": 0,
+      "expected": null
+    },
+    {
+      "name": "a reading with spaces",
+      "reading": " 50 ",
+      "start": 20,
+      "expected": 30.0
+    },
+    {
+      "name": "an infinite reading",
+      "reading": "Infinity",
+      "start": 20,
+      "expected": null
+    },
+    {
+      "name": "a start that is not a number",
+      "reading": 50,
+      "start": "x",
+      "expected": null
+    }
+  ]
+}
