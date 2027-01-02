@@ -4,13 +4,14 @@ The rule: a part fires 1 event for each crossing, whatever changed the stock. Th
 model works out the level of the part before and after each step on its own, and it
 compares the crossing with the events of the real store.
 
-It also works out the section of the buy reminder after each step: Overdue when the
-part is empty, Shopping when it is low. A snoozed reminder is under Shopping, and a
-disabled or a completed one is in neither section.
+It also works out the state of the buy reminder after each step: if it is enabled, if it
+is due, and the stock status of its part. The panel makes the section from these 3
+values (``isLateWork`` in ``utils.ts``), and ``late-work-surfaces.test.js`` tests that.
 """
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -53,15 +54,11 @@ EXPECTED = {
 }
 
 
-def _section(task: dict, part: dict, now: datetime) -> str:
-    """The section of a stored reminder, by the rule of ``utils.isLateWork``."""
-    if not task["enabled"]:
-        return "disabled"
+def _due(task: dict) -> str:
+    """Where the due date of a stored reminder is."""
     if task["next_due"] is None:
-        return "completed"
-    late = recurrence.is_overdue(task, now=now)
-    empty = assets_model.part_stock_status(part) == assets_model.STATUS_OUT
-    return "overdue" if late and empty else "shopping"
+        return "none"
+    return "past" if recurrence.is_overdue(task, now=NOW) else "later"
 
 
 INK = {"name": "Ink", "stock": 4, "reorder_at": 2, "create_buy_task": True}
@@ -253,30 +250,33 @@ class StockEvents(RuleBasedStateMachine):
                 self._sync()
                 self.bought = False
 
-    def expected_sections(self) -> list[str]:
-        """Where the reminder must be, from the stock and the steps of the user."""
+    def expected_reminders(self) -> list[tuple[bool, str, str]]:
+        """Enabled, due date and stock status, from the stock and the user's steps."""
         part = self.home.part
         level = _level(part)
         if level in ("gone", "ok") or not part["create_buy_task"]:
             return []
-        if self.disabled:
-            return ["disabled"]
-        if self.bought:
-            return ["completed"]
-        return ["overdue" if level == "out" and not self.snoozed else "shopping"]
+        due = "none" if self.bought else "later" if self.snoozed else "past"
+        return [(not self.disabled, due, level)]
 
     @invariant()
-    def the_reminder_is_in_the_right_section(self):
+    def the_reminder_has_the_state_that_the_section_needs(self):
         self._sync()
-        found = [_section(t, self.home.part, NOW) for t in self.home.reminders]
-        assert found == self.expected_sections()
+        part = self.home.part
+        found = [
+            (t["enabled"], _due(t), assets_model.part_stock_status(part))
+            for t in self.home.reminders
+        ]
+        assert found == self.expected_reminders()
 
 
 StockEvents.TestCase.settings = settings(
-    max_examples=300,
+    # Fixed in CI. `HK_STATEFUL_EXAMPLES` lets a developer search longer by hand.
+    max_examples=int(os.environ.get("HK_STATEFUL_EXAMPLES", "300")),
     stateful_step_count=15,
     deadline=None,
-    derandomize=True,
+    # `HK_STATEFUL_SEARCH=1` draws new sequences on each run for a long search.
+    derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
     database=None,
 )
 TestStockEvents = StockEvents.TestCase

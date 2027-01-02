@@ -258,6 +258,8 @@
     "553d-panel-mobile-parts.png": {"kind": "evidence"},
     "553e-panel-appliance-parts.png": {"kind": "evidence"},
     "553e-panel-mobile-appliance-parts.png": {"kind": "evidence"},
+    "553f-panel-parts-viewer.png": {"kind": "evidence"},
+    "553f-panel-mobile-parts-viewer.png": {"kind": "evidence"},
     "56-panel-task-duplicate-drawer.png": {"kind": "guide", "capture": "screenshots"},
     "57-panel-task-search.png": {"kind": "guide", "capture": "screenshots"},
     "57b-panel-appliance-search.png": {"kind": "guide", "capture": "screenshots"},

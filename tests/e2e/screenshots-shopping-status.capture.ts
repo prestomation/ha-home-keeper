@@ -22,9 +22,12 @@
  * beside it exist.
  */
 import { expect, test } from '@playwright/test';
+import { resolve } from 'node:path';
 import { callService, openCardDashboard, openPanel, setTaskLayout } from './tests/helpers';
 import { docShot, visibleFrame } from './shots';
 import { DESKTOP, PHONE } from './viewports';
+
+const VIEWER_STATE = resolve(__dirname, '.auth/viewer-state.json');
 
 const ASSET = 'Garage water heater';
 /** Measured in a unit, so the shopping line also shows the amount to buy. */
@@ -140,7 +143,7 @@ test('capture a buy reminder off the task list', async ({ page }) => {
   await docShot(page, '45c-panel-appliance-tasks', { fullPage: true });
 });
 
-test('capture a buy reminder for an empty part', async ({ page }) => {
+test('capture a buy reminder for an empty part', async ({ page, browser, baseURL }) => {
   const heater = await waterHeater();
   const spare = heater.parts.find((p: Record<string, any>) => p.name === WHOLE);
   const adjust = (delta: number) =>
@@ -230,6 +233,30 @@ test('capture a buy reminder for an empty part', async ({ page }) => {
     await docShot(page, '553d-panel-mobile-parts');
     await parts(`${assetId}/parts`);
     await docShot(page, '553e-panel-mobile-appliance-parts');
+
+    // 5. The Parts view of a user who is not an admin, with the stock as text.
+    for (const phone of [false, true]) {
+      const ctx = await browser.newContext({
+        baseURL,
+        storageState: VIEWER_STATE,
+        viewport: phone ? PHONE : DESKTOP,
+      });
+      try {
+        const vp = await ctx.newPage();
+        await vp.goto('/home-keeper/appliances/parts', { waitUntil: 'domcontentloaded' });
+        const row = vp.locator(`home-keeper-panel [data-part-row="${spare.id}"]`);
+        await expect(row.locator('.hk-pt-stock ha-assist-chip')).toHaveAttribute(
+          'label',
+          'Out of stock',
+          { timeout: 45_000 },
+        );
+        await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await vp.waitForTimeout(500);
+        await docShot(vp, phone ? '553f-panel-mobile-parts-viewer' : '553f-panel-parts-viewer');
+      } finally {
+        await ctx.close();
+      }
+    }
   } finally {
     await setTaskLayout(page, 'rows');
     await adjust(1);

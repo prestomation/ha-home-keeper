@@ -873,16 +873,13 @@ function partsSection(p: PanelHost, asset: Asset): string {
         )}</ha-button>`;
       }
       if (part.stock != null) {
-        // "In stock: 250 ml" — the unit rides with the number wherever stock is
-        // shown, so a measured part never reads as a bare count of somethings.
-        const onHand = formatQuantity(part.stock, part.stock_unit);
         // A saved part's stock is edited right here, as a stepper: changing a
         // quantity is a stock event, not an edit of the appliance, and the backend
         // already treats it as one (`adjust_part_stock`, the same path the device
         // page's number entity takes). A part without an id (never saved) keeps the
         // read-only chip — there is nothing to adjust yet.
         spares = part.id && !readOnly
-          ? stockStepper(part, low, onHand)
+          ? stockStepper(part, low)
           : chip(stockText(part), low ? 'hk-overdue' : '');
         // What one completion takes off, when it isn't the plain single spare.
         if (part.consume_quantity != null) {
@@ -896,7 +893,7 @@ function partsSection(p: PanelHost, asset: Asset): string {
           spares +=
             `<div class="hk-meter hk-part-meter${low ? ' low' : ''}" role="progressbar"` +
             ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"` +
-            ` aria-label="${escapeHTML(t('part.inStock', { n: formatQuantity(part.stock, part.stock_unit) }))}">` +
+            ` aria-label="${escapeHTML(stockText(part))}">` +
             `<span style="width:${pct.toFixed(1)}%"></span></div>`;
         }
       }
@@ -995,7 +992,6 @@ function partsSection(p: PanelHost, asset: Asset): string {
 export function stockStepper(
   part: Part,
   low: boolean,
-  onHand: string,
   opts: { assetId?: string; lowWord?: boolean } = {},
 ): string {
   const id = part.id || '';
@@ -1010,7 +1006,7 @@ export function stockStepper(
     }></ha-icon-button>` +
     `<input id="hk-stock-${escapeHTML(id)}" class="hk-stock-input" type="number" inputmode="decimal"` +
     ` min="0" step="${partStockStep(part)}" value="${escapeHTML(String(stock))}"` +
-    ` aria-label="${escapeHTML(t('part.inStock', { n: onHand }))}">` +
+    ` aria-label="${escapeHTML(stockText(part))}">` +
     (unit ? `<span class="hk-stock-unit">${escapeHTML(unit)}</span>` : '') +
     `<ha-icon-button class="hk-stock-inc" label="${escapeHTML(t('btn.stockInc'))}"></ha-icon-button>` +
     `</div>` +

@@ -48,6 +48,8 @@ async function setup() {
           ctl.ended++;
           reject(new Error('boom'));
         },
+        // The config entry reloads. The load asks again on its own, so it has not ended.
+        notLoaded: () => reject(Object.assign(new Error('reload'), { code: 'not_loaded' })),
       });
     });
   };
@@ -232,14 +234,18 @@ describe('a backend that keeps failing', () => {
     await retry('fail');
     await retry('fail');
     expect(toasts, 'no toast for a repeated failure').toHaveLength(1);
+    await retry('notLoaded');
+    await end('fail');
+    expect(toasts, 'no toast when that load asked 2 times').toHaveLength(1);
     expect(render, 'no render for a repeated failure').not.toHaveBeenCalled();
     void panel._refresh();
     await end('fail');
     expect(toasts, 'an action of the user gets its own toast').toHaveLength(2);
     ctl.server = 'v1';
+    render.mockClear();
     await retry('ok');
     expect(ctl.shown()).toBe('v1');
-    expect(render).toHaveBeenCalled();
+    expect(render, 'the good load draws').toHaveBeenCalled();
     ctl.change('v2');
     await end('fail');
     expect(toasts, 'a new failure after a good load').toHaveLength(3);

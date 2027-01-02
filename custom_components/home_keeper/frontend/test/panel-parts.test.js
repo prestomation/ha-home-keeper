@@ -303,7 +303,7 @@ describe('Parts mode', () => {
     expect(root.querySelector('.hk-view-only-banner')).toBeTruthy();
     expect(root.querySelector('.hk-stock')).toBeNull();
     expect(root.querySelector('[data-part-row="p1"] .hk-pt-stock ha-assist-chip').getAttribute('label')).toBe(
-      'In stock: 1',
+      'Low stock: 1',
     );
     expect(names(panel)).toHaveLength(5);
   });

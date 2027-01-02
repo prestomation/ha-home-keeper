@@ -78,6 +78,24 @@ describe.each(CASES)('a part with stock $stock and reorder at $reorder_at', (c) 
     expect(row.classList.contains('low')).toBe(c.short);
   });
 
+  it('says it in the Parts view of a user who is not an admin', async () => {
+    const row = await open('/appliances/parts', '[data-part-row="p0"]', { asset, admin: false });
+    const chip = row.querySelector('.hk-pt-stock ha-assist-chip');
+    expect(chip.getAttribute('label')).toBe(c.amount);
+    expect(chip.classList.contains('hk-overdue')).toBe(c.short);
+  });
+
+  it.each(['/appliances/parts', '/appliances/a1/parts'])(
+    'says it to a screen reader on %s',
+    async (path) => {
+      const row = await open(path, '[data-part-row="p0"]', { asset });
+      const named = [...row.querySelectorAll('.hk-stock-input, .hk-meter')];
+      // The meter shows only for a part with a reorder-at number.
+      expect(named).toHaveLength(c.reorder_at ? 2 : 1);
+      for (const el of named) expect(el.getAttribute('aria-label')).toBe(c.amount);
+    },
+  );
+
   it('says it beside the stepper on the appliance page', async () => {
     const row = await open('/appliances/a1/parts', '[data-part-row="p0"]', { asset });
     expect(row.querySelector('.hk-stock-low')?.textContent ?? 'In stock').toBe(c.word);
