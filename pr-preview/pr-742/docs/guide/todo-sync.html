@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">To-do list sync | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/docs/guide/todo-sync"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="To-do list sync | Home Keeper"><meta data-rh="true" name="description" content="You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,"><meta data-rh="true" property="og:description" content="You can copy your tasks to any to-do list in Home Assistant, such as a Google Tasks,"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-742/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/docs/guide/todo-sync"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/docs/guide/todo-sync" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/docs/guide/todo-sync" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"To-do list sync","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-742/docs/guide/todo-sync"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-742/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-742/assets/js/runtime~main.1da4c316.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-742/assets/js/runtime~main.3e4303c4.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-742/assets/js/main.66fc1dd2.js" defer="defer"></script>
 </head>
 <body>
@@ -80,7 +80,8 @@ never changes or removes an item that you added.</p>
 each item an ID, as Local To-do does. If you rename an item that Home Keeper added, Home
 Keeper keeps your name.</p>
 <p>Some tasks cannot be completed from a to-do list. If you check off one of these, it comes
-back at the next sync:</p>
+back at the next sync. On a list that hides completed items, it comes back after 5 to 10
+minutes. These are the tasks:</p>
 <ul>
 <li class="">A task that requires an <a class="" href="/ha-home-keeper/pr-preview/pr-742/docs/guide/nfc-tags">NFC tag</a> scan.</li>
 <li class="">A <a class="" href="/ha-home-keeper/pr-preview/pr-742/docs/guide/triggered-tasks#sync-problem-binary-sensors-as-tasks">synced problem sensor</a>,
@@ -94,9 +95,10 @@ that completes itself. The task goes away when the sensor returns to normal.</li
 <li class=""><strong>Two-way sync</strong>: turn this off to use the list only to view your tasks. Home Keeper
 then ignores check-offs and date changes on the list.</li>
 <li class=""><strong>Treat removed items as completed</strong>: some services, such as Todoist, hide completed
-items from Home Assistant. With this on, an item that disappears from the list counts as
-completed. If your list keeps completed items, as a Local To-do list does, turn it off.
-A removed item is then added again at the next sync.</li>
+items from Home Assistant. With this on, an item that stays off the list for 5 minutes
+counts as completed, so a check-off there completes the task after 5 to 10 minutes. If
+your list keeps completed items, as a Local To-do list does, turn it off. A removed item
+is then added again after 5 to 10 minutes.</li>
 </ul>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="caldav-and-nextcloud">CalDAV and Nextcloud<a href="#caldav-and-nextcloud" class="hash-link" aria-label="Direct link to CalDAV and Nextcloud" title="Direct link to CalDAV and Nextcloud" translate="no">​</a></h4>
 <p>CalDAV lists work, including Nextcloud, Baikal, and Radicale. Home Assistant checks a
