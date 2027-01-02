@@ -64,7 +64,7 @@ import {
   uploadStaged,
 } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
-import { DataSubscription } from './data-subscription';
+import { DataSubscription, PUSH_WAIT_MS } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
 import {
   NO_OVERLAY,
@@ -612,8 +612,6 @@ export class HomeKeeperCard extends HTMLElement {
   private _collapsed = new Set<string>();
   private _seeded = new Set<string>();
   private _liveHassEls: Array<{ hass?: Hass }> = [];
-  private _unsub?: () => void;
-  private _subscribing = false;
   private _refreshing: Promise<void> | null = null;
   // The next load for the callers that came while `_refreshing` ran. See `_refresh`.
   private _refreshAfter: Promise<void> | null = null;
@@ -623,20 +621,17 @@ export class HomeKeeperCard extends HTMLElement {
   // The first task that Show more added, and the text for the live region.
   private _moreFocusIds: string[] = [];
   private _moreAnnounce = '';
-  // Set in disconnectedCallback, reset in connectedCallback: guards the gap in
-  // `_subscribe` where an in-flight subscribeEvents resolves after we've detached.
-  private _disconnected = false;
   // The open "mark done?" dialog, held so that the card can take it down when it detaches.
   private _confirmHandle: ConfirmHandle | null = null;
-  // The websocket connection our event subscription is bound to, so we can
-  // re-subscribe if HA hands us a fresh connection after a reconnect.
-  private _subConn?: Hass['connection'];
-  // The connection that refused our subscription (F09-1). We do not try again on
-  // that connection: each refusal is one more ERROR line in the Home Assistant log.
-  private _refusedConn?: Hass['connection'];
   // The refresh signal for each change of the data, for every user, also for a rename, a
   // snooze (F09-3) or the check of a step (#658).
-  private _push = new DataSubscription(() => this._noteChange());
+  private _push = new DataSubscription(() => {
+    this._live = refreshStep(this._live, { type: 'change' });
+    // The card loads the data itself after its own action, so wait for that load.
+    window.setTimeout(() => {
+      if (this.isConnected) this._loadIfPending();
+    }, PUSH_WAIT_MS);
+  });
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
   static async getConfigElement(): Promise<HTMLElement> {
@@ -698,8 +693,7 @@ export class HomeKeeperCard extends HTMLElement {
     setTimeZone(hass.config?.time_zone);
     this._hass = hass;
     for (const el of this._liveHassEls) el.hass = hass;
-    // (Re)subscribe — picks up a fresh connection after a websocket reconnect.
-    void this._subscribe();
+    if (this.isConnected) void this._push.update(hass);
     if (first) {
       if (this._booted) void this._refresh();
       else void this._boot();
@@ -716,12 +710,6 @@ export class HomeKeeperCard extends HTMLElement {
     this._loadIfPending();
   }
 
-  /** A pushed event says that the tasks changed. A load that runs now does not cover it. */
-  private _noteChange(): void {
-    this._live = refreshStep(this._live, { type: 'change' });
-    this._loadIfPending();
-  }
-
   private _loadIfPending(): void {
     if (shouldLoad(this._live, !this._loaded, Date.now())) void this._refresh();
   }
@@ -731,21 +719,14 @@ export class HomeKeeperCard extends HTMLElement {
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
-    this._disconnected = false;
     this._inPicker = isInCardPicker(this);
-    void this._subscribe();
+    void this._push.update(this._hass);
     void this._boot();
   }
 
   disconnectedCallback(): void {
-    this._disconnected = true;
     this._confirmHandle?.close();
     this._confirmHandle = null;
-    if (this._unsub) {
-      this._unsub();
-      this._unsub = undefined;
-      this._subConn = undefined;
-    }
     this._push.stop();
   }
 
@@ -784,51 +765,6 @@ export class HomeKeeperCard extends HTMLElement {
    */
   private _stateSignal(hass: Hass): string {
     return hkStateSignal(hass.states);
-  }
-
-  /**
-   * Subscribe to the task-completed event for instant cross-surface updates.
-   *
-   * Only an admin can subscribe. Home Assistant lets a non-admin subscribe only to
-   * the core events in its allowlist, and it logs an ERROR for each refusal. The
-   * card calls this on each `hass` update, so an attempt for a non-admin would
-   * write one error for each state push. A non-admin card refreshes through the
-   * state signal only. If a subscription fails on a connection, we do not try it
-   * again on that connection.
-   */
-  private async _subscribe(): Promise<void> {
-    if (!this._disconnected) void this._push.update(this._hass);
-    const conn = this._hass?.connection;
-    if (!conn) return;
-    if (this._hass?.user?.is_admin === false) return;
-    if (this._refusedConn === conn) return;
-    // Drop a stale subscription if HA reconnected with a new connection object.
-    if (this._unsub && this._subConn && this._subConn !== conn) {
-      this._unsub();
-      this._unsub = undefined;
-    }
-    if (this._unsub || this._subscribing) return;
-    this._subscribing = true;
-    try {
-      const unsub = await conn.subscribeEvents(
-        () => this._noteChange(),
-        'home_keeper_task_completed',
-      );
-      // If we detached during the await, the subscription would leak on a dead
-      // element — drop it immediately rather than storing it.
-      if (this._disconnected) {
-        unsub();
-        return;
-      }
-      this._unsub = unsub;
-      this._subConn = conn;
-    } catch {
-      // Subscription unavailable — the state-signal path still keeps us current.
-      // Remember the refusal, so the next `hass` update does not send it again.
-      this._refusedConn = conn;
-    } finally {
-      this._subscribing = false;
-    }
   }
 
   /**

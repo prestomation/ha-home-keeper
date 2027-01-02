@@ -14,6 +14,11 @@ type Connection = NonNullable<Hass['connection']>;
  *  Assistant refuses the command until Home Keeper is set up after a restart. */
 export const SUBSCRIBE_RETRY_MS = 10_000;
 
+/** How long a pushed change waits before it starts a load. The push of a page's own save
+ *  comes before the answer of its command, and the page then loads the data itself. So 1
+ *  load covers both. */
+export const PUSH_WAIT_MS = 300;
+
 export class DataSubscription {
   private _conn?: Connection;
   private _unsub?: () => void;
