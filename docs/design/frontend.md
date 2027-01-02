@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 42693b5b9c2e
+source_hash: 588fb78b423a
 ---
 
 # Frontend
@@ -121,7 +121,7 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 ### Dashboard card
 
 `card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`home_keeper/subscribe`; an admin also hears `home_keeper_task_completed`. A tap on the left of
+`home_keeper/subscribe`, as the panel does. A tap on the left of
 a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
 toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
 [photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one
