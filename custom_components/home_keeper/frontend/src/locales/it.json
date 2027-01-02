@@ -1140,7 +1140,7 @@
   "meter.heading": "Contatori",
   "meter.noValue": "Nessun valore",
   "meter.now": "Valore attuale: {value}",
-  "meter.previewFailed": "Home Keeper non può mostrare che cosa fa questo valore alle attività: {message}. Puoi comunque impostare il valore.",
+  "meter.previewFailed": "Home Keeper non può mostrare l'effetto di questo valore sulle attività: {message}. Puoi comunque impostare il valore.",
   "meter.previewTimeout": "Nessuna risposta in 5 secondi",
   "meter.range": "Intervallo da {min} a {max}",
   "meter.refused": "Home Assistant non ha confermato il nuovo valore: {message}",
