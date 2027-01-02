@@ -10,6 +10,7 @@ wrong line makes both syncs write to somebody else's chore.
 """
 
 import random
+from datetime import datetime, timedelta, timezone
 
 import hk_todo_items as ti
 import pytest
@@ -437,3 +438,34 @@ def test_case_and_accents_do_not_change_the_order_of_names(before, name, after):
     # Each id is in the reverse order, so only the name can give this result.
     rows = [(day, after, "1"), (day, name, "2"), (day, before, "3")]
     assert _in_order(*rows) == ["3", "2", "1"]
+
+
+def test_a_list_keeps_completed_items_when_1_shows_for_the_whole_grace():
+    """An entity can show its own change for a moment, until its server hides it."""
+    lists = {"todo.a": [_done(uid="x"), _item(uid="y")], "todo.b": [_item(uid="z")]}
+    since, keeps = ti.completed_shown(lists, since={}, uptime=100.0)
+    assert (since, keeps) == ({("todo.a", "x"): 100.0}, set())
+    since, keeps = ti.completed_shown(lists, since=since, uptime=399.9)
+    assert (since, keeps) == ({("todo.a", "x"): 100.0}, set())
+    assert ti.completed_shown(lists, since=since, uptime=400.0)[1] == {"todo.a"}
+    # Another item, or 1 read without it, starts the time again.
+    assert ti.completed_shown({"todo.a": []}, since=since, uptime=400.0) == ({}, set())
+
+
+def test_the_lists_to_refresh_are_those_where_a_wait_ends_now():
+    tracked = {
+        "m:1": {"entity_id": "todo.a"},
+        "m:2": {"entity_id": "todo.b"},
+        "m:3": {"entity_id": "todo.c"},
+    }
+    absent = {"m:1": 100.0, "m:2": 100.1, "m:gone": 0.0}
+    assert ti.lists_to_refresh(tracked, absent=absent, uptime=400.0) == {"todo.a"}
+    assert ti.lists_to_refresh({"m:1": {}}, absent=absent, uptime=400.0) == {""}
+
+
+def test_the_time_of_the_first_read_keeps_its_zone():
+    zone = timezone(timedelta(hours=-4))
+    now = datetime(2026, 6, 15, 0, 2, tzinfo=zone)
+    went = ti.absent_from(since=100.0, uptime=400.0, now=now)
+    assert went.isoformat() == "2026-06-14T23:57:00-04:00"
+    assert ti.absent_from(since=None, uptime=400.0, now=now) == now

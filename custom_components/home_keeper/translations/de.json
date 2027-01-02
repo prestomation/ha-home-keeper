@@ -1663,5 +1663,22 @@
     "invalid_preset_rows": {
       "message": "Die Vorlagen wurden nicht registriert: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Aufgaben fehlen auf {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Aufgaben fehlen auf {list}",
+            "description": "Diese Aufgaben stehen nicht mehr auf der To-do-Liste {list}:\n\n{tasks}\n\nHast du sie erledigt?\n\nDu kannst die Aufgaben auch in Home Keeper erledigen oder die Einträge wieder zur Liste hinzufügen. Dann verschwindet diese Frage.",
+            "menu_options": {
+              "complete": "Als erledigt markieren",
+              "put_back": "Wieder auf die Liste setzen"
+            }
+          }
+        }
+      }
+    }
   }
 }

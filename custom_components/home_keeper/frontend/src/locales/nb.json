@@ -461,6 +461,7 @@
   "todo_sync.group_help": "Synkroniserer oppgavene i denne profilen til en eksisterende oppgaveliste. Tøm listen for å slå av synkroniseringen.",
   "todo_sync.two_way": "Toveis synkronisering (kryss av for å fullføre)",
   "todo_sync.vanish_as_completed": "Regn fjernede elementer som fullførte",
+  "todo_sync.vanish_help": "For en liste som skjuler fullførte elementer. På en liste som viser fullførte elementer, har dette ingen virkning: et fjernet element legges til igjen.",
   "note.add": "Legg til et notat",
   "note.edit": "Rediger notat",
   "note.placeholder": "Notater å huske til neste gang dette problemet oppstår – f.eks. løsningen, et delenummer, hvor stoppekranen er …",
