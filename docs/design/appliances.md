@@ -87,7 +87,7 @@ keeps a whole value an `int`). `assets.stock_crossing` gives `low`, `out` or `re
 
 A task takes parts through `source.parts`, a list of `{asset_id, part_id, quantity}` from
 `store.set_task_consumables`. A completion draws the `reconcile.stock_links` and keeps `stock_drawn`
-and `last_replaced_before`, so an undo gives it back, unless a stated amount got a new unit (`old_stocks`).
+and `last_replaced_before`, so an undo gives it back, if its unit is not new (`old_stocks`).
 `reconcile.migrate_consumable_link` moves an old `source.part`. A save drops links to a removed
 part, and its confirm names those tasks.
 

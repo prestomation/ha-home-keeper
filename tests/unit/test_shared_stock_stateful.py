@@ -425,15 +425,18 @@ def test_an_import_with_a_new_unit_and_then_an_undo(unit, rename):
     undo_all(home)
 
 
-@pytest.mark.parametrize("unit", ["bottles", ""])
+@pytest.mark.parametrize("unit", ["filters", ""])
 def test_an_undo_after_a_pure_change_of_the_name_gives_all_back(unit):
     home = SharedStock()
-    home.own_stock("B", 4, 2, "ml")  # removes the amounts
+    home.own_stock("B", 4, 2, "ml")
     home.link("A", "B", True)
-    home.done("B")
-    home.own_stock("B", 3, 3, unit)
+    home.own_stock("B", 4, 2, "filter")  # removes the amount of A
+    assert home.parts["A"].amount is home.parts["B"].amount is None
+    for key in "ABA":
+        home.done(key)
     home.buy()
-    home.own_stock("B", 4, 3, "filters")
+    home.own_stock("B", home.parts["B"].stock, 2, unit)
+    assert [took for *_ids, took in home.log] == [1, 1, 1, -1]
     undo_all(home)
     assert home.parts["B"].stock == 4
 
