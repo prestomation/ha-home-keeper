@@ -304,7 +304,15 @@ async def test_a_link_takes_the_id_of_an_upload_during_the_move(
         await store.add_asset_document(asset_id, link)
 
     refused = OSError(28, "No space left on device")
+    delete = manuals.async_delete_document
+
+    async def _delete_after_the_record(*args: Any) -> None:
+        """A cancelled call must leave a file, and not a record without a file."""
+        assert len(_asset(hass)["documents"]) == 1
+        await delete(*args)
+
     with (
+        patch.object(manuals, "async_delete_document", _delete_after_the_record),
         patch.object(manuals, "async_store_document", _move_and_link),
         patch.object(manuals, "async_rename_document", side_effect=refused)
         if fails

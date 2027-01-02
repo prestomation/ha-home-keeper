@@ -217,11 +217,12 @@ def media_document_refusal(media_content_id: str, document: dict) -> str | None:
     """Why a media file cannot become this *document*, as an error key, or None.
 
     Home Keeper reads the type, the size and the file name from the file, so the
-    caller gives a name only.
+    caller gives a name only. An empty url is no source, as in :func:`document_source`.
     """
     if not media_content_id.startswith(LOCAL_MEDIA_PREFIX):
         return "media_not_local"
-    if document.get("kind", "file") != "file" or document.keys() - {"kind", "name"}:
+    allowed = {"kind", "name"} if document.get("url") else {"kind", "name", "url"}
+    if document.get("kind", "file") != "file" or document.keys() - allowed:
         return "media_document_fields"
     if not isinstance(document.get("name", ""), str | None):
         return "media_document_fields"
