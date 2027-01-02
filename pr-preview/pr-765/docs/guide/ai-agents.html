@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">AI agents | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/docs/guide/ai-agents"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="AI agents | Home Keeper"><meta data-rh="true" name="description" content="If you use an AI agent in Home Assistant, it can answer questions about your maintenance,"><meta data-rh="true" property="og:description" content="If you use an AI agent in Home Assistant, it can answer questions about your maintenance,"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-765/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/docs/guide/ai-agents"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/docs/guide/ai-agents" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/docs/guide/ai-agents" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AI agents","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-765/docs/guide/ai-agents"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-765/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-765/assets/js/runtime~main.df5fd9d5.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-765/assets/js/runtime~main.b3755260.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-765/assets/js/main.a8c7dbe4.js" defer="defer"></script>
 </head>
 <body>
@@ -55,8 +55,8 @@ passages that fit your question, up to 4 each time.</p>
 first question of all also installs the PDF reader, which needs access to the internet. The agent
 cannot search a scan with no text, a picture, a PDF with a password or a link to a website. It
 then tells you which document it could not read.</p>
-<p>After the agent reads a document, the Home Keeper tools change nothing until your next message. An
-app over MCP does not have this rule.</p>
+<p>After the agent reads a document, the Home Keeper tools change nothing until your next message,
+except in an app over MCP.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="complete-a-task">Complete a task<a href="#complete-a-task" class="hash-link" aria-label="Direct link to Complete a task" title="Direct link to Complete a task" translate="no">​</a></h2>
 <p>Tell the agent what you did, and it marks the task as done now. You can add a note, such as
 &quot;I used the last filter from the box&quot;.</p>
@@ -67,8 +67,9 @@ app over MCP does not have this rule.</p>
 open until you say that it is done. If you complete a task that has open steps, the agent
 completes it at once and tells you which steps were open. To go back, delete the completion in
 the history of the task, and the checks come back.</p>
-<p>The agent can make up to 5 changes for 1 message from you. Then it must tell you what it changed,
-and ask you if it must go on.</p>
+<p>The agent can make up to 5 changes with the Home Keeper tools for 1 message from you. Then it must
+tell you what it changed, and ask you if it must go on. Home Assistant also gives the agent its own
+to-do tools, and these have no limit.</p>
 <p>A task with <strong>Require tag scan</strong> still needs its tag. The agent cannot complete it.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="add-a-task">Add a task<a href="#add-a-task" class="hash-link" aria-label="Direct link to Add a task" title="Direct link to Add a task" translate="no">​</a></h2>
 <p>Give the agent a name and a date, or a name and an interval:</p>
@@ -114,7 +115,7 @@ service. If your AI model runs at home, the data stays at home.</p>
 
 
 
-<table><thead><tr><th>Sent for your question</th><th>Never sent by these tools</th></tr></thead><tbody><tr><td>Names, areas, steps, due dates and history dates of tasks</td><td>Costs</td></tr><tr><td>Completion notes, and the note of 1 appliance</td><td>Serial numbers</td></tr><tr><td>Name, brand, model and dates of appliances</td><td>Persons</td></tr><tr><td>Part numbers and stock</td><td>Photos</td></tr><tr><td>Names of documents and passages from PDF files, if an admin turned this on</td><td></td></tr></tbody></table>
+<table><thead><tr><th>Sent for your question</th><th>Never sent by these tools</th></tr></thead><tbody><tr><td>Names, areas, steps, due dates and history dates of tasks</td><td>Costs</td></tr><tr><td>Completion notes, and the note of 1 appliance</td><td>Serial numbers</td></tr><tr><td>Name, brand, model and dates of appliances</td><td>Persons</td></tr><tr><td>Names, numbers, stock and last replacement dates of parts</td><td>Photos</td></tr><tr><td>Names of documents and passages from PDF files, if an admin turned this on</td><td></td></tr></tbody></table>
 <p>A note and a step go to the AI service as you wrote them, so keep a password or a door code out
 of both.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="turn-the-tools-off">Turn the tools off<a href="#turn-the-tools-off" class="hash-link" aria-label="Direct link to Turn the tools off" title="Direct link to Turn the tools off" translate="no">​</a></h2>
