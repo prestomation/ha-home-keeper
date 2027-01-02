@@ -357,7 +357,7 @@
   "help.sensor_comparison": "Com es compara la lectura amb el valor del llindar.",
   "help.sensor_entity_id": "L'entitat que impulsa aquesta tasca: un comptador d'ús, una mesura o un sensor binari que informa d'activat i desactivat.",
   "help.sensor_for": "Quant de temps (segons) s'ha de mantenir la condició abans que la tasca venci. 0 s'activa immediatament.",
-  "help.sensor_mode": "Ús / comptador compta fins on puja el sensor. Llindar s'activa quan creua un valor. Estat s'activa quan canvia a un estat concret.",
+  "help.sensor_mode": "Ús / comptador compta fins on puja el sensor. Llindar s'activa quan creua un valor. Estat s'activa quan canvia a un estat concret o en surt.",
   "help.sensor_state": "L'estat amb què es compara. Un sensor binari informa d'activat o desactivat.",
   "help.sensor_state_comparison": "Selecciona «No és» si només coneixes l'estat normal.",
   "help.sensor_target": "Unitats d'ús abans que la tasca venci. El recompte comença a la lectura de sota o, si la deixes en blanc, al que marqui ara el sensor.",

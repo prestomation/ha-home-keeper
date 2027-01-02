@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
 import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
-import { stateText } from '../src/forms.ts';
+import { isNoState, stateText } from '../src/forms.ts';
 import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
   decimalMark,
@@ -50,6 +50,7 @@ export const ADAPTERS = {
   step_counts: (c) => stepCounts(c.input),
   step_targets: (c) => stepTargets(c.steps, c.input),
   step_checks: (c) => settled(c.input).map((s) => s.done === true),
+  no_state: (c) => isNoState(c.input),
   state_text: (c) => stateText(c.input) ?? null,
   // The list is a constant; isMonitoredDormant is where the panel reads it.
   edge_sensor_modes: (c) =>

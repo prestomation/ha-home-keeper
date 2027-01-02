@@ -37,11 +37,20 @@ pytestmark = pytest.mark.property
 KNOWN = "ready"
 MANY, COPY = "sensor.printer", "sensor.copy"
 _NO_STATE = ("unavailable", "unknown", "", None)
-_STATES = st.sampled_from([KNOWN, KNOWN, "printing", "error", "Ready", *_NO_STATE])
+#: The entity is unavailable and still has its attributes.
+_OFFLINE = "offline"
+_STATES = st.sampled_from(
+    [KNOWN, KNOWN, "printing", "error", "Ready", _OFFLINE, *_NO_STATE]
+)
+#: The known value of an attribute can be a boolean, a number or a list.
+_KNOWN_VALUES = st.sampled_from([KNOWN, True, 21.0, ["a", "b"]])
 
 
 class _Pair(_Home):
     """Task A on the entity with many states, and task B on its copy."""
+
+    #: The raw value that :data:`KNOWN` stands for.
+    known: Any = KNOWN
 
     async def _make_store(self) -> Any:
         store = store_mod.HomeKeeperStore(self.hass)
@@ -60,6 +69,9 @@ class _Pair(_Home):
         "Is not" reads no value in an attribute that holds a text such as ``unknown``,
         and "is" reads that text. So the copy has no value there for "is not".
         """
+        offline, state = state == _OFFLINE, KNOWN if state == _OFFLINE else state
+        if offline and attribute is None:
+            state = "unavailable"
         copy = state if state in _NO_STATE or state == KNOWN else "other"
         if is_not and attribute is not None and state in _NO_STATE:
             copy = None
@@ -68,8 +80,10 @@ class _Pair(_Home):
                 self.states.pop(entity_id, None)
                 continue
             self.states[entity_id] = types.SimpleNamespace(
-                state=value if attribute is None else "on",
-                attributes={} if attribute is None else {attribute: value},
+                state="unavailable" if offline else "on" if attribute else value,
+                attributes={attribute: self.known if value == KNOWN else value}
+                if attribute
+                else {},
                 last_updated=self.now,
                 last_reported=self.now,
             )
@@ -106,9 +120,12 @@ class StateRules(RuleBasedStateMachine):
         is_not=st.booleans(),
         hold=st.sampled_from([0, 0, 300]),
         clear=st.booleans(),
+        known=_KNOWN_VALUES,
     )
-    def start(self, attribute, is_not, hold, clear):
+    def start(self, attribute, is_not, hold, clear, known=KNOWN):
         self.pair = _Pair()
+        if attribute:
+            self.pair.known = known
         self.attribute = attribute
         self.state: str | None = KNOWN
         self.requested = False
@@ -117,6 +134,8 @@ class StateRules(RuleBasedStateMachine):
         self.edit(is_not, hold, clear)
 
     def _met(self) -> bool | None:
+        if self.state == _OFFLINE:
+            return None
         if self.state in _NO_STATE:
             # "Is ready" reads the text of an attribute, as it always did.
             text = self.state is not None and self.attribute is not None
@@ -163,9 +182,10 @@ class StateRules(RuleBasedStateMachine):
         more = {"mode": "state", "for_seconds": hold, "clear_on_recover": clear}
         if self.attribute:
             more["attribute"] = self.attribute
+        known = str(self.pair.known)
         rules = {
-            MANY: {"not_state" if is_not else "state": KNOWN},
-            COPY: {"state": "other" if is_not else KNOWN},
+            MANY: {"not_state" if is_not else "state": known},
+            COPY: {"state": "other" if is_not else known},
         }
         for entity_id, task_id in self.pair.ids.items():
             sensor = {"entity_id": entity_id, **more, **rules[entity_id]}

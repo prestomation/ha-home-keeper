@@ -486,9 +486,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       const stateFill = has('sensor_state_comparison')
         ? presentStateFill(before, p._edit.task, p._hass)
         : undefined;
-      if (stateFill !== undefined) {
-        (p._edit.task as Record<string, unknown>).sensor_state = stateFill;
-      }
+      Object.assign(p._edit.task, stateFill);
       // Switching the time backstop on with a blank or zeroed interval seeds a
       // working default, so the three fields it reveals describe a real rule
       // immediately instead of sitting at "every 0" and being silently dropped.
@@ -520,7 +518,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         // the word (`d` device search, `a` Assist, `e`/`c` quick bar, `m` my-link).
         // Every task kind, not just sensor: the rule summary above the submit
         // button has to track an interval or a unit change too.
-        if (stateFill !== undefined) refreshFormSection(p, 'sensor_state');
+        if (stateFill?.sensor_state !== undefined) refreshFormSection(p, 'sensor_state');
         updateFormHints(p);
       }
   };

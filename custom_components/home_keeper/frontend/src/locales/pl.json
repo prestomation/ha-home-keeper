@@ -368,7 +368,7 @@
   "help.sensor_comparison": "Jak odczyt jest porównywany z wartością progu.",
   "help.sensor_entity_id": "Encja napędzająca to zadanie: licznik zużycia, pomiar lub czujnik binarny zgłaszający włączenie i wyłączenie.",
   "help.sensor_for": "Jak długo (w sekundach) warunek musi być spełniony, zanim przypadnie termin zadania. 0 wyzwala natychmiast.",
-  "help.sensor_mode": "Zużycie / licznik liczy, jak wysoko rośnie czujnik. Próg wyzwala się po przekroczeniu wartości. Stan wyzwala się przy zmianie na dany stan.",
+  "help.sensor_mode": "Zużycie / licznik liczy, jak wysoko rośnie czujnik. Próg wyzwala się po przekroczeniu wartości. Stan wyzwala się przy zmianie na dany stan lub po jego opuszczeniu.",
   "help.sensor_state": "Stan do porównania. Czujnik binarny zgłasza włączony lub wyłączony.",
   "help.sensor_state_comparison": "Wybierz „Nie jest”, jeśli znasz tylko normalny stan.",
   "help.sensor_target": "Jednostki użycia, zanim zadanie stanie się wymagane. Liczenie zaczyna się od wartości poniżej albo od bieżącego wskazania czujnika, jeśli zostawisz ją pustą.",

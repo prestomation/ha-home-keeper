@@ -89,6 +89,13 @@
       "min_cases": 8
     },
     {
+      "id": "no_state",
+      "python": "custom_components/home_keeper/sensor_tasks.py::is_no_state",
+      "typescript": "custom_components/home_keeper/frontend/src/forms.ts::isNoState",
+      "cases": "tests/fixtures/no_state_cases.json",
+      "min_cases": 6
+    },
+    {
       "id": "state_text",
       "python": "custom_components/home_keeper/sensor_tasks.py::state_text",
       "typescript": "custom_components/home_keeper/frontend/src/forms.ts::stateText",

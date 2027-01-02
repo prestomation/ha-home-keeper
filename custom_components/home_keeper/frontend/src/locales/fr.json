@@ -357,7 +357,7 @@
   "help.sensor_comparison": "Comment la lecture est comparée à la valeur du seuil.",
   "help.sensor_entity_id": "L'entité qui pilote cette tâche : un compteur d'usage, une mesure ou un capteur binaire qui indique activé et désactivé.",
   "help.sensor_for": "Combien de temps (secondes) la condition doit tenir avant que la tâche soit due. 0 se déclenche immédiatement.",
-  "help.sensor_mode": "Usage / compteur mesure la progression du capteur. Seuil se déclenche au franchissement d'une valeur. État se déclenche au passage à un état donné.",
+  "help.sensor_mode": "Usage / compteur mesure la progression du capteur. Seuil se déclenche au franchissement d'une valeur. État se déclenche au passage à un état donné ou à la sortie de cet état.",
   "help.sensor_state": "L'état auquel comparer. Un capteur binaire indique activé ou désactivé.",
   "help.sensor_state_comparison": "Sélectionnez « N'est pas » si vous ne connaissez que l'état normal.",
   "help.sensor_target": "Unités d'utilisation avant échéance de la tâche. Le comptage part du relevé ci-dessous, ou de la valeur actuelle du capteur si vous le laissez vide.",

@@ -165,6 +165,12 @@ def state_text(raw: Any) -> str | None:
     return None if raw is None else str(raw)
 
 
+# parity: no_state
+def is_no_state(text: str) -> bool:
+    """Whether *text* is no state for an "is not" rule."""
+    return text in NO_STATE_TEXTS
+
+
 def state_condition(cfg: dict[str, Any], state: str | None) -> bool | None:
     """Whether *state* meets a ``state``-mode binding, or ``None`` if it cannot say.
 
@@ -177,7 +183,7 @@ def state_condition(cfg: dict[str, Any], state: str | None) -> bool | None:
         return None
     if cfg.get("state") is not None:
         return bool(state == cfg["state"])
-    if cfg.get("not_state") is None or state in ("", *NO_STATE_TEXTS):
+    if cfg.get("not_state") is None or is_no_state(state):
         return None
     return bool(state != cfg["not_state"])
 

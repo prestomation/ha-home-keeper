@@ -357,7 +357,7 @@
   "help.sensor_comparison": "Como a leitura é comparada com o valor do limite.",
   "help.sensor_entity_id": "A entidade que move esta tarefa: um medidor de uso, uma medição ou um sensor binário que informa ligado e desligado.",
   "help.sensor_for": "Por quanto tempo (segundos) a condição deve se manter antes de a tarefa vencer. 0 dispara imediatamente.",
-  "help.sensor_mode": "Uso / medidor conta o quanto o sensor sobe. Limite dispara ao cruzar um valor. Estado dispara ao mudar para um estado definido.",
+  "help.sensor_mode": "Uso / medidor conta o quanto o sensor sobe. Limite dispara ao cruzar um valor. Estado dispara ao mudar para um estado definido ou ao sair dele.",
   "help.sensor_state": "O estado usado na comparação. Um sensor binário informa ligado ou desligado.",
   "help.sensor_state_comparison": "Selecione \"Não é\" se você só conhece o estado normal.",
   "help.sensor_target": "Unidades de uso antes de a tarefa vencer. A contagem começa na leitura abaixo ou, se deixá-la em branco, no que o sensor indicar agora.",

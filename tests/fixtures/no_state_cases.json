@@ -1,0 +1,35 @@
+{
+  "_comment": "Shared cases for the texts that are no state for an \"is not\" rule. Python (sensor_tasks.is_no_state) does not make a task due on them. TypeScript (forms.isNoState) does not fill them in.",
+  "cases": [
+    {
+      "name": "no text",
+      "input": "",
+      "expected": true
+    },
+    {
+      "name": "unavailable",
+      "input": "unavailable",
+      "expected": true
+    },
+    {
+      "name": "unknown",
+      "input": "unknown",
+      "expected": true
+    },
+    {
+      "name": "a state",
+      "input": "ready",
+      "expected": false
+    },
+    {
+      "name": "another case",
+      "input": "Unknown",
+      "expected": false
+    },
+    {
+      "name": "the text of no value",
+      "input": "None",
+      "expected": false
+    }
+  ]
+}

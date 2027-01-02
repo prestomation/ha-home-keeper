@@ -545,7 +545,7 @@ SENSOR_MODE_THRESHOLD = "threshold"  # arm on a numeric crossing of value
 # state.
 SENSOR_MODE_STATE = "state"
 # A reading of ``not_state`` with one of these texts is no state.
-NO_STATE_TEXTS = ("unavailable", "unknown")
+NO_STATE_TEXTS = ("", "unavailable", "unknown")
 # ``availability`` inverts the "no reading = do nothing" policy the other three modes
 # share: it arms *because* the entity is ``unavailable``/``unknown`` (or a bound
 # ``attribute`` is missing) for at least ``for_seconds``. This is the mode a

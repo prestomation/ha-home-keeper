@@ -453,16 +453,19 @@ export function stateText(raw: unknown): string | undefined {
   return undefined;
 }
 
-/** The texts that are no state for an "is not" rule. */
-const NO_STATE_TEXTS = ['', 'unavailable', 'unknown'];
+/** Whether *text* is no state for an "is not" rule. */
+// parity: no_state
+export function isNoState(text: string): boolean {
+  return ['', 'unavailable', 'unknown'].includes(text);
+}
 
 /** What a state rule of *task* reads now, or undefined when it reads no state. */
 function presentState(hass: Hass | undefined, task: Partial<Task>): string | undefined {
   const { entityId, attribute } = sensorSource(task);
   const live = hass?.states?.[entityId];
-  if (!live || NO_STATE_TEXTS.includes(live.state)) return undefined;
+  if (!live || isNoState(live.state)) return undefined;
   const text = stateText(attribute ? live.attributes?.[attribute] : live.state)?.trim();
-  return text && !NO_STATE_TEXTS.includes(text) ? text : undefined;
+  return text && !isNoState(text) ? text : undefined;
 }
 
 /** The entity and the attribute that the form reads now. */
@@ -477,29 +480,34 @@ function sensorSource(task: Partial<Task>): { entityId: string; attribute: strin
 }
 
 /**
- * The text for the state box after an edit of an "is not" rule, or undefined to leave it.
+ * What an edit does to the state box, as a patch for the edit state of the form.
  *
  * A user of "is not" often knows only the present state, so the box gets it when they
  * select "is not", and again when they then pick another entity or attribute. It is
  * empty when there is no present state. A text that the user typed or saved stays.
+ * `sensor_state_auto` records that: it is true while the form wrote the text in the box.
  */
 export function presentStateFill(
   before: Partial<Task>,
   after: Partial<Task>,
   hass: Hass | undefined,
-): string | undefined {
+): { sensor_state_auto: boolean; sensor_state?: string } {
+  const was = taskStateRule(before);
   const rule = taskStateRule(after);
-  if (rule.comparison !== STATE_IS_NOT) return undefined;
   const text = rule.state ?? DEFAULT_TRIGGER_STATE;
-  const chosen = taskStateRule(before).comparison !== STATE_IS_NOT;
+  const typed = text !== (was.state ?? DEFAULT_TRIGGER_STATE);
+  const saved = stateRuleValues(after.sensor).state !== undefined;
+  const auto = !typed && ((before as Record<string, unknown>).sensor_state_auto ?? !saved) === true;
   const from = sensorSource(before);
   const to = sensorSource(after);
-  if (!chosen && from.entityId === to.entityId && from.attribute === to.attribute) return undefined;
-  // What the form put there itself: the first value, or the state of the old entity.
-  const own = chosen
-    ? text === DEFAULT_TRIGGER_STATE && after.sensor?.state !== text
-    : text === presentState(hass, before);
-  return text.trim() && !own ? undefined : (presentState(hass, after) ?? '');
+  const asked =
+    was.comparison !== STATE_IS_NOT ||
+    from.entityId !== to.entityId ||
+    from.attribute !== to.attribute;
+  if (rule.comparison !== STATE_IS_NOT || !asked || (text.trim() && !auto)) {
+    return { sensor_state_auto: auto };
+  }
+  return { sensor_state_auto: true, sensor_state: presentState(hass, after) ?? '' };
 }
 
 /**

@@ -346,7 +346,7 @@
   "help.sensor_comparison": "How the reading is compared to the threshold value.",
   "help.sensor_entity_id": "The entity that decides when this task is due. It is a numeric sensor, such as a usage meter, or a binary sensor with on and off states.",
   "help.sensor_for": "The number of seconds that the condition must last before the task is due. 0 makes the task due at once.",
-  "help.sensor_mode": "Usage / meter counts how far the sensor climbs. Threshold makes the task due when the sensor crosses a value. State makes the task due when the sensor changes to the state you pick.",
+  "help.sensor_mode": "Usage / meter counts how far the sensor climbs. Threshold makes the task due when the sensor crosses a value. State makes the task due when the sensor changes to the state you pick, or leaves it.",
   "help.sensor_state": "The state to compare with. A binary sensor reports On or Off.",
   "help.sensor_state_comparison": "Select \"Is not\" if you know only the normal state.",
   "help.sensor_target": "The units of use before the task is due. The count starts from the reading below. If you leave that empty, it starts from the current sensor reading.",

@@ -346,7 +346,7 @@
   "help.sensor_comparison": "Hvordan aflæsningen sammenlignes med tærskelværdien.",
   "help.sensor_entity_id": "Entiteten der driver denne opgave: en forbrugsmåler, en måling eller en binær sensor der melder til og fra.",
   "help.sensor_for": "Hvor længe (sekunder) betingelsen skal holde, før opgaven forfalder. 0 udløser med det samme.",
-  "help.sensor_mode": "Forbrug / måler tæller hvor højt sensoren stiger. Tærskel udløses, når den krydser en værdi. Tilstand udløses, når den skifter til en bestemt tilstand.",
+  "help.sensor_mode": "Forbrug / måler tæller hvor højt sensoren stiger. Tærskel udløses, når den krydser en værdi. Tilstand udløses, når den skifter til eller forlader en bestemt tilstand.",
   "help.sensor_state": "Den tilstand, der sammenlignes med. En binær sensor melder til eller fra.",
   "help.sensor_state_comparison": "Vælg \"Er ikke\", hvis du kun kender den normale tilstand.",
   "help.sensor_target": "Forbrugsenheder, før opgaven forfalder. Tællingen starter ved aflæsningen nedenfor, eller ved det sensoren viser nu, hvis du lader den stå tom.",

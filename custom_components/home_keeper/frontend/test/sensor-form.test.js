@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   backstopEnabled,
@@ -831,7 +832,7 @@ describe('presentStateFill', () => {
   };
   const is = (over = {}) => ({ sensor_entity_id: 'sensor.printer', sensor_state: 'on', ...over });
   const isNot = (over = {}) => is({ sensor_state_comparison: '!=', ...over });
-  const fill = (before, after) => presentStateFill(before, after, hass);
+  const fill = (before, after) => presentStateFill(before, after, hass).sensor_state;
 
   it('fills the present state when the user selects "is not"', () => {
     expect(fill(is(), isNot())).toBe('ready');
@@ -855,22 +856,76 @@ describe('presentStateFill', () => {
     for (const source of [gone, off, { ...off, sensor_attribute: 'mode' }, noMode]) {
       expect(fill(is(source), isNot(source))).toBe('');
     }
-    expect(presentStateFill(is(), isNot(), undefined)).toBe('');
+    expect(presentStateFill(is(), isNot(), undefined).sensor_state).toBe('');
   });
 
-  it('keeps a text that the user typed or saved', () => {
-    expect(fill(is({ sensor_state: 'error' }), isNot({ sensor_state: 'error' }))).toBeUndefined();
-    const sensor = { entity_id: 'sensor.printer', mode: 'state', state: 'on' };
-    expect(fill({ sensor }, { sensor, sensor_state_comparison: '!=' })).toBeUndefined();
+  /** The edit state after each event of *events*, as the panel keeps it. */
+  const edit = (task, ...events) =>
+    events.reduce((before, event) => {
+      const after = { ...before, ...event };
+      return { ...after, ...presentStateFill(before, after, hass) };
+    }, task);
+  const IS = { sensor_state_comparison: '==' };
+  const IS_NOT = { sensor_state_comparison: '!=' };
+  const at = (name) => ({ sensor_entity_id: `sensor.${name}` });
+  const typed = (sensor_state) => ({ sensor_state });
+
+  it('keeps a text that the user typed', () => {
+    const blank = at('printer');
+    expect(edit(blank, typed('error'), IS_NOT, at('washer')).sensor_state).toBe('error');
+    // The same text as the default, and as the present state.
+    expect(edit(blank, typed('o'), typed('on'), IS_NOT).sensor_state).toBe('on');
+    expect(edit(blank, IS_NOT, typed('read'), typed('ready'), at('washer')).sensor_state).toBe('ready');
   });
 
-  it('follows the entity while the box holds the state of the last one', () => {
-    const other = { sensor_entity_id: 'sensor.washer' };
-    expect(fill(isNot({ sensor_state: 'ready' }), isNot({ sensor_state: 'ready', ...other }))).toBe('idle');
-    expect(fill(isNot({ sensor_state: '' }), isNot({ sensor_state: '', ...other }))).toBe('idle');
-    expect(fill(isNot({ sensor_state: 'error' }), isNot({ sensor_state: 'error', ...other }))).toBeUndefined();
-    const mode = { sensor_attribute: 'mode' };
-    expect(fill(isNot({ sensor_state: 'ready' }), isNot({ sensor_state: 'ready', ...mode }))).toBe('eco');
+  it('keeps a saved text, also when it is the present state or the default', () => {
+    const sensor = { entity_id: 'sensor.printer', mode: 'state' };
+    for (const rule of [{ not_state: 'ready' }, { not_state: 'on' }, { state: 'on' }]) {
+      const task = { sensor: { ...sensor, ...rule } };
+      const text = Object.values(rule)[0];
+      for (const event of [at('washer'), at('off'), { sensor_attribute: 'm' }]) {
+        const after = edit(task, IS, IS_NOT, event);
+        expect(after.sensor_state ?? text).toBe(text);
+      }
+    }
+  });
+
+  it('follows the entity while the box holds the state that the form wrote', () => {
+    const filled = edit(at('printer'), IS_NOT);
+    expect(filled.sensor_state).toBe('ready');
+    expect(edit(filled, at('washer')).sensor_state).toBe('idle');
+    expect(edit(filled, { sensor_attribute: 'mode' }).sensor_state).toBe('eco');
+    expect(edit(filled, at('off')).sensor_state).toBe('');
+    expect(edit(filled, at('off'), at('washer')).sensor_state).toBe('idle');
+    expect(edit(filled, typed(''), at('washer')).sensor_state).toBe('idle');
+  });
+
+  it('never replaces a typed or saved text, in any order of edits', () => {
+    const event = fc.oneof(
+      fc.constantFrom(IS, IS_NOT, at('printer'), at('washer'), at('off'), at('gone')),
+      fc.constantFrom({ sensor_attribute: 'mode' }, { sensor_attribute: '' }),
+      fc.constantFrom('on', 'ready', 'idle', 'x', '').map(typed),
+    );
+    const start = fc.constantFrom(
+      at('printer'),
+      { sensor: { entity_id: 'sensor.printer', mode: 'state', not_state: 'ready' } },
+      { sensor: { entity_id: 'sensor.printer', mode: 'state', state: 'on' } },
+    );
+    fc.assert(
+      fc.property(start, fc.array(event, { maxLength: 12 }), (task, events) => {
+        const shown = (x) => x.sensor_state ?? x.sensor?.not_state ?? x.sensor?.state ?? 'on';
+        let own = task.sensor ? shown(task) : '';
+        let now = task;
+        for (const e of events) {
+          if ('sensor_state' in e && e.sensor_state !== shown(now)) own = e.sensor_state;
+          now = edit(now, e);
+          if (own) expect(shown(now)).toBe(own);
+          // What the form writes is never a text that is no state.
+          else expect(['on', 'ready', 'idle', 'eco', '']).toContain(shown(now));
+        }
+      }),
+      { numRuns: 500, seed: 291 },
+    );
   });
 
   it('does nothing for "is", and nothing while the user types', () => {
