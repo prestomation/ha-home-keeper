@@ -400,31 +400,56 @@ def _export_with_link(asset, link):
     return document
 
 
-def test_a_bad_link_in_a_file_does_not_erase_the_stored_count():
-    place = {"area_id": "garage", "where": "Shelf", "reorder_at": 1}
-    fridge = _asset("Fridge", {"name": "Filter", "stock": 5, **place})
-    plan = _plan(_export_with_link(fridge, _GONE), [fridge])
+@pytest.mark.parametrize(
+    "stock",
+    [
+        {"stock": 5},
+        {"stock": 0},
+        {"reorder_at": 1},
+        {"where": "Shelf"},
+        {"stock_source": "fridge"},
+    ],
+)
+def test_a_bad_link_that_erases_the_stock_of_a_stored_part_is_an_error(stock):
+    fridge, _tap = _pair()
+    if "stock_source" in stock:
+        stock = {"stock_source": _link(fridge)}
+    # A part id is unique only in its appliance, so each of the 2 gets its own answer.
+    home = [_asset(name, {"id": "p", "name": "P", **stock}) for name in "XY"]
+    records = [_export_with_link(x, _GONE)["appliances"][0] for x in home]
+    plan = _plan(_document(*records), [fridge, *home])
+    assert not plan.ok
+    assert [(x.severity, x.path) for x in plan.problems] == [
+        ("error", f"appliances[{i}].parts[0].stock_source") for i in (0, 1)
+    ]
+    assert "has, so this part would lose the stock" in plan.problems[0].message
+
+
+def test_a_bad_link_of_a_stored_part_with_no_stock_is_only_a_warning():
+    tap = _asset("Tap", {"name": "P"})
+    plan = _plan(_export_with_link(tap, _GONE), [tap])
     assert plan.ok
     (problem,) = plan.problems
-    assert problem.message.endswith("so this part keeps the stock that it has here.")
-    assert _planned(plan, "Fridge")["parts"] == fridge["parts"]
+    assert problem.message.endswith(
+        "so this part has no stock. Select the stock again."
+    )
+    assert _planned(plan, "Tap")["parts"] == tap["parts"]
 
 
-@pytest.mark.parametrize("tap_first", [None, True, False])
-def test_a_part_that_others_use_keeps_its_count_on_import(tap_first):
-    """The file links the holder to a third part. The tap still uses the holder."""
+def test_a_file_cannot_link_a_part_that_a_stored_part_uses():
     fridge, tap = _pair()
     third = _asset("Cellar", {"name": "Box", "stock": 1})
-    document = _export_with_link(fridge, _link(third))
-    if tap_first is not None:
-        tap_record = tr.build_document([], [tap], now=NOW)["appliances"]
-        document["appliances"][0 if tap_first else 1 : 0] = tap_record
-    plan = _plan(document, [fridge, tap, third])
+    plan = _plan(_export_with_link(fridge, _link(third)), [fridge, tap, third])
     (problem,) = plan.problems
-    assert "another part, so this part keeps the stock" in problem.message
-    assert _planned(plan, "Fridge")["parts"] == fridge["parts"]
-    if tap_first is not None:
-        assert _planned(plan, "Tap")["parts"] == tap["parts"]
+    assert problem.severity == "error"
+    assert "the stock of another part, so this part would lose" in problem.message
+
+
+def test_a_file_with_a_link_to_a_part_that_it_removes_is_an_error():
+    home = _pair()
+    document = tr.build_document([], list(home), now=NOW)
+    next(r for r in document["appliances"] if r["name"] == "Fridge")["parts"] = []
+    assert not _plan(document, home).ok
 
 
 _LINKS = st.sampled_from([None, "", 0, 1, 2, "gone"])
@@ -432,7 +457,7 @@ _LINKS = st.sampled_from([None, "", 0, 1, 2, "gone"])
 
 @pytest.mark.property
 @given(holder=st.sampled_from([None, 0, 1, 2]), links=st.tuples(_LINKS, _LINKS, _LINKS))
-def test_an_import_never_leaves_a_bad_link_or_loses_a_count(holder, links):
+def test_an_import_that_works_leaves_each_part_with_a_stock(holder, links):
     """3 appliances with 1 part each. Before, all use the stock of *holder*, or each
     has its own. The file gives each a link to any part, to none, or says nothing."""
     home = [_asset(name, {"name": "P", "stock": 3}) for name in "ABC"]
@@ -449,18 +474,20 @@ def test_an_import_never_leaves_a_bad_link_or_loses_a_count(holder, links):
             part["stock"] = 7
         if link is None:
             del part["stock_source"]
+        elif link == "":
+            part["stock_source"] = ""
         else:
-            part["stock_source"] = (
-                _link(home[link]) if isinstance(link, int) else link and _GONE
-            )
+            part["stock_source"] = _GONE if link == "gone" else _link(home[link])
     plan = _plan(document, home)
-    assert plan.ok
+    if not any(isinstance(link, int) or link == "gone" for link in links):
+        assert plan.ok
+    if not plan.ok:
+        return
     after = {r.record_id: r.payload for r in plan.records}
-    for asset in home:
-        a.check_stock_sources(after, after[asset["id"]])
-        (old,), (new,) = asset["parts"], after[asset["id"]]["parts"]
-        if old["stock"] is not None and not new["stock_source"]:
-            assert new["stock"] in (3, 7)
+    for asset in after.values():
+        a.check_stock_sources(after, asset)
+        (part,) = asset["parts"]
+        assert part["stock_source"] or part["stock"] in (3, 7)
 
 
 def test_an_unclear_name_is_dropped_too():

@@ -286,8 +286,9 @@ on the way back in.
 - **Appliances that a companion manages**, with their stock counts. The companion
   builds the appliance again after an import. Enter the counts again. If a part uses the
   stock of one of these parts, and that appliance is missing at import time, the preview
-  shows a warning. Select the stock again after the integration adds the appliance. A part that
-  is already in Home Keeper keeps the stock that it has.
+  shows a warning. Select the stock again after the integration adds the appliance. If a
+  part that is already in Home Keeper would lose its stock, the preview shows an error and the
+  import writes nothing.
 - **Declarative companions.** These stay in Home Keeper.
 - **Records that are not in the file.** An import never deletes a record.
 
