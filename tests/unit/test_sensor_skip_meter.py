@@ -256,3 +256,47 @@ def test_a_second_done_keeps_that_the_first_had_no_reading():
     st.record_decision(task, "completions", entry["ts"], None, before=before)
     assert entry == old
     assert task["sensor"]["baseline"] == 25000
+
+
+def _chain(*values):
+    """A log of 1 completion an hour, where each one set the next of *values*."""
+    return [
+        {
+            "ts": (NOW + timedelta(hours=i)).isoformat(),
+            "meter_start": start,
+            "reading": value,
+        }
+        for i, (start, value) in enumerate(zip(values, values[1:], strict=False))
+    ]
+
+
+def test_a_move_onto_an_older_entry_closes_the_chain():
+    first, second, third = _chain(0, 100, 200, 300)
+    before = {**usage_task(baseline=300), "completions": [first, second, third]}
+    moved = {**first, "ts": second["ts"]}
+    task = {**before, "completions": [moved, third]}
+    st.move_decision(task, "completions", dict(first), second["ts"], before=before)
+    assert (moved["meter_start"], third["meter_start"]) == (0, 100)
+    assert task["sensor"]["baseline"] == 300
+
+
+def test_a_meter_reset_is_not_the_reading_of_an_older_done():
+    """The Done had no reading, the user set 25000, and then the meter started again."""
+    entry = {"ts": NOW.isoformat(), "meter_start": 100, "meter_set": None}
+    task = {**usage_task(), "completions": [dict(entry)]}
+    st.set_baseline(task, 3)
+    assert task["completions"] == [entry]
+    assert task["sensor"]["baseline"] == 3
+
+
+def test_a_new_reading_takes_the_place_of_a_cleared_one():
+    [entry] = _chain(0, 25000)
+    task = {**usage_task(), "completions": [entry]}
+    old = dict(entry)
+    del entry["reading"]
+    assert st.edit_reading(task, "completions", entry["ts"], old) is None
+    assert entry["meter_set"] == 25000
+    old = dict(entry)
+    entry["reading"] = 26000
+    assert st.edit_reading(task, "completions", entry["ts"], old) == 26000
+    assert "meter_set" not in entry
