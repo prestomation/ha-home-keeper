@@ -29,11 +29,17 @@ def limit_process() -> None:
     """Set the limits of this process, and let Home Assistant go first."""
     import resource
 
-    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES))
-    # The first number gives SIGXCPU, which differs from a stop by the system. The
-    # second one gives SIGKILL.
-    resource.setrlimit(resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS + 5))
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    for kind, limits in (
+        (resource.RLIMIT_AS, (MAX_MEMORY_BYTES, MAX_MEMORY_BYTES)),
+        # The first number gives SIGXCPU, which differs from a stop by the system. The
+        # second one gives SIGKILL.
+        (resource.RLIMIT_CPU, (MAX_CPU_SECONDS, MAX_CPU_SECONDS + 5)),
+        (resource.RLIMIT_CORE, (0, 0)),
+    ):
+        # A system can refuse a limit: macOS has none on memory. The others and the
+        # timeout of Home Assistant still stop a bad file.
+        with contextlib.suppress(OSError, ValueError):
+            resource.setrlimit(kind, limits)
     os.nice(10)
     with contextlib.suppress(OSError):
         # If the computer has no memory left, Linux stops this process first.

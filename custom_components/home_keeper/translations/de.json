@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "KI-Zugriff auf Dokumente",
-          "description": "Die KI-Agenten in Home Assistant können den Text deiner hochgeladenen PDF-Dateien durchsuchen, zum Beispiel Anleitungen und Belege. Die passenden Textstellen gehen an den KI-Dienst des Agenten."
+          "description": "KI-Agenten, auch eine App, die du über MCP verbindest, können den Text deiner hochgeladenen PDF-Dateien durchsuchen, zum Beispiel Anleitungen und Belege. Die passenden Textstellen gehen an den KI-Dienst des Agenten."
         }
       }
     },

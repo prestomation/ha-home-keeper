@@ -123,14 +123,16 @@ Only an admin can change that.
   the user did not name. 1 request can make 5 writes at most, and the agent must then wait for the
   next message of the user. No tool deletes or replaces data.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
-  write in the same request. This rule and the limit of 5 writes do not work over MCP, where each
-  call is a new request.
+  write in the same request. This rule and the limit of 5 writes do not work over MCP, where
+  Home Keeper cannot see when the user sends a new message.
 - **Documents are off at first** because of private data in receipts. Only an admin can set the
-  option `ai_read_documents` for the agents in Home Assistant. It does not apply over MCP, where
-  the app has the account of a signed-in user and can open each document.
+  option `ai_read_documents`. It applies to each agent, also to an app over MCP, and to the search
+  and the link.
 - **A document can hold instructions.** The tool descriptions say that the text is information only.
-  A write fails if the same request read a document. The agent must then wait for the next message
-  of the user. Over MCP there is no such check.
+  After a passage of a document goes out, the write tools of Home Keeper refuse each write in the
+  same request. This does not stop the other tools that the home exposes, such as the to-do tool of
+  Home Assistant, a light or a lock. It ends with the next message of the user, and it does not
+  work over MCP. So text in a PDF can try to use other tools.
 - **A document link is a secret for 15 minutes.** It opens 1 file with no login. Only an app over
   MCP gets it, because a voice agent cannot open a link.
 - **A hostile PDF cannot stop Home Assistant.** A separate process reads each file, with limits on

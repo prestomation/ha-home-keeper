@@ -34,15 +34,21 @@ filter. The answer names the document and the page.
 
 ![The agent explains error E15 and how to clean the filter, each with the page of the manual](../../images/ai-agent-documents.png)
 
-This is off at first, because the text goes to the AI service of the agent. An admin can turn it
-on:
+This is off at first, for 2 reasons:
+
+- The text goes to the AI service of the agent.
+- Text in a PDF can contain instructions to the agent. The agent can then try to use the other
+  tools that you expose to it, such as lights or locks. Turn this on only if you trust your files.
+
+An admin can turn it on. You see the switch after you upload the first PDF file:
 
 1. Open the Home Keeper panel and go to **Settings → General**.
 2. Turn on **AI document access**.
 
 <img src="../../images/ai-agent-settings.png" alt="The General card of the Settings tab, with the switch AI document access" width="736">
 
-The setting is for all documents, so the agent can also find text in a receipt. It sends only the
+The setting is for all agents, also for an app that you connect over MCP. It is for all documents,
+so the agent can also find text in a receipt. It sends only the
 passages that fit your question, up to 4 each time.
 
 The first question about a document can take longer, because Home Keeper reads the file then. The
@@ -50,7 +56,8 @@ first question of all also installs the PDF reader, which needs access to the in
 cannot search a scan with no text, a picture, a PDF with a password or a link to a website. It
 then tells you which document it could not read.
 
-After the agent reads a document, it asks you before it completes or adds a task.
+After the agent reads a document, the Home Keeper tools change nothing until your next message. An
+app over MCP does not have this rule.
 
 ## Complete a task
 

@@ -156,6 +156,10 @@ async def _run_reader(path: Path, library: str) -> dict[str, Any]:
         # The limit on CPU time is a fact about the file. Another stop is not: when the
         # computer has no memory left, the system stops this process first.
         too_large = process.returncode == -signal.SIGXCPU
+        if not too_large:
+            _LOGGER.warning(
+                "The reader of PDF files stopped with code %s", process.returncode
+            )
         return {"error": UNREADABLE if too_large else SLOW}
     if "pages" in result and not any(page.strip() for page in result["pages"]):
         return {"error": NO_TEXT}

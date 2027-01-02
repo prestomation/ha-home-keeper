@@ -16,6 +16,8 @@ from conftest import HA_URL, call_service
 from pdf_files import MANUAL
 from test_documents import _provision
 
+LINK = "get_document_link"
+
 
 def _mcp(ha: requests.Session, method: str, params: dict[str, Any]) -> dict[str, Any]:
     response = ha.post(
@@ -72,11 +74,21 @@ def test_an_app_searches_and_downloads_a_manual(mcp: requests.Session) -> None:
     names = {tool["name"] for tool in _mcp(mcp, "tools/list", {})["tools"]}
     assert "home_keeper__get_document_link" in names
 
+    for tool, args in (("search_documents", {"question": "E15"}), (LINK, {})):
+        call = {
+            "name": f"home_keeper__{tool}",
+            "arguments": {"appliance": name, **args},
+        }
+        off = _mcp(mcp, "tools/call", call)
+        assert "AI document access" in off["content"][0]["text"]
+        assert name not in off["content"][0]["text"]
+    call_service(mcp, "home_keeper", "set_options", {"ai_read_documents": True})
+
     found = _tool(mcp, "search_documents", question="error E15", appliance=name)
     assert found["passages"][0]["page"] == 3, found
     assert "E15 The water protection" in found["passages"][0]["text"]
 
-    (row,) = _tool(mcp, "get_document_link", appliance=name)["documents"]
+    (row,) = _tool(mcp, LINK, appliance=name)["documents"]
     link = row["links"]["this_connection"]
     assert link.startswith(f"{HA_URL}/"), link
     answer = requests.get(link, timeout=10)
@@ -86,4 +98,5 @@ def test_an_app_searches_and_downloads_a_manual(mcp: requests.Session) -> None:
     other = link.replace(asset["id"], "another")
     assert requests.get(other, timeout=10).status_code == 401
 
+    call_service(mcp, "home_keeper", "set_options", {"ai_read_documents": False})
     call_service(mcp, "home_keeper", "delete_asset", {"asset_id": asset["id"]})

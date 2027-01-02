@@ -626,7 +626,7 @@
   "settings.task_device_entities": "在设备页面上启用任务实体",
   "settings.task_device_entities_help": "设备上的每个任务都会在设备页面上添加一个“标记完成”按钮以及到期和逾期传感器。关闭时会禁用它们。事件、通知和计数传感器仍会正常工作，你也可以在设备页面上重新启用单个实体。",
   "settings.ai_read_documents": "AI 文档访问",
-  "settings.ai_read_documents_help": "Home Assistant 中的 AI 代理可以搜索您上传的 PDF 文件的文本，例如说明书和收据。匹配的段落会发送到该代理的 AI 服务。您通过 MCP 连接的应用始终可以这样做。",
+  "settings.ai_read_documents_help": "AI 代理（包括您通过 MCP 连接的应用）可以搜索您上传的 PDF 文件的文本，例如说明书和收据。匹配的段落会发送到该代理的 AI 服务。",
   "settings.problem_sensor_exclude_areas": "排除的区域",
   "settings.problem_sensor_exclude_devices": "排除的设备",
   "settings.problem_sensor_exclude_entities": "排除的传感器",

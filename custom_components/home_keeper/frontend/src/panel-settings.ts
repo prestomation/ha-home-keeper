@@ -31,6 +31,7 @@ import {
   dueTimeSchema,
   generalSchema,
   generalSwitchesSchema,
+  showsDocumentAccess,
   notificationDeliverySchema,
   notificationProfileSchema,
   notificationTriggerSchema,
@@ -347,7 +348,12 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
       // A number box sends a value on each keystroke, and each save reloads the entry
       // and can delete completed one-offs. Typing "30" must not first save "3". The
       // switch below it saves on each change.
-      { commitOnLeave: true, instant: generalSwitchesSchema() },
+      {
+        commitOnLeave: true,
+        instant: generalSwitchesSchema(
+          showsDocumentAccess(p._hass, p._assets, Boolean(opts.ai_read_documents)),
+        ),
+      },
     ),
   );
   // Due time — when a floating task is due (#438).

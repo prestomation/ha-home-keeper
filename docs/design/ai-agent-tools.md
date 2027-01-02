@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/document_text.py
   - custom_components/home_keeper/pdf_text.py
 related: [events-api, store, recurrence, architecture, documents-photos, task-steps]
-source_hash: 5ad03b80a4f2
+source_hash: 33a27698c5c2
 ---
 
 # AI agent tools
@@ -26,7 +26,7 @@ AI agent. Home Keeper adds 8: `find_tasks`, `get_history`, `find_appliances`, `l
 - **G3. Small replies.** A reply has the facts for an answer, in computed form, with a fixed
   limit on its size. A large home does not fill the context of the model.
 - **G4. Private data stays.** Costs, serial numbers, persons and photos never go out. Text from
-  a document goes out only if an admin turns it on, or to an app that a user connected over MCP.
+  a document and a link to it go out only if an admin turns it on.
 - **G5. Usage only.** The tools do what each signed-in user can do in the panel.
 
 ## Non-goals
@@ -95,7 +95,8 @@ back.
 - The request has 5 writes. Words in a note can tell a model to complete each task.
 
 The gate knows a request by its context id, and the next message of the user is a new request.
-MCP makes a new context for each call, so the gate does not work there.
+The gate is off over MCP. There, 1 endpoint makes a context for each call, and the older one (SSE)
+has 1 context for the full connection, so a question would stop each later write.
 
 An `asyncio.Lock` runs 1 write at a time. So 2 equal calls cannot both find that no task
 exists. A completion less than 10 minutes after the last one gives `already_done`, except for
@@ -125,8 +126,10 @@ Only a fact about the file is saved. If the system stops the process, the next q
 uses now (`this_connection`) and the external address, because the app can download from a
 different computer.
 
-The option `ai_read_documents` is off at first. It does not apply over MCP. After a passage goes
-out, `Gate` refuses each write in the same request, so a manual cannot order a write.
+The option `ai_read_documents` is off at first and controls both tools, also over MCP. After a
+passage goes out, `Gate` refuses each write of these tools in the same request. It cannot stop
+other tools, such as `HassListCompleteItem` or a lock, so text in a PDF can still try to use them.
+The panel shows the switch if Home Assistant has the `llm` component and the home has a PDF.
 
 ## Trade-offs
 

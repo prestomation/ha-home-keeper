@@ -346,6 +346,8 @@ export interface Hass {
     external_url?: string | null;
     internal_url?: string | null;
     country?: string | null;
+    // The integrations that Home Assistant runs.
+    components?: string[];
   };
   // Auth token, used to POST a document upload to the Home Keeper HTTP view with an
   // Authorization header (the real `hass` object exposes this; we under-declare it).

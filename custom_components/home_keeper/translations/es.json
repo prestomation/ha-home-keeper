@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Acceso de la IA a documentos",
-          "description": "Los agentes de IA de Home Assistant pueden buscar en el texto de los archivos PDF que subiste, como manuales y recibos. Los fragmentos encontrados se envían al servicio de IA del agente."
+          "description": "Los agentes de IA, también una aplicación que conectas por MCP, pueden buscar en el texto de los archivos PDF que subiste, como manuales y recibos. Los fragmentos encontrados se envían al servicio de IA del agente."
         }
       }
     },

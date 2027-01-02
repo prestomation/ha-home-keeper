@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Dostęp AI do dokumentów",
-          "description": "Agenci AI w Home Assistant mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta."
+          "description": "Agenci AI, także aplikacja połączona przez MCP, mogą przeszukiwać tekst przesłanych plików PDF, takich jak instrukcje i paragony. Pasujące fragmenty trafiają do usługi AI agenta."
         }
       }
     },

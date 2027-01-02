@@ -248,6 +248,18 @@ async def test_a_question_of_create_also_holds_the_request(
     assert len(_completions(hass)) == 4
 
 
+async def test_a_question_does_not_stop_a_connection_over_mcp(
+    hass: HomeAssistant,
+) -> None:
+    """The SSE endpoint has 1 context for the full connection, so for many messages."""
+    connection = _request(platform=llm.MCP)
+    for _ in range(agent_tools.MAX_WRITES + 1):
+        asked = await _call(hass, connection, "complete_task", task="furnace filter")
+        assert asked["ask_user"]
+    done = await _call(hass, connection, "complete_task", task="water filter")
+    assert done["done"] is True
+
+
 async def test_1_request_has_a_limit_of_writes(hass: HomeAssistant) -> None:
     request = _request()
     names = ("Sweep attic", "Mow lawn", "Oil hinges", "Wash car", "Test alarm", "Paint")

@@ -155,6 +155,25 @@ def test_the_limit_on_cpu_time_stops_the_process(tmp_path: Path) -> None:
     assert done.returncode == -signal.SIGXCPU
 
 
+@pytest.mark.parametrize("error", ["ValueError", "OSError"])
+def test_a_system_that_refuses_a_limit_still_reads(tmp_path: Path, error: str) -> None:
+    """macOS refuses the limit on memory. The limit on CPU time must stay."""
+    limits = (
+        f"sys.path.insert(0, {str(_READER.parent)!r})\n"
+        "import pdf_text, resource\n"
+        "real = resource.setrlimit\n"
+        "def refuse(kind, limits):\n"
+        f"    if kind == resource.RLIMIT_AS: raise {error}\n"
+        "    real(kind, limits)\n"
+        "resource.setrlimit = refuse\n"
+        "pdf_text.main(*sys.argv[1:])\n"
+        "assert resource.getrlimit(resource.RLIMIT_CPU)[0] == pdf_text.MAX_CPU_SECONDS"
+    )
+    done = _process(tmp_path, MANUAL, limits)
+    assert json.loads(done.stdout)["total_pages"] == 4
+    assert done.returncode == 0
+
+
 def test_the_limits_of_pages_and_characters(tmp_path: Path) -> None:
     limits = (
         f"sys.path.insert(0, {str(_READER.parent)!r})\n"

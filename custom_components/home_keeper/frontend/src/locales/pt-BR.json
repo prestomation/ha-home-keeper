@@ -649,7 +649,7 @@
   "settings.task_device_entities": "Ativar entidades de tarefa nas páginas de dispositivo",
   "settings.task_device_entities_help": "Cada tarefa em um dispositivo adiciona um botão Marcar como concluída e sensores de vencimento e de atraso à página do dispositivo. Desligado, eles são desativados. Eventos, notificações e os sensores de contagem continuam funcionando, e você pode reativar uma entidade na página do dispositivo.",
   "settings.ai_read_documents": "Acesso da IA a documentos",
-  "settings.ai_read_documents_help": "Os agentes de IA do Home Assistant podem pesquisar no texto dos arquivos PDF que você enviou, como manuais e recibos. Os trechos encontrados vão para o serviço de IA do agente. Um aplicativo que você conecta por MCP sempre pode fazer isso.",
+  "settings.ai_read_documents_help": "Os agentes de IA, também um aplicativo que você conecta por MCP, podem pesquisar no texto dos arquivos PDF que você enviou, como manuais e recibos. Os trechos encontrados vão para o serviço de IA do agente.",
   "settings.problem_sensor_exclude_areas": "Áreas excluídas",
   "settings.problem_sensor_exclude_devices": "Dispositivos excluídos",
   "settings.problem_sensor_exclude_entities": "Sensores excluídos",

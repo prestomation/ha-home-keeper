@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Tekoälyn pääsy asiakirjoihin",
-          "description": "Home Assistantin tekoälyagentit voivat hakea tekstiä lataamistasi PDF-tiedostoista, kuten käyttöohjeista ja kuiteista. Löydetyt kohdat lähetetään agentin tekoälypalveluun."
+          "description": "Tekoälyagentit, myös MCP:n kautta yhdistämäsi sovellus, voivat hakea tekstiä lataamistasi PDF-tiedostoista, kuten käyttöohjeista ja kuiteista. Löydetyt kohdat lähetetään agentin tekoälypalveluun."
         }
       }
     },

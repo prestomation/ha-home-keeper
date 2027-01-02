@@ -670,7 +670,7 @@
   "settings.task_device_entities": "Povolit entity úkolů na stránkách zařízení",
   "settings.task_device_entities_help": "Každý úkol u zařízení přidá na stránku zařízení tlačítko Označit jako hotové a senzory termínu a zpoždění. Vypnuto je zakáže. Události, oznámení a senzory počtu fungují dál a jednotlivou entitu můžete znovu povolit na stránce jejího zařízení.",
   "settings.ai_read_documents": "Přístup AI k dokumentům",
-  "settings.ai_read_documents_help": "Agenti AI v Home Assistantu mohou prohledávat text nahraných souborů PDF, například návodů a účtenek. Nalezené úryvky se odešlou do služby AI daného agenta. Aplikace, kterou připojíte přes MCP, to může dělat vždy.",
+  "settings.ai_read_documents_help": "Agenti AI, i aplikace připojená přes MCP, mohou prohledávat text nahraných souborů PDF, například návodů a účtenek. Nalezené úryvky se odešlou do služby AI daného agenta.",
   "settings.problem_sensor_exclude_areas": "Vyloučené oblasti",
   "settings.problem_sensor_exclude_devices": "Vyloučená zařízení",
   "settings.problem_sensor_exclude_entities": "Vyloučené senzory",

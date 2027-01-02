@@ -628,7 +628,7 @@
   "settings.task_device_entities": "Taakentiteiten op apparaatpagina's inschakelen",
   "settings.task_device_entities_help": "Elke taak op een apparaat voegt een knop Markeren als gedaan en sensoren voor vervaldatum en achterstand toe aan de apparaatpagina. Uit schakelt ze uit. Gebeurtenissen, meldingen en de telsensoren blijven werken, en je kunt een entiteit weer inschakelen op de pagina van het apparaat.",
   "settings.ai_read_documents": "AI-toegang tot documenten",
-  "settings.ai_read_documents_help": "De AI-agents in Home Assistant kunnen zoeken in de tekst van je geüploade pdf-bestanden, zoals handleidingen en bonnen. De gevonden passages gaan naar de AI-dienst van de agent. Een app die je via MCP verbindt, kan dit altijd.",
+  "settings.ai_read_documents_help": "AI-agents, ook een app die je via MCP verbindt, kunnen zoeken in de tekst van je geüploade pdf-bestanden, zoals handleidingen en bonnen. De gevonden passages gaan naar de AI-dienst van de agent.",
   "settings.problem_sensor_exclude_areas": "Uitgesloten gebieden",
   "settings.problem_sensor_exclude_devices": "Uitgesloten apparaten",
   "settings.problem_sensor_exclude_entities": "Uitgesloten sensoren",

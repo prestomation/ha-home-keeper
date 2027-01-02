@@ -628,7 +628,7 @@
   "settings.task_device_entities": "Aktivér opgaveentiteter på enhedssider",
   "settings.task_device_entities_help": "Hver opgave på en enhed tilføjer en knap Markér som udført og sensorer for forfald og overskridelse til enhedssiden. Fra deaktiverer dem. Hændelser, notifikationer og tællesensorerne virker stadig, og du kan aktivere en enkelt entitet igen på dens enhedsside.",
   "settings.ai_read_documents": "AI-adgang til dokumenter",
-  "settings.ai_read_documents_help": "AI-agenterne i Home Assistant kan søge i teksten i dine uploadede PDF-filer, for eksempel manualer og kvitteringer. De afsnit, der passer, sendes til agentens AI-tjeneste. En app, som du forbinder via MCP, kan altid gøre dette.",
+  "settings.ai_read_documents_help": "AI-agenter, også en app, som du forbinder via MCP, kan søge i teksten i dine uploadede PDF-filer, for eksempel manualer og kvitteringer. De afsnit, der passer, sendes til agentens AI-tjeneste.",
   "settings.problem_sensor_exclude_areas": "Udeladte områder",
   "settings.problem_sensor_exclude_devices": "Ekskluderede enheder",
   "settings.problem_sensor_exclude_entities": "Udeladte sensorer",

@@ -2015,13 +2015,31 @@ export function generalSchema(): FormField[] {
 }
 
 /** The switches of the General card: the per-task entities on device pages (#496), and
- *  the reading of documents by an AI agent (#161). Each saves on each change, so they
- *  are not in `generalSchema`, whose number box saves on leave. */
-export function generalSwitchesSchema(): FormField[] {
+ *  the reading of documents by an AI agent (#161), if *documents* is true. Each saves on
+ *  each change, so they are not in `generalSchema`, whose number box saves on leave. */
+export function generalSwitchesSchema(documents: boolean): FormField[] {
   return [
     { name: 'task_device_entities', selector: selBool() },
-    { name: 'ai_read_documents', selector: selBool() },
+    ...(documents ? [{ name: 'ai_read_documents', selector: selBool() }] : []),
   ];
+}
+
+/** Whether the switch for the documents can have an effect. Home Assistant must have the
+ *  `llm` component, which gives tools to an AI agent, and the home must have a PDF. A
+ *  switch that is on always shows, so that an admin can turn it off. */
+export function showsDocumentAccess(
+  hass: Hass | null | undefined,
+  assets: Asset[],
+  on: boolean,
+): boolean {
+  if (on) return true;
+  if (!hass?.config?.components?.includes('llm')) return false;
+  const isPdf = (type?: string | null): boolean => type === 'application/pdf';
+  return assets.some(
+    (asset) =>
+      asset.documents?.some((d) => d.kind === 'file' && isPdf(d.content_type)) ||
+      asset.parts?.some((part) => isPdf(part.file_content_type)),
+  );
 }
 
 /** The spend windows a new install has, in days (the backend `DEFAULT_WINDOWS`). */

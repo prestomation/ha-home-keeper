@@ -39,6 +39,9 @@ from .options import current_options
 #: The platform of a request that comes over MCP, from an app of a signed-in user.
 MCP = "mcp_server"
 
+#: The platform of a request that comes over MCP, from an app of a signed-in user.
+MCP = "mcp_server"
+
 # Home Assistant 2026.10 added these 2 classes. A plain dict is the result before that,
 # and it stops working in 2027.11.
 _TOOL_RESULT: Any = getattr(llm_helper, "ToolResult", None)
@@ -163,7 +166,7 @@ class _WriteTool(_Tool):
     ) -> Any:
         state = _state(hass)
         context = llm_context.context
-        request = context.id if context else None
+        request = _request_id(llm_context)
         async with state.lock:
             reply = state.gate.decide(
                 request, lambda: self._rule(_home(hass, coord), **args)
@@ -200,13 +203,15 @@ _NOT_READ = {
 }
 
 
-def _may_read(coord: HomeKeeperCoordinator, llm_context: llm_helper.LLMContext) -> bool:
-    """Whether the agent can read documents.
+def _request_id(llm_context: llm_helper.LLMContext) -> str | None:
+    """The request of the user that a call is a part of, or None if it is not known.
 
-    Over MCP, a user connected the app with an account that can open each document.
+    Over MCP, the context does not show when the user sends a new message. 1 endpoint
+    makes a context for each call, and the older one (SSE) for each connection, so there
+    a question would stop each later write.
     """
-    options = current_options(coord.entry)
-    return llm_context.platform == MCP or bool(options[OPTION_AI_READ_DOCUMENTS])
+    context = llm_context.context
+    return context.id if context and llm_context.platform != MCP else None
 
 
 class _SearchTool(_Tool):
@@ -219,6 +224,8 @@ class _SearchTool(_Tool):
         args: dict[str, Any],
         llm_context: llm_helper.LLMContext,
     ) -> Any:
+        if not current_options(coord.entry)[OPTION_AI_READ_DOCUMENTS]:
+            return _result(rules.OFF.data, error=rules.OFF.error)
         question = args.pop("question")
         found = rules.find_documents(
             _home(hass, coord), args.get("appliance"), args.get("appliance_id")
@@ -227,9 +234,6 @@ class _SearchTool(_Tool):
             return _result(found.data, error=found.error)
         asset, documents = found
         reply: dict[str, Any] = {"appliance": asset["name"], "passages": []}
-        if not _may_read(coord, llm_context):
-            reply["not_read"] = rules.not_read((d.name, rules.OFF) for d in documents)
-            return _result(reply)
         reasons: list[tuple[str, str]] = []
         files: dict[document_text.StoredFile, str] = {}
         for item in documents:
@@ -260,8 +264,8 @@ class _SearchTool(_Tool):
         ]
         if reasons:
             reply["not_read"] = rules.not_read(reasons)
-        if passages and llm_context.context:
-            _state(hass).gate.close(llm_context.context.id, rules.CONFIRM)
+        if passages:
+            _state(hass).gate.close(_request_id(llm_context), rules.CONFIRM)
         return _result(reply)
 
 
@@ -300,6 +304,8 @@ class _LinkTool(_Tool):
         args: dict[str, Any],
         llm_context: llm_helper.LLMContext,
     ) -> Any:
+        if not current_options(coord.entry)[OPTION_AI_READ_DOCUMENTS]:
+            return _result(rules.OFF.data, error=rules.OFF.error)
         found = rules.find_documents(
             _home(hass, coord), args.get("appliance"), args.get("appliance_id")
         )

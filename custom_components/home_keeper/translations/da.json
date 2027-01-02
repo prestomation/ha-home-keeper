@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "AI-adgang til dokumenter",
-          "description": "AI-agenterne i Home Assistant kan søge i teksten i dine uploadede PDF-filer, for eksempel manualer og kvitteringer. De afsnit, der passer, sendes til agentens AI-tjeneste."
+          "description": "AI-agenter, også en app, som du forbinder via MCP, kan søge i teksten i dine uploadede PDF-filer, for eksempel manualer og kvitteringer. De afsnit, der passer, sendes til agentens AI-tjeneste."
         }
       }
     },

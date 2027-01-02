@@ -923,9 +923,13 @@ def create_task(
 #: The most links in 1 reply.
 MAX_LINKS = 5
 
-OFF = (
-    "AI agents cannot read documents in this home. An admin can change this in the "
-    "Home Keeper panel: Settings, General, AI document access."
+#: The reply of the 2 document tools while the option is off.
+OFF = Reply(
+    {
+        "error": "AI agents cannot read documents in this home. An admin can change "
+        "this in the Home Keeper panel: Settings, General, AI document access."
+    },
+    error=True,
 )
 
 

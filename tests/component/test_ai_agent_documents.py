@@ -124,26 +124,33 @@ def documents(tmp_path: Path) -> Path:
 # ── The search ───────────────────────────────────────────────────────────────
 
 
-async def test_the_search_is_off_at_first(hass: HomeAssistant, documents: Path) -> None:
-    """The reply names the document and the option, and nothing is read."""
+@pytest.mark.parametrize("platform", ["test", llm.MCP])
+async def test_the_documents_are_off_at_first(
+    hass: HomeAssistant, documents: Path, platform: str
+) -> None:
+    """Off means that no agent gets a passage, a link or the name of a document."""
     await _add(hass, "Waschmaschine", "Anleitung", ANLEITUNG)
-    data = await _call(
-        hass, _request(), SEARCH, question="E18", appliance="waschmaschine"
-    )
-    assert data == {
-        "appliance": "Waschmaschine",
-        "passages": [],
-        "not_read": [{"reason": agent_tools.OFF, "documents": ["Anleitung"]}],
-    }
+    request = _request(platform=platform)
+    asked = {"appliance": "waschmaschine"}
+    data = await _call(hass, request, SEARCH, question="E18", **asked)
+    assert data == agent_tools.OFF.data
+    if platform == llm.MCP:
+        assert await _call(hass, request, LINK, **asked) == agent_tools.OFF.data
     assert _texts(documents) == []
 
 
-async def test_an_app_over_mcp_can_always_search(hass: HomeAssistant) -> None:
+async def test_a_document_does_not_stop_a_connection_over_mcp(
+    hass: HomeAssistant, hk: MockConfigEntry
+) -> None:
+    """The SSE endpoint has 1 context for the full connection, so for many messages."""
+    await _allow(hass, hk)
     await _add(hass, "Waschmaschine", "Anleitung", ANLEITUNG)
-    request = _request(platform=llm.MCP)
-    data = await _call(hass, request, SEARCH, question="E18", appliance="waschmaschine")
+    connection = _request(platform=llm.MCP)
+    asked = {"question": "E18", "appliance": "waschmaschine"}
+    data = await _call(hass, connection, SEARCH, **asked)
     assert data["passages"][0]["page"] == 3
-    assert "not_read" not in data
+    data = await _call(hass, connection, "complete_task", task="clean filter")
+    assert data["done"] is True
 
 
 async def test_the_answer_names_the_document_and_the_page(
@@ -201,14 +208,20 @@ async def test_a_part_file_is_searched(
     assert _texts(documents) == []
 
 
-async def test_an_unknown_appliance_is_an_error(hass: HomeAssistant) -> None:
+async def test_an_unknown_appliance_is_an_error(
+    hass: HomeAssistant, hk: MockConfigEntry
+) -> None:
+    await _allow(hass, hk)
     data = await _call(hass, _request(), SEARCH, question="E15", appliance="boiler")
     assert data["error"].startswith("No appliance fits.")
     data = await _call(hass, _request(), SEARCH, question="E15")
     assert data["error"].startswith("No appliance fits.")
 
 
-async def test_an_appliance_with_no_document(hass: HomeAssistant) -> None:
+async def test_an_appliance_with_no_document(
+    hass: HomeAssistant, hk: MockConfigEntry
+) -> None:
+    await _allow(hass, hk)
     data = await _call(
         hass, _request(), SEARCH, question="E15", appliance="Waschmaschine"
     )
@@ -315,6 +328,7 @@ async def test_a_slow_file_answers_in_time_and_is_tried_again(
     assert len((await _read(hass, asset_id, entry["id"]))["pages"]) == 4
 
 
+@pytest.mark.allowed_log(r"The reader of PDF files stopped with code (-9|1)$")
 @pytest.mark.parametrize(
     ("program", "error", "kept"),
     [
@@ -486,7 +500,10 @@ def signed() -> Iterator[None]:
 
 
 @pytest.mark.usefixtures("signed")
-async def test_a_link_has_the_file_and_each_address(hass: HomeAssistant) -> None:
+async def test_a_link_has_the_file_and_each_address(
+    hass: HomeAssistant, hk: MockConfigEntry
+) -> None:
+    await _allow(hass, hk)
     inside, outside = "http://192.168.1.4:8123", "https://home.example.com"
     await _addresses(hass, internal_url=inside, external_url=outside)
     entry = await _add(hass, "Waschmaschine", "Manual")
@@ -526,7 +543,10 @@ async def test_the_addresses(hass: HomeAssistant) -> None:
     assert llm._addresses(hass) == {"external": outside, "internal": inside}
 
 
-async def test_a_link_document_gives_its_own_address(hass: HomeAssistant) -> None:
+async def test_a_link_document_gives_its_own_address(
+    hass: HomeAssistant, hk: MockConfigEntry
+) -> None:
+    await _allow(hass, hk)
     store = coordinator(hass).store
     link = {"kind": "link", "name": "Web", "url": "https://example.com/m"}
     await store.add_asset_document(_asset_id(hass, "Waschmaschine"), link)
@@ -541,7 +561,10 @@ async def test_a_link_document_gives_its_own_address(hass: HomeAssistant) -> Non
     }
 
 
-async def test_a_document_that_goes_away_has_no_link(hass: HomeAssistant) -> None:
+async def test_a_document_that_goes_away_has_no_link(
+    hass: HomeAssistant, hk: MockConfigEntry
+) -> None:
+    await _allow(hass, hk)
     await _add(hass, "Waschmaschine", "Manual")
     request = _request(platform=llm.MCP)
     with patch.object(manuals, "async_sign_document_url", return_value=None):
@@ -553,6 +576,7 @@ async def test_a_document_that_goes_away_has_no_link(hass: HomeAssistant) -> Non
 async def test_only_declared_keys_go_out(
     hass: HomeAssistant, hk: MockConfigEntry
 ) -> None:
+    await _allow(hass, hk)
     await _add(hass, "Waschmaschine", "Manual")
     await _add(hass, "Waschmaschine", "Scan", pdf([[]]))
     await _addresses(

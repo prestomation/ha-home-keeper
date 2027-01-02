@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Accés de la IA als documents",
-          "description": "Els agents d'IA de Home Assistant poden cercar en el text dels fitxers PDF que has pujat, com ara manuals i rebuts. Els fragments trobats s'envien al servei d'IA de l'agent."
+          "description": "Els agents d'IA, també una aplicació que connectes per MCP, poden cercar en el text dels fitxers PDF que has pujat, com ara manuals i rebuts. Els fragments trobats s'envien al servei d'IA de l'agent."
         }
       }
     },

@@ -842,7 +842,7 @@
         },
         "ai_read_documents": {
           "name": "Accès de l'IA aux documents",
-          "description": "Les agents IA de Home Assistant peuvent chercher dans le texte de vos fichiers PDF importés, comme les notices et les reçus. Les passages trouvés sont envoyés au service IA de l'agent."
+          "description": "Les agents IA, y compris une application que vous connectez via MCP, peuvent chercher dans le texte de vos fichiers PDF importés, comme les notices et les reçus. Les passages trouvés sont envoyés au service IA de l'agent."
         }
       }
     },
