@@ -4,7 +4,7 @@
 rename the devices, remove them and add them again, and Home Assistant restarts, in any
 order. The machine runs the pure functions that the listener, the store and the services
 call: ``device_event_names_tasks``, ``reconcile_part_tasks``, ``old_made_task_names``
-and ``resolve_task_ref``. Between 2 steps it checks:
+and ``resolve_task_id``. Between 2 steps it checks:
 
 1. Each task has the name that its device has now, or the last one of a missing device.
 2. No task is made again, and no other field of a task changes.
@@ -138,13 +138,13 @@ class DeviceNames(RuleBasedStateMachine):
     @invariant()
     def the_old_name_is_ambiguous_as_before(self) -> None:
         with pytest.raises(resolve.AmbiguousName) as err:
-            resolve.resolve_task_ref(self.tasks, _OLD, self._old)
+            resolve.resolve_task_id(self.tasks, _OLD, self._old)
         assert err.value.ids == sorted(self.tasks)
 
     @invariant()
     def the_old_name_finds_the_only_task_that_had_it(self) -> None:
         for tid, task in self.tasks.items():
-            found = resolve.resolve_task_ref(
+            found = resolve.resolve_task_id(
                 {tid: task}, _OLD, lambda tid=tid: {tid: self._old()[tid]}
             )
             assert found == tid

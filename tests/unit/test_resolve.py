@@ -324,7 +324,7 @@ OLD = "Replace Descaler (Appliance)"
 
 
 def _ref(tasks_, old):
-    return r.resolve_task_ref(tasks_, OLD, lambda: old)
+    return r.resolve_task_id(tasks_, OLD, lambda: old)
 
 
 def test_the_old_name_finds_the_task_that_has_a_new_name():
@@ -383,16 +383,14 @@ def test_2_present_tasks_with_the_name_are_ambiguous():
 @pytest.mark.parametrize("key", ["", " ", None, 3])
 def test_a_blank_or_bad_reference_finds_no_old_name(key):
     with pytest.raises(r.NotFound):
-        r.resolve_task_ref(
-            tasks(("a", "")), key, lambda: tasks(("a", key), ("b", None))
-        )
+        r.resolve_task_id(tasks(("a", "")), key, lambda: tasks(("a", key), ("b", None)))
 
 
 def test_an_id_needs_no_old_names():
     def no_call():
         raise AssertionError("the old names are not needed")
 
-    assert r.resolve_task_ref(tasks(("a", OLD)), "a", no_call) == "a"
+    assert r.resolve_task_id(tasks(("a", OLD)), "a", no_call) == "a"
 
 
 def test_no_present_and_no_old_name_is_not_found():

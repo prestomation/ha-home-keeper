@@ -1177,7 +1177,7 @@ def old_made_task_names(
     """Every made part task by id, with its name from before 0.41.0.
 
     Until then the device never gave its name. *naming* holds the localized strings of
-    :func:`reconcile_part_tasks`. The result feeds :func:`resolve.resolve_task_ref`.
+    :func:`reconcile_part_tasks`. The result feeds :func:`resolve.resolve_task_id`.
     """
     derived, _changed = reconcile_part_tasks(assets, tasks, now=now, **naming)
     return {

@@ -12,7 +12,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.home_keeper import reconcile
 
@@ -375,3 +375,16 @@ async def test_the_device_page_does_not_repeat_the_device(
     dr.async_get(hass).async_update_device(device.id, name_by_user="Espresso")
     await hass.async_block_till_done()
     assert {name.split(":")[0] for name in shown()} == {"Espresso Replace Descaler"}
+
+
+async def test_the_stored_device_name_is_not_in_the_update_event(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    [asset] = coordinator(hass).store.list_assets()
+    assert asset["device_name"] == "Linea Mini"
+    seen = async_capture_events(hass, "home_keeper_asset_updated")
+    await _call(hass, "update_asset", asset_id=asset["id"], name="Coffee machine")
+    assert [event.data["changed_fields"] for event in seen] == [["name"]]
+    [asset] = coordinator(hass).store.list_assets()
+    assert asset["device_name"] is None

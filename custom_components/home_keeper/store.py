@@ -425,6 +425,7 @@ def _changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     """
     ignore = {"completions", "skips", "last_completed", "next_due", "created"}
     ignore.add(due_cause.DUE_CAUSE)
+    ignore.add("device_name")
     if (
         before.get("recurrence_type")
         == after.get("recurrence_type")

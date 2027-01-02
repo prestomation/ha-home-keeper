@@ -1755,8 +1755,10 @@ def merge_update(existing: dict, updates: dict, *, now: datetime) -> dict:
     # (re-)chosen target. Either way the kind and virtual identifier are immutable.
     merged.update(fields)
     merged["kind"] = existing.get("kind", ASSET_KIND_VIRTUAL)
-    # The stored name belongs to the old device.
-    if merged.get("device_id") != existing.get("device_id"):
+    # The stored name is for an appliance with no name of its own, on this device.
+    if merged.get("device_name") and (
+        merged["name"] or merged.get("device_id") != existing.get("device_id")
+    ):
         merged["device_name"] = None
     # Only rewrite the import/export key when the caller actually sent it, so an
     # import that updates an appliance without restating the key leaves it in place.

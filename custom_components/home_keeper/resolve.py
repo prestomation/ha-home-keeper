@@ -120,15 +120,12 @@ def match_by_name(objects: Mapping[str, Any], key: str) -> str | None:
     return _by_name(list(objects.items()), key, "name")
 
 
-def resolve_task_id(tasks: Mapping[str, Any], key: str) -> str:
-    """The id of the task *key* refers to, by id or by name."""
-    return _resolve(tasks.items(), key, "name")
-
-
-def resolve_task_ref(
-    tasks: Mapping[str, Any], key: str, old_names: Callable[[], Mapping[str, Any]]
+def resolve_task_id(
+    tasks: Mapping[str, Any],
+    key: str,
+    old_names: Callable[[], Mapping[str, Any]] = dict,
 ) -> str:
-    """:func:`resolve_task_id`, which also finds a made task by its old name.
+    """The id of the task *key* refers to, by id or by name, also an old name.
 
     Before 0.41.0 each made task of an appliance with no name of its own said
     "(Appliance)", and an automation can still hold that text. *old_names* gives every

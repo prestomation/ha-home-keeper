@@ -117,7 +117,7 @@ from .resolve import (
     resolve_document_id,
     resolve_part_id,
     resolve_step_id,
-    resolve_task_ref,
+    resolve_task_id,
 )
 from .schema_validators import finite_float
 from .sensor_watcher import (
@@ -1324,7 +1324,7 @@ def _register_services(hass: HomeAssistant) -> None:
 
     def _task_ref(coord: HomeKeeperCoordinator, key: str) -> str:
         store = coord.store
-        resolver = partial(resolve_task_ref, old_names=store.old_part_task_names)
+        resolver = partial(resolve_task_id, old_names=store.old_part_task_names)
         return _ref("task", resolver, store.get_tasks(), key)
 
     def _asset_ref(coord: HomeKeeperCoordinator, key: str) -> str:
