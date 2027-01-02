@@ -278,6 +278,16 @@ describe('the Steps tab', () => {
     expect(q('[data-step-check="r"]')).not.toBe(box);
   });
 
+  it('draws the page again when an entity state changed, for a text that follows the clock', async () => {
+    const { panel, q, all } = await mount(GROUP);
+    panel._live = { ...panel._live, echoUntil: 0 };
+    const box = q('[data-step-check="r"]');
+    const entity = { entity_id: 'todo.home_keeper_tasks', state: '1', last_updated: 'x', attributes: {} };
+    panel.hass = { ...panel.hass, states: { 'todo.home_keeper_tasks': entity } };
+    await waitFor(() => q('[data-step-check="r"]') !== box);
+    expect(boxes(all)).toBe('-xooo');
+  });
+
   it('draws the page again when a load changes more than checks', async () => {
     const { q, elsewhere, all } = await mount(GROUP);
     const box = q('[data-step-check="r"]');

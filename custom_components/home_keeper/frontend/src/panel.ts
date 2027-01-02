@@ -526,12 +526,16 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   private _liveRefresh(hass: Hass): void {
     const busy = this._liveBusy();
     const now = Date.now();
+    const sig = this._live.sig;
     this._live = refreshStep(this._live, {
       type: 'signal',
       sig: hkStateSignal(hass.states),
       busy,
       now,
     });
+    // A new entity state can change a text that follows the clock, such as "Overdue" in the
+    // header. So the page is drawn again, also when the stored data is the same.
+    if (this._live.sig !== sig) this._drawAfterLoad = true;
     if (shouldLoad(this._live, busy, now)) void this._refresh(true);
   }
 
