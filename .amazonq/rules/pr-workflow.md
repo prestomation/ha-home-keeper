@@ -40,20 +40,15 @@ This file sets the Home Keeper PR body layout (R-03) and the process.
   count, disk use) and each change to `admin_only` or `admin_methods` in
   `api_surface.py`, to `docs/SECURITY.md` and to `tests/integration/test_admin_gates.py`.
   If no surface changes, write "No surface changed".
-- **Ask Amazon Q for a review after each push and when you open the PR.** Post a PR
-  comment `/q review {request}`. Follow R-09: ask for skeptical feedback, most serious
-  first. Name these topics: correctness (edge cases, time zones, error paths),
-  maintainability, performance, security, and Home Assistant practice. Fix the valid
-  findings. Answer a false positive as R-08 says.
-- **Never comment on a GitHub issue.** Issues are where users talk to the maintainer.
-  Findings and status go in the PR or in the reply to the person who asked. The PR links
-  the issue with `Fixes #N` and the release closes it. PR comments, `/q review` and
-  replies to review threads are still required. Repo automation that posts from a fixed
-  template (`notify-issues` in `release.yml`, `companion-issues.yml`, the `ha-beta.yml`
-  reporter) is allowed.
-  Only the maintainer posts an issue comment. You can draft one for the maintainer to copy.
-  The `preview-comment` skill (`.claude/skills/preview-comment/SKILL.md`) drafts the note
-  about a preview build.
+- **Review the diff before each push.** A separate subagent reads it with a skeptical eye, most
+  serious finding first. Topics: correctness (edge cases, time zones, error paths),
+  maintainability, performance, security, and Home Assistant practice. Fix the valid findings.
+- **Never post on a PR or an issue.** This includes comments, reviews and replies to review
+  threads. Put a finding, a decision or an answer to a review bot in the PR body. Repo
+  automation that posts from a fixed template is allowed. The PR links the issue with
+  `Fixes #N` and the release closes it.
+  Only the maintainer posts on an issue. The `preview-comment` skill
+  (`.claude/skills/preview-comment/SKILL.md`) drafts the text.
 - Vale does not check commit messages, PR bodies or code comments. The base rules still
   apply to them.
 

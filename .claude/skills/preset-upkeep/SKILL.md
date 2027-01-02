@@ -13,8 +13,8 @@ or extends the catalog, and opens one draft PR. Two scripts do the finding with 
 judgment. You do the judgment.
 
 Follow `AGENTS.md` for everything this file does not say: ASD-STE100 English in all
-user text, tests before a push, CHANGELOG rules, the beta bump, `/q review` after a
-push. Never merge, and never comment on a GitHub issue.
+user text, tests before a push, CHANGELOG rules and the beta bump. Never merge, and never
+post on a PR or an issue.
 
 ## 1. Start
 
@@ -156,6 +156,6 @@ version bump.
   Candidates reviewed, Candidates left, and Pins moved (a count).
 - Open the PR against `main`, not against another branch. The CI workflows run only
   for a PR to `main`, and a later change of the base does not start them.
-- Post `/q review` on the PR with a request that names the integrations you changed.
+- Before the push, let a separate subagent review the diff and the presets you changed.
 - Reply with a short summary in ASD-STE100 English: what you fixed, what you added,
   and the PR link.

@@ -26,16 +26,11 @@ Write all prose in ASD-STE100 English. In chat with the maintainer, add small Ch
 
 ## Scope
 
-- `prestomation/ha-home-keeper` (this repository)
-- `prestomation/ha-home-keeper-library`
-- `prestomation/ha-home-keeper-battery-notes` (glue)
-- `prestomation/ha-home-keeper-bambu-lab` (glue)
-- `prestomation/Pawsistant`
-- `prestomation/ha-integration-template`
-- `prestomation/ha-signal-lights`
-
-Do not touch other repositories. Each repository has its own `AGENTS.md` and `CLAUDE.md`.
-Read them before you brief a worker for that repository.
+Under `prestomation/`: `ha-home-keeper` (this repository), `ha-home-keeper-library`,
+`ha-home-keeper-battery-notes` (glue), `ha-home-keeper-bambu-lab` (glue), `Pawsistant`,
+`ha-integration-template` and `ha-signal-lights`.
+Do not touch other repositories. Read the `AGENTS.md` and `CLAUDE.md` of a repository
+before you brief a worker for it.
 
 ## The backlog
 
@@ -50,9 +45,9 @@ The coordinator edits it with the `ArtifactData` tool.
 - Pin every write with `if_version`. Read the document again after a conflict.
 - Unbuilt ideas stay in each repository's `IDEAS.md`. The backlog points to them.
 
-## Never post on a GitHub issue
+## Never post on GitHub
 
-- The coordinator and every worker never write on a GitHub issue. Comment on PRs only.
+- The coordinator and every worker never write on an issue or a PR. Use the PR body.
 - Status, findings and decisions go in the backlog notes.
 - Do not close an external issue unless the maintainer says so.
 - GitHub issues are input from outside contributors. They are not the backlog.
@@ -76,12 +71,19 @@ Order: P0, then bugs, then dependency batches, then features that the maintainer
 
 - **Bug.** Always fix it. A worker writes the failing test first. This holds for bugs that
   a human opened and for bugs that a bot opened.
-- **Feature request.** Do not build it. A worker makes an options Artifact (see below). The
-  maintainer picks. Then a worker builds the choice.
+- **Feature request.** A worker makes an options Artifact (see below), and then builds the
+  recommended option at once. Do not wait for an answer. The maintainer tests and merges it.
 - **Design item.** Make an Artifact with options and a recommendation. Do not ask first.
 - **Dependency update.** Test all updates together. Ship them when green. Skip an update that
   breaks something. File a `needs-operator` item only if a deep problem blocks later updates.
 - **Idea in `IDEAS.md`.** Rank it in the backlog. Do not build it until the maintainer agrees.
+
+## What counts against an option
+
+- **The size of the code is not a concern.** Never prefer an option because it is less work.
+- **Hidden upkeep is the concern:** a change, for example in Home Assistant, that no test
+  finds and that breaks a user in a way we cannot explain. For each such part, name the test
+  on stable and beta that finds it first, and the message that tells the user how to repair it.
 
 ## Options Artifact for a feature request
 
@@ -89,9 +91,8 @@ A worker builds the Artifact with the `options-page` skill
 ([SKILL.md](../options-page/SKILL.md)). The skill has the template, the order of the page and
 the marker for new parts. The mockups use the real UI, at desktop and phone width.
 
-1. The page gives 1 recommendation and numbered questions with choices.
-2. Put the Artifact link in the backlog item. Set the status to `waiting-operator`.
-3. Do not open a PR for the options. Do not comment on the issue.
+The page gives 1 recommendation, decided by the tenets in [INTENT.md](../../../docs/INTENT.md).
+Put its link in the backlog item. An answer that differs corrects `INTENT.md` and the PR.
 
 ## Workers
 
@@ -100,8 +101,8 @@ the marker for new parts. The mockups use the real UI, at desktop and phone widt
   and a hard debug.
 - A worker may use subagents for independent review, search or test runs. It does not use
   them for small edits.
-- Before you write a brief, read all comments on the item and on its linked PRs.
-- The brief names the item, the links, the repository rules to read, and the exit rules.
+- Before you write a brief, read all comments on the item and on its linked PRs. The brief
+  names the item, the links, the repository rules to read, and the exit rules.
 - The worker writes the failing test first for a bug, runs the repository checks, and reads
   each exit code before it pushes. The checks are in the repository's `AGENTS.md`.
 - The worker pushes the branch. It does not open a PR until the coordinator says so.
@@ -151,7 +152,7 @@ the rubric with the maintainer after 5 merges of kind 7.
 3. The diff changes no admin gate. "Security" in the PR body says no surface changed.
 4. Every check is success or skipped. Read soft gates yourself. Run vale on a docs page as CI
    does: CI reads table cells and lists as one text.
-5. No unresolved blocking finding. Amazon Q alone is never the gate.
+5. No unresolved blocking finding.
 6. At most 10 files and 300 changed lines.
 
 ### Ask first (any item)
