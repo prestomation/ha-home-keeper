@@ -1,6 +1,14 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { blocksMenu, isPressed, opensPage, pressStep } from '../src/press-machine.ts';
+import {
+  blocksMenu,
+  clickActs,
+  holdOf,
+  holdStep,
+  isPressed,
+  opensPage,
+  pressStep,
+} from '../src/press-machine.ts';
 
 const down = (id = 'a', pointer = 1, touch = false) => ({ type: 'down', id, pointer, touch });
 const press = (touch = false) => pressStep(null, down('a', 1, touch));
@@ -137,6 +145,153 @@ describe('model', () => {
         ]),
         (commands) => {
           fc.modelRun(() => ({ model: { on: {}, held: null }, real: { s: null } }), commands);
+        },
+      ),
+    );
+  });
+});
+
+describe('holdStep', () => {
+  const run = (...events) => events.reduce(holdStep, []);
+  const press1 = { type: 'down', key: 'a', pointer: 1 };
+  const timer = { type: 'timer', pointer: 1 };
+  const up = { type: 'up', pointer: 1 };
+  const hold = (phase, key = 'a', pointer = 1) => ({ key, pointer, phase });
+
+  it.each([
+    ['a press', [press1], [hold('pressed')]],
+    ['a tap', [press1, up], []],
+    ['a hold', [press1, timer], [hold('held')]],
+    ['the release of a hold', [press1, timer, up], [hold('released')]],
+    ['the click of a hold', [press1, timer, up, { type: 'click', key: 'a' }], []],
+    ['the end of the wait', [press1, timer, up, timer], []],
+    ['a cancel of a hold', [press1, timer, { type: 'cancel', pointer: 1 }], []],
+    ['a press that leaves', [press1, { type: 'leave', key: 'a', pointer: 1 }], []],
+    ['a leave of another button', [press1, { type: 'leave', key: 'b', pointer: 1 }], [hold('pressed')]],
+    ['a hold that leaves', [press1, timer, { type: 'leave', key: 'a', pointer: 1 }], [hold('held')]],
+    ['a key during a hold', [press1, timer, { type: 'key', key: 'a' }], [hold('held')]],
+    ['a key after a hold', [press1, timer, up, { type: 'key', key: 'a' }], []],
+    ['a second press with no release', [press1, timer, { ...press1, key: 'b' }], [hold('pressed', 'b')]],
+  ])('after %s', (_name, events, state) => {
+    expect(run(...events)).toEqual(state);
+  });
+
+  it('finds the press of a pointer', () => {
+    const s = run(press1, { type: 'down', key: 'a', pointer: 2 });
+    expect(holdOf(s, 2)).toEqual(hold('pressed', 'a', 2));
+    expect(holdOf(s, 3)).toBeUndefined();
+  });
+});
+
+/*
+ * Model test of the buttons. The world knows the source of each click, and the machine
+ * does not. The rule: only the click that ends a hold does nothing. The world keeps, for
+ * each pointer, the button it is down on, and if its hint showed. A release after a hint
+ * owes 1 click, which comes now, or never (`lost`). The wait ends before a click comes
+ * from a tool.
+ */
+const act = (name, check, run) => (...args) => ({
+  check: (w) => check(w, ...args),
+  run: (w, real) => run(w, (e) => (real.s = holdStep(real.s, e)), real, ...args),
+  toString: () => `${name}(${args})`,
+});
+const clickOn = (real, send, key, acts) => {
+  expect(clickActs(real.s, key)).toBe(acts);
+  send({ type: 'click', key });
+};
+/** No click of button *key* is owed. With 1 owed, nothing can tell it from another click. */
+const idle = (w, key) => !Object.values(w.owed).includes(key);
+
+const Press = act(
+  'Press',
+  (w, pointer) => !w.on[pointer],
+  (w, send, _real, pointer, key) => {
+    // A browser sends an owed click before the next press, so it does not come now.
+    for (const p of POINTERS) if (p === pointer || w.owed[p] === key) w.owed[p] = null;
+    w.on[pointer] = { key, hint: false, out: false };
+    send({ type: 'down', key, pointer });
+  },
+);
+const Hint = act(
+  'Hint',
+  (w, pointer) => w.on[pointer] && !w.on[pointer].hint && !w.on[pointer].out,
+  (w, send, _real, pointer) => {
+    w.on[pointer].hint = true;
+    send({ type: 'timer', pointer });
+  },
+);
+const Leave = act(
+  'Leave',
+  (w, pointer) => w.on[pointer] && !w.on[pointer].out,
+  (w, send, _real, pointer) => {
+    w.on[pointer].out = true;
+    send({ type: 'leave', key: w.on[pointer].key, pointer });
+  },
+);
+/** The browser sends the click of a release directly after it. *touch* sends a leave first. */
+const Release = act(
+  'Release',
+  (w, pointer) => w.on[pointer] && idle(w, w.on[pointer].key),
+  (w, send, real, pointer, lost, touch) => {
+    const { key, hint, out } = w.on[pointer];
+    w.on[pointer] = null;
+    send({ type: 'up', pointer });
+    if (touch) send({ type: 'leave', key, pointer });
+    if (!out && !lost) clickOn(real, send, key, !hint);
+    else if (hint) w.owed[pointer] = key;
+  },
+);
+const Cancel = act(
+  'Cancel',
+  (w, pointer) => w.on[pointer],
+  (w, send, _real, pointer) => {
+    w.on[pointer] = null;
+    send({ type: 'cancel', pointer });
+  },
+);
+const WaitEnds = act(
+  'WaitEnds',
+  (w, pointer) => w.owed[pointer] !== null,
+  (w, send, _real, pointer) => {
+    w.owed[pointer] = null;
+    send({ type: 'timer', pointer });
+  },
+);
+const KeyClick = act(
+  'KeyClick',
+  () => true,
+  (w, send, real, key) => {
+    for (const p of POINTERS) if (w.owed[p] === key) w.owed[p] = null;
+    send({ type: 'key', key });
+    clickOn(real, send, key, true);
+  },
+);
+const ToolClick = act(
+  'ToolClick',
+  (w, key) => idle(w, key),
+  (w, send, real, key) => clickOn(real, send, key, true),
+);
+
+describe('model of the card buttons', () => {
+  it('stops only the click that ends a hold', () => {
+    const pointer = fc.constantFrom(...POINTERS);
+    const key = fc.constantFrom(...IDS);
+    const bool = fc.boolean();
+    fc.assert(
+      fc.property(
+        fc.commands([
+          fc.tuple(pointer, key).map((a) => Press(...a)),
+          pointer.map((a) => Hint(a)),
+          pointer.map((a) => Leave(a)),
+          fc.tuple(pointer, bool, bool).map((a) => Release(...a)),
+          pointer.map((a) => Cancel(a)),
+          pointer.map((a) => WaitEnds(a)),
+          key.map((a) => KeyClick(a)),
+          key.map((a) => ToolClick(a)),
+        ]),
+        (commands) => {
+          const model = () => ({ on: {}, owed: { 1: null, 2: null } });
+          fc.modelRun(() => ({ model: model(), real: { s: [] } }), commands);
         },
       ),
     );

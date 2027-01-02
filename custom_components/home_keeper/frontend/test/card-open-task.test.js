@@ -197,6 +197,8 @@ describe('a tap on a card row (#702)', () => {
       q(SNOOZE).dispatchEvent(pointer('pointerleave', 2));
       vi.advanceTimersByTime(600);
       window.dispatchEvent(pointer('pointerup'));
+      // A touch sends this between the release and the click.
+      q(SNOOZE).dispatchEvent(pointer('pointerleave'));
       expect(hints).toHaveBeenCalledTimes(1);
       click(q(SNOOZE));
       expect(card._isOpen('snooze')).toBe(false);
@@ -212,6 +214,7 @@ describe('a tap on a card row (#702)', () => {
       q('.hk-defer-skip').dispatchEvent(pointer('pointerdown', 2));
       click(q('.hk-defer-skip'));
       expect(card._isOpen('skip')).toBe(true);
+      window.dispatchEvent(pointer('pointerup'));
       click(q(`${SNOOZE}[data-id="t 1"]`));
       expect(card._isOpen('snooze')).toBe(false);
     });
@@ -219,6 +222,7 @@ describe('a tap on a card row (#702)', () => {
     it('a hold does not stop the same button of another task', async () => {
       const { q, card } = await press({ refresh: false, others: [{ ...task, id: 't2' }] });
       vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
       click(q(`${SNOOZE}[data-id="t2"]`));
       expect(card._isOpen('snooze')).toBe(true);
     });
@@ -226,8 +230,33 @@ describe('a tap on a card row (#702)', () => {
     it('a hold does not stop another button of the same task', async () => {
       const { q, card } = await press({ refresh: false });
       vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer('pointerup'));
       click(q('.hk-defer-skip'));
       expect(card._isOpen('skip')).toBe(true);
+    });
+
+    it.each([
+      ['a click with no press acts after a short wait', 'pointerup', 400],
+      ['a click acts at once after a cancel, which gives no click', 'pointercancel', 0],
+    ])('%s', async (_name, end, wait) => {
+      // A mouse that holds a button through a refresh gives no click. Voice control and
+      // a screen reader send a click with no pointer and no key.
+      const { q, card } = await press();
+      vi.advanceTimersByTime(600);
+      window.dispatchEvent(pointer(end));
+      vi.advanceTimersByTime(wait);
+      click(q(SNOOZE));
+      expect(card._isOpen('snooze')).toBe(true);
+    });
+
+    it('forgets the press when the card goes away', async () => {
+      const off = vi.spyOn(window, 'removeEventListener');
+      const { card, hints } = await press();
+      off.mockClear();
+      card.remove();
+      expect(off.mock.calls.map(([type]) => type)).toContain('pointerup');
+      vi.advanceTimersByTime(600);
+      expect(hints).not.toHaveBeenCalled();
     });
 
     it('a pointer that leaves the button stops the hint', async () => {

@@ -74,6 +74,15 @@ import {
   type OverlayKind,
   type OverlayState,
 } from './overlay-state';
+import {
+  CLICK_WAIT_MS,
+  HOLD_MS,
+  clickActs,
+  holdOf,
+  holdStep,
+  type Hold,
+  type HoldEvent,
+} from './press-machine';
 import { openStepsQuestion, stepCountText, stepCounts } from './steps';
 import { TaskPhotoUrlCache, coverOf, taskPhotoKey } from './task-photos';
 import { MAX_TASK_PHOTOS } from './limits';
@@ -126,8 +135,6 @@ const MDI_SKIP =
 const MDI_DUE_TODAY =
   'M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .89-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2V5a2 2' +
   ' 0 00-2-2m0 16H5V8h14v11m-7-9v2h4v3h-4v2l-4-3.5 4-3.5Z';
-/** How long a press has to be held before the row action explains itself. */
-const LONG_PRESS_MS = 500;
 // mdi:plus — the header "add task" action.
 const MDI_PLUS = 'M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z';
 // `ha-icon` name for the per-task document chip pointing at an uploaded file. The
@@ -553,9 +560,43 @@ export class HomeKeeperCard extends HTMLElement {
   /** The open form and dialogs, and where the keyboard goes when one closes
    *  (`overlay-state.ts`, the same rules as the panel). */
   private _overlay: OverlayState = NO_OVERLAY;
-  /** The buttons whose hold just showed its hint. The click of that release does nothing,
-   *  also on the button that a refresh drew in its place. */
-  private readonly _explained = new Set<string>();
+  /** The presses on the action buttons of the rows (`press-machine.ts`). */
+  private _holds: readonly Hold[] = [];
+  /** The timer of each pointer: the hold, or the wait for the click after it. */
+  private readonly _holdTimers = new Map<number, number>();
+  /** On the window, because a refresh can replace the button before the release. */
+  private readonly _holdEnd = (e: PointerEvent): void => {
+    this._holdStep({ type: e.type === 'pointerup' ? 'up' : 'cancel', pointer: e.pointerId });
+    if (holdOf(this._holds, e.pointerId)) this._holdTimer(e.pointerId, CLICK_WAIT_MS);
+  };
+
+  private _holdStep(e: HoldEvent): void {
+    this._setHolds(holdStep(this._holds, e));
+  }
+
+  /** Keep the timers and the window listeners only for the presses that need them. */
+  private _setHolds(holds: readonly Hold[]): void {
+    this._holds = holds;
+    for (const [pointer, timer] of this._holdTimers) {
+      if (holdOf(holds, pointer)) continue;
+      window.clearTimeout(timer);
+      this._holdTimers.delete(pointer);
+    }
+    const isDown = holds.some((h) => h.phase !== 'released');
+    for (const type of ['pointerup', 'pointercancel'] as const) {
+      if (isDown) window.addEventListener(type, this._holdEnd, true);
+      else window.removeEventListener(type, this._holdEnd, true);
+    }
+  }
+
+  private _holdTimer(pointer: number, ms: number, then?: () => void): void {
+    window.clearTimeout(this._holdTimers.get(pointer));
+    const timer = window.setTimeout(() => {
+      this._holdStep({ type: 'timer', pointer });
+      then?.();
+    }, ms);
+    this._holdTimers.set(pointer, timer);
+  }
 
   private _isOpen(kind: OverlayKind): boolean {
     return isOpen(this._overlay, kind);
@@ -732,6 +773,7 @@ export class HomeKeeperCard extends HTMLElement {
     this._confirmHandle?.close();
     this._confirmHandle = null;
     this._push.stop();
+    this._setHolds([]);
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -1710,38 +1752,25 @@ export class HomeKeeperCard extends HTMLElement {
       root.querySelectorAll<HTMLElement>(cls).forEach((b) => {
         (b as HTMLElement & { path?: string }).path = icon;
         const key = `${cls} ${b.dataset.id}`;
-        let timer: number | undefined;
-        let pointer: number | undefined;
+        const hint = (): void =>
+          toast(this, pressKey ? t(pressKey) : `${t(labelKey)} — ${t(hintKey)}`);
         // No pointermove here: a finger never holds perfectly still, so cancelling on
         // movement would make the hold near-impossible on the surface it exists for.
         // A scroll sends pointercancel, which is the signal that actually means it.
-        const cancel = (): void => {
-          window.clearTimeout(timer);
-          for (const evt of ['pointerup', 'pointercancel']) window.removeEventListener(evt, release);
-        };
-        // Only the pointer that started the press ends it, not a second finger.
-        const release = (e: Event): void => {
-          if ((e as PointerEvent).pointerId === pointer) cancel();
-        };
         b.addEventListener('pointerdown', (e) => {
-          cancel();
-          this._explained.delete(key);
-          pointer = (e as PointerEvent).pointerId;
-          // On the window, because a refresh can replace this button before the release.
-          for (const evt of ['pointerup', 'pointercancel']) window.addEventListener(evt, release);
-          timer = window.setTimeout(() => {
-            this._explained.add(key);
-            toast(this, pressKey ? t(pressKey) : `${t(labelKey)} — ${t(hintKey)}`);
-          }, LONG_PRESS_MS);
+          const pointer = (e as PointerEvent).pointerId;
+          this._holdStep({ type: 'down', key, pointer });
+          this._holdTimer(pointer, HOLD_MS, hint);
         });
-        b.addEventListener('pointerleave', release);
-        // A key press is a new question, so an old hold does not stop it.
-        b.addEventListener('keydown', () => {
-          this._explained.delete(key);
+        b.addEventListener('pointerleave', (e) => {
+          this._holdStep({ type: 'leave', key, pointer: (e as PointerEvent).pointerId });
         });
+        b.addEventListener('keydown', () => this._holdStep({ type: 'key', key }));
         b.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (this._explained.delete(key)) return;
+          const acts = clickActs(this._holds, key);
+          this._holdStep({ type: 'click', key });
+          if (!acts) return;
           const task = this._tasks.find((x) => x.id === b.dataset.id);
           if (task) open(task);
         });

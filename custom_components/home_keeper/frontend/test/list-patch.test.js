@@ -95,7 +95,8 @@ describe('a patched list equals a new draw', () => {
       const [a, b] = [drawn(panel), fresh(panel)];
       expect(a === b, `after step ${i} (${steps.join(',')}) ${where(a, b)}`).toBe(true);
     }
-  });
+    // 60 draws take 1 s, and 8 s on a loaded machine.
+  }, 60_000);
 });
 
 describe('a row that did not change is kept', () => {

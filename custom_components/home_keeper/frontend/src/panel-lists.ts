@@ -51,6 +51,7 @@ import {
   isPressed,
   opensPage,
   pressStep,
+  HOLD_MS,
   type PressEvent,
   type PressState,
 } from './press-machine';
@@ -84,11 +85,6 @@ import {
   toast,
   type AssetTreeEntry,
 } from './utils';
-
-/** A press held at least this long opens the task's page rather than its action
- *  sheet — the same threshold the dashboard card uses for its own press and hold
- *  (see `card.ts`). */
-const HOLD_MS = 500;
 
 /** One-time orientation banner that explains the kinds of tasks a newcomer will see
  *  mixed in the list. Dismissed permanently, server-side per-user (see

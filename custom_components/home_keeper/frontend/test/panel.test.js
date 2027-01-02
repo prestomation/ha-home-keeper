@@ -2315,6 +2315,14 @@ describe('Task layouts', () => {
     );
   }, 60_000);
 
+  it.each(['tiles', 'board'])('opens nothing for a deleted task that the %s still draw', async (layout) => {
+    const { panel, opened } = await holdOn(layout);
+    panel._tasks = panel._tasks.filter((x) => x.id !== 't2');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(panel.shadowRoot.querySelector('.hk-press[data-id="t2"]')).toBeTruthy();
+    expect(opened).toEqual([]);
+  });
+
   it('opens nothing for a card that a refresh put in a closed group', async () => {
     const { panel, opened } = await holdOn('tiles');
     const group = document.createElement('details');
