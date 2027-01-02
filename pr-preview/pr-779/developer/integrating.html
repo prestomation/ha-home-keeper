@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Integrating with Home Keeper | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/developer/integrating"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-developer-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-developer-current"><meta data-rh="true" property="og:title" content="Integrating with Home Keeper | Home Keeper"><meta data-rh="true" name="description" content="This guide is for authors of other Home Assistant integrations that push recurring tasks"><meta data-rh="true" property="og:description" content="This guide is for authors of other Home Assistant integrations that push recurring tasks"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-779/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/developer/integrating"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/developer/integrating" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/developer/integrating" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Integrating","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-779/developer/integrating"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-779/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-779/assets/js/runtime~main.f4194245.js" defer="defer"></script>
-<script src="/ha-home-keeper/pr-preview/pr-779/assets/js/main.64807418.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-779/assets/js/runtime~main.f5290614.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-779/assets/js/main.67513759.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -188,13 +188,12 @@ is new and starts at <code>stock: null</code>. Do not send <code>stock</code>, b
 you leave out is removed only if it has no stock and no other part uses it. To name the
 devices that use shared stock, write a &quot;Used by&quot; line in the part <code>notes</code>.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="stock-and-source">Stock and <code>source</code><a href="#stock-and-source" class="hash-link" aria-label="Direct link to stock-and-source" title="Direct link to stock-and-source" translate="no">​</a></h3>
-<p><code>home_keeper.set_task_consumable</code> sets the parts of a task in a <code>parts</code> list of
-<code>{asset_id, part_id, quantity}</code>. It replaces the links. <code>parts: []</code> unlinks. The old
-<code>asset_id</code>, <code>part_id</code> and <code>quantity</code> fields log 1 warning per run. They will be removed in a
-later release. A completion takes <code>quantity</code> (default: the part <code>consume_quantity</code>) off each
-part. The links are in <code>source[&quot;parts&quot;]</code> and in the task events. A completion keeps 1
-<code>stock_drawn</code> record for each part, and <code>delete_completion</code> gives each back. A part with
-<code>stock_source: {asset_id, part_id}</code> uses that stock: records and events name that part.</p>
+<p><code>home_keeper.set_task_consumable</code> sets the parts of a task in a <code>parts</code> list of <code>{asset_id, part_id, quantity}</code>. It replaces the links. <code>parts: []</code> unlinks. The old <code>asset_id</code>, <code>part_id</code> and <code>quantity</code>
+fields log 1 warning per run, and a later release removes them. A completion takes <code>quantity</code>
+(default: the part <code>consume_quantity</code>) off each part. Read the links in <code>source[&quot;parts&quot;]</code> and in the
+task events. A completion keeps 1 <code>stock_drawn</code> record for each part, and <code>delete_completion</code> gives
+each back. A part with <code>stock_source: {asset_id, part_id}</code> uses that stock: records and events name
+that part. In a new link, <code>consume_quantity</code> is in the <code>stock_unit</code> you send (null: no unit).</p>
 <p>For a use that is not a task, call <code>home_keeper.adjust_part_stock</code> with a negative <code>delta</code>.
 The response is <code>{stock, applied_delta, reorder_at, unit, status}</code>. To undo, send
 <code>applied_delta</code> back negated, because it differs from <code>delta</code> when the count stops at 0. Each

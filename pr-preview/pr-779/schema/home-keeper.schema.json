@@ -160,7 +160,14 @@
                   "type": "number"
                 },
                 "stock_unit": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 },
                 "consume_quantity": {
                   "type": "number"
@@ -529,6 +536,31 @@
               }
             ]
           },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "indent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -548,6 +580,22 @@
               "properties": {
                 "completed_at": {
                   "type": "string"
+                },
+                "steps_checked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "steps_total": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "steps_groups_checked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "note": {
                   "type": "string"
@@ -577,6 +625,22 @@
               "properties": {
                 "skipped_at": {
                   "type": "string"
+                },
+                "steps_checked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "steps_total": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "steps_groups_checked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "note": {
                   "type": "string"
