@@ -21,6 +21,7 @@ import {
   getTimeZone,
   intervalText,
   monthByText,
+  meterConsumed,
   normalizeIcon,
   recurrenceSummary,
   round1,
@@ -1792,7 +1793,7 @@ function usageHint(
       reading: `${reading}${unit}`,
     });
   }
-  const consumed = round1(reading - baseline);
+  const consumed = round1(meterConsumed(reading, baseline) as number);
   if (consumed >= target) {
     return t('hint.sensor.usageAlreadyDue', {
       baseline: `${baseline}${unit}`,
