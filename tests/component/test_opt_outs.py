@@ -1,6 +1,6 @@
 """The checks and the store of the component tier work, and each opt-out has a reason.
 
-A check that cannot fail checks nothing, so the first 2 tests make each one fire.
+A check that cannot fail checks nothing, so the first tests make each one fire.
 The last test lists each test that opts out of a check: a new opt-out is a change of
 this list, so it shows in review.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import gc
 import logging
 import time
 from pathlib import Path
@@ -23,6 +24,7 @@ HERE = Path(__file__).parent
 #: Every test that opts out of the loop-step budget, as ``file::test``.
 LOOP_STEP_OPT_OUTS = {
     "test_opt_outs.py::test_the_loop_step_monitor_sees_a_long_step",
+    "test_opt_outs.py::test_a_collection_before_the_step_does_not_hide_a_long_step",
 }
 #: Every test that allows a warning log, as ``file::test``.
 ALLOWED_LOGS = {
@@ -56,6 +58,36 @@ async def test_a_long_preparation_does_not_count(loop_steps: LoopSteps) -> None:
     await loop_steps.start_over()
     await asyncio.sleep(0)
     assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
+
+
+async def test_a_full_garbage_collection_is_not_in_the_time_of_a_step(
+    loop_steps: LoopSteps,
+) -> None:
+    def _slow(phase: str, info: dict[str, int]) -> None:
+        if phase == "start":
+            time.sleep(LOOP_STEP_BUDGET + 0.05)
+
+    gc.callbacks.append(_slow)
+    try:
+        gc.collect()
+    finally:
+        gc.callbacks.remove(_slow)
+    await asyncio.sleep(0)
+    assert 0 < loop_steps.longest < LOOP_STEP_BUDGET
+
+
+@pytest.mark.loop_steps_opt_out(reason="it makes a long step to test the monitor")
+async def test_a_collection_before_the_step_does_not_hide_a_long_step(
+    loop_steps: LoopSteps,
+) -> None:
+    """A collection in another thread starts long before the step and ends in it."""
+    await loop_steps.start_over()
+    loop_steps._on_gc("start", {"generation": 2})
+    await asyncio.sleep(LOOP_STEP_BUDGET + 0.05)
+    loop_steps._on_gc("stop", {"generation": 2})
+    _long_work()
+    await asyncio.sleep(0)
+    assert loop_steps.longest > LOOP_STEP_BUDGET
 
 
 @pytest.mark.allowed_log("on purpose", reason="it tests the log check")

@@ -20,6 +20,7 @@ beside them. For the same reason the unit lane ignores this folder.
 from __future__ import annotations
 
 import asyncio
+import gc
 import logging
 import re
 import time
@@ -54,11 +55,26 @@ CHECKED_LOGGERS = ("custom_components.home_keeper", "homeassistant.helpers.templ
 
 
 class LoopSteps:
-    """Times every event-loop step (each ``Handle._run``) while it is on."""
+    """Times every event-loop step (each ``Handle._run``) while it is on.
+
+    The time of a full garbage collection does not count. It walks all objects of the
+    test run, takes some 100 ms and comes in any step of any test.
+    """
 
     def __init__(self) -> None:
         self.on = False
+        self._started = self._collecting = self._collected = 0.0
         self._clear()
+
+    def _on_gc(self, phase: str, info: dict[str, int]) -> None:
+        if info["generation"] < 2:
+            return
+        if phase == "start":
+            self._collecting = time.perf_counter()
+        else:
+            # Another thread can start it before the step. It stops the loop too.
+            begin = max(self._collecting, self._started)
+            self._collected += time.perf_counter() - begin
 
     def _clear(self) -> None:
         self.longest = 0.0
@@ -91,20 +107,23 @@ class LoopSteps:
         def timed(handle: asyncio.Handle) -> None:
             if not steps.on:
                 return original(handle)
-            start = time.perf_counter()
+            steps._collected = 0.0
+            start = steps._started = time.perf_counter()
             try:
                 return original(handle)
             finally:
-                spent = time.perf_counter() - start
+                spent = time.perf_counter() - start - steps._collected
                 steps.samples.append(spent)
                 if spent > steps.longest:
                     steps.longest = spent
                     steps.where = steps.describe(handle)
 
         asyncio.events.Handle._run = timed  # type: ignore[method-assign]
+        gc.callbacks.append(steps._on_gc)
         try:
             yield
         finally:
+            gc.callbacks.remove(steps._on_gc)
             asyncio.events.Handle._run = original  # type: ignore[method-assign]
 
 
