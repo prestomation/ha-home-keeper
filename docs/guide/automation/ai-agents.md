@@ -1,7 +1,7 @@
 # AI agents
 
 If you use an AI agent in Home Assistant, it can answer questions about your maintenance,
-complete a task, and add a task for you. This needs Home Assistant 2026.8 or later, and an
+complete a task or a step, and add a task for you. This needs Home Assistant 2026.8 or later, and an
 AI agent that uses the **Assist** tools. In the settings of the agent, this is the option
 that lets it control your devices.
 
@@ -56,6 +56,12 @@ If more than 1 task fits your words, nothing changes until you choose:
 
 ![The agent finds 2 furnace filter tasks, asks which one is done, and completes the one in the attic](../../images/ai-agent-complete.png)
 
+If the task has [steps](../tasks/task-steps.md), tell the agent which ones you did, for example
+"I drained the garden hose". It checks off the step or the group of steps, and the task stays
+open until you say that it is done. If you complete a task that has open steps, the agent
+completes it at once and tells you which steps were open. To go back, delete the completion in
+the history of the task, and the checks come back.
+
 A task with **Require tag scan** still needs its tag. The agent cannot complete it.
 
 ## Add a task
@@ -81,15 +87,15 @@ service. If your AI model runs at home, the data stays at home.
 
 | Sent for your question | Never sent by these tools |
 | --- | --- |
-| Names, due dates and history dates of tasks | Costs |
+| Names, steps, due dates and history dates of tasks | Costs |
 | Completion notes, and the note of 1 appliance | Serial numbers |
 | Brand, model and dates of appliances | Persons |
 | Part numbers and stock | Photos |
 | Names of documents | |
 | Passages from PDF files, if an admin turned this on | |
 
-A note goes to the AI service as you wrote it, so keep a password or a door code out of your
-notes.
+A note and a step go to the AI service as you wrote them, so keep a password or a door code out
+of both.
 
 ## Turn the tools off
 

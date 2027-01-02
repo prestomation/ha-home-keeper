@@ -371,6 +371,7 @@ async def test_no_write_follows_a_document_in_the_same_request(
     assert order in data["passages"][0]["text"]
     for tool, args in (
         ("complete_task", {"task": "clean filter"}),
+        ("check_step", {"step": "clean filter"}),
         ("create_task", {"name": "Call 555", "due": dt_util.now().date().isoformat()}),
     ):
         assert await _call(hass, request, tool, **args) == agent_tools.CONFIRM.data

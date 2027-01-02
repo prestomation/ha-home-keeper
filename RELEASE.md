@@ -168,10 +168,10 @@ does not bump the version or cut a real release. `preview-release.yml` does the 
 - **Same-repository PRs only.** A fork PR gets no write token.
 - **Owner approval.** To make each build wait for approval, add **Required reviewers** to the
   `preview-release` environment (Settings → Environments).
-- **Version.** The workflow takes the `X.Y.Z` core of `manifest.json` and stamps
-  `X.Y.Z.dev<pr>` into the zip's manifest only. It never commits the change, so the
-  release gates do not apply. The `.dev<pr>` version sorts *below* `X.Y.Z`, so HACS
-  never offers it as an update. The PR number keeps it unique.
+- **Version.** The workflow takes the `X.Y.Z` core of `manifest.json`. It stamps `X.Y.Z.dev<pr>`
+  into `manifest.json` and `PANEL_VERSION` of the zip only, so the panel footer shows it too. It
+  never commits the change, so the release gates do not apply. The `.dev<pr>` version sorts
+  *below* `X.Y.Z`, so HACS never offers it as an update. The PR number keeps it unique.
 - **Build.** It runs `ci/build-panel.sh` and `ci/build-zip.sh`, as `release.yml` does.
   It then publishes a GitHub pre-release with tag `vX.Y.Z.dev<pr>` and `home_keeper.zip`
   attached, and posts a sticky PR comment with the install steps.

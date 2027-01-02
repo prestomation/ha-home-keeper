@@ -9,7 +9,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.home_keeper import agent_tools as tools
-from custom_components.home_keeper import models
+from custom_components.home_keeper import models, steps
 
 pytestmark = pytest.mark.property
 
@@ -74,3 +74,35 @@ def test_an_equal_name_never_makes_a_second_task(names: list[str], name: str) ->
 def test_similar_is_the_same_in_both_directions(one: str, other: str) -> None:
     assert tools.similar(one, other) == tools.similar(other, one)
     assert tools.similar(one, one)
+
+
+@given(
+    rows=st.lists(st.tuples(_NAMES, st.integers(0, 1), st.booleans()), max_size=6),
+    said=_NAMES,
+    checked=st.booleans(),
+)
+def test_a_step_reply_is_what_the_store_then_shows(
+    rows: list[tuple[str, int, bool]], said: str, checked: bool
+) -> None:
+    """Kills each mutant that checks a wrong step or gives a wrong count."""
+    home = _home(["prep"])
+    (task,) = home.tasks.values()
+    task["steps"] = models.normalize_steps(
+        [{"text": text, "indent": indent, "done": done} for text, indent, done in rows],
+    )
+    fits = [s for s in task["steps"] if tools.has_all(said, s["text"])]
+    reply = tools.check_step(home, step=said, checked=checked)
+    if len(fits) != 1:
+        assert len(fits) == 0 or (reply.asked and reply.write is None)
+        return
+    if reply.write is None:
+        assert reply.data["already_done"] is True
+    else:
+        assert reply.write["step_id"] == fits[0]["id"]
+        assert steps.check(task, reply.write["step_id"], reply.write["done"])
+    step = steps.find_step(task, fits[0]["id"])
+    counts = steps.step_counts(task)
+    assert step is not None
+    assert reply.data["checked"] is step["done"] is checked
+    assert reply.data["steps_checked"] == counts["done"]
+    assert reply.data["steps_total"] == counts["total"]

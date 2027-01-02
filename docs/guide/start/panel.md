@@ -104,8 +104,8 @@ The layout is saved for your user, so it is the same on every device.
 The task and appliance lists are compact, so more rows fit. On a phone, each task row keeps
 its **Done** button.
 
-A task page has the tabs **Schedule**, **Notes**, and **History**, and it opens on
-**Schedule**. Each tab has its own address, such as `/home-keeper/tasks/<id>/notes`.
+A task page has the tabs **Schedule**, [**Steps**](../tasks/task-steps.md), **Notes**, and
+**History**, and it opens on **Schedule**. Each tab has its own address, such as `/home-keeper/tasks/<id>/notes`.
 
 ![A task's page open on its Schedule tab, showing the recurrence and next due date](../../images/7-panel-task-detail.png)
 
@@ -131,6 +131,7 @@ select **Create**.
 The copy starts without:
 
 - the completion history
+- the checks of its [steps](../tasks/task-steps.md)
 - the starting reading of a meter task
 - the NFC tag and the require-scan setting
 - the required completion fields

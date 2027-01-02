@@ -20,6 +20,12 @@ export const MAX_TASK_PHOTO_BYTES = 25 * 1024 * 1024;
 /** How many photos a task holds — mirrors MAX_TASK_PHOTOS in const.py. */
 export const MAX_TASK_PHOTOS = 6;
 
+/** How many steps a task holds — mirrors MAX_TASK_STEPS in const.py. */
+export const MAX_TASK_STEPS = 100;
+
+/** The longest text of a step — mirrors MAX_STEP_TEXT_LEN in const.py. */
+export const MAX_STEP_TEXT_LEN = 255;
+
 /**
  * The largest websocket frame Home Assistant accepts — mirrors MAX_IMPORT_WS_BYTES
  * in const.py.

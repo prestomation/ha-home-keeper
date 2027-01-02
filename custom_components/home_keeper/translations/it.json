@@ -103,6 +103,10 @@
           "name": "Collegamenti della scheda",
           "description": "Collegamenti a elettrodomestici da mostrare nella riga della scheda dashboard di questa attività — un elenco di oggetti (asset_id, entry_id) che puntano ai link di documenti o metadati di un elettrodomestico. Di solito impostati dall'editor delle attività del pannello."
         },
+        "steps": {
+          "name": "Passaggi",
+          "description": "I passaggi dell'attività, in ordine, ognuno con un testo e un id e un indent facoltativi. Ometti l'id di un nuovo passaggio. Imposta indent su 1 per mettere un passaggio sotto quello che lo precede."
+        },
         "task_chips": {
           "name": "Chip dell'attività",
           "description": "Chip di metadati forniti dall'integrazione, mostrati nell'elenco delle attività e nella scheda dashboard — un elenco di oggetti (label, icon?, url?). Non modificabili dall'utente nel pannello."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Collegamenti della scheda",
           "description": "Collegamenti a elettrodomestici da mostrare nella riga della scheda dashboard di questa attività (sostituisce l'insieme attuale) — un elenco di oggetti (asset_id, entry_id). Di solito impostati dall'editor delle attività del pannello."
+        },
+        "steps": {
+          "name": "Passaggi",
+          "description": "Sostituisce i passaggi dell'attività con questo elenco, in ordine. Invia l'id di un passaggio salvato per mantenerne la spunta e il rientro. Imposta indent su 1 o 0 per cambiarlo."
         },
         "task_chips": {
           "name": "Chip dell'attività",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Origine",
           "description": "Marcatore facoltativo in formato libero restituito nell'evento home_keeper_task_skipped, così che un'integrazione contribuente possa riconoscere e ignorare il salto che ha attivato (prevenzione dei cicli). Home Keeper non lo interpreta."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Spunta passaggio",
+      "description": "Spunta 1 passaggio di un'attività o toglie la spunta. Per un passaggio con sottopassaggi, questo vale per tutti i suoi sottopassaggi. L'attività resta aperta finché non la completi.",
+      "fields": {
+        "task_id": {
+          "name": "Nome o ID attività",
+          "description": "L'id o il nome dell'attività."
+        },
+        "step_id": {
+          "name": "Testo o ID del passaggio",
+          "description": "Il testo o l'id del passaggio. Usa l'id se 2 passaggi hanno lo stesso testo."
+        },
+        "done": {
+          "name": "Fatto",
+          "description": "Attivo spunta il passaggio. Disattivo toglie la spunta."
+        },
+        "origin": {
+          "name": "Origine",
+          "description": "Un marcatore che l'evento home_keeper_task_step_checked ripete. Un'integrazione lo usa per ignorare le proprie modifiche."
         }
       }
     },
@@ -1235,6 +1265,7 @@
               "task_triggered": "Attività attivata",
               "task_snoozed": "Attività posposta",
               "task_skipped": "Attività saltata",
+              "task_step_checked": "Passaggio dell'attività spuntato",
               "task_due_today_set": "Attività in scadenza oggi",
               "task_skip_updated": "Salto aggiornato",
               "task_skip_removed": "Salto rimosso",
@@ -1313,6 +1344,10 @@
     "task_skipped": {
       "name": "Attività saltata",
       "description": "Si attiva quando un'attività viene saltata."
+    },
+    "task_step_checked": {
+      "name": "Passaggio dell'attività spuntato",
+      "description": "Si attiva quando un passaggio di un'attività viene spuntato o la spunta viene tolta."
     },
     "task_due_today_set": {
       "name": "Attività in scadenza oggi",
@@ -1496,6 +1531,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Più passaggi dell'attività hanno il testo {name}. Usa invece un id: {ids}"
+    },
+    "unknown_step": {
+      "message": "L'attività non ha il passaggio {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

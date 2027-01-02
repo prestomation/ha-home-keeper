@@ -1,22 +1,22 @@
 ---
 title: AI agent tools
-summary: The tools that let an AI agent read data and documents, and complete and create tasks.
+summary: The tools that let an AI agent read data and documents, and change tasks and steps.
 implements:
   - custom_components/home_keeper/agent_tools.py
   - custom_components/home_keeper/llm.py
   - custom_components/home_keeper/document_search.py
   - custom_components/home_keeper/document_text.py
   - custom_components/home_keeper/pdf_text.py
-related: [events-api, store, recurrence, architecture, documents-photos]
-source_hash: a0649daf6903
+related: [events-api, store, recurrence, architecture, documents-photos, task-steps]
+source_hash: 277da5fb31fb
 ---
 
 # AI agent tools
 
 Home Assistant 2026.8 and later lets an integration add tools to the built-in tool set of an
-AI agent. Home Keeper adds 7: `find_tasks`, `get_history`, `find_appliances`,
-`list_low_stock`, `complete_task`, `create_task` and `search_documents`. An app over MCP also
-gets `get_document_link`. Each name starts with `home_keeper__`.
+AI agent. Home Keeper adds 8: `find_tasks`, `get_history`, `find_appliances`, `list_low_stock`,
+`complete_task`, `check_step`, `create_task` and `search_documents`. An app over MCP also gets
+`get_document_link`. Each name starts with `home_keeper__`.
 
 ## Goals
 
@@ -42,9 +42,9 @@ gets `get_document_link`. Each name starts with `home_keeper__`.
 
 `agent_tools.py` is pure. Each rule takes a `Home` (tasks, assets, the time, area names) and
 gives a `Reply`: the data, and for a write the service data. `llm.py` declares the tools,
-calls the rule, and calls the service `complete_task` or `add_task` with the context of the
+calls the rule, and calls the service of the same action with the context of the
 request. So the service checks, the events and the user of the write are the same as for a
-call by hand. A completion has the origin `home_keeper_ai_agent`.
+call by hand. A completion and a check have the origin `home_keeper_ai_agent`.
 
 Home Assistant imports `llm.py` itself. An older version never does, so the file has no
 version check. Home Assistant 2026.10 added `ToolResult` and `ToolAnnotations`. Without them,
@@ -70,6 +70,18 @@ matches inside a name.
 A new task asks if `similar` finds an active task: 1 name has all words of the other, or half
 of all words are in both. A task of a different appliance and a completed one-off task do not
 count.
+
+### Steps
+
+`find_tasks` gives the count of the checked steps, and for 1 match each step with its group.
+`check_step` first looks for the words in the text of a step, so the name of a group finds only
+the group. If nothing fits, it also looks in the name of the group and of the task. The rule runs
+`steps.check` on a copy to get the counts for the reply, and the service does the write.
+
+`complete_task` does not ask about open steps, as each other surface with no dialog
+([task-steps](task-steps.md#done-with-open-steps)). An automation or a speaker can have nobody who
+answers, and then the task stays due. The reply has `open_steps`, which the agent must tell the
+user. An undo puts the checks back.
 
 ### 1 question in each request
 
@@ -116,6 +128,8 @@ out, `Asked` refuses each write in the same request, so a manual cannot order a 
   computer. pdfminer.six is 9 times slower.
 - **Install pypdf at the first search** over **a requirement in the manifest**: a home with no
   internet access still loads Home Keeper after an update.
+- **Complete and tell** over **a question about open steps**: the work of the user is recorded,
+  but a user who forgot a step must undo the completion.
 - **English errors** over **translated errors**: the model reads them, not the user.
 
 ## One-way doors

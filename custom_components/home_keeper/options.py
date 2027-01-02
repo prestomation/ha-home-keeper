@@ -309,6 +309,19 @@ def current_options(entry: ConfigEntry) -> dict[str, Any]:
     return _normalize(dict(entry.options), _empty_options(), read=True)
 
 
+def with_built_in_profile(
+    opts: dict[str, Any], todo_entity_id: str | None
+) -> dict[str, Any]:
+    """Normalized *opts* as a client reads them, with the built-in profile.
+
+    *todo_entity_id* is the entity id of Home Keeper's own to-do list.
+    """
+    return {
+        **opts,
+        OPTION_PROFILES: profiles.with_built_in(opts[OPTION_PROFILES], todo_entity_id),
+    }
+
+
 # The device-id lists in a profile filter. A profile filter matches a task on these.
 _PROFILE_DEVICE_KEYS = ("devices", "exclude_devices")
 
