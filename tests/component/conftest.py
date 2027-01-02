@@ -20,6 +20,7 @@ beside them. For the same reason the unit lane ignores this folder.
 from __future__ import annotations
 
 import asyncio
+import gc
 import logging
 import re
 import time
@@ -36,7 +37,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.home_keeper import assets as asset_model
-from custom_components.home_keeper import models
+from custom_components.home_keeper import models, recurrence
 from custom_components.home_keeper.const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from custom_components.home_keeper.coordinator import (
     HomeKeeperCoordinator,
@@ -44,7 +45,7 @@ from custom_components.home_keeper.coordinator import (
 )
 
 #: The longest event-loop step a component test may take, with asyncio debug on.
-#: The service calls of a companion measure 20 to 40 ms on a store of 300 tasks
+#: The service calls of a companion measure 5 to 60 ms on a store of 300 tasks
 #: (``test_service_loop_steps.py``). A shared CI runner is several times slower and
 #: varies, so the budget is about 4 times that.
 LOOP_STEP_BUDGET = 0.25
@@ -108,10 +109,21 @@ class LoopSteps:
             asyncio.events.Handle._run = original  # type: ignore[method-assign]
 
 
+@pytest.fixture(autouse=True, scope="module")
+def unfreeze_after_the_file() -> Iterator[None]:
+    """Give back the memory that ``loop_steps`` froze. For each test it is slow."""
+    yield
+    gc.unfreeze()
+
+
 @pytest.fixture(autouse=True)
 async def loop_steps(request: pytest.FixtureRequest) -> AsyncIterator[LoopSteps]:
     """Fail a test whose body holds the event loop longer than the budget."""
     steps = LoopSteps()
+    # A full garbage collection can come in any step. It would walk all objects of the
+    # test run, which takes some 100 ms. Now it walks only the objects of this test.
+    gc.collect()
+    gc.freeze()
     loop = asyncio.get_running_loop()
     debug, slow = loop.get_debug(), loop.slow_callback_duration
     loop.set_debug(True)
@@ -156,7 +168,10 @@ def checked_logs(
 
 
 def build_store(*, tasks: int = 6, assets: int = 2, history: int = 3) -> dict[str, Any]:
-    """A store document of *tasks* tasks and *assets* virtual appliances."""
+    """A store document of *tasks* tasks and *assets* virtual appliances.
+
+    Each task has *history* completions.
+    """
     now = dt_util.now()
     task_map: dict[str, Any] = {}
     asset_map: dict[str, Any] = {}
@@ -174,17 +189,17 @@ def build_store(*, tasks: int = 6, assets: int = 2, history: int = 3) -> dict[st
     for i in range(tasks):
         data: dict[str, Any] = {"name": f"Task {i}", "notes": "Some notes"}
         if i % 3 == 0:
-            data["rrule"] = f"FREQ=WEEKLY;INTERVAL={1 + i % 4};BYDAY=MO,TH"
+            data["rrule"] = f"FREQ=WEEKLY;INTERVAL={1 + i % 2};BYDAY=MO,TH"
             data["anchor"] = (now - timedelta(days=400)).isoformat()
         else:
             data["interval"] = 1 + i % 12
             data["unit"] = "weeks"
-            data["last_completed"] = (now - timedelta(days=i % 30)).isoformat()
-        task = models.build_task(data, now=now)
-        task["history"] = [
-            {"ts": (now - timedelta(days=7 * (h + 1))).isoformat()}
-            for h in range(history)
-        ]
+        # As the store does it: each completion is made at its own time, oldest first.
+        last = now - timedelta(days=i % 30)
+        task = models.build_task(data, now=last - timedelta(weeks=history))
+        for week in reversed(range(history)):
+            done = last - timedelta(weeks=week)
+            recurrence.apply_completion(task, done, now=done)
         task_map[task["id"]] = task
     return {"tasks": task_map, "assets": asset_map}
 
