@@ -549,8 +549,8 @@ _PART_SCHEMA = vol.Schema(
 )
 
 # A part list. A caller can send a part of ``list_assets`` back as it is: the read-only
-# keys and the empty fields are dropped first. A part always has an id, a name and a type:
-# no id would make a new part, and no type would make a consumable.
+# keys and the empty fields are dropped first. A part always has an id, a name and a
+# type: no id would make a new part, and no type would make a consumable.
 _CLEARABLE_PART_KEYS = frozenset(map(str, _PART_SCHEMA.schema)) - {
     "id",
     "name",
