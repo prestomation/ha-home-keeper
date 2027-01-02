@@ -720,6 +720,9 @@ _NO_OWN_STOCK: dict[str, Any] = {
 }
 """The fields that a part with a ``stock_source`` leaves to that other part."""
 
+STOCK_HOME_KEYS: tuple[str, ...] = (*_NO_OWN_STOCK, "stock_source")
+"""The fields that say where the stock of a part is, and how much there is."""
+
 
 def _normalize_part(raw: Any, *, today: date | None = None) -> dict:
     """Validate and normalize a single part dict.

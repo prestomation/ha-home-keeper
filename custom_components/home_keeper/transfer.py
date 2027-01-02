@@ -32,6 +32,7 @@ with an injected clock and runs to completion *before* anything reaches disk.
 
 from __future__ import annotations
 
+import copy
 import uuid
 from collections.abc import Container
 from dataclasses import dataclass, field, replace
@@ -2123,6 +2124,68 @@ def _parent_id(
     return resolve.match_by_name(stored_assets, key)
 
 
+def _drop_faulty_links(
+    links: list[tuple[PlannedRecord, int, dict[str, Any]]],
+    after: dict[str, dict[str, Any]],
+    stored: dict[str, dict[str, Any]],
+    problems: list[Problem],
+) -> None:
+    """Undo each planned link that ``assets.stock_source_fault`` refuses.
+
+    A part that is here already gets its stored stock back, count and link, because the
+    link of the file has cleared them. Any other part has no stock. 1 undo can make
+    another link right or wrong, so the check starts again after each one. The links
+    that the file changes come first: they are the cause of a fault in a stored one.
+    A part that is undone 2 times loses the link, so this always ends.
+    """
+
+    def before(record: PlannedRecord, part: dict[str, Any]) -> dict[str, Any]:
+        asset = stored.get(record.record_id) or {}
+        return assets_model.find_part(asset, part["id"]) or {}
+
+    links = sorted(
+        links,
+        key=lambda link: (
+            before(link[0], link[2]).get("stock_source") == link[2]["stock_source"]
+        ),
+    )
+    undone: set[str] = set()
+    while found := next(
+        (
+            (fault, *link)
+            for link in links
+            if (
+                fault := assets_model.stock_source_fault(
+                    after, link[0].payload, link[2]
+                )
+            )
+        ),
+        None,
+    ):
+        fault, record, position, part = found
+        old = {} if part["id"] in undone else before(record, part)
+        undone.add(part["id"])
+        part["stock_source"] = None
+        for key in assets_model.STOCK_HOME_KEYS:
+            if key in old:
+                part[key] = copy.deepcopy(old[key])
+        kept = part["stock_source"] or part["stock"] is not None
+        problems.append(
+            Problem(
+                "appliances",
+                record.index,
+                f"appliances[{record.index}].parts[{position}].stock_source",
+                f"{fault.rstrip('.')}, so this part "
+                + (
+                    "keeps the stock that it has here."
+                    if kept
+                    else "has no stock. Select the stock again."
+                ),
+                severity="warning",
+            )
+        )
+
+
 def _settle_stock_sources(
     planned_assets: list[PlannedRecord],
     stored: dict[str, dict[str, Any]],
@@ -2134,8 +2197,8 @@ def _settle_stock_sources(
     """Point each planned ``stock_source`` at a part that is there after the import.
 
     It runs when each appliance has its id, because a part can use the stock of an
-    appliance further down in the document. A link that finds no such part is dropped
-    with a warning, so the import still works and that part has no stock. To remove a
+    appliance further down in the document. A link that cannot work is dropped with a
+    warning, so the import still works. To remove a
     part whose stock another part still uses is an error, as in each other edit.
     """
     after = {**stored, **{r.record_id: r.payload for r in planned_assets}}
@@ -2155,18 +2218,7 @@ def _settle_stock_sources(
         except resolve.ResolveError:
             continue  # the check below reports the link as it was written
         part["stock_source"] = {"asset_id": asset_id, "part_id": part_id}
-    for record, position, part in links:
-        if fault := assets_model.stock_source_fault(after, record.payload, part):
-            part["stock_source"] = None
-            problems.append(
-                Problem(
-                    "appliances",
-                    record.index,
-                    f"appliances[{record.index}].parts[{position}].stock_source",
-                    f"{fault}, so this part has no stock. Select the stock again.",
-                    severity="warning",
-                )
-            )
+    _drop_faulty_links(links, after, stored, problems)
     for record in planned_assets:
         kept = {part["id"] for part in record.payload["parts"]}
         before = stored.get(record.record_id) or {}

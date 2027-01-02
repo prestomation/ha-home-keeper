@@ -91,6 +91,17 @@ async def test_1_call_can_add_the_holder_and_the_link_to_it(
         await _call(hass, "update_asset", asset_id="Tap", parts=[other])
 
 
+async def test_an_empty_link_from_an_export_gives_the_part_its_own_stock(
+    hass: HomeAssistant, hk: Any
+) -> None:
+    await _home(hass)
+    part = {"id": _part(hass, "Tap")["id"], "name": "Cartridge", "stock": 4}
+    sent = {**part, "stock_source": "", "area_id": "", "where": ""}
+    await _call(hass, "update_asset", asset_id="Tap", parts=[sent])
+    stored = _part(hass, "Tap")
+    assert (stored["stock_source"], stored["stock"]) == (None, 4)
+
+
 async def test_a_completion_draws_the_shared_stock_and_fires_1_event(
     hass: HomeAssistant, hk: Any
 ) -> None:

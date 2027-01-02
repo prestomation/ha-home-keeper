@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 import hk_assets as a
 import hk_transfer as tr
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from test_store_consumable import NOW, _FakeHass, _FakeStore, _run, _task, store_mod
 
 LATER = datetime(2026, 7, 1, 12, tzinfo=UTC)
@@ -383,6 +385,82 @@ def test_a_link_to_nothing_is_dropped_with_a_warning():
     )
     assert problem.message.startswith("the stock_source of B is not a part")
     assert _planned(plan, "Tap")["parts"][1]["stock_source"] is None
+
+
+_GONE = {"asset_id": "gone", "part_id": "p"}
+
+
+def _export_with_link(asset, link):
+    """An export of *asset* in which its 1 part uses the stock of *link*."""
+    document = tr.build_document([], [asset], now=NOW)
+    (part,) = document["appliances"][0]["parts"]
+    for key in (*a.STOCK_HOME_KEYS, "area"):
+        part.pop(key, None)
+    part["stock_source"] = link
+    return document
+
+
+def test_a_bad_link_in_a_file_does_not_erase_the_stored_count():
+    place = {"area_id": "garage", "where": "Shelf", "reorder_at": 1}
+    fridge = _asset("Fridge", {"name": "Filter", "stock": 5, **place})
+    plan = _plan(_export_with_link(fridge, _GONE), [fridge])
+    assert plan.ok
+    (problem,) = plan.problems
+    assert problem.message.endswith("so this part keeps the stock that it has here.")
+    assert _planned(plan, "Fridge")["parts"] == fridge["parts"]
+
+
+@pytest.mark.parametrize("tap_first", [None, True, False])
+def test_a_part_that_others_use_keeps_its_count_on_import(tap_first):
+    """The file links the holder to a third part. The tap still uses the holder."""
+    fridge, tap = _pair()
+    third = _asset("Cellar", {"name": "Box", "stock": 1})
+    document = _export_with_link(fridge, _link(third))
+    if tap_first is not None:
+        tap_record = tr.build_document([], [tap], now=NOW)["appliances"]
+        document["appliances"][0 if tap_first else 1 : 0] = tap_record
+    plan = _plan(document, [fridge, tap, third])
+    (problem,) = plan.problems
+    assert "another part, so this part keeps the stock" in problem.message
+    assert _planned(plan, "Fridge")["parts"] == fridge["parts"]
+    if tap_first is not None:
+        assert _planned(plan, "Tap")["parts"] == tap["parts"]
+
+
+_LINKS = st.sampled_from([None, "", 0, 1, 2, "gone"])
+
+
+@pytest.mark.property
+@given(holder=st.sampled_from([None, 0, 1, 2]), links=st.tuples(_LINKS, _LINKS, _LINKS))
+def test_an_import_never_leaves_a_bad_link_or_loses_a_count(holder, links):
+    """3 appliances with 1 part each. Before, all use the stock of *holder*, or each
+    has its own. The file gives each a link to any part, to none, or says nothing."""
+    home = [_asset(name, {"name": "P", "stock": 3}) for name in "ABC"]
+    for index, asset in enumerate(home):
+        if holder not in (None, index):
+            part = {"id": asset["parts"][0]["id"], "name": "P"}
+            part["stock_source"] = _link(home[holder])
+            home[index] = a.merge_update(asset, {"parts": [part]}, now=NOW)
+    document = tr.build_document([], home, now=NOW)
+    for record, link in zip(document["appliances"], links, strict=True):
+        (part,) = record["parts"]
+        part.pop("stock", None)
+        if link in (None, ""):
+            part["stock"] = 7
+        if link is None:
+            del part["stock_source"]
+        else:
+            part["stock_source"] = (
+                _link(home[link]) if isinstance(link, int) else link and _GONE
+            )
+    plan = _plan(document, home)
+    assert plan.ok
+    after = {r.record_id: r.payload for r in plan.records}
+    for asset in home:
+        a.check_stock_sources(after, after[asset["id"]])
+        (old,), (new,) = asset["parts"], after[asset["id"]]["parts"]
+        if old["stock"] is not None and not new["stock_source"]:
+            assert new["stock"] in (3, 7)
 
 
 def test_an_unclear_name_is_dropped_too():
