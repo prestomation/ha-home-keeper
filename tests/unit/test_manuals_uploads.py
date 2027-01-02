@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import copy
 import importlib.util
 import inspect
 import sys
@@ -366,7 +367,7 @@ def test_x02_1_an_upload_whose_record_is_gone_after_the_body_writes_nothing(
     hass, tmp_path, kind, after, error
 ):
     hass.coord = types.SimpleNamespace(store=_OpenStore({"a1": _appliance()}))
-    new = None if after is None else _OpenStore(after)
+    new = None if after is None else _OpenStore(copy.deepcopy(after))
 
     def reload() -> None:
         hass.coord = new and types.SimpleNamespace(store=new)
@@ -587,7 +588,7 @@ def test_x02_1_a_task_photo_upload_uses_the_store_after_the_body(
     hass, tmp_path, after, answer
 ):
     old = _TaskStore({"t1": {"id": "t1"}})
-    new = None if after is None else _TaskStore(after)
+    new = None if after is None else _TaskStore(copy.deepcopy(after))
     hass.coord = types.SimpleNamespace(store=old)
 
     def reload() -> None:
