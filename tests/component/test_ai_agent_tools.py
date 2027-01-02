@@ -7,8 +7,11 @@ rules of each tool.
 
 from __future__ import annotations
 
+import ast
 import asyncio
+import importlib.util
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -256,6 +259,31 @@ async def test_a_question_does_not_stop_a_connection_over_mcp(
         assert asked["ask_user"]
     done = await _call(hass, connection, "complete_task", task="water filter")
     assert done["done"] is True
+
+
+def test_home_assistant_gives_mcp_this_platform() -> None:
+    """The gate is off for this platform only, so the name must be the real one.
+
+    This tier does not have the packages of the MCP server, so the test reads its
+    source: each ``LLMContext`` has ``platform=DOMAIN``.
+    """
+    spec = importlib.util.find_spec("homeassistant.components.mcp_server")
+    assert spec and spec.origin
+    folder = Path(spec.origin).parent
+    platforms = [
+        ast.unparse(word.value)
+        for node in ast.walk(ast.parse((folder / "http.py").read_text("utf-8")))
+        if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("LLMContext")
+        for word in node.keywords
+        if word.arg == "platform"
+    ]
+    assert platforms and set(platforms) == {"DOMAIN"}
+    domains = [
+        ast.literal_eval(node.value)
+        for node in ast.parse((folder / "const.py").read_text("utf-8")).body
+        if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "DOMAIN"
+    ]
+    assert domains == [llm.MCP]
 
 
 async def test_1_request_has_a_limit_of_writes(hass: HomeAssistant) -> None:
