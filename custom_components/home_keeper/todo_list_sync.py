@@ -299,7 +299,7 @@ class TodoListSync(TodoSyncDriver):
         self._ask = {
             key
             for key, entry in settled.items()
-            if todo_list.GONE_AT in entry and (key in plan.ask or key in self._ask)
+            if todo_list.GONE_AT in entry and key in (plan.ask | self._ask) - plan.left
         }
         self._ask_user(settled)
         if not completed:

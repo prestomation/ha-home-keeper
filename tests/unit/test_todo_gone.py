@@ -167,10 +167,10 @@ def test_a_mark_stays_while_the_option_is_off(monkeypatch):
     assert world.question() is not None
 
 
-def test_a_buy_task_whose_line_never_came_counts_for_nothing(monkeypatch):
-    world = _World(monkeypatch, uid=None, added_at="2026-06-01T00:00:00-04:00")
-    for _ in range(3):
-        world.read(TASK_LINE)
+@pytest.mark.parametrize("added_at", ["2026-06-01T00:00:00-04:00", NOW.isoformat()])
+def test_a_buy_task_whose_line_never_came_counts_for_nothing(monkeypatch, added_at):
+    world = _World(monkeypatch, uid=None, added_at=added_at)
+    world.read(TASK_LINE)
     world.read()
     world.read()
     assert world.store.completed == [(T1, ORIGIN)]
@@ -184,6 +184,7 @@ def test_a_buy_task_whose_line_never_came_counts_for_nothing(monkeypatch):
         ({"uid": "here"}, 0),
         ({"uid": None, "summary": "Here"}, 0),
         ({"uid": "gone", "dismissed": True}, 0),
+        ({"uid": None, "summary": "Late", "added_at": "2026-06-15T09:00:00"}, 0),
         ({"uid": "gone", "entity_id": "todo.unread"}, 0),
     ],
 )

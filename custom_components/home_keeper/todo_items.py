@@ -419,7 +419,7 @@ def lines_gone(
     """How many entries of the other sync have a line that is not in this read, by list.
 
     1 list can hold lines of both syncs. A line that a person took off some time ago
-    (``dismissed``) does not count.
+    (``dismissed``) does not count, nor does a line that no pass saw yet (``added_at``).
     """
     gone: dict[str, int] = {}
     claimed: set[tuple[str, str]] = set()
@@ -439,10 +439,10 @@ def lines_gone(
             older=entry.get("older"),
             taken=uids.get(entity_id, ()),
         )
-        if line is None:
-            gone[entity_id] = gone.get(entity_id, 0) + 1
-        else:
+        if line is not None:
             claimed.add((entity_id, item_identity(line)))
+        elif not entry.get("added_at"):
+            gone[entity_id] = gone.get(entity_id, 0) + 1
     return gone
 
 

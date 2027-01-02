@@ -91,12 +91,14 @@ If the option is off or has no effect, a removed item is added again after 5 to 
 #### When 2 or more tasks are gone from a list
 
 If 2 or more tasks are gone from a list, and none of the items that it showed before are
-left, Home Keeper does not complete them. Buy tasks on the list count too, but the question
-does not show them. After 5 to 10 minutes, an admin gets the question
+left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets the question
 **Tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
 
 - **Complete them**: you checked off all of them.
 - **Put them back**: the list lost them. Home Keeper adds them again.
+
+Buy tasks from the shopping list setting count too, so the question can show only 1 task. It
+does not show the buy tasks, and **Put them back** does not add them again.
 
 If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
 again. The question goes away when each task is completed or back on the list.
