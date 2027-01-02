@@ -1040,7 +1040,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await measuredPart.scrollIntoViewIfNeeded();
   await expect(measuredPart.getByText('Stock unit', { exact: false })).toBeVisible();
   // The stock can also come from another part, on any appliance (#589).
-  await expect(measuredPart.getByText('Stock from', { exact: false }).first()).toBeVisible();
+  await expect(measuredPart.getByText('Stock source', { exact: false }).first()).toBeVisible();
   await page.waitForTimeout(BEAT * 2);
   const buyPart = partsSection.locator('.hk-part').last();
   await openPart(buyPart);

@@ -282,6 +282,8 @@
     "589b-pr-shared-stock.png": {"kind": "evidence"},
     "589c-panel-mobile-shared-stock-used.png": {"kind": "evidence"},
     "589c-pr-shared-stock-used.png": {"kind": "evidence"},
+    "589d-panel-mobile-stock-unit.png": {"kind": "evidence"},
+    "589d-pr-stock-unit.png": {"kind": "evidence"},
     "593a-panel-mobile-part-place.png": {"kind": "evidence"},
     "593a-panel-part-place.png": {"kind": "guide", "capture": "screenshots-part-location"},
     "593a-pr-part-place.png": {"kind": "evidence"},

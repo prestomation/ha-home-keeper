@@ -4,7 +4,7 @@
  */
 import { Page } from '@playwright/test';
 import { areaId } from './part-places';
-import { callService } from './tests/helpers';
+import { callService, openPart } from './tests/helpers';
 
 export const HOLDER_NAME = 'Garage fridge';
 export const USER_NAME = 'Kitchen tap';
@@ -51,6 +51,31 @@ export async function addSharedStock(page: Page): Promise<{ holder: Asset; user:
     ],
   });
   return { holder: await assetNamed(HOLDER_NAME), user: await assetNamed(USER_NAME) };
+}
+
+/** Open the form of the appliance on the page, and type a new unit for its first part. */
+export async function setStockUnit(page: Page, unit: string): Promise<void> {
+  const panel = page.locator('home-keeper-panel').first();
+  await panel.locator('.d-edit').click();
+  const section = panel
+    .locator('#hk-asset-form details.hk-collapsible')
+    .filter({ hasText: 'Parts & wear items' })
+    .first();
+  if ((await section.getAttribute('open')) === null) {
+    await section.locator('summary').first().click();
+  }
+  const part = section.locator('.hk-part').first();
+  await openPart(part);
+  // Through the form's own event: the fields of Home Assistant change with its version.
+  await part.locator('ha-form').first().evaluate(
+    (el: HTMLElement & { data: object }, value: string) =>
+      el.dispatchEvent(
+        new CustomEvent('value-changed', {
+          detail: { value: { ...el.data, stock_unit: value } },
+        }),
+      ),
+    unit,
+  );
 }
 
 /** Delete both. The user goes first, because a stock in use cannot be deleted. */

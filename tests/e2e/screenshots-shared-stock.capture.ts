@@ -8,9 +8,10 @@
  *  589a. The choice of the stock in the part form.
  *  589b. The part on its appliance page, with the shared count.
  *  589c. The dialog that names the parts that use a stock.
+ *  589d. The question before a new unit removes the amounts in the old unit.
  */
 import { expect, test, Locator, Page } from '@playwright/test';
-import { addSharedStock, removeSharedStock } from './shared-stock';
+import { addSharedStock, removeSharedStock, setStockUnit } from './shared-stock';
 import { openPanel, openPart } from './tests/helpers';
 import { docShot, drawerFrame } from './shots';
 import { DESKTOP, PHONE } from './viewports';
@@ -40,7 +41,7 @@ async function shots(
   }
   const part = section.locator('.hk-part').first();
   await openPart(part);
-  const choice = part.locator('ha-selector-select').filter({ hasText: 'Stock from' }).last();
+  const choice = part.locator('ha-selector-select').filter({ hasText: 'Stock source' }).last();
   await expect(choice).toBeVisible();
   await choice.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(700);
@@ -63,6 +64,14 @@ async function shots(
     phone ? '589c-panel-mobile-shared-stock-used' : '589c-pr-shared-stock-used',
   );
   await page.keyboard.press('Escape');
+
+  await setStockUnit(page, 'packs');
+  await panel.locator('#a-save').click();
+  await expect(page.locator('#hk-confirm-body')).toContainText('Tap cartridge (Kitchen tap): 2');
+  await page.waitForTimeout(500);
+  await docShot(page, phone ? '589d-panel-mobile-stock-unit' : '589d-pr-stock-unit');
+  await page.locator('.hk-confirm-actions > *').first().click();
+  await panel.locator('#a-cancel').click();
 }
 
 test('capture the shared stock of parts', async ({ page }) => {

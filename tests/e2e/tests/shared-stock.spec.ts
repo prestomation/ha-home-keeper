@@ -1,5 +1,12 @@
 import { test, expect, Locator, Page } from '@playwright/test';
-import { addSharedStock, assetNamed, HOLDER_NAME, removeSharedStock, USER_NAME } from '../shared-stock';
+import {
+  addSharedStock,
+  assetNamed,
+  HOLDER_NAME,
+  removeSharedStock,
+  setStockUnit,
+  USER_NAME,
+} from '../shared-stock';
 import { callService, openPanel, openPart } from './helpers';
 
 /** 1 stock that the parts of 2 appliances use (#589). */
@@ -61,7 +68,7 @@ test.describe('Home Keeper: the stock that parts share', { tag: '@responsive' },
     }
     const part = section.locator('.hk-part').first();
     await openPart(part);
-    await expect(part.getByText('Stock from', { exact: false }).first()).toBeVisible();
+    await expect(part.getByText('Stock source', { exact: false }).first()).toBeVisible();
     await expect(part.getByText('Reorder at', { exact: false })).toHaveCount(0);
     // Through the form's own event: the select of Home Assistant changes with its version.
     await part.locator('ha-form').first().evaluate((el: HTMLElement & { data: object }) =>
@@ -104,6 +111,21 @@ test.describe('Home Keeper: the stock that parts share', { tag: '@responsive' },
     await panel.locator('#a-save').click();
     await expect(panel.locator('#hk-asset-form')).toHaveCount(0);
     expect((await assetNamed(USER_NAME)).parts[1].stock_source.asset_id).toBe(made!.holder.id);
+  });
+
+  test('a new unit asks first, and removes the amount of the other appliance', async ({ page }) => {
+    const panel = await openParts(page, made!.holder.id);
+    await setStockUnit(page, 'packs');
+    await panel.locator('#a-save').click();
+    await expect(page.locator('#hk-confirm-body')).toContainText(`Tap cartridge (${USER_NAME}): 2`);
+    await page.locator('.hk-confirm-actions > *').first().click();
+    await expect(page.locator('#hk-confirm-body')).toHaveCount(0);
+    expect((await assetNamed(USER_NAME)).parts[0].consume_quantity).toBe(2);
+    await panel.locator('#a-save').click();
+    await page.locator('.hk-confirm-actions > *').last().click();
+    await expect(panel.locator('#hk-asset-form')).toHaveCount(0);
+    expect((await assetNamed(HOLDER_NAME)).parts[0].stock_unit).toBe('packs');
+    expect((await assetNamed(USER_NAME)).parts[0].consume_quantity).toBeNull();
   });
 
   test('a stock in use cannot be deleted, and the dialog names the user', async ({ page }) => {
