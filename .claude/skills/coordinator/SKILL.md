@@ -126,13 +126,14 @@ Put its link in the backlog item. An answer that differs corrects `INTENT.md` an
 - Exception: a skill change that adds or widens the coordinator's permissions, its scope of
   repositories, or any action it may take without asking, needs the maintainer's own merge.
   The coordinator never merges it.
+- Run the `pre-merge-review` skill before each merge, in each repository, for each kind of PR.
 - Never merge on a red or running check. Fix a failure you did not cause, or report it.
 - Merge conflicts: merge the base branch into the PR. Never rewrite someone else's history.
 
 ## Auto-merge rubric
 
-The maintainer ordered this on 7 Nov 2026. The coordinator may build and merge a change with no
-review when it meets every "Merge without asking" item and no "Ask first" item is true. Review
+The maintainer ordered this on 7 Nov 2026. The coordinator may build and merge a change without
+asking when it meets every "Merge without asking" item and no "Ask first" item is true. Review
 the rubric with the maintainer after 5 merges of kind 7.
 
 ### Merge without asking (all items)

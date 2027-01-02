@@ -1,0 +1,54 @@
+---
+name: pre-merge-review
+description: Review a pull request with Sonnet subagents before it is merged, for correctness, for business rules that fast model tests can check, and for code that must stay the same as other code. Use before each merge in Home Keeper and the repositories around it, and when asked to review a pull request.
+---
+
+# Review before a merge
+
+Each pull request gets this review before its merge, in Home Keeper and in each repository around
+it. The reviewers are Sonnet subagents. They read and report. They change no file in the
+repository and post nothing on GitHub.
+
+## Steps
+
+1. Check out the head of the pull request in a worktree of its own.
+2. Start the reviewers. 1 reviewer does all 3 topics for a small pull request. A pull request with
+   more than about 2,000 changed lines of code gets 1 reviewer for each topic. A dependency update
+   gets 1 reviewer, for correctness only.
+3. Give each reviewer the topics below, the files with the most risk, and the other repositories
+   that can have the same code.
+4. Check each finding that blocks: read the code or run the proof. Drop a wrong one.
+5. The builder of the pull request corrects each finding that blocks, with a test that fails
+   without the correction. After a change of the logic, a reviewer reads that change.
+6. Put the findings and their result in the PR body, section "Review before the merge". A finding
+   that can follow gets a backlog item.
+7. Merge only when no blocking finding is open and each check is green.
+
+## Topics
+
+1. **Correctness.** Find inputs or states that give a wrong result, lost data, a crash, a leak of
+   private data or a missing permission check. Look at concurrency, cancel, restart, reload,
+   unload, empty and very large input, time zones and old stored data.
+2. **Shift left.** Each business rule is in the pure core, where a fast test finds a break of it.
+   - Name each rule in the Home Assistant layer or the frontend that could be pure.
+   - Each state machine has a model test (Hypothesis stateful, or fast-check commands). It runs the
+     real transition functions against a simple model and checks the rules after each step. Name
+     the exact transition, event or rule that is missing.
+   - Find tests that cannot fail, and rules that always hold but have no property test.
+   - Make 3 to 5 small breaks of the most important rules in a copy. Report each break that no test
+     finds.
+3. **Duplication.** Find code that must stay the same as other code, in the same repository or in
+   another one, so that a fix in only 1 place is a bug.
+   - Name the function to use, or the place for the shared code. Also find tables or lists that
+     must agree and have no test for that.
+   - The builder moves the code to 1 place. If 2 repositories cannot share it, a test compares the
+     copies.
+   - Code that only looks the same can stay.
+
+## A finding
+
+Each finding has the topic, the file and line, a concrete example, the proof and the smallest
+repair. It **blocks the merge** if a user can lose data, see a wrong result or get around a
+permission, or if an important rule has no test that can fail. Else it **can follow**. Report at
+most 12, the worst first. A topic with no finding says what the reviewer checked. Style is no
+finding.
