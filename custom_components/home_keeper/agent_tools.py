@@ -927,7 +927,8 @@ MAX_LINKS = 5
 OFF = Reply(
     {
         "error": "AI agents cannot read documents in this home. An admin can change "
-        "this in the Home Keeper panel: Settings, General, AI document access."
+        "this in the Home Keeper panel: Settings, General, AI document access. The "
+        "panel shows this switch after the upload of a PDF file."
     },
     error=True,
 )

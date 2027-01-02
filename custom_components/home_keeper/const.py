@@ -419,8 +419,8 @@ OPTION_COST_SUMMARY_PANEL = "cost_summary_panel"
 # True. Off disables them in the entity registry and keeps their ids. See
 # task_entities.switched_disabled_by.
 OPTION_TASK_DEVICE_ENTITIES = "task_device_entities"
-# Whether an AI agent inside Home Assistant can read the text of the uploaded
-# documents (#161). bool, default False: the text goes to the AI service. See llm.py.
+# Whether AI agents, also over MCP, can search the uploaded documents and get a link to
+# them (#161). bool, default False: the text goes to the AI service. See llm.py.
 OPTION_AI_READ_DOCUMENTS = "ai_read_documents"
 # Profiles: named, reusable task filters (status + label/area/device). Standalone and
 # notification-agnostic — consumed by notifications, the panel's admin list filter, and

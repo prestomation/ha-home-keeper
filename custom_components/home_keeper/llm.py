@@ -39,9 +39,6 @@ from .options import current_options
 #: The platform of a request that comes over MCP, from an app of a signed-in user.
 MCP = "mcp_server"
 
-#: The platform of a request that comes over MCP, from an app of a signed-in user.
-MCP = "mcp_server"
-
 # Home Assistant 2026.10 added these 2 classes. A plain dict is the result before that,
 # and it stops working in 2027.11.
 _TOOL_RESULT: Any = getattr(llm_helper, "ToolResult", None)

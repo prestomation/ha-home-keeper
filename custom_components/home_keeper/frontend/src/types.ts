@@ -710,8 +710,8 @@ export interface HomeKeeperOptions {
   // Whether the per-task entities on device pages are enabled (#496). Absent reads
   // as true: each install had them before the switch.
   task_device_entities?: boolean;
-  // Whether an AI agent in Home Assistant can read the uploaded documents (#161).
-  // Absent reads as false.
+  // Whether AI agents, also over MCP, can search the uploaded documents and get a link
+  // to them (#161). Absent reads as false.
   ai_read_documents?: boolean;
   // The to-do list auto-buy reminders are mirrored onto; '' = mirror off.
   shopping_list_entity: string;

@@ -129,6 +129,7 @@ async def test_the_documents_are_off_at_first(
     hass: HomeAssistant, documents: Path, platform: str
 ) -> None:
     """Off means that no agent gets a passage, a link or the name of a document."""
+    assert agent_tools.OFF.error
     await _add(hass, "Waschmaschine", "Anleitung", ANLEITUNG)
     request = _request(platform=platform)
     asked = {"appliance": "waschmaschine"}
@@ -347,6 +348,7 @@ async def test_only_a_fact_about_the_file_is_kept(
     hass: HomeAssistant,
     documents: Path,
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
     program: str,
     error: str,
     kept: bool,
@@ -358,6 +360,7 @@ async def test_only_a_fact_about_the_file_is_kept(
     reader.write_text(f"import os, signal, sys\n{program}")
     with patch.object(document_text.pdf_text, "__file__", str(reader)):
         assert await _read(hass, asset_id, entry["id"]) == {"error": error}
+    assert ("stopped with code" in caplog.text) is (error == "slow")
     assert bool(_texts(documents)) is kept
     again = await _read(hass, asset_id, entry["id"])
     assert ("error" in again) is kept
