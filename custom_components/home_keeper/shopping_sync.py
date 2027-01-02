@@ -40,6 +40,8 @@ from .models import TaskValidationError
 from .options import current_options
 from .reconcile import buy_source
 from .shopping import TODO_DOMAIN
+from .todo_gone import NOT_ADDED
+from .todo_items import REPLACES
 from .todo_sync_driver import TodoSyncDriver
 
 _LOGGER = logging.getLogger(__name__)
@@ -93,7 +95,11 @@ class ShoppingListSync(TodoSyncDriver):
         """
         self._entry.async_on_unload(self._async_stop)
         self._entry.async_on_unload(self._unwatch_lists)
+        self._entry.async_on_unload(self._take_back_questions)
         self._rewatch_lists()
+
+    def _other_tracked(self) -> dict[str, dict[str, Any]]:
+        return self._coordinator.store.get_todo_list_items()
 
     def _watched_lists(self) -> list[str]:
         return [owner.entity_id for owner in self._buy_lists([])]
@@ -148,27 +154,40 @@ class ShoppingListSync(TodoSyncDriver):
             return False
 
         to_read = shopping.lists_to_read(tracked, targets=targets)
-        items_by_entity = await self._read_lists(to_read, targets=targets)
+        uptime = time.monotonic()
+        reading = await self._read_for_plan(
+            tracked, to_read, targets=targets, uptime=uptime
+        )
         if self._stopped:
             return False
+        items_by_entity = reading.items_by_entity
         plan = shopping.plan_sync(
             tracked=tracked,
             desired=desired,
             items_by_entity=items_by_entity,
             capabilities={eid: self._capabilities(eid) for eid in items_by_entity},
             now=dt_util.now(),
-            uptime=time.monotonic(),
+            uptime=uptime,
             absent=self._absent,
             gone=self._gone_lists(to_read) - targets,
+            shown=self._shown,
+            read=self._read,
+            keeps_completed=reading.keeps_completed,
+            answers=reading.answers,
+            others=reading.others,
         )
-        self._absent = plan.absent
+        self._absent, self._shown = plan.absent, plan.shown
+        self._read = plan.read
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
         completed = await self._complete_reminders(plan)
         # Persist before settling: the reconcile below re-enters this class, and
         # what it finds should be what this pass concluded.
-        await store.async_set_shopping_items(settled)
+        await store.async_set_shopping_items(settled, reading.lists())
+        if self._stopped:
+            return bool(completed)
+        self._ask_user(settled, plan.ask)
         if not completed:
             return shopping.lines_to_move(plan, settled)
         if shopping.other_lines_to_tick(settled, bought=completed):
@@ -191,7 +210,9 @@ class ShoppingListSync(TodoSyncDriver):
             if not shopping.still_to_buy(op, tasks=store.get_tasks(), bought=completed):
                 continue
             try:
-                await store.complete_task(op.task_id, origin=ORIGIN_SHOPPING_LIST)
+                await store.complete_task(
+                    op.task_id, completed_at=op.at, origin=ORIGIN_SHOPPING_LIST
+                )
             except (KeyError, TaskValidationError) as err:
                 self._warn_once(
                     f"complete:{op.task_id}",
@@ -296,7 +317,9 @@ class ShoppingListSync(TodoSyncDriver):
                 self._add_payload(add),
             )
             if not ok:
-                settled.pop(add.key, None)
+                entry = settled.pop(add.key, None)
+                if entry and entry.get(REPLACES):
+                    settled[add.key] = {**entry, NOT_ADDED: True}
         return settled
 
     @staticmethod

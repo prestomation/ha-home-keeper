@@ -44,8 +44,8 @@ softener". The line also shows the amount to buy, such as "500 ml" or "×4". The
 the item description if the list has one, and in brackets after the name if not.
 
 With **Two-way sync** on, if you check off a buy task, Home Keeper completes it and restocks
-the part. **Treat removed items as completed** applies to buy tasks too. With that option
-off, a buy task that you remove stays off the list.
+the part. **Treat removed items as completed** applies to buy tasks too. If that
+option is off or has no effect, a buy task that you remove stays off the list.
 
 A buy task shows once on a list, also if the
 [shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list) or a
@@ -100,10 +100,31 @@ Both sync options under the list picker are on by default.
 - **Two-way sync**: turn this off to use the list only to view your tasks. Home Keeper
   then ignores check-offs and date changes on the list.
 - **Treat removed items as completed**: some services, such as Todoist, hide completed
-  items from Home Assistant. With this on, an item that stays off the list for 5 minutes
-  counts as completed, so a check-off there completes the task after 5 to 10 minutes. If
-  your list keeps completed items, as a Local To-do list does, turn it off. A removed item
-  is then added again after 5 to 10 minutes.
+  items from Home Assistant. With this on, an item that stays off such a list for 5 minutes
+  counts as completed, so a check-off there completes the task after 5 to 10 minutes. The
+  completion gets the time when the item was first missing. An item that you delete, or
+  move to another project, also counts as completed.
+
+  This option has no effect on a list that shows completed items, as a Local To-do list
+  does. This applies after a completed item was on the list for 5 minutes.
+
+If the option is off or has no effect, a removed item is added again after 5 to 10 minutes.
+
+#### When 2 or more tasks are gone from a list
+
+If 2 or more tasks are gone from a list, and none of the items that it showed before are
+left, Home Keeper does not complete them. After 5 to 10 minutes, an admin gets the question
+**Tasks are gone** in **Settings → System → Repairs**. Select 1 of these answers:
+
+- **Complete them**: you checked off all of them.
+- **Put them back**: the list lost them. Home Keeper adds them again.
+
+If you are not an admin, complete the tasks in Home Keeper, or add the items to the list
+again. The question goes away when each task is completed or back on the list.
+
+You also get this question if 2 or more tasks go from the list while Home Assistant restarts.
+Other check-offs on this list also wait until you answer the question. If you ignore the question in
+Repairs, it comes back when another task goes from the list or when Home Assistant restarts.
 
 #### CalDAV and Nextcloud
 

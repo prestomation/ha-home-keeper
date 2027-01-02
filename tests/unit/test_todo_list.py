@@ -42,6 +42,8 @@ OLD_ISO = "2026-05-01T08:00:00-04:00"
 # The clock of the absence, in seconds: any value, because only a difference counts.
 UPTIME = 5000.0
 GRACE_S = tm.ABSENT_GRACE.total_seconds()
+# The first read without the line, for a line that is away for the whole grace.
+GONE_AT = NOW - tm.ABSENT_GRACE
 
 BOTH = frozenset({tm.CAP_DUE_DATE, tm.CAP_DESCRIPTION})
 CAPS = {LIST: BOTH, OTHER: BOTH, GHOST: BOTH}
@@ -146,6 +148,7 @@ def _plan(
     gone=frozenset(),
     absent=None,
     uptime=UPTIME,
+    **more,
 ):
     """Run one pass. *items* is LIST's contents (None = unreadable list)."""
     if lists is None:
@@ -160,11 +163,15 @@ def _plan(
         uptime=uptime,
         absent={} if absent is None else absent,
         gone=gone,
+        **more,
     )
 
 
 def _plan_gone(**kw):
     """A pass in which each missing line has been off its list for the full grace."""
+    lists = kw.get("lists") or {LIST: kw.get("items", [])}
+    read = {k: {item["uid"] for item in items} for k, items in lists.items()}
+    kw = {"read": read, **kw}
     return _plan(absent=dict.fromkeys(kw["tracked"], UPTIME - GRACE_S), **kw)
 
 
@@ -387,6 +394,13 @@ def test_desired_by_sync_carries_a_task_without_notes_as_an_empty_description():
     del task["notes"]
     wanted = tm.desired_by_sync([_synced_profile()], [task], now=NOW)
     assert wanted[M1][T1]["notes"] == ""
+
+
+def test_desired_by_sync_does_not_carry_the_steps():
+    steps = [{"id": "a", "text": "Drain", "done": True}]
+    wanted = tm.desired_by_sync([_synced_profile()], [_task()], now=NOW)
+    with_steps = tm.desired_by_sync([_synced_profile()], [_task(steps=steps)], now=NOW)
+    assert with_steps == wanted
 
 
 def test_desired_by_sync_carries_the_completion_stamp_it_binds_against():
@@ -855,7 +869,7 @@ def test_a_vanished_item_completes_the_task_when_the_sync_opted_in():
     # Todoist's todo entity drops a completed item rather than reporting it, so
     # for a sync that opted in this is how a tick reaches Home Keeper at all.
     plan = _plan_gone(tracked=_tracked(), desired=_desired([_want()]), items=[])
-    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
     assert plan.add == [] and plan.remove == [] and plan.update == []
     assert plan.tracked == {}
 
@@ -891,10 +905,21 @@ def test_an_add_still_missing_when_the_hold_runs_out_is_put_on_again():
     plan = _plan_gone(
         tracked=_tracked(_added(minutes_ago=21)),
         desired=_desired([_want()]),
-        items=[],
+        items=[_item(summary="Milk", uid="x")],
     )
     assert plan.add == [tm.AddOp(KEY, LIST, NAME, due=DUE)]
     assert plan.tracked == {KEY: _added()}
+
+
+@pytest.mark.parametrize("hours", [23, 25])
+def test_an_empty_list_gets_a_repeated_add_only_after_a_day(hours):
+    # An empty answer can be wrong for hours, and each repeated add is 1 more line.
+    plan = _plan_gone(
+        tracked=_tracked(_added(minutes_ago=60 * hours)),
+        desired=_desired([_want()]),
+        items=[],
+    )
+    assert len(plan.add) == (1 if hours > 24 else 0)
 
 
 def test_an_add_is_still_held_just_short_of_the_hold_running_out():
@@ -1064,7 +1089,7 @@ def test_b10_3_a_vanished_item_with_no_new_completion_still_completes_the_task()
         desired=_desired([_want(last_completed=OLD_ISO)]),
         items=[],
     )
-    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
 
 
 def test_b10_3_two_profiles_ticking_one_task_complete_it_once():
@@ -1093,7 +1118,7 @@ def test_b10_3_two_profiles_whose_lines_vanish_together_complete_the_task_once()
         desired={M1: {T1: _want()}, M2: {T1: _want()}},
         lists={LIST: [], OTHER: []},
     )
-    assert plan.complete == [tm.CompleteOp(KEY, T1)]
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
     assert plan.add == [] and plan.tracked == {}
 
 
@@ -1147,7 +1172,7 @@ def test_the_line_counts_as_gone_at_the_end_of_the_grace_and_not_before():
     # The time keeps running from the first read without the line.
     assert early.absent == {KEY: 100.0} and early.tracked == _tracked()
     done = _pass(100.0, 100.0 + GRACE_S)
-    assert done.complete == [tm.CompleteOp(KEY, T1)]
+    assert done.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
     assert done.absent == {} and done.tracked == {}
 
 
@@ -1823,6 +1848,7 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
                 _item("Rake up the leaves", "i9"),
             ],
         },
+        read={LIST: {"ia"}},
         capabilities=CAPS,
         now=NOW,
     )
@@ -1838,7 +1864,7 @@ def test_every_tracked_entry_is_planned_independently_in_one_pass():
     ]
     assert plan.complete == [
         tm.CompleteOp("m1:c", "c"),
-        tm.CompleteOp("m1:e", "e"),
+        tm.CompleteOp("m1:e", "e", GONE_AT),
     ]
     assert plan.add == [
         # By due date, then by name.
@@ -2310,3 +2336,390 @@ def test_a_date_on_the_item_of_a_task_with_no_date_is_cleared():
         assert plan.reschedule == []
         assert [op.due for op in plan.update] == [""]
         assert plan.tracked[KEY]["due"] == ""
+
+
+# ── all lines of a list are gone ──────────────────────────────────────────────
+
+KEY2 = tm.sync_key(M1, "t2")
+NOW_ISO = NOW.isoformat()
+
+
+def _two(**first):
+    return {
+        KEY: {**_entry(), **first},
+        KEY2: _entry(uid="i2", summary="Sweep the chimney"),
+    }
+
+
+def _two_wanted(**first):
+    return _desired([_want(**first), _want("t2", "Sweep the chimney")])
+
+
+def _marked(tracked, at=NOW_ISO):
+    return {key: {**entry, tm.GONE_AT: at} for key, entry in tracked.items()}
+
+
+def _pass_two(plan=None, *, seconds=0.0, items=(), now=NOW, **more):
+    """1 pass over 2 tasks, after *plan* if there is one."""
+    return _plan(
+        **{
+            "tracked": plan.tracked if plan else _two(),
+            "desired": _two_wanted(),
+            "items": list(items),
+            "absent": plan.absent if plan else {},
+            "shown": plan.shown if plan else {},
+            "read": plan.read if plan else {LIST: {item["uid"] for item in items}},
+            "uptime": UPTIME + seconds,
+            "now": now,
+            **more,
+        }
+    )
+
+
+def test_all_lines_gone_at_once_ask_and_never_complete():
+    first = _pass_two()
+    assert first.tracked == _marked(_two())
+    assert (first.complete, first.add, first.ask) == ([], [], set())
+    assert first.shown == {KEY: set(), KEY2: set()}
+    early = _pass_two(first, seconds=GRACE_S - 1)
+    assert early.ask == set()
+    later = _pass_two(early, seconds=GRACE_S, now=NOW + tm.ABSENT_GRACE)
+    assert later.ask == {KEY, KEY2}
+    assert (later.complete, later.add) == ([], [])
+    # The mark keeps the time of the first read.
+    assert later.tracked == _marked(_two())
+
+
+def test_an_item_that_stayed_proves_that_the_others_are_done():
+    """A person ticks 2 tasks, and their own line is still on the list."""
+    theirs = _item("Milk", uid="milk")
+    first = _pass_two(items=[theirs])
+    assert first.shown == {KEY: {"milk"}, KEY2: {"milk"}}
+    assert first.tracked == _two()
+    plan = _pass_two(first, seconds=GRACE_S, items=[theirs])
+    assert plan.complete == [
+        tm.CompleteOp(KEY, T1, GONE_AT),
+        tm.CompleteOp(KEY2, "t2", GONE_AT),
+    ]
+    assert plan.ask == set()
+
+
+def test_an_item_that_is_newer_proves_nothing():
+    first = _pass_two(items=[_item("Milk", uid="milk")])
+    plan = _pass_two(first, seconds=GRACE_S, items=[_item("Bread", uid="bread")])
+    assert plan.complete == []
+    assert plan.ask == {KEY, KEY2}
+    assert plan.tracked == _marked(_two(), at=GONE_AT.isoformat())
+
+
+def test_lines_that_go_one_after_the_other_are_asked_together():
+    first = _pass_two(items=[_item("Sweep the chimney", uid="i2")])
+    assert first.tracked == _two()
+    assert first.shown == {KEY: {"i2"}}
+    second = _pass_two(first, seconds=GRACE_S)
+    assert second.complete == []
+    assert second.ask == {KEY}
+    assert second.absent == {KEY: UPTIME, KEY2: UPTIME + GRACE_S}
+
+
+def test_a_restart_and_a_completion_in_home_keeper_keep_the_question():
+    """2 lines were gone. 1 of the tasks is done since, so only 1 line is left."""
+    wanted = _two_wanted(last_completed=NOW_ISO)
+    plan = _pass_two(tracked=_marked(_two()), desired=wanted)
+    assert plan.complete == []
+    assert plan.tracked[KEY2] == _marked(_two())[KEY2]
+    # The line of the task that is done needs no answer.
+    assert tm.GONE_AT not in plan.tracked[KEY]
+    later = _pass_two(plan, seconds=GRACE_S, desired=wanted)
+    assert (later.complete, later.ask) == ([], {KEY2})
+
+
+def test_a_single_line_that_is_gone_completes_with_no_question():
+    tracked, desired = {KEY: _entry()}, _desired([_want()])
+    first = _plan(tracked=tracked, desired=desired, items=[])
+    assert first.tracked == tracked
+    plan = _plan_gone(tracked=tracked, desired=desired, items=[], shown=first.shown)
+    assert plan.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
+
+
+def test_a_line_that_comes_back_is_no_proof_for_the_others():
+    """The list can still be wrong, so the question stays for the other line."""
+    chimney = _item("Sweep the chimney", uid="i2")
+    marked = _pass_two(tracked=_marked(_two()), absent=dict.fromkeys(_two(), 1.0))
+    back = _pass_two(marked, seconds=GRACE_S, items=[chimney])
+    later = _pass_two(back, seconds=3 * GRACE_S, items=[chimney])
+    for plan in (back, later):
+        assert (plan.complete, plan.add, plan.ask) == ([], [], {KEY})
+        assert plan.tracked == {KEY: _marked(_two())[KEY], KEY2: _two()[KEY2]}
+
+
+def test_an_item_that_came_in_the_loss_never_becomes_proof():
+    """A line comes back and goes again, while the question about the other is open."""
+    milk = _item("Milk", uid="milk")
+    lost = _pass_two(items=[])
+    back = _pass_two(lost, items=[milk, _item()])
+    again = _pass_two(back, items=[milk])
+    later = _pass_two(again, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_an_option_that_goes_off_and_on_gives_no_proof():
+    """Each pass with the option off still knows what the list showed before."""
+    milk = _item("Milk", uid="milk")
+    off = [_synced_profile(vanish_as_completed=False)]
+    lost = _pass_two(items=[milk], read={LIST: {"i1", "i2"}})
+    held = _pass_two(lost, items=[milk], synced=off)
+    assert (held.complete, held.ask) == ([], set())
+    for between in (held, _pass_two(held, lists={}, synced=off)):
+        again = _pass_two(between, items=[milk])
+        assert again.tracked == _marked(_two())
+        later = _pass_two(again, seconds=GRACE_S, items=[milk])
+        assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_a_list_that_goes_off_and_on_gives_no_proof():
+    """The same for a profile whose list is cleared and selected again."""
+    milk = _item("Milk", uid="milk")
+    lost = _pass_two(items=[milk], read={LIST: {"i1", "i2"}})
+    held = _pass_two(lost, items=[milk], synced=[_synced_profile(M1, "")])
+    again = _pass_two(held, items=[milk])
+    later = _pass_two(again, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_a_list_that_cannot_be_read_keeps_the_proof():
+    """Else an item that came after the line went counts as proof."""
+    milk, chimney = _item("Milk", uid="milk"), _item("Sweep the chimney", uid="i2")
+    gone = _pass_two(items=[chimney, milk], read={LIST: {"i1", "i2"}})
+    away = _pass_two(gone, lists={})
+    lost = _pass_two(away, items=[milk])
+    later = _pass_two(lost, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_after_a_restart_an_item_that_is_there_proves_nothing():
+    """It can be newer than the lines that are gone."""
+    milk = _item("Milk", uid="milk")
+    first = _pass_two(items=[milk], read={})
+    assert first.tracked == _marked(_two())
+    plan = _pass_two(first, seconds=GRACE_S, items=[milk])
+    assert (plan.complete, plan.ask) == ([], {KEY, KEY2})
+    # 1 line is not a loss of all lines, so it needs no proof.
+    alone = {"tracked": {KEY: _entry()}, "desired": _desired([_want()])}
+    first = _pass_two(items=[milk], read={}, **alone)
+    assert first.tracked == alone["tracked"]
+    done = _pass_two(first, seconds=GRACE_S, items=[milk], desired=alone["desired"])
+    assert done.complete == [tm.CompleteOp(KEY, T1, GONE_AT)]
+
+
+def test_an_item_that_came_when_the_lines_went_proves_nothing():
+    milk = _item("Milk", uid="milk")
+    seen = _pass_two(items=[_item(), _item("Sweep the chimney", uid="i2")])
+    assert seen.read == {LIST: {"i1", "i2"}}
+    away = _pass_two(seen, lists={})
+    assert away.read == seen.read
+    lost = _pass_two(away, items=[milk])
+    later = _pass_two(lost, seconds=GRACE_S, items=[milk])
+    assert (later.complete, later.ask) == ([], {KEY, KEY2})
+
+
+def test_a_failed_add_is_tried_again_and_takes_back_its_earlier_line():
+    entry = {**_entry(uid=None), "replaces": ["old"], tm.NOT_ADDED: True}
+    wants = _desired([_want()])
+    assert tm.needs_pass(
+        tracked=_tracked(entry), desired=wants, synced=[_synced_profile()]
+    )
+    again = _plan(tracked=_tracked(entry), desired=wants, items=[])
+    assert [op.key for op in again.add] == [KEY]
+    assert again.tracked[KEY]["replaces"] == ["old"]
+    assert tm.NOT_ADDED not in again.tracked[KEY]
+    back = _plan(tracked=_tracked(entry), desired=wants, items=[_item(uid="old")])
+    assert (back.add, back.tracked) == ([], {KEY: _entry(uid="old")})
+    # A line of a person stays the line of that person.
+    typed = _plan(tracked=_tracked(entry), desired=wants, items=[_item(uid="typed")])
+    assert typed.add == []
+    assert typed.tracked[KEY]["adopted"] is True
+    # A list that cannot be read, and a task that is not wanted any more.
+    same = _plan(tracked=_tracked(entry), desired=wants, lists={})
+    assert same.tracked == _tracked(entry)
+    gone = _plan(tracked=_tracked(entry), desired=_desired([]), items=[])
+    assert (gone.tracked, gone.add, gone.absent) == ({}, [], {})
+
+
+def test_the_answer_completes_the_tasks_or_puts_them_back():
+    at = "2026-06-15T08:30:00-04:00"
+    tracked = _marked(_two(), at=at)
+    yes = _pass_two(tracked=tracked, **_asked(True))
+    when = datetime.fromisoformat(at)
+    assert yes.complete == [
+        tm.CompleteOp(KEY, T1, when),
+        tm.CompleteOp(KEY2, "t2", when),
+    ]
+    assert (yes.tracked, yes.add) == ({}, [])
+    no = _pass_two(tracked=tracked, **_asked(False))
+    assert no.complete == []
+    assert [op.key for op in no.add] == [KEY, KEY2]
+    # An answer about another task, a list that cannot be read, and a line with no
+    # mark change nothing.
+    for more in ({"answers": {"m1:t9": True}}, {**_asked(True), "lists": {}}):
+        same = _pass_two(tracked=tracked, **more)
+        assert (same.complete, same.add, same.tracked) == ([], [], tracked)
+    unmarked = _pass_two(**_asked(True))
+    assert (unmarked.complete, unmarked.add) == ([], [])
+
+
+def test_the_answer_is_only_about_the_tasks_in_the_question():
+    plan = _pass_two(tracked=_marked(_two()), lists={LIST: []}, answers={KEY: True})
+    assert [op.key for op in plan.complete] == [KEY]
+    assert set(plan.tracked) == {KEY2}
+    assert tm.GONE_AT in plan.tracked[KEY2]
+
+
+def test_a_line_that_completes_nothing_counts_as_gone_too():
+    # The second line is new and has no uid, or its task cannot be completed there.
+    for second in ({**_two()[KEY2], "uid": None}, {**_two()[KEY2], "entity_id": LIST}):
+        tracked = {KEY: _two()[KEY], KEY2: second}
+        wants = _desired([_want(), _want("t2", "Sweep the chimney", blocked=True)])
+        first = _pass_two(tracked=tracked, lists={LIST: []}, desired=wants)
+        assert tm.GONE_AT in first.tracked[KEY]
+        later = _pass_two(first, seconds=GRACE_S, lists={LIST: []}, desired=wants)
+        assert later.complete == []
+        assert KEY in later.ask
+
+
+def test_old_lines_that_come_back_after_put_them_back_go_away():
+    no = _pass_two(tracked=_marked(_two()), lists={LIST: []}, **_asked(False))
+    assert no.tracked[KEY]["replaces"] == [_two()[KEY]["uid"]]
+    old = [_item(summary=e["summary"], uid=e["uid"]) for e in _two().values()]
+    new = [_item(summary=op.summary, uid=f"new-{op.key}") for op in no.add]
+    plan = _pass_two(no, lists={LIST: old + new})
+    assert sorted(op.item for op in plan.remove) == sorted(i["uid"] for i in old)
+    assert {k: e["uid"] for k, e in plan.tracked.items()} == {
+        k: f"new-{k}" for k in (KEY, KEY2)
+    }
+    assert plan.add == []
+    # The list can show the new lines first, and the old ones much later.
+    bound = _pass_two(no, lists={LIST: new})
+    assert bound.tracked[KEY]["replaces"] == [_two()[KEY]["uid"]]
+    later = _pass_two(bound, lists={LIST: old + new})
+    assert len(later.remove) == len(old)
+
+
+def test_a_task_keeps_its_earlier_lines_over_a_completion_and_an_adoption():
+    """Each line that Home Keeper put on the list for a task goes if it comes back."""
+    lost = {**_entry(uid="new"), "replaces": ["old"]}
+    back = _item(uid="old")
+    done = _plan(
+        tracked=_tracked(lost),
+        desired=_desired([_want(last_completed=NOW_ISO)]),
+        items=[_item(uid="new")],
+    )
+    assert done.tracked[KEY]["replaces"] == ["old"]
+    # A person writes the line before Home Keeper does.
+    gone = _marked(_two())
+    same = _pass_two(tracked=gone, items=[_item(uid="theirs")])
+    assert (same.tracked[KEY]["uid"], same.tracked[KEY]["replaces"]) == (
+        "theirs",
+        ["i1"],
+    )
+    renamed = {**gone[KEY], "summary": "Our words", "user_named": True}
+    theirs = _pass_two(
+        tracked=gone | {KEY: renamed}, items=[_item(uid="theirs")], **_asked(False)
+    )
+    assert theirs.tracked[KEY]["adopted"] is True
+    assert theirs.tracked[KEY]["replaces"] == ["i1"]
+    for _ in range(2):
+        theirs = _pass_two(theirs, items=[_item(uid="theirs"), _item(uid="i1")])
+        assert [op.item for op in theirs.remove] == ["i1"]
+        assert theirs.tracked[KEY]["uid"] == "theirs"
+    # The list moved, so a uid of the old list means nothing.
+    other = _plan(
+        tracked=_tracked({**lost, "entity_id": OTHER}),
+        desired=_desired([_want()]),
+        lists={LIST: [_item(uid="old")], OTHER: [_item(uid="new")]},
+    )
+    assert other.add == []
+    # The new line goes and the old one comes back: it is ours again, and the new one
+    # is the earlier line now.
+    lost["summary"] = "Our words"
+    again = _plan_gone(
+        tracked=_tracked(lost),
+        desired=_desired([_want()]),
+        items=[back],
+        keeps_completed={LIST},
+    )
+    assert again.tracked[KEY]["uid"] == "old"
+    assert "adopted" not in again.tracked[KEY]
+    assert again.tracked[KEY]["replaces"] == ["new"]
+
+
+def _asked(completed):
+    return {"answers": dict.fromkeys((KEY, KEY2), completed)}
+
+
+@pytest.mark.parametrize(
+    "at",
+    [
+        "not a time",
+        None,
+        "2026-06-15T10:00:00-04:00",
+        "2026-05-01T08:00:00-04:00",
+        "2026-06-15T08:00:00",
+    ],
+)
+def test_a_time_that_cannot_be_right_is_now(at):
+    entry = {**_entry(last_completed=OLD_ISO), tm.GONE_AT: at}
+    assert tm.gone_since(entry, now=NOW) == NOW
+    good = {**entry, tm.GONE_AT: NOW_ISO}
+    assert tm.gone_since(good, now=NOW + timedelta(hours=1)) == NOW
+    assert tm.gone_since({**good, "last_completed": None}, now=NOW) == NOW
+
+
+def test_a_missing_line_on_a_list_that_shows_completed_items_was_removed():
+    first = _pass_two(keeps_completed={LIST})
+    assert first.tracked == _two()
+    plan = _pass_two(first, seconds=GRACE_S, keeps_completed={LIST})
+    assert (plan.complete, plan.ask) == ([], set())
+    assert [op.key for op in plan.add] == [KEY, KEY2]
+    # What the sync learns during the question takes the question back.
+    learned = _pass_two(tracked=_marked(_two()), keeps_completed={LIST})
+    assert learned.tracked == _two()
+
+
+@pytest.mark.parametrize("sync", [{"two_way": False}, {"vanish_as_completed": False}])
+def test_no_question_when_a_missing_line_means_nothing(sync):
+    synced = [_synced_profile(**sync)]
+    plan = _pass_two(tracked=_marked(_two()), synced=synced)
+    assert plan.tracked == _two()
+    unread = _pass_two(tracked=_marked(_two()), synced=synced, lists={})
+    assert unread.tracked == _two()
+
+
+def test_2_profiles_on_1_list_are_counted_together():
+    key = tm.sync_key(M2, "t2")
+    tracked = {KEY: _entry(), key: _entry(uid="i2", summary="Sweep the chimney")}
+    plan = _plan(
+        synced=[_synced_profile(), _synced_profile(M2)],
+        tracked=tracked,
+        desired={
+            **_desired([_want()]),
+            **_desired([_want("t2", "Sweep the chimney")], M2),
+        },
+        items=[],
+    )
+    assert plan.tracked == _marked(tracked)
+
+
+def test_2_lists_are_counted_apart():
+    key = tm.sync_key(M2, "t2")
+    tracked = {KEY: _entry(), key: _entry(OTHER, "i2", "Sweep the chimney")}
+    plan = _plan(
+        synced=[_synced_profile(), _synced_profile(M2, OTHER)],
+        tracked=tracked,
+        desired={
+            **_desired([_want()]),
+            **_desired([_want("t2", "Sweep the chimney")], M2),
+        },
+        lists={LIST: [], OTHER: []},
+    )
+    assert plan.tracked == tracked

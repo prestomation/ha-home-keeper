@@ -23,6 +23,7 @@ have a single caller each.
 
 from __future__ import annotations
 
+import importlib
 import types
 
 
@@ -49,9 +50,8 @@ class FakeSyncStore:
     somebody's list rather than from the panel. ``complete_error`` is how a test
     makes Home Keeper refuse a completion, and ``snooze_error`` a snooze.
 
-    The bookkeeping each driver persists — mirrored shopping items on one side,
-    tracked to-do list entries on the other — is a differently named pair of
-    methods, so each suite's subclass supplies those and bumps :attr:`writes`.
+    Each driver persists its own bookkeeping and reads that of the other one. Both
+    share what they learned about the lists. :attr:`writes` counts the real changes.
     """
 
     def __init__(self, tasks: dict | None = None) -> None:
@@ -61,14 +61,44 @@ class FakeSyncStore:
         self.snoozed: list[tuple[str, object, str | None]] = []
         self.snooze_error: Exception | None = None
         self.writes = 0
+        self._shopping: dict = {}
+        self._todo_list_items: dict = {}
+        self._todo_lists: dict = {}
 
     def get_tasks(self) -> dict:
         return self._tasks
 
-    async def complete_task(self, task_id, *, origin=None):
+    def get_assets(self) -> dict:
+        return {}
+
+    def get_shopping_items(self) -> dict:
+        return self._shopping
+
+    def get_todo_list_items(self) -> dict:
+        return self._todo_list_items
+
+    def get_todo_lists(self) -> dict:
+        return self._todo_lists
+
+    async def async_set_shopping_items(self, items, lists) -> bool:
+        if items == self._shopping and lists == self._todo_lists:
+            return False
+        self._shopping, self._todo_lists = items, lists
+        self.writes += 1
+        return True
+
+    async def async_set_todo_list_items(self, items, lists) -> bool:
+        if items == self._todo_list_items and lists == self._todo_lists:
+            return False
+        self._todo_list_items, self._todo_lists = items, lists
+        self.writes += 1
+        return True
+
+    async def complete_task(self, task_id, completed_at=None, *, origin=None):
         if self.complete_error is not None:
             raise self.complete_error
         self.completed.append((task_id, origin))
+        self.completed_at = completed_at
         self._tasks.pop(task_id, None)
         return {}
 
@@ -98,6 +128,14 @@ class FakeCallLater:
             await action(None)
 
 
+def questions() -> types.ModuleType:
+    """``todo_questions.py``, with an issue registry of our own as its ``ir``."""
+    module = importlib.import_module("hk.todo_questions")
+    if not isinstance(module.ir, FakeIssues):
+        module.ir = FakeIssues()
+    return module
+
+
 class FakeSyncCoordinator:
     """The coordinator a to-do sync driver settles through."""
 
@@ -105,6 +143,7 @@ class FakeSyncCoordinator:
         self.store = store
         self.settles = 0
         self.refreshes = 0
+        self.gone_questions = questions().GoneQuestions()
 
     async def async_settle_buy_tasks(self) -> None:
         self.settles += 1
@@ -127,8 +166,18 @@ class FakeTodoServices:
         self.reads: list[str] = []
         self.fail: set[str] = set()
         self.get_items_error: Exception | None = None
+        # Each list that was asked for a new answer. *on_refresh* is what its entity
+        # does then. It gives ``False`` when the update failed with no error.
+        self.refreshes: list[str] = []
+        self.on_refresh = lambda _entity_id: True
+        self.state_of = lambda _entity_id: None
 
     async def async_call(self, domain, service, data, blocking=False, **kwargs):
+        if (domain, service) == ("homeassistant", "update_entity"):
+            self.refreshes.append(data["entity_id"])
+            if self.on_refresh(data["entity_id"]):
+                self.state_of(data["entity_id"]).last_reported += 1
+            return None
         assert domain == "todo"
         if service == "get_items":
             self.reads.append(data["entity_id"])
@@ -153,6 +202,7 @@ class FakeTodoHass:
     def __init__(self, lists) -> None:
         self.services = FakeTodoServices(lists)
         self._states: dict[str, object] = {}
+        self.services.state_of = lambda entity_id: self._states[entity_id]
         self.tasks: list = []
         # The shopping sync formats amounts in the household's language.
         self.config = types.SimpleNamespace(language="en")
@@ -164,3 +214,23 @@ class FakeTodoHass:
     def async_create_task(self, coro) -> None:
         self.tasks.append(coro)
         coro.close()
+
+
+class FakeIssues:
+    """The issue registry: the repair issues that the user can see, by id."""
+
+    IssueSeverity = types.SimpleNamespace(WARNING="warning")
+
+    def __init__(self) -> None:
+        self.open: dict[str, dict] = {}
+        # Home Assistant hides an ignored issue until it is deleted.
+        self.ignored: set[str] = set()
+
+    def async_create_issue(self, _hass, domain, issue_id, **issue) -> None:
+        assert domain == "home_keeper"
+        self.open[issue_id] = issue
+
+    def async_delete_issue(self, _hass, domain, issue_id) -> None:
+        assert domain == "home_keeper"
+        self.open.pop(issue_id, None)
+        self.ignored.discard(issue_id)

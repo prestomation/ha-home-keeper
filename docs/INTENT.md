@@ -108,9 +108,13 @@ Take the first answer that fits.
 1. Make the options page with the `options-page` skill. Name the tenets in the recommendation.
 2. Build the recommended option at once, as a complete PR with a preview build. Do not wait
    for an answer.
-3. The maintainer tries it, and merges it or asks for a change. An agent never merges a
-   feature.
-4. When the maintainer picks something else, find out which tenet was wrong or missing, and
+3. Draft a short comment with the preview build. The maintainer posts it on the original issue.
+4. Wait at least 3 days from that comment before you ask about the merge. The person who asked
+   for the feature gets this time to try it. Their feedback goes into the same PR. A bug fix
+   does not wait.
+5. If the person says that it works, tell the maintainer at once: the 3 days end. If nobody
+   answers, the maintainer merges the feature or tests it first. An agent never merges a feature.
+6. When the maintainer picks something else, find out which tenet was wrong or missing, and
    correct this file in the same PR.
 
 Ask first only if the work cannot be undone before a release, for example a new repository, a

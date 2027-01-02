@@ -174,6 +174,21 @@ def test_armed_one_off_is_listed_with_its_due_date() -> None:
     assert item.description == "bring photos"
 
 
+def test_the_steps_do_not_change_the_text_of_an_item() -> None:
+    """#658: an edit of the item writes its text to the notes."""
+    steps = [{"id": "a", "text": "Drain", "done": True}]
+    over = {"next_due": DUE.isoformat()}
+    entity, _store, _calls = _entity(
+        _task("noted", "floating", notes="Use the ladder", steps=steps, **over),
+        _task("bare", "floating", notes="", steps=steps, **over),
+    )
+    text = {item.uid: (item.summary, item.description) for item in entity.todo_items}
+    assert text == {
+        "noted": ("Task noted", "Use the ladder"),
+        "bare": ("Task bare", None),
+    }
+
+
 # --- todo_items: the due date is a *local* calendar date (#250) ---------------
 
 

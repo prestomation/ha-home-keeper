@@ -81,6 +81,7 @@ class _Home:
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(store_mod, "Store", _Disk)
             patch.setattr(store_mod, "dt_util", self.clock)
+            patch.setattr(store_mod, "async_dispatcher_send", lambda *args: None)
             patch.setattr(sensor_watcher, "dt_util", self.clock)
             patch.setattr(
                 sensor_watcher,

@@ -26,7 +26,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from homeassistant.components.todo import TodoListEntityFeature
 from homeassistant.core import Event, callback
@@ -49,7 +49,11 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
+from .todo_items import REPLACES
 from .todo_sync_driver import TodoSyncDriver
+
+if TYPE_CHECKING:
+    pass
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -102,11 +106,15 @@ class TodoListSync(TodoSyncDriver):
         """
         self._entry.async_on_unload(self._async_stop)
         self._entry.async_on_unload(self._unwatch_lists)
+        self._entry.async_on_unload(self._take_back_questions)
         self._rewatch_lists()
         for event_name in _TASK_EVENTS:
             self._entry.async_on_unload(
                 self._hass.bus.async_listen(event_name, self._handle_task_event)
             )
+
+    def _other_tracked(self) -> dict[str, dict[str, Any]]:
+        return self._coordinator.store.get_shopping_items()
 
     def _watched_lists(self) -> list[str]:
         return [
@@ -195,24 +203,31 @@ class TodoListSync(TodoSyncDriver):
             for profile in profiles.synced_profiles(synced)
         }
         to_read = todo_list.lists_to_read(tracked, synced)
-        items_by_entity = await self._read_lists(to_read, targets=targets)
+        uptime = time.monotonic()
+        reading = await self._read_for_plan(
+            tracked, to_read, targets=targets, uptime=uptime
+        )
         if self._stopped:
             return False
-        capabilities = {
-            entity_id: self._capabilities(entity_id) for entity_id in items_by_entity
-        }
+        items_by_entity = reading.items_by_entity
         plan = todo_list.plan_sync(
             synced=synced,
             tracked=tracked,
             desired=desired,
             items_by_entity=items_by_entity,
-            capabilities=capabilities,
+            capabilities={eid: self._capabilities(eid) for eid in items_by_entity},
             now=now,
-            uptime=time.monotonic(),
+            uptime=uptime,
             absent=self._absent,
             gone=self._gone_lists(to_read),
+            shown=self._shown,
+            read=self._read,
+            keeps_completed=reading.keeps_completed,
+            answers=reading.answers,
+            others=reading.others,
         )
-        self._absent = plan.absent
+        self._absent, self._shown = plan.absent, plan.shown
+        self._read = plan.read
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
@@ -222,7 +237,10 @@ class TodoListSync(TodoSyncDriver):
         # everything that wakes off it — the task events it fires, the sweep on the
         # refresh — re-enters this class. What they find should be what this pass
         # concluded, not what the one before it did.
-        await store.async_set_todo_list_items(settled)
+        await store.async_set_todo_list_items(settled, reading.lists())
+        if self._stopped:
+            return completed
+        self._ask_user(settled, plan.ask)
         if not completed:
             if rescheduled:
                 # A snooze moves only next_due, so a refresh is enough — the same
@@ -250,7 +268,9 @@ class TodoListSync(TodoSyncDriver):
         completed = False
         for op in plan.complete:
             try:
-                await store.complete_task(op.task_id, origin=ORIGIN_TODO_SYNC)
+                await store.complete_task(
+                    op.task_id, completed_at=op.at, origin=ORIGIN_TODO_SYNC
+                )
             except KeyError:
                 # Deleted while the pass was in flight; its item is somebody else's
                 # record now and there is nothing left to sync.
@@ -416,5 +436,7 @@ class TodoListSync(TodoSyncDriver):
                 payload,
             )
             if not ok:
-                settled.pop(add.key, None)
+                entry = settled.pop(add.key, None)
+                if entry and entry.get(REPLACES):
+                    settled[add.key] = {**entry, todo_list.NOT_ADDED: True}
         return settled

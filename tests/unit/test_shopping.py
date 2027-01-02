@@ -1743,7 +1743,7 @@ def test_a_deleted_line_that_comes_back_can_count_as_bought_again():
     gone = _plan_gone(
         now=NOW, tracked=back.tracked, desired=wanted, items_by_entity={TARGET: []}
     )
-    assert gone.complete == [sh.CompleteOp(KEY, "t1")]
+    assert [op.task_id for op in gone.complete] == ["t1"]
 
 
 def test_a_line_that_moves_list_does_not_count_as_bought():
@@ -1790,7 +1790,8 @@ def _passes(*reads, tracked=None, wanted=None, minutes=5):
 def test_a_line_counts_as_bought_only_when_it_stays_away():
     first, second = _passes([], [])
     assert (first.complete, first.add, first.tracked) == ([], [], _tracked())
-    assert second.complete == [sh.CompleteOp(KEY, "t1")]
+    # The time of the first read without the line.
+    assert second.complete == [sh.CompleteOp(KEY, "t1", NOW)]
     assert second.tracked == {}
 
 
@@ -1940,3 +1941,21 @@ def test_the_shopping_list_goes_before_the_profiles():
         sh.BuyList(OTHER, "product_only", False, True, frozenset({"p1"})),
         sh.BuyList(OTHER, "product_only", False, True, frozenset({"p2"})),
     ]
+
+
+def test_a_new_line_on_a_list_with_no_such_text_has_no_older_lines():
+    assert "older" not in _plan(desired=_desired(), items=[]).tracked[KEY]
+
+
+def test_a_missing_line_does_not_take_the_line_of_another_part():
+    """2 parts with the same text. The line of the first one is gone."""
+    other = "asset2:part2"
+    tracked = {**_tracked(uid="gone"), **_tracked(uid="i2", key=other)}
+    tracked[other]["task_id"] = "t2"
+    wanted = _desired(amount=None)[KEY]
+    plan = _plan(
+        tracked=tracked,
+        desired={KEY: wanted, other: {**wanted, "task_id": "t2"}},
+        items=[_item(uid="i2", status=sh.STATUS_COMPLETED)],
+    )
+    assert plan.complete == [sh.CompleteOp(other, "t2")]

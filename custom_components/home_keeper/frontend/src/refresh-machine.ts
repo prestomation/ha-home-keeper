@@ -54,11 +54,14 @@ export const INITIAL_REFRESH: RefreshState = {
 export function refreshStep(s: RefreshState, e: RefreshEvent): RefreshState {
   switch (e.type) {
     case 'signal': {
-      if (e.sig !== s.sig) s = { ...s, ...newChange(s), sig: e.sig };
+      if (e.sig === s.sig) return s;
       // The echo of the panel's own action shows as a new fingerprint just after its
-      // load. That load already read the change, so it does not load again.
-      const echo = s.loading === null && !e.busy && e.now < s.echoUntil;
-      return echo ? { ...s, shown: s.seen } : s;
+      // load. That load already read the change, so it does not load again. A change
+      // that waited before it is no echo.
+      const echo =
+        s.loading === null && !e.busy && e.now < s.echoUntil && s.shown === s.seen;
+      const next = { ...s, ...newChange(s), sig: e.sig };
+      return echo ? { ...next, shown: next.seen } : next;
     }
     case 'change':
       return { ...s, ...newChange(s) };
@@ -84,7 +87,25 @@ function newChange(s: RefreshState): Pick<RefreshState, 'seen' | 'retryAt'> {
   return { seen: s.seen + 1, retryAt: 0 };
 }
 
+/** True when the data on screen does not cover each change yet. */
+export function changeWaits(s: RefreshState): boolean {
+  return s.shown < s.seen;
+}
+
 /** True when the caller must start a load now. */
 export function shouldLoad(s: RefreshState, busy: boolean, now: number): boolean {
-  return s.loading === null && !busy && s.shown < s.seen && now >= s.retryAt;
+  return s.loading === null && !busy && changeWaits(s) && now >= s.retryAt;
+}
+
+/**
+ * True when the page can stay after a load, and only its checks get the new values. *before*
+ * and *after* are the data on the page with no checks (`panel-steps.checklistPage`), or null
+ * when the page needs a render. *drawAsked* is true when a caller needs a render.
+ */
+export function keepsPage(
+  drawAsked: boolean,
+  before: string | null,
+  after: string | null,
+): boolean {
+  return !drawAsked && before !== null && before === after;
 }

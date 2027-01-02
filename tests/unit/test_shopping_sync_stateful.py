@@ -3,13 +3,15 @@
 The real driver (``shopping_sync.ShoppingListSync``) runs against 2 fake lists. 1 is the
 shopping list, and a profile can use the other one or the same one. In any order, parts
 get low, people tick, delete, rename and write lines, top the stock up by hand, and buy
-on 2 lists before 1 pass. The lists go away, come back, give a wrong answer for 1 read,
-show a new line late, and refuse a call. Home Keeper restarts and gets other lists. The
+on 2 lists before 1 pass. The lists go away, come back, give a wrong answer for some
+minutes, lose all of their lines for hours, show a new line late, and refuse a call. 1
+list also holds a line of the other sync. Home Keeper restarts and gets other lists. The
 machine checks:
 
 1. **Not more restocks than purchases.** A reminder completes from a list only if a
-   person ticked its line, or deleted it where that means "bought", while that reminder
-   was open. A purchase for an earlier reminder never counts for it.
+   person ticked its line, deleted it where that means "bought", or answered **Complete
+   them**, while that reminder was open. A purchase for an earlier reminder never
+   counts for it.
 2. Home Keeper never puts a second open line for a part on a list.
 3. When the lists behave again, each open reminder is on each list that wants it, except
    where a person took its line off.
@@ -30,7 +32,7 @@ from typing import Any
 
 import hk_todo_list as tm
 import pytest
-from fakes import FakeSyncCoordinator
+from fakes import FakeIssues, FakeSyncCoordinator, questions
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, initialize, precondition, rule
@@ -43,10 +45,23 @@ from test_shopping_sync import (
     _profile,
     shopping_sync,
 )
-from test_todo_list_sync_stateful import OTHERS, SWEEP, A, B, _List, _LoudLog, _Services
+from test_todo_list_sync_stateful import (
+    NO_TIME,
+    OTHERS,
+    SERVICES,
+    SHAPES,
+    SWEEP,
+    A,
+    B,
+    _List,
+    _LoudLog,
+    _Services,
+)
 
 pytestmark = pytest.mark.property
 
+# A line of the profile sync on list B.
+CHORE = "Sweep the chimney"
 PARTS = {"p1": "Buy Anode rod", "p2": "Buy Softener"}
 START = datetime(2026, 6, 15, 9, 0, tzinfo=timezone(timedelta(hours=-4)))
 OPEN, DONE = tm.STATUS_NEEDS_ACTION, tm.STATUS_COMPLETED
@@ -64,7 +79,7 @@ class _Store(_FakeStore):
     def get_tasks(self):
         return self.world.tasks
 
-    async def complete_task(self, task_id, *, origin=None):
+    async def complete_task(self, task_id, completed_at=None, *, origin=None):
         assert origin == ORIGIN
         name = self.world.tasks[task_id]["name"]
         assert not self.world.tasks[task_id]["last_completed"], f"{name!r} twice"
@@ -84,11 +99,16 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         two_way=st.sampled_from([True, True, False]),
         vanish=st.sampled_from([True, True, False]),
         drops_ticked=st.booleans(),
+        poll=st.booleans(),
     )
-    def start(self, two_way: bool, vanish: bool, drops_ticked: bool) -> None:
+    def start(
+        self, two_way: bool, vanish: bool, drops_ticked: bool, poll: bool
+    ) -> None:
         self.now, self.uptime = START, 50.0
         self.two_way, self.vanish = two_way, vanish
-        self.lists = {k: _List(drops_ticked=drops_ticked) for k in (A, B)}
+        self.lists = {
+            k: _List(drops_ticked=drops_ticked, poll=poll, skips=False) for k in (A, B)
+        }
         self.shop, self.other = A, B
         self.made = self.reminders = 0
         self.broken: list[str] = []
@@ -111,6 +131,7 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
             (module, "er", module.er),
             (module, "notifier", module.notifier),
             (driver, "er", driver.er),
+            (questions(), "ir", questions().ir),
         ]
         module.dt_util = types.SimpleNamespace(now=lambda: self.now)
         module.time = types.SimpleNamespace(monotonic=lambda: self.uptime)
@@ -123,6 +144,10 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
                 entities=dict.fromkeys((A, B), OTHERS)
             )
         )
+        self.write_line(B, CHORE, ours=True)
+        self.store._todo_list_items = {
+            "m1:c1": {"entity_id": B, "uid": "u1", "summary": CHORE}
+        }
         self.restart()
         self.gets_low(part="p1")
         self.sync()
@@ -137,13 +162,15 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         return types.SimpleNamespace(
             state="unavailable" if self.lists[entity_id].away else "0",
             attributes={"supported_features": _ALL_FEATURES},
+            name=entity_id,
+            last_reported=self.lists[entity_id].reported,
         )
 
     def write_line(
         self, entity_id: str, name: str, *, ours: bool, due: str | None = None
     ) -> None:
         fake = self.lists[entity_id]
-        part = next(key for key, text in PARTS.items() if text == name)
+        part = next((key for key, text in PARTS.items() if text == name), "")
         same = [line for line in self._open(entity_id) if line["part"] == part]
         if ours and any(line["ours"] and not line["unsure"] for line in same):
             # The driver survives each error of a list, so ``sync`` raises it.
@@ -194,7 +221,7 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         return [line for line in self.lists[entity_id].lines if line["status"] == OPEN]
 
     def _visible(self) -> list[tuple[str, dict[str, Any]]]:
-        return [(k, line) for k in (A, B) for line in self._open(k)]
+        return [(k, x) for k in (A, B) for x in self._open(k) if x["part"]]
 
     def _touch(self, entity_id: str, line: dict[str, Any], *, buys: bool) -> None:
         task_id = self._open_reminder(line["part"])
@@ -235,6 +262,7 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
             services=_Services(self),
             config=types.SimpleNamespace(language="en"),
         )
+        questions().ir = FakeIssues()
         self.entry = types.SimpleNamespace(options=self._options())
         self.driver = _Driver(hass, self.entry, FakeSyncCoordinator(self.store))
         self.driver._started = True
@@ -262,6 +290,14 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
             task = _buy_task(f"t{self.reminders}", PARTS[part])
             task["source"] = {"buy": {"asset_id": "asset1", "part_id": part}}
             self.tasks[task["id"]] = task
+            # The entity can still show a line that a person took off before this. Home
+            # Keeper cannot know that they did it for the last reminder.
+            for entity_id, fake in self.lists.items():
+                there = {line["uid"] for line in self._open(entity_id)}
+                old = [x for x in fake.memory[0] if x["uid"] not in there]
+                if any((x["summary"], x["status"]) == (PARTS[part], OPEN) for x in old):
+                    self.touched.add((task["id"], entity_id))
+                    self.bought.add(task["id"])
 
     @rule(part=st.sampled_from(list(PARTS)))
     def needs_more_than_1_purchase(self, part: str) -> None:
@@ -325,11 +361,67 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         self.lists[entity_id].away = away
 
     @rule(
-        entity_id=st.sampled_from([A, B]), glitch=st.sampled_from(["empty", "partial"])
+        entity_id=st.sampled_from([A, B]),
+        shape=st.sampled_from(sorted(SHAPES)),
+        minutes=st.sampled_from([1, 4]),
     )
-    def gives_a_wrong_answer_once(self, entity_id: str, glitch: str) -> None:
-        if not self.lists[entity_id].was_wrong:
-            self.lists[entity_id].glitch = glitch
+    def gives_wrong_answers(self, entity_id: str, shape: str, minutes: int) -> None:
+        """For less than 5 minutes, and 1 right answer before the next time."""
+        fake = self.lists[entity_id]
+        if not fake.was_wrong and fake.wrong_until <= self.now:
+            fake.shape, fake.wrong_for = shape, timedelta(minutes=minutes)
+
+    @rule(
+        entity_id=st.sampled_from([A, B]),
+        shape=st.sampled_from(["empty", "new"]),
+        milk=st.booleans(),
+        restarts=st.booleans(),
+    )
+    def is_empty_for_hours(
+        self, entity_id: str, shape: str, milk: bool, restarts: bool
+    ) -> None:
+        """Nothing tells that the answer is wrong. 2 lines or more were open."""
+        fake = self.lists[entity_id]
+        open_now = {self._open_reminder(part) for part in PARTS}
+        if fake.wrong_until > self.now or open_now & (self.bought | self.quiet):
+            # No earlier action may explain a purchase after the loss.
+            return
+        fake.away, fake.lag, fake.wrong_for = False, NO_TIME, NO_TIME
+        fake.fail.clear()
+        fake.read_at = None
+        self.sync()
+        fake.read_at = None
+        self.sync()
+        tracked = [*self.store._shopping.values()]
+        tracked += self.store._todo_list_items.values()
+        held = {entry["uid"] for entry in tracked if entry["entity_id"] == entity_id}
+        if len(held & {line["uid"] for line in self._open(entity_id)}) < 2:
+            return
+        for line in fake.lines:
+            line["unsure"] = True
+        fake.shape, fake.wrong_until = shape, self.now + timedelta(hours=3)
+        fake.newest = self.made
+        if milk:
+            self.write_line(entity_id, "Milk", ours=False)
+        if restarts:
+            self.restart()
+        fake.read_at = None
+        self.sync()
+
+    @precondition(lambda self: self._asked())
+    @rule(completed=st.booleans())
+    def answers(self, completed: bool) -> None:
+        for entity_id, keys in self._asked().items():
+            if completed:
+                items = self.store.get_shopping_items()
+                self.bought |= {items[key]["task_id"] for key in keys}
+            asyncio.run(self.driver.async_answer(keys, completed=completed))
+            assert self.broken == []
+            assert not keys & self.driver.async_asked(entity_id)
+
+    def _asked(self) -> dict[str, frozenset[str]]:
+        asked = {k: self.driver.async_asked(k) for k in (A, B)}
+        return {entity_id: keys for entity_id, keys in asked.items() if keys}
 
     @rule(entity_id=st.sampled_from([A, B]), minutes=st.sampled_from([0, 3, 15]))
     def shows_new_lines_late(self, entity_id: str, minutes: int) -> None:
@@ -337,7 +429,7 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
 
     @rule(
         entity_id=st.sampled_from([A, B]),
-        service=st.sampled_from(["add_item", "remove_item", "update_item"]),
+        service=st.sampled_from(SERVICES),
     )
     def refuses_a_call(self, entity_id: str, service: str) -> None:
         self.lists[entity_id].fail.add(service)
@@ -347,10 +439,14 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
     @rule()
     def all_is_well_again(self) -> None:
         for fake in self.lists.values():
-            fake.away, fake.glitch, fake.lag = False, "", timedelta(0)
+            fake.away, fake.lag = False, NO_TIME
+            fake.wrong_for, fake.wrong_until = NO_TIME, self.now
             fake.fail.clear()
         self.refuses = False
-        self.sweeps(8)
+        self.sweeps(14)
+        self.answers(completed=False)
+        self.sweeps(3)
+        assert not self._asked()
         for part, name in PARTS.items():
             task_id = self._open_reminder(part)
             if task_id is None:
@@ -368,3 +464,70 @@ ShoppingSyncWorld.TestCase.settings = settings(
     derandomize=not os.environ.get("HK_STATEFUL_SEARCH"),
 )
 TestShoppingSyncWorld = ShoppingSyncWorld.TestCase
+
+
+# ── fixed sequences ──────────────────────────────────────────────────────────
+#
+# The random search seldom gets to these in the time that CI has.
+
+
+@pytest.fixture
+def world():
+    """List B has 1 line of a profile, 1 line of the other sync, and hides ticks."""
+    world = ShoppingSyncWorld()
+    world.start(two_way=True, vanish=True, drops_ticked=True, poll=False)
+    yield world
+    world.teardown()
+
+
+@pytest.mark.parametrize("completed", [True, False])
+@pytest.mark.parametrize("restarts", [True, False])
+@pytest.mark.parametrize(("shape", "milk"), [("empty", False), ("new", True)])
+def test_a_list_loses_the_lines_of_both_syncs(world, shape, milk, restarts, completed):
+    world.is_empty_for_hours(entity_id=B, shape=shape, milk=milk, restarts=restarts)
+    world.sweeps(3)
+    assert list(world._asked()) == [B]
+    world.answers(completed=completed)
+    world.all_is_well_again()
+    if completed:
+        assert world._open_reminder("p1") is None
+    else:
+        assert [x["summary"] for x in world._open(B) if x["part"]] == [PARTS["p1"]]
+
+
+def test_a_list_of_2_buy_tasks_loses_both(world):
+    world.store._todo_list_items = {}
+    world.gets_low(part="p2")
+    world.sweeps(1)
+    world.is_empty_for_hours(entity_id=B, shape="empty", milk=False, restarts=False)
+    world.sweeps(3)
+    assert len(world._asked()[B]) == 2
+    world.all_is_well_again()
+
+
+def test_an_option_goes_off_and_on_in_a_loss(world):
+    world.is_empty_for_hours(entity_id=B, shape="new", milk=True, restarts=False)
+    for on in (False, True):
+        world.vanish = on
+        world.entry.options = world._options()
+        world.sync()
+    world.sweeps(3)
+    world.all_is_well_again()
+
+
+def test_the_list_goes_away_in_a_loss(world):
+    world.is_empty_for_hours(entity_id=B, shape="new", milk=True, restarts=False)
+    for away in (True, False):
+        world.goes_away_or_comes_back(entity_id=B, away=away)
+        world.sweeps(2)
+    world.all_is_well_again()
+
+
+def test_1_line_that_a_person_ticks_off_completes_its_reminder(world):
+    world.sweeps(1)
+    line = next(line for line in world._open(B) if line["part"])
+    line["status"] = DONE
+    world._touch(B, line, buys=True)
+    world.sweeps(3)
+    assert world._asked() == {}
+    assert world._open_reminder("p1") is None

@@ -28,7 +28,7 @@ Two rules shape the plan:
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -36,17 +36,20 @@ from typing import Any
 from .assets import find_part, part_restock_label
 from .reconcile import buy_source
 from .recurrence import one_off_completed
+from .todo_gone import GONE_AT, NOT_ADDED, GoneLines, Missing, gone_since
 from .todo_items import (
     CAP_DESCRIPTION,
+    REPLACES,
     STATUS_COMPLETED,
     STATUS_NEEDS_ACTION,
     find_open,
-    gone_means_done,
     hold_absent,
     hold_ticked,
     item_identity,
     item_is_open,
+    replaced_by_next,
     resolve_tracked,
+    returned_lines,
     uids_held,
     uids_reading,
 )
@@ -373,10 +376,14 @@ class RemoveOp:
 
 @dataclass(frozen=True)
 class CompleteOp:
-    """Complete a Home Keeper reminder because its item was ticked off."""
+    """Complete a Home Keeper reminder because its item was ticked off (or vanished).
+
+    *at* is the time of the first read without the item, or ``None`` for now.
+    """
 
     key: str
     task_id: str
+    at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -397,6 +404,9 @@ class SyncPlan:
     complete: list[CompleteOp] = field(default_factory=list)
     tracked: dict[str, dict[str, Any]] = field(default_factory=dict)
     absent: dict[str, float] = field(default_factory=dict)
+    shown: dict[str, set[str]] = field(default_factory=dict)
+    read: dict[str, set[str]] = field(default_factory=dict)
+    ask: set[str] = field(default_factory=set)
 
 
 def still_to_buy(
@@ -443,6 +453,11 @@ def plan_sync(
     absent: dict[str, float],
     capabilities: dict[str, frozenset[str]] | None = None,
     gone: frozenset[str] = frozenset(),
+    shown: Mapping[str, set[str]] | None = None,
+    read: Mapping[str, set[str]] | None = None,
+    keeps_completed: Collection[str] = (),
+    answers: Mapping[str, bool] | None = None,
+    others: Mapping[str, list[dict[str, Any]]] | None = None,
 ) -> SyncPlan:
     """Decide what to do about the mirror this pass.
 
@@ -486,6 +501,10 @@ def plan_sync(
     this pass sees for the first time can be from the time of the old reminder, so it
     buys nothing for the new one, which gets a line of its own. An entry of an older
     version has no ``task_id``: a tick on its line counts, an absence does not.
+
+    *shown*, *read*, *keeps_completed*, *answers* and *others* are those of
+    ``todo_list.plan_sync``. A line that is gone means the same in both syncs
+    (``todo_gone``).
     """
     plan = SyncPlan()
     caps_by_entity = capabilities or {}
@@ -498,9 +517,24 @@ def plan_sync(
     # putting a second copy on the list would undo exactly what they just did.
     settled: set[str] = set()
     uids = uids_held(tracked)
+    # The earlier lines of each reminder that gets a new line in this pass.
+    replaces: dict[str, list[str]] = {}
+    # The reminders that the user said they bought, and when the line went.
+    bought: list[tuple[Missing, datetime]] = []
+    gone_lines = GoneLines(
+        plan,
+        items_by_entity,
+        shown=shown,
+        read=read,
+        absent=absent,
+        others=others,
+        uptime=uptime,
+        now=now,
+    )
 
     for key in sorted(tracked):
-        entry = tracked[key]
+        marked = tracked[key]
+        entry = {name: value for name, value in marked.items() if name != GONE_AT}
         entity_id = str(entry.get("entity_id") or "")
         summary = str(entry.get("summary") or "")
         want = desired.get(key)
@@ -510,11 +544,31 @@ def plan_sync(
         if task_id is None and want is not None:
             # An entry of an older version. Its line stands for the reminder of now.
             entry = {**entry, "task_id": want["task_id"]}
+        if entry.get(REPLACES):
+            replaces[key] = entry[REPLACES]
 
+        # Whether a check-off is a possible reason if the line is gone. Its owner asks
+        # for that reading. It needs the uid, because a line that no pass saw on the
+        # list did not leave it.
+        done = (
+            want is not None
+            and same_task
+            and entity_id == target
+            and entity_id not in keeps_completed
+            and want.get("two_way", True)
+            and bool(want.get("vanish"))
+            and not want["completed"]
+            and bool(entry.get("uid"))
+        )
         items = items_by_entity.get(entity_id)
         if items is None:
+            gone_lines.unread(key)
             if entity_id == target or entity_id not in gone:
-                plan.tracked[key] = dict(entry)
+                plan.tracked[key] = dict(marked if done else entry)
+            continue
+        if entry.get(NOT_ADDED):
+            # The add failed, so there is no line to find. A reminder that is still
+            # wanted is added below.
             continue
 
         item = resolve_tracked(
@@ -528,8 +582,22 @@ def plan_sync(
         )
         if item is None:
             if not entry.get("dismissed"):
+                gone_lines.is_gone(key, entity_id)
+                if want is not None and done:
+                    gone_at = marked.get(GONE_AT)
+                    line = Missing(key, str(want["task_id"]), entry, gone_at)
+                    answer = (answers or {}).get(key) if gone_at else None
+                    if answer is None:
+                        gone_lines.can_be_done(entity_id, line)
+                    elif answer:
+                        bought.append((line, gone_since(marked, now=now)))
+                    else:
+                        # The entry goes, so the reminder gets a new line.
+                        replaces[key] = replaced_by_next(entry)
+                    continue
+                verbatim = {k: v for k, v in tracked[key].items() if k != GONE_AT}
                 kept = hold_absent(
-                    tracked[key], since=absent.get(key), uptime=uptime, now=now
+                    verbatim, since=absent.get(key), uptime=uptime, now=now
                 )
                 if kept is not None:
                     plan.tracked[key], plan.absent[key] = kept
@@ -538,38 +606,27 @@ def plan_sync(
             # thanks" and leave it deleted — re-adding it every five minutes
             # would just be an argument. Keep the bookkeeping while the reminder
             # is open so the mirror stays quiet, and let it go when the reminder
-            # does. An owner can also ask for the other reading, for a list that drops
-            # a completed item: gone means bought. That needs the uid, because a line
-            # we never saw on the list did not leave it. A line that went while gone
-            # did not mean bought is marked ``dismissed``, and never counts later. A new
-            # reminder, or another list, gets a line of its own from pass two.
+            # does. A line that went while gone did not mean bought (*done*, above) is
+            # marked ``dismissed``, and never counts later. A new reminder, or another
+            # list, gets a line of its own from pass two.
             if (
                 want is not None
                 and not want["completed"]
                 and entity_id == target
                 and (same_task or task_id is None)
             ):
-                if (
-                    same_task
-                    and not entry.get("dismissed")
-                    and gone_means_done(
-                        entry,
-                        two_way=want.get("two_way", True),
-                        vanish=bool(want.get("vanish")),
-                    )
-                ):
-                    plan.complete.append(CompleteOp(key, str(want["task_id"])))
-                    settled.add(key)
-                else:
-                    plan.tracked[key] = dict(entry)
-                    if entry.get("uid"):
-                        plan.tracked[key]["dismissed"] = True
+                plan.tracked[key] = dict(entry)
+                if entry.get("uid"):
+                    plan.tracked[key]["dismissed"] = True
             continue
 
         # The line is on the list, so an earlier deletion counts no more.
         entry = {k: v for k, v in entry.items() if k != "dismissed"}
         identity = item_identity(item)
         claimed.add((entity_id, identity))
+        for uid in returned_lines(entry, items, summary=summary):
+            claimed.add((entity_id, uid))
+            plan.remove.append(RemoveOp(key, entity_id, uid))
 
         if not item_is_open(item):
             # Ticked off. If the reminder is still open, that tick is the user
@@ -606,6 +663,8 @@ def plan_sync(
                     "task_id": want["task_id"],
                     "adopted": True,
                 }
+                if entry.get(REPLACES):
+                    plan.tracked[key][REPLACES] = entry[REPLACES]
             else:
                 settled.add(key)
             continue
@@ -676,6 +735,11 @@ def plan_sync(
             "uid": item.get("uid"),
             "task_id": want["task_id"],
         }
+        if entry.get("uid") not in (None, item.get("uid")):
+            # Another line with the same text took the place of ours.
+            new_entry[REPLACES] = replaced_by_next(entry)
+        elif entry.get(REPLACES):
+            new_entry[REPLACES] = entry[REPLACES]
         if user_named:
             new_entry["user_named"] = True
         if user_described and current != wanted:
@@ -693,6 +757,10 @@ def plan_sync(
             new_entry["description"] = written
         plan.tracked[key] = new_entry
 
+    for line, went in [*bought, *gone_lines.settle()]:
+        plan.complete.append(CompleteOp(line.key, line.task_id, went))
+        settled.add(line.key)
+
     for key in sorted(desired):
         if key in plan.tracked or key in settled:
             continue
@@ -706,6 +774,9 @@ def plan_sync(
             continue
         caps = caps_by_entity.get(target, frozenset())
         name, description = line_for(want, caps)
+        earlier = replaces.get(key, [])
+        if earlier and tracked[key]["entity_id"] != target:
+            earlier = []  # a uid means nothing on another list
         existing = find_open(items, entity_id=target, summary=name, claimed=claimed)
         if existing is not None:
             # Adopt a matching entry rather than stacking a duplicate on top of
@@ -718,8 +789,13 @@ def plan_sync(
                 "summary": name,
                 "uid": existing.get("uid"),
                 "task_id": want["task_id"],
-                "adopted": True,
             }
+            # An earlier line of ours that came back is ours again.
+            left = [uid for uid in earlier if uid != existing.get("uid")]
+            if len(left) == len(earlier):
+                plan.tracked[key]["adopted"] = True
+            if left:
+                plan.tracked[key][REPLACES] = left
             continue
         plan.add.append(AddOp(key, target, name, description or None))
         # No uid: ``todo.add_item`` answers with nothing. The next pass binds one
@@ -734,6 +810,8 @@ def plan_sync(
         }
         if older := uids_reading(items, name):
             added["older"] = older
+        if earlier:
+            added[REPLACES] = earlier
         if description:
             added["description"] = description
         plan.tracked[key] = added
@@ -779,7 +857,7 @@ def needs_pass(
     """
     for key, entry in tracked.items():
         want = desired.get(key)
-        if want is None or want["completed"]:
+        if want is None or want["completed"] or entry.get(NOT_ADDED):
             return True
         target = str(want["entity_id"])
         if str(entry.get("entity_id") or "") != target:

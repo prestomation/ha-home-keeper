@@ -1451,8 +1451,12 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
               },
               {
                 computeLabel: (s) => (s.name ? t('todo_sync.' + s.name) : ''),
-                computeHelper: (s) =>
-                  s.name === 'include_buy_tasks' ? t('todo_sync.include_buy_tasks_help') : '',
+                computeHelper: (s) => {
+                  if (s.name === 'vanish_as_completed') return t('todo_sync.vanish_help');
+                  return s.name === 'include_buy_tasks'
+                    ? t('todo_sync.include_buy_tasks_help')
+                    : '';
+                },
               },
             );
             return syncForm;

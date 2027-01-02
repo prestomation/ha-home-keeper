@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { FILTER_OPTS, HomeKeeperCard, RECURRENCE_OPTS, todoEntityId } from '../src/card.ts';
+import { FILTER_OPTS, HomeKeeperCard, RECURRENCE_OPTS } from '../src/card.ts';
 
 // The card waits for HA's lazy components before first paint and renders them.
 // Register lightweight stand-ins so `whenDefined` resolves and the markup is
@@ -883,62 +883,6 @@ function statePush() {
   };
 }
 
-describe('HomeKeeperCard event subscription (F09-1)', () => {
-  function connection(result) {
-    const conn = { calls: 0 };
-    conn.subscribeEvents = async () => {
-      conn.calls++;
-      if (result === 'refuse') throw { code: 'unauthorized', message: 'Unauthorized' };
-      return () => {};
-    };
-    return conn;
-  }
-
-  it('F09-1: does not subscribe for a non-admin user', async () => {
-    const card = makeCard();
-    const conn = connection('ok');
-    const callWS = async () => ({ tasks: sampleTasks });
-    const user = { is_admin: false };
-    card.hass = { callWS, language: 'en', connection: conn, user };
-    await waitFor(() => sr(card)?.querySelector('.hk-row'));
-    card.hass = { callWS, language: 'en', connection: conn, user, states: statePush() };
-    await new Promise((r) => setTimeout(r, 30));
-    expect(conn.calls).toBe(0);
-  });
-
-  it('F09-1: does not try again on a connection that refused the subscription', async () => {
-    const card = makeCard();
-    const conn = connection('refuse');
-    const callWS = async () => ({ tasks: sampleTasks });
-    card.hass = { callWS, language: 'en', connection: conn };
-    await waitFor(() => sr(card)?.querySelector('.hk-row'));
-    for (let i = 0; i < 3; i++) {
-      card.hass = { callWS, language: 'en', connection: conn, states: statePush() };
-      await new Promise((r) => setTimeout(r, 10));
-    }
-    expect(conn.calls).toBe(1);
-
-    // A new connection (a websocket reconnect) gets one new attempt.
-    const fresh = connection('ok');
-    card.hass = { callWS, language: 'en', connection: fresh };
-    await waitFor(() => fresh.calls === 1);
-    expect(fresh.calls).toBe(1);
-  });
-
-  it('F09-1: still subscribes for an admin user', async () => {
-    const card = makeCard();
-    const conn = connection('ok');
-    card.hass = {
-      callWS: async () => ({ tasks: sampleTasks }),
-      language: 'en',
-      connection: conn,
-      user: { is_admin: true },
-    };
-    await waitFor(() => sr(card)?.querySelector('.hk-row'));
-    expect(conn.calls).toBe(1);
-  });
-});
-
 describe('HomeKeeperCard counted wear progress for a non-admin (#444)', () => {
   // `get_assets` sends the full appliance record to every user (#444).
   const FULL = {
@@ -1367,20 +1311,19 @@ describe('HomeKeeperCard editor options (F05-9)', () => {
   });
 });
 
-describe('HomeKeeperCard to-do item subscription (F09-3)', () => {
+describe('HomeKeeperCard data subscription (F09-3)', () => {
   function connection() {
     const conn = { msgs: [], callbacks: [], unsubs: 0 };
-    conn.subscribeEvents = async () => () => {};
     conn.subscribeMessage = async (cb, msg) => {
       conn.msgs.push(msg);
       conn.callbacks.push(cb);
-      cb({ items: [] }); // Home Assistant sends the current items at once.
+      cb({}); // The first message comes at once.
       return () => conn.unsubs++;
     };
     return conn;
   }
 
-  it('F09-3: refreshes on a to-do push, also for a non-admin user', async () => {
+  it('F09-3: refreshes on a push, also for a non-admin user', async () => {
     let name = 'Replace filter';
     let gets = 0;
     const conn = connection();
@@ -1398,14 +1341,12 @@ describe('HomeKeeperCard to-do item subscription (F09-3)', () => {
       },
     };
     await waitFor(() => sr(card)?.querySelector('.hk-row'));
-    expect(conn.msgs).toEqual([
-      { type: 'todo/item/subscribe', entity_id: 'todo.home_keeper_tasks' },
-    ]);
+    expect(conn.msgs).toEqual([{ type: 'home_keeper/subscribe' }]);
     await new Promise((r) => setTimeout(r, 30));
-    // The first message (the current items) does not cause a second load.
+    // The first message does not cause a second load.
     expect(gets).toBe(1);
     name = 'Replace the HVAC filter';
-    conn.callbacks[0]({ items: [] });
+    conn.callbacks[0]({});
     await waitFor(() => sr(card).textContent.includes('Replace the HVAC filter'));
     expect(gets).toBe(2);
     // One subscription per connection.
@@ -1414,27 +1355,76 @@ describe('HomeKeeperCard to-do item subscription (F09-3)', () => {
     expect(conn.msgs).toHaveLength(1);
     card.remove();
     expect(conn.unsubs).toBe(1);
+    // Off the page it does not subscribe. Back on the page it loads what it missed.
+    card.hass = { ...card.hass };
+    await new Promise((r) => setTimeout(r, 10));
+    expect(conn.msgs).toHaveLength(1);
+    name = 'Changed meanwhile';
+    document.body.appendChild(card);
+    card.hass = { ...card.hass };
+    await waitFor(() => sr(card).textContent.includes('Changed meanwhile'));
+    expect(conn.msgs).toHaveLength(2);
   });
 
-  it('F09-3: uses the registry entity id of the Home Keeper to-do list', () => {
-    expect(todoEntityId(undefined)).toBe('todo.home_keeper_tasks');
-    expect(
-      todoEntityId({
-        entities: {
-          'todo.shopping': { entity_id: 'todo.shopping', platform: 'shopping_list' },
-          'sensor.hk': { entity_id: 'sensor.hk', platform: 'home_keeper' },
-          'todo.chores': { entity_id: 'todo.chores', platform: 'home_keeper' },
-        },
-      }),
-    ).toBe('todo.chores');
+  it('loads 1 time for 1 completion', async () => {
+    let gets = 0;
+    const conn = connection();
+    const card = makeCard();
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', user: { is_admin: true }, connection: conn, callWS };
+    await waitFor(() => sr(card)?.querySelector('.hk-row'));
+    expect(gets).toBe(1);
+    // The push of the save, and the load after the own action of the card.
+    conn.callbacks[0]({});
+    await new Promise((r) => setTimeout(r, 50));
+    await card._refresh();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(2);
+    // A push that waits when the card goes away loads nothing.
+    conn.callbacks[0]({});
+    card.remove();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(2);
+  });
+
+  it('shows a change that came after its load and before it was on the page', async () => {
+    let gets = 0;
+    const conn = connection();
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => card._loaded);
+    expect(gets).toBe(1);
+    document.body.appendChild(card);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(2);
+    card.remove();
+  });
+
+  it('subscribes only on the page', async () => {
+    const conn = connection();
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    card.hass = { language: 'en', connection: conn, callWS: async () => ({ tasks: [] }) };
+    await new Promise((r) => setTimeout(r, 10));
+    expect(conn.msgs).toEqual([]);
+    document.body.appendChild(card);
+    expect(conn.msgs).toHaveLength(1);
+    card.remove();
   });
 
   it('F09-3: does not try again on a connection that refused it', async () => {
     const conn = { calls: 0 };
-    conn.subscribeEvents = async () => () => {};
     conn.subscribeMessage = async () => {
       conn.calls++;
-      throw { code: 'invalid_entity_id' };
+      throw { code: 'unknown_command' };
     };
     const card = makeCard();
     const callWS = async () => ({ tasks: sampleTasks });

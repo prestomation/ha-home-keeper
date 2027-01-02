@@ -128,16 +128,6 @@ class _FakeStore(FakeSyncStore):
     def get_assets(self):
         return self._assets
 
-    def get_shopping_items(self):
-        return self._shopping
-
-    async def async_set_shopping_items(self, items):
-        if items == self._shopping:
-            return False
-        self._shopping = items
-        self.writes += 1
-        return True
-
 
 class _FakeHass(FakeTodoHass):
     """The shared to-do hass, with every list advertising one feature set."""
@@ -147,7 +137,7 @@ class _FakeHass(FakeTodoHass):
         super().__init__(lists)
         self._states = {
             entity_id: types.SimpleNamespace(
-                state="0", attributes={"supported_features": features}
+                state="0", attributes={"supported_features": features}, last_reported=0
             )
             for entity_id in lists
             if entity_id not in missing
@@ -528,7 +518,7 @@ def test_a_reminder_still_open_after_a_tick_off_gets_a_fresh_line(caplog):
         },
     )
 
-    async def _complete(task_id, *, origin=None):
+    async def _complete(task_id, completed_at=None, *, origin=None):
         store.completed.append((task_id, origin))  # reminder stays low, so stays open
 
     store.complete_task = _complete

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Collection, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 __all__ = [
@@ -37,10 +37,12 @@ __all__ = [
     "added_stamp",
     "find_open",
     "hold_absent",
+    "hold_ticked",
     "item_identity",
     "item_is_open",
     "order_key",
     "resolve_tracked",
+    "returned_lines",
     "same_text",
     "uids_held",
     "uids_reading",
@@ -74,6 +76,10 @@ CAP_DESCRIPTION = "description"
 # stay unconditional for this to repair at all; its docstring says so.
 UNCONFIRMED_GRACE = timedelta(minutes=20)
 
+# The same hold on a list that shows no items at all. A list that is empty by mistake
+# can still take new lines, so each repeated add is 1 more line when it works again.
+EMPTY_LIST_GRACE = timedelta(days=1)
+
 # How long a line that Home Keeper saw before must stay off the list before it counts
 # as gone. A list can give no items, or only some of them, for 1 read: during a slow
 # start, or after an error of its service. Each line that is missing then would read as
@@ -85,6 +91,12 @@ UNCONFIRMED_GRACE = timedelta(minutes=20)
 # minutes. There is 1 time for all cases. A shorter time for a few missing lines would
 # not help a list with 1 or 2 tasks, which is then empty or half empty.
 ABSENT_GRACE = timedelta(minutes=5)
+
+# The key of an entry that holds the uids of its earlier lines, and how many of them.
+# Home Keeper put a new line on the list when they were gone. If an old one comes back,
+# it goes, or the task is on the list 2 times.
+REPLACES = "replaces"
+MAX_REPLACES = 5
 
 
 def _text_key(text: str) -> str:
@@ -248,12 +260,13 @@ def resolve_tracked(
 
 
 def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
-    """The uids that the tracked entries hold, by list."""
+    """The uids that the tracked entries hold, or held before, by list."""
     held: dict[str, set[str]] = {}
     for entry in tracked.values():
-        if entry.get("uid"):
-            entity_id = str(entry.get("entity_id") or "")
-            held.setdefault(entity_id, set()).add(str(entry["uid"]))
+        entity_id = str(entry.get("entity_id") or "")
+        for uid in (entry.get("uid"), *entry.get(REPLACES, ())):
+            if uid:
+                held.setdefault(entity_id, set()).add(str(uid))
     return held
 
 
@@ -336,36 +349,15 @@ def add_unconfirmed(
         return False
 
 
-def hold_absent(
-    entry: dict[str, Any],
-    *,
-    since: float | None,
-    uptime: float,
-    now: datetime,
-) -> tuple[dict[str, Any], float] | None:
-    """What to keep for a tracked line that is not on its list in this read.
+def replaced_by_next(entry: dict[str, Any]) -> list[str]:
+    """The ``REPLACES`` of the new line for a task whose line in *entry* is gone.
 
-    The 1 rule of both syncs for "absent". ``None`` means that the line is gone.
-    Otherwise the line can still come back, so the planner keeps the entry, plans
-    nothing for it, and gives the float back as *since* on the next pass.
-
-    *since* is the *uptime* of the first read without the line, or ``None`` when the
-    last read showed it. Both are seconds on a clock that never jumps: a device with
-    no clock battery corrects its wall clock soon after the start, which is also when
-    a list can be empty by mistake. They are not stored, so a restart starts the time
-    again and can never make a line gone sooner.
-
-    An entry with no uid points at a line that no pass saw yet, or at a list that gives
-    no uids. The line can be late, so it counts as gone only when its add is old enough
-    too (:func:`add_unconfirmed`).
+    A line that a person wrote is not ours to remove, so it is not in there.
     """
-    first = uptime if since is None else since
-    gone = uptime - first >= ABSENT_GRACE.total_seconds()
-    if entry.get("uid"):
-        return None if gone else (dict(entry), first)
-    if gone and add_unconfirmed(entry, now=now):
-        return None
-    return {**entry, "added_at": added_stamp(entry, now=now)}, first
+    earlier = [str(uid) for uid in entry.get(REPLACES, ())]
+    if entry.get("uid") and not entry.get("adopted"):
+        earlier.append(str(entry["uid"]))
+    return earlier[-MAX_REPLACES:]
 
 
 def hold_ticked(entry: dict[str, Any], *, now: datetime) -> dict[str, Any] | None:
@@ -379,10 +371,102 @@ def hold_ticked(entry: dict[str, Any], *, now: datetime) -> dict[str, Any] | Non
     return {**entry, "added_at": added_stamp(entry, now=now)}
 
 
-def gone_means_done(entry: dict[str, Any], *, two_way: bool, vanish: bool) -> bool:
-    """Whether a line that is gone from its list (:func:`hold_absent`) was done.
+def returned_lines(
+    entry: dict[str, Any], items: list[dict[str, Any]] | ItemIndex, *, summary: str
+) -> list[str]:
+    """The earlier lines of an entry that came back, while the task has a new one."""
+    index = _index(items)
+    return [
+        uid
+        for uid in entry.get(REPLACES, ())
+        for old in index.by_uid.get(uid, ())
+        if item_is_open(old) and same_text(str(old["summary"]), summary)
+    ]
 
-    The 1 rule of both syncs, for a list that drops a completed item. It needs the uid:
-    a line that no pass saw on the list did not leave it.
+
+def lists_to_refresh(
+    tracked: dict[str, dict[str, Any]], *, absent: dict[str, float], uptime: float
+) -> set[str]:
+    """The lists on which this pass can conclude that a line is gone.
+
+    ``todo.get_items`` gives what the entity has in memory. Most lists ask their server
+    only each 1 to 30 minutes, so 2 reads can be 1 old answer. The driver must get a new
+    answer from these lists before it reads them, or leave them out of the pass.
     """
-    return two_way and vanish and bool(entry.get("uid"))
+    return {
+        str(tracked[key].get("entity_id") or "")
+        for key, since in absent.items()
+        if key in tracked and uptime - since >= ABSENT_GRACE.total_seconds()
+    }
+
+
+def completed_shown(
+    items_by_entity: dict[str, list[dict[str, Any]]],
+    *,
+    since: dict[tuple[str, str], float],
+    uptime: float,
+) -> tuple[dict[tuple[str, str], float], set[str]]:
+    """Since when each completed line shows, and the lists that keep such lines.
+
+    A list that keeps them shows each check-off, so a missing line on it was removed. 1
+    read is no proof: an entity can show its own change until its server hides the line.
+    """
+    shown = {
+        (entity_id, item_identity(item)): since.get(
+            (entity_id, item_identity(item)), uptime
+        )
+        for entity_id, items in items_by_entity.items()
+        for item in items
+        if not item_is_open(item)
+    }
+    keeps = {
+        entity_id
+        for (entity_id, _), first in shown.items()
+        if uptime - first >= ABSENT_GRACE.total_seconds()
+    }
+    return shown, keeps
+
+
+def absent_from(*, since: float | None, uptime: float, now: datetime) -> datetime:
+    """The wall time of the first read without a line, for its completion.
+
+    Worked out from the clock that never jumps. *now* can be corrected after the start
+    of a device, so a stored wall time can be wrong by years.
+    """
+    away = timedelta(seconds=uptime - since) if since is not None else timedelta(0)
+    return (now.astimezone(UTC) - away).astimezone(now.tzinfo)
+
+
+def hold_absent(
+    entry: dict[str, Any],
+    *,
+    since: float | None,
+    uptime: float,
+    now: datetime,
+    empty: bool = False,
+) -> tuple[dict[str, Any], float] | None:
+    """What to keep for a tracked line that is not on its list in this read.
+
+    The 1 rule of the profile sync for "absent". ``None`` means that the line is gone.
+    Otherwise the line can still come back, so the planner keeps the entry, plans
+    nothing for it, and gives the float back as *since* on the next pass.
+
+    *since* is the *uptime* of the first read without the line, or ``None`` when the
+    last read showed it. The read that ends the hold needs a new answer from the list
+    (:func:`lists_to_refresh`). Both are seconds on a clock that never jumps: a device
+    with no clock battery corrects its wall clock soon after the start, which is also
+    when a list can be empty by mistake. They are not stored, so a restart starts the
+    time again and can never make a line gone sooner.
+
+    An entry with no uid points at a line that no pass saw yet, or at a list that gives
+    no uids. The line can be late, so it counts as gone only when its add is old enough
+    too (:func:`add_unconfirmed`). That is later on a list that is *empty*.
+    """
+    first = uptime if since is None else since
+    gone = uptime - first >= ABSENT_GRACE.total_seconds()
+    if entry.get("uid"):
+        return None if gone else (dict(entry), first)
+    grace = EMPTY_LIST_GRACE if empty else UNCONFIRMED_GRACE
+    if gone and add_unconfirmed(entry, now=now, grace=grace):
+        return None
+    return {**entry, "added_at": added_stamp(entry, now=now)}, first

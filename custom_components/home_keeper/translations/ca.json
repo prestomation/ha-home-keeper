@@ -103,6 +103,10 @@
           "name": "Enllaços de la targeta",
           "description": "Enllaços d'electrodomèstic per mostrar a la fila d'aquesta tasca a la targeta del tauler — una llista d'objectes (asset_id, entry_id) que apunten al document d'un electrodomèstic o als seus enllaços de metadades. Normalment s'estableix des de l'editor de tasques del panell."
         },
+        "steps": {
+          "name": "Passos",
+          "description": "Els passos de la tasca, en ordre, cadascun amb un text i un id i indent opcionals. Omet l'id d'un pas nou. Defineix indent com a 1 per posar un pas sota el que té a sobre."
+        },
         "task_chips": {
           "name": "Xips de la tasca",
           "description": "Xips de metadades proporcionats per la integració, mostrats a la llista de tasques i a la targeta del tauler — una llista d'objectes (label, icon?, url?). No editables per l'usuari al panell."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Enllaços de la targeta",
           "description": "Enllaços d'electrodomèstic per mostrar a la fila d'aquesta tasca a la targeta del tauler (substitueix el conjunt actual) — una llista d'objectes (asset_id, entry_id). Normalment s'estableix des de l'editor de tasques del panell."
+        },
+        "steps": {
+          "name": "Passos",
+          "description": "Substitueix els passos de la tasca per aquesta llista, en ordre. Envia l'id d'un pas desat per conservar-ne la marca i el sagnat. Defineix indent com a 1 o 0 per canviar-lo."
         },
         "task_chips": {
           "name": "Xips de la tasca",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Origen",
           "description": "Marcador opcional de text lliure que es retorna a l'esdeveniment home_keeper_task_skipped, perquè una integració col·laboradora pugui reconèixer i ignorar l'omissió que ha provocat (prevenció de bucles). Home Keeper no l'interpreta."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Marca un pas",
+      "description": "Marca 1 pas d'una tasca o en treu la marca. En un pas amb subpassos, això canvia tots els seus subpassos. La tasca continua oberta fins que la completes.",
+      "fields": {
+        "task_id": {
+          "name": "Nom o ID de tasca",
+          "description": "L'id o el nom de la tasca."
+        },
+        "step_id": {
+          "name": "Text o ID del pas",
+          "description": "El text o l'id del pas. Fes servir l'id si 2 passos tenen el mateix text."
+        },
+        "done": {
+          "name": "Fet",
+          "description": "Activat marca el pas. Desactivat en treu la marca."
+        },
+        "origin": {
+          "name": "Origen",
+          "description": "Un marcador que l'esdeveniment home_keeper_task_step_checked repeteix. Una integració el fa servir per ignorar els seus propis canvis."
         }
       }
     },
@@ -1231,6 +1261,7 @@
               "task_triggered": "Tasca activada",
               "task_snoozed": "Tasca posposada",
               "task_skipped": "Tasca omesa",
+              "task_step_checked": "Pas de tasca marcat",
               "task_due_today_set": "Tasca marcada per a avui",
               "task_skip_updated": "Omissió actualitzada",
               "task_skip_removed": "Omissió eliminada",
@@ -1309,6 +1340,10 @@
     "task_skipped": {
       "name": "Tasca omesa",
       "description": "S'activa quan s'omet una tasca."
+    },
+    "task_step_checked": {
+      "name": "Pas de tasca marcat",
+      "description": "S'activa quan es marca un pas d'una tasca o se'n treu la marca."
     },
     "task_due_today_set": {
       "name": "Tasca marcada per a avui",
@@ -1493,6 +1528,12 @@
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
     },
+    "step_ambiguous": {
+      "message": "Diversos passos de la tasca tenen el text {name}. Fes servir un id: {ids}"
+    },
+    "unknown_step": {
+      "message": "La tasca no té cap pas {step_id}."
+    },
     "invalid_declarative_companion": {
       "message": "{error}"
     },
@@ -1516,6 +1557,23 @@
     },
     "invalid_preset_rows": {
       "message": "No s'han registrat els predefinits: {error}"
+    }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Han desaparegut tasques de {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Han desaparegut tasques de {list}",
+            "description": "Aquestes tasques ja no són a la llista de tasques {list}:\n\n{tasks}\n\nLes has completat?\n\nTambé pots completar les tasques a Home Keeper o tornar a afegir els elements a la llista. Llavors aquesta pregunta desapareix.",
+            "menu_options": {
+              "complete": "Marca-les com a completades",
+              "put_back": "Torna-les a posar a la llista"
+            }
+          }
+        }
+      }
     }
   }
 }
