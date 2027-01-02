@@ -255,6 +255,48 @@ describe('meter dialog', () => {
     expect(text('.hk-meter-effects')).not.toContain('of 100');
   });
 
+  it('asks again when the store changes and no entity does', async () => {
+    let result = 'low';
+    const preview = () => ({ tasks: [row(usage('t1', 'Oil change', ODO), result)], others: [] });
+    const { changed, open, typed, button, text } = await setup({ preview });
+    open();
+    await typed(990);
+    expect(text('.hk-meter-alerts')).toContain('The new value is below');
+    button().click();
+    expect(button().textContent).toBe('Set value anyway');
+    // The watcher saved a new start after an equal low report.
+    result = 'none';
+    changed();
+    await waitFor(() => !text('.hk-meter-alerts'));
+    expect(text('.hk-meter-alerts')).toBe('');
+    expect(button().textContent).toBe('Set value');
+  });
+
+  it('asks 1 more time for a push, also for 2 pushes while a question is on its way', async () => {
+    const answers = [];
+    let hold = false;
+    const preview = (v) => (hold ? new Promise((done) => answers.push(() => done(oil(v)))) : oil(v));
+    const { changed, asked, open, typed } = await setup({ preview });
+    const still = () => new Promise((done) => setTimeout(done, 600));
+    open();
+    await typed(1050);
+    const before = asked.length;
+    changed();
+    await still();
+    expect(asked).toHaveLength(before + 1);
+    hold = true;
+    changed();
+    await waitFor(() => answers.length === 1);
+    changed();
+    changed();
+    await still();
+    expect(asked).toHaveLength(before + 2);
+    hold = false;
+    answers[0]();
+    await still();
+    expect(asked).toHaveLength(before + 3);
+  });
+
   it('can set the value with a second tap when the preview fails', async () => {
     const preview = () => Promise.reject({ message: 'Unknown <b>command</b>' });
     const { root, calls, open, typed, button, text } = await setup({ preview });

@@ -295,6 +295,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     ts: '',
   };
   _meterDialog: MeterDialogState = emptyMeterDialog();
+  _dataPushes = 0;
   _snooze: SnoozeState = emptySnoozeState();
   _skip: SkipState = emptySkipState();
   _actionSheet: ActionSheetState = { task: null };
@@ -558,6 +559,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
    *  another person (#658). The card uses the same one. */
   private _push = new DataSubscription(() => {
     this._live = refreshStep(this._live, { type: 'change' });
+    // The load waits for an open meter dialog, which asks for its results again itself.
+    this._dataPushes += 1;
+    patchMeters(this);
     window.setTimeout(() => this._loadIfDue(), PUSH_WAIT_MS);
   });
 

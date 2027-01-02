@@ -214,12 +214,15 @@ export function leaveMeterDialog(p: PanelHost): void {
   if (p._isOpen('meter')) dropMeterDialog(p, false);
 }
 
-/** The live state and limits of the meter, and the fingerprint of the tasks. */
+/**
+ * The live state and limits of the meter, and the fingerprint of the tasks. The pushes count
+ * too, because a new start of a count changes no entity.
+ */
 function seenNow(p: PanelHost): string {
   const { meter } = p._meterDialog;
   if (!meter) return '';
   const live = [stateOf(p, meter)?.state, limitsOf(p, meter)];
-  return `${JSON.stringify(live)}|${hkStateSignal(p._hass?.states)}`;
+  return `${JSON.stringify(live)}|${p._dataPushes}|${hkStateSignal(p._hass?.states)}`;
 }
 
 /**
