@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Appliances | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/docs/guide/appliances"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Appliances | Home Keeper"><meta data-rh="true" name="description" content="You can add your appliances to Home Keeper, such as a fridge, furnace, or water"><meta data-rh="true" property="og:description" content="You can add your appliances to Home Keeper, such as a fridge, furnace, or water"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-787/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/docs/guide/appliances"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/docs/guide/appliances" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/docs/guide/appliances" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appliances","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-787/docs/guide/appliances"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-787/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-787/assets/js/runtime~main.8d45b255.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-787/assets/js/runtime~main.779d7f5b.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-787/assets/js/main.16d70ad7.js" defer="defer"></script>
 </head>
 <body>
@@ -268,6 +268,9 @@ integration again and enter the counts.</p>
 <p>To add one, open <strong>Manuals &amp; documents</strong> on the appliance and add a link or select
 <strong>Upload file</strong>. You can add links while you create an appliance, but you must save the
 appliance before you can upload files.</p>
+<p><a href="https://github.com/noticefacile/ha-notice-facile" target="_blank" rel="noopener noreferrer" class="">Notice Facile</a>, a custom integration from a
+different project, can add manual links automatically. Install it, select <strong>Configure</strong> on the
+integration and turn on <strong>Add the manual link in Home Keeper</strong>.</p>
 <p>Uploaded files are stored in your Home Assistant configuration folder. Each file opens
 through a link that works for a short time. If you remove a document or delete the
 appliance, the file is deleted too.</p>
@@ -281,8 +284,8 @@ files in the panel.</p>
 <p>While a file uploads, <strong>Save</strong> is disabled. To stop the upload, select <strong>Cancel upload</strong>.
 If an upload fails, the reason shows under the <strong>Upload file</strong> button and in a Home
 Assistant notification.</p>
-<p><img decoding="async" loading="lazy" alt="An upload rejected for exceeding the 100 MB limit: the error appears directly under the Upload file button, and as a notification toast" src="/ha-home-keeper/pr-preview/pr-787/assets/images/32b-panel-appliance-upload-error-ea1f9fe2ec212641adcd89180ccf7ebc.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="An upload in progress: a progress bar with percentage and byte count, and a Cancel upload button" src="/ha-home-keeper/pr-preview/pr-787/assets/images/32c-panel-appliance-upload-progress-5b0dcd21e6d579dd89e2f7148613c054.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="An upload rejected for exceeding the 100 MB limit: the error appears directly under the Upload file button, and as a notification toast" src="/ha-home-keeper/pr-preview/pr-787/assets/images/32b-panel-appliance-upload-error-08e19bb8ffff956ac8f6db4fd8220fb0.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="An upload in progress: a progress bar with percentage and byte count, and a Cancel upload button" src="/ha-home-keeper/pr-preview/pr-787/assets/images/32c-panel-appliance-upload-progress-21802cf2130dfc8a9da310168cb60b28.png" width="1280" height="720" class="img_ev3q"></p>
 <h5 class="anchor anchorTargetStickyNavbar_Vzrq" id="large-uploads-413">Large uploads (413)<a href="#large-uploads-413" class="hash-link" aria-label="Direct link to Large uploads (413)" title="Direct link to Large uploads (413)" translate="no">​</a></h5>
 <p>The largest file that you can upload is <strong>100 MB</strong>.</p>
 <p>If an upload fails with <strong>HTTP 413</strong> or stops before it finishes, a <strong>reverse proxy in
