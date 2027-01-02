@@ -61,7 +61,7 @@ issue and its PR are in the same state, show them as one line.
 The maintainer or an agent must act. Show the items in this order of urgency:
 
 1. An issue with the `ha-beta-regression` label: the nightly run against the Home
-   Assistant beta failed.
+   Assistant beta failed. Or one with `stateful-search-failure`: a random model test failed.
 2. An open PR from the maintainer or an agent with failed CI, a merge conflict, or review
    threads with no reply.
 3. A user replied last, on the issue or its linked PR. This includes feedback on a preview
