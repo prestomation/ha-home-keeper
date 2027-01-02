@@ -6,7 +6,7 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
-## [0.41.0b10] - 2027-01-01
+## [0.41.0b10] - 2027-01-02
 
 ### Added
 
@@ -20,7 +20,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   name of its device, also after you rename the device. If an automation uses an old name such as
   `Replace Descaler (Appliance)`, change it to the new name or the task id.
 
-## [0.41.0b9] - 2027-01-01
+## [0.41.0b9] - 2027-01-02
 
 ### Added
 
@@ -28,7 +28,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   The `list_tasks` and `list_assets` services now show how much of its limit a usage meter task
   or a counted wear item has used. An automation can read these numbers from the `usage` object.
 
-## [0.41.0b8] - 2027-01-01
+## [0.41.0b8] - 2027-01-02
 
 ### Added
 

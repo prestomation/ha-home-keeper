@@ -13,7 +13,7 @@ implements:
   - custom_components/home_keeper/event.py
   - custom_components/home_keeper/service_device.py
 related: [architecture, store, events-api, appliances, profiles-notifications, sensor-tasks]
-source_hash: 7892ad7ac703
+source_hash: 0db92b77d8c2
 ---
 
 # Coordinator and entities

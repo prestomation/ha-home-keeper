@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 76b10432adff
+source_hash: 60e387b61f07
 ---
 
 # Sensor tasks and problem sensors
@@ -146,6 +146,5 @@ id. A new or deleted mirror, or a new name or device, waits for the entities.
 ## One-way doors
 
 - The `sensor` block keys and modes, `source.problem_sensor`, `problem_notes` and `problem_steps`.
-- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
-  template variable names, which saved templates use.
-- `reading` and `meter_start` on completion and skip entries, and the task key `due_cause`.
+- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`.
+- `reading` and `meter_start` on history entries, `due_cause`, and the template variable names.
