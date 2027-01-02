@@ -17,8 +17,10 @@ a fake store and a temp directory. ``tests/integration/test_documents.py`` and
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import importlib.util
+import inspect
 import sys
 import types
 from pathlib import Path
@@ -656,6 +658,34 @@ def test_a_task_photo_get_during_a_reload_waits_for_the_entry(
 
     assert _get_photo(hass, PHOTO_ID)[0] == "file"
     assert served == [(_task_dir(tmp_path) / f"{PHOTO_ID}__a.png").resolve()]
+
+
+def test_each_request_waits_for_an_entry_that_reloads():
+    """A request looks up the entry only with the wait, never with the bare lookup."""
+    lookups: dict[str, set[str]] = {}
+    for top in ast.parse(inspect.getsource(manuals)).body:
+        for node in ast.walk(top):
+            if not isinstance(node, ast.AsyncFunctionDef):
+                continue
+            if "request" not in {a.arg for a in node.args.args}:
+                continue
+            called = {
+                call.func.id
+                for call in ast.walk(node)
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+            } & {"_coordinator", "_coordinator_after_reload"}
+            if called:
+                owner = f"{top.name}." if isinstance(top, ast.ClassDef) else ""
+                lookups[owner + node.name] = called
+
+    waits = {"_coordinator_after_reload"}
+    assert lookups == {
+        "_begin_upload": waits,
+        "HomeKeeperDocumentView.get": waits,
+        "HomeKeeperPartFileView.get": waits,
+        "HomeKeeperTaskPhotoView.get": waits,
+        "HomeKeeperTaskPhotoView.post": waits,
+    }
 
 
 def test_the_sweep_removes_only_the_folders_of_gone_tasks(hass, tmp_path):

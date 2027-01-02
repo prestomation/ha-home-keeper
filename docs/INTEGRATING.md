@@ -227,9 +227,9 @@ The locks come off and the user keeps the appliance. Delete it only when no part
 
 ## 9. Discovery and declarative companions
 
-Call `home_keeper.register_companion` at setup to show your integration in the panel
-**Settings → Companions** section. Call it again on `home_keeper_register_companions`, which
-Home Keeper fires at its own setup and reload.
+Call `home_keeper.register_companion` at setup to show your integration in **Settings →
+Companions**. Call it again on `home_keeper_register_companions`, which Home Keeper fires at its
+own setup and reload. Call it there before other services, which wait for the end of the setup.
 
 The service is admin-only. A call from your setup or from the event listener has no user, so
 it passes. Do not pass the context of a user to it.
