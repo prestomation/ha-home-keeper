@@ -201,6 +201,28 @@ def test_history_carries_its_metadata():
     assert entry["who"] == "person.chris"
 
 
+def test_an_import_over_the_log_keeps_the_start_of_the_meter():
+    """An undo after the import must still give the value from before the entry."""
+    stored = [
+        {"ts": "2026-03-01T00:00:00+00:00", "reading": 200.0, "meter_start": 100.0},
+        {"ts": "2026-03-02T00:00:00+00:00", "meter_start": 200.0, "meter_set": 300.0},
+        {"ts": "2026-03-03T00:00:00+00:00", "reading": 400.0, "meter_start": 300.0},
+        {"ts": "2026-03-04T00:00:00+00:00", "reading": 500.0},
+    ]
+    replayed = [
+        {"ts": stored[0]["ts"], "reading": 200.0, "note": "new"},
+        {"ts": stored[1]["ts"]},
+        {"ts": stored[2]["ts"], "reading": 401.0},
+        {"ts": stored[3]["ts"], "reading": 500.0},
+        {"ts": "2026-03-05T00:00:00+00:00"},
+    ]
+    merged = tr._merge_log(stored, [dict(entry) for entry in replayed])
+    assert merged[0] == {**replayed[0], "meter_start": 100.0}
+    assert merged[1] == stored[1]
+    # A different reading is a different entry of the chain.
+    assert merged[2:] == replayed[2:]
+
+
 def test_over_the_cap_the_newest_history_is_what_survives():
     # The history cap keeps the tail of the list, so replaying out of order would
     # keep the oldest entries and throw away everything recent.

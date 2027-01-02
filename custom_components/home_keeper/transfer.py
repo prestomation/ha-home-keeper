@@ -40,7 +40,7 @@ from functools import lru_cache
 from typing import Any
 
 from . import assets as assets_model
-from . import models, reconcile, recurrence, resolve, task_photos
+from . import models, reconcile, recurrence, resolve, sensor_tasks, task_photos
 from .const import (
     ASSET_KIND_EXISTING,
     COMPLETION_ENTRY_FIELDS,
@@ -1021,10 +1021,15 @@ def _merge_log(
     """One ``ts``-keyed log from a stored one and a replayed one, oldest first.
 
     An entry at the same ``ts`` as a stored one replaces it, as a live completion at
-    that instant does (``recurrence._record_entry``). The cap keeps the newest
-    entries by date.
+    that instant does (``recurrence._record_entry``). It keeps the meter start of the
+    stored one if the reading is the same, so an undo after the import still works. The
+    cap keeps the newest entries by date.
     """
     by_ts = {entry["ts"]: entry for entry in stored}
+    for entry in replayed:
+        old = by_ts.get(entry["ts"], {})
+        if old.get("reading") == entry.get("reading"):
+            entry.update({k: old[k] for k in sensor_tasks.METER_KEYS if k in old})
     by_ts.update((entry["ts"], entry) for entry in replayed)
     merged = sorted(
         by_ts.values(), key=lambda entry: datetime.fromisoformat(entry["ts"])

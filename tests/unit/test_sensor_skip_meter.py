@@ -197,3 +197,62 @@ def test_a_non_usage_task_never_moves_its_baseline():
         False,
         None,
     )
+
+
+def test_an_old_entry_with_no_reading_gives_its_meter_start_back():
+    """An earlier version recorded a Done while the sensor was unavailable.
+
+    The watcher then set 25000, and nothing on the entry says so.
+    """
+    entry = {"ts": NOW.isoformat(), "meter_start": 100}
+    for start, baseline in ((100, 100), (None, 25000)):
+        task = {**usage_task(), "completions": []}
+        removed = {**entry, "meter_start": start}
+        before = {**task, "completions": [removed]}
+        st.delete_decision(task, removed, before=before)
+        assert task["sensor"]["baseline"] == baseline
+
+
+def test_the_first_reading_after_a_done_belongs_to_that_done():
+    task = {**usage_task(baseline=100), "completions": []}
+    for hours in (2, 1):
+        before = {**task, "completions": list(task["completions"])}
+        ts = (NOW - timedelta(hours=hours)).isoformat()
+        task["completions"].append({"ts": ts})
+        st.record_decision(task, "completions", ts, None, before=before)
+    assert task["sensor"]["baseline"] is None
+    st.set_baseline(task, 500)
+    first, second = task["completions"]
+    assert (first["meter_start"], first["meter_set"]) == (100, 500)
+    assert (second["meter_start"], second["meter_set"]) == (500, 500)
+    # The user sets the meter later, and the entries keep what they set.
+    st.set_baseline(task, 700)
+    assert first["meter_set"] == second["meter_set"] == 500
+    assert task["sensor"]["baseline"] == 700
+
+
+def test_set_baseline_leaves_a_task_with_no_meter_alone():
+    task = {"recurrence_type": "floating", "completions": [{"ts": NOW.isoformat()}]}
+    st.set_baseline(task, 5)
+    assert task["completions"] == [{"ts": NOW.isoformat()}]
+    assert "sensor" not in task
+
+
+def test_an_entry_with_a_value_does_not_take_the_first_reading():
+    """The user can clear the baseline of the task by hand."""
+    entry = {"ts": NOW.isoformat(), "reading": 300, "meter_start": None}
+    task = {**usage_task(baseline=None), "completions": [dict(entry)]}
+    st.set_baseline(task, 500)
+    assert task["completions"] == [entry]
+    assert task["sensor"]["baseline"] == 500
+
+
+def test_a_second_done_keeps_that_the_first_had_no_reading():
+    old = {"ts": NOW.isoformat(), "meter_start": 100, "meter_set": None}
+    later = {"ts": (NOW + timedelta(hours=1)).isoformat(), "meter_start": None}
+    entry = {"ts": NOW.isoformat()}
+    task = {**usage_task(), "completions": [entry, {**later, "reading": 25000}]}
+    before = {**task, "completions": [old, task["completions"][1]]}
+    st.record_decision(task, "completions", entry["ts"], None, before=before)
+    assert entry == old
+    assert task["sensor"]["baseline"] == 25000

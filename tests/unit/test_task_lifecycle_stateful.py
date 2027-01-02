@@ -245,6 +245,8 @@ TestTaskLifeCycleAllTypes = TaskLifeCycleAllTypes.TestCase
 
 _LOGS = ("completions", "skips")
 _FIELDS = ("note", "reading")
+# Whether the sensor is available. It is, most of the time.
+_KNOWN = st.sampled_from([True, True, True, False])
 
 
 class MeterLog(RuleBasedStateMachine):
@@ -253,7 +255,8 @@ class MeterLog(RuleBasedStateMachine):
     The model is a list of events in the order of their effect: each log entry that set
     the meter, and each time that the user set it by hand. The baseline is the value of
     the last event, and an entry replaced the value of the event before it. An entry
-    that only fills in the log is in ``logged`` and not in the list.
+    that only fills in the log is in ``logged`` and not in the list. An entry with no
+    reading has the value None until the watcher gives the first reading after it.
 
     Each value is used 1 time only, so 2 events are never equal by accident.
     """
@@ -265,6 +268,7 @@ class MeterLog(RuleBasedStateMachine):
         self.start = next(self.values) + 0.25
         self.events: list[dict] = []
         self.logged: dict[tuple[str, str], float | None] = {}
+        self.cleared: set[tuple[str, str]] = set()
         self.task = models.build_task(
             {
                 "name": "x",
@@ -286,6 +290,10 @@ class MeterLog(RuleBasedStateMachine):
     def _value(self) -> float:
         return next(self.values) + 0.25
 
+    def _reading(self, known: bool) -> float | None:
+        """The reading of a new entry, or None while the sensor is not available."""
+        return self._value() if known else None
+
     def _tick(self, log: str) -> str:
         """The next moment. A skip is never at the same instant as a completion."""
         self.now += timedelta(minutes=10)
@@ -304,20 +312,22 @@ class MeterLog(RuleBasedStateMachine):
     def _stamps(self) -> list[str]:
         return [e["ts"] for log in _LOGS for e in self.task[log]]
 
-    def _expected(self, upto: int | None = None) -> float:
+    def _expected(self, upto: int | None = None) -> float | None:
         events = self.events[:upto]
         return events[-1]["value"] if events else self.start
 
-    def _model_set(self, event: dict, value: float) -> None:
+    def _model_set(self, event: dict, value: float | None) -> None:
         """A new value of the latest entry wins over a later setting by hand."""
         event["value"] = value
         if event is self._entries()[-1]:
             del self.events[self.events.index(event) + 1 :]
 
-    def _model_record(self, log: str, ts: str, value: float) -> None:
+    def _model_record(self, log: str, ts: str, value: float | None) -> None:
+        self.cleared.discard((log, ts))
         event = self._event(log, ts)
         if event:
-            self._model_set(event, value)
+            if value is not None or event is self._entries()[-1]:
+                self._model_set(event, value)
         elif ts == max(self._stamps()):
             self.logged.pop((log, ts), None)
             self.events.append({"log": log, "ts": ts, "value": value})
@@ -325,6 +335,7 @@ class MeterLog(RuleBasedStateMachine):
             self.logged[(log, ts)] = value
 
     def _model_drop(self, log: str, ts: str) -> None:
+        self.cleared.discard((log, ts))
         event = self._event(log, ts)
         if event:
             self.events.remove(event)
@@ -333,10 +344,11 @@ class MeterLog(RuleBasedStateMachine):
 
     # ── the store ──
 
-    def _done(self, ts: str, value: float) -> None:
+    def _done(self, ts: str, value: float | None) -> None:
         before = dict(self.task)
         when = datetime.fromisoformat(ts)
-        r.apply_completion(self.task, when, now=self.now, metadata={"reading": value})
+        metadata = {} if value is None else {"reading": value}
+        r.apply_completion(self.task, when, now=self.now, metadata=metadata)
         sensor_tasks.record_decision(self.task, "completions", ts, value, before=before)
         self._model_record("completions", ts, value)
 
@@ -364,26 +376,39 @@ class MeterLog(RuleBasedStateMachine):
 
     # ── the actions ──
 
-    @rule()
-    def done(self):
-        self._done(self._tick("completions"), self._value())
+    @rule(known=_KNOWN)
+    def done(self, known):
+        self._done(self._tick("completions"), self._reading(known))
 
-    @rule(back=st.integers(1, 90))
-    def late_done(self, back):
+    @rule(back=st.integers(1, 90), known=_KNOWN)
+    def late_done(self, back, known):
         self._tick("completions")
-        self._done((self.now - timedelta(minutes=back)).isoformat(), self._value())
+        ts = (self.now - timedelta(minutes=back)).isoformat()
+        self._done(ts, self._reading(known))
 
     @precondition(lambda self: self.task["completions"])
-    @rule(data=st.data())
-    def second_done_at_the_same_instant(self, data):
+    @rule(data=st.data(), known=_KNOWN)
+    def second_done_at_the_same_instant(self, data, known):
         ts = data.draw(st.sampled_from(self.task["completions"]))["ts"]
-        self._done(ts, self._value())
+        self._done(ts, self._reading(known))
 
+    @precondition(lambda self: self.task["sensor"]["baseline"] is None)
     @rule()
-    def skip(self):
-        ts, value, before = self._tick("skips"), self._value(), dict(self.task)
+    def the_watcher_reads_the_meter_again(self):
+        """Each latest entry with no value gets the first reading after it."""
+        value = self._value()
+        sensor_tasks.set_baseline(self.task, value)
+        for event in reversed(self.events):
+            if event["value"] is not None:
+                break
+            event["value"] = value
+
+    @rule(known=_KNOWN)
+    def skip(self, known):
+        ts, value, before = self._tick("skips"), self._reading(known), dict(self.task)
         when = datetime.fromisoformat(ts)
-        r.skip_occurrence(self.task, now=when, metadata={"reading": value})
+        metadata = {} if value is None else {"reading": value}
+        r.skip_occurrence(self.task, now=when, metadata=metadata)
         sensor_tasks.record_decision(self.task, "skips", ts, value, before=before)
         self._model_record("skips", ts, value)
 
@@ -397,9 +422,9 @@ class MeterLog(RuleBasedStateMachine):
     @rule(data=st.data())
     def clear_a_reading(self, data):
         log, entry = self._draw(data)
+        if entry.get("reading") is not None:
+            self.cleared.add((log, entry["ts"]))
         assert self._edit(log, entry, None) is None
-        if (log, entry["ts"]) in self.logged:
-            self.logged[(log, entry["ts"])] = None
 
     @has_log
     @rule(data=st.data())
@@ -407,6 +432,7 @@ class MeterLog(RuleBasedStateMachine):
         log, entry = self._draw(data)
         ts, value, before = entry["ts"], self._value(), self._expected()
         moved = self._edit(log, entry, value)
+        self.cleared.discard((log, ts))
         event = self._event(log, ts)
         if event:
             self._model_set(event, value)
@@ -440,6 +466,9 @@ class MeterLog(RuleBasedStateMachine):
             return
         if new_ts in [e["ts"] for e in before[log]]:
             self._model_drop(log, new_ts)
+        if (log, old["ts"]) in self.cleared:
+            self.cleared.remove((log, old["ts"]))
+            self.cleared.add((log, new_ts))
         event = self._event(log, old["ts"])
         if event is None:
             self.logged[(log, new_ts)] = self.logged.pop((log, old["ts"]))
@@ -457,10 +486,11 @@ class MeterLog(RuleBasedStateMachine):
             )
             self.events.insert(at, event)
 
+    @precondition(lambda self: self.task["sensor"]["baseline"] is not None)
     @rule()
     def set_the_meter(self):
         value = self._value()
-        self.task["sensor"]["baseline"] = value
+        sensor_tasks.set_baseline(self.task, value)
         self.events.append({"log": None, "ts": None, "value": value})
 
     @rule()
@@ -478,6 +508,7 @@ class MeterLog(RuleBasedStateMachine):
         usage = {"recurrence_type": "sensor", "sensor": self._binding(self.start)}
         self.task = models.merge_update(self.task, usage, now=self.now)
         self.events = []
+        self.cleared = set()
         self.logged = {
             (log, e["ts"]): e.get("reading") for log in _LOGS for e in self.task[log]
         }
@@ -495,14 +526,19 @@ class MeterLog(RuleBasedStateMachine):
             return
         for log in _LOGS:
             for entry in self.task[log]:
-                event = self._event(log, entry["ts"])
+                key = (log, entry["ts"])
+                event = self._event(*key)
                 if event is None:
                     assert "meter_start" not in entry
-                    assert entry.get("reading") == self.logged[(log, entry["ts"])]
+                    value = self.logged[key]
                 else:
                     at = self.events.index(event)
                     assert entry["meter_start"] == self._expected(at)
-                    assert entry.get("reading") in (None, event["value"])
+                    value = event["value"]
+                shown = entry.get("reading", entry.get(sensor_tasks.METER_SET))
+                assert shown == value
+                if key in self.cleared:
+                    assert "reading" not in entry
 
     def teardown(self):
         """An undo of everything gives the first baseline, or the last one by hand."""
