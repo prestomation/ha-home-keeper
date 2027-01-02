@@ -36,7 +36,7 @@ import functools
 import math
 import re
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -595,12 +595,12 @@ def _normalize_stock_source(value: Any) -> dict[str, str] | None:
     return source
 
 
-def _normalize_part_area(value: Any) -> str | None:
-    """The id of the area where a part is kept, or ``None`` for no own area."""
+def _normalize_area_id(value: Any, field: str = "area_id") -> str | None:
+    """The area id of an appliance or a part, or ``None`` for no own area."""
     if value in (None, ""):
         return None
     if not isinstance(value, str):
-        raise AssetValidationError("part area_id must be text")
+        raise AssetValidationError(f"{field} must be text")
     return value
 
 
@@ -810,8 +810,8 @@ def _normalize_part(raw: Any, *, today: date | None = None) -> dict:
         "restock_quantity": _normalize_restock_quantity(raw.get("restock_quantity")),
         # Where the part is kept: a Home Assistant area, free text, or both. Both
         # empty means the area of the appliance, which the reader works out. The
-        # caller checks the area (``devices.unknown_part_area``).
-        "area_id": _normalize_part_area(raw.get("area_id")),
+        # caller checks the area (:func:`unknown_part_area`).
+        "area_id": _normalize_area_id(raw.get("area_id"), "part area_id"),
         "where": _normalize_where(raw.get("where")),
         # The part whose stock this part uses, when it holds none of its own.
         "stock_source": _normalize_stock_source(raw.get("stock_source")),
@@ -907,6 +907,27 @@ def _keep_unsent(existing: list[dict], incoming: Any) -> Any:
         else raw
         for raw in incoming
     ]
+
+
+def unknown_part_area(
+    parts: Any, stored: list[dict] | None, *, exists: Callable[[str], bool]
+) -> str | None:
+    """The first area on *parts* that does not exist, or ``None``.
+
+    An area that the same stored part has already is not checked. Home Assistant can
+    delete an area at any time, and that must not stop a later edit of something else.
+    Another part cannot take that area. *parts* can be input that is not valid yet, so
+    a part that is not a mapping, or an area that is not text, is left for the
+    validation.
+    """
+    kept = {part.get("id"): part.get("area_id") for part in stored or []}
+    for part in parts if isinstance(parts, list) else []:
+        area_id = part.get("area_id") if isinstance(part, dict) else None
+        if not area_id or not isinstance(area_id, str):
+            continue
+        if area_id != kept.get(str(part.get("id"))) and not exists(area_id):
+            return area_id
+    return None
 
 
 def _merge_parts(existing: list[dict], incoming: list[dict]) -> list[dict]:
@@ -1726,7 +1747,10 @@ def normalize_fields(data: dict, *, today: date | None = None) -> dict:
     if kind not in ASSET_KINDS:
         raise AssetValidationError(f"invalid kind: {kind!r}")
 
-    fields: dict[str, Any] = {"kind": kind, "area_id": data.get("area_id") or None}
+    fields: dict[str, Any] = {
+        "kind": kind,
+        "area_id": _normalize_area_id(data.get("area_id")),
+    }
 
     if kind == ASSET_KIND_VIRTUAL:
         # We own this device, so a name is required (it titles the device page).

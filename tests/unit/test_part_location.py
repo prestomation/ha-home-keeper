@@ -6,8 +6,10 @@ from datetime import UTC, datetime
 import hk_assets as a
 import hk_transfer as tr
 import pytest
-from hypothesis import given
+from hypothesis import settings
 from hypothesis import strategies as st
+from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
+from property_strategies import places
 
 NOW = datetime(2026, 3, 2, 12, tzinfo=UTC)
 AREAS = {"Garage": "garage", "Lounge": "lounge"}
@@ -95,29 +97,6 @@ def test_a_part_list_that_is_not_valid_is_still_refused(parts):
     asset = _asset({"name": "Anode", "area_id": "garage"})
     with pytest.raises(a.AssetValidationError):
         a.merge_update(asset, {"parts": parts}, now=NOW)
-
-
-_PLACE = st.fixed_dictionaries(
-    {},
-    optional={
-        "area_id": st.sampled_from([None, "garage", "lounge"]),
-        "where": st.sampled_from(["", "Shelf 2"]),
-    },
-)
-
-
-@pytest.mark.property
-@given(first=_PLACE, edits=st.lists(_PLACE, max_size=5))
-def test_the_last_sent_value_of_each_field_wins(first, edits):
-    asset = _asset({"name": "Anode", **first})
-    expected = {"area_id": None, "where": "", **first}
-    for edit in edits:
-        part_id = asset["parts"][0]["id"]
-        asset = a.merge_update(
-            asset, {"parts": [{"id": part_id, "name": "Anode", **edit}]}, now=NOW
-        )
-        expected |= edit
-        assert _place(asset["parts"][0]) == (expected["area_id"], expected["where"])
 
 
 # ── an integration that owns the parts ───────────────────────────────────────
@@ -229,11 +208,18 @@ def test_an_unknown_area_id_names_the_part_too():
     assert problem.path == "appliances[0].parts[0].area_id"
 
 
-def test_an_import_restores_a_part_that_had_no_place():
-    """An export drops empty values, so a place that is not in the file is empty."""
+@pytest.mark.parametrize(
+    ("old_file", "place"), [(False, (None, "")), (True, ("garage", "Shelf 2"))]
+)
+def test_an_import_removes_a_place_only_when_the_file_says_it_is_empty(old_file, place):
+    """An export states an empty place. A file from before the fields erases nothing."""
     bare = _asset({"name": "Anode"})
     document = tr.build_document([], [bare], area_names=NAMES, now=NOW)
     part = bare["parts"][0]
+    stated = document["appliances"][0]["parts"][0]
+    assert (stated["area_id"], stated["where"]) == ("", "")
+    if old_file:
+        del stated["area_id"], stated["where"]
     placed = a.merge_update(
         bare,
         {"parts": [{**part, "area_id": "garage", "where": "Shelf 2"}]},
@@ -245,7 +231,14 @@ def test_an_import_restores_a_part_that_had_no_place():
     assert plan.ok
     (record,) = plan.records
     assert record.action == "update"
-    assert _place(record.payload["parts"][0]) == (None, "")
+    assert _place(record.payload["parts"][0]) == place
+
+
+def test_a_known_area_id_wins_over_a_different_area_name():
+    part = {"name": "Anode", "area_id": "garage", "area": "Lounge"}
+    plan = _plan(part)
+    assert plan.problems == ()
+    assert plan.records[0].payload["parts"][0]["area_id"] == "garage"
 
 
 def test_an_owner_cannot_set_the_place_when_it_makes_the_appliance():
@@ -261,8 +254,170 @@ def test_an_owner_cannot_set_the_place_when_it_makes_the_appliance():
 def test_an_area_id_is_text(area):
     with pytest.raises(a.AssetValidationError, match=r"^part area_id must be text$"):
         _asset({"name": "P", "area_id": area})
+    with pytest.raises(a.AssetValidationError, match=r"^area_id must be text$"):
+        _asset({"name": "P"}, area_id=area)
 
 
 def test_a_part_that_is_no_mapping_is_an_error_and_not_a_crash():
     plan = _plan("Anode")
     assert not plan.ok
+
+
+# ── an area that Home Assistant does not have ────────────────────────────────
+
+_STORED = [{"id": "a", "area_id": "deleted"}, {"id": "b", "area_id": None}]
+
+
+@pytest.mark.parametrize(
+    ("parts", "unknown"),
+    [
+        (
+            [{"id": "b", "area_id": "garage"}, {"name": "New", "area_id": "garage"}],
+            None,
+        ),
+        ([{"id": "a", "area_id": "deleted"}, {"id": "b"}], None),
+        # The area that was deleted stays on its part and goes to no other part.
+        ([{"id": "b", "area_id": "deleted"}], "deleted"),
+        ([{"name": "New", "area_id": "deleted"}], "deleted"),
+        ([{"id": "a", "area_id": "attic"}], "attic"),
+        ([{"id": "a"}, {"id": "b", "area_id": "x"}, {"area_id": "y"}], "x"),
+        # Left for the validation, which names the field.
+        ([7, {"area_id": ["x"]}, {"area_id": {"a": 1}}, {"area_id": 7}], None),
+        ([{"area_id": ""}, {"area_id": None}], None),
+        ("Anode", None),
+        (None, None),
+    ],
+)
+def test_only_the_part_that_has_a_deleted_area_can_keep_it(parts, unknown):
+    found = a.unknown_part_area(
+        parts, _STORED, exists={"garage", "lounge"}.__contains__
+    )
+    assert found == unknown
+
+
+def test_a_new_appliance_has_no_stored_parts():
+    parts = [{"name": "Anode", "area_id": "attic"}]
+    assert a.unknown_part_area(parts, None, exists=lambda _: False) == "attic"
+
+
+# ── model tests: a list of parts through edits, its owner and import ─────────
+
+
+def _shuffled(draw, asset):
+    """The parts of *asset* in another order, some of them removed."""
+    order = draw(st.permutations(asset["parts"]))
+    return order[: draw(st.integers(0, len(order)))]
+
+
+class _Places(RuleBasedStateMachine):
+    """The model is the expected (id, area, text) of each part, in order."""
+
+    def __init__(self):
+        super().__init__()
+        self.asset = self.start()
+        self.model = self.rows(self.asset["parts"])
+
+    def rows(self, parts):
+        return [(part["id"], *_place(part)) for part in parts]
+
+    def expected(self, sent):
+        """The rows for a *sent* part list: a field that is not sent keeps its value."""
+        now = {part_id: (area, where) for part_id, area, where in self.model}
+        rows = []
+        for part in sent:
+            area, where = now.get(part["id"], (None, ""))
+            rows.append(
+                (part["id"], part.get("area_id", area), part.get("where", where))
+            )
+        return rows
+
+    def edit(self, sent):
+        self.asset = a.merge_update(self.asset, {"parts": sent}, now=NOW)
+
+    def draw_edit(self, data):
+        return [
+            {"id": part["id"], "name": part["name"], **data.draw(places())}
+            for part in _shuffled(data.draw, self.asset)
+        ]
+
+    @invariant()
+    def each_part_has_the_place_of_the_model(self):
+        assert self.rows(self.asset["parts"]) == self.model
+
+
+class _OwnParts(_Places):
+    """The parts of the user: an edit decides the list, the order and the places."""
+
+    def start(self):
+        self.saved = []
+        return _asset({"name": "Anode", "area_id": "garage"}, {"name": "Bolt"})
+
+    @rule(data=st.data(), added=st.lists(places(), max_size=2))
+    def edit_reorder_remove_and_add(self, data, added):
+        sent = self.draw_edit(data)
+        new = [{"id": a.uuid.uuid4().hex, "name": "New", **place} for place in added]
+        sent = [*new, *sent]
+        self.model = self.expected(sent)
+        self.edit(sent)
+
+    @rule()
+    def export(self):
+        document = tr.build_document([], [self.asset], area_names=NAMES, now=NOW)
+        self.saved.append((document, self.model))
+
+    @rule(old_file=st.booleans())
+    def import_the_last_export(self, old_file):
+        if not self.saved:
+            return
+        document, model = self.saved[-1]
+        document = copy.deepcopy(document)
+        if old_file:
+            parts = document["appliances"][0].get("parts", [])
+            for part in parts:
+                for key in ("area", "area_id", "where"):
+                    part.pop(key, None)
+            model = self.expected(parts) if parts else self.model
+        elif not model:
+            model = self.model  # an export leaves out an empty list of parts
+        plan = tr.plan_import(
+            document,
+            tasks={},
+            assets={self.asset["id"]: self.asset},
+            now=NOW,
+            area_ids=AREAS,
+        )
+        assert plan.problems == ()
+        self.asset = plan.records[0].payload
+        self.model = model
+
+
+class _ManagedParts(_Places):
+    """The parts of an integration: it decides the list, and the user the places."""
+
+    def start(self):
+        return _managed({"name": "AA"}, {"name": "AAA"})
+
+    @rule(data=st.data())
+    def user_edit(self, data):
+        sent = self.draw_edit(data)
+        rows = {row[0]: row for row in self.expected(sent)}
+        self.model = [rows.get(row[0], row) for row in self.model]
+        self.edit(sent)
+
+    @rule(data=st.data(), added=st.lists(places(), max_size=2))
+    def owner_sync(self, data, added):
+        kept = self.draw_edit(data)
+        new = [{"id": a.uuid.uuid4().hex, "name": "New", **place} for place in added]
+        places_now = {row[0]: row for row in self.model}
+        parts = a.apply_managed_parts(self.asset["parts"], [*new, *kept])
+        self.asset = {**self.asset, "parts": parts}
+        self.model = [
+            *((part["id"], None, "") for part in new),
+            *(places_now[part["id"]] for part in kept),
+        ]
+
+
+TestOwnParts = pytest.mark.property(_OwnParts.TestCase)
+TestManagedParts = pytest.mark.property(_ManagedParts.TestCase)
+for _case in (TestOwnParts, TestManagedParts):
+    _case.settings = settings(max_examples=60, stateful_step_count=12, deadline=None)

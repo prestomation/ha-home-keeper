@@ -32,6 +32,7 @@ from . import (
     notifier,
     options,
     panel_tabs,
+    profiles,
     recurrence,
 )
 from .assets import AssetValidationError
@@ -1465,9 +1466,11 @@ async def ws_export_appliance_report(
     Admin-only: the report puts every serial number, cost and value total in 1 file
     to save. Each appliance record is open through ``get_assets`` (SECURITY.md).
     """
+    assets = coord.store.list_assets()
     report = appliance_report.build_report(
-        coord.store.list_assets(),
+        assets,
         area_names=devices.area_names(hass),
+        device_areas=devices.device_areas(hass, assets),
         today=dt_util.now().date(),
     )
     csv = appliance_report.report_to_csv(report, lang=hass.config.language)
@@ -1571,7 +1574,9 @@ async def ws_get_options(
     connection.send_result(
         msg["id"],
         {
-            "options": options.current_options(coord.entry),
+            "options": options.with_built_in_profile(
+                options.current_options(coord.entry), coord.store.todo_entity_id
+            ),
             "notify_targets": notifier.available_targets(hass),
             "own_todo_entities": own_todo_entity_ids(hass),
         },
@@ -1636,7 +1641,10 @@ async def ws_set_options(
     could otherwise wipe another user's saved settings.
     """
     merged = await options.async_set_options(hass, coord.entry, msg["options"])
-    connection.send_result(msg["id"], {"options": merged})
+    connection.send_result(
+        msg["id"],
+        {"options": options.with_built_in_profile(merged, coord.store.todo_entity_id)},
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): "home_keeper/get_companions"})
@@ -1696,7 +1704,7 @@ async def ws_get_profiles(
     msg: dict[str, Any],
     coord: HomeKeeperCoordinator,
 ) -> None:
-    """Return the saved profiles (filters) for the dashboard card's profile picker.
+    """Return the profiles (filters) for the dashboard card's profile picker.
 
     A lightweight read so the Lovelace card can resolve a selected profile without
     pulling the whole options object. The panel itself reads profiles from
@@ -1704,7 +1712,12 @@ async def ws_get_profiles(
     """
     connection.send_result(
         msg["id"],
-        {"profiles": options.current_options(coord.entry).get(OPTION_PROFILES, [])},
+        {
+            "profiles": profiles.with_built_in(
+                options.current_options(coord.entry)[OPTION_PROFILES],
+                coord.store.todo_entity_id,
+            )
+        },
     )
 
 

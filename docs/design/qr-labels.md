@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-labels.ts
   - custom_components/home_keeper/frontend/src/qrcodegen.ts
 related: [frontend, appliances]
-source_hash: 0eed817ad109
+source_hash: be2496d1baeb
 ---
 
 # QR code labels

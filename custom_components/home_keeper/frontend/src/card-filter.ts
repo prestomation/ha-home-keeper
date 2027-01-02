@@ -6,6 +6,7 @@ import {
   HK_DOMAIN,
   areaName,
   deviceName,
+  effectiveAreaId,
   endOfZonedDay,
   groupableDeviceId,
   isBuyTask,
@@ -292,16 +293,6 @@ export function statusBucket(
   return 'later';
 }
 
-/** A task's effective area: its own, else its attached device's. */
-export function taskAreaId(
-  task: Task,
-  devices?: Record<string, HassDevice>,
-): string | undefined {
-  if (task.area_id) return task.area_id;
-  const dev = task.device_id ? devices?.[task.device_id] : undefined;
-  return dev?.area_id ?? undefined;
-}
-
 /**
  * Every HA label that scopes a task: its own labels, plus those on its attached
  * device and its effective area. This union is what makes a "label = dog" card
@@ -317,7 +308,7 @@ export function taskLabelIds(
   const ids = new Set<string>(task.labels ?? []);
   const dev = task.device_id ? devices?.[task.device_id] : undefined;
   for (const id of dev?.labels ?? []) ids.add(id);
-  const areaId = taskAreaId(task, devices);
+  const areaId = effectiveAreaId(task, devices);
   const area = areaId ? areas?.[areaId] : undefined;
   for (const id of area?.labels ?? []) ids.add(id);
   return ids;
@@ -343,6 +334,41 @@ export interface ProfileFilter {
   /** Drop the auto-created "Buy {part}" reminders. Excludes by *kind*, not by id:
    *  a buy reminder has no label or area of its own to name. Absent means off. */
   exclude_shopping?: boolean;
+  /** Add the use tasks, which have no due date, under each status. Absent means off. */
+  include_use_tasks?: boolean;
+}
+
+/** The profile that is always there (`profiles.BUILT_IN_ALL_TASKS_ID`). */
+export const BUILT_IN_ALL_TASKS_ID = 'home_keeper_all_tasks';
+
+interface NamedProfile {
+  id: string;
+  name: string;
+}
+
+/**
+ * The text that a list or a picker shows for *profile*. The built-in profile has a
+ * translated name. When a profile of the user in *all* has that name too, the text says
+ * which one is built in.
+ */
+export function profileLabel(profile: NamedProfile, all: NamedProfile[]): string {
+  if (profile.id !== BUILT_IN_ALL_TASKS_ID) return profile.name;
+  const name = t('profile.all_tasks');
+  const taken = all.some((p) => p.id !== BUILT_IN_ALL_TASKS_ID && p.name === name);
+  return taken ? t('profile.built_in_named', { name }) : name;
+}
+
+/**
+ * The profile that *wanted* names, by id, then by name. The twin of
+ * `profiles.resolve_profile`: a profile of the user wins a name of the built-in one.
+ */
+export function findProfile<P extends NamedProfile>(profiles: P[], wanted: string): P | undefined {
+  const named = profiles.filter((p) => p.name === wanted);
+  return (
+    profiles.find((p) => p.id === wanted) ??
+    named.find((p) => p.id !== BUILT_IN_ALL_TASKS_ID) ??
+    named[0]
+  );
 }
 
 // parity: companion_keys
@@ -398,7 +424,7 @@ function listHas(list: string[] | undefined, id: string | null | undefined): boo
  * label/area resolution — own ids plus those inherited via the task's device and area.
  * The backend reaches parity by enriching tasks with their effective ids before
  * matching (`notifier.effective_filter_tasks`); here we resolve them inline via
- * `taskLabelIds`/`taskAreaId`.
+ * `taskLabelIds`/`effectiveAreaId`.
  *
  * The `exclude_*` lists subtract after the include lists and win over them, so
  * "everything except the jobs that need a tradesperson" is one profile rather than a
@@ -427,15 +453,19 @@ export function profileMatches(
   now = Date.now(),
 ): boolean {
   if (task.enabled === false) return false;
-  if (!task.next_due) return false;
-  // Status windows match the backend exactly: overdue = due at/before now; due_soon =
-  // overdue or due within DUE_SOON_DAYS; all = any dated, enabled task.
-  const due = new Date(task.next_due).getTime();
-  const status = filter.status || 'overdue';
-  if (status === 'overdue' && due > now) return false;
-  if (status === 'due_soon' && due > now + DUE_SOON_DAYS * DAY_MS) return false;
+  if (!task.next_due) {
+    // A use task has no date. The switch adds it under each status.
+    if (!filter.include_use_tasks || task.recurrence_type !== 'use') return false;
+  } else {
+    // Status windows match the backend exactly: overdue = due at/before now; due_soon =
+    // overdue or due within DUE_SOON_DAYS; all = any dated, enabled task.
+    const due = new Date(task.next_due).getTime();
+    const status = filter.status || 'overdue';
+    if (status === 'overdue' && due > now) return false;
+    if (status === 'due_soon' && due > now + DUE_SOON_DAYS * DAY_MS) return false;
+  }
   const taskLabels = taskLabelIds(task, devices, areas);
-  const areaId = taskAreaId(task, devices);
+  const areaId = effectiveAreaId(task, devices);
   const labels = filter.labels ?? [];
   if (labels.length && !labels.some((id) => taskLabels.has(id))) return false;
   const wantAreas = filter.areas ?? [];
@@ -467,6 +497,7 @@ export function profileMatches(
  * a profile set to Overdue answers `true` on a quiet day: it still owns tasks, none of
  * them is late yet. That is why the Test button sends `status: 'all'` — the status the
  * profile *saves* decides what it delivers on a schedule, not what a test can reach.
+ * A notification sends dated tasks only (`profiles.due_queue`), so a use task is not one.
  *
  * Answered from the panel's own task list rather than by asking the backend, so the
  * button can repaint on every profile change in the form without a round trip.
@@ -478,8 +509,9 @@ export function profileHasAnyTask(
   areas?: Record<string, HassArea>,
   now = Date.now(),
 ): boolean {
-  return tasks.some((task) =>
-    profileMatches(task, { ...filter, status: 'all' }, devices, areas, now),
+  return tasks.some(
+    (task) =>
+      !!task.next_due && profileMatches(task, { ...filter, status: 'all' }, devices, areas, now),
   );
 }
 
@@ -548,7 +580,7 @@ export function taskMatchesQuery(
       task.notes,
       deviceName(devices, task.device_id),
       // The effective area: a task with none of its own is placed by its device.
-      areaName(areas, taskAreaId(task, devices)),
+      areaName(areas, effectiveAreaId(task, devices)),
       task.managed_by?.display_name,
       // Stryker disable next-line ArrayDeclaration: equivalent — any element the
       // fallback could hold instead carries no `label`, which normalizes to '' and is
@@ -580,7 +612,8 @@ export function assetMatchesQuery(
       asset.model,
       asset.serial_number,
       deviceName(devices, asset.device_id),
-      areaName(areas, asset.area_id),
+      // The effective area: an appliance with none of its own is placed by its device.
+      areaName(areas, effectiveAreaId(asset, devices)),
     ],
     query,
   );
@@ -682,7 +715,7 @@ export function filterTasks(
   return tasks.filter((task) => {
     if (!config.show_disabled && task.enabled === false) return false;
     if (config.hide_managed && task.managed_by) return false;
-    if (areaSet && !areaSet.has(taskAreaId(task, devices) ?? '')) return false;
+    if (areaSet && !areaSet.has(effectiveAreaId(task, devices) ?? '')) return false;
     if (devSet && !devSet.has(task.device_id ?? '')) return false;
     if (!matchesCardLabels(task, config, devices, areas)) return false;
     if (recTypes && !recTypes.has(task.recurrence_type)) return false;
@@ -718,8 +751,8 @@ export function sortTasks(
       break;
     case 'area':
       copy.sort((a, b) => {
-        const an = areaName(areas, taskAreaId(a, devices));
-        const bn = areaName(areas, taskAreaId(b, devices));
+        const an = areaName(areas, effectiveAreaId(a, devices));
+        const bn = areaName(areas, effectiveAreaId(b, devices));
         return an.localeCompare(bn) || dueOf(a) - dueOf(b);
       });
       break;
@@ -779,7 +812,7 @@ export function groupTasks(
   if (groupBy === 'area') {
     return bucketByKey(
       tasks,
-      (task) => taskAreaId(task, devices),
+      (task) => effectiveAreaId(task, devices),
       (id) => areaName(areas, id),
       t('section.unassigned'),
       'area',

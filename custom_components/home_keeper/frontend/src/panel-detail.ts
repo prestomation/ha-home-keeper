@@ -83,6 +83,7 @@ import {
   assetLockedFields,
   assetPartsLocked,
   assetSummary,
+  effectiveAreaId,
   btnAttrs,
   copyText,
   assetTitle,
@@ -612,7 +613,7 @@ function assetDetail(p: PanelHost, asset: Asset): string {
     row(t('field.manufacturer'), asset.manufacturer),
     row(t('field.model'), asset.model),
     row(t('field.serial_number'), asset.serial_number),
-    row(t('field.area_id'), areaName(p._hass?.areas, asset.area_id)),
+    row(t('field.area_id'), areaName(p._hass?.areas, effectiveAreaId(asset, p._hass?.devices))),
     row(t('field.cost'), cost),
     meta,
     idRow(asset.id),
@@ -1285,7 +1286,7 @@ function subdevicesSection(p: PanelHost, asset: Asset): string {
             sub.id,
           )}" role="button" tabindex="0">
             <div class="grow"><div class="hk-name">${escapeHTML(title)}</div>
-              <div class="hk-meta">${escapeHTML(assetSummary(sub, p._hass?.areas))}</div></div>
+              <div class="hk-meta">${escapeHTML(assetSummary(sub, p._hass?.devices, p._hass?.areas))}</div></div>
           </div>`;
     })
     .join('');

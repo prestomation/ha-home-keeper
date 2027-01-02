@@ -1702,7 +1702,10 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_list_profiles(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
         return {
-            "profiles": options.current_options(coord.entry).get(OPTION_PROFILES, [])
+            "profiles": profiles.with_built_in(
+                options.current_options(coord.entry)[OPTION_PROFILES],
+                coord.store.todo_entity_id,
+            )
         }
 
     async def handle_add_asset(call: ServiceCall) -> None:
@@ -1950,9 +1953,11 @@ def _register_services(hass: HomeAssistant) -> None:
         # and value totals. Mirrors ``ws_export_appliance_report``'s ``require_admin``.
         await _verify_admin(call)
         coord = _coordinator()
+        assets = coord.store.list_assets()
         report = appliance_report.build_report(
-            coord.store.list_assets(),
+            assets,
             area_names=devices.area_names(hass),
+            device_areas=devices.device_areas(hass, assets),
             today=dt_util.now().date(),
         )
         # Localize the CSV like ``ws_export_appliance_report`` does — one report,

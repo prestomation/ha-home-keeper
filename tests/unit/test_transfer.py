@@ -2091,11 +2091,14 @@ def test_an_exported_part_states_no_empty_value():
 
     The same promise `_strip` already made for the record above it, and the same
     reason: an absent key and an empty one mean the same thing to `_normalize_part`,
-    so the file says only what is true of the part.
+    so the file says only what is true of the part. The `PART_KEEP_KEYS` are the
+    exception: an import keeps the stored value of 1 that is absent, so an empty one
+    is stated.
     """
     part = _one_part(replace_interval=25, replace_unit="uses")
-    empty = {key: value for key, value in part.items() if value in (None, "", [], {})}
-    assert not empty, f"exported with nothing to say: {sorted(empty)}"
+    empty = {key for key, value in part.items() if value in (None, "", [], {})}
+    assert empty == set(tr.assets_model.PART_KEEP_KEYS)
+    assert {part[key] for key in empty} == {""}
 
 
 def test_an_exported_part_keeps_a_zero_and_a_false():

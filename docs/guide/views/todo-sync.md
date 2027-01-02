@@ -20,6 +20,9 @@ The **Include** setting of the profile sets when a task is added to the list:
 - **Overdue and due soon**: 3 days before the task is due.
 - **Every scheduled task**: as soon as the task has a due date.
 
+If [**Include use tasks**](./profiles.md#use-tasks) is on, the list also gets the use
+tasks, with no due date. If you check off a use task, Home Keeper counts 1 use.
+
 Each profile syncs to 1 list. To give each child their own list, for example, create a
 profile for each one.
 

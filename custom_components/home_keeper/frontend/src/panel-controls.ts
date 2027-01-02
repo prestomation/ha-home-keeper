@@ -18,9 +18,9 @@ import {
   bucketByKey,
   isBuyTask,
   isUseTask,
+  profileLabel,
   profileMatches,
   statusBucket,
-  taskAreaId,
   taskMatchesQuery,
   type Group,
 } from './card-filter';
@@ -51,6 +51,7 @@ import {
   escapeHTML,
   groupableDeviceId,
   isOverdue,
+  effectiveAreaId,
 } from './utils';
 
 // ── list controls (filter + group-by) ───────────────────────────────────────
@@ -289,9 +290,10 @@ function taskBar(
 
 /** The active filters of the task list, as chips. */
 function listChips(p: PanelHost): ListChip[] {
+  const profile = activeProfile(p);
   return activeListChips({
     filter: p._filter,
-    profileName: activeProfile(p)?.name ?? null,
+    profileName: profile ? profileLabel(profile, p._options?.profiles ?? []) : null,
     query: p._query,
   });
 }
@@ -413,7 +415,7 @@ function profileControl(p: PanelHost): string {
     )}</option>`;
   const options = [
     opt('', t('filter.profileNone')),
-    ...profiles.map((x) => opt(x.id, x.name)),
+    ...profiles.map((x) => opt(x.id, profileLabel(x, profiles))),
   ].join('');
   return `
       <label class="hk-control hk-menu">
@@ -644,7 +646,7 @@ export function groupTasks(p: PanelHost, tasks: Task[], now = Date.now()): Group
   if (group === 'area') {
     return bucketByKey(
       tasks,
-      (task) => taskAreaId(task, p._hass?.devices),
+      (task) => effectiveAreaId(task, p._hass?.devices),
       (id) => areaName(p._hass?.areas, id),
       t('section.unassigned'),
       'area',
@@ -678,7 +680,7 @@ export function groupAssets(p: PanelHost, assets: Asset[]): Group<Asset>[] {
   if (effectiveGroup(p) === 'area') {
     return bucketByKey(
       assets,
-      (a) => a.area_id ?? undefined,
+      (a) => effectiveAreaId(a, p._hass?.devices),
       (id) => areaName(p._hass?.areas, id),
       t('section.unassigned'),
       'area',

@@ -56,6 +56,7 @@ import {
   areaName,
   assetForTask,
   assetSummary,
+  effectiveAreaId,
   btnAttrs,
   buildAssetTree,
   assetTitle,
@@ -331,7 +332,7 @@ function assetsListBody(p: PanelHost): string {
       }
       const areaGroups = bucketByKey(
         chunks,
-        (c) => c.root.area_id ?? undefined,
+        (c) => effectiveAreaId(c.root, p._hass?.devices),
         (id) => areaName(p._hass?.areas, id),
         t('section.unassigned'),
         'area',
@@ -792,7 +793,7 @@ function assetCard(p: PanelHost, x: Asset, depth = 0, isLast = false, toggleId =
         <div class="hk-card-row hk-row-asset">
           <div class="grow clickable detail-open" data-detail-kind="asset" data-detail-id="${escapeHTML(x.id)}" role="button" tabindex="0">
             <div class="hk-name">${escapeHTML(title)}</div>
-            <div class="hk-meta">${escapeHTML(assetSummary(x, p._hass?.areas))}</div>
+            <div class="hk-meta">${escapeHTML(assetSummary(x, p._hass?.devices, p._hass?.areas))}</div>
           </div>
           <div class="hk-chips">${qualifiers}</div>
           <div class="hk-status">${counts}</div>

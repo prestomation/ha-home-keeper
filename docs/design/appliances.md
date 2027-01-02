@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: 14434ad2c2b0
+source_hash: 56c8017cf3ba
 ---
 
 # Appliances and parts
@@ -93,12 +93,12 @@ save drops links to a removed part, so the Remove part confirm names those tasks
 
 `assets.PART_USER_KEYS` (stock, place) and `assets.PART_OWNER_KEYS` split every part key. On a
 managed appliance the owner writes the rest (`assets.apply_managed_parts`), and a part it drops
-stays if it tracks stock or another part uses it. The place is `area_id`, `where` or both, else the
-area of the appliance (`partPlace`). An edit that omits a `PART_KEEP_KEYS` field keeps it; an import
-clears it. A part with a `stock_source` uses the stock of that part (`assets.stock_owner`) and has
-no stock or place of its own: 1 part has the count, entities, events and buy task.
-`assets.stock_source_fault` allows 1 level. `assets.refuse_used_stock` stops a delete of a used
-part; a forced one unlinks.
+stays if it tracks stock or another part uses it. The place is `area_id`, `where` or both, else
+`effectiveAreaId` of the appliance (`partPlace`). An edit that omits a `PART_KEEP_KEYS` field keeps
+it. An edit sets an area that exists (`assets.unknown_part_area`). A part with a `stock_source` uses
+the stock of that part (`assets.stock_owner`) and has no stock or place of its own: 1 part has the
+count, entities, events and buy task. `assets.stock_source_fault` allows 1 level.
+`assets.refuse_used_stock` stops a delete of a used part; a forced one unlinks.
 
 ### Wear tasks and counted wear
 

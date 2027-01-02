@@ -879,7 +879,8 @@ export const STYLES = `
     margin-top: 4px; overflow: hidden;
   }
   .hk-sync-group > .hk-item-header .hk-item-name { font-weight: 400; }
-  .hk-sync-group .hk-settings-intro { margin: 12px 0 0; }
+  .hk-sync-group .hk-settings-intro,
+  .hk-built-in .hk-settings-intro { margin: 12px 0 0; }
   .hk-sync-chip {
     display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto;
     max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

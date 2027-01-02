@@ -368,7 +368,8 @@ class TodoListSync(TodoSyncDriver):
             if update.rename is not None:
                 data["rename"] = update.rename
             if update.due is not None:
-                data["due_date"] = update.due
+                # "" is a task with no date. ``None`` clears the date of the item.
+                data["due_date"] = update.due or None
             if update.description is not None:
                 data["description"] = update.description
             ok = await self._call(

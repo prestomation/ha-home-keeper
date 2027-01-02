@@ -74,11 +74,14 @@ def build_report(
     assets: list[dict[str, Any]],
     *,
     area_names: dict[str, str] | None = None,
+    device_areas: dict[str, str] | None = None,
     today: date | None = None,
 ) -> dict[str, Any]:
     """Return a flat appliance report: one row per appliance plus rolled-up totals.
 
-    ``area_names`` maps ``area_id`` -> human-readable name. Rows are sorted by name
+    ``area_names`` maps ``area_id`` -> human-readable name, and ``device_areas`` maps a
+    device id -> its area id. An appliance with no area of its own has the one of its
+    device, as in the panel (``effectiveAreaId``). Rows are sorted by name
     so the export is stable. ``today`` is accepted for signature stability but no
     longer used (warranty is free-form metadata now, not a fixed column).
     """
@@ -93,7 +96,9 @@ def build_report(
         raw_spares = sum(_spares_value(p) for p in parts)
         spares_value = round(raw_spares, 2)
         cost = asset.get("cost")
-        area_id = asset.get("area_id")
+        area_id = asset.get("area_id") or (device_areas or {}).get(
+            asset.get("device_id") or ""
+        )
         rows.append(
             {
                 "id": asset.get("id"),
