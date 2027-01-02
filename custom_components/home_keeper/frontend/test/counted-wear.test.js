@@ -7,6 +7,8 @@ import {
   partBackstopLabel,
   partCountsUses,
   partDependentSchema,
+  partPreview,
+  partSummaryLine,
   partFormData,
 } from '../src/forms.ts';
 import {
@@ -519,6 +521,16 @@ describe('mergePartForm', () => {
     expect(saved('900')).toBe(250);
     expect(saved(null)).toBeNull();
     expect(saved(730, { replace_unit: 'days' })).toBe(730);
+  });
+
+  it('shows the limit that the save stores, in the preview and in the summary', () => {
+    const part = { ...counted, replace_interval: 730, replace_also_every: null };
+    const text = partPreview(part, 'Jacket').lines.map((line) => line.text).join(' ');
+    for (const shown of [text, partSummaryLine(part)]) {
+      expect(shown).toContain('250');
+      expect(shown).not.toContain('730');
+    }
+    expect(partSummaryLine({ ...part, replace_unit: 'days' })).toContain('730');
   });
 
   it('saves no row without a name', () => {

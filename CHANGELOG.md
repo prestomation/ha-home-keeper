@@ -13,9 +13,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **Card taps during refresh.** A tap on a task name, on **Done** or on another control of the
   dashboard card now works even if the card gets new data at that moment.
   Docs: none
-- **Due time in events.** After an edit of a wear item or an import, the event of a task now has the
-  same due date as the task, with the due time from **Settings**. Before, it could have an old date
-  or the time 00:00, and an overdue wear item also kept 00:00.
+- **Due time in events.** After an edit of a wear item, the event of its task has the same due date
+  as the task, with the due time from **Settings**. The event of an imported task with a future date
+  has that due time too. Before, an event could have an old date or the time 00:00.
   Docs: none
 - **False sync error.** If Home Keeper reloads after you save the settings, a to-do list sync that
   runs at that moment no longer writes an error in the log.

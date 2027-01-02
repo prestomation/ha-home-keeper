@@ -113,8 +113,9 @@ makes a photo the cover, Home Keeper fires `home_keeper_task_updated` with `chan
 an `_updated` event with `device_id`, `source` or `related_device_ids` in `changed_fields`.
 
 **Wear tasks.** Home Keeper disables the task of a wear part that needs no task now, and enables it
-later. `home_keeper_task_updated` then has `enabled` in `changed_fields`. It has `next_due` when an
-edit of the part changes the due date. A removed part or appliance fires `home_keeper_task_deleted`.
+later. `home_keeper_task_updated` then has `enabled` in `changed_fields`. An edit of only the
+interval or unit also fires it, with each changed `interval`, `unit` and `next_due`. A removed part
+or appliance fires `home_keeper_task_deleted`.
 
 **Shopping list.** When *Settings → Shopping list* names a to-do list, each automatic "Buy {part}"
 reminder goes on it. The completion has `source: {"buy": {"asset_id": …, "part_id": …}}`. It

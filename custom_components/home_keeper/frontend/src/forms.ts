@@ -2581,16 +2581,17 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   return next;
 }
 
-/** The parts that a save of the appliance form sends: no row without a name, and no count
- *  of uses above its limit, because the backend refuses the whole save for it. */
+/** *part* with a count of uses held to its limit, because the backend refuses the whole
+ *  save for a larger one. The save, the preview and the summary of the row use it. */
+function partInLimit(part: Part): Part {
+  return partCountsUses(part) && Number(part.replace_interval) > MAX_USE_TARGET
+    ? { ...part, replace_interval: MAX_USE_TARGET }
+    : part;
+}
+
+/** The parts that a save of the appliance form sends. A row without a name stays out. */
 export function partsToSave(parts: Part[] | undefined): Part[] {
-  return (parts ?? [])
-    .filter((part) => part.name?.trim())
-    .map((part) =>
-      partCountsUses(part) && Number(part.replace_interval) > MAX_USE_TARGET
-        ? { ...part, replace_interval: MAX_USE_TARGET }
-        : part,
-    );
+  return (parts ?? []).filter((part) => part.name?.trim()).map(partInLimit);
 }
 
 /**
@@ -2598,7 +2599,8 @@ export function partsToSave(parts: Part[] | undefined): Part[] {
  * is at or below the reorder point), the reorder point, and a wear item's interval.
  * Empty for a part that tracks nothing and repeats on no schedule.
  */
-export function partSummaryLine(part: Part): string {
+export function partSummaryLine(draft: Part): string {
+  const part = partInLimit(draft);
   const bits: string[] = [];
   if (part.stock != null) {
     const onHand = formatQuantity(part.stock, part.stock_unit);
@@ -2724,7 +2726,8 @@ function pushTagLines(lines: PartPreviewLine[], part: Part, scanKey: string): vo
  * A consumable gets nothing. The box belongs to the wear half of the editor, and a
  * consumable creates no task at all.
  */
-export function partPreview(part: Part, assetName: string): PartPreview {
+export function partPreview(draft: Part, assetName: string): PartPreview {
+  const part = partInLimit(draft);
   const lines: PartPreviewLine[] = [];
   const detail: string[] = [];
   if (part.type !== 'wear') return { lines, detail };
