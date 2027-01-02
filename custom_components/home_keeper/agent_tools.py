@@ -581,8 +581,9 @@ def complete_task(
         and (item["id"] == task_id or has_all(task, home.label(item)))
     ]
     named = [item for item in done if is_name(task, item["name"])]
-    if named and not any(is_name(task, item["name"]) for item in hits):
-        hits = named[:1]
+    if named and not task_id:
+        # An open task with the same full name gives a question.
+        hits = named[:1] + [item for item in hits if is_name(task, item["name"])]
     if len(hits) > 1:
         return _ask("Which task is done?", choices(hits))
     if not hits:

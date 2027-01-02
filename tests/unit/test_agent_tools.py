@@ -933,7 +933,9 @@ def test_a_second_done_of_a_one_off_task_is_the_same_one() -> None:
     assert (again.write, again.data["already_done"]) == (None, True)
     twin = _once("Clean roof gutter", 5)
     reply = tools.complete_task(_home(done, twin, guard), task="Clean roof gutter")
-    assert reply.asked
+    assert [row["task_id"] for row in reply.data["choices"]] == [done["id"], twin["id"]]
+    by_id = tools.complete_task(_home(done, twin), task_id=twin["id"])
+    assert by_id.write == {"task_id": twin["id"]}
     # Else an open task that fits comes first, and an old completion is history.
     assert tools.complete_task(home, task="clean gutter").write
     old = done | {"last_completed": _ago(1)}

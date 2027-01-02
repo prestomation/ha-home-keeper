@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/agent_tools.py
   - custom_components/home_keeper/llm.py
 related: [events-api, store, recurrence, architecture, task-steps]
-source_hash: ba795c7133fb
+source_hash: a1834393bcbc
 ---
 
 # AI agent tools
