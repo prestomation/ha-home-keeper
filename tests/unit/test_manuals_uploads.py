@@ -377,6 +377,17 @@ def test_x02_1_an_upload_whose_record_is_gone_after_the_body_writes_nothing(
     assert _incoming(tmp_path) == []
 
 
+def test_an_upload_to_an_unknown_part_stops_before_the_body(hass):
+    store = _OpenStore({"a1": {"id": "a1", "parts": []}})
+    hass.coord = types.SimpleNamespace(store=store)
+    read: list[bool] = []
+
+    answer = _upload(hass, "part", during=lambda: read.append(True))
+
+    assert answer == ("message", "unknown_part", 404)
+    assert read == []
+
+
 @pytest.mark.parametrize("kind", VIEWS)
 def test_x02_1_an_unload_during_the_move_leaves_no_file(hass, tmp_path, kind):
     store = _OpenStore({"a1": _appliance()}, closed=True)

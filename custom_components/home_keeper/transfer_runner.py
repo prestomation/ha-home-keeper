@@ -29,7 +29,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import label_registry as lr
@@ -701,6 +701,15 @@ async def _async_apply_files(
     return created, problems
 
 
+class NotLoadedError(HomeAssistantError):
+    """The entry unloaded before the import could write its records."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            translation_domain=DOMAIN, translation_key="integration_not_loaded"
+        )
+
+
 async def _async_apply_records(
     hass: HomeAssistant,
     coord: HomeKeeperCoordinator,
@@ -927,6 +936,9 @@ async def async_import_document(
                 ),
                 sections={},
             )
+    # The extraction of a bundle can take seconds, and a reload in that time made a new
+    # store. Plan against the loaded one, and find it again before the write below.
+    coord = await async_coordinator_after_reload(hass) or coord
     registry = dr.async_get(hass)
     area_ids = {area.name: area.id for area in ar.async_get(hass).async_list_areas()}
     # A stated device_id is only kept when the device really is on this install. Ask
@@ -1013,19 +1025,21 @@ async def async_import_document(
     if dry_run or not merged["ok"]:
         return merged
 
-    # The steps above can take seconds. A reload in that time made a new store, so write
-    # to the one that is loaded now. With none, the closed store refuses the write.
+    # With no loaded store, the closed one refuses the write.
     coord = await async_coordinator_after_reload(hass) or coord
-    plan, unattached = await _async_apply_records(
-        hass,
-        coord,
-        hk_document,
-        plan,
-        area_ids=area_ids,
-        device_ids=device_ids,
-        match=match,
-        tasks_seen=tasks_seen,
-    )
+    try:
+        plan, unattached = await _async_apply_records(
+            hass,
+            coord,
+            hk_document,
+            plan,
+            area_ids=area_ids,
+            device_ids=device_ids,
+            match=match,
+            tasks_seen=tasks_seen,
+        )
+    except StoreClosedError as err:
+        raise NotLoadedError from err
     file_problems: list[transfer.Problem] = []
     files_created = 0
     if files_plan is not None and files_root is not None:

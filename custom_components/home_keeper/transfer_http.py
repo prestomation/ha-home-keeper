@@ -277,6 +277,8 @@ class HomeKeeperImportUploadView(HomeAssistantView):
                     hass, coord, data, context=context
                 )
             return self.json(report)
+        except transfer_runner.NotLoadedError:
+            return _not_loaded(self, hass)
         finally:
             await transfer_runner.async_remove_run(hass, run_dir)
 

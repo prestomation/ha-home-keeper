@@ -162,6 +162,18 @@ def test_b03_3_the_import_reads_its_text_off_the_event_loop(monkeypatch):
     assert threads[0] != loop_thread[0]
 
 
+def test_an_import_is_planned_against_the_store_that_is_loaded(tmp_path):
+    # A reload came while a bundle was extracted, and the new store has the task.
+    hass = FakeHass(tmp_path)
+    hass.coord = coordinator(FakeStore())
+    data = {"document": "home_keeper: {format: 1}\ntasks:\n  - name: Sweep\n"}
+    asyncio.run(runner.async_import_document(hass, hass.coord, data))
+    old = coordinator(FakeStore())
+    dry = {**data, "dry_run": True}
+    report = asyncio.run(runner.async_import_document(hass, old, dry))
+    assert report["counts"]["tasks"] == {"created": 0, "updated": 1}
+
+
 def test_a_reload_while_the_import_is_planned_moves_it_to_the_new_store(
     monkeypatch, tmp_path
 ):

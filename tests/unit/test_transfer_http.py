@@ -181,6 +181,18 @@ def test_an_import_that_spans_a_reload_writes_the_new_store(hass, data):
     assert len(new.store.writes) == 1
 
 
+def test_an_import_whose_store_closes_before_the_write_is_refused(hass, monkeypatch):
+    async def closed(**_records):
+        raise runner.StoreClosedError("closed")
+
+    monkeypatch.setattr(hass.coord.store, "async_import_records", closed)
+    parts = [FakePart("file", YAML, "export.yaml")]
+    request = FakeRequest(hass, user=user(), parts=parts)
+    answer = _run(http.HomeKeeperImportUploadView().post(request))
+    assert answer == ("message", "integration_not_loaded", 404)
+    assert _runs(hass) == []
+
+
 @pytest.mark.parametrize("data", [YAML, _bundle()], ids=["yaml", "bundle"])
 def test_an_import_whose_entry_unloads_in_the_body_is_refused(hass, data):
     old = hass.coord
