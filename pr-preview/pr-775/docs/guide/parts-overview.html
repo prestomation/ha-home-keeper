@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Parts overview | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/docs/guide/parts-overview"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Parts overview | Home Keeper"><meta data-rh="true" name="description" content="You can see the parts of all your appliances in 1 list, so you can find low parts and wear"><meta data-rh="true" property="og:description" content="You can see the parts of all your appliances in 1 list, so you can find low parts and wear"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-775/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/docs/guide/parts-overview"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/docs/guide/parts-overview" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/docs/guide/parts-overview" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appliances","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/docs/guide/appliances"},{"@type":"ListItem","position":2,"name":"Parts overview","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-775/docs/guide/parts-overview"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-775/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-775/assets/js/runtime~main.c592989e.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-775/assets/js/runtime~main.eab4a273.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-775/assets/js/main.f67a46f7.js" defer="defer"></script>
 </head>
 <body>
@@ -56,9 +56,12 @@ browser. The address of the view is <code>/home-keeper/appliances/parts</code>.<
 
 
 
-<table><thead><tr><th>Column</th><th>Content</th></tr></thead><tbody><tr><td>Part</td><td>The name, part number, vendor, and cost. Select the name to open the appliance page.</td></tr><tr><td>Type</td><td><strong>consumable</strong> or <strong>wear item</strong>.</td></tr><tr><td>Stock</td><td>The stock, with the same buttons as on the appliance page.</td></tr><tr><td>Reorder at</td><td>The stock level at which the part is low.</td></tr><tr><td>Status</td><td><strong>Low stock</strong>, <strong>In stock</strong>, or <strong>Not counted</strong> for a part with no stock number.</td></tr><tr><td>Next due</td><td>When a wear item is next due for replacement, or its use count.</td></tr></tbody></table>
+<table><thead><tr><th>Column</th><th>Content</th></tr></thead><tbody><tr><td>Part</td><td>The name, part number, vendor, and cost. Select the name to open the appliance page.</td></tr><tr><td>Type</td><td><strong>consumable</strong> or <strong>wear item</strong>.</td></tr><tr><td>Stock</td><td>The stock, with the same buttons as on the appliance page.</td></tr><tr><td>Reorder at</td><td>The stock level at which the part is low.</td></tr><tr><td>Status</td><td><strong>Out of stock</strong>, <strong>Low stock</strong>, <strong>In stock</strong>, or <strong>Not counted</strong> (no stock number).</td></tr><tr><td>Next due</td><td>When a wear item is next due for replacement, or its use count.</td></tr></tbody></table>
 <p>A part is low when its stock is at or below its reorder-at number. Parts marked <strong>Not
 counted</strong> are never low.</p>
+<p>In this view and on the appliance page, a part with a stock of 0 says <strong>Out of stock</strong>, with
+or without a reorder-at number. A part above 0 and at or below its reorder-at number says
+<strong>Low stock</strong>.</p>
 <p>If a low part has a Buy task, select <strong>Buy</strong> in the <strong>Status</strong> column to open it.</p>
 <p>Select <strong>−</strong> or <strong>+</strong> to change the stock, the same as on the appliance page. A change can
 create a Buy task or end one.</p>
@@ -66,7 +69,8 @@ create a Buy task or end one.</p>
 <p>Use the chips above the list to filter the parts. Each chip shows a count.</p>
 <ul>
 <li class=""><strong>All</strong> shows every part.</li>
-<li class=""><strong>Low stock</strong> shows the low parts.</li>
+<li class=""><strong>Low stock</strong> shows each part at or below its reorder-at number. This includes the empty
+parts that have such a number.</li>
 <li class=""><strong>Wear items</strong> shows the wear items.</li>
 <li class=""><strong>Not counted</strong> shows the parts with no stock number.</li>
 </ul>
