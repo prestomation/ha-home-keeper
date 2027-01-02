@@ -203,3 +203,19 @@ def test_a_dependent_owner_field_does_not_refuse_a_stock_edit():
     [part] = _update(asset, stock=9)["parts"]
     assert part["stock"] == 9
     assert "use_noun" not in part
+
+
+@pytest.mark.parametrize("empty", [None, ""])
+def test_an_empty_unit_is_refused_while_the_part_has_an_interval(empty) -> None:
+    """Else 70 uses would become 70 months, and the time limit would go."""
+    asset = {"id": "a", "parts": [copy.deepcopy(FULL_PART)]}
+    with pytest.raises(assets.AssetValidationError, match="replace_unit must not be"):
+        assets.merge_part_update(asset, "descaler", {"replace_unit": empty}, now=NOW)
+
+
+@pytest.mark.parametrize("empty", [None, ""])
+def test_an_empty_unit_goes_with_its_interval(empty) -> None:
+    asset = {"id": "a", "parts": [copy.deepcopy(FULL_PART)]}
+    changes = {"replace_unit": empty, "replace_interval": empty}
+    [part] = assets.merge_part_update(asset, "descaler", changes, now=NOW)["parts"]
+    assert (part["replace_interval"], part["replace_unit"]) == (None, None)

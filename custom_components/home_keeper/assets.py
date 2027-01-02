@@ -1775,11 +1775,13 @@ def merge_part_update(
     part list of :func:`merge_update`, so a new part field works in both. The other
     parts stay as they are stored: they are not normalized again.
 
-    2 rules differ from a part list, because a list cannot say which fields its
+    3 rules differ from a part list, because a list cannot say which fields its
     caller meant to change:
 
     * An empty ``last_replaced`` clears the date. In a list it can be a field that the
       caller did not know about, so :func:`_merge_parts` keeps the stored date.
+    * An empty ``replace_unit`` is refused while the part has an interval. A list reads
+      it as months, which would make 200 uses into 200 months.
     * On a managed appliance, a change of a field that the owner writes is refused. In
       a list the field is ignored, because a caller sends it back with the stock.
 
@@ -1791,6 +1793,14 @@ def merge_part_update(
     wanted = _normalize_part(
         {**stored, **changes, "id": stored["id"]}, today=now.date()
     )
+    if (
+        "replace_unit" in changes
+        and not changes["replace_unit"]
+        and wanted["replace_interval"] is not None
+    ):
+        raise AssetValidationError(
+            "replace_unit must not be empty while the part has a replace_interval"
+        )
     locked = "parts" in asset_locked_fields(existing)
     if locked:
         refused = [
