@@ -147,7 +147,7 @@ class _FakeHass(FakeTodoHass):
         super().__init__(lists)
         self._states = {
             entity_id: types.SimpleNamespace(
-                state="0", attributes={"supported_features": features}
+                state="0", attributes={"supported_features": features}, last_reported=0
             )
             for entity_id in lists
             if entity_id not in missing
