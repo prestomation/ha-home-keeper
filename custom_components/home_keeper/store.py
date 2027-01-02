@@ -1844,18 +1844,16 @@ class HomeKeeperStore:
                 )
         # The plan settled the amounts of each record in the file. Here are the others.
         written = {asset_id for asset_id, _record, _new in assets_to_write}
-        moved = new_units[0] | assets.parts_with_new_unit(stored, self._assets)
+        moved = assets.parts_with_new_unit(stored, self._assets)
         resized = assets.drop_old_amounts(stored, self._assets, moved)
         others = {k: v for k, v in resized.items() if k not in written}
-        stocks = new_units[1] | assets.parts_with_new_unit(
-            stored, self._assets, linked=True
-        )
+        stocks = assets.parts_with_new_unit(stored, self._assets, linked=True)
         # A file has no links and no stock records, so a planned task still has those of
         # the store. They are in the old unit.
         planned = {task_id: record for task_id, record, _new in tasks_to_write}
         events_to_fire.extend(self._apply_old_amounts(others, moved, stocks, planned))
-        planned |= _forget_old_stock(planned, stocks)
-        planned |= _drop_old_amounts(planned, moved)
+        planned |= _forget_old_stock(planned, new_units[1] | stocks)
+        planned |= _drop_old_amounts(planned, new_units[0] | moved)
         for task_id, _record, is_new in tasks_to_write:
             record = planned[task_id]
             existing = self._tasks.get(task_id)

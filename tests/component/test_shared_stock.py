@@ -160,7 +160,21 @@ async def test_an_import_does_not_bring_an_old_amount_back(
     (asset,) = store.get_assets().values()
     part_id = asset["parts"][0]["id"]
     await store.set_task_consumable(task["id"], asset["id"], part_id, quantity=250)
-    if not second_plan:
+    left = None
+    if second_plan:
+        plan_again = transfer.replan_tasks
+        left = 2
+
+        def amount_in_between(*args: Any, **kwargs: Any) -> Any:
+            """A new amount, in the new unit, that comes between the 2 writes."""
+            tasks = kwargs["tasks"]
+            (link,) = tasks[task["id"]]["source"]["parts"]
+            assert "quantity" not in link
+            link["quantity"] = left
+            return plan_again(*args, **kwargs)
+
+        monkeypatch.setattr(transfer, "replan_tasks", amount_in_between)
+    else:
         monkeypatch.setattr(
             transfer,
             "replan_tasks",
@@ -175,7 +189,7 @@ async def test_an_import_does_not_bring_an_old_amount_back(
     (now,) = store.get_tasks().values()
     assert now["notes"] == "New"
     (link,) = now["source"]["parts"]
-    assert "quantity" not in link
+    assert link.get("quantity") == left
 
 
 async def test_a_completion_draws_the_shared_stock_and_fires_1_event(

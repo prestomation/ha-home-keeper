@@ -753,7 +753,9 @@ async def _async_apply_records(
         )
         # A new error (a name that a new task made ambiguous) keeps the first plan.
         if replanned.ok:
+            # It starts from the stored tasks, which have no amount in an old unit.
             plan = replanned
+            new_units = ({}, {})
 
     planned_tasks = plan.for_section("tasks")
     unattached: list[transfer.Problem] = []
