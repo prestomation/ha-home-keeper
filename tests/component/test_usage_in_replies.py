@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
+import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -142,3 +144,20 @@ async def test_the_listed_parts_make_a_new_appliance(hass: HomeAssistant, hk):
         if a["name"] == "Second machine"
     ]
     assert [p["name"] for p in second["parts"]] == [p["name"] for p in parts]
+
+
+@pytest.mark.parametrize("key", ["id", "name", "type", "stok"])
+async def test_null_is_refused_where_a_part_needs_a_value(
+    hass: HomeAssistant, hk, key: str
+):
+    """No id would make a new part, and no type would make a consumable."""
+    await _add_machine(hass)
+    before = (await _machine(hass))["parts"]
+    count = len(coordinator(hass).store.list_assets())
+    parts = [{**before[0], key: None}, *before[1:]]
+    for service in ("update_asset", "add_asset"):
+        target = {"asset_id": NAME} if service == "update_asset" else {"name": "B"}
+        with pytest.raises(vol.Invalid):
+            await _call(hass, service, {**target, "parts": parts})
+    assert (await _machine(hass))["parts"] == before
+    assert len(coordinator(hass).store.list_assets()) == count

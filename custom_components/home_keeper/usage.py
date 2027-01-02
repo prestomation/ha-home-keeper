@@ -12,7 +12,7 @@ Pure: the caller passes the time zone and a function that reads a meter.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime, tzinfo
 from typing import Any
 
@@ -145,19 +145,20 @@ def assets_with_usage(
     ]
 
 
-def sendable_part(value: Any) -> Any:
+def sendable_part(value: Any, clearable: Collection[str]) -> Any:
     """A part of ``list_assets`` as the part schema takes it.
 
     A script reads the parts, changes 1 field and sends them to ``update_asset``. The
     reply has keys that the schema refuses: ``usage`` and the 3 file fields are
     read-only, and ``None`` is a field with no value. A part list reads a missing field
-    the same as an empty one, so all of them are dropped. A value that is no part goes
-    to the schema as it is.
+    the same as an empty one, so all of them are dropped. *clearable* holds the fields
+    that can have no value: ``None`` in a different key goes to the schema, which
+    refuses it. A value that is no part goes to the schema as it is.
     """
     if not isinstance(value, dict):
         return value
     return {
         key: item
         for key, item in value.items()
-        if key not in _READ_ONLY_PART_KEYS and item is not None
+        if key not in _READ_ONLY_PART_KEYS and not (item is None and key in clearable)
     }
