@@ -133,6 +133,9 @@ _LOGGER = logging.getLogger(__name__)
 # it. Store bookkeeping like ``stock_drawn``, not metadata (B01-3).
 LAST_REPLACED_BEFORE: Final = "last_replaced_before"
 
+# ``{(asset_id, part_id): old unit}``, see ``assets.parts_with_new_unit``.
+NewUnits = dict[tuple[str, str], str]
+
 # The most consumable links 1 task takes (#493). A real job takes a few parts. The
 # cap keeps a script error from writing a list without end into the task.
 MAX_CONSUMABLE_LINKS: Final = 20
@@ -1782,7 +1785,8 @@ class HomeKeeperStore:
         *,
         assets_to_write: list[tuple[str, dict[str, Any], bool]],
         tasks_to_write: list[tuple[str, dict[str, Any], bool]],
-    ) -> None:
+        new_units: tuple[NewUnits, NewUnits] = ({}, {}),
+    ) -> tuple[NewUnits, NewUnits]:
         """Write a planned import: fully built records, under ids chosen for them.
 
         The import path needs two things the ordinary CRUD methods cannot give it.
@@ -1805,6 +1809,10 @@ class HomeKeeperStore:
 
         Each entry is ``(record_id, record, is_new)``. Appliances are written first
         because a task points at an appliance's device.
+
+        Returns the parts that got a new unit, without and with a new link
+        (``assets.parts_with_new_unit``). A caller that writes the tasks in a second
+        call gives them back as *new_units*: its plan can be older than the units.
         """
         events_to_fire: list[tuple[str, dict[str, Any]]] = []
         stored = dict(self._assets)
@@ -1836,10 +1844,12 @@ class HomeKeeperStore:
                 )
         # The plan settled the amounts of each record in the file. Here are the others.
         written = {asset_id for asset_id, _record, _new in assets_to_write}
-        moved = assets.parts_with_new_unit(stored, self._assets)
+        moved = new_units[0] | assets.parts_with_new_unit(stored, self._assets)
         resized = assets.drop_old_amounts(stored, self._assets, moved)
         others = {k: v for k, v in resized.items() if k not in written}
-        stocks = assets.parts_with_new_unit(stored, self._assets, linked=True)
+        stocks = new_units[1] | assets.parts_with_new_unit(
+            stored, self._assets, linked=True
+        )
         # A file has no links and no stock records, so a planned task still has those of
         # the store. They are in the old unit.
         planned = {task_id: record for task_id, record, _new in tasks_to_write}
@@ -1916,6 +1926,7 @@ class HomeKeeperStore:
         for event_type, data in events_to_fire:
             self._fire(event_type, data)
         self._fire_cleared(cleared)
+        return moved, stocks
 
     async def _mutate_task_photos(self, task_id: str, op: _AssetOp) -> Any:
         """Run *op* against a task's photos, then save and fire ``task_updated``.

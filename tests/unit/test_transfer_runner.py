@@ -214,13 +214,16 @@ class _WritingStore(_Store):
     def get_asset(self, asset_id):
         return self._assets.get(asset_id)
 
-    async def async_import_records(self, *, assets_to_write, tasks_to_write):
+    async def async_import_records(
+        self, *, assets_to_write, tasks_to_write, new_units=({}, {})
+    ):
         for asset_id, record, _is_new in assets_to_write:
             self._assets[asset_id] = record
         for task_id, record, is_new in tasks_to_write:
             self._tasks[task_id] = record
             self.task_writes.append((task_id, record, is_new))
         await asyncio.sleep(0)
+        return new_units
 
     async def reconcile_part_tasks(self):
         return False

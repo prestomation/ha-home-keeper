@@ -726,6 +726,30 @@ def test_an_import_with_the_task_removes_its_amount_in_the_old_unit(store, units
     assert _parts(store, cellar)[0]["stock"] == (stock if gone else stock + 3)
 
 
+def test_an_import_of_a_link_to_another_unit_settles_the_old_completions(store, units):
+    """The file links the part, which has its own stock in ml, to a stock in bottles.
+    It gives the amount in bottles."""
+    cellar, mower = units
+    task = _link_task(store, mower, None)
+    ts = _complete(store, task)
+    home = [store.get_asset(x["id"]) for x in units]
+    document = tr.build_document([], home, now=NOW)
+    (record,) = [x for x in document["appliances"] if x["name"] == "Mower"]
+    record["parts"][0] |= {"stock_source": _link(cellar), "consume_quantity": 2}
+    del record["parts"][0]["stock"]
+    record["parts"][0]["stock_unit"] = "bottles"
+    plan = tr.plan_import(
+        document, tasks=store._tasks, assets={x["id"]: x for x in home}, now=LATER
+    )
+    assert plan.ok
+    write = [(r.record_id, r.payload, False) for r in plan.records]
+    _run(store.async_import_records(assets_to_write=write, tasks_to_write=[]))
+    part = {**_parts(store, mower)[0], "stock": 3, "stock_unit": "bottles"}
+    _edit(store, mower, {**part, "stock_source": None})
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, mower)[0]["stock"] == 3
+
+
 def test_a_task_with_its_own_amount_stops_a_link_to_another_unit(store, units):
     cellar, mower = units
     task = _link_task(store, mower, 100)

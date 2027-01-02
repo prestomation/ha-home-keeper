@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 
+from custom_components.home_keeper import transfer
 from custom_components.home_keeper.const import DOMAIN
 
 from .conftest import coordinator
@@ -141,6 +144,38 @@ async def test_a_new_unit_removes_the_old_amounts(hass: HomeAssistant, hk: Any) 
         part = {**oil, "stock_unit": unit}
         await _call(hass, "update_asset", asset_id="Cellar", parts=[part])
         assert _part(hass, "Mower")["consume_quantity"] == amount
+
+
+@pytest.mark.parametrize("second_plan", [True, False])
+async def test_an_import_does_not_bring_an_old_amount_back(
+    hass: HomeAssistant, hk: Any, monkeypatch: Any, second_plan: bool
+) -> None:
+    """The import writes the appliances and then the tasks. The tasks come from a second
+    plan, or from the first one if the second has an error."""
+    oil = {"name": "Oil", "stock": 900, "stock_unit": "ml"}
+    await _call(hass, "add_asset", name="Cellar", parts=[oil])
+    await _call(hass, "add_task", name="Refill", interval=1, unit="months")
+    store = coordinator(hass).store
+    (task,) = store.get_tasks().values()
+    (asset,) = store.get_assets().values()
+    part_id = asset["parts"][0]["id"]
+    await store.set_task_consumable(task["id"], asset["id"], part_id, quantity=250)
+    if not second_plan:
+        monkeypatch.setattr(
+            transfer,
+            "replan_tasks",
+            lambda _document, plan, **_kwargs: dataclasses.replace(
+                plan, problems=(transfer.Problem("tasks", 0, "tasks[0]", "no"),)
+            ),
+        )
+    document = transfer.build_document([task], [asset], now=dt_util.now())
+    document["appliances"][0]["parts"][0]["stock_unit"] = "bottles"
+    document["tasks"][0]["notes"] = "New"
+    await _call(hass, "import_data", document=document)
+    (now,) = store.get_tasks().values()
+    assert now["notes"] == "New"
+    (link,) = now["source"]["parts"]
+    assert "quantity" not in link
 
 
 async def test_a_completion_draws_the_shared_stock_and_fires_1_event(
