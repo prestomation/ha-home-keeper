@@ -1,0 +1,173 @@
+{
+  "_comment": "Shared cases for the steps that 1 check sets (#658). Python (steps.step_targets) and TypeScript (steps.stepTargets) give the ids of the sub-steps of a group step, or the id of the step itself. A step that is not there gives no id.",
+  "cases": [
+    {
+      "name": "a step with no sub-steps",
+      "steps": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "r",
+          "text": "R",
+          "done": false,
+          "indent": 0
+        }
+      ],
+      "input": "r",
+      "expected": [
+        "r"
+      ]
+    },
+    {
+      "name": "a group sets its sub-steps and not itself",
+      "steps": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        },
+        {
+          "id": "r",
+          "text": "R",
+          "done": false,
+          "indent": 0
+        }
+      ],
+      "input": "p",
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "a sub-step sets itself",
+      "steps": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": false,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "input": "b",
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "name": "only the group of the step",
+      "steps": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": false,
+          "indent": 1
+        },
+        {
+          "id": "q",
+          "text": "Q",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        },
+        {
+          "id": "c",
+          "text": "C",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "input": "q",
+      "expected": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "a step above a group",
+      "steps": [
+        {
+          "id": "r",
+          "text": "R",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "input": "r",
+      "expected": [
+        "r"
+      ]
+    },
+    {
+      "name": "a step that is not there",
+      "steps": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "input": "gone",
+      "expected": []
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
 from . import (
@@ -32,6 +33,7 @@ from . import (
     notifier,
     options,
     panel_tabs,
+    profiles,
     recurrence,
 )
 from .assets import AssetValidationError
@@ -42,6 +44,7 @@ from .const import (
     OPTION_PROFILES,
     REC_FIXED,
     SENSOR_MODE_TEMPLATE,
+    SIGNAL_DATA_CHANGED,
 )
 from .coordinator import (
     HomeKeeperCoordinator,
@@ -222,6 +225,7 @@ def _with_coordinator(
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register all Home Keeper websocket commands."""
+    websocket_api.async_register_command(hass, caller.websocket(ws_subscribe))
     websocket_api.async_register_command(hass, caller.websocket(ws_get_tasks))
     websocket_api.async_register_command(hass, caller.websocket(ws_add_task))
     websocket_api.async_register_command(hass, caller.websocket(ws_update_task))
@@ -239,6 +243,7 @@ def async_register(hass: HomeAssistant) -> None:
     )
     websocket_api.async_register_command(hass, caller.websocket(ws_snooze_task))
     websocket_api.async_register_command(hass, caller.websocket(ws_skip_task))
+    websocket_api.async_register_command(hass, caller.websocket(ws_check_step))
     websocket_api.async_register_command(hass, caller.websocket(ws_set_due_today))
     websocket_api.async_register_command(hass, caller.websocket(ws_move_occurrence))
     websocket_api.async_register_command(
@@ -304,6 +309,29 @@ def async_register(hass: HomeAssistant) -> None:
         hass, caller.websocket(ws_installed_integrations)
     )
     websocket_api.async_register_command(hass, caller.websocket(ws_list_entity_keys))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "home_keeper/subscribe"})
+@callback
+def ws_subscribe(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send an empty message now and after each change of the data.
+
+    Open to each signed-in user: the message holds no data, and the page then reads the
+    data with the commands that it can already use. The subscription is on the
+    dispatcher and not on the store, so it stays after a reload of the entry.
+    """
+
+    @callback
+    def _changed() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(
+        hass, SIGNAL_DATA_CHANGED, _changed
+    )
+    connection.send_result(msg["id"])
+    _changed()
 
 
 @websocket_api.websocket_command({vol.Required("type"): "home_keeper/get_tasks"})
@@ -796,6 +824,35 @@ async def ws_skip_task(
         return
     except TaskValidationError as err:
         _err(hass, connection, msg, "not_allowed", "invalid_task", error=str(err))
+        return
+    await coord.async_request_refresh()
+    connection.send_result(msg["id"], {"task": task})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "home_keeper/check_step",
+        vol.Required("task_id"): str,
+        # An id only. The service also takes the text of the step.
+        vol.Required("step_id"): str,
+        # The new value, never "the opposite" of the stored one.
+        vol.Required("done"): bool,
+    }
+)
+@websocket_api.async_response
+@_with_coordinator(not_found="task_id")
+async def ws_check_step(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    coord: HomeKeeperCoordinator,
+) -> None:
+    try:
+        task = await coord.store.check_step(msg["task_id"], msg["step_id"], msg["done"])
+    except KeyError:
+        if coord.store.get_task(msg["task_id"]) is None:
+            raise
+        _err(hass, connection, msg, "not_found", "unknown_step", step_id=msg["step_id"])
         return
     await coord.async_request_refresh()
     connection.send_result(msg["id"], {"task": task})
@@ -1562,7 +1619,9 @@ async def ws_get_options(
     connection.send_result(
         msg["id"],
         {
-            "options": options.current_options(coord.entry),
+            "options": options.with_built_in_profile(
+                options.current_options(coord.entry), coord.store.todo_entity_id
+            ),
             "notify_targets": notifier.available_targets(hass),
             "own_todo_entities": own_todo_entity_ids(hass),
         },
@@ -1627,7 +1686,10 @@ async def ws_set_options(
     could otherwise wipe another user's saved settings.
     """
     merged = await options.async_set_options(hass, coord.entry, msg["options"])
-    connection.send_result(msg["id"], {"options": merged})
+    connection.send_result(
+        msg["id"],
+        {"options": options.with_built_in_profile(merged, coord.store.todo_entity_id)},
+    )
 
 
 @websocket_api.websocket_command({vol.Required("type"): "home_keeper/get_companions"})
@@ -1687,7 +1749,7 @@ async def ws_get_profiles(
     msg: dict[str, Any],
     coord: HomeKeeperCoordinator,
 ) -> None:
-    """Return the saved profiles (filters) for the dashboard card's profile picker.
+    """Return the profiles (filters) for the dashboard card's profile picker.
 
     A lightweight read so the Lovelace card can resolve a selected profile without
     pulling the whole options object. The panel itself reads profiles from
@@ -1695,7 +1757,12 @@ async def ws_get_profiles(
     """
     connection.send_result(
         msg["id"],
-        {"profiles": options.current_options(coord.entry).get(OPTION_PROFILES, [])},
+        {
+            "profiles": profiles.with_built_in(
+                options.current_options(coord.entry)[OPTION_PROFILES],
+                coord.store.todo_entity_id,
+            )
+        },
     )
 
 

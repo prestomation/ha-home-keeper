@@ -43,12 +43,17 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
     await openSettingsSection(panel, 'shopping');
     await expect(panel.locator('#hk-settings-shopping ha-form')).toBeVisible();
     // …and the Profiles card, which is where a saved filter is edited — and, inside
-    // each one, the to-do list it syncs its tasks onto. With no profiles saved the
-    // card is an empty state plus its Add button, so the button is what proves it
-    // rendered either way.
+    // each one, the to-do list it syncs its tasks onto.
     await openSettingsSection(panel, 'profiles');
     await expect(panel.locator('#hk-profiles')).toBeVisible();
     await expect(panel.locator('#hk-profile-add')).toBeVisible();
+    // The built-in profile is always first, with its list and no Delete button.
+    const builtIn = panel.locator('#hk-profiles .hk-item-card').first();
+    await expect(builtIn.locator('.hk-item-name')).toHaveText('All tasks');
+    await expect(builtIn.locator('.hk-sync-chip')).toContainText('Home Keeper Tasks');
+    await builtIn.locator('> .hk-item-header').click();
+    await expect(builtIn.locator('.hk-item-body')).toContainText('use task and buy task');
+    await expect(builtIn.locator('.hk-notify-delete')).toHaveCount(0);
     // Deep-linked: the panel URL reflects the settings view (so Back/Forward work).
     await expect.poll(() => page.url()).toContain('/home-keeper/settings');
 
@@ -546,7 +551,7 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
             }),
           { timeout: 15_000 },
         )
-        .toEqual(['e2e_guard_used']);
+        .toEqual(['home_keeper_all_tasks', 'e2e_guard_used']);
 
       expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);
     } finally {
@@ -632,7 +637,12 @@ test.describe('Home Keeper panel — Settings tab', { tag: '@responsive' }, () =
       await scope.locator('button').click();
       await expect.poll(() => page.url()).toContain('/home-keeper/settings/profiles');
       await expect(
-        panel.locator('#hk-profiles .hk-item-card').first().locator('.hk-item-body ha-form').first(),
+        panel
+          .locator('#hk-profiles .hk-item-card')
+          .filter({ hasText: 'Everything' })
+          .first()
+          .locator('.hk-item-body ha-form')
+          .first(),
       ).toBeVisible();
 
       expect(errors, `panel errors:\n${errors.join('\n')}`).toHaveLength(0);

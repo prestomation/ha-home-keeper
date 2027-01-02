@@ -25,6 +25,7 @@ export const OVERLAY_KINDS = [
   'taskForm',
   'assetForm',
   'note',
+  'steps',
   'completion',
   'moveCompletion',
   'snooze',

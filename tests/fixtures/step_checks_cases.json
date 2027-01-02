@@ -1,0 +1,274 @@
+{
+  "_comment": "Shared cases for the checks of a list of steps (#658). Python (steps.settled) and TypeScript (steps.settled) calculate the check of a step that has sub-steps: it is true when each sub-step is done. Each other step keeps its own check. expected is the check of each step, in order.",
+  "cases": [
+    {
+      "name": "no steps",
+      "input": [],
+      "expected": []
+    },
+    {
+      "name": "steps with no sub-steps keep their check",
+      "input": [
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 0
+        }
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "name": "no sub-step done",
+      "input": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": false,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "some sub-steps done",
+      "input": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "all sub-steps done",
+      "input": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": true,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "a wrong stored check goes away",
+      "input": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": true,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "only the steps directly below belong to the group",
+      "input": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "q",
+          "text": "Q",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "a checked step above a group stays",
+      "input": [
+        {
+          "id": "r",
+          "text": "R",
+          "done": true,
+          "indent": 0
+        },
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "sub-steps with no step above them",
+      "input": [
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "b",
+          "text": "B",
+          "done": false,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "name": "a step after a group is not a part of it",
+      "input": [
+        {
+          "id": "p",
+          "text": "P",
+          "done": false,
+          "indent": 0
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": true,
+          "indent": 1
+        },
+        {
+          "id": "r",
+          "text": "R",
+          "done": false,
+          "indent": 0
+        }
+      ],
+      "expected": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "only true counts as done",
+      "input": [
+        {
+          "id": "p",
+          "text": "P"
+        },
+        {
+          "id": "a",
+          "text": "A",
+          "done": 1,
+          "indent": 1
+        }
+      ],
+      "expected": [
+        false,
+        false
+      ]
+    }
+  ]
+}
