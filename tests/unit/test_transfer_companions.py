@@ -810,6 +810,17 @@ def bundle(tmp_path) -> Path:
     return Path(_run(runner.async_export_bundle(source, coord, {}))["path"])
 
 
+@pytest.fixture(autouse=True)
+def devices_that_save(monkeypatch) -> None:
+    """The real function saves the device id of each appliance."""
+
+    async def reconcile(_hass, _entry, store) -> None:
+        if isinstance(store, _HomeStore):
+            store._save()
+
+    monkeypatch.setattr(runner.devices, "async_reconcile_assets", reconcile)
+
+
 def _import_with_unload(bundle: Path, root: Path, at: int, *, comes_back: bool):
     home = _Home(FakeHass(root / f"home-{at}"), at, comes_back=comes_back)
     try:
@@ -911,25 +922,83 @@ def test_an_import_keeps_a_part_file_that_came_after_the_plan(
     assert report["partial"] is True
 
 
-def test_an_import_keeps_a_document_that_another_import_stored(
+@pytest.mark.parametrize("when", ["before the copy", "during the copy"])
+@pytest.mark.parametrize("kind", ["document", "task_photo"])
+def test_an_import_keeps_a_file_that_another_import_stored(
+    bundle, tmp_path, monkeypatch, kind, when
+):
+    """After a reload, a second import of the same bundle stored the same file."""
+    home = _Home(FakeHass(tmp_path / "home"), 0, comes_back=True)
+    name = "manual.pdf" if kind == "document" else "before.png"
+    other: list[Path] = []
+
+    def reload_with(target: Path) -> None:
+        home.stores[-1].closed = True
+        tasks, assets = home.stored
+        (owner,) = (assets if kind == "document" else tasks).values()
+        row = {"id": target.name.split("__")[0], "filename": name}
+        owner["documents" if kind == "document" else "photos"] = [row]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"other")
+        other.append(target)
+        home.load()
+
+    place = "_place_file" if kind == "document" else "_place_photo"
+    original = getattr(runner, place)
+
+    def place_and_reload(source: Path, target: Path, *thumb: Path) -> None:
+        original(source, target, *thumb)
+        if target.name.endswith(name) and not other:
+            reload_with(target)
+
+    module, paths = (
+        (runner.documents, "document_path")
+        if kind == "document"
+        else (runner.task_photos, "photo_path")
+    )
+    find_path = getattr(module, paths)
+
+    def path_and_reload(*args) -> Path:
+        target = find_path(*args)
+        if target.name.endswith(name) and not other:
+            reload_with(target)
+        return target
+
+    if when == "during the copy":
+        monkeypatch.setattr(runner, place, place_and_reload)
+    else:
+        monkeypatch.setattr(module, paths, path_and_reload)
+    _run(runner.async_import_bundle(home.hass, home.hass.coord, bundle, {}))
+    assert other[0].read_bytes() == b"other"
+    assert home.named_files() == home.files()
+
+
+def test_a_bundle_file_that_fails_its_check_makes_the_import_partial(bundle, tmp_path):
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bundle) as old, zipfile.ZipFile(bad, "w") as new:
+        for name in old.namelist():
+            new.writestr(name, b"no pdf" if "manual" in name else old.read(name))
+    home = _Home(FakeHass(tmp_path / "home"), 0, comes_back=True)
+    report = _run(runner.async_import_bundle(home.hass, home.hass.coord, bad, {}))
+    assert report["ok"] is True
+    assert report["counts"]["files"]["created"] == 2
+    assert report["partial"] is True
+
+
+def test_an_import_plans_the_tasks_again_after_its_appliances(
     bundle, tmp_path, monkeypatch
 ):
-    """After a reload, a second import of the same bundle stored the same document."""
+    original = tr.replan_tasks
+    seen: list[int] = []
+
+    def replan(*args, **kwargs):
+        seen.append(len(kwargs["assets"]))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tr, "replan_tasks", replan)
     home = _Home(FakeHass(tmp_path / "home"), 0, comes_back=True)
-    place = runner._place_file
-
-    def place_and_reload(source: Path, target: Path) -> None:
-        place(source, target)
-        if target.name.endswith("__manual.pdf") and len(home.stores) == 1:
-            home.stores[-1].closed = True
-            (asset,) = home.stored[1].values()
-            document = {"id": target.name.split("__")[0], "filename": "manual.pdf"}
-            asset["documents"] = [document]
-            home.load()
-
-    monkeypatch.setattr(runner, "_place_file", place_and_reload)
     _run(runner.async_import_bundle(home.hass, home.hass.coord, bundle, {}))
-    assert home.named_files() == home.files()
+    assert seen == [1]
 
 
 def test_an_unsafe_bundle_is_refused_and_its_run_folder_deleted(hass, registry):

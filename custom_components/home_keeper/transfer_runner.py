@@ -607,23 +607,28 @@ async def _async_drop_file(
     action: transfer_bundle.FileAction,
     item_id: str,
     target: Path,
+    *others: Path,
 ) -> None:
-    """Delete a file that got no record, unless the loaded store names it.
+    """Delete a file with no record, and *others*, unless the loaded store names it.
 
     A closed store is no proof: it can name a file in memory that it did not save.
     """
     loaded = await async_coordinator_after_reload(hass)
-    asset = (loaded and loaded.store.get_asset(action.owner_id)) or {}
+    store = loaded.store if loaded else None
+    rows: list[dict[str, Any]] = []
+    if store and action.kind == "task_photo":
+        rows = task_photos.photos_of(store.get_task(action.owner_id) or {})
+    asset = (store and store.get_asset(action.owner_id)) or {}
     if action.kind == "part_file":
         part = find_part(asset, item_id) or {}
         named = target.name == f"part_{item_id}__{part.get('file_name')}"
     else:
         named = any(
             target.name == f"{d.get('id')}__{d.get('filename')}"
-            for d in asset.get("documents") or []
+            for d in [*rows, *(asset.get("documents") or [])]
         )
     if not named:
-        await hass.async_add_executor_job(_unlink_all, target)
+        await hass.async_add_executor_job(_unlink_all, target, *others)
 
 
 async def _async_apply_file(
@@ -651,6 +656,7 @@ async def _async_apply_file(
         target, thumb = await hass.async_add_executor_job(
             _photo_paths, photos_root, action.owner_id, photo_id, safe
         )
+        _stop_after_reload(hass, coord)
         await hass.async_add_executor_job(_place_photo, source, target, thumb)
         try:
             await coord.store.add_task_photo(
@@ -664,7 +670,7 @@ async def _async_apply_file(
                 },
             )
         except (KeyError, TaskValidationError, StoreClosedError):
-            await hass.async_add_executor_job(_unlink_all, target, thumb)
+            await _async_drop_file(hass, action, photo_id, target, thumb)
             raise
         return
     documents_root = Path(hass.config.path(MANUALS_SUBDIR))
@@ -1168,8 +1174,8 @@ async def async_import_document(
         files_created, file_problems = await _async_apply_files(
             hass, coord, files_root, final
         )
-        files_failed = len(file_problems)
         file_problems = [*final.problems, *bad_files, *file_problems]
+        files_failed = len(file_problems)
         counts["files"] = {"created": files_created, "unchanged": final.unchanged}
     else:
         file_problems = [p for p in extra if p.section == transfer.FILES_SECTION]
