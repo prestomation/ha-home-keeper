@@ -9,6 +9,7 @@ meter stands. These tests pin both halves and the undo path.
 """
 
 from datetime import datetime, timedelta, timezone
+from itertools import pairwise
 
 import hk_recurrence as r
 import hk_sensor_tasks as st
@@ -266,7 +267,7 @@ def _chain(*values):
             "meter_start": start,
             "reading": value,
         }
-        for i, (start, value) in enumerate(zip(values, values[1:], strict=False))
+        for i, (start, value) in enumerate(pairwise(values))
     ]
 
 
