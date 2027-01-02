@@ -164,6 +164,7 @@ def test_merge_keeps_the_report_keys_and_adds_sections():
     assert merged["problems"] == [warning.as_dict()]
     error = tr.Problem("dogs", None, "dogs.x", "bad")
     assert tr.merge_reports(report, sections={}, problems=[error])["ok"] is False
+    assert tr.merge_reports({}, sections={})["problems"] == []
     # The input report is not changed.
     assert report["problems"] == []
 
