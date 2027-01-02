@@ -1026,17 +1026,24 @@ def apply_history(
     return len(history), len(skips)
 
 
+# What a log entry records about the due date. It is not in a document.
+_DUE_RECORD = (recurrence.PRIOR_DUE, recurrence.PRUNED_MOVES)
+
+
 def _merge_log(
     stored: list[dict[str, Any]], replayed: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     """One ``ts``-keyed log from a stored one and a replayed one, oldest first.
 
     An entry at the same ``ts`` as a stored one replaces it, as a live completion at
-    that instant does (``recurrence._record_entry``). The cap keeps the newest
-    entries by date.
+    that instant does (``recurrence._record_entry``), but the due dates that the stored
+    one recorded stay. The cap keeps the newest entries by date.
     """
     by_ts = {entry["ts"]: entry for entry in stored}
-    by_ts.update((entry["ts"], entry) for entry in replayed)
+    for entry in replayed:
+        old = by_ts.get(entry["ts"], {})
+        kept = {k: old[k] for k in _DUE_RECORD if k in old}
+        by_ts[entry["ts"]] = {**entry, **kept}
     merged = sorted(
         by_ts.values(), key=lambda entry: datetime.fromisoformat(entry["ts"])
     )

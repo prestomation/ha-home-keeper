@@ -6,6 +6,16 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b5] - 2027-01-02
+
+### Fixed
+
+- **Late completion after skip.** On a task with a fixed schedule, a completion with the date of a
+  skipped day no longer uses up the next due date. A completion that you move to the skipped day
+  gives the next date back.
+- **Phone history layout.** On a phone, the date of each entry in the task history now has its own
+  line, so the date of a skipped entry does not wrap.
+
 ## [0.41.0b2] - 2027-01-02
 
 ### Added

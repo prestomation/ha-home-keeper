@@ -94,12 +94,12 @@ the latest as backfill: it moves neither `last_completed` nor a floating or fixe
 - **Edit.** `store.update_completion` calls `recurrence.update_completion`, which sets or clears
   each field and never touches `ts` or the schedule. A changed `reading` on the latest decision of a
   usage task moves the meter baseline. Event: `home_keeper_task_completion_updated`.
-- **Move.** `store.move_completion` calls `recurrence.move_completion`, which re-inserts the whole
-  entry at the new `ts` and derives `last_completed` once from the final list. Only a floating task
-  recomputes `next_due`, and only if the latest entry changed. It fires
-  `home_keeper_task_uncompleted` then `home_keeper_task_completed`.
+- **Move.** `store.move_completion` calls `recurrence.move_completion`, which puts the entry at the
+  new `ts` and derives `last_completed` from the final list. If the latest entry changed, a floating
+  task recomputes `next_due`. A fixed task gets `prior_due` back only on a move onto a
+  [skipped date](recurrence.md#completion-and-skip). It fires the uncompleted and completed events.
 - **Delete.** `store.delete_completion` calls `recurrence.remove_completion`. A latest entry puts
-  its `prior_due` back, except on an armed triggered or sensor task, or Auto-clear at a normal
+  its `prior_due` back, but not on an armed triggered or sensor task, or Auto-clear at a normal
   reading. Stock returns. Event: `home_keeper_task_uncompleted` with the `ts`.
 
 **Undo equals never done.** A delete or a move leaves the part date and the usage meter as if no

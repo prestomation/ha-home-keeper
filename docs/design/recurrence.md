@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 97da99d1c473
+source_hash: 73716b21f3fd
 ---
 
 # Task model and recurrence
@@ -143,9 +143,12 @@ before the time of day clears today's occurrence, and an overdue task skips all 
 step. The entry keeps `prior_due` and, for a fixed task, `pruned_moves` for `remove_completion`; a
 floating entry only with no earlier completion, or after a snooze, a due today or a moved date. A
 wear `start` fills an empty log. `recurrence.skip_occurrence` writes to `skips` only and keeps
-`last_completed`. A floating task becomes due 1 interval from `now`. A fixed task moves as it does
-on completion. Every other type becomes dormant. A one-off is due again only when its completion log
-and its skip log are both empty, after `remove_skip` or `remove_completion`.
+`last_completed`. A floating task is then due 1 interval from `now`, a fixed task moves as on
+completion, and every other type becomes dormant. A one-off is due again only when its completion
+log and its skip log are both empty, after `remove_skip` or `remove_completion`. On a fixed task, a
+completion of a skipped date only fills in the log, with no `prior_due`
+(`recurrence._on_skipped_date`): one from before the last skip, or the first one after a skip, up to
+the day of the skip or of its date, unless the task is due by then. A move onto it undoes the Done.
 
 ### Snooze and due today
 
@@ -154,11 +157,10 @@ log entry. On a fixed task it keeps the grid occurrence in `deferred_from`, so a
 loses none. `recurrence.snooze_from` counts a snooze from a due date later than `now`. The store
 rejects both on a dormant task. Due today keeps the date of an overdue task (no 2nd push).
 `defer.deferVerbs` decides the frontend actions: all need a `next_due`, Skip a task that is not
-`completion_blocked`, Due today one that is not overdue, and each has a switch. The details item
-opens the completion dialog on a one-tap task. `defer.snoozeTarget` repeats `snooze_from` and the
-set-time round-up, and refuses a custom date that is not later. `defer-dialogs.ts` holds the menu (a
-top-layer popover) and both dialogs; `panel-defer.ts` binds them to the panel host. On a fixed task,
-the Snooze dialog lists the due and later dates. A later date moves with `move_occurrence`.
+`completion_blocked`, Due today one that is not overdue, and each has a switch. `defer.snoozeTarget`
+repeats `snooze_from` and the set-time round-up, and refuses a custom date that is not later.
+`defer-dialogs.ts` holds the menu and both dialogs; `panel-defer.ts` binds them to the panel host.
+On a fixed task, the Snooze dialog can move a later date with `move_occurrence`.
 
 ### Dormant, disabled and one-off
 
@@ -181,13 +183,11 @@ start. `recurrence.next_in_season_occurrence` serves the fixed clamp, the calend
 
 ## Trade-offs
 
-- **`next_due` as stored state** over **a date derived on each read**: the log holds no deferral.
-  The reason (`due_cause`) is stored with it, so an edit can take a date away.
+- **`next_due` and its reason stored** over **a date derived on each read**: no log has a deferral.
 - **A stored `chosen` reason** over **a guess from the date**: a snooze onto a schedule date stays.
 - **Never completed means due now** over **due 1 interval later**: a seed date opts out.
 - **Skips in their own list** over **a flag on a completion**: no reader must filter.
-- **Moves in their own list** over **EXDATE and RDATE in the rule**: the form edits the rule
-  text only, and a rule change keeps each move that still fits.
+- **Moves in their own list** over **EXDATE and RDATE in the rule**: a rule edit keeps the moves.
 - **Re-home into the zone of `now`** over **storing a zone name**: ISO text holds no zone.
 
 ## One-way doors

@@ -234,7 +234,8 @@ def test_b07_3_a_back_fill_on_a_fixed_task_leaves_the_schedule():
     r.apply_completion(task, la(2026, 8, 1, 10), now=la(2026, 9, 2))
     assert task["next_due"] == la(2026, 10, 1, 9).isoformat()
     assert task["last_completed"] == sep1.isoformat()
-    assert r.PRIOR_DUE not in task["completions"][-1]
+    # It used up no date, so an undo has no date to put back.
+    assert task["completions"][-1][r.PRIOR_DUE] is None
 
 
 def test_b07_3_a_back_fill_on_a_one_off_keeps_the_latest_date():

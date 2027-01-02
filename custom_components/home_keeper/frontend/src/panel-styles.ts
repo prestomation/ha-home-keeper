@@ -2402,6 +2402,15 @@ export const STYLES = `
        makes it 2 and 2, so the strip stays a block rather than a ragged line. */
     .hk-hist-usage { gap: 6px 12px; }
     .hk-hist-usage > div { flex: 1 1 calc(50% - 12px); min-width: calc(50% - 12px); }
+    /* The date, the chip, the age and 3 buttons do not fit on 1 line, and the date
+       wrapped first. So the date has its own line, with the chip and the age below. */
+    .hk-hist-row {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px;
+    }
+    ul.hk-hist-list .date { grid-column: 1 / 3; align-self: end; }
+    .hk-hist-skip-chip, ul.hk-hist-list .when { grid-row: 2; place-self: start; }
+    ul.hk-hist-list .when { white-space: normal; }
+    .hk-hist-actions { grid-area: 1 / 3 / 3 / 4; }
     .hk-bottombar {
       display: flex;
       position: fixed; inset-inline: 0; bottom: 0; z-index: 4;
