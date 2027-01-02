@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: 1971f3ba19c6
+source_hash: 57434d63fbb5
 ---
 
 # Store
@@ -52,10 +52,10 @@ version and no migrate function. `HomeKeeperStore._save` writes these top-level 
 | `shopping_items` | `asset_id:part_id` to the to-do item that mirrors a buy reminder |
 | `declarative_companions` | spec id to a declarative companion spec |
 | `todo_list_items` | profile and task key to the item on a synced to-do list |
+| `todo_lists` | `entity_id` of a synced list to what the sync learned about it: `shows_completed` |
 
-The last 3 maps are bookkeeping kept outside the task, because they matter most after
-the task is deleted. `tests/unit/test_transfer_coverage.py` parses `_save` and fails on
-a new key that the import/export document neither carries nor excludes.
+The last 4 maps are bookkeeping outside the task, because it must outlive the task.
+`tests/unit/test_transfer_coverage.py` fails on a new key that no export carries or excludes.
 
 ### Load and migrations
 

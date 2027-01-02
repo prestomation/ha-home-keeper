@@ -1517,5 +1517,22 @@
     "invalid_preset_rows": {
       "message": "Forhåndsinnstillingene ble ikke registrert: {error}"
     }
+  },
+  "issues": {
+    "todo_list_tasks_gone": {
+      "title": "Oppgaver er borte fra {list}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Oppgaver er borte fra {list}",
+            "description": "Disse oppgavene er ikke lenger på oppgavelisten {list}:\n\n{tasks}\n\nHar du fullført dem?\n\nDu kan også fullføre oppgavene i Home Keeper eller legge elementene til på listen igjen. Da forsvinner dette spørsmålet.",
+            "menu_options": {
+              "complete": "Marker som fullført",
+              "put_back": "Legg dem tilbake på listen"
+            }
+          }
+        }
+      }
+    }
   }
 }

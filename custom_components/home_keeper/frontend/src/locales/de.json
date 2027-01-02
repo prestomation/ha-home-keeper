@@ -462,6 +462,7 @@
   "todo_sync.group_help": "Synchronisiert die Aufgaben dieses Profils mit einer vorhandenen To-do-Liste. Leere das Feld, um den Abgleich abzuschalten.",
   "todo_sync.two_way": "Abgleich in beide Richtungen (Abhaken schließt ab)",
   "todo_sync.vanish_as_completed": "Entfernte Einträge als erledigt werten",
+  "todo_sync.vanish_help": "Für eine Liste, die erledigte Einträge ausblendet. Bei einer Liste, die erledigte Einträge anzeigt, hat dies keine Wirkung: Ein entfernter Eintrag wird wieder hinzugefügt.",
   "note.add": "Notiz hinzufügen",
   "note.edit": "Notiz bearbeiten",
   "note.placeholder": "Notizen, an die du dich beim nächsten Auftreten dieses Problems erinnern möchtest – z. B. die Lösung, eine Teilenummer, wo sich der Absperrhahn befindet …",
