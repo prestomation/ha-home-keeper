@@ -140,6 +140,13 @@ def test_a_long_stop_makes_1_skip():
     assert len(task["skips"]) == 1
 
 
+def test_a_later_date_exactly_at_its_limit_is_in_the_same_skip():
+    task = _bin()
+    _skip(task, LIMIT + WEEK)
+    assert _due(task) == WED + 2 * WEEK
+    assert automatic_skip.due_to_skip(task, now=LIMIT + WEEK) is None
+
+
 def test_a_later_date_inside_its_limit_stays_open():
     # Each day at 19:00, and the computer was off from Wednesday to Friday at 20:00.
     # Thursday is past its limit, and Friday is not.
