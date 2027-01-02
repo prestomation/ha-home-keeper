@@ -119,7 +119,8 @@ async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
   const all = (sel) => [...panel.shadowRoot.querySelectorAll(sel)];
   await waitFor(() => all('.hk-subtab').length || all('#hk-list ha-card').length);
   /** Another person checks a step: no entity state changes. */
-  const elsewhere = (id, done) => {
+  const elsewhere = (id, done, more = {}) => {
+    Object.assign(task, more);
     task.steps = checked(task.steps, id, done);
     for (const cb of pushes) cb({});
   };
@@ -257,6 +258,32 @@ describe('the Steps tab', () => {
     const { all, elsewhere } = await mount(GROUP);
     elsewhere('r', true);
     await waitFor(() => boxes(all) === '-xoox');
+  });
+
+  it('keeps its boxes when a load changes only checks', async () => {
+    const { panel, all, q, elsewhere, loads } = await mount(GROUP);
+    const box = q('[data-step-check="r"]');
+    box.focus();
+    elsewhere('r', true);
+    await waitFor(() => boxes(all) === '-xoox');
+    expect(q('[data-step-check="r"]')).toBe(box);
+    const before = loads();
+    q('[data-step-check="c"]').click();
+    await waitFor(() => loads() === before + 1 && boxes(all) === '-xoxx');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(q('[data-step-check="r"]')).toBe(box);
+    expect(panel.shadowRoot.activeElement).toBe(box);
+    // An action of the page itself always draws it again.
+    await panel._refresh();
+    expect(q('[data-step-check="r"]')).not.toBe(box);
+  });
+
+  it('draws the page again when a load changes more than checks', async () => {
+    const { q, elsewhere, all } = await mount(GROUP);
+    const box = q('[data-step-check="r"]');
+    elsewhere('r', true, { name: 'Another name' });
+    await waitFor(() => boxes(all) === '-xoox' && q('[data-step-check="r"]') !== box);
+    expect(q('.hk-asset-head').textContent).toContain('Another name');
   });
 
   it('shows a check that came while the panel was off the page', async () => {

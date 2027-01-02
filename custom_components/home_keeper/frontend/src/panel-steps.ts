@@ -162,7 +162,35 @@ async function checkStep(
     toast(p, t('error.actionFailed'));
   }
   send({ type: 'answer', check, ok });
-  if (!p._openChecks.length) await p._refresh();
+  if (!p._openChecks.length) await p._refresh(true);
+}
+
+/**
+ * The data on the page when the Steps tab shows its boxes, with no checks of that task. Else
+ * null. When a load changes only the checks, this text stays the same, and
+ * `patchChecklist` is enough. A render would make new boxes, and lose a key or a tap that
+ * is down at that moment.
+ */
+export function checklistPage(p: PanelHost): string | null {
+  const detail = p._detail;
+  if (detail?.kind !== 'task' || !p.shadowRoot?.querySelector('.hk-steps-list')) return null;
+  const tasks = p._tasks.map((task) =>
+    task.id === detail.id
+      ? { ...task, steps: taskSteps(task).map((s) => ({ ...s, done: false })) }
+      : task,
+  );
+  return JSON.stringify([
+    detail.id,
+    tasks,
+    p._assets,
+    p._options,
+    p._entryDomains,
+    p._loadedEntryIds && [...p._loadedEntryIds],
+    p._companions,
+    p._declarativeCompanions,
+    p._panelTabs,
+    p._tags,
+  ]);
 }
 
 /** Put the checks of *task* on its boxes. A group step with some sub-steps done shows the
@@ -179,7 +207,7 @@ function paintBoxes(root: ParentNode, task: Task): void {
 }
 
 /** Put the state of the steps on the page that is on screen, with no render. */
-function patchChecklist(p: PanelHost, taskId: string): void {
+export function patchChecklist(p: PanelHost, taskId: string): void {
   const root = p.shadowRoot;
   const stored = p._tasks.find((x) => x.id === taskId);
   if (!root || !stored || p._detail?.id !== taskId) return;

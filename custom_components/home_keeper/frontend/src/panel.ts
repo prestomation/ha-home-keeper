@@ -117,6 +117,7 @@ import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
 import { DataSubscription } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
+import { checklistPage, patchChecklist } from './panel-steps';
 import { checksStep, type OpenCheck } from './steps';
 import {
   NO_OVERLAY,
@@ -531,7 +532,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       busy,
       now,
     });
-    if (shouldLoad(this._live, busy, now)) void this._refresh();
+    if (shouldLoad(this._live, busy, now)) void this._refresh(true);
   }
 
   /** The push for a change that no entity state shows, such as the check of a step by
@@ -555,6 +556,9 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   _overlay: OverlayState = NO_OVERLAY;
   /** Counts the overlays that opened, so a load can see that 1 opened while it ran. */
   private _overlayOpens = 0;
+  /** True when a caller of the next load needs a full render, for example to close a form.
+   *  A live load needs none when it changes only the checks of the steps on screen. */
+  private _drawAfterLoad = false;
   /** True when a load ended under an open overlay, and its render waits for the close. */
   private _renderWaits = false;
 
@@ -633,7 +637,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
 
   /** Start a live load if a change waits and nothing is in the way. */
   private _loadIfDue(): void {
-    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh();
+    if (shouldLoad(this._live, this._liveBusy(), Date.now())) void this._refresh(true);
   }
   get hass(): Hass | undefined {
     return this._hass;
@@ -1531,7 +1535,8 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     }
   }
 
-  _refresh(): Promise<void> {
+  _refresh(keepPage = false): Promise<void> {
+    if (!keepPage) this._drawAfterLoad = true;
     // At most 1 load runs. A caller usually refreshes after its own write, and a load
     // that runs now can have read the data before that write. So the caller waits for
     // the next load, which all callers during this load share. If a load starts when
@@ -1553,6 +1558,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       try {
         const wasLoaded = this._loaded;
         const opens = this._overlayOpens;
+        const page = this._renderWaits ? null : checklistPage(this);
         await this._reload();
         // The suggestion dialog opens on the first load only, never after an action's
         // refresh: a modal must not land in the middle of what the user is doing.
@@ -1564,7 +1570,10 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           this._applyLocation({ view: 'tasks', detail: null });
         }
         // The first load replaces the spinner, so its render never waits.
-        if (wasLoaded) this._renderAfterLoad(opens);
+        const keep = !this._drawAfterLoad && page !== null && page === checklistPage(this);
+        this._drawAfterLoad = false;
+        if (keep) patchChecklist(this, this._detail!.id);
+        else if (wasLoaded) this._renderAfterLoad(opens);
         else this._render();
       } finally {
         this._refreshing = null;
@@ -1577,7 +1586,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
           now,
           echoMs: LIVE_REFRESH_QUIET_MS,
         });
-        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh();
+        if (shouldLoad(this._live, this._liveBusy(), now)) void this._refresh(true);
       }
     })();
     return this._refreshing;

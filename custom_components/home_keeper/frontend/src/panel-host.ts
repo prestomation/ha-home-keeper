@@ -313,7 +313,7 @@ export interface PanelHost extends HTMLElement {
    *  every write is admin-only on the backend, so the panel hides those controls. */
   _readOnly(): boolean;
   /** Reload every collection from the backend and re-render. */
-  _refresh(): Promise<void>;
+  _refresh(keepPage?: boolean): Promise<void>;
   /** Reload every collection from the backend *without* re-rendering — for a save that
    *  must not tear down the form the user is still editing. */
   _reload(): Promise<void>;

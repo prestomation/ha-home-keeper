@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: bb2b0224c22d
+source_hash: e1609a3755a7
 ---
 
 # Task steps
@@ -103,9 +103,9 @@ the count. `tests/fixtures/parity.json` has 3 rules, `step_counts`, `step_checks
 the page in place (`patchChecklist`). `_openChecks` holds the taps with no answer, in order.
 `checksStep` in `steps.ts` is the reducer for a tap, an answer and a load. `withOpenChecks` puts the
 taps over the stored task, so the last tap wins and a tap that fails goes back. The last answer
-loads the data again. The store sends `SIGNAL_DATA_CHANGED`
-after each save, and `home_keeper/subscribe` gives it to each open page (`data-subscription.ts`),
-because Home Assistant sends no to-do push when no item changed.
+loads the data again. The store sends `SIGNAL_DATA_CHANGED` after each save, and the websocket
+command `home_keeper/subscribe` gives it to each open page. A load that changes only checks keeps
+the boxes (`checklistPage`), so no key or tap is lost.
 
 The editor is a draft in `_stepEdit`. The rules of its rows are pure functions in `steps.ts`. A
 pasted list adds 1 step for each line, whole or not at all. `stepLines` removes the list markers
