@@ -423,6 +423,8 @@ def test_a_bad_link_that_erases_the_stock_of_a_stored_part_is_an_error(stock):
         ("error", f"appliances[{i}].parts[0].stock_source") for i in (0, 1)
     ]
     assert "has, so this part would lose the stock" in plan.problems[0].message
+    # The advice must be safe: an import leaves alone what the file does not name.
+    assert plan.problems[0].message.endswith("or remove this appliance from the file.")
 
 
 def test_a_bad_link_of_a_stored_part_with_no_stock_is_only_a_warning():

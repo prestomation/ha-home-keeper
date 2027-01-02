@@ -2141,8 +2141,7 @@ def _refuse_or_drop_faulty_link(
     # A count of 0 is a count, so it is not "empty" here.
     kept = [old.get(key) for key in assets_model.STOCK_HOME_KEYS]
     loses = any(value not in (None, "") and value is not False for value in kept)
-    if not loses:
-        part["stock_source"] = None
+    part["stock_source"] = None
     return Problem(
         "appliances",
         record.index,
@@ -2150,7 +2149,7 @@ def _refuse_or_drop_faulty_link(
         f"{fault.rstrip('.')}, so this part "
         + (
             "would lose the stock that it has here. Correct stock_source, or remove "
-            "it from the file."
+            "this appliance from the file."
             if loses
             else "has no stock. Select the stock again."
         ),
