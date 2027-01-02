@@ -18,15 +18,16 @@ They read and report. They change no file in the repository and post nothing on 
    gets 1 reviewer, for correctness only.
 3. Give each reviewer the topics below, the files with the most risk, and the other repositories
    that can have the same code.
-4. Check each finding that blocks: read the code or run the proof. Drop a wrong one.
-5. The builder of the pull request corrects each finding that blocks, with a test that fails
-   without the correction. After a change of the logic, a reviewer reads that change.
-6. Put the findings and their result in the PR body, section "Review before the merge". A finding
-   that can follow stays there, and the coordinator adds it to the backlog.
+4. Check each finding: read the code or run the proof. Drop a wrong one.
+5. The builder corrects each finding in the same pull request, with a test that fails without the
+   correction. Nothing waits for a later pull request. After a change of the logic, a reviewer
+   reads that change. The exceptions are in "A finding" below.
+6. Put the findings and their result in the PR body, section "Review before the merge".
 7. Write the SHA of the reviewed head in the PR body. If the head is different at the merge, a
    reviewer first reads the new commits.
-8. This review gives no approval. The merge needs green checks, no open finding that blocks, and
-   the approval of the maintainer: for 1 pull request, or as a standing order.
+8. This review gives no approval. The merge needs green checks, no open finding (but for the
+   exceptions below), and the approval of the maintainer: for 1 pull request, or as a standing
+   order. Ask the maintainer for the merge only when the corrections are in, read and green.
 
 ## Topics
 
@@ -53,8 +54,14 @@ They read and report. They change no file in the repository and post nothing on 
 ## A finding
 
 Each finding has the topic, the file and line, a concrete example, the proof and the smallest
-repair. It **blocks the merge** if a user can lose data, see a wrong result or get around a
-permission, if an important rule has no test that can fail, or if the change adds a copy of code
-that must stay the same and no test compares the copies. Else it **can follow**. Report at
-most 12, the worst first. A topic with no finding says what the reviewer checked. Style is no
-finding.
+repair. Report at most 12, the worst first. A topic with no finding says what the reviewer
+checked. Style is no finding.
+
+**Each finding is corrected before the merge**: a bug, an important rule with no test that can fail,
+and a copy of code that must stay the same.
+
+- **Exception.** A finding can stay open only if both are true: it is an extreme case that probably
+  never happens, and its repair makes the code much more complex. The PR body names the case and the
+  reason. Lost data, a wrong permission and a leak are never an exception.
+- **A bug in code that the pull request does not touch** is corrected too: in the same pull request
+  if the repair is small, else at once in a separate pull request.
