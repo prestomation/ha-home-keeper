@@ -502,7 +502,7 @@ def test_a_task_photo_upload_with_an_id_in_flight_gets_a_new_one(hass, tmp_path)
     assert (_task_dir(tmp_path) / f"{new_id}__a.png").is_file()
     assert not (_task_dir(tmp_path) / f"{PHOTO_ID}__a.png").exists()
     # The upload frees its own id when it ends, and leaves the other one alone.
-    assert uploads == {("t1", PHOTO_ID)}
+    assert uploads == [("t1", PHOTO_ID)]
 
 
 def test_a_task_photo_upload_holds_its_id_until_the_record_is_saved(hass, tmp_path):
