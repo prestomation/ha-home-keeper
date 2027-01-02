@@ -61,7 +61,13 @@ from .const import (
     REC_TRIGGERED,
     TASK_SOURCE_PARTS,
 )
-from .reconcile import drop_old_amounts, is_use_task, own_amounts, stock_links
+from .reconcile import (
+    drop_old_amounts,
+    forget_old_stock,
+    is_use_task,
+    own_amounts,
+    stock_links,
+)
 from .resolve import resolve_step_id
 from .sensor_tasks import is_latest_decision, latest_decision_ts
 from .service_errors import store_errors
@@ -225,6 +231,8 @@ class FakeHomeKeeper:
         )
         moved = assets_model.parts_with_new_unit(self.assets, after)
         resized = assets_model.drop_old_amounts(self.assets, after, moved)
+        stocks = assets_model.parts_with_new_unit(self.assets, after, linked=True)
+        self.tasks.update(forget_old_stock(self.tasks, stocks))
         for changed_id, record in {asset_id: merged, **resized}.items():
             was, self.assets[changed_id] = self.assets[changed_id], record
             self._announce_asset(was, record)

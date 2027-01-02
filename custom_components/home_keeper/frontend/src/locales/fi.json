@@ -153,7 +153,7 @@
   "confirm.removePart": "Poistetaanko osa {n}?",
   "confirm.stockUsed": "{part} sisältää näiden varaston: {users}. Anna ensin jokaiselle toinen varasto.",
   "confirm.changeUnit": "Vaihdetaanko varastoyksikkö?",
-  "confirm.changeUnitBody": "Tallennus poistaa jokaisen vanhassa yksikössä annetun määrän: {list}. Sen jälkeen jokainen suorituskerta kuluttaa 1, kunnes annat uuden määrän kenttään ”Kulutus suorituskertaa kohden”.",
+  "confirm.changeUnitBody": "Tallennus poistaa jokaisen vanhassa yksikössä annetun määrän: {list}. Anna uudet määrät kenttään ”Kulutus suorituskertaa kohden”. Jos osalla ei ole määrää, suorituskerta kuluttaa 1.",
   "confirm.useStock": "Käytetäänkö osan {part} varastoa?",
   "confirm.useStockBody": "Tallennus poistaa tämän osan varaston ja sijainnin. Varasto on nyt {n}.",
   "confirm.useStockAmount": "”Kulutus suorituskertaa kohden” on nyt {n}, ja tämän varaston varastoyksikkö on eri. Tallennus poistaa määrän, joten anna uusi.",

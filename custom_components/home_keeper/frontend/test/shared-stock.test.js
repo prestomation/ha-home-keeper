@@ -387,7 +387,7 @@ describe('the appliance form', () => {
     await panel._submitAssetForm();
     expect(dialog()).toBe(
       'Save removes each amount in the old unit: Oil (Fridge): 3 bottles, Diesel (Tap): 2 bottles, ' +
-        'Refuel: 4 bottles. Each completion then takes 1, until you enter a new amount in Used per completion.',
+        'Refuel: 4 bottles. Enter new amounts in Used per completion. If a part has no amount, a completion takes 1.',
     );
     buttons()[0].click();
     expect(sent()).toHaveLength(0);

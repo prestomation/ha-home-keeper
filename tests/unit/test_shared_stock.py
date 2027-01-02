@@ -4,6 +4,7 @@ import copy
 from datetime import UTC, datetime
 
 import hk_assets as a
+import hk_reconcile as reconcile
 import hk_transfer as tr
 import pytest
 from hypothesis import given
@@ -630,6 +631,99 @@ def test_a_forced_delete_removes_an_amount_in_the_unit_of_the_stock(store, units
     names = [name for name, _data in store._hass.bus.fired]
     assert names.count("home_keeper_task_updated") == 1
     assert "quantity" not in store._tasks[task["id"]]["source"]["parts"][0]
+
+
+def _complete(store, task):
+    _run(store.complete_task(task["id"], NOW))
+    return store._tasks[task["id"]]["completions"][-1]["ts"]
+
+
+@pytest.mark.parametrize(("unit", "left"), [("BOTTLES", 9), ("crates", 5)])
+def test_an_undo_gives_no_number_in_an_old_unit_back(store, units, unit, left):
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "consume_quantity": 4}
+    _edit(store, mower, {**part, "stock_source": _link(cellar)})
+    task = _link_task(store, mower, None)
+    _edit(store, cellar, {**cellar["parts"][0], "stock": 9})
+    ts = _complete(store, task)
+    before = store._tasks[task["id"]]
+    _edit(store, cellar, {**_parts(store, cellar)[0], "stock_unit": unit})
+    # The record keeps its ids. A date from before the lists is found by them.
+    (record,) = store._tasks[task["id"]]["completions"][-1]["stock_drawn"]
+    ids = {k: v for k, v in record.items() if k != "quantity"}
+    assert ids == _link(cellar)
+    assert ("quantity" in record) is (left == 9)
+    assert before["completions"][-1]["stock_drawn"][0]["quantity"] == 4
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, cellar)[0]["stock"] == left
+
+
+def test_an_undo_after_a_link_to_another_unit_gives_nothing_back(store, units):
+    """The part has its own stock in ml, then shares one in bottles, then has its own in
+    bottles. Its old completion is still in ml."""
+    cellar, mower = units
+    part = {"id": mower["parts"][0]["id"], "name": "Fuel", "stock": 900}
+    _edit(store, mower, {**part, "stock_unit": "ml"})
+    task = _link_task(store, mower, None)
+    ts = _complete(store, task)
+    shared = {**part, "stock": None, "stock_source": _link(cellar)}
+    _edit(store, mower, shared)
+    own = {**part, "stock": 3, "stock_unit": "bottles", "stock_source": None}
+    _edit(store, mower, own)
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, mower)[0]["stock"] == 3
+
+
+def test_forget_old_stock_reads_a_single_record_and_bad_records():
+    record = {"asset_id": "a", "part_id": "p", "quantity": 2}
+    other = {**record, "part_id": "q"}
+    entries = [
+        {"ts": "1", "stock_drawn": record},
+        {"ts": "2", "stock_added": record, "stock_drawn": [other, None, record]},
+        {"ts": "3", "stock_drawn": None},
+    ]
+    tasks = {"t": {"completions": entries}, "u": {"completions": [entries[2]]}, "v": {}}
+    found = reconcile.forget_old_stock(tasks, {("a", "p")})
+    ids = {"asset_id": "a", "part_id": "p"}
+    assert found == {
+        "t": {
+            "completions": [
+                {"ts": "1", "stock_drawn": ids},
+                {"ts": "2", "stock_added": ids, "stock_drawn": [other, None, ids]},
+                entries[2],
+            ]
+        }
+    }
+
+
+@pytest.mark.parametrize("unit", ["BOTTLES", "crates"])
+def test_an_import_with_the_task_removes_its_amount_in_the_old_unit(store, units, unit):
+    cellar, _mower = units
+    task = _link_task(store, cellar, 3)
+    ts = _complete(store, task)
+    stock = _parts(store, cellar)[0]["stock"]
+    home = [store.get_asset(cellar["id"])]
+    document = tr.build_document([store._tasks[task["id"]]], home, now=NOW)
+    document["appliances"][0]["parts"][0]["stock_unit"] = unit
+    document["tasks"][0]["name"] = "New name"
+    # An entry that is in the file replaces the stored one. This one is newer.
+    del document["tasks"][0]["history"]
+    plan = tr.plan_import(
+        document, tasks=store._tasks, assets={cellar["id"]: home[0]}, now=LATER
+    )
+    gone = unit == "crates"
+    assert len(plan.problems) == (1 if gone else 0)
+    asset, job = [(r.record_id, r.payload, False) for r in plan.records]
+    store._hass.bus.fired.clear()
+    _run(store.async_import_records(assets_to_write=[asset], tasks_to_write=[job]))
+    (link,) = store._tasks[task["id"]]["source"]["parts"]
+    assert link.get("quantity") == (None if gone else 3)
+    fired = [d for n, d in store._hass.bus.fired if n == "home_keeper_task_updated"]
+    assert [d["changed_fields"] for d in fired] == [
+        ["name", "source"] if gone else ["name"]
+    ]
+    _run(store.delete_completion(task["id"], ts))
+    assert _parts(store, cellar)[0]["stock"] == (stock if gone else stock + 3)
 
 
 def test_a_task_with_its_own_amount_stops_a_link_to_another_unit(store, units):

@@ -160,7 +160,7 @@
   "confirm.removePart": "¿Eliminar la pieza {n}?",
   "confirm.stockUsed": "{part} tiene las existencias de: {users}. Primero asigna otras existencias a cada una.",
   "confirm.changeUnit": "¿Cambiar la unidad de existencias?",
-  "confirm.changeUnitBody": "Al guardar se elimina cada cantidad expresada en la unidad anterior: {list}. A partir de entonces, cada finalización consume 1, hasta que introduzcas una nueva cantidad en «Consumo por finalización».",
+  "confirm.changeUnitBody": "Al guardar se elimina cada cantidad expresada en la unidad anterior: {list}. Introduce las nuevas cantidades en «Consumo por finalización». Si una pieza no tiene ninguna cantidad, una finalización consume 1.",
   "confirm.useStock": "¿Usar las existencias de {part}?",
   "confirm.useStockBody": "Al guardar se eliminan las existencias y la ubicación de esta pieza. Las existencias actuales son {n}.",
   "confirm.useStockAmount": "«Consumo por finalización» es ahora {n}, y la unidad de existencias es distinta. Al guardar se elimina la cantidad, así que introduce una nueva.",

@@ -160,9 +160,10 @@ decimals.
 
 If you change the unit, such as from `ml` to `bottles`, the amounts in the old unit are no
 longer correct. **Save** asks first, and the dialog names each amount that it removes: those of
-the part, of the parts that [share its stock](#shared-stock), and of their linked tasks. Each
-completion then takes 1, until you enter a new amount. A new spelling, such as `mL`, keeps the
-amounts.
+the part, of the parts that [share its stock](#shared-stock), and of their linked tasks. Then
+enter new amounts. A linked task with no amount takes the amount of its part, and a part with no
+amount takes 1. If you later delete a completion from before the change, the stock does not
+change. A new spelling, such as `mL`, keeps the amounts.
 
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 

@@ -99,6 +99,7 @@ from .reconcile import buy_level as _buy_level
 from .reconcile import buy_source as _buy_source
 from .reconcile import clear_unreached_limits as _clear_unreached_limits
 from .reconcile import drop_old_amounts as _drop_old_amounts
+from .reconcile import forget_old_stock as _forget_old_stock
 from .reconcile import is_manual_part_link as _is_manual_part_link
 from .reconcile import is_part_owned_name_update as _is_part_owned_name_update
 from .reconcile import is_part_owned_tag_update as _is_part_owned_tag_update
@@ -1675,7 +1676,8 @@ class HomeKeeperStore:
         moved = assets.parts_with_new_unit(self._assets, after)
         resized = assets.drop_old_amounts(self._assets, after, moved)
         merged = resized.pop(asset_id, merged)
-        others = self._apply_old_amounts(resized, moved)
+        stocks = assets.parts_with_new_unit(self._assets, after, linked=True)
+        others = self._apply_old_amounts(resized, moved, stocks)
         self._assets[asset_id] = merged
         # An edit of a wear part's "Last replaced" date moves its task (B09-3).
         reanchored = _reanchor_edited_parts(existing, merged, self._tasks, now=now)
@@ -1704,15 +1706,22 @@ class HomeKeeperStore:
         return merged
 
     def _apply_old_amounts(
-        self, resized: dict[str, dict[str, Any]], moved: Container[tuple[str, str]]
+        self,
+        resized: dict[str, dict[str, Any]],
+        moved: Container[tuple[str, str]],
+        stocks: Container[tuple[str, str]],
+        written: Container[str] = (),
     ) -> list[tuple[str, dict[str, Any]]]:
         """Put in the appliances and the tasks that lose an amount in an old unit.
 
-        *resized* is ``assets.drop_old_amounts``. Returns the events to fire after the
-        save.
+        *resized* is ``assets.drop_old_amounts``, and *stocks* the parts whose old
+        completions return nothing now (``reconcile.forget_old_stock``). The caller
+        writes the tasks in *written* itself. Returns the events to fire after the save.
         """
         self._assets.update(resized)
-        tasks = _drop_old_amounts(self._tasks, moved)
+        rest = {k: v for k, v in self._tasks.items() if k not in written}
+        self._tasks.update(forgot := _forget_old_stock(rest, stocks))
+        tasks = _drop_old_amounts({**rest, **forgot}, moved)
         self._tasks.update(tasks)
         pairs = [
             (
@@ -1830,8 +1839,15 @@ class HomeKeeperStore:
         moved = assets.parts_with_new_unit(stored, self._assets)
         resized = assets.drop_old_amounts(stored, self._assets, moved)
         others = {k: v for k, v in resized.items() if k not in written}
-        events_to_fire.extend(self._apply_old_amounts(others, moved))
-        for task_id, record, is_new in tasks_to_write:
+        stocks = assets.parts_with_new_unit(stored, self._assets, linked=True)
+        # A file has no links and no stock records, so a planned task still has those of
+        # the store. They are in the old unit.
+        planned = {task_id: record for task_id, record, _new in tasks_to_write}
+        events_to_fire.extend(self._apply_old_amounts(others, moved, stocks, planned))
+        planned |= _forget_old_stock(planned, stocks)
+        planned |= _drop_old_amounts(planned, moved)
+        for task_id, _record, is_new in tasks_to_write:
+            record = planned[task_id]
             existing = self._tasks.get(task_id)
             if existing is not None:
                 self._settle_definition(existing, record)
@@ -2562,7 +2578,7 @@ class HomeKeeperStore:
                 continue
             if not _is_manual_part_link(t):
                 dropped_ids.add(tid)
-        resized = self._apply_old_amounts({}, moved)
+        resized = self._apply_old_amounts({}, moved, moved)
         dropped = [self._tasks[tid] for tid in dropped_ids]
         self._tasks = {
             tid: t for tid, t in self._tasks.items() if tid not in dropped_ids
@@ -3799,8 +3815,10 @@ class HomeKeeperStore:
         """Give back the stock a deleted completion took (see ``_stamp_stock_drawn``).
 
         Does nothing for a part whose appliance, record or count has gone since,
-        because there is no count left to correct. A completion stored before a task
-        took a list of parts holds 1 dict, which reads as a list of 1.
+        because there is no count left to correct. A record with no ``quantity`` is from
+        before the stock got a new unit (``reconcile.forget_old_stock``). A completion
+        stored before a task took a list of parts holds 1 dict, which reads as a list
+        of 1.
         """
         # ``stock_drawn`` gives back a draw. ``stock_added`` takes back the restock
         # that a completed buy reminder added (B01-5).

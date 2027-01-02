@@ -153,7 +153,7 @@
   "confirm.removePart": "Onderdeel {n} verwijderen?",
   "confirm.stockUsed": "{part} bevat de voorraad van: {users}. Geef ze eerst allemaal een andere voorraad.",
   "confirm.changeUnit": "De voorraadeenheid wijzigen?",
-  "confirm.changeUnitBody": "Opslaan verwijdert elke hoeveelheid in de oude eenheid: {list}. Daarna verbruikt elke voltooiing 1, totdat je een nieuwe hoeveelheid invoert bij ‘Verbruik per voltooiing’.",
+  "confirm.changeUnitBody": "Opslaan verwijdert elke hoeveelheid in de oude eenheid: {list}. Voer nieuwe hoeveelheden in bij ‘Verbruik per voltooiing’. Als een onderdeel geen hoeveelheid heeft, verbruikt een voltooiing 1.",
   "confirm.useStock": "De voorraad van {part} gebruiken?",
   "confirm.useStockBody": "Opslaan verwijdert de voorraad en de locatie van dit onderdeel. De voorraad is nu {n}.",
   "confirm.useStockAmount": "‘Verbruik per voltooiing’ is nu {n}, en de voorraadeenheid is anders. Opslaan verwijdert de hoeveelheid, dus voer een nieuwe in.",

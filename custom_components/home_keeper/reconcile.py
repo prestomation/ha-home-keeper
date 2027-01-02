@@ -204,6 +204,40 @@ def drop_old_amounts(
     return dropped
 
 
+def forget_old_stock(
+    tasks: dict[str, dict[str, Any]], stocks: Container[tuple[str, str]]
+) -> dict[str, dict[str, Any]]:
+    """``{task id: new record}``: the tasks whose completions moved one of *stocks*.
+
+    The unit of each of *stocks* is new, so a deleted completion must not give back (or
+    take back) a number in the old unit. The record of the completion loses its
+    ``quantity``, and keeps the ids: an old entry names its part only there.
+    """
+
+    def forget(record: Any) -> Any:
+        if not isinstance(record, dict) or "quantity" not in record:
+            return record
+        if (str(record.get("asset_id")), str(record.get("part_id"))) not in stocks:
+            return record
+        return {k: v for k, v in record.items() if k != "quantity"}
+
+    found: dict[str, dict[str, Any]] = {}
+    for task_id, task in tasks.items():
+        entries = []
+        for entry in task.get("completions") or []:
+            new = {
+                key: [forget(r) for r in entry[key]]
+                if isinstance(entry[key], list)
+                else forget(entry[key])
+                for key in ("stock_drawn", "stock_added")
+                if key in entry
+            }
+            entries.append({**entry, **new})
+        if entries != (task.get("completions") or []):
+            found[task_id] = {**task, "completions": entries}
+    return found
+
+
 def stock_links(task: dict[str, Any]) -> list[dict[str, Any]]:
     """The part links whose stock a completion of *task* draws.
 

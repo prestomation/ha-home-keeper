@@ -11,7 +11,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-asset-form.ts
   - custom_components/home_keeper/frontend/src/stock-stepper.ts
 related: [store, coordinator-entities, completions, documents-photos, transfer, events-api]
-source_hash: dfd20925094a
+source_hash: 010e6a340f7c
 ---
 
 # Appliances and parts
@@ -86,10 +86,11 @@ keeps a whole value an `int`). `assets.stock_crossing` gives `low`, `out` or `re
 `reconcile.reconcile_buy_tasks` keeps a "Buy" task for a low part, and a new one below `buy_level`.
 
 A task takes parts through `source.parts`, a list of `{asset_id, part_id, quantity}` from
-`store.set_task_consumables`. A completion draws each part in `reconcile.stock_links` and
-keeps lists in `stock_drawn` and `last_replaced_before`, so an undo gives each part back. The
-load moves an old manual `source.part` into the list (`reconcile.migrate_consumable_link`). A
-save drops links to a removed part, so the Remove part confirm names those tasks.
+`store.set_task_consumables`. A completion draws each part in `reconcile.stock_links` and keeps
+lists in `stock_drawn` and `last_replaced_before`, so an undo gives each part back, but no number in
+an old unit (`reconcile.forget_old_stock`). The load moves an old `source.part` into the list
+(`reconcile.migrate_consumable_link`). A save drops links to a removed part, and its confirm names
+those tasks.
 
 `assets.PART_USER_KEYS` (stock, place) and `assets.PART_OWNER_KEYS` split every part key. On a
 managed appliance the owner writes the rest (`assets.apply_managed_parts`), and a part it drops

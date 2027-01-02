@@ -153,7 +153,7 @@
   "confirm.removePart": "Fjerne del {n}?",
   "confirm.stockUsed": "{part} har lageret for: {users}. Gi først hver av dem et annet lager.",
   "confirm.changeUnit": "Vil du endre lagerenheten?",
-  "confirm.changeUnitBody": "Når du lagrer, fjernes hver mengde i den gamle enheten: {list}. Hver fullføring bruker deretter 1, til du skriver inn en ny mengde i «Forbruk per fullføring».",
+  "confirm.changeUnitBody": "Når du lagrer, fjernes hver mengde i den gamle enheten: {list}. Skriv inn nye mengder i «Forbruk per fullføring». Hvis en del ikke har noen mengde, bruker en fullføring 1.",
   "confirm.useStock": "Vil du bruke lageret til {part}?",
   "confirm.useStockBody": "Når du lagrer, fjernes lageret og plasseringen til denne delen. Lageret er nå {n}.",
   "confirm.useStockAmount": "«Forbruk per fullføring» er nå {n}, og lagerenheten er en annen. Når du lagrer, fjernes mengden, så skriv inn en ny.",

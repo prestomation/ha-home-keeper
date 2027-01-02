@@ -167,7 +167,7 @@
   "confirm.removePart": "Usunąć część {n}?",
   "confirm.stockUsed": "{part} przechowuje zapas dla: {users}. Najpierw przypisz każdej z nich inny zapas.",
   "confirm.changeUnit": "Zmienić jednostkę zapasu?",
-  "confirm.changeUnitBody": "Zapisanie usuwa każdą ilość podaną w starej jednostce: {list}. Od tej pory każde ukończenie zużywa 1, dopóki nie wpiszesz nowej ilości w polu „Zużycie na ukończenie”.",
+  "confirm.changeUnitBody": "Zapisanie usuwa każdą ilość podaną w starej jednostce: {list}. Wpisz nowe ilości w polu „Zużycie na ukończenie”. Jeśli część nie ma podanej ilości, jedno ukończenie zużywa 1.",
   "confirm.useStock": "Użyć zapasu części {part}?",
   "confirm.useStockBody": "Zapisanie usuwa zapas i lokalizację tej części. Zapas wynosi teraz {n}.",
   "confirm.useStockAmount": "„Zużycie na ukończenie” wynosi teraz {n}, a jednostka zapasu jest inna. Zapisanie usuwa tę ilość, więc wpisz nową.",

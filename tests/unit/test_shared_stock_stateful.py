@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import hk_assets as assets_model
+import hk_transfer as transfer
 import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -60,7 +61,7 @@ class SharedStock(RuleBasedStateMachine):
             self.store = store_mod.HomeKeeperStore(self.hass)
         self.ticks = 0
         self.parts: dict[str, _Part] = {}
-        #: (task id, completion time, part id that gave the stock, amount)
+        #: (task id, completion time, part id of the stock, amount that an undo adds)
         self.log: list[tuple[str, str, str, int]] = []
         for key in _AMOUNTS:
             self.add(key, 4, 2, "")
@@ -133,6 +134,7 @@ class SharedStock(RuleBasedStateMachine):
         )
 
         def apply():
+            self.forget_old_stock(key, self.held(key).unit, holder.unit)
             part.holder = to
             if state_unit:
                 part.amount_unit = holder.unit
@@ -142,6 +144,61 @@ class SharedStock(RuleBasedStateMachine):
     def lose_old_amounts(self, key: str, old: str, new: str) -> None:
         if not assets_model.same_unit(old, new):
             self.parts[key].amount = self.parts[key].task_amount = None
+            self.forget_old_stock(key, old, new)
+
+    def forget_old_stock(self, key: str, old: str, new: str) -> None:
+        """An undo must not add a number in the old unit to the stock of this part."""
+        if not assets_model.same_unit(old, new):
+            part_id = self.parts[key].part_id
+            self.log = [
+                (task, ts, stock, 0 if stock == part_id else took)
+                for task, ts, stock, took in self.log
+            ]
+
+    @rule(key=_KEYS, unit=_UNITS, others=st.booleans(), rename=st.booleans())
+    def import_unit(self, key, unit, others, rename):
+        """Import a file in which a part with its own stock has another unit. The file
+        has all the appliances or only 1, and the tasks with a new name or none."""
+        part = self.parts[key]
+        if part.holder:
+            return
+        assets = {
+            p.asset_id: self.store.get_asset(p.asset_id) for p in self.parts.values()
+        }
+        sent = list(assets.values()) if others else [assets[part.asset_id]]
+        tasks = [self.store._tasks[p.task_id] for p in self.parts.values()]
+        document = transfer.build_document(tasks if rename else [], sent, now=NOW)
+        for record in document["appliances"]:
+            if record["name"] == key:
+                record["parts"][0]["stock_unit"] = unit
+        self.ticks += 1
+        for record in document.get("tasks") or []:
+            record["name"] = f"Job {self.ticks}"
+            # An entry in the file replaces the stored one, which then has no stock
+            # record. The entries that are not in the file keep theirs.
+            record.pop("history", None)
+        plan = transfer.plan_import(
+            document, tasks=self.store._tasks, assets=assets, now=NOW
+        )
+        assert plan.ok
+        write: dict[str, list] = {"appliances": [], "tasks": []}
+        for record in plan.records:
+            write[record.section].append((record.record_id, record.payload, False))
+
+        def apply():
+            for name in (key, *self.users(key)):
+                amount = self.parts[name].amount
+                self.lose_old_amounts(name, part.unit, unit)
+                # An amount in the file is in the unit of the file.
+                if others or name == key:
+                    self.parts[name].amount = amount
+                    self.parts[name].amount_unit = unit
+            part.unit = unit
+
+        change = self.store.async_import_records(
+            assets_to_write=write["appliances"], tasks_to_write=write["tasks"]
+        )
+        self.do(change, apply)
 
     @rule(key=_KEYS, stock=_COUNTS, reorder_at=_COUNTS, unit=_UNITS, amount=_NEW)
     def own_stock(self, key, stock, reorder_at, unit, amount=None):
@@ -222,7 +279,9 @@ class SharedStock(RuleBasedStateMachine):
 
     @rule(data=st.data())
     def undo(self, data):
-        """The stock goes back to the part that it came from, if it has a count."""
+        """The stock goes back to the part that it came from, if it has a count. The
+        undo of a purchase takes its stock away again."""
+        self.log = [entry for entry in self.log if entry[0] in self.store._tasks]
         if not self.log:
             return
         entry = data.draw(st.sampled_from(self.log))
@@ -232,7 +291,7 @@ class SharedStock(RuleBasedStateMachine):
         def apply():
             for part in self.parts.values():
                 if part.part_id == part_id and not part.holder:
-                    part.stock += took
+                    part.stock = max(0, part.stock + took)
 
         self.do(self.store.delete_completion(task_id, ts), apply)
 
@@ -251,6 +310,9 @@ class SharedStock(RuleBasedStateMachine):
 
             when = NOW.replace(microsecond=self.ticks)
             self.do(self.store.complete_task(task["id"], when), apply)
+            if left := self.store._tasks.get(task["id"]):
+                ts = left["completions"][-1]["ts"]
+                self.log.append((task["id"], ts, bought, -1))
 
     def reminders(self) -> list[dict]:
         tasks = self.store._tasks.values()
@@ -323,3 +385,54 @@ def test_a_forced_delete_of_a_holder_with_a_unit_leaves_no_old_amount():
     home.delete_and_add_again("A", True, 3)
     assert home.parts["B"].amount is None
     home.each_part_is_as_in_the_model()
+
+
+def undo_all(home):
+    """Delete each completion, newest first."""
+
+    class Last:
+        def draw(self, _strategy):
+            return home.log[-1]
+
+    while home.log:
+        home.undo(Last())
+        home.each_part_is_as_in_the_model()
+
+
+@pytest.mark.parametrize("unit", ["ML", "bottles"])
+@pytest.mark.parametrize("rename", [False, True])
+def test_an_import_with_a_new_unit_and_then_an_undo(unit, rename):
+    home = SharedStock()
+    home.own_stock("A", 6, 6, "ml")
+    home.link("B", "A", True)
+    home.amount_of_the_task("B", 2)
+    for key in "AB":
+        home.done(key)
+    home.buy()
+    assert len(home.log) == 3
+    home.import_unit("A", unit, False, rename)
+    home.each_part_is_as_in_the_model()
+    assert home.parts["B"].task_amount == (2 if unit == "ML" else None)
+    undo_all(home)
+
+
+def test_an_undo_after_the_own_stock_was_in_another_unit():
+    home = SharedStock()
+    home.own_stock("B", 4, 2, "ml")
+    home.done("B")
+    home.own_stock("A", 4, 2, "bottles")
+    home.link("B", "A", True)
+    home.own_stock("B", 3, 2, "bottles")
+    undo_all(home)
+    assert home.parts["B"].stock == 3
+
+
+def test_an_undo_after_a_forced_delete_took_the_unit_away():
+    home = SharedStock()
+    for key in "AB":
+        home.own_stock(key, 4, 2, "ml")
+    home.done("B")
+    home.link("B", "A", True)
+    home.delete_and_add_again("A", True, 3)
+    undo_all(home)
+    assert home.parts["B"].stock == 3

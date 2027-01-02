@@ -160,7 +160,7 @@
   "confirm.removePart": "Voleu eliminar la peça {n}?",
   "confirm.stockUsed": "{part} té l'estoc de: {users}. Primer assigna un altre estoc a cadascuna.",
   "confirm.changeUnit": "Vols canviar la unitat d'estoc?",
-  "confirm.changeUnitBody": "En desar, s'elimina cada quantitat en la unitat antiga: {list}. A partir d'aleshores, cada compleció consumeix 1, fins que introdueixis una quantitat nova a «Quantitat consumida en completar».",
+  "confirm.changeUnitBody": "En desar, s'elimina cada quantitat en la unitat antiga: {list}. Introdueix les quantitats noves a «Quantitat consumida en completar». Si una peça no té cap quantitat, una compleció consumeix 1.",
   "confirm.useStock": "Vols usar l'estoc de {part}?",
   "confirm.useStockBody": "En desar, s'eliminen l'estoc i la ubicació d'aquesta peça. L'estoc ara és {n}.",
   "confirm.useStockAmount": "«Quantitat consumida en completar» ara és {n}, i la unitat d'estoc és diferent. En desar, s'elimina la quantitat; introdueix-ne una de nova.",

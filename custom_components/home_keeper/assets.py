@@ -1299,13 +1299,14 @@ def same_unit(one: str, other: str) -> bool:
 
 # parity: new_unit
 def parts_with_new_unit(
-    before: dict[str, dict], after: dict[str, dict]
+    before: dict[str, dict], after: dict[str, dict], *, linked: bool = False
 ) -> dict[tuple[str, str], str]:
     """``{(asset id, part id): old unit}``: each part whose stock has another unit now.
 
     *before* and *after* are the store around a change. A part that uses the stock of
     another part has the unit of that stock. A part with a new link is not here, because
-    :func:`check_shared_amounts` decides about its amount.
+    :func:`check_shared_amounts` decides about its amount. *linked* adds it: its old
+    completions can still hold amounts in the old unit.
     """
     found: dict[tuple[str, str], str] = {}
     for asset_id, asset in after.items():
@@ -1313,7 +1314,9 @@ def parts_with_new_unit(
         for part in asset.get("parts") or []:
             old = find_part(was, part["id"])
             link = part.get("stock_source")
-            if old is None or (link and link != old.get("stock_source")):
+            if old is None:
+                continue
+            if link and link != old.get("stock_source") and not linked:
                 continue
             unit = part_stock_unit(stock_owner(before, was, old)[1])
             now = part_stock_unit(stock_owner(after, asset, part)[1])

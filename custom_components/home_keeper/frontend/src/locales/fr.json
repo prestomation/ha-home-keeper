@@ -160,7 +160,7 @@
   "confirm.removePart": "Supprimer la pièce {n} ?",
   "confirm.stockUsed": "{part} contient le stock de : {users}. Attribuez d'abord un autre stock à chacune.",
   "confirm.changeUnit": "Changer l'unité de stock ?",
-  "confirm.changeUnitBody": "L'enregistrement supprime chaque quantité exprimée dans l'ancienne unité : {list}. Chaque exécution utilise alors 1, jusqu'à ce que vous saisissiez une nouvelle quantité dans « Quantité utilisée par exécution ».",
+  "confirm.changeUnitBody": "L'enregistrement supprime chaque quantité exprimée dans l'ancienne unité : {list}. Saisissez les nouvelles quantités dans « Quantité utilisée par exécution ». Si une pièce n'a aucune quantité, une exécution utilise 1.",
   "confirm.useStock": "Utiliser le stock de {part} ?",
   "confirm.useStockBody": "L'enregistrement supprime le stock et le lieu de rangement de cette pièce. Le stock est maintenant de {n}.",
   "confirm.useStockAmount": "« Quantité utilisée par exécution » est maintenant de {n}, et l'unité de stock est différente. L'enregistrement supprime cette quantité ; saisissez-en une nouvelle.",

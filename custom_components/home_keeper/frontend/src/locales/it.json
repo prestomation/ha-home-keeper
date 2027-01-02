@@ -160,7 +160,7 @@
   "confirm.removePart": "Rimuovere la parte {n}?",
   "confirm.stockUsed": "{part} contiene le scorte di: {users}. Assegna prima altre scorte a ciascuno.",
   "confirm.changeUnit": "Cambiare l'unità delle scorte?",
-  "confirm.changeUnitBody": "Il salvataggio rimuove ogni quantità espressa nella vecchia unità: {list}. Da quel momento ogni completamento consuma 1, finché non inserisci una nuova quantità in «Consumo per completamento».",
+  "confirm.changeUnitBody": "Il salvataggio rimuove ogni quantità espressa nella vecchia unità: {list}. Inserisci le nuove quantità in «Consumo per completamento». Se un componente non ha alcuna quantità, un completamento consuma 1.",
   "confirm.useStock": "Usare le scorte di {part}?",
   "confirm.useStockBody": "Il salvataggio rimuove le scorte e la posizione di questo componente. Le scorte attuali sono {n}.",
   "confirm.useStockAmount": "«Consumo per completamento» è ora {n}, e l'unità delle scorte è diversa. Il salvataggio rimuove la quantità, quindi inseriscine una nuova.",

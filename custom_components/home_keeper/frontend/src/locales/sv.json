@@ -153,7 +153,7 @@
   "confirm.removePart": "Ta bort del {n}?",
   "confirm.stockUsed": "{part} har lagret för: {users}. Ge först var och en av dem ett annat lager.",
   "confirm.changeUnit": "Ändra lagerenheten?",
-  "confirm.changeUnitBody": "När du sparar tas varje mängd i den gamla enheten bort: {list}. Varje slutförande förbrukar sedan 1, tills du anger en ny mängd i ”Förbrukning per slutförande”.",
+  "confirm.changeUnitBody": "När du sparar tas varje mängd i den gamla enheten bort: {list}. Ange nya mängder i ”Förbrukning per slutförande”. Om en del inte har någon mängd förbrukar ett slutförande 1.",
   "confirm.useStock": "Använda lagret för {part}?",
   "confirm.useStockBody": "När du sparar tas lagret och förvaringsplatsen för den här delen bort. Lagret är nu {n}.",
   "confirm.useStockAmount": "”Förbrukning per slutförande” är nu {n}, och lagerenheten är en annan. När du sparar tas mängden bort, så ange en ny.",

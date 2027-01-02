@@ -19,7 +19,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Changed
 
 - **New unit of a stock.** A change from ml to bottles removes the **Used per completion** amounts
-  in ml. The form asks first. Each completion then takes 1 until you enter a new amount.
+  in ml. The form asks first, so enter new amounts after that.
 
 ## [0.41.0b17] - 2027-01-01
 

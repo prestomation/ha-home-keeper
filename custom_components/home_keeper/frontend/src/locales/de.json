@@ -153,7 +153,7 @@
   "confirm.removePart": "Teil {n} entfernen?",
   "confirm.stockUsed": "{part} enthält den Bestand von: {users}. Gib zuerst jedem davon einen anderen Bestand.",
   "confirm.changeUnit": "Bestandseinheit ändern?",
-  "confirm.changeUnitBody": "Beim Speichern wird jede Menge in der alten Einheit entfernt: {list}. Jeder Abschluss verbraucht dann 1, bis du unter „Verbrauch pro Abschluss“ eine neue Menge eingibst.",
+  "confirm.changeUnitBody": "Beim Speichern wird jede Menge in der alten Einheit entfernt: {list}. Gib unter „Verbrauch pro Abschluss“ neue Mengen ein. Wenn ein Teil keine Menge hat, verbraucht ein Abschluss 1.",
   "confirm.useStock": "Den Bestand von {part} nutzen?",
   "confirm.useStockBody": "Beim Speichern werden der Bestand und der Aufbewahrungsort dieses Teils entfernt. Der Bestand ist jetzt {n}.",
   "confirm.useStockAmount": "„Verbrauch pro Abschluss“ ist jetzt {n}, und die Bestandseinheit ist eine andere. Beim Speichern wird die Menge entfernt, gib also eine neue ein.",
