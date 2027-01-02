@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from collections.abc import Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -125,10 +126,10 @@ class TodoListSync(TodoSyncDriver):
         self._shown: dict[str, set[str]] = {}
         self._read: dict[str, set[str]] = {}
         self._completed: dict[tuple[str, str], float] = {}
-        # The bookkeeping keys and the lists that the user has a question about, and
-        # the answer for a list until the next pass.
+        # The bookkeeping keys that the user has a question about, the keys in the open
+        # issue of each list, and the answer for each key until the next pass.
         self._ask: set[str] = set()
-        self._issues: set[str] = set()
+        self._issues: dict[str, set[str]] = {}
         self._answers: dict[str, bool] = {}
 
     # ── lifecycle ────────────────────────────────────────────────────────────
@@ -247,7 +248,7 @@ class TodoListSync(TodoSyncDriver):
             to_read,
             targets=targets,
             refresh=lists_to_refresh(unasked, absent=self._absent, uptime=uptime)
-            | answers.keys(),
+            | {tracked[key]["entity_id"] for key in answers if key in tracked},
         )
         if self._stopped:
             return False
@@ -260,9 +261,11 @@ class TodoListSync(TodoSyncDriver):
         lists = {k: v for k, v in store.get_todo_lists().items() if k in to_read}
         lists |= {entity_id: {"shows_completed": True} for entity_id in sorted(keeps)}
         # An answer about a list that cannot be read waits for it.
-        answers = {k: v for k, v in answers.items() if k in items_by_entity}
-        for entity_id in answers:
-            del self._answers[entity_id]
+        for key, tracked_entry in tracked.items():
+            if tracked_entry["entity_id"] not in items_by_entity:
+                answers.pop(key, None)
+        for key in answers:
+            del self._answers[key]
         plan = todo_list.plan_sync(
             synced=synced,
             tracked=tracked,
@@ -277,7 +280,6 @@ class TodoListSync(TodoSyncDriver):
             read=self._read,
             keeps_completed=[k for k, v in lists.items() if v.get("shows_completed")],
             answers=answers,
-            asked=self._ask,
         )
         self._absent, self._shown = plan.absent, plan.shown
         self._read = plan.read
@@ -318,16 +320,20 @@ class TodoListSync(TodoSyncDriver):
 
         1 repair issue for each list. It is not stored: after a restart, the marks in
         the bookkeeping bring it back when a new answer of the list shows the same.
+
+        A user can ignore the issue, and then the tasks have no answer. Home Assistant
+        hides an ignored issue until it is deleted, so a new task in the question makes
+        the issue again. Else check-offs would wait for an answer that nobody can give.
         """
         gone: dict[str, set[str]] = {}
-        for key in self._ask:
-            entry = tracked[key]
-            if entry["entity_id"] not in self._answers:
-                names = gone.setdefault(entry["entity_id"], set())
-                names.add(str(entry["summary"]))
-        for entity_id in self._issues - gone.keys():
+        for key in self._ask - self._answers.keys():
+            gone.setdefault(tracked[key]["entity_id"], set()).add(key)
+        for entity_id in self._issues.keys() - gone.keys():
             ir.async_delete_issue(self._hass, DOMAIN, gone_issue_id(entity_id))
-        for entity_id, names in gone.items():
+        for entity_id, keys in gone.items():
+            if keys - self._issues.get(entity_id, set()):
+                ir.async_delete_issue(self._hass, DOMAIN, gone_issue_id(entity_id))
+            names = {str(tracked[key]["summary"]) for key in keys}
             state = self._hass.states.get(entity_id)
             ir.async_create_issue(
                 self._hass,
@@ -342,14 +348,20 @@ class TodoListSync(TodoSyncDriver):
                     "tasks": "\n".join(f"- {_plain(name)}" for name in sorted(names)),
                 },
             )
-        self._issues = set(gone)
+        self._issues = gone
 
-    async def async_answer(self, entity_id: str, *, completed: bool) -> None:
-        """Do what the user said about the lines that are all gone from a list.
+    @callback
+    def async_asked(self, entity_id: str) -> frozenset[str]:
+        """The tasks in the question about a list now, for ``async_answer``."""
+        return frozenset(self._issues.get(entity_id, ()))
 
-        Only for the lines that are still gone in a new answer of the list.
+    async def async_answer(self, keys: Iterable[str], *, completed: bool) -> None:
+        """Do what the user said about the tasks that the question showed them.
+
+        Only for the lines that are still gone in a new answer of the list. A task that
+        went while the question was on the screen gets its own question.
         """
-        self._answers[entity_id] = completed
+        self._answers |= dict.fromkeys(keys, completed)
         await self.async_sync(force=True)
 
     @callback

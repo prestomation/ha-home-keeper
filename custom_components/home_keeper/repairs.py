@@ -15,6 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
 from .coordinator import HomeKeeperCoordinator
+from .todo_list_sync import TodoListSync
 
 
 class TasksGoneFlow(RepairsFlow):
@@ -22,9 +23,18 @@ class TasksGoneFlow(RepairsFlow):
 
     def __init__(self, entity_id: str) -> None:
         self._entity_id = entity_id
+        # The tasks that the user sees. More tasks can go while this is on the screen.
+        self._asked: set[str] = set()
+
+    def _syncs(self) -> list[TodoListSync]:
+        entries = self.hass.config_entries.async_loaded_entries(DOMAIN)
+        coordinators: list[HomeKeeperCoordinator] = [x.runtime_data for x in entries]
+        return [x.todo_list_sync for x in coordinators if x.todo_list_sync is not None]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> Any:
         """Show the 2 answers."""
+        for sync in self._syncs():
+            self._asked |= sync.async_asked(self._entity_id)
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         return self.async_show_menu(
             step_id="init",
@@ -45,12 +55,8 @@ class TasksGoneFlow(RepairsFlow):
         return await self._answer(completed=False)
 
     async def _answer(self, *, completed: bool) -> Any:
-        for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
-            coordinator: HomeKeeperCoordinator = entry.runtime_data
-            if coordinator.todo_list_sync is not None:
-                await coordinator.todo_list_sync.async_answer(
-                    self._entity_id, completed=completed
-                )
+        for sync in self._syncs():
+            await sync.async_answer(self._asked, completed=completed)
         return self.async_create_entry(data={})
 
 

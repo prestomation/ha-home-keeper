@@ -718,6 +718,22 @@ def _all_gone(monkeypatch, **hass_args):
 ISSUE = f"todo_list_tasks_gone_{LIST}"
 
 
+def _answer(world, *, completed, keys=None):
+    shown = world.sync.async_asked(LIST) if keys is None else keys
+    asyncio.run(world.sync.async_answer(shown, completed=completed))
+
+
+def _third_task_goes(world):
+    """Its line is on the list while the question about the others is open."""
+    world.store._tasks["t3"] = _task("t3", "Clean the pump")
+    pump = _item("Clean the pump", uid="i3")
+    world.read([pump])
+    assert world.sync.async_asked(LIST) == {KEY, tm.sync_key(M1, "t2")}
+    world.read([])
+    world.read([])
+    assert len(world.sync.async_asked(LIST)) == 3
+
+
 def test_2_lines_that_are_gone_ask_the_user(monkeypatch):
     world = _all_gone(monkeypatch)
     assert world.store.completed == []
@@ -755,7 +771,9 @@ def test_the_question_stays_in_an_outage_and_goes_when_the_lines_are_back(monkey
 @pytest.mark.parametrize("completed", [True, False])
 def test_the_answer_of_the_user_closes_the_question(monkeypatch, completed):
     world = _all_gone(monkeypatch)
-    asyncio.run(world.sync.async_answer(LIST, completed=completed))
+    asyncio.run(
+        world.sync.async_answer(world.sync.async_asked(LIST), completed=completed)
+    )
     assert world.issues.open == {}
     done = [(T1, ORIGIN), ("t2", ORIGIN)] if completed else []
     assert world.store.completed == done
@@ -771,7 +789,7 @@ def test_the_answer_is_for_the_lines_that_are_still_gone(monkeypatch):
     services = world.hass.services
     back = [_item(), _item("Sweep the chimney", uid="i2")]
     services.on_refresh = lambda _: services._lists.update({LIST: back}) or True
-    asyncio.run(world.sync.async_answer(LIST, completed=True))
+    _answer(world, completed=True)
     assert world.store.completed == []
     assert world.issues.open == {}
 
@@ -779,7 +797,7 @@ def test_the_answer_is_for_the_lines_that_are_still_gone(monkeypatch):
 def test_old_lines_go_when_the_first_try_to_put_them_back_failed(monkeypatch):
     world = _all_gone(monkeypatch)
     world.hass.services.fail = {"add_item"}
-    asyncio.run(world.sync.async_answer(LIST, completed=False))
+    _answer(world, completed=False)
     world.hass.services.fail = set()
     tried = len(_services(world.hass, "add_item"))
     world.read([])
@@ -792,10 +810,33 @@ def test_old_lines_go_when_the_first_try_to_put_them_back_failed(monkeypatch):
     assert sorted(removed) == [["i1"], ["i2"]]
 
 
+def test_an_answer_is_for_the_tasks_that_the_question_showed(monkeypatch):
+    """A third task goes while the question is on the screen."""
+    world = _all_gone(monkeypatch)
+    shown = world.sync.async_asked(LIST)
+    _third_task_goes(world)
+    _answer(world, completed=True, keys=shown)
+    assert world.store.completed == [(T1, ORIGIN), ("t2", ORIGIN)]
+    placeholders = world.issues.open[ISSUE]["translation_placeholders"]
+    assert placeholders["tasks"] == "- Clean the pump"
+    _answer(world, completed=True)
+    assert world.store.completed[2:] == [("t3", ORIGIN)]
+
+
+def test_an_ignored_question_comes_back_when_another_task_goes(monkeypatch):
+    world = _all_gone(monkeypatch)
+    world.issues.ignored.add(ISSUE)
+    world.read([])
+    assert world.issues.ignored == {ISSUE}
+    _third_task_goes(world)
+    assert world.issues.ignored == set()
+    assert world.store.completed == []
+
+
 def test_an_answer_waits_for_a_list_that_cannot_be_read(monkeypatch):
     world = _all_gone(monkeypatch)
     world.hass.services.get_items_error = RuntimeError("offline")
-    asyncio.run(world.sync.async_answer(LIST, completed=True))
+    _answer(world, completed=True)
     assert world.store.completed == []
     # The user answered, so the question does not come again.
     assert world.issues.open == {}
