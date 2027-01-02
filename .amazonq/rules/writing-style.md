@@ -44,6 +44,9 @@ exceptions), code comments, PR text, review replies and chat replies.
   [testing.md](testing.md#translations).
 - D-08 applies to the labels in `locales/en.json` and `strings.json`.
 - D-09 applies to each description in `services.yaml`.
+- **A label, a heading or a switch is a short noun phrase** (1 to 3 words) that names the thing,
+  such as "Completion action". Only a button or a link starts with a verb. What the thing does goes
+  in the help text. The screen, the guide and the CHANGELOG use the same name.
 
 ## Extra rules
 
@@ -87,7 +90,7 @@ W-01 applies these names. Use these names and no others for these things.
 | document | file, attachment | A manual is a document type. |
 | panel | sidebar panel, admin UI, management UI | The panel is in the Home Assistant sidebar. Say that as a sentence, not as a name. |
 | card | dashboard card, Lovelace card, task card | |
-| completion action | post-completion action, hook | What Home Keeper does after Done. "Action after Done" is a correct short form. |
+| completion action | action after Done, post-completion action, hook | What Home Keeper does after Done. |
 | profile | household member, person | |
 | notification | alert, reminder, push | |
 | complete (a task) | tick off, mark done, finish, check off, close | "Home Keeper completes the task" when a sensor recovers, not "the task closes". |

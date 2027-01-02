@@ -111,7 +111,7 @@ only_mutate = [
     # Why a task is due. Pure, and driven by tests/unit/test_due_cause.py and
     # test_edit_equals_new_properties.py.
     "custom_components/home_keeper/due_cause.py",
-    # The rules of the action after Done (#660), driven by
+    # The rules of the completion action (#660), driven by
     # tests/unit/test_completion_actions.py.
     "custom_components/home_keeper/completion_actions.py",
     # The values that a completion replaced, driven by tests/unit/test_undo_chain.py.

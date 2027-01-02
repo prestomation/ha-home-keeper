@@ -42,7 +42,7 @@ _PURE_MODULES = (
     "undo_chain",
     "recurrence",
     "schedule_edit",
-    # The rules of the action after Done (#660). Imports only ``const``.
+    # The rules of the completion action (#660). Imports only ``const``.
     "completion_actions",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",

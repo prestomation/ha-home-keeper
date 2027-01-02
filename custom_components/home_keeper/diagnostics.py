@@ -35,7 +35,7 @@ TO_REDACT = {
     # Who did it, and a picture of it.
     "who",
     "photo",
-    # The error text of the action after Done, which a script can write.
+    # The error text of the completion action, which a script can write.
     "message",
     # A task's own photos (#399): their names are what a person typed or the
     # file was called on their phone.

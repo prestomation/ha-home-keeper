@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 8c5ef457efd7
+source_hash: 6a209e1661d7
 ---
 
 # Import and export
@@ -106,7 +106,7 @@ a severity: an `error` blocks, a `warning` is applied. Appliances come first:
 2. `transfer._Matcher` matches by `id`, then `external_id`, then name. 2 hits are an error.
 3. An update merges (`models.merge_update`, `assets.merge_update`); a create builds.
 4. `transfer.apply_history` folds `history` and `skips` onto it. A stored task keeps its checks.
-   `transfer._check_action` names each [action after Done](completion-actions.md) that changes.
+   `transfer._check_action` names each [completion action](completion-actions.md) that changes.
 5. `transfer._colliding_external_ids` and `transfer._looping_parents` refuse clashes and loops.
 
 A stated `area_id` or `device_id` that exists wins, else the name. A task's `appliance` resolves in

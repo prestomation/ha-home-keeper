@@ -178,7 +178,7 @@ export function consumableOptions(p: PanelHost, task: Partial<Task>): { value: s
 
 
 /**
- * What the action after Done will do, below its picker, with a 1-tap offer of the
+ * What the completion action will do, below its picker, with a 1-tap offer of the
  * task's own sensor and a link to the script editor. A user who is not an admin gets
  * the text only, because the picker is not in that form.
  */

@@ -596,7 +596,7 @@ export const STYLES = `
     padding: 4px 12px 12px;
     margin: 10px 0;
   }
-  /* What the action after Done will do, under its picker. */
+  /* What the completion action will do, under its picker. */
   .hk-action-note { margin: 4px 0 8px; padding: 0 16px; font-size: 0.9rem; }
   .hk-action-note .who { color: var(--secondary-text-color); margin-top: 2px; }
   .hk-action-note .links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; }
@@ -2206,7 +2206,7 @@ export const STYLES = `
   /* The usage since the previous completion. It sits among the muted chips, so it
      takes the accent ink to separate the derived figure from the recorded one. */
   .hk-hist-delta { color: var(--hk-accent-ink); font-weight: 500; }
-  /* What the action after Done did. The icon and the words carry the result, and the
+  /* What the completion action did. The icon and the words carry the result, and the
      color only repeats it. */
   .hk-hist-action {
     flex: 1 1 100%; min-width: 0; display: flex; align-items: flex-start; gap: 8px;

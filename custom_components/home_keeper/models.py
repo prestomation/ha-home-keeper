@@ -1811,7 +1811,7 @@ def merge_update(
         ):
             hours = MAX_SNOOZE_HOURS
         merged["snooze_hours"] = normalize_snooze_hours(hours)
-    # The action after Done follows the same rule: send ``None`` to remove it.
+    # The completion action follows the same rule: send ``None`` to remove it.
     if "completion_action" in updates:
         merged["completion_action"] = normalize_completion_action(
             updates["completion_action"]

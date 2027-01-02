@@ -1195,7 +1195,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await todo_list_sync.async_initial_sync()
 
     entry.async_on_unload(async_at_started(hass, _todo_lists_when_started))
-    # The action after Done (#660). The runs that waited through a restart start when
+    # The completion action (#660). The runs that waited through a restart start when
     # Home Assistant has started, and so do the checks for the repair notices.
     CompletionActionRunner(hass, entry, coordinator).async_start()
     # Setup is complete: the refreshes above have baselined current overdue/due-soon

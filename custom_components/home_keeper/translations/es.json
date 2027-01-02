@@ -124,7 +124,7 @@
           "description": "Horas que Posponer mueve esta tarea. El diálogo Posponer empieza con esta duración y el botón Posponer de una notificación la usa. Déjalo vacío para usar las duraciones habituales."
         },
         "completion_action": {
-          "name": "Restablecer o ejecutar al terminar",
+          "name": "Acción al completar",
           "description": "Lo que hace Home Keeper 10 segundos después de Hecho: pulsa un botón, apaga un ayudante de interruptor, restablece un contador o ejecuta un script. Da un mapa con 1 entity_id. Solo un administrador puede definirlo o cambiarlo."
         },
         "source": {
@@ -234,7 +234,7 @@
           "description": "Horas que Posponer mueve esta tarea. Envía un valor vacío para volver a las duraciones habituales."
         },
         "completion_action": {
-          "name": "Restablecer o ejecutar al terminar",
+          "name": "Acción al completar",
           "description": "Lo que hace Home Keeper 10 segundos después de Hecho: pulsa un botón, apaga un ayudante de interruptor, restablece un contador o ejecuta un script. Da un mapa con 1 entity_id. Solo un administrador puede definirlo o cambiarlo. Envía un valor vacío para quitarlo."
         },
         "source": {
@@ -1274,7 +1274,7 @@
               "task_skip_updated": "Omisión actualizada",
               "task_skip_removed": "Omisión eliminada",
               "task_occurrence_moved": "Ocurrencia de tarea movida",
-              "task_action_finished": "La acción después de Hecho terminó",
+              "task_action_finished": "Acción al completar terminada",
               "task_overdue": "Tarea vencida",
               "task_due_soon": "Tarea próxima a vencer",
               "task_overdue_resolved": "Tarea ya no vencida",
@@ -1363,8 +1363,8 @@
       "description": "Se activa cuando se mueve una fecha de una tarea fija."
     },
     "task_action_finished": {
-      "name": "La acción después de Hecho terminó",
-      "description": "Se activa cuando termina la acción después de Hecho de una tarea, con éxito o no."
+      "name": "Acción al completar terminada",
+      "description": "Se activa cuando termina la acción al completar una tarea, con éxito o no."
     },
     "task_skip_updated": {
       "name": "Omisión actualizada",
@@ -1574,23 +1574,23 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name}: La entidad que se usa después de Hecho ya no existe",
+      "title": "{task_name}: entidad inexistente",
       "description": "La tarea [{task}]({task_url}) usa `{entity}` después de Hecho, pero Home Assistant no tiene esta entidad. Aún puedes completar la tarea, pero Home Keeper no puede hacer este paso.\n\nPara repararlo, abre la tarea y elige otra entidad, o vuelve a añadir la entidad.\n\nEste aviso desaparece cuando el problema está reparado."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name}: El script que se ejecuta después de Hecho no se puede cargar",
+      "title": "{task_name}: script no válido",
       "description": "La tarea [{task}]({task_url}) ejecuta `{entity}` después de Hecho, pero Home Assistant no puede cargar este script. Aún puedes completar la tarea, pero el script no se ejecuta.\n\nPara repararlo, [abre el script]({script_url}) y corrígelo, o abre la tarea y elige otra entidad.\n\nEste aviso desaparece cuando el problema está reparado."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name}: El script que se ejecuta después de Hecho tiene una acción desconocida",
+      "title": "{task_name}: acción desconocida en el script",
       "description": "La tarea [{task}]({task_url}) ejecuta `{entity}` después de Hecho. Un paso de este script, o de un script que este ejecuta, usa la acción `{action}`. Home Assistant no tiene esta acción, así que el script se detiene en ese paso.\n\nPara repararlo, [abre el script]({script_url}) y cambia ese paso, o instala la integración que tiene la acción.\n\nEste aviso desaparece cuando el problema está reparado."
     },
     "completion_action_entity_action": {
-      "title": "{task_name}: La entidad que se usa después de Hecho tiene una acción desconocida",
+      "title": "{task_name}: acción desconocida en la entidad",
       "description": "La tarea [{task}]({task_url}) usa `{entity}` después de Hecho. Esta entidad usa la acción `{action}`, pero Home Assistant no tiene esta acción, así que este paso falla. Aún puedes completar la tarea.\n\nPara repararlo, corrige la entidad, instala la integración que tiene la acción, o abre la tarea y elige otra entidad.\n\nEste aviso desaparece cuando Home Assistant tiene la acción, o después de la próxima ejecución correcta."
     },
     "completion_action_no_service": {
-      "title": "{task_name}: Home Assistant no tiene una acción que necesita una tarea",
+      "title": "{task_name}: acción inexistente",
       "description": "La tarea [{task}]({task_url}) usa `{entity}` después de Hecho con la acción `{action}`, pero Home Assistant no tiene esta acción. Aún puedes completar la tarea, pero Home Keeper no puede hacer este paso.\n\nPara repararlo, abre la tarea y elige otra entidad.\n\nEste aviso desaparece cuando el problema está reparado."
     }
   }

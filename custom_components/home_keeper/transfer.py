@@ -1041,7 +1041,7 @@ def _merge_log(
 
     An entry at the same ``ts`` as a stored one replaces it, as a live completion at
     that instant does (``recurrence._record_entry``). It keeps the result of the
-    action after Done, which no document carries. The cap keeps the newest entries by
+    completion action, which no document carries. The cap keeps the newest entries by
     date.
     """
     by_ts = {entry["ts"]: entry for entry in stored}

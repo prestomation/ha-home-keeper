@@ -214,7 +214,7 @@ jobs:
           python ci/check-ha-version.py --pre ||
             echo "::warning::The test harness is not at the newest Home Assistant yet."
 
-      # Also the property tests of the action after Done
+      # Also the property tests of the completion action
       # (tests/component/test_completion_action_stateful.py), on code that no user has
       # yet. The greps are those of the `component` job in test.yml.
       - name: Component tests

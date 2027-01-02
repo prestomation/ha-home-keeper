@@ -104,7 +104,7 @@ export interface Completion {
    *  history row; on a usage task, editing it on the latest completion re-anchors
    *  the meter. Absent on non-sensor tasks and on history predating the feature. */
   reading?: number;
-  /** What the action after Done did. Absent if the completion started none. */
+  /** What the completion action did. Absent if the completion started none. */
   action_result?: ActionResult;
   /** The ids of the steps that were checked, and how many steps counted. A step with
    *  sub-steps does not count. Absent on an entry of a task that had no steps. */
@@ -114,7 +114,7 @@ export interface Completion {
   steps_groups_checked?: string[];
 }
 
-/** The run of the action after Done (#660). See `completion_actions.py`. */
+/** The run of the completion action (#660). See `completion_actions.py`. */
 export interface ActionResult {
   entity_id: string;
   state: 'waiting' | 'started' | 'done' | 'failed';

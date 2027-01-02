@@ -169,7 +169,7 @@ rules:
   repair-issues:
     status: done
     comment: >-
-      action_repairs.py raises a repair issue for a task whose action after Done
+      action_repairs.py raises a repair issue for a task whose completion action
       cannot work, and deletes it when the cause is gone. Validation errors surface
       inline via ServiceValidationError.
   stale-devices:

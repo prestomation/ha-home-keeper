@@ -1074,7 +1074,7 @@ export function taskSchemaSections(
     { key: 'placement', fields: placement },
     { key: 'completion', fields: completion },
   ];
-  // The action after Done is for admins: it runs without the permissions of the person
+  // The completion action is for admins: it runs without the permissions of the person
   // who completes the task. It alone is no reason to open the form of a task whose
   // owner locked every other field.
   if (
@@ -1675,7 +1675,7 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   // empty choice sends null and clears it. A task kind whose form has no such field
   // (a triggered task) sends back the stored value, so a save does not clear it.
   payload.snooze_hours = snoozeHoursFromForm(task.snooze_hours);
-  // The action after Done always round-trips too, so an empty picker removes it. The
+  // The completion action always round-trips too, so an empty picker removes it. The
   // panel takes it out of the payload of a user who is not an admin.
   payload.completion_action = actionPayload(task);
   // Labels apply to every task kind (including triggered) and always round-trip,

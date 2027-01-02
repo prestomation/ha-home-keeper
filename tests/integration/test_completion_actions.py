@@ -1,4 +1,4 @@
-"""The action after Done against a real Home Assistant (#660).
+"""The completion action against a real Home Assistant (#660).
 
 The nightly run does these tests on the Home Assistant beta too. So they find a
 renamed action, a changed field or a helper that answers in a new way before a user

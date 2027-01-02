@@ -1,4 +1,4 @@
-"""The rules of the action after Done (``completion_actions.py``, #660)."""
+"""The rules of the completion action (``completion_actions.py``, #660)."""
 
 from __future__ import annotations
 

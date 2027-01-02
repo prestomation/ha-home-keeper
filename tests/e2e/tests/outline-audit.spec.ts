@@ -214,7 +214,7 @@ const VIEWS: View[] = [
     },
   },
   {
-    name: 'Edit task form, offer of the action after Done',
+    name: 'Edit task form, offer of the completion action',
     url: '/home-keeper',
     before: async (page) => {
       actionTaskId = await createTask({

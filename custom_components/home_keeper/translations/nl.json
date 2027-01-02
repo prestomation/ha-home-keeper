@@ -124,7 +124,7 @@
           "description": "Uren waarmee Uitstellen deze taak verschuift. Het venster Uitstellen begint op deze duur, en de knop Uitstellen in een melding gebruikt hem. Laat leeg voor de gewone duren."
         },
         "completion_action": {
-          "name": "Resetten of uitvoeren na Klaar",
+          "name": "Voltooiingsactie",
           "description": "Wat Home Keeper 10 seconden na Klaar doet: het drukt op een knop, zet een schakelaarhelper uit, reset een teller of voert een script uit. Geef een toewijzing met 1 entity_id. Alleen een beheerder kan dit instellen of wijzigen."
         },
         "source": {
@@ -234,7 +234,7 @@
           "description": "Uren waarmee Uitstellen deze taak verschuift. Stuur een lege waarde om weer de gewone duren te gebruiken."
         },
         "completion_action": {
-          "name": "Resetten of uitvoeren na Klaar",
+          "name": "Voltooiingsactie",
           "description": "Wat Home Keeper 10 seconden na Klaar doet: het drukt op een knop, zet een schakelaarhelper uit, reset een teller of voert een script uit. Geef een toewijzing met 1 entity_id. Alleen een beheerder kan dit instellen of wijzigen. Stuur een lege waarde om het te verwijderen."
         },
         "source": {
@@ -1274,7 +1274,7 @@
               "task_skip_updated": "Overslaan bijgewerkt",
               "task_skip_removed": "Overslaan verwijderd",
               "task_occurrence_moved": "Taakmoment verplaatst",
-              "task_action_finished": "Actie na Klaar beëindigd",
+              "task_action_finished": "Voltooiingsactie beëindigd",
               "task_overdue": "Taak is verlopen",
               "task_due_soon": "Taak vervalt binnenkort",
               "task_overdue_resolved": "Taak niet meer achterstallig",
@@ -1363,8 +1363,8 @@
       "description": "Activeert wanneer een datum van een vaste taak verschuift."
     },
     "task_action_finished": {
-      "name": "Actie na Klaar beëindigd",
-      "description": "Activeert wanneer de actie na Klaar van een taak eindigt, met succes of niet."
+      "name": "Voltooiingsactie beëindigd",
+      "description": "Activeert wanneer de voltooiingsactie van een taak eindigt, met succes of niet."
     },
     "task_skip_updated": {
       "name": "Overslaan bijgewerkt",
@@ -1574,23 +1574,23 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name}: De entiteit voor na Klaar bestaat niet meer",
+      "title": "{task_name}: ontbrekende entiteit",
       "description": "De taak [{task}]({task_url}) gebruikt `{entity}` na Klaar, maar Home Assistant heeft deze entiteit niet. Je kunt de taak nog steeds afronden, maar Home Keeper kan deze stap niet doen.\n\nOpen de taak en kies een andere entiteit om dit te herstellen, of voeg de entiteit opnieuw toe.\n\nDeze melding verdwijnt wanneer het probleem is hersteld."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name}: Het script voor na Klaar kan niet worden geladen",
+      "title": "{task_name}: ongeldig script",
       "description": "De taak [{task}]({task_url}) voert `{entity}` uit na Klaar, maar Home Assistant kan dit script niet laden. Je kunt de taak nog steeds afronden, maar het script wordt niet uitgevoerd.\n\n[Open het script]({script_url}) en verbeter het om dit te herstellen, of open de taak en kies een andere entiteit.\n\nDeze melding verdwijnt wanneer het probleem is hersteld."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name}: Het script voor na Klaar heeft een onbekende actie",
+      "title": "{task_name}: onbekende actie in script",
       "description": "De taak [{task}]({task_url}) voert `{entity}` uit na Klaar. Een stap van dit script, of van een script dat het uitvoert, gebruikt de actie `{action}`. Home Assistant heeft deze actie niet, dus het script stopt bij die stap.\n\n[Open het script]({script_url}) en wijzig die stap om dit te herstellen, of installeer de integratie die de actie heeft.\n\nDeze melding verdwijnt wanneer het probleem is hersteld."
     },
     "completion_action_entity_action": {
-      "title": "{task_name}: De entiteit voor na Klaar heeft een onbekende actie",
+      "title": "{task_name}: onbekende actie in entiteit",
       "description": "De taak [{task}]({task_url}) gebruikt `{entity}` na Klaar. Deze entiteit gebruikt de actie `{action}`, maar Home Assistant heeft deze actie niet, dus deze stap mislukt. Je kunt de taak nog steeds afronden.\n\nCorrigeer de entiteit om dit te herstellen, installeer de integratie die de actie heeft, of open de taak en kies een andere entiteit.\n\nDeze melding verdwijnt wanneer Home Assistant de actie heeft, of na de volgende geslaagde uitvoering."
     },
     "completion_action_no_service": {
-      "title": "{task_name}: Home Assistant mist een actie die een taak nodig heeft",
+      "title": "{task_name}: ontbrekende actie",
       "description": "De taak [{task}]({task_url}) gebruikt `{entity}` na Klaar met de actie `{action}`, maar Home Assistant heeft deze actie niet. Je kunt de taak nog steeds afronden, maar Home Keeper kan deze stap niet doen.\n\nOpen de taak en kies een andere entiteit om dit te herstellen.\n\nDeze melding verdwijnt wanneer het probleem is hersteld."
     }
   }

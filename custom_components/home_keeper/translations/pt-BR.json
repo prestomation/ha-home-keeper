@@ -124,7 +124,7 @@
           "description": "Horas que Adiar move esta tarefa. A janela Adiar começa nesta duração, e o botão Adiar de uma notificação a usa. Deixe vazio para usar as durações habituais."
         },
         "completion_action": {
-          "name": "Redefinir ou executar ao concluir",
+          "name": "Ação de conclusão",
           "description": "O que o Home Keeper faz 10 segundos depois de Concluir: pressiona um botão, desliga um auxiliar de interruptor, zera um contador ou executa um script. Informe um mapa com 1 entity_id. Somente um administrador pode definir ou mudar isto."
         },
         "source": {
@@ -234,7 +234,7 @@
           "description": "Horas que Adiar move esta tarefa. Envie um valor vazio para voltar às durações habituais."
         },
         "completion_action": {
-          "name": "Redefinir ou executar ao concluir",
+          "name": "Ação de conclusão",
           "description": "O que o Home Keeper faz 10 segundos depois de Concluir: pressiona um botão, desliga um auxiliar de interruptor, zera um contador ou executa um script. Informe um mapa com 1 entity_id. Somente um administrador pode definir ou mudar isto. Envie um valor vazio para remover."
         },
         "source": {
@@ -1274,7 +1274,7 @@
               "task_skip_updated": "Omissão atualizada",
               "task_skip_removed": "Omissão removida",
               "task_occurrence_moved": "Ocorrência da tarefa movida",
-              "task_action_finished": "Ação depois de Concluir terminou",
+              "task_action_finished": "Ação de conclusão terminada",
               "task_overdue": "Tarefa ficou atrasada",
               "task_due_soon": "Tarefa vence em breve",
               "task_overdue_resolved": "Tarefa não está mais atrasada",
@@ -1363,8 +1363,8 @@
       "description": "Dispara quando uma data de uma tarefa fixa muda."
     },
     "task_action_finished": {
-      "name": "Ação depois de Concluir terminou",
-      "description": "Dispara quando a ação depois de Concluir de uma tarefa termina, com sucesso ou não."
+      "name": "Ação de conclusão terminada",
+      "description": "Dispara quando a ação de conclusão de uma tarefa termina, com sucesso ou não."
     },
     "task_skip_updated": {
       "name": "Omissão atualizada",
@@ -1574,23 +1574,23 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name}: A entidade usada depois de Concluir não existe mais",
+      "title": "{task_name}: entidade ausente",
       "description": "A tarefa [{task}]({task_url}) usa `{entity}` depois de Concluir, mas o Home Assistant não tem esta entidade. Você ainda pode concluir a tarefa, mas o Home Keeper não pode fazer esta etapa.\n\nPara corrigir, abra a tarefa e escolha outra entidade, ou adicione a entidade de novo.\n\nEste aviso desaparece quando o problema é corrigido."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name}: O script executado depois de Concluir não pode ser carregado",
+      "title": "{task_name}: script inválido",
       "description": "A tarefa [{task}]({task_url}) executa `{entity}` depois de Concluir, mas o Home Assistant não pode carregar este script. Você ainda pode concluir a tarefa, mas o script não é executado.\n\nPara corrigir, [abra o script]({script_url}) e corrija-o, ou abra a tarefa e escolha outra entidade.\n\nEste aviso desaparece quando o problema é corrigido."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name}: O script executado depois de Concluir tem uma ação desconhecida",
+      "title": "{task_name}: ação desconhecida no script",
       "description": "A tarefa [{task}]({task_url}) executa `{entity}` depois de Concluir. Uma etapa deste script, ou de um script que ele executa, usa a ação `{action}`. O Home Assistant não tem esta ação, então o script para nessa etapa.\n\nPara corrigir, [abra o script]({script_url}) e mude essa etapa, ou instale a integração que tem a ação.\n\nEste aviso desaparece quando o problema é corrigido."
     },
     "completion_action_entity_action": {
-      "title": "{task_name}: A entidade usada depois de Concluir tem uma ação desconhecida",
+      "title": "{task_name}: ação desconhecida na entidade",
       "description": "A tarefa [{task}]({task_url}) usa `{entity}` depois de Concluir. Esta entidade usa a ação `{action}`, mas o Home Assistant não tem esta ação, então esta etapa falha. Você ainda pode concluir a tarefa.\n\nPara corrigir, conserte a entidade, instale a integração que tem a ação, ou abra a tarefa e escolha outra entidade.\n\nEste aviso desaparece quando o Home Assistant tem a ação, ou depois da próxima execução bem-sucedida."
     },
     "completion_action_no_service": {
-      "title": "{task_name}: O Home Assistant não tem uma ação de que uma tarefa precisa",
+      "title": "{task_name}: ação ausente",
       "description": "A tarefa [{task}]({task_url}) usa `{entity}` depois de Concluir com a ação `{action}`, mas o Home Assistant não tem esta ação. Você ainda pode concluir a tarefa, mas o Home Keeper não pode fazer esta etapa.\n\nPara corrigir, abra a tarefa e escolha outra entidade.\n\nEste aviso desaparece quando o problema é corrigido."
     }
   }

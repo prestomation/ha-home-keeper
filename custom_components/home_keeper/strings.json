@@ -124,7 +124,7 @@
           "description": "Hours that Snooze moves this task. The snooze dialog starts on this length, and the Snooze button on a notification uses it. Leave empty to use the usual lengths."
         },
         "completion_action": {
-          "name": "Reset or run when done",
+          "name": "Completion action",
           "description": "What Home Keeper does 10 seconds after Done. It can press a button or run a script. It can also turn off a toggle helper or reset a counter. Give a map with 1 entity_id. Only an admin can set or change it."
         },
         "source": {
@@ -234,7 +234,7 @@
           "description": "Hours that Snooze moves this task. Send an empty value to use the usual lengths again."
         },
         "completion_action": {
-          "name": "Reset or run when done",
+          "name": "Completion action",
           "description": "What Home Keeper does 10 seconds after Done. It can press a button or run a script. It can also turn off a toggle helper or reset a counter. Give a map with 1 entity_id. Only an admin can set or change it. Send an empty value to remove it."
         },
         "source": {
@@ -1274,7 +1274,7 @@
               "task_skip_updated": "Skip updated",
               "task_skip_removed": "Skip removed",
               "task_occurrence_moved": "Task occurrence moved",
-              "task_action_finished": "Action after Done ended",
+              "task_action_finished": "Completion action ended",
               "task_overdue": "Task became overdue",
               "task_due_soon": "Task due soon",
               "task_overdue_resolved": "Task no longer overdue",
@@ -1363,8 +1363,8 @@
       "description": "Triggers when a date of a fixed task moves."
     },
     "task_action_finished": {
-      "name": "Action after Done ended",
-      "description": "Triggers when the action after Done of a task ends, with success or not."
+      "name": "Completion action ended",
+      "description": "Triggers when the completion action of a task ends, with success or not."
     },
     "task_skip_updated": {
       "name": "Skip updated",
@@ -1574,23 +1574,23 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name}: the entity to use after Done is gone",
+      "title": "{task_name}: missing entity",
       "description": "The task [{task}]({task_url}) uses `{entity}` after Done, but Home Assistant does not have this entity. You can still complete the task. Home Keeper cannot do this step.\n\nOpen the task to choose another entity, or add the entity again.\n\nThis notice goes away when the problem is repaired."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name}: the script to run after Done cannot load",
+      "title": "{task_name}: invalid script",
       "description": "The task [{task}]({task_url}) runs `{entity}` after Done, but Home Assistant cannot load this script. You can still complete the task, but the script does not run.\n\nTo repair this, [open the script]({script_url}) and correct it, or open the task and choose another entity.\n\nThis notice goes away when the problem is repaired."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name}: the script to run after Done has an unknown action",
+      "title": "{task_name}: unknown script action",
       "description": "The task [{task}]({task_url}) runs `{entity}` after Done. A step of this script, or of a script that it runs, uses the action `{action}`. Home Assistant does not have this action, so the script stops at that step.\n\nTo repair this, [open the script]({script_url}) and change that step, or install the integration that has the action.\n\nThis notice goes away when the problem is repaired."
     },
     "completion_action_entity_action": {
-      "title": "{task_name}: the entity to use after Done has an unknown action",
+      "title": "{task_name}: unknown entity action",
       "description": "The task [{task}]({task_url}) uses `{entity}` after Done. This entity uses the action `{action}`, but Home Assistant does not have this action, so this step fails. You can still complete the task.\n\nCorrect the entity or install the integration that has the action. You can also open the task to choose another entity.\n\nThis notice goes away when Home Assistant has the action, or after the next run that works."
     },
     "completion_action_no_service": {
-      "title": "{task_name}: the action to use after Done is gone",
+      "title": "{task_name}: missing action",
       "description": "The task [{task}]({task_url}) uses `{entity}` after Done with the action `{action}`, but Home Assistant does not have this action. You can still complete the task. Home Keeper cannot do this step.\n\nOpen the task to choose another entity.\n\nThis notice goes away when the problem is repaired."
     }
   }

@@ -352,7 +352,7 @@ function completionMeta(
   return `<div class="hk-hist-meta">${line}${action}${note}${photo}</div>`;
 }
 
-/** What the action after Done did, on a line of its own. */
+/** What the completion action did, on a line of its own. */
 function actionResultHtml(p: PanelHost, result: ActionResult): string {
   const { text, cls, icon } = resultLine(result, p._hass);
   return `<div class="hk-hist-action${cls ? ` ${cls}` : ''}"><ha-icon icon="${icon}"></ha-icon><span>${escapeHTML(

@@ -428,9 +428,9 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.goBack();
   await expect(panel.locator('#hk-list')).toBeVisible();
 
-  // 1h2. The action after Done (#660). The task watches a toggle helper, so the form
+  // 1h2. The completion action (#660). The task watches a toggle helper, so the form
   //      offers to turn that helper off. 1 tap takes the offer, and the task page
-  //      shows it as When done.
+  //      shows it in the row Completion action.
   const actionTask = await createTask({
     name: 'Clean the air purifier filter',
     recurrence_type: 'sensor',

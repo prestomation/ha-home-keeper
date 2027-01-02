@@ -124,7 +124,7 @@
           "description": "Heures dont Reporter décale cette tâche. La boîte Reporter s'ouvre sur cette durée, et le bouton Reporter d'une notification l'utilise. Laissez vide pour les durées habituelles."
         },
         "completion_action": {
-          "name": "Réinitialiser ou exécuter une fois terminé",
+          "name": "Action de fin",
           "description": "Ce que Home Keeper fait 10 secondes après Terminé : il appuie sur un bouton, éteint une entrée interrupteur, réinitialise un compteur ou exécute un script. Donnez une table avec 1 entity_id. Seul un administrateur peut le définir ou le modifier."
         },
         "source": {
@@ -234,7 +234,7 @@
           "description": "Heures dont Reporter décale cette tâche. Envoyez une valeur vide pour revenir aux durées habituelles."
         },
         "completion_action": {
-          "name": "Réinitialiser ou exécuter une fois terminé",
+          "name": "Action de fin",
           "description": "Ce que Home Keeper fait 10 secondes après Terminé : il appuie sur un bouton, éteint une entrée interrupteur, réinitialise un compteur ou exécute un script. Donnez une table avec 1 entity_id. Seul un administrateur peut le définir ou le modifier. Envoyez une valeur vide pour le retirer."
         },
         "source": {
@@ -1274,7 +1274,7 @@
               "task_skip_updated": "Omission mise à jour",
               "task_skip_removed": "Omission supprimée",
               "task_occurrence_moved": "Occurrence de tâche déplacée",
-              "task_action_finished": "Action après Terminé finie",
+              "task_action_finished": "Action de fin terminée",
               "task_overdue": "Tâche devenue en retard",
               "task_due_soon": "Tâche bientôt due",
               "task_overdue_resolved": "Tâche plus en retard",
@@ -1363,8 +1363,8 @@
       "description": "Se déclenche quand une date d'une tâche fixe est déplacée."
     },
     "task_action_finished": {
-      "name": "Action après Terminé finie",
-      "description": "Se déclenche quand l'action après Terminé d'une tâche finit, avec succès ou non."
+      "name": "Action de fin terminée",
+      "description": "Se déclenche quand l'action de fin d'une tâche se termine, avec succès ou non."
     },
     "task_skip_updated": {
       "name": "Omission mise à jour",
@@ -1574,23 +1574,23 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name} : L'entité à utiliser après Terminé n'existe plus",
+      "title": "{task_name} : entité manquante",
       "description": "La tâche [{task}]({task_url}) utilise `{entity}` après Terminé, mais Home Assistant n'a pas cette entité. Vous pouvez toujours terminer la tâche, mais Home Keeper ne peut pas faire cette étape.\n\nPour réparer, ouvrez la tâche et choisissez une autre entité, ou ajoutez de nouveau l'entité.\n\nCet avis disparaît quand le problème est réparé."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name} : Le script à exécuter après Terminé ne peut pas être chargé",
+      "title": "{task_name} : script non valide",
       "description": "La tâche [{task}]({task_url}) exécute `{entity}` après Terminé, mais Home Assistant ne peut pas charger ce script. Vous pouvez toujours terminer la tâche, mais le script ne s'exécute pas.\n\nPour réparer, [ouvrez le script]({script_url}) et corrigez-le, ou ouvrez la tâche et choisissez une autre entité.\n\nCet avis disparaît quand le problème est réparé."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name} : Le script à exécuter après Terminé a une action inconnue",
+      "title": "{task_name} : action inconnue dans le script",
       "description": "La tâche [{task}]({task_url}) exécute `{entity}` après Terminé. Une étape de ce script, ou d'un script qu'il exécute, utilise l'action `{action}`. Home Assistant n'a pas cette action, donc le script s'arrête à cette étape.\n\nPour réparer, [ouvrez le script]({script_url}) et changez cette étape, ou installez l'intégration qui a l'action.\n\nCet avis disparaît quand le problème est réparé."
     },
     "completion_action_entity_action": {
-      "title": "{task_name} : L'entité à utiliser après Terminé a une action inconnue",
+      "title": "{task_name} : action inconnue dans l'entité",
       "description": "La tâche [{task}]({task_url}) utilise `{entity}` après Terminé. Cette entité utilise l'action `{action}`, mais Home Assistant n'a pas cette action, donc cette étape échoue. Vous pouvez toujours terminer la tâche.\n\nPour réparer, corrigez l'entité, installez l'intégration qui a l'action, ou ouvrez la tâche et choisissez une autre entité.\n\nCet avis disparaît quand Home Assistant a l'action, ou après la prochaine exécution réussie."
     },
     "completion_action_no_service": {
-      "title": "{task_name} : Home Assistant n'a pas une action dont une tâche a besoin",
+      "title": "{task_name} : action manquante",
       "description": "La tâche [{task}]({task_url}) utilise `{entity}` après Terminé avec l'action `{action}`, mais Home Assistant n'a pas cette action. Vous pouvez toujours terminer la tâche, mais Home Keeper ne peut pas faire cette étape.\n\nPour réparer, ouvrez la tâche et choisissez une autre entité.\n\nCet avis disparaît quand le problème est réparé."
     }
   }

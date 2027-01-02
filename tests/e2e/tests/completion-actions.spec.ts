@@ -25,12 +25,12 @@ const flagState = async (): Promise<string> =>
   (await listStates()).find((s) => s.entity_id === FLAG)?.state;
 
 /**
- * The action after Done (#660), from the form to the history, with a real helper.
+ * The completion action (#660), from the form to the history, with a real helper.
  *
  * jsdom has no entity picker and no backend, so only this proves that the choice of the
  * form is the one that the integration uses 10 seconds after a tap on Done.
  */
-test.describe('Home Keeper panel: the action after Done', () => {
+test.describe('Home Keeper panel: the completion action', () => {
   test.describe.configure({ timeout: 120_000 });
   let taskId: string | undefined;
 
@@ -98,7 +98,7 @@ test.describe('Home Keeper panel: the action after Done', () => {
     await page.goto('/config/repairs', { waitUntil: 'domcontentloaded' });
     await page
     .locator('ha-list-item-button')
-    .filter({ hasText: 'has an unknown action' })
+    .filter({ hasText: 'unknown script action' })
     .first()
     .click();
     await expect(page.getByText('E2E action failed').first()).toBeVisible();

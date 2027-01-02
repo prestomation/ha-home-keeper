@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: af84dca84149
+source_hash: e204400b904b
 ---
 
 # Architecture
@@ -122,7 +122,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 | [completions](completions.md) | Completion, skip and snooze records |
 | [documents-photos](documents-photos.md) | Appliance documents, completion photos and signed URLs |
 | [task-photos](task-photos.md) | Photos on a task, thumbnails and the cover |
-| [completion-actions](completion-actions.md) | The action after Done, its result and its repair notices |
+| [completion-actions](completion-actions.md) | The completion action, its result and its repair notices |
 | [task-steps](task-steps.md) | The checklist of steps in a task |
 | [sensor-tasks](sensor-tasks.md) | Tasks driven by sensors, meters and problem sensors |
 | [companions-presets](companions-presets.md) | Companion discovery and declarative presets |

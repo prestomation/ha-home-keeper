@@ -1,5 +1,5 @@
 /**
- * Screenshots of the action after Done (#660), for docs/guide/tasks/completion-actions.md
+ * Screenshots of the completion action (#660), for docs/guide/tasks/completion-actions.md
  * and the PR. Not part of the e2e suite. Run from tests/e2e:
  *   SHOT_DIR=../../docs/images npx playwright test \
  *     --config=screenshots-completion-actions.config.ts
@@ -100,7 +100,7 @@ async function resultShots(
   await page.goto('/config/repairs', { waitUntil: 'domcontentloaded' });
   await page
     .locator('ha-list-item-button')
-    .filter({ hasText: 'has an unknown action' })
+    .filter({ hasText: 'unknown script action' })
     .first()
     .click();
   await expect(page.getByText('hk_gone.no_such_action').first()).toBeVisible();
@@ -108,7 +108,7 @@ async function resultShots(
   await docShot(page, phone ? 'completion-action-mobile-repair' : 'completion-action-repair');
 }
 
-test('capture the action after Done', async ({ page }) => {
+test('capture the completion action', async ({ page }) => {
   test.setTimeout(300_000);
   let taskId: string | undefined;
   let failedId: string | undefined;

@@ -204,7 +204,7 @@ EVENT_TASK_DUE_TODAY_SET = f"{DOMAIN}_task_due_today_set"
 # ``previous_to``. Driven by the move_occurrence service and the calendar entity.
 # See docs/EVENTS.md.
 EVENT_TASK_OCCURRENCE_MOVED = f"{DOMAIN}_task_occurrence_moved"
-# The action after Done (``task["completion_action"]``) ended, with success or not.
+# The completion action (``task["completion_action"]``) ended, with success or not.
 # Adds ``completed_at``, ``action_entity_id``, ``result``, ``error`` and ``message``.
 # See docs/EVENTS.md.
 EVENT_TASK_ACTION_FINISHED = f"{DOMAIN}_task_action_finished"

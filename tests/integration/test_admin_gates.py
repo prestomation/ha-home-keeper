@@ -970,7 +970,7 @@ def test_accepted_exception_a_non_admin_sets_part_stock_with_the_number_entity(
         call_service(ha, "home_keeper", "delete_asset", {"asset_id": asset["id"]})
 
 
-# ── the action after Done (#660) ─────────────────────────────────────────────
+# ── the completion action (#660) ─────────────────────────────────────────────
 #
 # The action runs without the permissions of the person who completes the task. So
 # only an admin can set, change or remove it, on both surfaces.

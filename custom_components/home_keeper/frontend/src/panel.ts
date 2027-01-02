@@ -1724,7 +1724,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
       return;
     }
     const payload = buildTaskPayload(task);
-    // Only an admin can change the action after Done, so nobody else sends it. An
+    // Only an admin can change the completion action, so nobody else sends it. An
     // action that an admin changed while this form was open then stays.
     if (this._readOnly()) delete payload.completion_action;
     // The form can close, and a new one can open, before the server answers. Each

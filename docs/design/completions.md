@@ -9,7 +9,7 @@ implements:
   - custom_components/home_keeper/repeats.py
   - custom_components/home_keeper/undo_chain.py
 related: [completion-actions, recurrence, store, task-steps, appliances, documents-photos, sensor-tasks, events-api, frontend]
-source_hash: 08483ff45869
+source_hash: 01f3682c3b07
 ---
 
 # Completions
@@ -49,7 +49,7 @@ Each entry is a dict keyed on its ISO `ts`, its identity for every change:
 | `photo` | site-relative or http(s) image URL | `ha-picture-upload` |
 | `who` | `person.*` entity id | user |
 | `reading` | float | sensor, editable |
-| `action_result` | dict | the [action after Done](completion-actions.md) |
+| `action_result` | dict | the [completion action](completion-actions.md) |
 | `steps_checked`, `steps_total`, `steps_groups_checked` | ids, count, ids | the [steps](task-steps.md) that Done cleared |
 | `prior_due`, `pruned_moves`, `meter_start` | internal | store bookkeeping |
 

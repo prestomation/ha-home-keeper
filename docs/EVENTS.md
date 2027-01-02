@@ -104,7 +104,7 @@ also `sensor` for a sensor edit. An overdue task also fires `home_keeper_task_ov
 **Task photos.** A new, removed or moved photo fires `home_keeper_task_updated` with
 `changed_fields: ["photos"]`. There is no separate photo event.
 
-**Completion actions.** `home_keeper_task_action_finished` fires when the action after Done ends.
+**Completion actions.** `home_keeper_task_action_finished` fires when the completion action ends.
 It adds `action_entity_id`, `completed_at` and `result` (`done` or `failed`). A failure has an
 `error` code, and for some codes a `message`. Its context is that of the action.
 

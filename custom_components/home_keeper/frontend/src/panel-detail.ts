@@ -577,7 +577,7 @@ function taskDetail(p: PanelHost, task: Task): string {
       <div class="hk-subtab-body">${bodies[tab]}</div>`;
 }
 
-/** The "When done" row: what the action does, as a button that opens its entity. */
+/** The "Completion action" row: what the action does, as a button that opens its entity. */
 function actionRow(p: PanelHost, task: Task): string {
   const entity = actionEntity(task);
   if (!entity) return '';

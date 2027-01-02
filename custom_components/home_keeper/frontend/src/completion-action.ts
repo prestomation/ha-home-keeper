@@ -1,5 +1,5 @@
 /**
- * The action after Done (#660), as text: what it will do, what it did, and why it
+ * The completion action (#660), as text: what it will do, what it did, and why it
  * failed. Pure: each function takes the task and `hass` and returns text, so the form,
  * the task page and the history say the same thing.
  *
@@ -162,7 +162,7 @@ export function failureText(
   const isSensor = result.entity_id === task.sensor?.entity_id;
   return {
     chip: t(isScript ? 'afterDone.scriptFailed' : 'afterDone.resetFailed'),
-    title: actionText(result.entity_id, hass),
-    body: `${cause} ${t(isSensor ? 'afterDone.adviceDue' : 'afterDone.advice')}`,
+    title: t('afterDone.label'),
+    body: `${actionText(result.entity_id, hass)}. ${cause} ${t(isSensor ? 'afterDone.adviceDue' : 'afterDone.advice')}`,
   };
 }

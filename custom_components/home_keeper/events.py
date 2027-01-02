@@ -346,7 +346,7 @@ def _completed_message(data: Mapping[str, Any], on_day: str) -> str:
     return message
 
 
-#: What the action after Done did, for the domain of its entity.
+#: What the completion action did, for the domain of its entity.
 _ACTION_VERBS = {"input_boolean": "turned off", "counter": "reset", "script": "ran"}
 
 

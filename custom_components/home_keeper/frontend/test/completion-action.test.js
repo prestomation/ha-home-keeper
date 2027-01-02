@@ -196,9 +196,9 @@ describe('the failure on the task page', () => {
     const r = failed({ error: 'unavailable' });
     expect(failureText(task([r], { sensor: { entity_id: HELPER } }), r, hass, 'en')).toEqual({
       chip: 'Reset failed',
-      title: 'Turn off Filter dirty',
+      title: 'Completion action',
       body:
-        'Failed on Dec 31, 2026: Filter dirty was not available. ' +
+        'Turn off Filter dirty. Failed on Dec 31, 2026: Filter dirty was not available. ' +
         'Do this step yourself, or this task cannot become due again.',
     });
   });
@@ -207,8 +207,10 @@ describe('the failure on the task page', () => {
     const r = failed({ entity_id: 'script.x', error: 'interrupted' });
     expect(failureText(task([r]), r, hass, 'en')).toEqual({
       chip: 'Script failed',
-      title: 'Run script.x',
-      body: 'Result not known, because Home Assistant stopped. Do this step yourself.',
+      title: 'Completion action',
+      body:
+        'Run script.x. Result not known, because Home Assistant stopped. ' +
+        'Do this step yourself.',
     });
   });
 });

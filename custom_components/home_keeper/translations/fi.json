@@ -124,7 +124,7 @@
           "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lykkää-ikkuna alkaa tästä pituudesta, ja ilmoituksen Lykkää-painike käyttää sitä. Jätä tyhjäksi, niin tavalliset pituudet ovat käytössä."
         },
         "completion_action": {
-          "name": "Nollaa tai suorita, kun valmis",
+          "name": "Suorituksen jälkeinen toiminto",
           "description": "Mitä Home Keeper tekee 10 sekuntia Valmis-painalluksen jälkeen: se painaa painiketta, kytkee kytkinapurin pois, nollaa laskurin tai suorittaa skriptin. Anna kartta, jossa on 1 entity_id. Vain ylläpitäjä voi asettaa tai muuttaa sen."
         },
         "source": {
@@ -234,7 +234,7 @@
           "description": "Tunnit, joilla Lykkää siirtää tätä tehtävää. Lähetä tyhjä arvo palataksesi tavallisiin pituuksiin."
         },
         "completion_action": {
-          "name": "Nollaa tai suorita, kun valmis",
+          "name": "Suorituksen jälkeinen toiminto",
           "description": "Mitä Home Keeper tekee 10 sekuntia Valmis-painalluksen jälkeen: se painaa painiketta, kytkee kytkinapurin pois, nollaa laskurin tai suorittaa skriptin. Anna kartta, jossa on 1 entity_id. Vain ylläpitäjä voi asettaa tai muuttaa sen. Poista se lähettämällä tyhjä arvo."
         },
         "source": {
@@ -1274,7 +1274,7 @@
               "task_skip_updated": "Ohitus päivitetty",
               "task_skip_removed": "Ohitus poistettu",
               "task_occurrence_moved": "Tehtävän esiintymä siirretty",
-              "task_action_finished": "Valmis-painalluksen jälkeinen toiminto päättyi",
+              "task_action_finished": "Suorituksen jälkeinen toiminto päättyi",
               "task_overdue": "Tehtävä erääntyi",
               "task_due_soon": "Tehtävä erääntyy pian",
               "task_overdue_resolved": "Tehtävä ei enää myöhässä",
@@ -1363,8 +1363,8 @@
       "description": "Laukeaa, kun kiinteän tehtävän päivämäärä siirtyy."
     },
     "task_action_finished": {
-      "name": "Valmis-painalluksen jälkeinen toiminto päättyi",
-      "description": "Laukeaa, kun tehtävän Valmis-painalluksen jälkeinen toiminto päättyy, onnistui se tai ei."
+      "name": "Suorituksen jälkeinen toiminto päättyi",
+      "description": "Laukeaa, kun tehtävän suorituksen jälkeinen toiminto päättyy, onnistui se tai ei."
     },
     "task_skip_updated": {
       "name": "Ohitus päivitetty",
@@ -1574,23 +1574,23 @@
   },
   "issues": {
     "completion_action_missing": {
-      "title": "{task_name}: Valmis-painalluksen jälkeen käytettävää entiteettiä ei enää ole",
+      "title": "{task_name}: puuttuva entiteetti",
       "description": "Tehtävä [{task}]({task_url}) käyttää Valmis-painalluksen jälkeen entiteettiä `{entity}`, mutta Home Assistantissa ei ole sitä. Voit edelleen kuitata tehtävän, mutta Home Keeper ei voi tehdä tätä vaihetta.\n\nKorjaa avaamalla tehtävä ja valitsemalla toinen entiteetti, tai lisää entiteetti uudelleen.\n\nTämä ilmoitus poistuu, kun ongelma on korjattu."
     },
     "completion_action_script_invalid": {
-      "title": "{task_name}: Valmis-painalluksen jälkeen suoritettavaa skriptiä ei voi ladata",
+      "title": "{task_name}: virheellinen skripti",
       "description": "Tehtävä [{task}]({task_url}) suorittaa Valmis-painalluksen jälkeen skriptin `{entity}`, mutta Home Assistant ei voi ladata sitä. Voit edelleen kuitata tehtävän, mutta skriptiä ei suoriteta.\n\nKorjaa [avaamalla skripti]({script_url}) ja muokkaamalla sitä, tai avaa tehtävä ja valitse toinen entiteetti.\n\nTämä ilmoitus poistuu, kun ongelma on korjattu."
     },
     "completion_action_unknown_action": {
-      "title": "{task_name}: Valmis-painalluksen jälkeen suoritettavassa skriptissä on tuntematon toiminto",
+      "title": "{task_name}: tuntematon toiminto skriptissä",
       "description": "Tehtävä [{task}]({task_url}) suorittaa Valmis-painalluksen jälkeen skriptin `{entity}`. Sen vaihe, tai sen suorittaman skriptin vaihe, käyttää toimintoa `{action}`. Home Assistantissa ei ole tätä toimintoa, joten skripti pysähtyy siihen vaiheeseen.\n\nKorjaa [avaamalla skripti]({script_url}) ja muuttamalla vaihetta, tai asenna integraatio, jossa toiminto on.\n\nTämä ilmoitus poistuu, kun ongelma on korjattu."
     },
     "completion_action_entity_action": {
-      "title": "{task_name}: Valmis-painalluksen jälkeen käytettävässä entiteetissä on tuntematon toiminto",
+      "title": "{task_name}: tuntematon toiminto entiteetissä",
       "description": "Tehtävä [{task}]({task_url}) käyttää Valmis-painalluksen jälkeen entiteettiä `{entity}`. Tämä entiteetti käyttää toimintoa `{action}`, mutta Home Assistantissa ei ole tätä toimintoa, joten tämä vaihe epäonnistuu. Voit edelleen kuitata tehtävän.\n\nKorjaa entiteetti, asenna integraatio, jossa toiminto on, tai avaa tehtävä ja valitse toinen entiteetti.\n\nTämä ilmoitus poistuu, kun toiminto on Home Assistantissa, tai seuraavan onnistuneen suorituksen jälkeen."
     },
     "completion_action_no_service": {
-      "title": "{task_name}: Home Assistantista puuttuu toiminto, jota tehtävä tarvitsee",
+      "title": "{task_name}: puuttuva toiminto",
       "description": "Tehtävä [{task}]({task_url}) käyttää Valmis-painalluksen jälkeen entiteettiä `{entity}` toiminnolla `{action}`, mutta Home Assistantissa ei ole tätä toimintoa. Voit edelleen kuitata tehtävän, mutta Home Keeper ei voi tehdä tätä vaihetta.\n\nKorjaa avaamalla tehtävä ja valitsemalla toinen entiteetti.\n\nTämä ilmoitus poistuu, kun ongelma on korjattu."
     }
   }

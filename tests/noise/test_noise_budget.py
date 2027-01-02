@@ -204,7 +204,7 @@ def test_delete_task(ha: HomeAssistantClient, baseline: Baseline, shared: dict) 
 
 
 def test_completion_action(ha: HomeAssistantClient, baseline: Baseline) -> None:
-    # The action after Done (#660) listens to its entity and to the services. So a
+    # The completion action (#660) listens to its entity and to the services. So a
     # helper that changes must write nothing, and 1 Done must give 1 action.
     helper = {"entity_id": "input_boolean.hk_action_flag"}
     task_id = _add(ha, "Noise action", completion_action=helper)

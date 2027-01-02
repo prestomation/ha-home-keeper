@@ -94,7 +94,7 @@ bookkeeping setters (which also skip an unchanged save), `set_sensor_baseline` w
   calls `_archive_task_history`. The due time (`async_apply_due_time`) goes to each recurrence call.
 - **History:** `complete_task` and the edit, move and delete methods for completions and skips. They
   re-anchor the schedule and meter, draw or return part stock and correct `last_replaced`.
-- **Action after Done:** `_stamp_action` records the run, `async_start_action` and
+- **Completion action:** `_stamp_action` records the run, `async_start_action` and
   `async_finish_action` move it on ([completion-actions](completion-actions.md)).
 - **Appliances:** CRUD, archive, ownership, stock (`_emit_stock_event`), files (`_mutate_asset`).
 - **Task photos:** add, remove and set the cover through `_mutate_task_photos`. `_save`

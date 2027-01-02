@@ -1,5 +1,5 @@
 /**
- * The action after Done in the panel (#660): the picker in the form, the row, the
+ * The completion action in the panel (#660): the picker in the form, the row, the
  * failure and the history on the task page, and what a user who is not an admin gets.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -181,7 +181,8 @@ describe('the task page', () => {
       task({ completion_action: { entity_id: HELPER }, completions: [failed] }),
     );
     const alert = await find('.hk-action-failed');
-    expect(alert.getAttribute('title')).toBe('Turn off Filter dirty');
+    expect(alert.getAttribute('title')).toBe('Completion action');
+    expect(alert.textContent).toContain('Turn off Filter dirty. Failed on ');
     expect(alert.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(root.querySelector('.hk-action-chip').getAttribute('label')).toBe('Reset failed');
     expect(root.querySelector('img')).toBeNull();

@@ -209,7 +209,7 @@ add_task:
           unit_of_measurement: h
           mode: box
     completion_action:
-      name: Reset or run when done
+      name: Completion action
       description: >-
         What Home Keeper does 10 seconds after Done. It can press a button or run a
         script. It can also turn off a toggle helper or reset a counter. Give a map
@@ -431,7 +431,7 @@ update_task:
           unit_of_measurement: h
           mode: box
     completion_action:
-      name: Reset or run when done
+      name: Completion action
       description: >-
         What Home Keeper does 10 seconds after Done. It can press a button or run a
         script. It can also turn off a toggle helper or reset a counter. Give a map

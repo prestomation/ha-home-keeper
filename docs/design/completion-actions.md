@@ -7,7 +7,7 @@ implements:
   - custom_components/home_keeper/action_repairs.py
   - custom_components/home_keeper/frontend/src/completion-action.ts
 related: [completions, store, events-api, sensor-tasks, transfer, frontend]
-source_hash: d1e78ad41eb7
+source_hash: acaa25751aaf
 ---
 
 # Completion actions

@@ -132,7 +132,7 @@ def _check_template_binding(
 def _check_completion_action(
     connection: websocket_api.ActiveConnection, task: dict | None, payload: dict
 ) -> None:
-    """Refuse a non-admin connection that sets or changes the action after Done.
+    """Refuse a non-admin connection that sets or changes the completion action.
 
     The websocket twin of ``_verify_completion_action`` in ``__init__.py``.
     """

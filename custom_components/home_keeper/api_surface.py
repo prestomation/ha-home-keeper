@@ -574,7 +574,7 @@ EVENTS: tuple[EventSpec, ...] = (
         "EVENT_TASK_ACTION_FINISHED",
         "fired",
         "task",
-        "the action after Done ends, with success or not; an undo before the action "
+        "the completion action ends, with success or not; an undo before the action "
         "starts means no event",
         extra=(
             Field("completed_at", "str", "the timestamp of the completion, ISO"),
@@ -1316,7 +1316,7 @@ SURFACE_KINDS: tuple[SurfaceKind, ...] = (
     SurfaceKind(
         "Repairs",
         "published",
-        "One notice for each task whose action after Done cannot work. Home Keeper "
+        "One notice for each task whose completion action cannot work. Home Keeper "
         "deletes it when the cause is gone.",
     ),
     SurfaceKind(

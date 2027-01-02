@@ -115,7 +115,7 @@ task can also need to correct the stock of a part. For this reason, these 2 writ
 
 ## Completion actions
 
-The action after Done uses 1 entity (a button, a helper or a script). Each signed-in
+The completion action uses 1 entity (a button, a helper or a script). Each signed-in
 user can start this action with a completion. Only an admin can choose the entity:
 
 - A call that sets, changes or removes `completion_action` needs an admin. A call that sends the

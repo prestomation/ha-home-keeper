@@ -134,7 +134,7 @@ describe('live refresh: a change during a load', () => {
 
   it('loads a saved change that comes just after another change (#660)', async () => {
     const { ctl } = await setup();
-    // The coordinator refreshes, and 1 second later the action after Done ends.
+    // The coordinator refreshes, and 1 second later the completion action ends.
     ctl.change('v1');
     ctl.push();
     await waitFor(() => ctl.pending.length === 1);

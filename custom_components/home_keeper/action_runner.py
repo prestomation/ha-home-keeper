@@ -1,4 +1,4 @@
-"""Runs the action after Done: press, turn off, reset or run 1 entity (#660).
+"""Runs the completion action: press, turn off, reset or run 1 entity (#660).
 
 ``store.complete_task`` records on the completion that a run waits. This module
 starts it 10 seconds later, checks the entity after the call, and saves the result
