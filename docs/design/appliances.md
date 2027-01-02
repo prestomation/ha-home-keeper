@@ -93,13 +93,12 @@ save drops links to a removed part, so the Remove part confirm names those tasks
 
 `assets.PART_USER_KEYS` (stock, place) and `assets.PART_OWNER_KEYS` split every part key. On a
 managed appliance the owner writes the rest (`assets.apply_managed_parts`), and a part it drops
-stays if it tracks stock or another part uses it. The place is `area_id`, `where` or both, else
+stays if it tracks stock or another part uses it. The place is `area_id` and `where`, else
 `effectiveAreaId` of the appliance (`partPlace`). An edit keeps an omitted `PART_KEEP_KEYS` field.
 Its area must exist (`assets.unknown_part_area`). A part with a `stock_source` uses the stock of
-that part (`assets.stock_owner`) for its count, place, entities, events and buy task.
+that part (`assets.stock_owner`) for count, place, entities, events and buy task.
 `assets.stock_source_fault` allows 1 level. `assets.check_shared_amounts` refuses a link with an old
-amount, `assets.refuse_used_stock` a delete of a used part. A new unit drops old amounts
-(`assets.drop_old_amounts`).
+amount, `assets.refuse_used_stock` a used-part delete. A new unit runs `assets.drop_old_amounts`.
 
 ### Wear tasks and counted wear
 
