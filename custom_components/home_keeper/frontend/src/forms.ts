@@ -12,7 +12,7 @@ import {
   withSimpleChange,
   type SimpleFreq,
 } from './rrule';
-import { LINE_STYLES, normalizeLineStyle } from './shopping-preview';
+import { LINE_STYLES, normalizeLineStyle } from './line-style';
 import {
   COMPANION_KEY_DECLARATIVE_PREFIX,
   COMPANION_KEY_PROBLEM_SENSORS,
@@ -2111,24 +2111,6 @@ function lineStyleField(name: string): FormField {
   };
 }
 
-/**
- * The `ha-form` schema for the Settings tab's **Shopping list** card — the one
- * to-do list auto-buy reminders are mirrored onto (empty turns the mirror off), and,
- * once *target* names one, how a reminder's line reads on it.
- * Home Keeper's own to-do lists are excluded from the picker: mirroring a list
- * onto itself is a loop, and ours accepts no new items anyway.
- */
-export function shoppingSchema(exclude: string[] = [], target = ''): FormField[] {
-  const fields: FormField[] = [
-    { name: 'shopping_list_entity', selector: selEntity({ domain: 'todo' }, false, exclude) },
-  ];
-  // How a line reads on the list only matters once there is a list to read it on.
-  if (target) {
-    fields.push(lineStyleField('shopping_line_style'));
-  }
-  return fields;
-}
-
 // ── appliance form schemas ──────────────────────────────────────────────────
 // The appliance editor's field sets. Panel-only (the dashboard card has no
 // appliance editor), but they live here with the task form's for the same reason:
@@ -2875,7 +2857,7 @@ export function toProfileSync(raw: SyncLike): ProfileSync {
  *
  * There is no separate on/off control — an empty picker *is* off — so the picker is
  * single-valued (a `multiple` one saves an array the backend reads as unusable).
- * *exclude* drops Home Keeper's own to-do lists, exactly as `shoppingSchema` does:
+ * *exclude* drops Home Keeper's own to-do lists, because the sync cannot write to them:
  * mirroring a list onto itself is a loop, and ours accepts no new items anyway.
  *
  * *buy* is the profile's choice for buy tasks. The switch shows for `include` only:

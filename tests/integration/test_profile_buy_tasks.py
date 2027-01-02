@@ -167,3 +167,46 @@ def test_a_backup_from_an_older_version_imports_with_both_keys(ha, low_part):
     assert profile["filter"]["buy_tasks"] == "exclude"
     assert profile["sync"]["include_buy_tasks"] is False
     assert profile["sync"]["line_style"] == "with_verb"
+
+
+def _shopping(ha):
+    return next(p for p in _profiles(ha) if p["id"] == "home_keeper_shopping")
+
+
+def test_the_old_option_makes_the_shopping_profile(ha, low_part, non_admin):  # noqa: F811
+    """The list works as before, and each user sees the profile."""
+    _set(ha, shopping_list_entity=SHOP, shopping_line_style="product_only")
+    stock = low_part()
+    assert _poll(lambda: _open(ha, SHOP) == [f"{PART} (×4)"])
+    [line] = _items(ha, SHOP)
+
+    shopping = _shopping(ha)
+    assert shopping["name"] == "Shopping"
+    assert shopping["filter"]["buy_tasks"] == "only"
+    assert shopping["sync"]["entity_id"] == SHOP
+    assert shopping in _profiles(non_admin)
+
+    # The same line gets the other text, and a tick buys the part.
+    shopping["sync"]["line_style"] = "with_verb"
+    _set(ha, profiles=[shopping])
+    assert _poll(lambda: _open(ha, SHOP) == [LINE])
+    assert [i["uid"] for i in _items(ha, SHOP)] == [line["uid"]]
+    data = {"entity_id": SHOP, "item": line["uid"], "status": "completed"}
+    call_service(ha, "todo", "update_item", data)
+    assert _poll(lambda: stock() == 5)
+
+
+def test_a_deleted_shopping_profile_takes_its_line_back(ha, low_part):
+    """A profiles list alone keeps the profile. The cleared list deletes it."""
+    _set(ha, shopping_list_entity=SHOP)
+    low_part()
+    assert _poll(lambda: _open(ha, SHOP) == [LINE])
+    [line] = _items(ha, SHOP)
+    shopping = _shopping(ha)
+    _set(ha, profiles=[])
+    assert _shopping(ha) == shopping
+    assert _items(ha, SHOP) == [line]
+
+    _set(ha, profiles=[], shopping_list_entity="")
+    assert _poll(lambda: _items(ha, SHOP) == [])
+    assert all(p["id"] != "home_keeper_shopping" for p in _profiles(ha))

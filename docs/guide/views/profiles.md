@@ -26,6 +26,13 @@ In an automation or script, use the name `All tasks` or the id `home_keeper_all_
 If a Profile of yours has the name `All tasks`, the name selects your Profile and the id
 selects the built-in one.
 
+#### The profile Shopping
+
+A profile named **Shopping** puts your
+[buy tasks on a shopping list](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list).
+If you had selected a shopping list, Home Keeper adds this profile for you. You can edit or
+delete it as you can each profile that you add.
+
 #### Status tiers
 
 The **Include** setting has 3 tiers. Each tier includes the tiers before it:

@@ -87,8 +87,8 @@ def _entry(options: dict[str, Any]) -> Any:
 def _normalized() -> dict[str, Any]:
     """``_FULL`` as it reads back: the profile/notification normalizers fill in
     their own defaults, so a preserved value equals the *normalized* one, not the
-    raw fixture."""
-    return opts.current_options(_entry(_FULL))
+    raw fixture. The shape is the saved one, which is what the flow returns."""
+    return opts.stored_options(opts.current_options(_entry(_FULL)))
 
 
 # --------------------------------------------------------------------------- merge
@@ -96,7 +96,7 @@ def _normalized() -> dict[str, Any]:
 
 def test_merge_flow_input_preserves_the_keys_the_form_does_not_render() -> None:
     """The bug: a save wiped profiles, notifications and dismissed companions."""
-    before = opts.current_options(_entry(_FULL))
+    before = _normalized()
 
     merged = opts.merge_flow_input(_entry(_FULL), _SUBMISSION)
 
@@ -590,7 +590,7 @@ def test_the_options_flow_cannot_remove_a_profile() -> None:
     cannot reach it.
     """
     assert const.OPTION_PROFILES not in opts.FLOW_OPTIONS
-    base = opts.current_options(_entry(_FULL))
+    base = _normalized()
     merged = opts.merge_flow_input(_entry(_FULL), _SUBMISSION)
     assert merged[const.OPTION_PROFILES] == base[const.OPTION_PROFILES]
     assert opts.profile_removals_in_use(base, merged) == []

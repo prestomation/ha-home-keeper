@@ -32,18 +32,18 @@ test.describe('Home Keeper panel — Settings on a narrow screen', { tag: '@narr
 
     // One row per section, and the rail they replace is not on screen.
     const rows = panel.locator('.hk-index-row');
-    await expect(rows).toHaveCount(10);
+    await expect(rows).toHaveCount(9);
     await expect(panel.locator('.hk-settings-rail')).toBeHidden();
     // The row states the section's current value, so the index answers "is the sync
     // on" without opening anything — the job the rail does on a wide screen.
-    await expect(panel.locator('.hk-index-row[data-section="shopping"]')).toContainText(
-      /not synced/i,
+    await expect(panel.locator('.hk-index-row[data-section="problem"]')).toContainText(
+      /synced as tasks/i,
     );
     // *Every* row, not just that one. The three sections whose summary is the names of
     // what they hold (Profiles, Notifications, Companions) said nothing at all when
     // they held nothing — the join produced an empty string and fell through. Which
     // meant the index went quiet in exactly the state a new install is in, and this
-    // test passed anyway because it only ever looked at `shopping`.
+    // test passed anyway because it only ever looked at 1 of them.
     const silent = await panel.evaluate((el) =>
       Array.from(el.shadowRoot!.querySelectorAll('.hk-index-row'))
         .filter((r) => !r.querySelector('.hk-index-sum')?.textContent?.trim())
@@ -69,7 +69,7 @@ test.describe('Home Keeper panel — Settings on a narrow screen', { tag: '@narr
     await expect(panel.locator('#hk-settings')).toBeVisible();
     await expect(panel.locator('.hk-settings-backbar')).toBeVisible();
     // Its five siblings are off the screen — that is the point of the split.
-    await expect(panel.locator('#hk-settings-shopping')).toBeHidden();
+    await expect(panel.locator('#hk-settings-cost')).toBeHidden();
     await expect(panel.locator('#hk-profiles')).toBeHidden();
     await expect(panel.locator('.hk-index-row').first()).toBeHidden();
 
@@ -100,7 +100,7 @@ test.describe('Home Keeper panel — Settings on a narrow screen', { tag: '@narr
   test('an unknown section falls back to the index rather than a blank page', async ({ page }) => {
     await page.goto('/home-keeper/settings/nonsense');
     const panel = page.locator('home-keeper-panel').first();
-    await expect(panel.locator('.hk-index-row')).toHaveCount(10);
+    await expect(panel.locator('.hk-index-row')).toHaveCount(9);
   });
 
 });

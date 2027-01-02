@@ -7,6 +7,11 @@ You can also change the options under
 **Settings → Devices & services → Home Keeper → Configure**, or with the
 `home_keeper.set_options` service.
 
+The `shopping_list_entity` and `shopping_line_style` fields of that service are deprecated.
+Use the `sync` block of a profile in the `profiles` field.
+If you send `profiles` without the profile Shopping, Home Keeper keeps that profile. To delete it,
+send `shopping_list_entity: ""` in the same call.
+
 The tab has these sections:
 
 - **General**: choose how long completed one-off tasks are kept, and turn the
@@ -16,8 +21,6 @@ The tab has these sections:
   [Due time](#due-time).
 - **Cost tracking**: choose the periods for [cost totals](./costs.md), and whether the
   panel shows them.
-- **Shopping list**: pick a to-do list for your
-  [buy tasks](../appliances/appliances.md#send-buy-reminders-to-your-shopping-list).
 - **Profiles**: save filters that you can use again. See [Profiles](./profiles.md).
 - **Notifications**: set up [notifications](./notifications.md).
 - **Problem sensor sync**: turn problem sensors into tasks. You can exclude entities,
@@ -29,7 +32,7 @@ The tab has these sections:
   export the [appliance report](../automation/import-export.md#appliance-report) here.
   See [Import and export](../automation/import-export.md).
 
-![The Home Keeper Settings tab, showing the General, Shopping list and problem-sensor sync cards](../../images/17-panel-settings.png)
+![The Home Keeper Settings tab, showing the General and problem-sensor sync cards](../../images/17-panel-settings.png)
 
 #### Due time
 

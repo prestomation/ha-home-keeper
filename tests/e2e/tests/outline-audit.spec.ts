@@ -65,7 +65,6 @@ const SETTINGS = [
   'general',
   'duetime',
   'cost',
-  'shopping',
   'problem',
   'skipsnooze',
   'profiles',

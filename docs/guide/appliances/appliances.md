@@ -234,18 +234,27 @@ Profile counts it as overdue.
 ##### Send buy reminders to your shopping list
 
 Home Keeper can add buy tasks to a to-do list, such as the Home Assistant shopping list, a
-Local To-do list, or Bring!. Select the list in **Settings → Shopping list**. To turn this
-off, clear the setting. A [Profile](../views/profiles.md) can also
-[put buy tasks on its to-do list](../views/todo-sync.md#buy-tasks).
+Local To-do list, or Bring!. A [Profile](../views/profiles.md) sets the list.
 
-**Line text on the list** sets how each item is named:
+If you had selected a shopping list, you have the profile **Shopping** for that list.
+The list keeps its items. If you have no shopping list, make a profile:
+
+1. Open **Settings → Profiles** and select **Add profile**.
+2. Set **Buy tasks** to **Only buy tasks**.
+3. Select a list under **Sync to a to-do list**.
+
+In the profile, you can select a different list or set a filter. To stop the sync, clear the
+list or delete the profile. The profile sends no notifications until you select it in a
+[notification](../views/notifications.md).
+
+**Text for buy tasks** sets how each item is named:
 
 - **Buy fabric softener** (the default) uses the name of the buy task.
 - **Fabric softener** uses the name of the part. This suits a list that only holds products,
   such as Bring!.
 
 This setting only changes the list. The panel, calendar, and notifications use the name of
-the task. A preview under the setting shows how your buy tasks look on the list.
+the task.
 
 The item also shows how much to buy, such as "500 ml" for a part that is
 [measured in a unit](#stock-you-measure-rather-than-count), or "×2" for a restock quantity
@@ -271,9 +280,9 @@ give an item on the list, if the list gives each item an ID, as the Home Assista
 list does. Names that you have not changed follow the name of the part and the Home
 Assistant language.
 
-![The Settings tab's Shopping list card, with a to-do list picked, the product name selected, and the preview](../../images/45-panel-settings-shopping.png)
+![The profile Shopping in Settings → Profiles, set to sync its buy tasks to a to-do list](../../images/45-panel-profile-shopping.png)
 
-![The Shopping list card on a phone](../../images/45e-panel-mobile-settings-shopping.png)
+![The profile Shopping on a phone, with its to-do list and the text for buy tasks](../../images/45e-panel-mobile-profile-shopping.png)
 
 ![A buy reminder on the household shopping list card](../../images/46-shopping-list-buy-reminder.png)
 

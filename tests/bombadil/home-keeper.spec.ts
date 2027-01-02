@@ -136,7 +136,7 @@ export const listRowsMatchData = always(
 // ── actions ──────────────────────────────────────────────────────────────────
 
 const SECTIONS = [
-  'general', 'duetime', 'cost', 'shopping', 'problem', 'skipsnooze',
+  'general', 'duetime', 'cost', 'problem', 'skipsnooze',
   'profiles', 'notifications', 'companions', 'transfer',
 ];
 

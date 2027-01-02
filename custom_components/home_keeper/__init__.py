@@ -2115,6 +2115,7 @@ def _register_services(hass: HomeAssistant) -> None:
         await _verify_admin(call)
         coord = _coordinator()
         deprecations.warn_exclude_shopping(call.data)
+        deprecations.warn_shopping_options(call.data)
         try:
             await options.async_set_options(hass, coord.entry, dict(call.data))
         except options.ProfileInUseError as err:

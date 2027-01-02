@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "Een gesynchroniseerde taak sluit pas wanneer de bronintegratie het probleem oplost, niet wanneer je op Klaar tikt. Herinneringen ervoor bieden Uitstellen in plaats van Klaar.",
           "one_off_retention_days": "Verwijder een voltooide one-off-taak automatisch zoveel dagen na voltooiing. Bij 0 worden voltooide one-offs voor altijd bewaard.",
-          "shopping_list_entity": "Synchroniseert automatische koopherinneringen met deze takenlijst. Een item daar afvinken voltooit de herinnering in Home Keeper en vult de voorraad van het onderdeel aan. Laat leeg om de synchronisatie uit te schakelen.",
-          "shopping_line_style": "Hoe een koopherinnering op de boodschappenlijst staat. 'Alleen product' toont de naam van het onderdeel zonder werkwoord, bijvoorbeeld 'Wasverzachter' in plaats van 'Wasverzachter kopen'.",
+          "shopping_list_entity": "De takenlijst van het profiel 'Shopping' in het Home Keeper-paneel. Laat leeg om de synchronisatie uit te schakelen.",
+          "shopping_line_style": "Hoe een kooptaak op de lijst van het profiel 'Shopping' staat. 'Alleen product' toont de naam van het onderdeel zonder werkwoord, bijvoorbeeld 'Wasverzachter' in plaats van 'Wasverzachter kopen'.",
           "due_time_mode": "Wanneer een taak die na elke voltooiing terugkomt, vervalt. Met een vaste tijd vervalt de taak op die tijd op de vervaldatum. Ook uitstel eindigt op die tijd.",
           "due_time": "De lokale tijd waarop deze taken vervallen. Alleen gebruikt bij een vaste tijd."
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "Boodschappenlijst",
-          "description": "Een bestaande takenlijst om automatische koopherinneringen mee te synchroniseren. Een item daar afvinken voltooit de herinnering en vult de voorraad aan. Een leeg veld schakelt dit uit."
+          "description": "Verouderd: gebruik in plaats daarvan een profiel. De takenlijst van het profiel 'Shopping'."
         },
         "shopping_line_style": {
           "name": "Tekst op de boodschappenlijst",
-          "description": "Hoe een koopherinnering op de boodschappenlijst staat. with_verb (standaard) toont de naam van de herinnering, bijvoorbeeld 'Wasverzachter kopen'. product_only toont alleen de naam van het onderdeel."
+          "description": "Verouderd: gebruik in plaats daarvan een profiel. De tekst van elke regel op de lijst, with_verb of product_only."
         },
         "due_time_mode": {
           "name": "Vervaltijd",

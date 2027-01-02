@@ -60,6 +60,7 @@ from homeassistant.core import (
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
+from .models import StoreClosedError
 from .shopping import normalize_items
 from .todo_items import (
     CAP_DESCRIPTION,
@@ -248,6 +249,12 @@ class TodoSyncDriver(ABC):
                     self._logger.warning(self._unsettled_warning, self._MAX_PASSES)
                 else:
                     self._follow_up_later()
+        except StoreClosedError:
+            # An unload closed the store during the pass. The next start runs a full
+            # pass, so no tick is lost. A line that this pass added can count as
+            # ``adopted`` then, because its entry was not saved.
+            if not self._stopped:
+                self._logger.exception(self._failed_pass_message)
         except Exception:  # a broken list must never break what triggered us
             self._logger.exception(self._failed_pass_message)
         finally:

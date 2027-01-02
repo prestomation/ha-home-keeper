@@ -182,13 +182,13 @@
     "44-panel-shopping-filter.png": {"kind": "evidence"},
     "44-panel-task-tag-form.png": {"kind": "guide", "capture": "screenshots-nfc"},
     "44b-panel-task-nfc-chip.png": {"kind": "guide", "capture": "screenshots-nfc"},
-    "45-panel-settings-shopping.png": {"kind": "guide", "capture": "screenshots"},
+    "45-panel-profile-shopping.png": {"kind": "guide", "capture": "screenshots"},
+    "45e-panel-mobile-profile-shopping.png": {"kind": "guide", "capture": "screenshots"},
     "45-panel-shopping-section.png": {"kind": "evidence"},
     "45b-panel-shopping-detail.png": {"kind": "evidence"},
     "45c-panel-appliance-tasks.png": {"kind": "evidence"},
     "45c-panel-settings-skipsnooze.png": {"kind": "guide", "capture": "screenshots"},
     "45d-panel-mobile-settings-skipsnooze.png": {"kind": "evidence"},
-    "45e-panel-mobile-settings-shopping.png": {"kind": "guide", "capture": "screenshots"},
     "45f-panel-settings-duetime.png": {"kind": "guide", "capture": "screenshots"},
     "45g-panel-mobile-settings-duetime.png": {"kind": "guide", "capture": "screenshots"},
     "45h-panel-settings-general.png": {"kind": "evidence"},
@@ -575,7 +575,7 @@
     "profile-buy-tasks-include-mobile.png": {"kind": "evidence"},
     "profile-buy-tasks-only.png": {"kind": "evidence"},
     "profile-buy-tasks-only-mobile.png": {"kind": "evidence"},
-    "profile-buy-tasks-setting.png": {"kind": "evidence"},
-    "profile-buy-tasks-setting-mobile.png": {"kind": "evidence"}
+    "shopping-profile.png": {"kind": "evidence"},
+    "shopping-profile-mobile.png": {"kind": "evidence"}
   }
 }

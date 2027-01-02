@@ -526,6 +526,19 @@ def test_profiles_merge_by_id_then_by_name_and_keep_the_rest():
     assert plan.counts == {"profiles": {"created": 1, "updated": 2}}
 
 
+def test_the_shopping_profile_merges_by_its_id_only():
+    """A user's own "Shopping" and the profile from the upgrade stay apart."""
+    ours = {"id": "home_keeper_shopping", "name": "Shopping"}
+    theirs = {"id": "p1", "name": "Shopping"}
+    for current, sent in ((ours, theirs), (theirs, ours)):
+        plan = _settings({"profiles": [sent]}, {"profiles": [current]})
+        assert plan.updates["profiles"] == [current, sent]
+        assert plan.counts == {"profiles": {"created": 1, "updated": 0}}
+    renamed = {**ours, "name": "Groceries"}
+    plan = _settings({"profiles": [renamed]}, {"profiles": [ours]})
+    assert plan.updates["profiles"] == [renamed]
+
+
 def test_a_missing_notify_target_and_todo_list_are_warnings():
     plan = _settings(
         {

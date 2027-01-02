@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b6] - 2027-01-02
+
+### Changed
+
+- **Shopping list profile.** The shopping list setting is now the profile "Shopping" in
+  Settings → Profiles, and your list keeps its items. In `home_keeper.set_options`,
+  `shopping_list_entity` and `shopping_line_style` are deprecated, so use `profiles`.
+
 ## [0.41.0b4] - 2027-01-02
 
 ### Added

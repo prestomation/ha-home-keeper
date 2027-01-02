@@ -168,7 +168,7 @@ def test_saving_the_form_preserves_the_panel_options() -> None:
     )
 
     saved = result["data"]
-    expected = opts.current_options(entry)
+    expected = opts.stored_options(opts.current_options(entry))
     assert saved[const.OPTION_PROFILES] == expected[const.OPTION_PROFILES]
     assert saved[const.OPTION_NOTIFICATIONS] == expected[const.OPTION_NOTIFICATIONS]
     assert saved[const.OPTION_DISMISSED_COMPANIONS] == ["acme_vacuum"]

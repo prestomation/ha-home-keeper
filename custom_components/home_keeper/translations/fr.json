@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "Une tâche synchronisée ne se referme que lorsque l'intégration d'origine résout le problème, pas en appuyant sur Terminé. Ses rappels proposent Reporter au lieu de Terminé.",
           "one_off_retention_days": "Supprime automatiquement une tâche ponctuelle terminée ce nombre de jours après son achèvement. 0 conserve indéfiniment les tâches ponctuelles terminées.",
-          "shopping_list_entity": "Synchronise les rappels d'achat automatiques avec cette liste de tâches. Y cocher un élément termine le rappel Home Keeper et réapprovisionne la pièce. Laissez vide pour désactiver la synchronisation.",
-          "shopping_line_style": "Comment un rappel d'achat apparaît sur la liste de courses. « Produit seul » affiche le nom de la pièce sans verbe, par exemple « Adoucissant » au lieu de « Acheter adoucissant ».",
+          "shopping_list_entity": "La liste de tâches du profil « Shopping » dans le panneau Home Keeper. Laissez vide pour désactiver la synchronisation.",
+          "shopping_line_style": "Comment une tâche d'achat apparaît sur la liste du profil « Shopping ». « Produit seul » affiche le nom de la pièce sans verbe, par exemple « Adoucissant » au lieu de « Acheter adoucissant ».",
           "due_time_mode": "Quand une tâche qui se répète après chaque réalisation arrive à échéance. Avec une heure fixe, la tâche est due à cette heure le jour de son échéance. Un report se termine aussi à cette heure.",
           "due_time": "L'heure locale à laquelle ces tâches sont dues. Utilisée uniquement avec une heure fixe."
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "Liste de courses",
-          "description": "Une liste de tâches existante avec laquelle synchroniser les rappels d'achat automatiques. Y cocher un élément termine le rappel et réapprovisionne le stock. Un champ vide désactive la fonction."
+          "description": "Obsolète : utilisez plutôt un profil. La liste de tâches du profil « Shopping »."
         },
         "shopping_line_style": {
           "name": "Texte sur la liste de courses",
-          "description": "Comment un rappel d'achat apparaît sur la liste de courses. with_verb (par défaut) affiche le nom du rappel, par exemple « Acheter adoucissant ». product_only affiche seulement le nom de la pièce."
+          "description": "Obsolète : utilisez plutôt un profil. Le texte de chaque ligne de la liste, with_verb ou product_only."
         },
         "due_time_mode": {
           "name": "Heure d'échéance",

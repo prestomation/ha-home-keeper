@@ -16,6 +16,7 @@ import {
   callService,
   gotoTab,
   listTasks,
+  openBuyProfile,
   openListFilters,
   openPanel,
   openDashboard,
@@ -2082,32 +2083,21 @@ test('capture Settings and the usage surfaces', async () => {
   await panel.locator('#tab-settings').click();
   await expect(panel.locator('#hk-settings')).toBeVisible();
   await expect(panel.locator('#hk-settings ha-form').first()).toBeVisible();
-  await expect(panel.locator('#hk-settings-shopping ha-form')).toBeVisible();
   await page.waitForTimeout(700);
   await docShot(page, '17-panel-settings', { fullPage: true });
 
-  // 17s. The Shopping list card on its own, for the guide section about mirroring
-  // buy reminders onto an existing to-do list. "Fabric softener" is picked so the shot
-  // shows the line style and the preview under it with the part name alone (#369).
-  // The preview is asserted, not only photographed: it is what says the choice works.
-  const shoppingSettings = panel.locator('#hk-settings-shopping');
-  await shoppingSettings.scrollIntoViewIfNeeded();
-  await shoppingSettings.getByText('Fabric softener', { exact: true }).click();
-  await expect(shoppingSettings.locator('.hk-shopping-preview-title').first()).toHaveText(
-    /^Anode rod/,
-    { timeout: 10_000 },
-  );
-  await expect(shoppingSettings.locator('.hk-shopping-preview')).not.toContainText('Buy');
-  await expect(shoppingSettings.locator('.hk-settings-value')).toContainText(
-    'product names only',
-  );
-  // The choice autosaves; wait for it to land so shot 46 finds the renamed line.
-  await expect(shoppingSettings.locator('.hk-save-status.saved')).toBeVisible({
+  // 17s. The profile "Shopping", for the guide section about buy reminders on a to-do
+  // list. "Fabric softener" is picked, so shot 46 has the part name alone (#369).
+  const shoppingProfile = await openBuyProfile(page, panel, 'Shopping');
+  await shoppingProfile.getByText('Fabric softener', { exact: true }).click();
+  await expect(panel.locator('#hk-profiles .hk-save-status.saved')).toBeVisible({
     timeout: 30_000,
   });
   await page.waitForTimeout(600);
-  await docShot(page, '45-panel-settings-shopping', { element: shoppingSettings });
+  await docShot(page, '45-panel-profile-shopping', { element: shoppingProfile });
 
+  await openPanel(page);
+  await panel.locator('#tab-settings').click();
   // 17t. The Skip, snooze & pull forward card on its own — now 3 switches, Pull
   // forward being the newest.
   await panel.locator('#hk-settings-skipsnooze').scrollIntoViewIfNeeded();
@@ -2160,6 +2150,8 @@ test('capture Settings and the usage surfaces', async () => {
     const areas: any[] = await hass.callWS({ type: 'config/area_registry/list' });
     const downstairs = areas.find((a) => a.area_id === 'living_room') ?? areas[0];
     await hass.callService('home_keeper', 'set_options', {
+      // Sent again, or the write drops the profile "Shopping".
+      shopping_list_entity: 'todo.shopping_list',
       profiles: [
         {
           id: 'demo_me',
@@ -2783,14 +2775,10 @@ test('capture the phone layout', async () => {
   await page.waitForTimeout(600);
   await docShot(page, '45d-panel-mobile-settings-skipsnooze');
 
-  // 45e. The Shopping list section on a phone: the list picker, the line style below
-  // it, and the preview, one under the other in a single column.
-  await panel.locator('#settings-back').click();
-  await expect(panel.locator('.hk-index-row').first()).toBeVisible();
-  await panel.locator('.hk-index-row[data-section="shopping"]').click();
-  await expect(panel.locator('#hk-settings-shopping .hk-shopping-preview')).toBeVisible();
-  await page.waitForTimeout(600);
-  await docShot(page, '45e-panel-mobile-settings-shopping');
+  // 45e. The profile "Shopping" on a phone.
+  await docShot(page, '45e-panel-mobile-profile-shopping', {
+    element: await openBuyProfile(page, panel, 'Shopping'),
+  });
 
   // 45g. The Due time section on a phone, with a set time chosen and then put back.
   await panel.locator('#settings-back').click();

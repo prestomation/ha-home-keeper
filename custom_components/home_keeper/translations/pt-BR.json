@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "Uma tarefa sincronizada só se encerra quando a integração de origem resolve o problema, não ao tocar em Concluído. Os lembretes dela oferecem Adiar no lugar de Concluído.",
           "one_off_retention_days": "Excluir automaticamente uma tarefa avulsa concluída este número de dias após sua conclusão. 0 mantém as tarefas avulsas concluídas para sempre.",
-          "shopping_list_entity": "Sincroniza os lembretes de compra automática com esta lista de tarefas. Marcar um item ali conclui o lembrete do Home Keeper e repõe o estoque da peça. Deixe vazio para desativar a sincronização.",
-          "shopping_line_style": "Como um lembrete de compra aparece na lista de compras. \"Só o produto\" mostra o nome da peça sem o verbo, por exemplo \"Amaciante\" em vez de \"Comprar amaciante\".",
+          "shopping_list_entity": "A lista de tarefas do perfil \"Shopping\" no painel do Home Keeper. Deixe vazio para desativar a sincronização.",
+          "shopping_line_style": "Como uma tarefa de compra aparece na lista do perfil \"Shopping\". \"Só o produto\" mostra o nome da peça sem o verbo, por exemplo \"Amaciante\" em vez de \"Comprar amaciante\".",
           "due_time_mode": "Quando vence uma tarefa que se repete após cada conclusão. Com um horário fixo, a tarefa vence nesse horário na data de vencimento. Um adiamento também termina nesse horário.",
           "due_time": "O horário local em que essas tarefas vencem. Usado apenas com um horário fixo."
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "Lista de compras",
-          "description": "Uma lista de tarefas existente para sincronizar os lembretes de compra automática. Marcar um item ali conclui o lembrete e repõe o estoque. Um campo vazio desativa o recurso."
+          "description": "Obsoleto: use um perfil. A lista de tarefas do perfil \"Shopping\"."
         },
         "shopping_line_style": {
           "name": "Texto na lista de compras",
-          "description": "Como um lembrete de compra aparece na lista de compras. with_verb (padrão) mostra o nome do lembrete, por exemplo \"Comprar amaciante\". product_only mostra só o nome da peça."
+          "description": "Obsoleto: use um perfil. O texto de cada linha da lista, with_verb ou product_only."
         },
         "due_time_mode": {
           "name": "Horário de vencimento",

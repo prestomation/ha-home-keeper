@@ -119,15 +119,14 @@ describe('Settings — moving between sections', () => {
     // section just changed has to be read again, or it reads the old value.
     const { panel } = await mountSettings();
     const root = panel.shadowRoot;
-    routeTo(panel, '/settings/shopping');
+    routeTo(panel, '/settings/cost');
     panel._options = {
       ...panel._options,
-      shopping_list_entity: 'todo.shopping_list',
-      shopping_line_style: 'product_only',
+      cost_windows: [7],
     };
     routeTo(panel, '/settings');
-    const sum = root.querySelector('.hk-index-row[data-section="shopping"] .hk-index-sum');
-    expect(sum.textContent).toContain('product names only');
+    const sum = root.querySelector('.hk-index-row[data-section="cost"] .hk-index-sum');
+    expect(sum.textContent).toContain('7');
   });
 
   it('still renders from scratch when the destination is another view', async () => {

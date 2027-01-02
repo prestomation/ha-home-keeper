@@ -1923,20 +1923,21 @@ def test_a_line_that_left_its_old_list_needs_a_second_pass():
     assert not sh.lines_to_move(gone, {})
 
 
-def test_the_shopping_list_goes_before_the_profiles():
+def test_the_profile_shopping_goes_before_the_other_profiles():
     sync = {
         "entity_id": OTHER,
         "line_style": "product_only",
         "two_way": False,
         "vanish_as_completed": True,
     }
-    owners = [{"id": "p1", "sync": sync}, {"id": "p2", "sync": sync}]
-    first = sh.BuyList(TARGET)
+    owners = [{"id": pid, "sync": sync} for pid in ("p2", "p1", "shop")]
     lists = sh.buy_lists(
-        first, owners, selects=lambda profile: frozenset({profile["id"]})
+        owners,
+        first="shop",
+        selects=lambda p: None if p["id"] == "shop" else frozenset({p["id"]}),
     )
     assert lists == [
-        first,
-        sh.BuyList(OTHER, "product_only", False, True, frozenset({"p1"})),
+        sh.BuyList(OTHER, "product_only", False, True, None),
         sh.BuyList(OTHER, "product_only", False, True, frozenset({"p2"})),
+        sh.BuyList(OTHER, "product_only", False, True, frozenset({"p1"})),
     ]

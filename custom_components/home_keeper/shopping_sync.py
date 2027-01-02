@@ -11,8 +11,8 @@ pass budget in ``async_sync``, snapshotting lists, making a ``todo`` call that
 may not be supported, warning once — live in ``TodoSyncDriver``
 (``todo_sync_driver.py``), which also carries the three properties this module
 owes its callers. What stays here is what is particular to mirroring buy
-reminders: the lists that get them (the shopping list, and the list of each profile
-that asks for them), a plan of add/tick-off/rename/remove, and a line ticked off at
+reminders: the lists that get them (1 for each profile that asks for them), a plan of
+add/tick-off/rename/remove, and a line ticked off at
 the shop meaning "bought".
 """
 
@@ -32,8 +32,6 @@ from . import notifier, profiles, shopping
 from .const import (
     DOMAIN,
     OPTION_PROFILES,
-    OPTION_SHOPPING_LINE_STYLE,
-    OPTION_SHOPPING_LIST_ENTITY,
     ORIGIN_SHOPPING_LIST,
 )
 from .models import TaskValidationError
@@ -206,25 +204,35 @@ class ShoppingListSync(TodoSyncDriver):
 
     # ── reading ──────────────────────────────────────────────────────────────
     def _buy_lists(self, tasks: list[dict[str, Any]]) -> list[shopping.BuyList]:
-        """The lists that get buy reminders: the shopping list, then the profiles.
+        """The lists that get buy reminders: 1 for each profile that asks for them.
 
         *tasks* are the buy reminders. Each profile selects from them with its filter,
-        on the effective labels and area, as each other reader of a profile does.
+        on the effective labels and area, as each other reader of a profile does. The
+        profile "Shopping" is first, so its text wins on a list that 2 profiles use.
         """
-        opts = current_options(self._entry)
-        owners = [p for p in opts[OPTION_PROFILES] if profiles.syncs_buy_tasks(p)]
-        enriched = notifier.effective_filter_tasks(self._hass, tasks) if owners else []
+        owners = [
+            profile
+            for profile in current_options(self._entry)[OPTION_PROFILES]
+            if profiles.syncs_buy_tasks(profile)
+        ]
+        every = [p["id"] for p in owners if profiles.selects_every_buy_task(p)]
+        enriched = (
+            notifier.effective_filter_tasks(self._hass, tasks)
+            if len(every) < len(owners)
+            else []
+        )
         now = dt_util.now()
         lists = shopping.buy_lists(
-            shopping.BuyList(
-                entity_id=shopping.normalize_target(opts[OPTION_SHOPPING_LIST_ENTITY]),
-                style=shopping.normalize_line_style(opts[OPTION_SHOPPING_LINE_STYLE]),
-            ),
             owners,
-            selects=lambda profile: frozenset(
-                str(task["id"])
-                for task in enriched
-                if profiles.matches_filter(task, profile["filter"], now=now)
+            first=profiles.SHOPPING_PROFILE_ID,
+            selects=lambda profile: (
+                None
+                if profile["id"] in every
+                else frozenset(
+                    str(task["id"])
+                    for task in enriched
+                    if profiles.matches_filter(task, profile["filter"], now=now)
+                )
             ),
         )
         ours = own_todo_entity_ids(self._hass)
@@ -237,7 +245,7 @@ class ShoppingListSync(TodoSyncDriver):
                     "(%s); pick a different list in Settings",
                     owner.entity_id,
                 )
-            elif owner.entity_id:
+            else:
                 usable.append(owner)
         return usable
 

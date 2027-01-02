@@ -201,18 +201,18 @@ class BuyList:
 
 
 def buy_lists(
-    shopping_list: BuyList,
     owners: list[dict[str, Any]],
     *,
-    selects: Callable[[dict[str, Any]], frozenset[str]],
+    first: str,
+    selects: Callable[[dict[str, Any]], frozenset[str] | None],
 ) -> list[BuyList]:
     """Every list that gets buy reminders, the first owner of a shared list first.
 
-    The *shopping_list* of the settings goes first, then the profiles in their order.
-    *owners* are the profiles that sync buy tasks, and *selects* gives the ids of the
-    reminders that the filter of a profile selects.
+    *owners* are the profiles that sync buy tasks, in their order. The profile with the
+    id *first* goes before all of them. *selects* gives the ids of the reminders that
+    the filter of a profile selects, or ``None`` for each reminder.
     """
-    return [shopping_list] + [
+    return [
         BuyList(
             entity_id=profile["sync"]["entity_id"],
             style=profile["sync"]["line_style"],
@@ -220,7 +220,7 @@ def buy_lists(
             vanish=profile["sync"]["vanish_as_completed"],
             task_ids=selects(profile),
         )
-        for profile in owners
+        for profile in sorted(owners, key=lambda profile: profile["id"] != first)
     ]
 
 

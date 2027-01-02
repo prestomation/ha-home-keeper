@@ -60,7 +60,6 @@ function makeHass({ profiles = [], notifications = [], failSetOptions = null } =
     problem_sensor_exclude_areas: [],
     problem_sensor_exclude_labels: [],
     one_off_retention_days: 0,
-    shopping_list_entity: '',
     profiles,
     notifications,
   };

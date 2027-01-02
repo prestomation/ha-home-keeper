@@ -35,7 +35,7 @@ from .const import (
     MAX_IMPORT_BYTES,
     OPTION_SHOPPING_LIST_ENTITY,
 )
-from .profiles import BUILT_IN_ALL_TASKS_ID
+from .profiles import BUILT_IN_ALL_TASKS_ID, SHOPPING_PROFILE_ID
 from .transfer import (
     FILES_SECTION,
     SETTINGS_SECTIONS,
@@ -591,12 +591,19 @@ def _upsert(
             ),
             None,
         )
-        if position is None and record.get("name"):
+        # The id of "Shopping" says what it is, so another profile with that name is not
+        # the same profile.
+        if (
+            position is None
+            and record.get("name")
+            and record.get("id") != SHOPPING_PROFILE_ID
+        ):
             position = next(
                 (
                     i
                     for i, stored in enumerate(merged)
                     if stored.get("name") == record.get("name")
+                    and stored.get("id") != SHOPPING_PROFILE_ID
                 ),
                 None,
             )

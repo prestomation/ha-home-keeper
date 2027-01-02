@@ -45,10 +45,6 @@ def _load_module() -> types.ModuleType:
     if existing is not None:
         return existing
     install_ha_stubs()
-    # ``hk.options`` is the real module (conftest loads it — it imports Home
-    # Assistant only under ``TYPE_CHECKING``), so ``_resolve_target`` runs the real
-    # ``current_options`` here rather than a fake that hands back raw entry options.
-
     spec = importlib.util.spec_from_file_location(
         "hk.shopping_sync", str(_COMPONENT_DIR / "shopping_sync.py")
     )
@@ -56,6 +52,15 @@ def _load_module() -> types.ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules["hk.shopping_sync"] = module
     spec.loader.exec_module(module)
+    # Another suite can leave an ``hk.options`` that gives the options back as they
+    # are, so the driver gets the real module, from its own file.
+    options_spec = importlib.util.spec_from_file_location(
+        "hk.shopping_sync_options", str(_COMPONENT_DIR / "options.py")
+    )
+    assert options_spec and options_spec.loader
+    real_options = importlib.util.module_from_spec(options_spec)
+    options_spec.loader.exec_module(real_options)
+    module.current_options = real_options.current_options
     # Pin the clock that stamps a fresh add: the shared stub tree keeps none.
     module.dt_util = types.SimpleNamespace(now=lambda: NOW)
     return module
@@ -393,6 +398,29 @@ def test_a_pass_never_raises_into_whatever_triggered_it():
 # ── guards ────────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.parametrize("unloaded", [True, False])
+def test_a_pass_that_an_unload_stops_logs_no_error(caplog, unloaded):
+    """A reload closes the store during a pass. The next start runs a full pass."""
+    hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
+    items = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    entry = types.SimpleNamespace(options={"shopping_list_entity": TARGET})
+    coordinator = FakeSyncCoordinator(
+        _CompletingStore(tasks={"t1": _buy_task()}, items=items)
+    )
+    sync = shopping_sync.ShoppingListSync(hass, entry, coordinator)
+
+    async def _closed():
+        if unloaded:
+            sync._async_stop()
+        raise sys.modules["hk.models"].StoreClosedError("closed")
+
+    coordinator.async_settle_buy_tasks = _closed
+    asyncio.run(sync.async_sync(force=True))
+    errors = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert len(errors) == (0 if unloaded else 1)
+    assert sync._running is False
+
+
 def test_home_keepers_own_list_is_refused(registry):
     # Mirroring our own list onto itself is a loop, and ours accepts no new
     # items anyway — so the pass must not even read it.
@@ -705,8 +733,7 @@ GROCERIES = "todo.groceries"
 
 
 def _profile(entity_id=GROCERIES, *, buy_tasks="include", pid="p1", labels=(), **sync):
-    """A stored profile. Another suite can leave an ``hk.options`` that gives the
-    options back as they are, so the profile is normalized here."""
+    """A normalized profile."""
     return shopping_sync.profiles.normalize_profile(
         {
             "id": pid,
@@ -1026,3 +1053,43 @@ def test_each_list_of_a_profile_is_watched():
         _FakeHass(), entry, FakeSyncCoordinator(_FakeStore())
     )
     assert sync._watched_lists() == [TARGET, GROCERIES]
+
+
+# ── the profile "Shopping" ────────────────────────────────────────────────────
+
+SHOPPING_ID = "home_keeper_shopping"
+
+
+def _shopping(**changes):
+    """The profile "Shopping" as it is stored: with no list of its own."""
+    profile = shopping_sync.profiles.shopping_profile()
+    profile["filter"].update(changes.pop("filter", {}))
+    profile["sync"].update(changes)
+    return profile
+
+
+def test_the_shopping_profile_keeps_a_disabled_buy_task_on_the_list():
+    """The shopping list setting never read the ``enabled`` flag."""
+    line = {KEY: _on_2_lists()[KEY]}
+    hass = _FakeHass({TARGET: [_item()]})
+    store = _FakeStore(tasks={"t1": {**_buy_task(), "enabled": False}}, items=line)
+    _profile_sync(hass, store, target=TARGET)
+    assert _services(hass, "remove_item") == []
+    assert store.get_shopping_items() == line
+
+
+def test_a_changed_filter_of_the_shopping_profile_selects():
+    hass = _FakeHass({TARGET: []})
+    store = _FakeStore(tasks={"t1": _buy_task()})
+    shopping = _shopping(filter={"labels": ["garden"]})
+    _profile_sync(hass, store, shopping, target=TARGET)
+    assert hass.services.calls == []
+
+
+def test_the_shopping_profile_sets_the_text_on_a_shared_list():
+    """It is first, wherever it is in the saved profiles."""
+    hass = _FakeHass({TARGET: []})
+    store = _FakeStore(tasks={"t1": _buy_task()}, assets=_asset())
+    other = _profile(TARGET, line_style="product_only")
+    _profile_sync(hass, store, other, _shopping(), target=TARGET)
+    assert _adds(hass) == [(TARGET, "Buy Anode rod")]

@@ -22,7 +22,13 @@
 
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
-import { BUILT_IN_ALL_TASKS_ID, buyFilter, profileHasAnyTask, profileLabel } from './card-filter';
+import {
+  BUILT_IN_ALL_TASKS_ID,
+  buyFilter,
+  profileHasAnyTask,
+  profileLabel,
+  SHOPPING_PROFILE_ID,
+} from './card-filter';
 import {
   coerceCost,
   companionOptions,
@@ -44,7 +50,6 @@ import {
   profileSchema,
   profileScopeKey,
   profileSyncSchema,
-  shoppingSchema,
   skipSnoozeFlags,
   skipSnoozeSchema,
   toProfileSync,
@@ -70,7 +75,6 @@ import { declarativeSection, wireDeclarativeSection } from './panel-declarative'
 import { confirmDestructive, openBlockedDialog } from './panel-dialogs';
 import { indentGroup } from './panel-indent';
 import type { PanelHost } from './panel-host';
-import { normalizeLineStyle, previewLines, supportsDescription } from './shopping-preview';
 import {
   COMPANIONS_DOCS_URL,
   DOCS_URL,
@@ -163,12 +167,6 @@ export function settingsSectionList(p: PanelHost): {
       card: 'hk-settings-cost',
       label: t('settings.cost_heading'),
       mark: dot(opts?.cost_summary_panel === false ? 'off' : 'on'),
-    },
-    {
-      key: 'shopping',
-      card: 'hk-settings-shopping',
-      label: t('settings.shopping_heading'),
-      mark: dot(opts?.shopping_list_entity ? 'on' : 'off'),
     },
     {
       key: 'problem',
@@ -323,8 +321,6 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
     problem_sensor_exclude_labels: [],
     one_off_retention_days: 0,
     task_device_entities: true,
-    shopping_list_entity: '',
-    shopping_line_style: 'with_verb',
     profiles: [],
     notifications: [],
     // All three verbs predate the switch, so "not configured" means on. This
@@ -364,8 +360,6 @@ function renderSettingsForm(p: PanelHost, host: HTMLElement): void {
       { coerce: coerceCost },
     ),
   );
-  // Shopping list — where auto-buy reminders are mirrored, and how they read there.
-  host.appendChild(shoppingCard(p, opts));
   // Problem-sensor sync. Keeps id `hk-settings` (deep-link/e2e/test anchor). The
   // exclusions are split out so they can be indented behind the switch that decides
   // whether they apply at all.
@@ -570,14 +564,6 @@ function settingsSummary(p: PanelHost, id: string, opts: HomeKeeperOptions): str
   if (id === 'hk-settings-cost') {
     return t('settings.cost_summary', { days: costWindows(opts).join(', ') });
   }
-  if (id === 'hk-settings-shopping') {
-    const entity = String(opts.shopping_list_entity ?? '');
-    if (!entity) return t('settings.shopping_off');
-    const list = listName(p, entity);
-    return normalizeLineStyle(opts.shopping_line_style) === 'product_only'
-      ? t('settings.shopping_on_product', { list })
-      : t('settings.shopping_on', { list });
-  }
   if (id === 'hk-settings') {
     if (!opts.sync_problem_sensors) return t('settings.sync_off');
     const excluded =
@@ -649,100 +635,6 @@ function dueTimeCard(p: PanelHost, opts: HomeKeeperOptions): HTMLElement {
   form = card.querySelector('ha-form') as HaFormElement | null;
   if (form) form.data = own(opts);
   return card;
-}
-
-/**
- * The Shopping list card: the list picker, how a line reads on that list, and a
- * preview of the lines as the list will show them.
- *
- * The card cannot be re-rendered on a change (that would tear down the picker the user
- * is working in), so the one change handler keeps the rest in step: the style choice
- * appears once a list is picked, and the summary and the preview follow each edit.
- */
-function shoppingCard(p: PanelHost, opts: HomeKeeperOptions): HTMLElement {
-  let form: HaFormElement | null = null;
-  let preview: HTMLElement | null = null;
-  let card: HTMLElement | null = null;
-  // The two keys this card owns, and no other key (F03-1). The style stays in the
-  // data while the schema hides it, so picking a list keeps a saved style.
-  // Clearing an entity picker emits `undefined`, which JSON drops on the way to the
-  // backend, so the key never reaches the partial-update merge and "turn the mirror
-  // off" does not stick. Send the empty string the backend reads as off.
-  const own = (value: Partial<HomeKeeperOptions>): Partial<HomeKeeperOptions> => ({
-    shopping_list_entity: String(value.shopping_list_entity ?? ''),
-    shopping_line_style: normalizeLineStyle(value.shopping_line_style),
-  });
-  const refresh = (value: Partial<HomeKeeperOptions>): void => {
-    const entity = String(value.shopping_list_entity ?? '');
-    if (form) {
-      form.schema = shoppingSchema(p._ownTodoEntities, entity);
-      form.data = own(value);
-    }
-    const summary = card?.querySelector('.hk-settings-value');
-    if (summary) summary.textContent = settingsSummary(p, 'hk-settings-shopping', value as HomeKeeperOptions);
-    if (preview) renderShoppingPreview(p, preview, value);
-  };
-  card = settingsCard(
-    p,
-    'hk-settings-shopping',
-    'settings.shopping_heading',
-    'settings.shopping_help',
-    shoppingSchema(p._ownTodoEntities, opts.shopping_list_entity),
-    opts,
-    {
-      coerce: (raw) => {
-        const value = own(raw as Partial<HomeKeeperOptions>);
-        refresh(value);
-        return value;
-      },
-    },
-  );
-  form = card.querySelector('ha-form') as HaFormElement | null;
-  if (form) form.data = own(opts);
-  preview = document.createElement('div');
-  preview.className = 'hk-shopping-preview';
-  card.querySelector('.hk-form-inner')?.appendChild(preview);
-  renderShoppingPreview(p, preview, opts);
-  return card;
-}
-
-/** Fill *host* with the preview of the lines on the selected list, or clear it. */
-function renderShoppingPreview(
-  p: PanelHost,
-  host: HTMLElement,
-  value: Partial<HomeKeeperOptions>,
-): void {
-  const entity = String(value.shopping_list_entity ?? '');
-  if (!entity) {
-    host.hidden = true;
-    host.innerHTML = '';
-    return;
-  }
-  const lines = previewLines(
-    p._tasks,
-    p._assets,
-    normalizeLineStyle(value.shopping_line_style),
-    supportsDescription(p._hass?.states?.[entity]?.attributes?.supported_features),
-    // The sync formats the amount in the server language, not the viewer's, so the
-    // preview does too: an English UI on a German server still reads "1,5 kg".
-    p._hass?.config?.language || p._lang(),
-  );
-  host.hidden = false;
-  host.innerHTML =
-    `<div class="hk-shopping-preview-head">${escapeHTML(
-      t('settings.shopping_preview_heading', { list: listName(p, entity) }),
-    )}</div>` +
-    lines
-      .map(
-        (line) =>
-          `<div class="hk-shopping-preview-row"><span class="hk-shopping-preview-box" aria-hidden="true"></span>` +
-          `<div><div class="hk-shopping-preview-title">${escapeHTML(line.title)}</div>` +
-          (line.description
-            ? `<div class="hk-shopping-preview-desc">${escapeHTML(line.description)}</div>`
-            : '') +
-          `</div></div>`,
-      )
-      .join('');
 }
 
 // ── autosave status ─────────────────────────────────────────────────────────
@@ -1210,7 +1102,11 @@ async function persistOptionList(
   key: OptionListKey,
   list: Profile[] | Notification[],
   render: boolean,
-  opts: { expandLast?: boolean; rollbackOnFailure?: boolean } = {},
+  opts: {
+    expandLast?: boolean;
+    rollbackOnFailure?: boolean;
+    also?: { shopping_list_entity: '' };
+  } = {},
 ): Promise<void> {
   if (!p._hass) return;
   const cardId = LIST_CARD_ID[key];
@@ -1220,6 +1116,7 @@ async function persistOptionList(
   p._options = { ...(p._options as HomeKeeperOptions), [key]: list };
   try {
     const merged = await queuedSetOptions(p, p._hass, {
+      ...opts.also,
       [key]: list,
     } as Partial<HomeKeeperOptions>);
     // Stale answer: a newer save has already put its own value in `p._options`.
@@ -1612,7 +1509,10 @@ function deleteProfile(p: PanelHost, id: string): Promise<void> {
   const next = (p._options?.profiles ?? []).filter((x) => x.id !== id);
   // A refused save has to put the row back: the pre-check above can be out of date
   // when a second admin binds a notification to this profile in the meantime.
-  return persistOptionList(p, 'profiles', next, true, { rollbackOnFailure: true });
+  // The backend keeps "Shopping" when a list does not hold it, because an old automation
+  // does not know that profile. The cleared list says that the user deleted it.
+  const also = id === SHOPPING_PROFILE_ID ? { shopping_list_entity: '' as const } : undefined;
+  return persistOptionList(p, 'profiles', next, true, { rollbackOnFailure: true, also });
 }
 
 // ── notifications ───────────────────────────────────────────────────────────

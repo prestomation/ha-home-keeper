@@ -29,7 +29,7 @@ from __future__ import annotations
 from datetime import time
 from typing import TYPE_CHECKING, Any
 
-from . import cost_summary, notifications, profiles, shopping
+from . import cost_summary, deprecations, notifications, profiles, shopping
 from .const import (
     DEFAULT_DUE_TIME,
     DUE_TIME_MODE_COMPLETION,
@@ -301,7 +301,47 @@ def current_options(entry: ConfigEntry) -> dict[str, Any]:
     and a write can't disagree about a key's shape, which is what makes
     ``async_set_options``' ``merged == base`` short-circuit trustworthy.
     """
-    return _normalize(dict(entry.options), _empty_options(), read=True)
+    opts = _normalize(dict(entry.options), _empty_options(), read=True)
+    return _with_shopping(opts, profiles.link_shopping_read(*_shopping_of(opts)))
+
+
+def _shopping_of(opts: dict[str, Any]) -> tuple[list[dict[str, Any]], str, str]:
+    """The 3 values of normalized *opts* that describe the profile "Shopping"."""
+    return (
+        opts[OPTION_PROFILES],
+        opts[OPTION_SHOPPING_LIST_ENTITY],
+        opts[OPTION_SHOPPING_LINE_STYLE],
+    )
+
+
+def _with_shopping(
+    opts: dict[str, Any], values: tuple[list[dict[str, Any]], str, str]
+) -> dict[str, Any]:
+    """*opts* with the 3 *values* of :func:`_shopping_of`."""
+    return {
+        **opts,
+        OPTION_PROFILES: values[0],
+        OPTION_SHOPPING_LIST_ENTITY: values[1],
+        OPTION_SHOPPING_LINE_STYLE: values[2],
+    }
+
+
+def _merge(updates: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
+    """The partial *updates* on *base*, a :func:`current_options` document."""
+    merged = _normalize(updates, base)
+    return _with_shopping(
+        merged,
+        profiles.link_shopping_write(
+            _shopping_of(base),
+            _shopping_of(merged),
+            cleared=profiles.clears_shopping_list(updates),
+        ),
+    )
+
+
+def stored_options(opts: dict[str, Any]) -> dict[str, Any]:
+    """*opts*, a :func:`current_options` document, in the shape that is saved."""
+    return {**opts, OPTION_PROFILES: profiles.unlink_shopping(opts[OPTION_PROFILES])}
 
 
 def with_built_in_profile(
@@ -527,7 +567,7 @@ def merge_flow_input(entry: ConfigEntry, user_input: dict[str, Any]) -> dict[str
         key: user_input[key] if key in user_input else empty[key]
         for key in FLOW_OPTIONS
     }
-    return _normalize(submitted, current_options(entry))
+    return stored_options(_merge(submitted, current_options(entry)))
 
 
 class ProfileInUseError(ValueError):
@@ -622,7 +662,9 @@ async def async_set_options(
     duration so the update listener does not apply the change again.
     """
     base = current_options(entry)
-    merged = _normalize(updates, base)
+    merged = _merge(updates, base)
+    if profiles.shopping_kept(base[OPTION_PROFILES], updates):
+        deprecations.warn_once(deprecations.OPTIONS_PROFILES_WITHOUT_SHOPPING)
     if merged == base:
         # No effective change — nothing to persist, and nothing to apply.
         return merged
@@ -639,7 +681,7 @@ async def async_set_options(
         _RETENTION_GRACE.add(entry.entry_id)
     _CALLER_APPLYING.add(entry.entry_id)
     try:
-        hass.config_entries.async_update_entry(entry, options=merged)
+        hass.config_entries.async_update_entry(entry, options=stored_options(merged))
         coordinator = getattr(entry, "runtime_data", None)
         if coordinator is None:
             await hass.config_entries.async_reload(entry.entry_id)

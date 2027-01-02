@@ -1093,14 +1093,6 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(BEAT * 2);
 
-  //    Settings → Shopping list — where auto-buy reminders get mirrored onto an
-  //    existing to-do list, so "go buy more" reaches a voice assistant.
-  await expect(panel.locator('#hk-settings-shopping ha-form')).toBeVisible();
-  await page.waitForTimeout(BEAT);
-  await panel.locator('#hk-settings-shopping').scrollIntoViewIfNeeded();
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(BEAT * 2);
-
   // 6. Settings → Companions — integrations that work with Home Keeper. The card
   //    sits below the General / Shopping / Problem-sensor cards, so scroll it into
   //    view so the recording actually lands on it.
@@ -1240,6 +1232,7 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     const hass = (document.querySelector('home-assistant') as any)?.hass;
     if (!hass) return;
     await hass.callService('home_keeper', 'set_options', {
+      shopping_list_entity: 'todo.shopping_list',
       profiles: [
         {
           id: 'walkthrough_family_chores',
@@ -1703,16 +1696,22 @@ async function phoneTour(page: Page, panel: Locator): Promise<void> {
   await expect(panel.locator('.hk-index-row').first()).toBeVisible();
   await page.waitForTimeout(BEAT);
 
-  //    The Shopping list section: "Fabric softener" drops the verb from each line, and
-  //    the preview under the choice shows the list as it will read (#369).
-  await panel.locator('.hk-index-row[data-section="shopping"]').click();
-  const shopping = panel.locator('#hk-settings-shopping');
-  await expect(shopping.locator('.hk-shopping-preview')).toBeVisible();
+  //    The profile "Shopping": the to-do list for buy tasks, and the text of its lines.
+  //    The row is opened again on each try, because Home Assistant can replace the panel.
+  await panel.locator('.hk-index-row[data-section="profiles"]').click();
+  const shopping = panel
+    .locator('#hk-profiles .hk-item-card')
+    .filter({ has: page.locator('.hk-item-name', { hasText: 'Shopping' }) })
+    .first();
+  await expect(async () => {
+    const header = shopping.locator('> .hk-item-header');
+    if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+    await shopping
+      .getByText('Fabric softener', { exact: true })
+      .scrollIntoViewIfNeeded({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await page.waitForTimeout(BEAT);
   await shopping.getByText('Fabric softener', { exact: true }).click();
-  await expect(shopping.locator('.hk-shopping-preview-title').first()).not.toContainText(
-    'Buy',
-  );
   await page.waitForTimeout(BEAT * 3);
   await panel.locator('#settings-back').click();
   await expect(panel.locator('.hk-index-row').first()).toBeVisible();

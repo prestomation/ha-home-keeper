@@ -113,3 +113,27 @@ def test_the_old_buy_key_warns_once_and_names_the_new_one(caplog):
     [record] = _warnings(caplog)
     assert record.getMessage() == dep.DEPRECATIONS[dep.FILTER_EXCLUDE_SHOPPING]
     assert "`buy_tasks`" in record.getMessage()
+
+
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {},
+        {"allow_skip": True},
+        # A caller that sends back what it read has the profiles too.
+        {"profiles": [], "shopping_list_entity": "todo.groceries"},
+    ],
+)
+def test_a_call_without_the_old_shopping_options_alone_never_warns(caplog, updates):
+    with caplog.at_level(logging.WARNING):
+        assert dep.warn_shopping_options(updates) is False
+    assert not _warnings(caplog)
+
+
+@pytest.mark.parametrize("key", ["shopping_list_entity", "shopping_line_style"])
+def test_the_old_shopping_options_warn_once(caplog, key):
+    with caplog.at_level(logging.WARNING):
+        assert dep.warn_shopping_options({key: ""}) is True
+        assert dep.warn_shopping_options({key: ""}) is False
+    [record] = _warnings(caplog)
+    assert record.getMessage() == dep.DEPRECATIONS[dep.OPTIONS_SHOPPING_LIST]

@@ -113,10 +113,10 @@ an `_updated` event with `device_id`, `source` or `related_device_ids` in `chang
 later. `home_keeper_task_updated` then has `enabled` in `changed_fields`, and `next_due` if a new
 limit is not reached. A removed part or appliance fires `home_keeper_task_deleted`.
 
-**Shopping list.** When *Settings → Shopping list* names a to-do list, each automatic "Buy {part}"
-reminder goes on it. The completion has `source: {"buy": {"asset_id": …, "part_id": …}}`. It
-restocks the part by its restock quantity, which usually fires `home_keeper_part_restocked`. Home
-Keeper then deletes the reminder with `home_keeper_task_deleted`.
+**Shopping list.** When a profile syncs buy tasks to a to-do list, each automatic "Buy {part}"
+reminder that the profile selects goes on it. The completion has `source: {"buy": {"asset_id": …,
+"part_id": …}}`. It restocks the part by its restock quantity, which usually fires
+`home_keeper_part_restocked`. Home Keeper then deletes the reminder with `home_keeper_task_deleted`.
 
 **To-do sync.** When a Profile in *Settings → Profiles* names an external to-do list, its tasks go
 on that list while they qualify. An item that disappears from a list whose provider removes

@@ -30,8 +30,8 @@
         "data_description": {
           "sync_problem_sensors": "同步任务只有在来源集成解决问题后才会清除，点按“完成”不会清除它。相关提醒会用“稍后提醒”代替“完成”。",
           "one_off_retention_days": "在一次性任务完成后经过此天数自动删除该任务。设为 0 则永久保留已完成的一次性任务。",
-          "shopping_list_entity": "将自动购买提醒同步到此待办清单。在该清单上勾选条目会完成 Home Keeper 的提醒并补充备件库存。留空即可关闭同步。",
-          "shopping_line_style": "购买提醒在购物清单上的显示方式。“仅产品”只显示备件名称，不带动词，例如显示“柔顺剂”而不是“购买 柔顺剂”。",
+          "shopping_list_entity": "Home Keeper 面板中配置文件“Shopping”的待办清单。留空即可关闭同步。",
+          "shopping_line_style": "购买任务在配置文件“Shopping”清单上的显示方式。“仅产品”只显示备件名称，不带动词，例如显示“衣物柔顺剂”而不是“购买 衣物柔顺剂”。",
           "due_time_mode": "每次完成后重复的任务何时到期。设为固定时间时，任务在到期日的该时间到期。推迟也在该时间结束。",
           "due_time": "这些任务到期的本地时间。仅在固定时间模式下使用。"
         }
@@ -776,11 +776,11 @@
         },
         "shopping_list_entity": {
           "name": "购物清单",
-          "description": "用于同步自动购买提醒的现有待办清单。在该清单上勾选条目会完成提醒并补充库存。留空即可关闭此功能。"
+          "description": "已弃用：请改用配置文件。配置文件“Shopping”的待办清单。"
         },
         "shopping_line_style": {
           "name": "购物清单上的文字",
-          "description": "购买提醒在购物清单上的显示方式。with_verb（默认）显示提醒名称，例如“购买 柔顺剂”。product_only 只显示备件名称。"
+          "description": "已弃用：请改用配置文件。清单上每一行的文字，with_verb 或 product_only。"
         },
         "due_time_mode": {
           "name": "到期时间",

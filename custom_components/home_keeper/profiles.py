@@ -20,6 +20,7 @@ must match — see ``tests/fixtures/profile_filter_cases.json`` and
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -68,6 +69,11 @@ BUY_FILTERS = (BUY_INCLUDE, BUY_EXCLUDE, BUY_ONLY)
 BUILT_IN_ALL_TASKS_ID = "home_keeper_all_tasks"
 # The name in actions. The panel and the card show a translated name.
 BUILT_IN_ALL_TASKS_NAME = "All tasks"
+
+# The profile that replaced the shopping list setting. It is a normal profile, and the
+# fixed id is how the 2 deprecated shopping options find it (``link_shopping_*``).
+SHOPPING_PROFILE_ID = "home_keeper_shopping"
+SHOPPING_PROFILE_NAME = "Shopping"
 
 
 def _str_list(value: Any) -> list[str]:
@@ -154,10 +160,19 @@ def normalize_profile(raw: Any) -> dict[str, Any]:
     every field so forms and consumers never special-case a missing key.
     """
     raw = raw if isinstance(raw, dict) else {}
+    filt = raw.get("filter")
+    if (
+        raw.get("id") == SHOPPING_PROFILE_ID
+        and isinstance(filt, dict)
+        and "buy_tasks" not in filt
+        and not filt.get("exclude_shopping")
+    ):
+        # An older version saved the profile and dropped the key it does not know.
+        filt = {**filt, "buy_tasks": BUY_ONLY}
     return {
         "id": str(raw.get("id") or uuid.uuid4().hex),
         "name": str(raw.get("name") or "Tasks"),
-        "filter": normalize_filter(raw.get("filter")),
+        "filter": normalize_filter(filt),
         "sync": normalize_sync(raw.get("sync")),
     }
 
@@ -194,6 +209,141 @@ def with_built_in(
         }
     )
     return [built_in, *profiles]
+
+
+def shopping_profile(
+    entity_id: str = "", line_style: str | None = None
+) -> dict[str, Any]:
+    """The profile "Shopping" as the upgrade makes it, for the list *entity_id*.
+
+    It works as the shopping list setting did: each buy task is on the list, a tick
+    buys the part, and a line that somebody removed counts as nothing.
+    """
+    return normalize_profile(
+        {
+            "id": SHOPPING_PROFILE_ID,
+            "name": SHOPPING_PROFILE_NAME,
+            "filter": {"status": STATUS_ALL, "buy_tasks": BUY_ONLY},
+            "sync": {
+                "entity_id": entity_id,
+                "vanish_as_completed": False,
+                "line_style": line_style,
+            },
+        }
+    )
+
+
+def selects_every_buy_task(profile: dict[str, Any]) -> bool:
+    """Whether a normalized *profile* selects each buy task, a disabled one too.
+
+    The shopping list setting never read the ``enabled`` flag, so the profile that
+    replaced it does not either, until the user changes its filter.
+    """
+    return bool(
+        profile["id"] == SHOPPING_PROFILE_ID
+        and profile["filter"] == shopping_profile()["filter"]
+    )
+
+
+def _find_shopping(profiles: list[dict[str, Any]]) -> dict[str, Any] | None:
+    return next((p for p in profiles if p["id"] == SHOPPING_PROFILE_ID), None)
+
+
+def _with_list(profile: dict[str, Any], entity_id: str, style: str) -> dict[str, Any]:
+    """A copy of *profile* that syncs onto *entity_id* with the text *style*."""
+    return {
+        **profile,
+        "sync": {**profile["sync"], "entity_id": entity_id, "line_style": style},
+    }
+
+
+def _replaced(
+    profiles: list[dict[str, Any]], shopping: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """*profiles* with *shopping* in place of the entry with its id, or at the end."""
+    if _find_shopping(profiles) is None:
+        return [*profiles, shopping]
+    return [shopping if p["id"] == SHOPPING_PROFILE_ID else p for p in profiles]
+
+
+def link_shopping_read(
+    profiles: list[dict[str, Any]], entity_id: str, style: str
+) -> tuple[list[dict[str, Any]], str, str]:
+    """The profile "Shopping" and the 2 shopping options, read from storage.
+
+    All arguments are normalized. The options hold the list and the text style, and
+    the saved profile has no list (:func:`unlink_shopping`). A set list with no
+    profile is an install from before the profile existed, so the profile is made
+    here. Returns the profiles and the 2 option values.
+    """
+    stored = _find_shopping(profiles)
+    if stored is not None and not entity_id:
+        # An older version can give this profile a list. Else both are empty.
+        entity_id = stored["sync"]["entity_id"]
+        style = stored["sync"]["line_style"] if entity_id else style
+    if stored is None and not entity_id:
+        return profiles, entity_id, style
+    shopping = _with_list(stored or shopping_profile(), entity_id, style)
+    return _replaced(profiles, shopping), entity_id, style
+
+
+def link_shopping_write(
+    before: tuple[list[dict[str, Any]], str, str],
+    after: tuple[list[dict[str, Any]], str, str],
+    *,
+    cleared: bool,
+) -> tuple[list[dict[str, Any]], str, str]:
+    """Bring the profile "Shopping" and the 2 options together in a write.
+
+    *before* is the linked state, and *after* holds the values of the write: the
+    profiles, the list and the text style. A caller can use the profile or the old
+    options. The profile wins, unless only the option changed. A write that drops the
+    profile deletes it only if it also sends an empty list (*cleared*), as the panel
+    does. Else the caller can be an automation that does not know the profile, so the
+    profile stays.
+    """
+    profiles, entity_id, style = after
+    old = _find_shopping(before[0])
+    new = _find_shopping(profiles)
+    if new is None:
+        if not entity_id and (old is None or cleared):
+            return profiles, "", style
+        new = _with_list(old or shopping_profile(), entity_id, style)
+        return _replaced(profiles, new), entity_id, style
+    was = (old or shopping_profile())["sync"]
+    if new["sync"]["entity_id"] != was["entity_id"] or entity_id == before[1]:
+        entity_id = new["sync"]["entity_id"]
+    if new["sync"]["line_style"] != was["line_style"] or style == before[2]:
+        style = new["sync"]["line_style"]
+    return _replaced(profiles, _with_list(new, entity_id, style)), entity_id, style
+
+
+def clears_shopping_list(updates: Mapping[str, Any]) -> bool:
+    """Whether the write *updates* sends an empty list, and not a wrong entity id."""
+    key = "shopping_list_entity"
+    return key in updates and not str(updates[key] or "").strip()
+
+
+def shopping_kept(before: list[dict[str, Any]], updates: Mapping[str, Any]) -> bool:
+    """Whether the write *updates* drops "Shopping" from *before*, but keeps it."""
+    if "profiles" not in updates or clears_shopping_list(updates):
+        return False
+    sent = normalize_profiles(updates["profiles"])
+    return _find_shopping(before) is not None and _find_shopping(sent) is None
+
+
+def unlink_shopping(profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """*profiles* as they are stored: "Shopping" without its list.
+
+    The option ``shopping_list_entity`` holds the list. An older version knows no buy
+    task filter, so with a list in the profile it would put every task on it.
+    """
+    return [
+        {**p, "sync": {**p["sync"], "entity_id": ""}}
+        if p["id"] == SHOPPING_PROFILE_ID
+        else p
+        for p in profiles
+    ]
 
 
 def synced_profiles(profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
