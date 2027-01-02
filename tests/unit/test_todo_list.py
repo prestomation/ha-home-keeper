@@ -375,6 +375,13 @@ def test_desired_by_sync_carries_a_task_without_notes_as_an_empty_description():
     assert wanted[M1][T1]["notes"] == ""
 
 
+def test_desired_by_sync_does_not_carry_the_steps():
+    steps = [{"id": "a", "text": "Drain", "done": True}]
+    wanted = tm.desired_by_sync([_synced_profile()], [_task()], now=NOW)
+    with_steps = tm.desired_by_sync([_synced_profile()], [_task(steps=steps)], now=NOW)
+    assert with_steps == wanted
+
+
 def test_desired_by_sync_carries_the_completion_stamp_it_binds_against():
     task = _task(last_completed=DONE_ISO)
     wanted = tm.desired_by_sync([_synced_profile()], [task], now=NOW)

@@ -23,6 +23,7 @@ export const USER_SECTIONS = [
   {slug: 'markdown-notes', title: 'Markdown notes', label: 'Markdown notes', group: 'tasks'},
   {slug: 'completions', title: 'Logging completions', label: 'Completions', group: 'tasks'},
   {slug: 'completion-actions', title: 'Completion actions', label: 'Completion actions', group: 'tasks'},
+  {slug: 'task-steps', title: 'Task steps', label: 'Task steps', group: 'tasks'},
   {slug: 'task-photos', title: 'Task photos', label: 'Task photos', group: 'tasks'},
   {slug: 'snooze-and-skip', title: 'Snooze, skip and due today', label: 'Snooze, skip & due today', group: 'tasks'},
   {slug: 'nfc-tags', title: 'NFC and RFID tags', label: 'NFC and RFID tags', group: 'tasks'},

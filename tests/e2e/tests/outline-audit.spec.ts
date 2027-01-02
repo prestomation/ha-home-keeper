@@ -61,6 +61,7 @@ const layout = (value: string): Pick<View, 'before' | 'after'> => ({
 
 const WATER_HEATER = `/home-keeper/appliances/${ASSET.waterHeater}`;
 const WATER_FILTER = `/home-keeper/tasks/${TASK.waterFilter}`;
+const STEPS = `${WATER_FILTER}/steps`;
 const SETTINGS = [
   'general',
   'duetime',
@@ -94,6 +95,24 @@ const VIEWS: View[] = [
     url: WATER_FILTER,
     before: async (page) => {
       await expect(panel(page).locator('.hk-detail-actions .hk-split-caret')).toBeVisible();
+    },
+  },
+  {
+    name: 'Task page, Steps tab',
+    url: STEPS,
+    before: async (page) => {
+      await expect(panel(page).locator('#hk-steps-edit')).toBeVisible();
+    },
+  },
+  {
+    name: 'Task page, step editor',
+    url: STEPS,
+    before: async (page) => {
+      await panel(page).locator('#hk-steps-edit').click();
+      const add = panel(page).locator('.hk-step-add input');
+      await add.fill('Drain the hose');
+      await add.press('Enter');
+      await expect(panel(page).locator('.hk-step-row')).toHaveCount(1);
     },
   },
   {

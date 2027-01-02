@@ -51,6 +51,15 @@ async function setup() {
       });
     });
   };
+  // The message that the store sends after each save. The first one only says hello.
+  hass.connection = {
+    ...hass.connection,
+    subscribeMessage: async (cb) => {
+      ctl.push = () => cb({});
+      cb({});
+      return () => undefined;
+    },
+  };
   // The first load answers at once, so the panel mounts.
   const mounted = mountPanel('/tasks', hass);
   await waitFor(() => ctl.pending.length === 1);
@@ -123,15 +132,16 @@ describe('live refresh: a change during a load', () => {
     expect(ctl.shown()).toBe('v1');
   });
 
-  it('loads a change that comes just after another change (#660)', async () => {
-    const { panel, ctl } = await setup();
-    panel._live = { ...panel._live, echoUntil: 0 };
+  it('loads a saved change that comes just after another change (#660)', async () => {
+    const { ctl } = await setup();
     // The coordinator refreshes, and 1 second later the action after Done ends.
     ctl.change('v1');
+    ctl.push();
     await waitFor(() => ctl.pending.length === 1);
     ctl.pending.shift().ok();
     await settle();
     ctl.change('v2');
+    ctl.push();
     await waitFor(() => ctl.pending.length === 1);
     expect(ctl.pending.length, 'the second change is not an echo').toBe(1);
     ctl.pending.shift().ok();

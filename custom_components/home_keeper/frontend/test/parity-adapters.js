@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { companionKeys, profileMatches } from '../src/card-filter.ts';
 import { ERRORS, KINDS } from '../src/completion-action.ts';
 import { isLowPart, isUncountedPart } from '../src/parts-overview.ts';
+import { settled, stepCounts, stepTargets } from '../src/steps.ts';
 import {
   decimalMark,
   formatQuantity,
@@ -46,6 +47,9 @@ export const ADAPTERS = {
   buy_task: (c) => isBuyTask(c.input),
   use_count: (c) => usesSinceReplacement(c.input.use, c.input.replace ?? undefined),
   usage_intervals: (c) => usage(c.input),
+  step_counts: (c) => stepCounts(c.input),
+  step_targets: (c) => stepTargets(c.steps, c.input),
+  step_checks: (c) => settled(c.input).map((s) => s.done === true),
   // The list is a constant; isMonitoredDormant is where the panel reads it.
   edge_sensor_modes: (c) =>
     isMonitoredDormant({

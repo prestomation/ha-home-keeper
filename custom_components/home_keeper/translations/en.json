@@ -103,6 +103,10 @@
           "name": "Card links",
           "description": "Appliance links to surface on this task's dashboard-card row: a list of (asset_id, entry_id) objects pointing at an appliance's document or metadata links. Usually set from the panel's task editor."
         },
+        "steps": {
+          "name": "Steps",
+          "description": "The steps of the task, in order, each with a text and an optional id and indent. Leave out the id of a new step. Set indent to 1 to put a step below the one above it."
+        },
         "task_chips": {
           "name": "Task chips",
           "description": "Integration-provided metadata chips shown in the task list and dashboard card: a list of (label, icon?, url?) objects. Not user-editable in the panel."
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "Card links",
           "description": "Appliance links to surface on this task's dashboard-card row (replaces the current set): a list of (asset_id, entry_id) objects. Usually set from the panel's task editor."
+        },
+        "steps": {
+          "name": "Steps",
+          "description": "Replaces the steps of the task with this list, in order. Send the id of a stored step to keep its check and its indent. Set indent to 1 or 0 to change it."
         },
         "task_chips": {
           "name": "Task chips",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "Origin",
           "description": "Optional free-form marker echoed back in the home_keeper_task_skipped event so a contributing integration can recognize and ignore the skip it triggered (loop prevention), and Home Keeper never interprets it."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Check step",
+      "description": "Check off 1 step of a task, or clear its check. For a step with sub-steps, this sets all its sub-steps. The task stays open until you complete it.",
+      "fields": {
+        "task_id": {
+          "name": "Task name or ID",
+          "description": "The id or the name of the task."
+        },
+        "step_id": {
+          "name": "Step text or ID",
+          "description": "The text or the id of the step. Use the id if 2 steps have the same text."
+        },
+        "done": {
+          "name": "Done",
+          "description": "On checks off the step. Off clears its check."
+        },
+        "origin": {
+          "name": "Origin",
+          "description": "A marker that the home_keeper_task_step_checked event repeats. An integration uses it to ignore its own changes."
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "Task triggered",
               "task_snoozed": "Task snoozed",
               "task_skipped": "Task skipped",
+              "task_step_checked": "Task step checked",
               "task_due_today_set": "Task set due today",
               "task_skip_updated": "Skip updated",
               "task_skip_removed": "Skip removed",
@@ -1318,6 +1349,10 @@
     "task_skipped": {
       "name": "Task skipped",
       "description": "Triggers when a task is skipped."
+    },
+    "task_step_checked": {
+      "name": "Task step checked",
+      "description": "Triggers when a step of a task is checked off, or its check is cleared."
     },
     "task_due_today_set": {
       "name": "Task set due today",
@@ -1505,6 +1540,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Several steps of the task have the text {name}. Use an id instead: {ids}"
+    },
+    "unknown_step": {
+      "message": "The task has no step {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

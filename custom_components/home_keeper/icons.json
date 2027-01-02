@@ -27,6 +27,9 @@
     "task_skipped": {
       "trigger": "mdi:skip-next"
     },
+    "task_step_checked": {
+      "trigger": "mdi:checkbox-marked-outline"
+    },
     "task_due_today_set": {
       "trigger": "mdi:calendar-today"
     },

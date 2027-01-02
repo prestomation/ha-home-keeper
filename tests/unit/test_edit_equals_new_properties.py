@@ -53,6 +53,7 @@ FIELDS = {
     "completion_action": NO_EFFECT,
     "name": NO_EFFECT,
     "notes": NO_EFFECT,
+    "steps": NO_EFFECT,
     "device_id": NO_EFFECT,
     "area_id": NO_EFFECT,
     "enabled": NO_EFFECT,

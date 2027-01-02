@@ -54,11 +54,14 @@ export const INITIAL_REFRESH: RefreshState = {
 export function refreshStep(s: RefreshState, e: RefreshEvent): RefreshState {
   switch (e.type) {
     case 'signal': {
-      if (e.sig !== s.sig) s = { ...s, ...newChange(s), sig: e.sig };
+      if (e.sig === s.sig) return s;
       // The echo of the panel's own action shows as a new fingerprint just after its
-      // load. That load already read the change, so it does not load again.
-      const echo = s.loading === null && !e.busy && e.now < s.echoUntil;
-      return echo ? { ...s, shown: s.seen } : s;
+      // load. That load already read the change, so it does not load again. A change
+      // that waited before it is no echo.
+      const echo =
+        s.loading === null && !e.busy && e.now < s.echoUntil && s.shown === s.seen;
+      const next = { ...s, ...newChange(s), sig: e.sig };
+      return echo ? { ...next, shown: next.seen } : next;
     }
     case 'change':
       return { ...s, ...newChange(s) };

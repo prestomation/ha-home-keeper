@@ -10,7 +10,7 @@ implements:
   - custom_components/home_keeper/diagnostics.py
   - custom_components/home_keeper/manifest.json
 related: [recurrence, store, coordinator-entities, events-api, frontend, companions-presets]
-source_hash: fb4e5ee2e47a
+source_hash: af84dca84149
 ---
 
 # Architecture
@@ -42,7 +42,7 @@ the tasks through native entities, such as the to-do list and the calendar, and 
 
 | Layer | Modules | Rule |
 |---|---|---|
-| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `completion_actions.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `trigger_targets.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
+| Pure core | `recurrence.py`, `models.py`, `assets.py`, `events.py`, `transitions.py`, `profiles.py`, `notifications.py`, `transfer.py`, `transfer_bundle.py`, `reconcile.py`, `sensor_tasks.py`, `problem_tasks.py`, `completion_actions.py`, `cost_summary.py`, `shopping.py`, `todo_items.py`, `task_photos.py`, `steps.py`, `trigger_targets.py`, `deprecations.py`, `const.py`, the catalogs | No `homeassistant` import. Time and zone come in as arguments. |
 | Boundary | `options.py`, `coordinator.py`, `device_compat.py`, `notifier.py`, `card.py`, `sensor_watcher.py`, `tag_listener.py`, `photo_thumbs.py`, `panel_tabs.py` | Home Assistant imports only under `TYPE_CHECKING`. |
 | Glue | `__init__.py`, `store.py`, `devices.py`, `websocket_api.py`, `panel.py`, `config_flow.py`, `diagnostics.py`, `manuals.py`, `transfer_runner.py`, `transfer_http.py`, `companions.py`, the sync modules | Talks to Home Assistant and calls into the core. |
 | Platforms | `todo.py`, `calendar.py`, `button.py`, `sensor.py`, `binary_sensor.py`, `number.py`, `event.py`, `trigger.py`, `device_trigger.py` | `const.PLATFORMS` lists the entity platforms. |
@@ -55,16 +55,15 @@ The mutation allowlist (`only_mutate` in `pyproject.toml`) is drawn from the fir
 `panel.async_register_panel` registers a `custom` panel at `/home-keeper` with
 `require_admin=False`. It serves only `frontend/dist/`, because Home Assistant serves
 static paths before authentication. `panel.cache_token` hashes the bundle into its URL. A non-admin
-uses tasks from each surface, and reads the appliances ([SECURITY.md](../SECURITY.md)).
+uses tasks from each surface and reads appliances in the panel ([SECURITY.md](../SECURITY.md)).
 
 A websocket command and its service twin are the same operation. An admin-only operation has
 `@websocket_api.require_admin` on the command, and its service handler calls `_verify_admin`, which
 raises the bare `Unauthorized`. A call with no `context.user_id` comes from an automation or from
 the core and is trusted. The gate covers a change of `completion_action`, appliance edits, asset
 documents, part files and stock, declarative companion edits, `register_companion`, both preset
-services, orphan and archive deletes, `set_options`, the appliance report, export and import with
-their HTTP views, `list_entity_keys` and the preview. [2 stock
-writes](../SECURITY.md#open-stock-writes) are open.
+services, orphan and archive deletes, `set_options`, the appliance report, export, import,
+`list_entity_keys` and the preview. [2 stock writes](../SECURITY.md#open-stock-writes) are open.
 
 ### Setup
 
@@ -124,6 +123,7 @@ keys in `diagnostics.TO_REDACT`, because users attach dumps to public issues.
 | [documents-photos](documents-photos.md) | Appliance documents, completion photos and signed URLs |
 | [task-photos](task-photos.md) | Photos on a task, thumbnails and the cover |
 | [completion-actions](completion-actions.md) | The action after Done, its result and its repair notices |
+| [task-steps](task-steps.md) | The checklist of steps in a task |
 | [sensor-tasks](sensor-tasks.md) | Tasks driven by sensors, meters and problem sensors |
 | [companions-presets](companions-presets.md) | Companion discovery and declarative presets |
 | [profiles-notifications](profiles-notifications.md) | Profiles and notifications |

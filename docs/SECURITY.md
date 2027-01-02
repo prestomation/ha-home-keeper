@@ -94,6 +94,7 @@ Any signed-in user can use these surfaces:
   is admin-only.
 - Add, remove and reorder the photos of a task, from the panel or the card. A photo is
   task data, so it follows the task.
+- Check off, add, change and remove the steps of a task (`home_keeper.check_step`).
 - Read tasks and profiles.
 - Read the full record of each appliance, with its parts, documents, costs and serial
   numbers (`home_keeper/get_assets` and `home_keeper.list_assets`).

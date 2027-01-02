@@ -103,6 +103,10 @@
           "name": "卡片链接",
           "description": "在此任务的仪表板卡片行中显示的电器链接 — 由 (asset_id, entry_id) 对象组成的列表，指向某个电器的文档或元数据链接。通常在面板的任务编辑器中设置。"
         },
+        "steps": {
+          "name": "步骤",
+          "description": "任务的步骤，按顺序排列，每个步骤包含文字，以及可选的 id 和 indent。新步骤请省略 id。将 indent 设为 1 可将步骤置于其上方步骤之下。"
+        },
         "task_chips": {
           "name": "任务信息片",
           "description": "由集成提供、显示在任务列表和仪表板卡片中的元数据信息片 — 由 (label, icon?, url?) 对象组成的列表。无法在面板中由用户编辑。"
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "卡片链接",
           "description": "在此任务的仪表板卡片行中显示的电器链接（替换当前集合）— 由 (asset_id, entry_id) 对象组成的列表。通常在面板的任务编辑器中设置。"
+        },
+        "steps": {
+          "name": "步骤",
+          "description": "用此列表按顺序替换任务的步骤。传入已保存步骤的 id 可保留其勾选状态和缩进。将 indent 设为 1 或 0 可更改缩进。"
         },
         "task_chips": {
           "name": "任务信息片",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "发起方",
           "description": "可选的自由文本标记，会在 home_keeper_task_skipped 事件中回显，以便贡献集成能够识别并忽略由其自身触发的跳过（防止循环）。Home Keeper 不会解释它。"
+        }
+      }
+    },
+    "check_step": {
+      "name": "勾选步骤",
+      "description": "勾选任务的 1 个步骤，或取消勾选。对于带有子步骤的步骤，此操作会设置其所有子步骤。任务会一直保持未完成，直到你完成它。",
+      "fields": {
+        "task_id": {
+          "name": "任务名称或 ID",
+          "description": "任务的 id 或名称。"
+        },
+        "step_id": {
+          "name": "步骤文字或 ID",
+          "description": "步骤的文字或 id。如果 2 个步骤的文字相同，请使用 id。"
+        },
+        "done": {
+          "name": "完成",
+          "description": "开启则勾选该步骤。关闭则取消勾选。"
+        },
+        "origin": {
+          "name": "发起方",
+          "description": "home_keeper_task_step_checked 事件会回传的标记。集成用它来忽略自己所做的更改。"
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "任务已触发",
               "task_snoozed": "任务已推迟",
               "task_skipped": "任务已跳过",
+              "task_step_checked": "任务步骤已勾选",
               "task_due_today_set": "任务已设为今天到期",
               "task_skip_updated": "跳过记录已更新",
               "task_skip_removed": "跳过记录已删除",
@@ -1318,6 +1349,10 @@
     "task_skipped": {
       "name": "任务已跳过",
       "description": "在跳过任务时触发。"
+    },
+    "task_step_checked": {
+      "name": "任务步骤已勾选",
+      "description": "在任务的步骤被勾选或取消勾选时触发。"
     },
     "task_due_today_set": {
       "name": "任务已设为今天到期",
@@ -1505,6 +1540,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "任务中有多个步骤的文字为 {name}。请改用 id：{ids}"
+    },
+    "unknown_step": {
+      "message": "任务没有步骤 {step_id}。"
     },
     "invalid_declarative_companion": {
       "message": "{error}"

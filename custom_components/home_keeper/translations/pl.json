@@ -103,6 +103,10 @@
           "name": "Łącza karty",
           "description": "Łącza do urządzeń wyświetlane w wierszu tego zadania na karcie pulpitu — lista obiektów (asset_id, entry_id) wskazujących na dokumenty lub łącza z metadanymi urządzenia. Zwykle ustawiane w edytorze zadań panelu."
         },
+        "steps": {
+          "name": "Kroki",
+          "description": "Kroki zadania w kolejności, każdy z tekstem oraz opcjonalnymi id i indent. Dla nowego kroku pomiń id. Ustaw indent na 1, aby umieścić krok pod krokiem powyżej."
+        },
         "task_chips": {
           "name": "Chipy zadania",
           "description": "Chipy metadanych dostarczane przez integrację, wyświetlane na liście zadań i karcie pulpitu — lista obiektów (label, icon?, url?). Nie można ich edytować przez użytkownika w panelu."
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "Łącza karty",
           "description": "Łącza do urządzeń wyświetlane w wierszu tego zadania na karcie pulpitu (zastępują bieżący zestaw) — lista obiektów (asset_id, entry_id). Zwykle ustawiane w edytorze zadań panelu."
+        },
+        "steps": {
+          "name": "Kroki",
+          "description": "Zastępuje kroki zadania tą listą, w podanej kolejności. Wyślij id zapisanego kroku, aby zachować jego zaznaczenie i wcięcie. Ustaw indent na 1 lub 0, aby je zmienić."
         },
         "task_chips": {
           "name": "Chipy zadania",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "Inicjator",
           "description": "Opcjonalny znacznik w postaci dowolnego tekstu, zwracany w zdarzeniu home_keeper_task_skipped, dzięki czemu wnosząca wkład integracja może rozpoznać i zignorować pominięcie, które sama wywołała (zapobieganie pętlom). Home Keeper go nie interpretuje."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Odhacz krok",
+      "description": "Odhacza 1 krok zadania lub usuwa jego zaznaczenie. W przypadku kroku z podkrokami dotyczy to wszystkich jego podkroków. Zadanie pozostaje otwarte, dopóki go nie ukończysz.",
+      "fields": {
+        "task_id": {
+          "name": "Nazwa lub identyfikator zadania",
+          "description": "Identyfikator lub nazwa zadania."
+        },
+        "step_id": {
+          "name": "Tekst lub identyfikator kroku",
+          "description": "Tekst lub identyfikator kroku. Użyj identyfikatora, jeśli 2 kroki mają ten sam tekst."
+        },
+        "done": {
+          "name": "Gotowe",
+          "description": "Włączone odhacza krok. Wyłączone usuwa jego zaznaczenie."
+        },
+        "origin": {
+          "name": "Inicjator",
+          "description": "Znacznik powtarzany w zdarzeniu home_keeper_task_step_checked. Integracja używa go, aby ignorować własne zmiany."
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "Zadanie wyzwolone",
               "task_snoozed": "Zadanie odłożone",
               "task_skipped": "Zadanie pominięte",
+              "task_step_checked": "Krok zadania odhaczony",
               "task_due_today_set": "Zadanie ustawione na dziś",
               "task_skip_updated": "Pominięcie zaktualizowane",
               "task_skip_removed": "Pominięcie usunięte",
@@ -1318,6 +1349,10 @@
     "task_skipped": {
       "name": "Zadanie pominięte",
       "description": "Uruchamia się, gdy zadanie zostanie pominięte."
+    },
+    "task_step_checked": {
+      "name": "Krok zadania odhaczony",
+      "description": "Uruchamia się, gdy krok zadania zostanie odhaczony lub jego zaznaczenie usunięte."
     },
     "task_due_today_set": {
       "name": "Zadanie ustawione na dziś",
@@ -1505,6 +1540,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Kilka kroków zadania ma tekst {name}. Użyj zamiast tego identyfikatora: {ids}"
+    },
+    "unknown_step": {
+      "message": "Zadanie nie ma kroku {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

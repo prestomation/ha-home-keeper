@@ -103,6 +103,10 @@
           "name": "Korttilinkit",
           "description": "Laitelinkit, jotka näytetään tämän tehtävän koontinäyttökortin rivillä – luettelo (asset_id, entry_id) -objekteista, jotka osoittavat laitteen asiakirja- tai metatietolinkkeihin. Yleensä asetetaan paneelin tehtäväeditorista."
         },
+        "steps": {
+          "name": "Vaiheet",
+          "description": "Tehtävän vaiheet järjestyksessä, jokaisella teksti sekä valinnainen id ja indent. Jätä uuden vaiheen id pois. Aseta indent arvoon 1, jos haluat sijoittaa vaiheen yläpuolella olevan vaiheen alle."
+        },
         "task_chips": {
           "name": "Tehtäväsirut",
           "description": "Integraation tarjoamat metatietosirut, jotka näytetään tehtäväluettelossa ja koontinäytön kortissa – luettelo (label, icon?, url?) -objekteista. Käyttäjä ei voi muokata paneelissa."
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "Korttilinkit",
           "description": "Laitelinkit, jotka näytetään tämän tehtävän koontinäyttökortin rivillä (korvaa nykyisen joukon) – luettelo (asset_id, entry_id) -objekteista. Yleensä asetetaan paneelin tehtäväeditorista."
+        },
+        "steps": {
+          "name": "Vaiheet",
+          "description": "Korvaa tehtävän vaiheet tällä luettelolla järjestyksessä. Lähetä tallennetun vaiheen id, jotta sen kuittaus ja sisennys säilyvät. Muuta sisennystä asettamalla indent arvoon 1 tai 0."
         },
         "task_chips": {
           "name": "Tehtäväsirut",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "Alkuperä",
           "description": "Valinnainen vapaamuotoinen merkintä, joka toistetaan home_keeper_task_skipped-tapahtumassa, jotta osallistuva integraatio voi tunnistaa ja ohittaa laukaisemansa ohituksen (silmukan esto). Home Keeper ei tulkitse sitä."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Kuittaa vaihe",
+      "description": "Kuittaa tehtävän 1 vaiheen tai poistaa sen kuittauksen. Jos vaiheella on alivaiheita, tämä asettaa ne kaikki. Tehtävä pysyy avoimena, kunnes merkitset sen valmiiksi.",
+      "fields": {
+        "task_id": {
+          "name": "Tehtävän nimi tai tunnus",
+          "description": "Tehtävän tunnus tai nimi."
+        },
+        "step_id": {
+          "name": "Vaiheen teksti tai tunnus",
+          "description": "Vaiheen teksti tai tunnus. Käytä tunnusta, jos 2 vaiheella on sama teksti."
+        },
+        "done": {
+          "name": "Valmis",
+          "description": "Päällä kuittaa vaiheen. Pois päältä poistaa kuittauksen."
+        },
+        "origin": {
+          "name": "Alkuperä",
+          "description": "Merkintä, jonka home_keeper_task_step_checked-tapahtuma toistaa. Integraatio ohittaa sen avulla omat muutoksensa."
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "Tehtävä laukaistu",
               "task_snoozed": "Tehtävä lykätty",
               "task_skipped": "Tehtävä ohitettu",
+              "task_step_checked": "Tehtävän vaihe kuitattu",
               "task_due_today_set": "Tehtävä asetettu tälle päivälle",
               "task_skip_updated": "Ohitus päivitetty",
               "task_skip_removed": "Ohitus poistettu",
@@ -1318,6 +1349,10 @@
     "task_skipped": {
       "name": "Tehtävä ohitettu",
       "description": "Laukeaa, kun tehtävä ohitetaan."
+    },
+    "task_step_checked": {
+      "name": "Tehtävän vaihe kuitattu",
+      "description": "Laukeaa, kun tehtävän vaihe kuitataan tai sen kuittaus poistetaan."
     },
     "task_due_today_set": {
       "name": "Tehtävä asetettu tälle päivälle",
@@ -1505,6 +1540,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Usealla tehtävän vaiheella on teksti {name}. Käytä sen sijaan tunnusta: {ids}"
+    },
+    "unknown_step": {
+      "message": "Tehtävässä ei ole vaihetta {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

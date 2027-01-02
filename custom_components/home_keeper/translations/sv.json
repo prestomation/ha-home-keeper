@@ -103,6 +103,10 @@
           "name": "Kortlänkar",
           "description": "Apparatlänkar att visa på den här uppgiftens rad i instrumentpanelskortet — en lista med (asset_id, entry_id)-objekt som pekar på en apparats dokument- eller metadatalänkar. Anges vanligtvis från panelens uppgiftsredigerare."
         },
+        "steps": {
+          "name": "Steg",
+          "description": "Uppgiftens steg i ordning, vart och ett med en text och ett valfritt id och indent. Utelämna id för ett nytt steg. Sätt indent till 1 för att placera ett steg under steget ovanför."
+        },
         "task_chips": {
           "name": "Uppgiftschips",
           "description": "Metadatachips som tillhandahålls av integrationen och visas i uppgiftslistan och instrumentpanelskortet — en lista med (label, icon?, url?)-objekt. Kan inte redigeras av användaren i panelen."
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "Kortlänkar",
           "description": "Apparatlänkar att visa på den här uppgiftens rad i instrumentpanelskortet (ersätter den nuvarande uppsättningen) — en lista med (asset_id, entry_id)-objekt. Anges vanligtvis från panelens uppgiftsredigerare."
+        },
+        "steps": {
+          "name": "Steg",
+          "description": "Ersätter uppgiftens steg med den här listan, i ordning. Skicka id för ett sparat steg för att behålla dess bock och indrag. Sätt indent till 1 eller 0 för att ändra det."
         },
         "task_chips": {
           "name": "Uppgiftschips",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "Ursprung",
           "description": "Valfri fritextmarkör som återges i händelsen home_keeper_task_skipped, så att en bidragande integration kan känna igen och ignorera den överhoppning den utlöste (loopförebyggande). Home Keeper tolkar den inte."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Bocka av steg",
+      "description": "Bockar av 1 steg i en uppgift eller tar bort bocken. För ett steg med delsteg gäller detta alla dess delsteg. Uppgiften förblir öppen tills du slutför den.",
+      "fields": {
+        "task_id": {
+          "name": "Uppgiftsnamn eller -ID",
+          "description": "Uppgiftens id eller namn."
+        },
+        "step_id": {
+          "name": "Stegets text eller ID",
+          "description": "Stegets text eller id. Använd id:t om 2 steg har samma text."
+        },
+        "done": {
+          "name": "Klar",
+          "description": "På bockar av steget. Av tar bort bocken."
+        },
+        "origin": {
+          "name": "Ursprung",
+          "description": "En markör som händelsen home_keeper_task_step_checked upprepar. En integration använder den för att ignorera sina egna ändringar."
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "Uppgift utlöst",
               "task_snoozed": "Uppgift uppskjuten",
               "task_skipped": "Uppgift överhoppad",
+              "task_step_checked": "Uppgiftssteg avbockat",
               "task_due_today_set": "Uppgift satt till i dag",
               "task_skip_updated": "Överhoppning uppdaterad",
               "task_skip_removed": "Överhoppning borttagen",
@@ -1318,6 +1349,10 @@
     "task_skipped": {
       "name": "Uppgift överhoppad",
       "description": "Utlöses när en uppgift hoppas över."
+    },
+    "task_step_checked": {
+      "name": "Uppgiftssteg avbockat",
+      "description": "Utlöses när ett steg i en uppgift bockas av eller bocken tas bort."
     },
     "task_due_today_set": {
       "name": "Uppgift satt till i dag",
@@ -1505,6 +1540,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Flera steg i uppgiften har texten {name}. Använd ett id i stället: {ids}"
+    },
+    "unknown_step": {
+      "message": "Uppgiften har inget steg {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

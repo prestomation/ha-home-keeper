@@ -106,6 +106,12 @@ export interface Completion {
   reading?: number;
   /** What the action after Done did. Absent if the completion started none. */
   action_result?: ActionResult;
+  /** The ids of the steps that were checked, and how many steps counted. A step with
+   *  sub-steps does not count. Absent on an entry of a task that had no steps. */
+  steps_checked?: string[];
+  steps_total?: number;
+  /** The ids of the steps with sub-steps that were checked. */
+  steps_groups_checked?: string[];
 }
 
 /** The run of the action after Done (#660). See `completion_actions.py`. */
@@ -136,6 +142,12 @@ export interface Skip {
    *  meter just as completing does, so this is the reading the next interval counts
    *  from. */
   reading?: number;
+  /** The ids of the steps that were checked, and how many steps counted. A step with
+   *  sub-steps does not count. Absent on an entry of a task that had no steps. */
+  steps_checked?: string[];
+  steps_total?: number;
+  /** The ids of the steps with sub-steps that were checked. */
+  steps_groups_checked?: string[];
 }
 
 /** The ownership fields a managed task and a managed appliance share. Split out
@@ -266,6 +278,18 @@ export interface Task {
   // Uploaded photos (#399), at most 6. The first is the cover. Upload-only: the
   // task form never sends this field, and the backend ignores it if it does.
   photos?: TaskPhoto[];
+  // The checklist (#658), in order. `api.checkStep` changes 1 check. An update sends
+  // only the ids, the texts and the indents.
+  steps?: TaskStep[];
+}
+
+/** 1 step of a task's checklist. Done and Skip clear `done` for the next time. */
+export interface TaskStep {
+  id: string;
+  text: string;
+  done: boolean;
+  /** 1 makes the step a sub-step of the step above it. Absent is 0. */
+  indent?: 0 | 1;
 }
 
 /** A photo on a task. The bytes are served through a short-lived signed URL (see
@@ -369,12 +393,15 @@ export interface Hass {
       callback: (event: T) => void,
       eventType: string,
     ): Promise<() => void>;
-    // A websocket subscription command. The card uses `todo/item/subscribe`, which
-    // any user can send, to refresh when Home Keeper changes a task (F09-3).
+    // A websocket subscription command. `data-subscription.ts` uses it.
     subscribeMessage?<T = unknown>(
       callback: (message: T) => void,
       msg: Record<string, unknown>,
+      options?: { resubscribe?: boolean },
     ): Promise<() => void>;
+    // `ready` comes after each reconnect.
+    addEventListener?(type: 'ready', callback: () => void): void;
+    removeEventListener?(type: 'ready', callback: () => void): void;
   };
   // The entity registry entries that the frontend has. The card finds the Home
   // Keeper to-do list here, also when the user renamed its entity id.

@@ -279,3 +279,39 @@ def test_493_a_list_of_consumable_links_leaves_only_the_integration_source():
     document = tr.build_document([task], [], area_names=AREA_NAMES, now=NOW)
     assert document["tasks"][0]["source"] == {"pawsistant": {"pet": "7"}}
     assert document["home_keeper"]["skipped"] == {"consumable_links": 2}
+
+
+def test_an_import_into_a_task_that_is_here_keeps_its_checks():
+    # Export with 1 check, then Done, then an import of that file (#658).
+    task = _built({})
+    text = tr.document_to_yaml(
+        tr.build_document([task], [], area_names=AREA_NAMES, now=NOW)
+    )
+    for step in task["steps"]:
+        step["done"] = step["id"] != "step_1"
+    stored = {task["id"]: task}
+    plan = tr.plan_import(text, tasks=stored, assets={}, area_ids=AREA_IDS, now=NOW)
+    (record,) = plan.records
+    assert record.action == "update"
+    assert record.payload["steps"] == stored[task["id"]]["steps"]
+
+
+def test_the_checks_of_the_steps_survive_with_the_history():
+    # Import replays the history with ``apply_completion``. That must not clear the
+    # steps, because the checks are those of the job that is open now (#658).
+    task = _built({})
+    done_at = datetime(2026, 3, 4, 9, tzinfo=TZ)
+    tr.recurrence.apply_completion(task, done_at, now=NOW)
+    task["completions"][-1].update(
+        steps_checked=["step_1", "gone"],
+        steps_total=3,
+        steps_groups_checked=["step_2"],
+    )
+    skipped_at = datetime(2026, 5, 1, 9, tzinfo=TZ)
+    tr.recurrence.record_skip(task, skipped_at)
+    task["skips"][-1].update(steps_checked=[], steps_total=3)
+    (record,) = _roundtrip([task], []).records
+    assert [s["done"] for s in record.payload["steps"]] == [True, False, False]
+    assert record.payload["steps"] == task["steps"]
+    assert record.payload["completions"] == task["completions"]
+    assert record.payload["skips"] == task["skips"]

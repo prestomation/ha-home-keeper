@@ -226,6 +226,28 @@ async def test_no_other_change_starts_it(home: ActionHome) -> None:
     assert home.calls == []
 
 
+async def test_a_task_with_steps_and_an_action(home: ActionHome) -> None:
+    """A check starts nothing. Done clears the steps and starts the run, 1 time each."""
+    task_id = await home.add(steps=[{"text": "Open the lid"}, {"text": "Clean it"}])
+
+    def checks() -> list[bool]:
+        return [step["done"] for step in home.store.get_tasks()[task_id]["steps"]]
+
+    step_id = home.store.get_tasks()[task_id]["steps"][0]["id"]
+    await home.call("check_step", task_id=task_id, step_id=step_id, done=True)
+    await home.wait(11)
+    assert (home.calls, checks()) == ([], [True, False])
+    ts = await home.done(task_id)
+    assert checks() == [False, False]
+    await home.call("delete_completion", task_id=task_id, ts=ts)
+    await home.wait(11)
+    assert (home.calls, checks()) == ([], [True, False])
+    await home.done(task_id)
+    await home.wait(11)
+    assert (home.calls, checks()) == ([TURN_OFF], [False, False])
+    assert home.outcome(task_id) == ("done", None)
+
+
 async def test_a_move_of_the_completion_keeps_its_run(home: ActionHome) -> None:
     task_id = await home.add()
     ts = await home.done(task_id)

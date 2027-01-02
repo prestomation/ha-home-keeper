@@ -834,6 +834,41 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
   await expect(panel.locator('#add-btn')).toBeVisible();
   await page.waitForTimeout(BEAT);
 
+  // 3c. Task steps (#658). A task with a checklist: 2 checks move the count, and Done
+  //     asks because a step is open. Cancel, so nothing is logged.
+  const prepId = await createTask({
+    name: 'Winter prep',
+    interval: 12,
+    unit: 'months',
+    steps: ['Close the outdoor tap', 'Drain the hose', 'Cover the pump'].map((text) => ({ text })),
+  });
+  try {
+    await panel.locator('.detail-open').filter({ hasText: 'Winter prep' }).click();
+    await openTaskTab(panel, 'steps');
+    await panel.locator('.hk-step').nth(0).click();
+    await panel.locator('.hk-step').nth(1).click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 2 of 3');
+    await page.waitForTimeout(BEAT);
+    // Make a group: its first step sums up the 2 indented steps, and 1 of them is open.
+    await panel.locator('#hk-steps-edit').click();
+    await panel.locator('.hk-step-indent').nth(1).click();
+    await panel.locator('.hk-step-indent').nth(2).click();
+    await expect(panel.locator('.hk-step-indented')).toHaveCount(2);
+    await page.waitForTimeout(BEAT);
+    await panel.locator('.hk-steps-save').click();
+    await expect(panel.locator('.hk-steps-count')).toHaveText('Steps completed: 1 of 2');
+    await expect(panel.locator('.hk-step input').first()).toBeChecked({ indeterminate: true });
+    await page.waitForTimeout(BEAT);
+    await panel.locator('.hk-detail-actions .d-done').click();
+    await expect(page.locator('.hk-confirm-scrim #hk-confirm-title')).toBeVisible();
+    await page.waitForTimeout(BEAT);
+    await page.keyboard.press('Escape');
+    await panel.locator('#back-btn').click();
+    await expect(panel.locator('#add-btn')).toBeVisible();
+  } finally {
+    await deleteTask(prepId);
+  }
+
   // 4. Appliances — the asset list, then an appliance's detail page (parts,
   //    metadata, related tasks and maintenance history).
   await gotoTab(panel, 'appliances');
@@ -954,14 +989,13 @@ async function desktopTour(page: Page, panel: Locator): Promise<void> {
     .locator('.hk-seg[data-seg="assetFilter"] button', { hasText: 'Archived' })
     .click();
   await expect(panel.locator('ha-assist-chip.hk-archived').first()).toBeVisible();
-  await page.waitForTimeout(BEAT * 2);
+  await page.waitForTimeout(BEAT);
   await panel.locator(`.detail-open[data-detail-id="${ASSET.waterHeater}"]`).click();
   await expect(panel.locator('.d-restore')).toBeVisible();
-  await page.waitForTimeout(BEAT);
-  // Restore it so the rest of the tour finds it back on the active list.
+  // Restore it so the rest of the tour finds it back on the active list. No beats
+  // here: the archive beats above tell the story, and step 3c uses the time (#658).
   await panel.locator('.d-restore').click();
   await expect(panel.locator('.d-archive')).toBeVisible();
-  await page.waitForTimeout(BEAT);
   await panel.locator('#back-btn').click();
   await panel
     .locator('.hk-seg[data-seg="assetFilter"] button', { hasText: 'Active' })

@@ -5,7 +5,7 @@ them:
 
 | Object | Events |
 | --- | --- |
-| Task | created, updated, completed, uncompleted, completion edited, deleted, armed, snoozed, due today set, skipped, overdue, no longer overdue, due soon, action after Done ended |
+| Task | created, updated, completed, uncompleted, completion edited, deleted, armed, snoozed, due today set, skipped, step checked, overdue, no longer overdue, due soon, action after Done ended |
 | Part | low stock, out of stock, restocked |
 | Appliance | created, updated, deleted, archived, restored |
 | Companion | connected, suggested |

@@ -103,6 +103,10 @@
           "name": "Kaartkoppelingen",
           "description": "Apparaatkoppelingen om te tonen op de dashboardkaartrij van deze taak — een lijst met (asset_id, entry_id)-objecten die verwijzen naar de document- of metadatakoppelingen van een apparaat. Meestal ingesteld vanuit de taakeditor van het paneel."
         },
+        "steps": {
+          "name": "Stappen",
+          "description": "De stappen van de taak, op volgorde, elk met een tekst en een optionele id en indent. Laat de id van een nieuwe stap weg. Stel indent in op 1 om een stap onder de stap erboven te zetten."
+        },
         "task_chips": {
           "name": "Taakchips",
           "description": "Door de integratie geleverde metadatachips die worden getoond in de takenlijst en de dashboardkaart — een lijst met (label, icon?, url?)-objecten. Niet door de gebruiker bewerkbaar in het paneel."
@@ -208,6 +212,10 @@
         "card_links": {
           "name": "Kaartkoppelingen",
           "description": "Apparaatkoppelingen om te tonen op de dashboardkaartrij van deze taak (vervangt de huidige set) — een lijst met (asset_id, entry_id)-objecten. Meestal ingesteld vanuit de taakeditor van het paneel."
+        },
+        "steps": {
+          "name": "Stappen",
+          "description": "Vervangt de stappen van de taak door deze lijst, op volgorde. Stuur de id van een opgeslagen stap mee om het vinkje en de inspringing te behouden. Stel indent in op 1 of 0 om die te wijzigen."
         },
         "task_chips": {
           "name": "Taakchips",
@@ -410,6 +418,28 @@
         "origin": {
           "name": "Oorsprong",
           "description": "Optionele vrije-vorm markering die wordt teruggegeven in de gebeurtenis home_keeper_task_skipped, zodat een bijdragende integratie het overslaan dat zij heeft geactiveerd kan herkennen en negeren (luspreventie). Home Keeper interpreteert deze niet."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Stap afvinken",
+      "description": "Vinkt 1 stap van een taak af of haalt het vinkje weg. Bij een stap met substappen geldt dit voor al zijn substappen. De taak blijft open totdat je hem voltooit.",
+      "fields": {
+        "task_id": {
+          "name": "Taaknaam of -ID",
+          "description": "De id of de naam van de taak."
+        },
+        "step_id": {
+          "name": "Staptekst of -ID",
+          "description": "De tekst of de id van de stap. Gebruik de id als 2 stappen dezelfde tekst hebben."
+        },
+        "done": {
+          "name": "Klaar",
+          "description": "Aan vinkt de stap af. Uit haalt het vinkje weg."
+        },
+        "origin": {
+          "name": "Oorsprong",
+          "description": "Een markering die de gebeurtenis home_keeper_task_step_checked herhaalt. Een integratie gebruikt die om haar eigen wijzigingen te negeren."
         }
       }
     },
@@ -1239,6 +1269,7 @@
               "task_triggered": "Taak geactiveerd",
               "task_snoozed": "Taak uitgesteld",
               "task_skipped": "Taak overgeslagen",
+              "task_step_checked": "Taakstap afgevinkt",
               "task_due_today_set": "Taak op vandaag gezet",
               "task_skip_updated": "Overslaan bijgewerkt",
               "task_skip_removed": "Overslaan verwijderd",
@@ -1318,6 +1349,10 @@
     "task_skipped": {
       "name": "Taak overgeslagen",
       "description": "Activeert wanneer een taak wordt overgeslagen."
+    },
+    "task_step_checked": {
+      "name": "Taakstap afgevinkt",
+      "description": "Activeert wanneer een stap van een taak wordt afgevinkt of het vinkje wordt weggehaald."
     },
     "task_due_today_set": {
       "name": "Taak op vandaag gezet",
@@ -1505,6 +1540,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Meerdere stappen van de taak hebben de tekst {name}. Gebruik in plaats daarvan een id: {ids}"
+    },
+    "unknown_step": {
+      "message": "De taak heeft geen stap {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"
