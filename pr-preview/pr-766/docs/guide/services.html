@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Services | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/docs/guide/services"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Services | Home Keeper"><meta data-rh="true" name="description" content="Everything that changes your data in Home Keeper is also a Home Assistant service, so you can"><meta data-rh="true" property="og:description" content="Everything that changes your data in Home Keeper is also a Home Assistant service, so you can"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-766/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/docs/guide/services"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/docs/guide/services" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/docs/guide/services" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Services","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-766/docs/guide/services"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-766/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-766/assets/js/runtime~main.ebfb039a.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-766/assets/js/runtime~main.c1d93bab.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-766/assets/js/main.4fb42912.js" defer="defer"></script>
 </head>
 <body>
@@ -53,8 +53,9 @@ manuals, warranties, and receipts. To upload a file, use the panel.</li>
 field. If the part cannot use a value, such as a unit with no interval, you get an
 error and nothing changes.</p>
 <p>If you clear <code>last_replaced</code>, the part has no date. A task with a time interval keeps its last
-done and due dates. If a part counts uses and also has a time limit, the limit then starts on the
-day that Home Keeper created the task.</p>
+done and due dates. If a part counts uses and also has a time limit, the limit starts on the last
+done date or the last skip of the replacement task. If that task has no such date, the limit
+starts on the day that Home Keeper created the task.</p>
 <p>Only admins can use this service. If an integration manages the appliance, you can change only
 the stock fields. A change of a different field gives an error. This example changes the interval
 of the part &quot;Descaler&quot; to 70:</p>
