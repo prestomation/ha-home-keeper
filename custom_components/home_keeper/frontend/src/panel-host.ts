@@ -22,6 +22,7 @@
  *   commit at a time, alongside the region that needs it.
  */
 
+import type { OpenCheck } from './steps';
 import type { ConfirmHandle } from './confirm-dialog';
 import type { LabelDialogState } from './panel-labels';
 import type { SkipState, SnoozeState } from './defer';
@@ -42,6 +43,7 @@ import type {
   MoveCompletionDialogState,
   NoteTarget,
   PresetDialogState,
+  StepEditState,
   TaskFilter,
   TransferState,
 } from './panel-types';
@@ -207,6 +209,12 @@ export interface PanelHost extends HTMLElement {
   _spend: SpendSummary | null;
   /** The total whose records are open under the strip, or '' (see `panel-spend.ts`). */
   _spendOpen: string;
+  /** The open step editor of a task page, or null. */
+  _stepEdit: StepEditState | null;
+  /** Open the step editor with this draft, or close it with null. */
+  _setStepEdit(edit: StepEditState | null): void;
+  /** The step checks that the backend did not confirm yet, by `steps.pendingKey`. */
+  _openChecks: readonly OpenCheck[];
   /** Open the spend sheet and move focus into it. */
   _openSpendSheet(): void;
   /** Close the spend sheet and give focus back to the spend button. */
@@ -260,8 +268,6 @@ export interface PanelHost extends HTMLElement {
   ): string;
   /** The state of the dialog that sets a meter (`panel-meters.ts`). */
   _meterDialog: MeterDialogState;
-  /** The last number of each meter, also after the entity has no value. */
-  readonly _lastReadings: Map<string, number>;
   /** The "move completion date" dialog's state. Its `kind` says whether the entry
    *  being re-dated is a completion or a skip — the interaction is the same. */
   _moveCompletion: MoveCompletionDialogState;
@@ -310,9 +316,7 @@ export interface PanelHost extends HTMLElement {
    *  every write is admin-only on the backend, so the panel hides those controls. */
   _readOnly(): boolean;
   /** Reload every collection from the backend and re-render. */
-  _refresh(): Promise<void>;
-  /** The data changed with no new fingerprint. Loads now, or when the user is not busy. */
-  _dataChanged(): void;
+  _refresh(keepPage?: boolean): Promise<void>;
   /** Reload every collection from the backend *without* re-rendering — for a save that
    *  must not tear down the form the user is still editing. */
   _reload(): Promise<void>;

@@ -130,6 +130,7 @@ class _Home:
             data={},
             states=types.SimpleNamespace(get=self.states.get),
             bus=types.SimpleNamespace(async_fire=lambda *args, **kwargs: None),
+            verify_event_loop_thread=lambda what: None,
         )
         self.clock = types.SimpleNamespace(
             **{**vars(dt_util), "now": lambda: self.now, "as_local": lambda when: when}

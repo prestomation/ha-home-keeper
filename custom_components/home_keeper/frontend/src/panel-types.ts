@@ -9,6 +9,7 @@
 
 import type { Meter } from './meters';
 import type { StagedPhoto } from './photo-staging';
+import type { StepRow } from './steps';
 import type {
   Asset,
   Completion,
@@ -40,6 +41,18 @@ export interface DeclarativeDialogState {
 
 /** What the inline notes editor on a detail page is currently editing. */
 export type NoteTarget = { kind: 'task' | 'asset'; id: string };
+
+/** The step editor of a task page (#658). It holds the draft until Save. */
+export interface StepEditState {
+  taskId: string;
+  rows: StepRow[];
+  /** The text in the "Add a step" box. */
+  add: string;
+  /** Why the last add or Save did not work. */
+  error?: string;
+  /** Set while Save runs, so a second press is ignored. */
+  busy?: boolean;
+}
 
 /** The action sheet a task tile or a board card opens on a press. A press held
  *  instead opens the task's detail page, so the sheet is the short way to the

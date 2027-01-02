@@ -58,6 +58,16 @@ async function setup({ entityId = ODO, value = 1010, attributes = {}, tasks, ans
     assets: [{ id: 'car', name: 'Car', device_id: 'dev-car', parts: [] }],
   });
   hass.states = { [entityId]: state(entityId, value, attributes) };
+  // The store sends a message at once, and then after each save.
+  let changed;
+  hass.connection = {
+    ...hass.connection,
+    subscribeMessage: async (cb) => {
+      changed = cb;
+      cb({});
+      return () => {};
+    },
+  };
   const calls = [];
   const asked = [];
   const base = hass.callWS;
@@ -89,7 +99,7 @@ async function setup({ entityId = ODO, value = 1010, attributes = {}, tasks, ans
     await waitFor(() => !button().hasAttribute('disabled'));
   };
   const text = (sel) => root.querySelector(sel)?.textContent ?? '';
-  return { panel, hass, root, calls, asked, push, open, type, typed, button, text };
+  return { panel, hass, root, changed: () => changed({}), calls, asked, push, open, type, typed, button, text };
 }
 
 describe('Meters card', () => {
@@ -404,74 +414,26 @@ describe('meter dialog', () => {
     expect(root.querySelector('#hk-dialog-host .hk-meter-set')).toBeNull();
   });
 
-  it('loads the new start of a count, but not under an open dialog', async () => {
-    const { panel, root, push, open } = await setup({ value: 995 });
-    const load = vi.spyOn(panel, '_refresh');
-    push(996);
-    expect(load).toHaveBeenCalledTimes(1);
-    open();
-    push(997);
-    expect(load).toHaveBeenCalledTimes(1);
-    [...root.querySelectorAll('#hk-dialog-host ha-button')].at(-1).click();
-    await waitFor(() => load.mock.calls.length > 1);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    ['the meter has no value for a time', ({ push }) => push('unavailable')],
-    [
-      'a render comes in that time',
-      ({ panel, push }) => {
-        push('unavailable');
-        panel._render();
-      },
-    ],
-    [
-      'the user is on another page',
-      async ({ panel }) => {
-        panel.route = { prefix: '/home-keeper', path: '/tasks' };
-        await waitFor(() => !panel.shadowRoot.querySelector('.hk-meters'));
-      },
-    ],
-  ])('loads the start that moved on a second equal low report: %s', async (_name, between) => {
-    const ctx = await setup({ value: 1010 });
-    const { panel, hass, push, root } = ctx;
+  it('shows the new start after an equal low report, but waits for an open dialog', async () => {
+    const { panel, hass, push, changed, open, root } = await setup({ value: 1010 });
     const chip = () =>
       root.querySelector('.hk-rel[data-detail-kind="task"] ha-assist-chip').getAttribute('label');
     push(990);
-    await waitFor(() => !panel._refreshing);
-    // The watcher sees 990 again and moves the start. Home Assistant pushes nothing.
+    // The watcher sees 990 again and saves a new start. No entity changes.
     const base = hass.callWS;
     const moved = [usage('t1', 'Oil change', ODO, { baseline: 990 })];
     hass.callWS = async (msg) =>
       msg.type === 'home_keeper/get_tasks' ? { tasks: moved } : base(msg);
-    await between(ctx);
     push(1010);
-    await waitFor(() => !panel._refreshing);
-    panel.route = { prefix: '/home-keeper', path: '/appliances/car/tasks' };
-    await waitFor(() => root.querySelector('.hk-meters') && chip() === 'in 80 km');
-    expect(chip()).toBe('in 80 km');
-  });
-
-  it('does not load under another open form, but after it closes', async () => {
-    const { panel, push } = await setup({ value: 1010 });
-    const load = vi.spyOn(panel, '_refresh');
-    panel._openOverlay('assetForm');
-    push(990);
-    expect(load).not.toHaveBeenCalled();
-    panel._closeOverlay('assetForm');
-    expect(load).toHaveBeenCalledTimes(1);
-  });
-
-  it('loads the new start of a count also when the user goes to another page', async () => {
-    const { panel, push, open } = await setup({ value: 995 });
-    const load = vi.spyOn(panel, '_refresh');
     open();
-    push(994);
+    const load = vi.spyOn(panel, '_refresh');
+    changed();
+    await new Promise((done) => setTimeout(done, 400));
     expect(load).not.toHaveBeenCalled();
-    panel.route = { prefix: '/home-keeper', path: '/tasks' };
-    await waitFor(() => load.mock.calls.length);
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(chip()).toBe('in 90 km');
+    [...root.querySelectorAll('#hk-dialog-host ha-button')].at(-1).click();
+    await waitFor(() => chip() === 'in 80 km');
+    expect(chip()).toBe('in 80 km');
   });
 
   it('takes a double-click as 1 decision', async () => {

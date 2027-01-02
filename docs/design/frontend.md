@@ -5,6 +5,7 @@ implements:
   - custom_components/home_keeper/frontend/src/panel.ts
   - custom_components/home_keeper/frontend/src/draft-step.ts
   - custom_components/home_keeper/frontend/src/refresh-machine.ts
+  - custom_components/home_keeper/frontend/src/data-subscription.ts
   - custom_components/home_keeper/frontend/src/overlay-state.ts
   - custom_components/home_keeper/frontend/src/panel-host.ts
   - custom_components/home_keeper/frontend/src/panel-c*.ts
@@ -35,7 +36,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 71ab5c25ae63
+source_hash: 975180af3bec
 ---
 
 # Frontend
@@ -71,7 +72,7 @@ each admin-only control from a non-admin. Entry files check the registry before 
 
 `panel.ts` holds the `HomeKeeperPanel` class: `set hass`, `set route`, `_render`, `_hydrate`, the
 lifecycle callbacks and the form lifecycles. Each other region is a flat `panel-*.ts` module of free
-functions over `PanelHost` (`panel-host.ts`), such as `panel-lists.tasksList`. A region that adds
+functions over `PanelHost` (`panel-host.ts`), such as `panel-steps.stepsSection`. A region that adds
 listeners exports `wireXxx(p, root)`; `_hydrate` calls these in a fixed order. `_render` rebuilds
 the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. Panel and
 card record the focused control and restore it after the rebuild. The task form has sections
@@ -99,12 +100,11 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 ### Data and refresh
 
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
-when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
-change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. The panel waits while `_busy()`; a load that ends under a new overlay renders when it
-closes. A change in 2 s of its own clean load is its echo. `panel-list-patch.ts` redraws rows.
-`panel-meters.ts` writes live meter states in place. Its dialog calls the native `set_value` action
-with the user's connection. `home_keeper/preview_meter` gives the result for each task.
+when to load. A load covers the changes seen at its start: `utils.hkStateSignal`, and the pushes of
+`home_keeper/subscribe` (`data-subscription.ts`). A change during a load or before a failed one
+loads again. The panel waits while `_busy()` or a tap on a step has no answer, and 300 ms after a
+push. For 2 s after its own load, a new state is its echo, but a push is not. `panel-meters.ts`
+writes live meter states in place. Its dialog gets the results from `home_keeper/preview_meter`.
 
 ### Task layouts, the list bar, preferences and styles
 
@@ -121,7 +121,7 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 ### Dashboard card
 
 `card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`todo/item/subscribe`; an admin listens for `home_keeper_task_completed`. A tap on the left part of
+`home_keeper/subscribe`; an admin also hears `home_keeper_task_completed`. A tap on the left of
 a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
 toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
 [photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one

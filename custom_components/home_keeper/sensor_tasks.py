@@ -202,6 +202,17 @@ def latest_decision_ts(task: dict[str, Any]) -> str | None:
     return max(parsed)[1] if parsed else None
 
 
+def is_latest_decision(task: dict[str, Any], when: datetime) -> bool:
+    """Whether a Done or a Skip at *when* is the latest decision about *task*.
+
+    *task* is the task before that decision. A second decision at the same instant is
+    the latest one too. Only the latest decision resets the meter and clears the steps.
+    An older one fills in the log.
+    """
+    latest = recurrence._parse(latest_decision_ts(task))
+    return latest is None or when >= latest
+
+
 def backstop_due(
     task: dict[str, Any], cfg: dict[str, Any], *, tz: tzinfo | None = None
 ) -> datetime | None:

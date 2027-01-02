@@ -96,7 +96,9 @@ Any signed-in user can use these surfaces:
 - Create, edit, delete, complete, snooze and skip tasks.
 - Add, remove and reorder the photos of a task, from the panel or the card. A photo is
   task data, so it follows the task.
+- Check off, add, change and remove the steps of a task (`home_keeper.check_step`).
 - Read tasks and profiles.
+- Learn that the data changed (`home_keeper/subscribe`). The message holds no data.
 - Ask what a new value of a meter does to the tasks that read it
   (`home_keeper/preview_meter`). It writes nothing, and it shows only task data that the read
   of the tasks shows.

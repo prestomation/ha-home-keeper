@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canMoveStart,
   canSetMeter,
   checkMeterValue,
   isRisky,
@@ -216,35 +215,4 @@ describe('isRisky', () => {
     ['complete', false],
     ['wait', false],
   ])('reads %s as %s', (result, want) => expect(isRisky({ result })).toBe(want));
-});
-
-describe('canMoveStart', () => {
-  const moves = (prev, next, sensor = {}) =>
-    canMoveStart({ tasks: [usage('a', 'x', { baseline: 40, ...sensor })] }, prev, next);
-  it('is true for a new value below the start', () => {
-    expect(moves(39, 30)).toBe(true);
-    expect(moves(undefined, 39)).toBe(true);
-    expect(moves(40, 41)).toBe(false);
-    expect(moves(undefined, 40)).toBe(false);
-  });
-  it('is true after a value below the start, because a second equal report does not show', () => {
-    expect(moves(39, 40)).toBe(true);
-    expect(moves(39, 500)).toBe(true);
-  });
-  it('is true for the first value of a task with no start', () => {
-    expect(moves(undefined, 30, { baseline: null })).toBe(true);
-    expect(moves(undefined, 30, { baseline: null, mode: undefined })).toBe(true);
-  });
-  it('is false with no new value, and for a task that counts nothing', () => {
-    expect(moves(39, 39)).toBe(false);
-    expect(moves(39, undefined)).toBe(false);
-    expect(moves(39, 30, { mode: 'threshold' })).toBe(false);
-    expect(moves(39, undefined, { baseline: null })).toBe(false);
-    const off = usage('a', 'x', { baseline: 40 }, { enabled: false });
-    expect(canMoveStart({ tasks: [off] }, 39, 30)).toBe(false);
-  });
-  it('is true when 1 of 2 tasks gets a new start', () => {
-    const tasks = [usage('a', 'x', { baseline: 10 }), usage('b', 'x', { baseline: 40 })];
-    expect(canMoveStart({ tasks }, 39, 30)).toBe(true);
-  });
 });

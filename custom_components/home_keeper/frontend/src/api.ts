@@ -495,6 +495,41 @@ export async function skipTask(hass: Hass, taskId: string, metadata?: SkipMetada
 }
 
 /**
+ * Set 1 step of a task's checklist to *done* or not done (#658).
+ *
+ * *done* is the new value, never "the opposite", so 2 people who check the same step
+ * get the same result.
+ */
+export async function checkStep(
+  hass: Hass,
+  taskId: string,
+  stepId: string,
+  done: boolean,
+): Promise<Task> {
+  const res = await hass.callWS<{ task: Task }>({
+    type: 'home_keeper/check_step',
+    task_id: taskId,
+    step_id: stepId,
+    done,
+  });
+  return res.task;
+}
+
+/** Save the list of steps of a task. The backend keeps the check of each id it knows. */
+export async function saveSteps(
+  hass: Hass,
+  taskId: string,
+  steps: Array<{ id?: string; text: string; indent: 0 | 1 }>,
+): Promise<Task> {
+  const res = await hass.callWS<{ task: Task }>({
+    type: 'home_keeper/update_task',
+    task_id: taskId,
+    updates: { steps },
+  });
+  return res.task;
+}
+
+/**
  * Move a task's due date to now, independent of its periodic schedule.
  *
  * The mirror of `snoozeTask`: no dialog, no metadata — a single tap says "today,

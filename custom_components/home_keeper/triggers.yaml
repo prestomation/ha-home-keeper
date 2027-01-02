@@ -33,6 +33,9 @@ task_snoozed:
 task_skipped:
   target: *target
 
+task_step_checked:
+  target: *target
+
 task_due_today_set:
   target: *target
 

@@ -14,7 +14,6 @@ import * as api from './api';
 import { makeDialog } from './dialogs';
 import { t } from './i18n';
 import {
-  canMoveStart,
   canSetMeter,
   checkMeterValue,
   decimals,
@@ -146,29 +145,6 @@ export function wireMeters(p: PanelHost, root: ParentNode, asset: Asset): void {
       if (meter) openMeterDialog(p, meter, btn);
     }),
   );
-}
-
-/**
- * Load the tasks when the start of a count can be new (`canMoveStart`). It runs on each
- * page, because a low value can come and go while the user is on another one. *before* is
- * the state that the panel had before this push.
- */
-export function watchStarts(p: PanelHost, before: Hass | undefined): void {
-  const changed = p._tasks.filter(({ sensor }) => {
-    const id = sensor?.entity_id;
-    return id && before?.states?.[id] !== p._hass?.states?.[id];
-  });
-  let moved = false;
-  for (const meter of metersFor(changed, changed)) {
-    const prev =
-      p._lastReadings.get(meter.key) ?? meterReading(meter, before?.states?.[meter.entityId]);
-    const reading = meterReading(meter, stateOf(p, meter));
-    // A gap keeps the last number, because a low report before it still counts.
-    if (reading !== undefined) p._lastReadings.set(meter.key, reading);
-    moved ||= canMoveStart(meter, prev, reading);
-  }
-  // It waits while a form or a dialog is open.
-  if (moved) p._dataChanged();
 }
 
 /** Write the live values into the card, the related tasks below it and the dialog. */

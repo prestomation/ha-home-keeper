@@ -28,6 +28,7 @@ import {
   managedChip,
   onActivate,
   sourceOwnedTask,
+  stepsChip,
   tagChip,
   taskChipsHtml,
   virtualDeviceChip,
@@ -51,6 +52,7 @@ import {
 } from './panel-icons';
 import { assetAncestry } from './panel-lists';
 import { taskHeadPhotosHtml } from './panel-photo-markup';
+import { stepsSection, stepsTabCount, wireSteps } from './panel-steps';
 import { photosSection, wireTaskPhotos } from './panel-task-photos';
 import {
   consumableLinkLabel,
@@ -505,6 +507,7 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${row(t('field.store'), storeLinkLabel(p, task), true)}
         ${idRow(task.id)}
       </div></ha-card>`,
+    steps: stepsSection(p, task),
     notes: `
       <div class="hk-section">${escapeHTML(t('field.notes'))}</div>
       <ha-card class="hk-detail-card"><div class="hk-detail-inner">${notes}</div></ha-card>`,
@@ -541,7 +544,7 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${cover}
         <div class="hk-head-main">
         <div class="hk-detail-title">${escapeHTML(task.name)}</div>
-        <div class="hk-chips">${statusChip}${dev}${area}${tag}${consumable}${taskChips}${managed}</div>
+        <div class="hk-chips">${statusChip}${stepsChip(p, task)}${dev}${area}${tag}${consumable}${taskChips}${managed}</div>
         <div class="hk-detail-actions">
           ${doneSplit}
           ${manage}
@@ -549,21 +552,23 @@ function taskDetail(p: PanelHost, task: Task): string {
         ${completionHint}
         </div>
       </div>
-      <nav class="hk-subtabs" aria-label="${escapeHTML(task.name)}">${taskSubtabs(task, tab)}</nav>
+      <nav class="hk-subtabs" aria-label="${escapeHTML(task.name)}">${taskSubtabs(p, task, tab)}</nav>
       </ha-card>
       <div class="hk-subtab-body">${bodies[tab]}</div>`;
 }
 
-/** The task detail's sub-tab strip: Schedule, Notes (marked when there are any),
+/** The task detail's sub-tab strip: Schedule, Steps with how many are done, Notes, and
  *  History with how many entries it holds. */
-function taskSubtabs(task: Task, current: TaskTab): string {
-  const counts: Record<TaskTab, number | null> = {
+function taskSubtabs(p: PanelHost, task: Task, current: TaskTab): string {
+  const counts: Record<TaskTab, number | string | null> = {
     schedule: null,
+    steps: stepsTabCount(p, task),
     notes: null,
     history: (task.completions?.length ?? 0) + (task.skips?.length ?? 0),
   };
   const labels: Record<TaskTab, string> = {
     schedule: t('detail.schedule'),
+    steps: t('steps.title'),
     notes: t('field.notes'),
     history: t('btn.history'),
   };
@@ -1361,6 +1366,7 @@ function wireDetailActions(p: PanelHost, root: ShadowRoot): void {
     }
     p._wireNoteEditor(root, { kind: 'task', id: task.id });
     wireTaskPhotos(p, root, task);
+    wireSteps(p, root, task);
     root.querySelector('.d-del')?.addEventListener('click', () => {
       confirmDestructive(p, {
         title: t('confirm.deleteTask', { name: task.name }),

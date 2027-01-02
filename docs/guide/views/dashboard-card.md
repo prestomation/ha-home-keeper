@@ -13,6 +13,7 @@ and a card that you already have keeps showing all of them until you set a limit
 On the card, you can:
 
 - complete a task with **Done**. With **Confirm before completing**, the card asks you first
+- see the count of [task steps](../tasks/task-steps.md). If steps are open, **Done** asks you first
 - add a task, with [photos](../tasks/task-photos.md), using the **+** button in the header
 - open the page of a task. See [Open a task from the card](#open-a-task-from-the-card)
 - open the cover photo of a task
