@@ -247,7 +247,8 @@ class TodoSyncDriver(ABC):
                     self._follow_up_later()
         except StoreClosedError:
             # An unload closed the store during the pass. The next start runs a full
-            # pass, so nothing is lost.
+            # pass, so no tick is lost. A line that this pass added can count as
+            # ``adopted`` then, because its entry was not saved.
             if not self._stopped:
                 self._logger.exception(self._failed_pass_message)
         except Exception:  # a broken list must never break what triggered us
