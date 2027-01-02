@@ -453,6 +453,7 @@ describe('profile form round-trip', () => {
       exclude_devices: ['d2'],
       exclude_companions: ['dog_glue'],
       exclude_shopping: true,
+      include_use_tasks: true,
     },
   };
 
@@ -469,6 +470,7 @@ describe('profile form round-trip', () => {
       exclude_devices: ['d2'],
       exclude_companions: ['dog_glue'],
       exclude_shopping: true,
+      include_use_tasks: true,
     });
   });
 
@@ -530,6 +532,7 @@ describe('profile form round-trip', () => {
       exclude_devices: [],
       exclude_companions: [],
       exclude_shopping: false,
+      include_use_tasks: false,
     });
   });
 
@@ -552,8 +555,7 @@ describe('profile form round-trip', () => {
   it('offers the shopping exclusion as a switch, after the id pickers', () => {
     // It excludes by kind, not by id, so it cannot be a picker like its siblings.
     const names = profileSchema().map((f) => f.name);
-    expect(names.indexOf('exclude_shopping')).toBe(names.length - 1);
-    expect(names.indexOf('exclude_shopping')).toBeGreaterThan(names.indexOf('exclude_devices'));
+        expect(names.indexOf('exclude_shopping')).toBeGreaterThan(names.indexOf('exclude_devices'));
     const field = profileSchema().find((f) => f.name === 'exclude_shopping');
     expect(field.selector).toEqual({ boolean: {} });
   });
@@ -585,6 +587,7 @@ describe('profile form round-trip', () => {
       'exclude_areas',
       'exclude_devices',
       'exclude_shopping',
+      'include_use_tasks',
     ]);
     expect(profileSchema()[0].required).toBe(true);
   });

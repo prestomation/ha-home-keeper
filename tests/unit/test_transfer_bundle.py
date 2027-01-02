@@ -802,3 +802,22 @@ def test_profile_filter_ids_that_are_on_this_install_give_no_warning():
 def test_profile_filter_ids_are_not_checked_without_registry_ids():
     plan = _settings({"profiles": [{"name": "A", "filter": {"areas": ["gone"]}}]})
     assert plan.problems == ()
+
+
+def test_the_built_in_profile_in_a_file_is_not_imported():
+    current = {"profiles": [{"id": "p1", "name": "All tasks"}], "notifications": []}
+    built_in = {"id": "home_keeper_all_tasks", "name": "All tasks"}
+    plan = _settings(
+        {
+            "profiles": [built_in, {"id": "p2", "name": "Garden"}],
+            "notifications": [{"name": "N", "profile_id": "home_keeper_all_tasks"}],
+        },
+        current,
+    )
+    assert plan.problems == ()
+    assert plan.updates["profiles"] == [
+        {"id": "p1", "name": "All tasks"},
+        {"id": "p2", "name": "Garden"},
+    ]
+    assert plan.counts["profiles"] == {"created": 1, "updated": 0}
+    assert plan.updates["notifications"][0]["profile_id"] == "home_keeper_all_tasks"

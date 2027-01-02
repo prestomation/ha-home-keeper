@@ -16,7 +16,8 @@ If a request fits none of them, say so, and propose a new tenet.
 
 1. **An upgrade never surprises a user.** Automations, dashboards, lists and companions work
    after an upgrade as before it. If a shape must change, Home Keeper moves the data itself,
-   and the old form stays until the known integrations have left it.
+   and the old form stays until the known integrations have left it. An older
+   Home Assistant counts too ([Home Assistant versions](#home-assistant-versions)).
 2. **The core is for every household.** A feature goes in the core only if most homes can use
    it. Never add code for 1 product or 1 integration. Build the general form that also
    covers it.
@@ -49,6 +50,21 @@ If a request fits none of them, say so, and propose a new tenet.
     feature. A part that can break later with no failed test and no clear message is.
 13. **Design bugs out.** Calculate a value instead of storing it twice. Prefer a design that
     makes a class of bugs impossible to a test that finds 1 of them.
+
+## Home Assistant versions
+
+- **Support about 1 year of Home Assistant.** `ci/oldest-ha.env` names the oldest version. Never
+  raise it only because a new feature wants a newer version.
+- **Use a new Home Assistant feature when it is there, and work without it when it is not.** Ask for
+  the feature itself (a function, a service, an entity feature), not for a version number. Example:
+  the scanner of the media and book companions reads a cover with an AI task, and with the text
+  reader of the phone on a version that has no AI tasks.
+- **Show what the user has now.** If a part needs a newer version, the screen offers the way that
+  works, and the guide names the version for the better way.
+- **Test both sides.** The tests run on the oldest version, the stable version and the beta. A
+  feature with 2 ways has a test for each.
+- **Raise the minimum only for a reason.** Good reasons are a security fix, or upkeep of the old way
+  that hides errors. Say it in the release notes, in a minor version.
 
 ## Where a request goes
 
@@ -84,6 +100,7 @@ Take the first answer that fits.
 | A mass entry of old completions (#308) | Import and export, not more clicks in the panel. | 6 |
 | Complete a task with an NFC tag (#211) | Yes, with Home Assistant tags. No protection against people at home. | 4, 10 |
 | A reset or an action after Done (#660) | 1 entity or script. Home Assistant edits and checks the script. | 4, 12 |
+| Cover scanner | AI when the home has it, else the phone. The setting never blocks a scan. | 1, 4 |
 | AI agents (#721) | Tools for daily use are a part of the device control of Home Assistant, so each connected agent gets them, also through MCP. Setup actions stay separate. | 4, 9 |
 
 ## How a request becomes a feature

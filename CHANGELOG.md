@@ -20,8 +20,22 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 - **Meter start after edits.** An edit of only the note of a completion or skip no longer moves the
   start of a usage meter that you set after it.
+- **Corrected readings after undo.** When you correct a meter reading and then delete the completion
+  or skip after it, the usage meter now starts from the corrected reading.
+- **Old readings on new meters.** When you change a task to a usage task or to a different meter, its
+  old completions and skips no longer move the start of that meter.
+- **Small decimals in history.** The history now shows a meter reading with up to 3 decimals, such as
+  1.25 mm.
 - **Moved completion readings.** When you move a completion to a different date, its
   `home_keeper_task_completed` event now has the meter reading.
+
+## [0.41.0b1] - 2027-01-01
+
+### Added
+
+- **[Built-in task profile](https://prestomation.github.io/ha-home-keeper/docs/guide/profiles).**
+  The profile **All tasks** is always there for notifications, the task list and dashboard
+  cards. To add use tasks to a profile of your own, turn on **Include use tasks**.
 
 ## [0.40.0] - 2026-12-31
 

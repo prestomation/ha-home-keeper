@@ -16,6 +16,16 @@ notifications at a different Profile first. You can also delete them.
 
 ![The panel refusing to delete a Profile, and naming the notification that uses it](../../images/58-panel-profile-delete-blocked.png)
 
+#### The built-in profile
+
+Home Keeper always has the Profile **All tasks**, first in **Settings → Profiles**. It
+selects every scheduled task, use task and buy task. Its to-do list is
+`todo.home_keeper_tasks`. To use filters of your own, add a Profile.
+
+In an automation or script, use the name `All tasks` or the id `home_keeper_all_tasks`.
+If a Profile of yours has the name `All tasks`, the name selects your Profile and the id
+selects the built-in one.
+
 #### Status tiers
 
 The **Include** setting has 3 tiers. Each tier includes the tiers before it:
@@ -90,6 +100,15 @@ appliance, so a picker cannot select it. The switch is off by default, so an exi
 Profile includes the buy tasks until you turn it on. Use it to limit a spoken
 notification digest to the maintenance tasks.
 
+#### Use tasks
+
+A [use task](../appliances/appliances.md#count-uses-instead-of-months) has no due date.
+To add use tasks to a Profile, turn on **Include use tasks**. The switch is off by
+default. When it is on, the Profile selects use tasks at each status tier.
+
+The use tasks show in the task list, on cards and on a synced to-do list. A notification
+sends the tasks that have a due date.
+
 #### Synced problem sensors
 
 A task synced from a [`problem` binary sensor](../tasks/triggered-tasks.md#sync-problem-binary-sensors-as-tasks)
@@ -104,18 +123,18 @@ completion on the list does not complete it.
 
 ## Task count sensors
 
-Home Keeper gives each Profile a **count sensor**, and adds one more sensor for every
-task it keeps. Use the sensor for a dashboard badge, a gauge card, or a numeric-state
-trigger in an automation. You do not need a template.
+Home Keeper gives each Profile that you add a **count sensor**, and adds one more sensor
+for every scheduled task. Use the sensor for a dashboard badge, a gauge card, or a
+numeric-state trigger in an automation. You do not need a template.
 
 The sensors are on the **Home Keeper** device in **Settings → Devices & services**.
 
-- `sensor.home_keeper_tasks` counts every task. Its state is the number of overdue
-  tasks.
+- `sensor.home_keeper_tasks` counts every scheduled task. Its state is the number of
+  overdue tasks.
 - One sensor for each Profile. Its state is the number of tasks that Profile shows,
   which is set by the Profile's status tier: **Overdue only** counts the overdue
   tasks, **Overdue and due soon** counts both groups, and **Every scheduled task**
-  counts them all.
+  counts them all. With **Include use tasks**, the state counts the use tasks too.
 
 The sensor keeps its entity id when you rename the Profile. Home Keeper removes the
 sensor when you delete the Profile.
@@ -128,7 +147,7 @@ when the state is 0.
 
 | Attribute | What it is |
 | --- | --- |
-| `total` | Every enabled, scheduled task the Profile selects. |
+| `total` | Every enabled, scheduled task and use task that the Profile selects. |
 | `overdue` | The tasks that are at or past their due date. |
 | `due_soon` | The tasks that come due in the next 3 days, but are not yet overdue. |
 | `due_today` | The tasks that come due today, on your local date. |
@@ -142,6 +161,9 @@ Profile has a state of `overdue` plus `due_soon`.
 
 The counts refresh every 5 minutes, the same as the per-task **Overdue** sensor. A
 count can be a few minutes behind.
+
+To use these attributes in a dashboard visibility condition, see
+[Show the card only when a task is due](./dashboard-card.md#show-the-card-only-when-a-task-is-due).
 
 #### Put the overdue count on a badge
 
