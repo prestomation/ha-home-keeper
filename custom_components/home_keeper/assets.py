@@ -71,7 +71,22 @@ from .models import TaskValidationError, normalize_tag_id
 
 
 class AssetValidationError(ValueError):
-    """Raised when asset input fails validation."""
+    """Raised when asset input fails validation.
+
+    *translation_key* names a message in ``strings.json`` with its *placeholders*. An
+    error without one goes to the user as its own text.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        translation_key: str | None = None,
+        placeholders: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.translation_key = translation_key
+        self.placeholders = placeholders or {}
 
 
 # Structured text fields kept verbatim. These are special: they sync into the Home
@@ -1775,11 +1790,15 @@ def merge_part_update(
     part list of :func:`merge_update`, so a new part field works in both. The other
     parts stay as they are stored: they are not normalized again.
 
-    3 rules differ from a part list, because a list cannot say which fields its
+    4 rules differ from a part list, because a list cannot say which fields its
     caller meant to change:
 
     * An empty ``last_replaced`` clears the date. In a list it can be a field that the
-      caller did not know about, so :func:`_merge_parts` keeps the stored date.
+      caller did not know about, so :func:`_merge_parts` keeps the stored date. The
+      task keeps its dates, because no date is no evidence of a new one
+      (:func:`reconcile.reanchor_edited_parts`).
+    * A value that the part cannot use is refused: a unit with no interval, or a time
+      limit beside an interval that does not count uses. A list drops it.
     * An empty ``replace_unit`` is refused while the part has an interval. A list reads
       it as months, which would make 200 uses into 200 months.
     * On a managed appliance, a change of a field that the owner writes is refused. In
@@ -1801,6 +1820,15 @@ def merge_part_update(
         raise AssetValidationError(
             "replace_unit must not be empty while the part has a replace_interval"
         )
+    for key, value in changes.items():
+        blank = not value or (isinstance(value, str) and not value.strip())
+        editable = key in PART_USER_KEYS or key in PART_OWNER_KEYS
+        if editable and not blank and not wanted[key]:
+            raise AssetValidationError(
+                f"{key} does not fit the interval and the unit of the part",
+                translation_key="part_value_not_used",
+                placeholders={"field": key},
+            )
     locked = "parts" in asset_locked_fields(existing)
     if locked:
         refused = [

@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Senast bytt",
-          "description": "Datum för det senaste bytet. Det får inte ligga i framtiden."
+          "description": "Datum för det senaste bytet. Det får inte ligga i framtiden. Om du rensar det behåller uppgiften sina datum."
         },
         "action": {
           "name": "Åtgärd",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Värdet för {field} passar inte intervallet och enheten för den här delen. Inget ändrades."
     },
     "complete_failed": {
       "message": "{error}"

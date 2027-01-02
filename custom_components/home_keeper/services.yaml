@@ -1407,7 +1407,9 @@ update_part:
         object:
     last_replaced:
       name: Last replaced
-      description: The date of the last replacement. It cannot be in the future.
+      description: >-
+        The date of the last replacement. It cannot be in the future. If you clear it, the
+        task keeps its dates.
       selector:
         date:
     action:

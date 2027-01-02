@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Naposledy vyměněno",
-          "description": "Datum poslední výměny. Nesmí být v budoucnosti."
+          "description": "Datum poslední výměny. Nesmí být v budoucnosti. Když ho vymažete, úkol si ponechá svá data."
         },
         "action": {
           "name": "Akce",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Hodnota {field} neodpovídá intervalu a jednotce tohoto dílu. Nic se nezměnilo."
     },
     "complete_failed": {
       "message": "{error}"

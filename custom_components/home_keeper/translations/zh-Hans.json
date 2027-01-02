@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "上次更换",
-          "description": "上次更换的日期。不能是将来的日期。"
+          "description": "上次更换的日期。不能是将来的日期。清除它时，任务会保留其日期。"
         },
         "action": {
           "name": "操作",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "{field} 的值与此部件的间隔和单位不符。未作任何更改。"
     },
     "complete_failed": {
       "message": "{error}"

@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Reemplazada por última vez",
-          "description": "La fecha del último reemplazo. No puede ser futura."
+          "description": "La fecha del último reemplazo. No puede ser futura. Si la borras, la tarea conserva sus fechas."
         },
         "action": {
           "name": "Acción",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "El valor de {field} no encaja con el intervalo y la unidad de esta pieza. No ha cambiado nada."
     },
     "complete_failed": {
       "message": "{error}"

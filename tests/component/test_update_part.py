@@ -122,6 +122,20 @@ async def test_a_new_interval_makes_the_tasks_and_a_cleared_one_stops_them(
     assert _parts(hass)["Water filter"]["replace_unit"] is None
 
 
+async def test_a_cleared_date_leaves_the_dates_of_the_task(hass: HomeAssistant, hk):
+    """No date is no evidence of a new one. The guide and the field text say this."""
+    await _machine(hass)
+    part = {"asset_id": NAME, "part_id": "Water filter"}
+    data = {"replace_interval": 6, "replace_unit": "months"}
+    await _call(hass, "update_part", {**part, **data, "last_replaced": "2026-01-01"})
+    before = _task(hass, f"Replace Water filter ({NAME})")
+    assert before is not None
+    assert before["last_completed"].startswith("2026-01-01")
+    await _call(hass, "update_part", {**part, "last_replaced": ""})
+    assert _parts(hass)["Water filter"]["last_replaced"] is None
+    assert _task(hass, f"Replace Water filter ({NAME})") == before
+
+
 async def test_a_low_stock_makes_the_buy_task(hass: HomeAssistant, hk):
     await _machine(hass)
     part = {"asset_id": NAME, "part_id": "Descaler"}
@@ -169,6 +183,10 @@ async def test_a_stock_change_fires_the_stock_event(
         ({"asset_id": "Nope", "part_id": "Descaler", "stock": 1}, "unknown_part"),
         ({"asset_id": NAME, "part_id": "Descaler", "name": ""}, "invalid_asset"),
         ({"asset_id": NAME, "part_id": "Descaler", "stock": -1}, "invalid_asset"),
+        (
+            {"asset_id": NAME, "part_id": "Water filter", "replace_unit": "days"},
+            "part_value_not_used",
+        ),
     ],
 )
 async def test_a_bad_call_raises_a_localized_error(hass: HomeAssistant, hk, data, key):

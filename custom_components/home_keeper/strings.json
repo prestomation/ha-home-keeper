@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Last replaced",
-          "description": "The date of the last replacement. It cannot be in the future."
+          "description": "The date of the last replacement. It cannot be in the future. If you clear it, the task keeps its dates."
         },
         "action": {
           "name": "Action",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "The value of {field} does not fit the interval and the unit of this part. Nothing changed."
     },
     "complete_failed": {
       "message": "{error}"

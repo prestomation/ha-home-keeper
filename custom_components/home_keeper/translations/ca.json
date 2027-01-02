@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Última substitució",
-          "description": "La data de l'última substitució. No pot ser futura."
+          "description": "La data de l'última substitució. No pot ser futura. Si l'esborres, la tasca conserva les seves dates."
         },
         "action": {
           "name": "Acció",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "El valor de {field} no encaixa amb l'interval i la unitat d'aquesta peça. No ha canviat res."
     },
     "complete_failed": {
       "message": "{error}"

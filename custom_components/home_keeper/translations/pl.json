@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Ostatnia wymiana",
-          "description": "Data ostatniej wymiany. Nie może być z przyszłości."
+          "description": "Data ostatniej wymiany. Nie może być z przyszłości. Jeśli ją wyczyścisz, zadanie zachowa swoje daty."
         },
         "action": {
           "name": "Czynność",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Wartość {field} nie pasuje do interwału i jednostki tej części. Nic nie zostało zmienione."
     },
     "complete_failed": {
       "message": "{error}"

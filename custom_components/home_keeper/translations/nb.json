@@ -717,7 +717,7 @@
         },
         "last_replaced": {
           "name": "Sist byttet",
-          "description": "Datoen for siste bytte. Den kan ikke være frem i tid."
+          "description": "Datoen for siste bytte. Den kan ikke være frem i tid. Hvis du tømmer den, beholder oppgaven datoene sine."
         },
         "action": {
           "name": "Handling",
@@ -1554,6 +1554,9 @@
     },
     "unknown_part": {
       "message": "Unknown appliance or part: {asset_id} / {part_id}"
+    },
+    "part_value_not_used": {
+      "message": "Verdien av {field} passer ikke til intervallet og enheten for denne delen. Ingenting ble endret."
     },
     "complete_failed": {
       "message": "{error}"
