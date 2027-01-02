@@ -378,7 +378,7 @@ def plan_sync(
     """Decide what to do about the mirror this pass.
 
     *tracked* is what we mirrored last time (``key -> {entity_id, summary, uid,
-    description?, user_named?, user_described?, adopted?}``), *desired* is
+    description?, user_named?, user_described?, adopted?, dismissed?}``), *desired* is
     :func:`wanted_lines` over the current task map, *items_by_entity* holds the live
     contents of every list we could read, and *capabilities* says which optional
     fields each list can hold (see :func:`line_for`).
@@ -449,20 +449,26 @@ def plan_sync(
             # is open so the mirror stays quiet, and let it go when the reminder
             # does. An owner can also ask for the other reading, for a list that drops
             # a completed item: gone means bought. That needs the uid, because a line
-            # we never saw on the list did not leave it.
+            # we never saw on the list did not leave it. A line that went while gone
+            # did not mean bought is marked ``dismissed``, and never counts later.
             if want is not None and not want["completed"]:
                 if (
                     want.get("vanish")
                     and want.get("two_way", True)
                     and entry.get("uid")
+                    and not entry.get("dismissed")
                     and entity_id == target
                 ):
                     plan.complete.append(CompleteOp(key, str(want["task_id"])))
                     settled.add(key)
                 else:
                     plan.tracked[key] = dict(entry)
+                    if entry.get("uid"):
+                        plan.tracked[key]["dismissed"] = True
             continue
 
+        # The line is on the list, so an earlier deletion counts no more.
+        entry = {k: v for k, v in entry.items() if k != "dismissed"}
         identity = item_identity(item)
         claimed.add((entity_id, identity))
 

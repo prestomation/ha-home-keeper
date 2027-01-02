@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 278d7cfd0a80
+source_hash: ff7a7615a21b
 ---
 
 # To-do, calendar and list sync
@@ -121,8 +121,8 @@ first list of a part has the bare part key and each other list has `<part key>@<
 `shopping.buy_tasks_by_part` keys each reminder by `shopping.part_key`. The line style sets the
 title: the reminder name or the part name. `shopping.line_for` puts the amount in the description,
 or in the title. A tick completes the reminder with `ORIGIN_SHOPPING_LIST`, and a second pass ticks
-off its other lists before the settle. A deleted line stays deleted, or means "bought" on a profile
-with both toggles on. A note that a person wrote is kept (`user_described`).
+off its other lists before the settle. A deleted line stays deleted (`dismissed`), or means "bought"
+on a profile with both toggles on. A note that a person wrote is kept (`user_described`).
 `coordinator.async_settle_buy_tasks` runs this before and after the reconcile.
 
 ### When a pass runs

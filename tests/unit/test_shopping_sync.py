@@ -804,8 +804,31 @@ def test_the_sweep_looks_for_a_buy_task_that_a_profile_selects_now():
     )
     store = _FakeStore(tasks={"t1": _buy_task()})
     sync = shopping_sync.ShoppingListSync(hass, entry, FakeSyncCoordinator(store))
+    # Before Home Assistant has started, the list can have no state yet.
+    sync.async_schedule_sweep()
+    assert hass.tasks == []
+    asyncio.run(sync.async_initial_sync())
+    store._shopping = {}
+    hass.tasks.clear()
     sync.async_schedule_sweep()
     assert len(hass.tasks) == 1
+
+
+def test_a_reminder_completed_during_the_pass_restocks_once():
+    """Somebody marks the task done in the panel while the lists are read."""
+    hass = _FakeHass({TARGET: [_item(status=sh.STATUS_COMPLETED)]})
+    items = {KEY: {"entity_id": TARGET, "summary": "Buy Anode rod", "uid": "i1"}}
+    store = _CompletingStore(tasks={"t1": _buy_task()}, items=items)
+    read = hass.services.async_call
+
+    async def _slow_read(domain, service, *args, **kwargs):
+        if service == "get_items":
+            store._tasks = {"t1": _buy_task(completed=True)}
+        return await read(domain, service, *args, **kwargs)
+
+    hass.services.async_call = _slow_read
+    _sync(hass, store)
+    assert store.completed == []
 
 
 def test_each_list_of_a_profile_is_watched():
