@@ -8,6 +8,8 @@
   due. A completion on that list completes the task in Home Keeper.
 - The bundled dashboard card `custom:home-keeper-card` has a Done button and
   inline add and edit. It supports filtering and grouping.
+- A task can have a checklist of steps that you check off while you work. See
+  [Task steps](../tasks/task-steps.md).
 - Every notes field on a task or appliance or part or completion is Markdown
   with a live preview.
 - A task can link to a Home Assistant tag so that a scan completes it. The task

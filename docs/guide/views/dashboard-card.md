@@ -13,6 +13,7 @@ and a card that you already have keeps showing all of them until you set a limit
 On the card, you can:
 
 - complete a task with **Done**. With **Confirm before completing**, the card asks you first
+- see the count of [task steps](../tasks/task-steps.md). If steps are open, **Done** asks you first
 - add a task, with [photos](../tasks/task-photos.md), using the **+** button in the header
 - open the page of a task. See [Open a task from the card](#open-a-task-from-the-card)
 - open the cover photo of a task
@@ -41,6 +42,39 @@ admins. For other users, it updates when a Home Keeper entity changes, because H
 Assistant sends the instant update only to admins.
 
 ![Home Keeper task card grouped into status sections](../../images/card-grouped.png)
+
+#### Show the card only when a task is due
+
+On the Home Keeper Tasks card, set **Filter** to **Due by today (incl. overdue)**, and turn on
+**Hide card when empty**. In YAML:
+
+```yaml
+type: custom:home-keeper-card
+filter: today
+hide_when_empty: true
+```
+
+On any other card, such as the Home Assistant To-do list card, add a visibility condition
+that reads the [count sensor](./profiles.md#attributes). The `due_today` attribute counts the
+tasks with today as the due date. The `overdue` attribute is a separate count of the tasks at
+or past their due date. This example shows the card if 1 of the 2 counts is more than 0. The
+`attribute` key in a visibility condition needs Home Assistant 2026.5 or later.
+
+```yaml
+type: todo-list
+entity: todo.home_keeper_tasks
+visibility:
+  - condition: or
+    conditions:
+      - condition: numeric_state
+        entity: sensor.home_keeper_tasks
+        attribute: due_today
+        above: 0
+      - condition: numeric_state
+        entity: sensor.home_keeper_tasks
+        attribute: overdue
+        above: 0
+```
 
 #### Open a task from the card
 

@@ -62,6 +62,40 @@ def test_a_problem_note_that_is_not_mirrored_yet_still_saves(store):  # noqa: F8
     assert store._hass.bus.fired == []
 
 
+def test_the_steps_of_a_problem_task_come_back_with_its_next_mirror(store):  # noqa: F811
+    entity = "binary_sensor.leak"
+    eligible = {entity: {"name": "Leak", "is_problem": True}}
+
+    def sync(sensors):
+        _run(store.reconcile_problem_sensor_tasks(sensors, config_entry_id="e1"))
+        return list(store._tasks.values())
+
+    (task,) = sync(eligible)
+    steps = [{"id": "a", "text": "Close the valve"}, {"text": "Dry", "indent": 1}]
+    updated = _run(store.update_task(task["id"], {"steps": steps}))
+    _run(store.check_step(task["id"], "a", True))
+    assert sync({}) == []
+    # After a restart too.
+    document = store._store.data
+    _run(store.load())
+    assert document["problem_steps"].keys() == {entity}
+    (again,) = sync(eligible)
+    assert again["id"] != task["id"]
+    assert again["steps"] == updated["steps"]
+    saves = store._store.saves
+    _run(store.update_task(again["id"], {"steps": updated_steps(again)}))
+    assert store._store.saves == saves
+    _run(store.async_rename_problem_sensor(entity, "binary_sensor.new"))
+    assert store._store.data["problem_steps"].keys() == {"binary_sensor.new"}
+    _run(store.async_remove())
+    assert store._problem_steps == {}
+
+
+def updated_steps(task: dict) -> list[dict]:
+    """The steps as the editor sends them."""
+    return [{k: v for k, v in s.items() if k != "done"} for s in task["steps"]]
+
+
 # ── R2: update_asset ────────────────────────────────────────────────────────────
 def test_an_update_asset_with_the_stored_values_does_not_save(store):  # noqa: F811
     asset = _asset(store, notes="Noise notes")

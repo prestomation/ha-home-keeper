@@ -158,6 +158,15 @@ add_task:
       advanced: true
       selector:
         object:
+    steps:
+      name: Steps
+      description: >-
+        The steps of the task, in order, each with a text and an optional id and indent.
+        Leave out the id of a new step. Set indent to 1 to put a step below the one above
+        it.
+      example: '[{"text": "Drain the tank"}, {"text": "Turn off the power", "indent": 1}]'
+      selector:
+        object:
     task_chips:
       name: Task chips
       description: >-
@@ -369,6 +378,14 @@ update_task:
         current set). A list of {asset_id, entry_id} objects pointing at the
         appliance's document/metadata links. Usually set from the panel's task editor.
       advanced: true
+      selector:
+        object:
+    steps:
+      name: Steps
+      description: >-
+        Replaces the steps of the task with this list, in order. Send the id of a stored
+        step to keep its check and its indent. Set indent to 1 or 0 to change it.
+      example: '[{"text": "Drain the tank"}, {"text": "Turn off the power", "indent": 1}]'
       selector:
         object:
     task_chips:
@@ -761,6 +778,40 @@ snooze_task:
         Optional free-form marker echoed back in the home_keeper_task_snoozed event
         so a contributing integration can recognize and ignore the snooze it triggered
         (loop prevention), and Home Keeper never interprets it.
+      selector:
+        text:
+
+check_step:
+  name: Check step
+  description: >-
+    Check off 1 step of a task, or clear its check. For a step with sub-steps, this sets
+    all its sub-steps. The task stays open until you complete it.
+  fields:
+    task_id:
+      name: Task name or ID
+      description: The id or the name of the task.
+      required: true
+      selector:
+        text:
+    step_id:
+      name: Step text or ID
+      description: The text or the id of the step. Use the id if 2 steps have the same text.
+      example: Drain the hose
+      required: true
+      selector:
+        text:
+    done:
+      name: Done
+      description: On checks off the step. Off clears its check.
+      required: true
+      default: true
+      selector:
+        boolean:
+    origin:
+      name: Origin
+      description: >-
+        A marker that the home_keeper_task_step_checked event repeats. An integration
+        uses it to ignore its own changes.
       selector:
         text:
 

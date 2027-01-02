@@ -237,6 +237,12 @@ EVENT_TASK_COMPLETION_UPDATED = f"{DOMAIN}_task_completion_updated"
 # mirrors a completion. See docs/EVENTS.md.
 EVENT_TASK_SKIP_UPDATED = f"{DOMAIN}_task_skip_updated"
 EVENT_TASK_SKIP_REMOVED = f"{DOMAIN}_task_skip_removed"
+
+# Fired when a user, a script or an integration checks off 1 step of a task, or clears
+# its check (#658). ``check_step`` sets a value, so a call that changes no step fires
+# nothing. Done and Skip clear all steps with no event of their own: their own event
+# already says that the task moved on.
+EVENT_TASK_STEP_CHECKED = f"{DOMAIN}_task_step_checked"
 # Asset (appliance) lifecycle — fired at the store.py asset chokepoints.
 EVENT_ASSET_CREATED = f"{DOMAIN}_asset_created"
 EVENT_ASSET_UPDATED = f"{DOMAIN}_asset_updated"  # payload carries ``changed_fields``
@@ -724,6 +730,12 @@ MIN_USE_RETENTION = 50
 # not prose. Same budget as a stock unit.
 MAX_USE_NOUN_LEN = 16
 
+# The checklist of steps in a task (#658): how many steps a task can have, and how long
+# the text and the id of a step can be.
+MAX_TASK_STEPS = 100
+MAX_STEP_TEXT_LEN = 255
+MAX_STEP_ID_LEN = 100
+
 # DEFERRED (not implemented this prototype): a stable cross-integration contribution
 # interface so integrations like Battery Notes can push maintenance tasks without
 # this integration knowing anything about them. The intended hook is a dispatcher
@@ -832,6 +844,10 @@ SIGNAL_DECLARATIVE_SPECS_CHANGED = f"{DOMAIN}_declarative_specs_changed"
 # Dispatcher signal: the stock of a part changed. The part entities (spares number,
 # low-stock sensor) write their state at once, before the debounced refresh.
 SIGNAL_PART_STOCK_CHANGED = f"{DOMAIN}_part_stock_changed"
+
+# The store sends this after each save. ``home_keeper/subscribe`` passes it on to the
+# open panels and cards, because an entity state does not show each change (#658).
+SIGNAL_DATA_CHANGED = f"{DOMAIN}_data_changed"
 # Bus events fired on spec-level mutations. Managed tasks still emit the standard
 # ``home_keeper_task_*`` events; automations filter to declarative tasks via
 # ``managed_by.integration == "home_keeper"`` +

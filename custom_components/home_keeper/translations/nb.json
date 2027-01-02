@@ -103,6 +103,10 @@
           "name": "Kortlenker",
           "description": "Apparatlenker som skal vises på denne oppgavens dashbordkortrad – en liste med (asset_id, entry_id)-objekter som peker på et apparats dokument- eller metadatalenker. Angis vanligvis fra panelets oppgaveredigering."
         },
+        "steps": {
+          "name": "Trinn",
+          "description": "Trinnene i oppgaven, i rekkefølge, hvert med en tekst og en valgfri id og indent. Utelat id-en for et nytt trinn. Sett indent til 1 for å plassere et trinn under trinnet over."
+        },
         "task_chips": {
           "name": "Oppgavechips",
           "description": "Metadatachips levert av integrasjonen og vist i oppgavelisten og dashbordkortet – en liste med (label, icon?, url?)-objekter. Kan ikke redigeres av brukeren i panelet."
@@ -204,6 +208,10 @@
         "card_links": {
           "name": "Kortlenker",
           "description": "Apparatlenker som skal vises på denne oppgavens dashbordkortrad (erstatter det gjeldende settet) – en liste med (asset_id, entry_id)-objekter. Angis vanligvis fra panelets oppgaveredigering."
+        },
+        "steps": {
+          "name": "Trinn",
+          "description": "Erstatter trinnene i oppgaven med denne listen, i rekkefølge. Send id-en til et lagret trinn for å beholde avkryssingen og innrykket. Sett indent til 1 eller 0 for å endre det."
         },
         "task_chips": {
           "name": "Oppgavechips",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Opprinnelse",
           "description": "Valgfri fritekstmarkør som gjengis i home_keeper_task_skipped-hendelsen, slik at en bidragende integrasjon kan gjenkjenne og ignorere overhoppingen den utløste (løkkeforebygging). Home Keeper tolker den ikke."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Kryss av trinn",
+      "description": "Krysser av 1 trinn i en oppgave eller fjerner avkryssingen. For et trinn med undertrinn gjelder dette alle undertrinnene. Oppgaven forblir åpen til du fullfører den.",
+      "fields": {
+        "task_id": {
+          "name": "Oppgavenavn eller -ID",
+          "description": "Oppgavens id eller navn."
+        },
+        "step_id": {
+          "name": "Trinnets tekst eller ID",
+          "description": "Trinnets tekst eller id. Bruk id-en hvis 2 trinn har samme tekst."
+        },
+        "done": {
+          "name": "Ferdig",
+          "description": "På krysser av trinnet. Av fjerner avkryssingen."
+        },
+        "origin": {
+          "name": "Opprinnelse",
+          "description": "En markør som home_keeper_task_step_checked-hendelsen gjentar. En integrasjon bruker den til å ignorere sine egne endringer."
         }
       }
     },
@@ -1333,6 +1363,7 @@
               "task_triggered": "Oppgave utløst",
               "task_snoozed": "Oppgave utsatt",
               "task_skipped": "Oppgave hoppet over",
+              "task_step_checked": "Oppgavetrinn krysset av",
               "task_due_today_set": "Oppgave satt til i dag",
               "task_skip_updated": "Overhopping oppdatert",
               "task_skip_removed": "Overhopping fjernet",
@@ -1411,6 +1442,10 @@
     "task_skipped": {
       "name": "Oppgave hoppet over",
       "description": "Utløses når en oppgave hoppes over."
+    },
+    "task_step_checked": {
+      "name": "Oppgavetrinn krysset av",
+      "description": "Utløses når et trinn i en oppgave krysses av, eller avkryssingen fjernes."
     },
     "task_due_today_set": {
       "name": "Oppgave satt til i dag",
@@ -1594,6 +1629,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Flere trinn i oppgaven har teksten {name}. Bruk en id i stedet: {ids}"
+    },
+    "unknown_step": {
+      "message": "Oppgaven har ikke noe trinn {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"
