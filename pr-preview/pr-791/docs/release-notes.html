@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Release Notes | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/docs/release-notes"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Release Notes | Home Keeper"><meta data-rh="true" name="description" content="All notable changes to Home Keeper are documented here. The format follows"><meta data-rh="true" property="og:description" content="All notable changes to Home Keeper are documented here. The format follows"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-791/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/docs/release-notes"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/docs/release-notes" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/docs/release-notes" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Release Notes","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-791/docs/release-notes"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-791/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-791/assets/js/runtime~main.d0429749.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-791/assets/js/runtime~main.7b845442.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-791/assets/js/main.588168b9.js" defer="defer"></script>
 </head>
 <body>
@@ -20,15 +20,15 @@ versioning, with PEP 440 pre-release suffixes (<code>bN</code>/<code>aN</code>/<
 <li class=""><strong>Card taps during refresh.</strong> A tap on a task name, on <strong>Done</strong> or on another control of the
 dashboard card now works even if the card gets new data at that moment.
 Docs: none</li>
-<li class=""><strong>Due time in events.</strong> The event of a task now has the due time from <strong>Settings</strong> after a new
-replacement date of a part, or an import of a task with a future due date. Before, the event had
-a different time, such as 00:00.
+<li class=""><strong>Due time in events.</strong> After an edit of a wear item or an import, the event of a task now has the
+same due date as the task, with the due time from <strong>Settings</strong>. Before, it could have an old date
+or the time 00:00, and an overdue wear item also kept 00:00.
 Docs: none</li>
 <li class=""><strong>False sync error.</strong> If Home Keeper reloads after you save the settings, a to-do list sync that
 runs at that moment no longer writes an error in the log.
 Docs: none</li>
-<li class=""><strong>Kept time limit.</strong> A wear item that counts uses keeps its time limit in the form when you change
-the unit to months and back to uses.
+<li class=""><strong>Kept time limit.</strong> A wear item keeps its interval and its time limit in the form when you change
+the unit to uses or months and back.
 Docs: none</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="0410b2---2027-01-02">[0.41.0b2] - 2027-01-02<a href="#0410b2---2027-01-02" class="hash-link" aria-label="Direct link to [0.41.0b2] - 2027-01-02" title="Direct link to [0.41.0b2] - 2027-01-02" translate="no">​</a></h2>
