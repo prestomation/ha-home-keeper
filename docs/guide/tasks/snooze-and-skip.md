@@ -66,6 +66,9 @@ lengths:
 1. The default snooze length.
 2. 24 hours.
 
+A default of 1 month is a calendar month in the dialog, and 30 days on a notification button
+and in `home_keeper.snooze_task`.
+
 To set any length from 1 to 8760 hours, call `home_keeper.set_options`. Only admins can use
 this service. An empty value clears the default.
 

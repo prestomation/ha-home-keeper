@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   callService,
+  chooseMenuItem,
   createTask,
   deleteTask,
   openCardDashboard,
@@ -75,6 +76,36 @@ test.describe('Home Keeper — default snooze length', { tag: '@responsive' }, (
     await snooze.click();
     await expect(page.locator('ha-dialog[open] .hk-snooze-hint').first()).toBeVisible();
     await expect.poll(() => selectValue(dialogSelect(page))).toBe('1d');
+  });
+
+  test('a notification with a length of its own can go back to the default', async ({ page }) => {
+    await callService('home_keeper', 'set_options', {
+      notifications: [
+        { id: 'e2e-snooze', name: 'E2E snooze', profile_id: null, targets: [], snooze_hours: 24 },
+      ],
+    });
+    const openField = async (): Promise<Locator> => {
+      await page.goto('/home-keeper/settings/notifications', { waitUntil: 'domcontentloaded' });
+      const section = page.locator('home-keeper-panel').first().locator('#hk-notifications');
+      const row = section.locator('.hk-item-card').filter({ hasText: 'E2E snooze' });
+      await expect(row).toBeVisible({ timeout: 45_000 });
+      await row.locator('> .hk-item-header').click();
+      return row.locator('ha-selector-select').filter({ hasText: 'Snooze length' });
+    };
+    try {
+      const select = (await openField()).locator('ha-select');
+      await expect.poll(() => selectValue(select)).toBe('24');
+      await select.click();
+      await chooseMenuItem(page, 'Use the default');
+      await expect(
+        page.locator('home-keeper-panel .hk-save-status.saved').first(),
+      ).toBeVisible({ timeout: 30_000 });
+
+      const again = (await openField()).locator('ha-select');
+      await expect.poll(() => selectValue(again)).toBe('');
+    } finally {
+      await callService('home_keeper', 'set_options', { notifications: [] });
+    }
   });
 
   test('a length that is not in the list stays selected', async ({ page }) => {

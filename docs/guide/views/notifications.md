@@ -54,7 +54,8 @@ fields:
   (**Use the default**), the notification uses the
   [default snooze length](../tasks/snooze-and-skip.md#default-snooze-length) from Settings. A
   new notification starts empty. A notification that you made before keeps its length, often
-  1 day, until you clear **Snooze length**.
+  1 day, until you clear **Snooze length**. In `home_keeper.set_options`, send
+  `snooze_hours: null` to use the default. A notification without this key gets 24 hours.
 - **Style**: **walk** or **digest**. A walk sends the first due task. Each Mark done,
   Snooze, or Skip then sends the next due task. When no task is due the walk sends
   an "All caught up" notification. The digest style sends one summary of all due

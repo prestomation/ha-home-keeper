@@ -218,7 +218,7 @@ ADD_TASK_SCHEMA = vol.Schema(
         vol.Optional("tag_id"): vol.Any(None, cv.string),
         vol.Optional("require_tag_scan"): cv.boolean,
         # How long Snooze moves this task, in hours. ``None`` clears it, and the task
-        # then uses the dialog's usual preset and the notification's own length.
+        # then uses the notification's length or the ``default_snooze_hours`` option.
         vol.Optional("snooze_hours"): vol.Any(
             None, vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_SNOOZE_HOURS))
         ),
