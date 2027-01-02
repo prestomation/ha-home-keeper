@@ -14,7 +14,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 8b1dcb6a381e
+source_hash: b7b2201e9766
 ---
 
 # Task model and recurrence
@@ -142,23 +142,23 @@ keeps `prior_due` and, for a fixed task, `pruned_moves` for `remove_completion`;
 only as the first one, or after a deferral. A wear `start` fills an empty log.
 `recurrence.skip_occurrence` writes to `skips` only and keeps `last_completed`. A floating task
 becomes due 1 interval from `now`. A fixed task moves as it does on completion. Every other type
-becomes dormant. A one-off is due again only when its completion log and its skip log are both
-empty, after `remove_skip` or `remove_completion`.
+becomes dormant. A one-off is due again only when an undo empties both logs.
 
-`skip_if_late: {"at": "HH:MM"}` is on a fixed task that is not `completion_blocked`.
-`late_skip.limit_after` calculates the limit: the first such clock time after the date on the
-schedule, which a snooze keeps in `deferred_from`. `late_skip.due_to_skip` walks past each date
-whose limit has passed, and the 1 skip has the first limit in `not_done_by`. The clock starts it.
+A fixed task that is not `completion_blocked` can have `skip_if_late: {"at": "HH:MM"}`. Its limit
+(`late_skip.limit_after`) is the first such clock time after the date on the schedule, which a
+snooze keeps in `deferred_from`. `late_skip.due_to_skip` passes all dates over their limit in 1
+skip.
 
 ### Snooze and due today
 
 Both call `recurrence.defer`, which sets `next_due`, marks a scheduled task `chosen` and records no
 log entry. On a fixed task it keeps the grid occurrence in `deferred_from`, so a later completion
 loses none. `recurrence.snooze_from` counts a snooze from a due date later than `now`. Both need a
-`next_due`. Due today keeps the date of an overdue task. `defer.deferVerbs` decides which of the 3
-actions a task shows. `defer.snoozeTarget` repeats `snooze_from` and the set-time round-up, and
-refuses a custom date that is not later. `defer-dialogs.ts` holds the menu and both dialogs;
-`panel-defer.ts` binds them to the panel. The dialog also moves a later date of a fixed task.
+`next_due`. Due today keeps the date of an overdue task. `defer.deferVerbs` decides the actions: no
+Skip for `completion_blocked`, no Due today for an overdue task, and each has a switch.
+`defer.snoozeTarget` repeats `snooze_from` and the set-time round-up, and refuses an earlier custom
+date. `defer-dialogs.ts` holds the menu and both dialogs, and `panel-defer.ts` binds them. The
+dialog also moves a later date of a fixed task.
 
 ### Dormant, disabled and one-off
 

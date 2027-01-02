@@ -49,12 +49,12 @@ tasks, counts, part stock and events as entities on device pages.
 1. `coordinator._purge_expired_one_offs` deletes completed one-offs past the retention option.
 2. `store.settle_use_tasks` brings due a counted wear item whose time backstop passed.
 3. The sensor watcher evaluates sensor tasks with `refresh=False`. Then `store.skip_late_tasks`
-   skips late dates, from the first tick after Home Assistant started, for its automations.
+   skips late dates, but after a start only from the first tick, when the automations run.
 4. `transitions.detect_transitions` compares the edge state with the tasks. With events on, the
    coordinator fires them, stores the state, and passes `transitions.auto_crossings` on.
 5. `companions.async_reconcile` runs, and the shopping and to-do list syncs schedule a sweep.
 
-`coordinator.async_start_clock` refreshes every `SCAN_INTERVAL` (5 minutes), also with no listener.
+`coordinator.async_start_clock` refreshes every 5 minutes, and handlers refresh after a change.
 
 ### Edge state and the silent baseline
 

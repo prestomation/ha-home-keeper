@@ -234,6 +234,9 @@ def _install_const() -> None:
 def _install_core() -> None:
     """``homeassistant.core`` — annotation stand-ins plus the ``callback`` no-op."""
     core = _mod("homeassistant.core")
+    if not hasattr(core, "CoreState"):
+        states = ["not_running", "starting", "running", "stopping"]
+        core.CoreState = enum.Enum("CoreState", states)
     # Subscriptable on purpose: ``todo_sync_driver.py`` annotates with
     # ``Event[EventStateChangedData]``, which a bare ``type`` cannot carry.
     for name in ("HomeAssistant", "Event", "EventStateChangedData"):

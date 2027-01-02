@@ -1264,6 +1264,7 @@ def apply_completion(
     elif rec_type == REC_FIXED:
         moves_before = list(task.get("moved_occurrences") or [])
         task["next_due"] = _advance_fixed_schedule(task, now=now)
+        due_cause.end_choice(task)
         # The advance prunes past moves. Keep them on the entry, so an undo can put
         # them back with the due date that they backed.
         pruned = [
@@ -1339,6 +1340,7 @@ def skip_occurrence(
         task["next_due"] = floating_due(now, task, due_time=due_time).isoformat()
     elif rec_type == REC_FIXED:
         task["next_due"] = _advance_fixed_schedule(task, now=now, past=past)
+        due_cause.end_choice(task)
     elif rec_type in (REC_TRIGGERED, REC_ONE_OFF, REC_SENSOR, REC_USE):
         # A use task is already dormant, so this is a no-op on ``next_due``. The skip
         # is still logged: "I deliberately did not use it today" is a legitimate thing

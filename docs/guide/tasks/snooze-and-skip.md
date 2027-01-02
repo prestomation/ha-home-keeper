@@ -42,7 +42,8 @@ dates.
 
 <img src="../../images/51d-panel-skip-if-late.png" alt="The task form with Skip if late on, the time set to 9:00 AM and a line that gives the next due date and the date of its skip" width="820">
 
-A snooze does not move this limit, but a [moved date](fixed-schedules.md#move-one-date) does.
+A snooze does not move this limit, so Home Keeper also skips a date that you snoozed to a later
+time. For a [moved date](fixed-schedules.md#move-one-date), the limit counts from the new date.
 The history shows the skip with the text "Not done by 9:00 AM". If you select **Done** after
 the skip, that completion counts for the next date. To correct it, delete the completion from
 the history.

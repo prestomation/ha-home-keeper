@@ -175,6 +175,37 @@ def test_a_snooze_onto_a_later_date_keeps_that_date():
     assert _due(task) == thursday
 
 
+def test_a_snooze_of_1_week_makes_1_skip_only():
+    """The snooze ends on the date that the skip gives, so that date is open then."""
+    task = _bin()
+    r.defer(task, WED + WEEK, now=WED - MINUTE)
+    assert _skip(task, LIMIT) is not None
+    assert _due(task) == WED + WEEK
+    assert _skip(task, LIMIT + 5 * MINUTE) is None
+    assert late_skip.limit_of(task, now=LIMIT) == LIMIT + WEEK
+
+
+def test_an_old_snooze_date_is_open_when_the_schedule_gets_there():
+    task = _bin()
+    r.defer(task, WED + 2 * WEEK, now=WED - MINUTE)
+    assert _skip(task, LIMIT) is not None
+    assert _due(task) == WED + WEEK
+    done = WED + WEEK
+    r.apply_completion(task, done, now=done)
+    assert _due(task) == WED + 2 * WEEK
+    assert _skip(task, done + MINUTE) is None
+    assert late_skip.limit_of(task, now=done) == LIMIT + 2 * WEEK
+
+
+def test_an_undo_gives_back_a_snooze_onto_a_schedule_date():
+    task = _bin()
+    r.defer(task, WED + WEEK, now=WED - MINUTE)
+    before = {k: task[k] for k in ("next_due", "due_cause", "deferred_from")}
+    r.apply_completion(task, WED, now=WED)
+    r.remove_completion(task, task["completions"][0]["ts"], now=WED)
+    assert {k: task[k] for k in before} == before
+
+
 def test_a_due_today_does_not_move_the_limit():
     task = _bin()
     monday = WED - timedelta(days=2)

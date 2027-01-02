@@ -150,6 +150,17 @@ class TaskLifeCycle(RuleBasedStateMachine):
         self.deferred.add(self.task["next_due"])
         self.before_completion = None
 
+    @rule(minutes=st.integers(1, 60 * 24 * 6), dates=st.integers(1, 3))
+    def defer_to_a_date(self, minutes, dates):
+        """A snooze of exactly 1 week lands on a date of a weekly schedule."""
+        self._tick(minutes)
+        until = r.snooze_from(self.task, self.now)
+        for _ in range(dates):
+            until = r.next_date(self.task, after=until)
+        r.defer(self.task, until, now=self.now)
+        self.deferred.add(self.task["next_due"])
+        self.before_completion = None
+
     @rule(shift=st.integers(1, 60 * 24))
     def move(self, shift):
         shown = self._shown()
