@@ -213,7 +213,15 @@ describe('holdStep', () => {
  */
 const act = (name, check, run) => (...args) => ({
   check: (w) => check(w, ...args),
-  run: (w, real) => run(w, (e) => (real.s = holdStep(real.s, e)), real, ...args),
+  run: (w, real) => {
+    run(w, (e) => (real.s = holdStep(real.s, e)), real, ...args);
+    // The machine keeps a press only for a pointer that can still give a hint or a click.
+    for (const p of POINTERS) {
+      const on = w.on[p];
+      const live = on ? !on.out || on.hint : w.owed[p] !== null;
+      expect(holdOf(real.s, p) !== undefined, `pointer ${p}`).toBe(live);
+    }
+  },
   toString: () => `${name}(${args})`,
 });
 const clickOn = (real, send, key, acts) => {
