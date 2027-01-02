@@ -18,7 +18,7 @@ import {
   selText,
   structuredDetailsSchema,
 } from './forms';
-import { FORM_ERROR_CLASS, setFieldErrors } from './dialogs';
+import { FORM_ERROR_CLASS, setFieldErrors, stillMissing } from './dialogs';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import {
@@ -135,7 +135,9 @@ export function renderAssetForm(p: PanelHost, host: HTMLElement): void {
       const prevKind = prevAsset?.kind ?? 'virtual';
       const prevDeviceId = prevAsset?.device_id;
       mergeAsset(value);
-      p._assetEdit.fieldErrors = undefined;
+      // Each kind requires another field.
+      p._assetEdit.fieldErrors =
+        value.kind === prevKind ? stillMissing(p._assetEdit.fieldErrors, value) : undefined;
       if (value.kind === 'existing' && value.device_id && value.device_id !== prevDeviceId) {
         const fill = deviceDefaults(p, String(value.device_id), prevAsset);
         if (fill) {

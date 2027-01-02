@@ -28,7 +28,16 @@ import {
   type HaFormElement,
 } from './forms';
 import { mountConfirm } from './confirm-dialog';
-import { makeDialog, prependFormError, showFieldError } from './dialogs';
+import {
+  isBlank,
+  makeDialog,
+  prependFormError,
+  setControlError,
+  setFieldErrors,
+  showControlError,
+  showFieldError,
+  stillMissing,
+} from './dialogs';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
@@ -128,10 +137,29 @@ async function submitMoveCompletion(p: PanelHost, button?: Element | null): Prom
 /** True when every required field of the in-progress completion is filled. */
 function completionMissing(p: PanelHost): string[] {
   const d = p._completion.data;
-  return p._completion.required.filter((f) => {
-    const v = (d as Record<string, unknown>)[f];
-    return v == null || v === '' || (typeof v === 'number' && Number.isNaN(v));
-  });
+  return p._completion.required.filter((f) => isBlank((d as Record<string, unknown>)[f]));
+}
+
+/** Show at each of the *missing* details that it is required. */
+async function refuseCompletion(p: PanelHost, missing: string[]): Promise<void> {
+  const c = p._completion;
+  const message = t('completion.required');
+  c.error = undefined;
+  c.fieldErrors = Object.fromEntries(missing.map((name) => [name, message]));
+  const host = p.shadowRoot?.querySelector('#hk-dialog-host');
+  const photo = host?.querySelector<HTMLElement>('ha-picture-upload');
+  // The photo is not a field of the form. It is below the form, so a field goes first.
+  if (photo) setControlError(photo, c.fieldErrors.photo);
+  if (missing.some((name) => name !== 'photo')) {
+    const form = host?.querySelector<HaFormElement>('ha-form') ?? null;
+    await showFieldError(form, c.fieldErrors);
+    if (!photo && form?.parentElement) prependFormError(form.parentElement, c.fieldErrors.photo);
+  } else if (photo) {
+    await showControlError(photo, message);
+  } else {
+    // The picker is not there (yet), so the render puts the error at the top.
+    p._render();
+  }
 }
 
 /** Save the dialog: a new completion (with metadata) or an edit of a past one. */
@@ -141,17 +169,8 @@ async function submitCompletion(p: PanelHost, button?: Element | null): Promise<
   const task = c.task;
   if (!hass || !task) return;
   const missing = c.ts == null ? completionMissing(p) : [];
-  // The photo is not a field of the form, so its error is the first line of the dialog.
-  const field = missing.find((name) => name !== 'photo');
-  if (field) {
-    c.error = undefined;
-    const form = p.shadowRoot?.querySelector<HaFormElement>('#hk-dialog-host ha-form');
-    await showFieldError(form ?? null, { [field]: t('completion.required') });
-    return;
-  }
   if (missing.length) {
-    c.error = t('completion.required');
-    p._render();
+    await refuseCompletion(p, missing);
     return;
   }
   // A double click on Mark done must not log two completions (X12-3).
@@ -412,9 +431,11 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
           value.reading == null || value.reading === '' ? undefined : Number(value.reading),
       };
       p._completion.error = undefined;
+      p._completion.fieldErrors = stillMissing(p._completion.fieldErrors, value);
       notePreview?.update(String(value.note ?? ''));
     },
   );
+  setFieldErrors(form, c.fieldErrors);
   // The task's cover first, when logging a new completion: the person doing the
   // work sees which gap or which filter it was about (#399).
   const cover = editing ? null : dialogCoverEl(p, c.task);
@@ -434,7 +455,9 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
     const label = document.createElement('div');
     label.className = 'hk-completion-photo-label';
     // Beside a task photo, the completion photo is the "after" of the pair (#399).
-    label.textContent = coverOf(c.task) ? t('completion.afterPhoto') : t('completion.photo');
+    const text = coverOf(c.task) ? t('completion.afterPhoto') : t('completion.photo');
+    // The mark that `ha-form` gives a required field.
+    label.textContent = req.has('photo') ? `${text}*` : text;
     const upload = document.createElement('ha-picture-upload') as HTMLElement & {
       hass?: Hass;
       value?: string | null;
@@ -444,13 +467,18 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
     p._liveHassEls.push(upload);
     const onPhoto = (): void => {
       p._completion.data = { ...p._completion.data, photo: upload.value || undefined };
+      p._completion.error = undefined;
+      delete p._completion.fieldErrors?.photo;
+      setControlError(upload, undefined);
     };
     upload.addEventListener('change', onPhoto);
     upload.addEventListener('value-changed', onPhoto);
     body.append(label, upload);
+    setControlError(upload, c.fieldErrors?.photo);
   }
 
-  prependFormError(body, c.error);
+  const noPicker = !customElements.get('ha-picture-upload');
+  prependFormError(body, c.error ?? (noPicker ? c.fieldErrors?.photo : undefined));
   // Primary action: log (or save edit). Optional-mode logging also offers "skip
   // details" to complete with nothing recorded — a real alternative way through, so
   // tonal; Cancel is the null action and stays tertiary beside them.

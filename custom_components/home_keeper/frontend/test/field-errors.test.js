@@ -98,14 +98,36 @@ describe('showFieldError', () => {
     expect(document.querySelector('.hk-form-error')).toBeNull();
   });
 
+  it('finds a field in a group, and shows its error there', async () => {
+    const form = makeForm();
+    form.schema = [{ name: 'kind' }];
+    const group = drawFields(form).appendChild(document.createElement('ha-form-expandable'));
+    const inner = document.createElement('ha-form');
+    group.attachShadow({ mode: 'open' }).appendChild(inner);
+    inner.schema = [{ name: 'other' }, { name: 'name' }];
+    drawFields(inner);
+    // The next update of a real form adds the error and keeps the fields.
+    Object.defineProperty(inner, 'updateComplete', {
+      get: async () => void inner.shadowRoot.prepend(document.createElement('ha-alert')),
+    });
+    await showFieldError(form, { name: 'Name is required' });
+    expect(inner.error).toEqual({ name: 'Name is required' });
+    expect(inner.shadowRoot.activeElement?.name).toBe('name');
+    expect(scrolled.map((s) => s.el)).toEqual([inner.shadowRoot.querySelector('ha-alert')]);
+  });
+
   it('does nothing with no form', async () => {
     await expect(showFieldError(null, { name: 'x' })).resolves.toBeUndefined();
   });
 
-  it('removes the error at the next change of the form', () => {
+  it('keeps an error until its own field has a value', () => {
     const form = makeForm();
-    setFieldErrors(form, { name: 'x' });
-    form.dispatchEvent(new CustomEvent('value-changed'));
+    setFieldErrors(form, { name: 'x', area_id: 'y' });
+    emitChange(form, { kind: 'a', name: ' ', area_id: undefined });
+    expect(form.error).toEqual({ name: 'x', area_id: 'y' });
+    emitChange(form, { kind: 'a', name: 'Boiler', area_id: undefined });
+    expect(form.error).toEqual({ area_id: 'y' });
+    emitChange(form, { kind: 'a', name: 'Boiler', area_id: 'kitchen' });
     expect(form.error).toBeUndefined();
   });
 });
@@ -141,6 +163,68 @@ describe('the task form with no name', () => {
     expect(basics(panel).error).toBeUndefined();
     panel._render();
     expect(basics(panel).error).toBeUndefined();
+  });
+});
+
+/** The texts of the errors that are not at a field. */
+const formErrors = (root) => [...root.querySelectorAll('.hk-form-error')].map((e) => e.textContent);
+const tick = () => new Promise((r) => setTimeout(r));
+/** *hass* with *command* refused. */
+function refusing(hass, command) {
+  const base = hass.callWS;
+  hass.callWS = (msg) =>
+    msg.type === `home_keeper/${command}` ? Promise.reject({ message: 'Refused' }) : base(msg);
+  return hass;
+}
+
+describe('an empty field after a refusal of the server replaces that error for good', () => {
+  async function check(panel, press, change, error) {
+    change('Descale');
+    press();
+    await waitFor(() => formErrors(panel.shadowRoot).length);
+    expect(formErrors(panel.shadowRoot)).toEqual(['Refused']);
+    await tick();
+    change('');
+    press();
+    await tick();
+    expect(error()).toBeTruthy();
+    expect(formErrors(panel.shadowRoot)).toEqual([]);
+    panel._render();
+    expect(error()).toBeTruthy();
+    expect(formErrors(panel.shadowRoot)).toEqual([]);
+  }
+
+  it('task', async () => {
+    const { panel, addBtn } = await mountPanel('/tasks', refusing(makeHass(), 'add_task'));
+    addBtn.click();
+    await waitFor(() => basics(panel));
+    // `emitChange` also clears the error state of the form, so set the draft itself.
+    const change = (name) => (panel._edit.task.name = name);
+    await check(panel, () => save(panel, '#f-save'), change, () => basics(panel).error?.name);
+  });
+
+  it('appliance', async () => {
+    const { panel, addBtn } = await mountPanel('/appliances', refusing(makeHass(), 'add_asset'));
+    addBtn.click();
+    const form = () => panel.shadowRoot.querySelector('#hk-asset-form ha-form');
+    await waitFor(form);
+    const change = (name) => (panel._assetEdit.asset.name = name);
+    await check(panel, () => save(panel, '#a-save'), change, () => form().error?.name);
+  });
+
+  it('completion', async () => {
+    const { panel } = await mountPanel('/tasks', refusing(makeHass(), 'complete_task'));
+    const task = { id: 'A', name: 'Descale', recurrence_type: 'floating', interval: 3, unit: 'months' };
+    openCompletionDialog(panel, {
+      ...task,
+      completion_detail: 'required',
+      completion_required_fields: ['note'],
+    });
+    const form = () => panel.shadowRoot.querySelector('#hk-dialog-host ha-form');
+    await waitFor(form);
+    const change = (note) => (panel._completion.data = { note });
+    const press = () => save(panel, '#hk-dialog-host [slot="primaryAction"]');
+    await check(panel, press, change, () => form().error?.note);
   });
 });
 
@@ -224,11 +308,13 @@ describe('the New task form of the card', () => {
   });
 
   it('scrolls to an error of the server', async () => {
-    const { form, create } = await open(() => Promise.reject({ message: 'Refused' }));
+    const { card, form, create } = await open(() => Promise.reject({ message: 'Refused' }));
     emitChange(form, { name: 'Descale' });
     create();
     await waitFor(() => scrolled.length);
     expect(scrolled.map((s) => s.el.textContent)).toEqual(['Refused']);
+    const alert = card.shadowRoot.querySelector('.hk-form ha-alert');
+    expect(alert.nextElementSibling?.localName, 'above the fields').toBe('ha-form');
   });
 });
 
@@ -263,14 +349,114 @@ describe('a dialog shows its error first, where a render starts it', () => {
     const form = await waitFor(() => panel.shadowRoot.querySelector('#hk-dialog-host ha-form'));
     await press('[slot="primaryAction"]');
     expect(panel.shadowRoot.querySelector('#hk-dialog-host ha-form')).toBe(form);
-    expect(form.error).toEqual({ note: t('completion.required') });
+    const message = t('completion.required');
+    expect(form.error).toEqual({ photo: message, note: message, cost: message });
+    panel._render();
+    const again = panel.shadowRoot.querySelector('#hk-dialog-host ha-form');
+    expect(again.error?.cost, 'a render keeps it').toBe(message);
+    emitChange(again, { note: 'x' });
+    panel._render();
+    const left = panel.shadowRoot.querySelector('#hk-dialog-host ha-form').error;
+    expect(left, 'the other details are still missing').toEqual({ photo: message, cost: message });
   });
 
-  it('completion: a photo that is required', async () => {
+  it('completion: a required photo with no picker shows its error first', async () => {
     const { panel, press, first } = await mount();
     openCompletionDialog(panel, needs(['photo']));
     await press('[slot="primaryAction"]');
     expect(await first()).toBe(t('completion.required'));
+  });
+
+  it('completion: with no picker, a missing photo also shows beside a missing field', async () => {
+    const { panel, press, first } = await mount();
+    openCompletionDialog(panel, needs(['photo', 'note']));
+    await press('[slot="primaryAction"]');
+    await press('[slot="primaryAction"]');
+    expect(await first()).toBe(t('completion.required'));
+    await tick();
+    expect(formErrors(panel.shadowRoot)).toHaveLength(1);
+  });
+
+  it('completion: the photo error moves to the picker when it loads', async () => {
+    const { panel, press, first } = await mount();
+    openCompletionDialog(panel, needs(['photo']));
+    await press('[slot="primaryAction"]');
+    await first();
+    customElements.define('ha-picture-upload', class extends HTMLElement {});
+    panel._render();
+    expect(formErrors(panel.shadowRoot)).toEqual([]);
+    const upload = panel.shadowRoot.querySelector('#hk-dialog-host ha-picture-upload');
+    expect(upload.previousElementSibling.textContent).toBe(t('completion.required'));
+  });
+
+  describe('with the picker', () => {
+    beforeAll(() => {
+      if (!customElements.get('ha-picture-upload')) {
+        customElements.define('ha-picture-upload', class extends HTMLElement {});
+      }
+    });
+    const q = (panel, s) => panel.shadowRoot.querySelector(`#hk-dialog-host ${s}`);
+    const above = (panel) => q(panel, 'ha-picture-upload').previousElementSibling;
+
+    it('completion: a required photo has a mark, and its error until a photo is picked', async () => {
+      const { panel, press } = await mount();
+      openCompletionDialog(panel, needs(['photo']));
+      await press('[slot="primaryAction"]');
+      await waitFor(() => scrolled.length);
+      expect(q(panel, '.hk-completion-photo-label').textContent).toBe('Photo*');
+      expect(scrolled[0].el).toBe(above(panel));
+      expect(above(panel).textContent).toBe(t('completion.required'));
+      expect(formErrors(panel.shadowRoot)).toEqual([]);
+      panel._render();
+      expect(above(panel).localName, 'a render keeps it').toBe('ha-alert');
+
+      const upload = q(panel, 'ha-picture-upload');
+      upload.value = '/api/image/1';
+      upload.dispatchEvent(new CustomEvent('change'));
+      expect(above(panel).localName).toBe('div');
+      panel._render();
+      expect(above(panel).localName).toBe('div');
+    });
+
+    it('completion: a missing photo, or a new one, replaces an error of the server', async () => {
+      const { panel, press } = await mount('home_keeper/complete_task');
+      openCompletionDialog(panel, needs(['photo']));
+      const refused = async () => {
+        panel._completion.data = { photo: '/api/image/1' };
+        await press('[slot="primaryAction"]');
+        await waitFor(() => formErrors(panel.shadowRoot).length);
+        await tick();
+      };
+      await refused();
+      panel._completion.data = {};
+      await press('[slot="primaryAction"]');
+      await tick();
+      expect(formErrors(panel.shadowRoot)).toEqual([]);
+
+      await refused();
+      q(panel, 'ha-picture-upload').dispatchEvent(new CustomEvent('change'));
+      panel._render();
+      expect(formErrors(panel.shadowRoot)).toEqual([]);
+    });
+
+    it('completion: an optional photo has no mark', async () => {
+      const { panel } = await mount();
+      openCompletionDialog(panel, needs(['note']));
+      await waitFor(() => q(panel, 'ha-picture-upload'));
+      expect(q(panel, '.hk-completion-photo-label').textContent).toBe('Photo');
+    });
+
+    it('completion: a missing field and photo both show, and the field comes first', async () => {
+      const { panel, press } = await mount();
+      openCompletionDialog(panel, needs(['photo', 'note']));
+      await press('[slot="primaryAction"]');
+      await waitFor(() => scrolled.length);
+      expect(above(panel).localName).toBe('ha-alert');
+      expect(scrolled.map((s) => s.el)).toEqual([q(panel, 'ha-form')]);
+      emitChange(q(panel, 'ha-form'), { note: 'x' });
+      panel._render();
+      expect(above(panel).localName, 'the photo is still missing').toBe('ha-alert');
+    });
   });
 
   it('completion: an error of the server', async () => {

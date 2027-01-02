@@ -4,9 +4,9 @@
  *   SHOT_DIR=../../docs/images npx playwright test \
  *     --config=screenshots-form-errors.config.ts
  *
- * 5 shots for each width: a task with no name, an appliance with no name, an empty sensor
- * form, a completion with no required note, and the message of Test while automatic
- * sending is off.
+ * 6 shots for each width: a task with no name, an appliance with no name, an empty sensor
+ * form, a completion with no required note, one with no required photo, and the message of
+ * Test while automatic sending is off.
  */
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -59,16 +59,22 @@ async function capture(page: Page, mobile: boolean): Promise<void> {
   const id = await createTask({
     name: 'Service the boiler',
     completion_detail: 'required',
-    completion_required_fields: ['note'],
+    completion_required_fields: ['note', 'photo'],
   });
   try {
     await gotoTab(panel, 'tasks');
     await panel.locator(`.done-btn[data-id="${id}"]`).click();
     const dialog = panel.locator('ha-dialog[open]');
+    await dialog.locator('ha-picture-upload').waitFor();
     await dialog.getByRole('button', { name: 'Mark done' }).click();
-    await expect(dialog.locator('ha-alert[alert-type="error"]')).toBeInViewport();
+    await expect(dialog.locator('ha-form ha-alert')).toBeInViewport();
     await settle();
     await docShot(page, mobile ? 'form-errors-mobile-completion' : 'form-errors-completion');
+    await dialog.locator('ha-selector-text textarea').first().fill('Cleaned the burner');
+    await dialog.getByRole('button', { name: 'Mark done' }).click();
+    await expect(dialog.locator('ha-alert[alert-type="error"]')).toHaveCount(1);
+    await settle();
+    await docShot(page, mobile ? 'form-errors-mobile-photo' : 'form-errors-photo');
   } finally {
     await deleteTask(id);
   }

@@ -14,6 +14,10 @@ import { scan } from './destructive-scan-lib.js';
 // `file::function that holds the call::callee`. Each entry says why, and an entry
 // that no call needs any more fails the test, so this list cannot collect dead names.
 const ALLOW = {
+  'dialogs.ts::showControlError::clearFormError':
+    'Takes an old error message off the screen. No data of the user goes.',
+  'dialogs.ts::showFieldError::clearFormError':
+    'Takes an old error message off the screen. No data of the user goes.',
   'panel-controls.ts::wireChips::_clearListFilter':
     'Clears 1 filter of the task list. It is state of this screen and nothing is stored.',
   'panel-detail.ts::wireDetailActions::_archiveAsset':

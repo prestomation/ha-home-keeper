@@ -100,11 +100,11 @@ test.describe('A refused save shows its error in view', { tag: '@responsive' }, 
     await expect(form.locator('ha-alert[alert-type="error"]')).toBeInViewport({ ratio: 1 });
   });
 
-  test('a completion with no required note', async ({ page }) => {
+  test('a completion with no required details', async ({ page }) => {
     const id = await createTask({
       name: 'Needs a note',
       completion_detail: 'required',
-      completion_required_fields: ['note'],
+      completion_required_fields: ['photo', 'cost', 'note'],
     });
     try {
       await openPanel(page);
@@ -113,11 +113,24 @@ test.describe('A refused save shows its error in view', { tag: '@responsive' }, 
       const dialog = panel.locator('ha-dialog[open]');
       const note = dialog.locator('ha-selector-text textarea').first();
       await expect(note).toBeVisible();
-      await dialog.getByRole('button', { name: 'Mark done' }).click();
-      const error = dialog.locator('ha-alert[alert-type="error"]');
-      await expect(error).toHaveText('Fill in the required fields to continue.');
-      await expect(error).toBeInViewport({ ratio: 1 });
+      const upload = dialog.locator('ha-picture-upload');
+      await expect(upload).toBeVisible();
+      const done = dialog.getByRole('button', { name: 'Mark done' });
+      await done.click();
+      const errors = dialog.locator('ha-alert[alert-type="error"]');
+      await expect(errors).toHaveText(Array(3).fill('Fill in the required fields to continue.'));
+      await expect(dialog.locator('ha-form ha-alert').first()).toBeInViewport({ ratio: 1 });
       await expect(note).toBeFocused();
+
+      // With only the photo missing, the picker at the foot of the dialog comes into view.
+      await note.fill('Done');
+      await dialog.locator('ha-selector-number input').first().fill('5');
+      await done.click();
+      await expect(errors).toHaveCount(1);
+      await expect(errors).toBeInViewport({ ratio: 1 });
+      expect(await holdsFocus(upload)).toBe(true);
+      const [alert, picker] = [(await errors.boundingBox())!, (await upload.boundingBox())!];
+      expect(picker.y - (alert.y + alert.height)).toBeLessThan(24);
     } finally {
       await deleteTask(id);
     }

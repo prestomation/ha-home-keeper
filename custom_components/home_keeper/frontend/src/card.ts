@@ -55,6 +55,7 @@ import {
   revealFormError,
   setFieldErrors,
   showFieldError,
+  stillMissing,
 } from './dialogs';
 import type { SignedFileRef } from './documents';
 import { SignedUrlCache, documentLabel, isDisplayableDocument } from './documents';
@@ -1933,7 +1934,7 @@ export class HomeKeeperCard extends HTMLElement {
         interval: Number(value.interval) || 1,
       } as Partial<Task>);
       this._edit.error = undefined;
-      this._edit.fieldErrors = undefined;
+      this._edit.fieldErrors = stillMissing(this._edit.fieldErrors, value);
       if (taskFormSchemaKey(this._edit.task) !== prevSchemaKey) this._render();
     });
     setFieldErrors(form, this._edit.fieldErrors);

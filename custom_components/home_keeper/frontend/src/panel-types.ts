@@ -148,6 +148,8 @@ export interface CompletionDialogState {
   };
   required: string[];
   error?: string;
+  /** Shown above each required detail that is missing. */
+  fieldErrors?: FieldErrors;
 }
 /**
  * The "move completion date" dialog state — re-timestamps an already-recorded

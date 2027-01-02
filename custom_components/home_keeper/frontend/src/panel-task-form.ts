@@ -33,7 +33,7 @@ import {
   taskFormSchemaKey,
   taskSchemaSections,
 } from './forms';
-import { prependFormError, setFieldErrors } from './dialogs';
+import { prependFormError, setFieldErrors, stillMissing } from './dialogs';
 import { t } from './i18n';
 import { isManagedOrphan } from './panel-chips';
 import { confirmDestructive } from './panel-dialogs';
@@ -433,7 +433,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         ...seasonMonthEndFollow(p, value),
       } as Partial<Task>;
       p._edit.error = undefined;
-      if (has('name')) p._edit.fieldErrors = undefined;
+      p._edit.fieldErrors = stillMissing(p._edit.fieldErrors, value);
       // A part taken off the consumable list forgets its amount, so it does not come
       // back if the part is added again. Null, not absent: absent reads the stored one.
       if (has('consumable_links')) {
