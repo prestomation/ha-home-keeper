@@ -571,7 +571,7 @@ def test_b11_1_deleting_the_new_line_beside_an_old_ticked_one_buys_nothing():
         items=[_item(uid="old", status=sh.STATUS_COMPLETED)],
     )
     assert plan.complete == [] and plan.add == []
-    assert plan.tracked == tracked
+    assert plan.tracked == {KEY: {**tracked[KEY], "dismissed": True}}
 
 
 def _unconfirmed(minutes_ago=0):
@@ -689,7 +689,8 @@ def test_b09_2_b10_2_a_gone_or_held_line_never_stops_the_next_part():
     assert plan.complete == [sh.CompleteOp("a:4ticked", "t-a:4ticked")]
     assert plan.add == [sh.AddOp("a:1gone", TARGET, "Buy oil")]
     assert plan.tracked["a:2held"] == tracked["a:2held"]
-    assert plan.tracked["a:3deleted"] == tracked["a:3deleted"]
+    deleted = {**tracked["a:3deleted"], "dismissed": True}
+    assert plan.tracked["a:3deleted"] == deleted
 
 
 def test_ticking_the_item_off_completes_the_home_keeper_reminder():
@@ -734,7 +735,7 @@ def test_deleting_the_item_by_hand_is_not_argued_with():
         items=[],
     )
     assert plan.add == [] and plan.remove == [] and plan.update == []
-    assert plan.tracked == tracked
+    assert plan.tracked == {KEY: {**tracked[KEY], "dismissed": True}}
 
 
 def test_a_deleted_item_stops_being_tracked_once_its_reminder_ends():
@@ -1606,6 +1607,44 @@ def test_a_line_never_seen_on_the_list_does_not_count_as_bought():
     )
     assert plan.complete == []
     assert plan.tracked == tracked
+
+
+@pytest.mark.parametrize(
+    "before", [{"vanish": False}, {"vanish": True, "two_way": False}]
+)
+def test_a_line_deleted_before_vanish_was_on_does_not_count_as_bought(before):
+    """The user took the line off when that meant "not this one"."""
+    plan = sh.plan_sync(
+        now=NOW,
+        tracked=_tracked(),
+        desired=_wanted(sh.BuyList(TARGET, **before)),
+        items_by_entity={TARGET: []},
+    )
+    assert plan.tracked == {KEY: {**_tracked()[KEY], "dismissed": True}}
+    later = sh.plan_sync(
+        now=NOW,
+        tracked=plan.tracked,
+        desired=_wanted(sh.BuyList(TARGET, vanish=True)),
+        items_by_entity={TARGET: []},
+    )
+    assert (later.complete, later.add) == ([], [])
+    assert later.tracked == plan.tracked
+
+
+def test_a_deleted_line_that_comes_back_can_count_as_bought_again():
+    wanted = _wanted(sh.BuyList(TARGET, vanish=True))
+    tracked = {KEY: {**_tracked()[KEY], "dismissed": True}}
+    back = sh.plan_sync(
+        now=NOW,
+        tracked=tracked,
+        desired=wanted,
+        items_by_entity={TARGET: [_item()]},
+    )
+    assert "dismissed" not in back.tracked[KEY]
+    gone = sh.plan_sync(
+        now=NOW, tracked=back.tracked, desired=wanted, items_by_entity={TARGET: []}
+    )
+    assert gone.complete == [sh.CompleteOp(KEY, "t1")]
 
 
 def test_a_line_that_moves_list_does_not_count_as_bought():

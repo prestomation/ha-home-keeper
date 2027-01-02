@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/line-style.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 89828d7abb0c
+source_hash: cfa28bea8dc9
 ---
 
 # To-do, calendar and list sync
@@ -121,7 +121,7 @@ has the bare part key and each other list has `<part key>@<list>`. `shopping.buy
 each reminder by `shopping.part_key`. The line style sets the title: the reminder name or the part
 name. `shopping.line_for` puts the amount in the description, or in the title. A tick completes the
 reminder with `ORIGIN_SHOPPING_LIST`, and a second pass ticks off its other lists before the settle.
-A deleted line stays deleted, or means "bought" on a profile with both toggles on.
+A deleted line stays deleted (`dismissed`), or means "bought" on a profile with both toggles on.
 
 The profile "Shopping" (`profiles.SHOPPING_PROFILE_ID`) replaced the shopping list setting.
 `options.current_options` makes it when `shopping_list_entity` is set and no such profile is saved.

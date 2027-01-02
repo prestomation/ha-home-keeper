@@ -36,6 +36,7 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .reconcile import buy_source
+from .recurrence import one_off_completed
 from .shopping import TODO_DOMAIN
 from .todo_sync_driver import TodoSyncDriver
 
@@ -107,12 +108,13 @@ class ShoppingListSync(TodoSyncDriver):
         one item ticked off while another was added — produces no state change at
         all, so the listener alone can miss a tick-off. With nothing on a list, the
         pass reads no list: it only looks for a reminder that a profile selects now,
-        after a snooze or a new label.
+        after a snooze or a new label. That look waits until Home Assistant has started,
+        because a list that is not set up yet reads as missing.
         """
         if self._stopped:
             return
         tracked = bool(self._coordinator.store.get_shopping_items())
-        if tracked or self._watched_lists():
+        if tracked or (self._started and self._watched_lists()):
             self._hass.async_create_task(self.async_sync(force=tracked))
 
     # ── the pass ─────────────────────────────────────────────────────────────
@@ -199,6 +201,11 @@ class ShoppingListSync(TodoSyncDriver):
         completed: set[str] = set()
         for op in plan.complete:
             if op.task_id in completed:
+                continue
+            task = store.get_tasks().get(op.task_id)
+            if task is not None and one_off_completed(task):
+                # Somebody completed it while this pass read the lists. A second
+                # completion would restock the part again.
                 continue
             try:
                 await store.complete_task(op.task_id, origin=ORIGIN_SHOPPING_LIST)
