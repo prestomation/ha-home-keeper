@@ -830,6 +830,9 @@ class MeterLog(RuleBasedStateMachine):
             left = [key for key in self._items() if key != new]
             if left:
                 self.values[new] = reading
+                if reading is None:
+                    # It says nothing about the meter now.
+                    del self.values[new]
                 self.values[left[-1]] = value
             else:
                 self.start = value
