@@ -7,6 +7,8 @@ import {
   nextShowLimit,
   normalizeCardConfig,
   showMoreStep,
+  findProfile,
+  profileLabel,
   profileMatches,
   sortTasks,
   startsCollapsed,
@@ -43,10 +45,11 @@ import {
   snoozeStateFor,
 } from './defer';
 import { LATER_DATES_STYLES, renderSkipDialog, renderSnoozeDialog } from './defer-dialogs';
-import { makeDialog, makeForm } from './dialogs';
+import { createHaForm, DIALOG_CSS, makeDialog, makeForm } from './dialogs';
 import type { SignedFileRef } from './documents';
 import { SignedUrlCache, documentLabel, isDisplayableDocument } from './documents';
 import { setLanguage, t, tn } from './i18n';
+import { ensureHaComponents } from './ha-components';
 import { ensureMarkdown, markdownBlock, markdownReady, wireMarkdown } from './markdown';
 import { taskChipsList } from './panel-chips';
 import { MDI_OPEN_IN_NEW_ICON } from './panel-icons';
@@ -61,6 +64,7 @@ import {
   uploadStaged,
 } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
+import { DataSubscription, PUSH_WAIT_MS } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
 import {
   NO_OVERLAY,
@@ -70,6 +74,7 @@ import {
   type OverlayKind,
   type OverlayState,
 } from './overlay-state';
+import { openStepsQuestion, stepCountText, stepCounts } from './steps';
 import { TaskPhotoUrlCache, coverOf, taskPhotoKey } from './task-photos';
 import { MAX_TASK_PHOTOS } from './limits';
 import type { Asset, Hass, HassLabel, Profile, RecurrenceType, Task } from './types';
@@ -376,6 +381,7 @@ const STYLES = `
   ha-icon-button.hk-row-action:hover { color: var(--primary-text-color); }
   .hk-snooze-hint { color: var(--secondary-text-color); font-size: 0.9em; margin: 8px 0 0; }
   ${LATER_DATES_STYLES}
+  ${DIALOG_CSS}
   .hk-loading { display: flex; justify-content: center; padding: 32px 0; }
   .hk-empty { padding: 16px; }
   .hk-more {
@@ -466,19 +472,6 @@ interface DocumentChip {
   name: string;
   url: string;
   icon: string;
-}
-
-/**
- * The entity id of the Home Keeper to-do list. The registry entry gives the id
- * also after the user renamed it; the default id is the fallback.
- */
-export function todoEntityId(hass: Hass | undefined): string {
-  for (const entry of Object.values(hass?.entities ?? {})) {
-    if (entry.platform === 'home_keeper' && entry.entity_id.startsWith('todo.')) {
-      return entry.entity_id;
-    }
-  }
-  return 'todo.home_keeper_tasks';
 }
 
 /** Most rows the card draws in a Home Assistant preview (the card picker). */
@@ -619,8 +612,6 @@ export class HomeKeeperCard extends HTMLElement {
   private _collapsed = new Set<string>();
   private _seeded = new Set<string>();
   private _liveHassEls: Array<{ hass?: Hass }> = [];
-  private _unsub?: () => void;
-  private _subscribing = false;
   private _refreshing: Promise<void> | null = null;
   // The next load for the callers that came while `_refreshing` ran. See `_refresh`.
   private _refreshAfter: Promise<void> | null = null;
@@ -630,27 +621,21 @@ export class HomeKeeperCard extends HTMLElement {
   // The first task that Show more added, and the text for the live region.
   private _moreFocusIds: string[] = [];
   private _moreAnnounce = '';
-  // Set in disconnectedCallback, reset in connectedCallback: guards the gap in
-  // `_subscribe` where an in-flight subscribeEvents resolves after we've detached.
-  private _disconnected = false;
   // The open "mark done?" dialog, held so that the card can take it down when it detaches.
   private _confirmHandle: ConfirmHandle | null = null;
-  // The websocket connection our event subscription is bound to, so we can
-  // re-subscribe if HA hands us a fresh connection after a reconnect.
-  private _subConn?: Hass['connection'];
-  // The connection that refused our subscription (F09-1). We do not try again on
-  // that connection: each refusal is one more ERROR line in the Home Assistant log.
-  private _refusedConn?: Hass['connection'];
-  // The `todo/item/subscribe` subscription (F09-3). Home Assistant sends the to-do
-  // items each time the Home Keeper data changes, for every user, so this is the
-  // refresh signal for a rename, a note edit or a snooze too.
-  private _itemsUnsub?: () => void;
-  private _itemsConn?: Hass['connection'];
-  private _itemsSubscribing = false;
-  private _itemsRefusedConn?: Hass['connection'];
+  // The refresh signal for each change of the data, for every user, also for a rename, a
+  // snooze (F09-3) or the check of a step (#658).
+  private _push = new DataSubscription(() => {
+    this._live = refreshStep(this._live, { type: 'change' });
+    // The card loads the data itself after its own action, so wait for that load.
+    window.setTimeout(() => {
+      if (this.isConnected) this._loadIfPending();
+    }, PUSH_WAIT_MS);
+  });
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
-  static getConfigElement(): HTMLElement {
+  static async getConfigElement(): Promise<HTMLElement> {
+    await ensureHaComponents();
     return document.createElement('home-keeper-card-editor');
   }
 
@@ -708,8 +693,7 @@ export class HomeKeeperCard extends HTMLElement {
     setTimeZone(hass.config?.time_zone);
     this._hass = hass;
     for (const el of this._liveHassEls) el.hass = hass;
-    // (Re)subscribe — picks up a fresh connection after a websocket reconnect.
-    void this._subscribe();
+    if (this.isConnected) void this._push.update(hass);
     if (first) {
       if (this._booted) void this._refresh();
       else void this._boot();
@@ -726,12 +710,6 @@ export class HomeKeeperCard extends HTMLElement {
     this._loadIfPending();
   }
 
-  /** A pushed event says that the tasks changed. A load that runs now does not cover it. */
-  private _noteChange(): void {
-    this._live = refreshStep(this._live, { type: 'change' });
-    this._loadIfPending();
-  }
-
   private _loadIfPending(): void {
     if (shouldLoad(this._live, !this._loaded, Date.now())) void this._refresh();
   }
@@ -741,26 +719,16 @@ export class HomeKeeperCard extends HTMLElement {
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
-    this._disconnected = false;
     this._inPicker = isInCardPicker(this);
-    void this._subscribe();
+    if (this._loaded || this._refreshing) this._push.miss();
+    void this._push.update(this._hass);
     void this._boot();
   }
 
   disconnectedCallback(): void {
-    this._disconnected = true;
     this._confirmHandle?.close();
     this._confirmHandle = null;
-    if (this._unsub) {
-      this._unsub();
-      this._unsub = undefined;
-      this._subConn = undefined;
-    }
-    if (this._itemsUnsub) {
-      this._itemsUnsub();
-      this._itemsUnsub = undefined;
-      this._itemsConn = undefined;
-    }
+    this._push.stop();
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -768,9 +736,10 @@ export class HomeKeeperCard extends HTMLElement {
     if (this._booted) return;
     this._booted = true;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    // An element that is not there after 2 s upgrades in place when it comes.
     await Promise.all(
-      REQUIRED_COMPONENTS.map((n) =>
-        Promise.race([customElements.whenDefined(n), new Promise((r) => setTimeout(r, 2000))]),
+      [ensureHaComponents(), ...REQUIRED_COMPONENTS.map((n) => customElements.whenDefined(n))].map(
+        (ready) => Promise.race([ready, new Promise((r) => setTimeout(r, 2000))]),
       ),
     );
     await this._loadLabels();
@@ -792,100 +761,11 @@ export class HomeKeeperCard extends HTMLElement {
    * Cheap fingerprint of the Home Keeper entities, shared with the panel (see
    * `hkStateSignal`). It is a fallback signal only. Home Assistant changes
    * `last_updated` only when a state or an attribute changes, so a rename, a note
-   * edit or a snooze often leaves it the same (F09-3). The to-do item subscription
-   * (`_subscribeItems`) is the main signal.
+   * edit or a snooze often leaves it the same (F09-3). The push
+   * (`data-subscription.ts`) is the main signal.
    */
   private _stateSignal(hass: Hass): string {
     return hkStateSignal(hass.states);
-  }
-
-  /**
-   * Subscribe to the task-completed event for instant cross-surface updates.
-   *
-   * Only an admin can subscribe. Home Assistant lets a non-admin subscribe only to
-   * the core events in its allowlist, and it logs an ERROR for each refusal. The
-   * card calls this on each `hass` update, so an attempt for a non-admin would
-   * write one error for each state push. A non-admin card refreshes through the
-   * state signal only. If a subscription fails on a connection, we do not try it
-   * again on that connection.
-   */
-  private async _subscribe(): Promise<void> {
-    void this._subscribeItems();
-    const conn = this._hass?.connection;
-    if (!conn) return;
-    if (this._hass?.user?.is_admin === false) return;
-    if (this._refusedConn === conn) return;
-    // Drop a stale subscription if HA reconnected with a new connection object.
-    if (this._unsub && this._subConn && this._subConn !== conn) {
-      this._unsub();
-      this._unsub = undefined;
-    }
-    if (this._unsub || this._subscribing) return;
-    this._subscribing = true;
-    try {
-      const unsub = await conn.subscribeEvents(
-        () => this._noteChange(),
-        'home_keeper_task_completed',
-      );
-      // If we detached during the await, the subscription would leak on a dead
-      // element — drop it immediately rather than storing it.
-      if (this._disconnected) {
-        unsub();
-        return;
-      }
-      this._unsub = unsub;
-      this._subConn = conn;
-    } catch {
-      // Subscription unavailable — the state-signal path still keeps us current.
-      // Remember the refusal, so the next `hass` update does not send it again.
-      this._refusedConn = conn;
-    } finally {
-      this._subscribing = false;
-    }
-  }
-
-  /**
-   * Subscribe to the items of the Home Keeper to-do list (F09-3).
-   *
-   * The to-do entity is a coordinator entity, so Home Assistant pushes its items to
-   * this subscription on each coordinator update, which follows each change to the
-   * task data. Any user can send `todo/item/subscribe`. The first message is the
-   * current list, which the card has already loaded, so the card ignores it.
-   */
-  private async _subscribeItems(): Promise<void> {
-    const conn = this._hass?.connection;
-    if (!conn?.subscribeMessage) return;
-    if (this._itemsRefusedConn === conn) return;
-    if (this._itemsUnsub && this._itemsConn !== conn) {
-      this._itemsUnsub();
-      this._itemsUnsub = undefined;
-    }
-    if (this._itemsUnsub || this._itemsSubscribing) return;
-    this._itemsSubscribing = true;
-    let first = true;
-    try {
-      const unsub = await conn.subscribeMessage(
-        () => {
-          if (first) {
-            first = false;
-            return;
-          }
-          this._noteChange();
-        },
-        { type: 'todo/item/subscribe', entity_id: todoEntityId(this._hass) },
-      );
-      if (this._disconnected) {
-        unsub();
-        return;
-      }
-      this._itemsUnsub = unsub;
-      this._itemsConn = conn;
-    } catch {
-      // No to-do entity (for example, it is disabled). The state signal stays.
-      this._itemsRefusedConn = conn;
-    } finally {
-      this._itemsSubscribing = false;
-    }
   }
 
   /**
@@ -964,7 +844,7 @@ export class HomeKeeperCard extends HTMLElement {
   private _profile(): Profile | undefined {
     const wanted = this._config.profile;
     if (!wanted) return undefined;
-    return this._profiles.find((p) => p.id === wanted || p.name === wanted);
+    return findProfile(this._profiles, wanted);
   }
 
   /** Whether the card names a profile that does not exist (F05-4). */
@@ -1085,11 +965,24 @@ export class HomeKeeperCard extends HTMLElement {
       return;
     }
     const prompt = task.managed_by?.completion_prompt;
+    // Open steps ask first, also when the card does not confirm a Done. 1 dialog says it
+    // all, so a prompt of the managing integration goes above the text about the steps.
+    const question = openStepsQuestion(task);
+    if (question) {
+      const body = [prompt, question.body].filter(Boolean).join('\n\n');
+      this._askComplete({ ...question, body }, () => void this._record(task));
+      return;
+    }
     if (this._config.confirm_complete || prompt) {
       // The same dialog the panel uses. Nothing is lost by saying yes, so the button
       // is the plain primary one and says what it does.
-      this._askComplete(prompt || t('confirm.completeTask', { name: task.name }), () =>
-        void this._record(task),
+      this._askComplete(
+        {
+          title: prompt || t('confirm.completeTask', { name: task.name }),
+          body: '',
+          confirmLabel: t('btn.done'),
+        },
+        () => void this._record(task),
       );
       return;
     }
@@ -1097,7 +990,10 @@ export class HomeKeeperCard extends HTMLElement {
   }
 
   /** Ask "mark done?" in the shared dialog; *onYes* runs only on the confirm button. */
-  private _askComplete(title: string, onYes: () => void): void {
+  private _askComplete(
+    question: { title: string; body: string; confirmLabel: string },
+    onYes: () => void,
+  ): void {
     this._confirmHandle?.close();
     this._openOverlay('confirm');
     const close = (): void => {
@@ -1107,7 +1003,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._render();
     };
     this._confirmHandle = mountConfirm(
-      { title, body: '', confirmLabel: t('btn.done'), tone: 'primary' },
+      { ...question, tone: 'primary' },
       {
         onCancel: close,
         onConfirm: () => {
@@ -1583,6 +1479,11 @@ export class HomeKeeperCard extends HTMLElement {
     const statusChip = statusChipHtml(task, this._hass, {
       counted: countedProgress(task, this._assets, this._tasks),
     });
+    // How far the checklist is (#658). The boxes are on the task page.
+    const steps = stepCounts(task);
+    const stepsChip = steps.total
+      ? `<ha-assist-chip class="hk-steps-chip" label="${escapeHTML(stepCountText(steps))}"></ha-assist-chip>`
+      : '';
     // Managed-by reads as a compact icon-only chip (the integration's own icon,
     // else a generic one) with the full "Managed by X" as a hover/long-press
     // tooltip — keeps the row tight instead of a full-width pill.
@@ -1672,7 +1573,7 @@ export class HomeKeeperCard extends HTMLElement {
           <div class="hk-name"><a class="hk-name-link" data-id="${escapeHTML(task.id)}" href="${escapeHTML(taskPageHref(task.id))}">${escapeHTML(task.name)}</a></div>
           ${meta}
           ${notes}
-          <div class="hk-chips">${statusChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
+          <div class="hk-chips">${statusChip}${stepsChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
         </div>
         <div class="hk-acts">${this._deferActions(task)}${done}</div>
       </div>`;
@@ -1992,7 +1893,7 @@ export class HomeKeeperCard extends HTMLElement {
     wrap.className = 'hk-form';
     wrap.innerHTML = `<div class="hk-form-title">${escapeHTML(t('form.task.new'))}</div>`;
 
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = taskSchema(task) as unknown[];
     form.data = taskFormData(task);
@@ -2087,7 +1988,10 @@ export class HomeKeeperCardEditor extends HTMLElement {
         name: 'profile',
         selector: selSelect([
           { value: '', label: S.profileNone },
-          ...this._profiles.map((p) => ({ value: p.id, label: p.name })),
+          ...this._profiles.map((p) => ({
+            value: p.id,
+            label: profileLabel(p, this._profiles),
+          })),
         ]),
       },
       {
@@ -2153,7 +2057,7 @@ export class HomeKeeperCardEditor extends HTMLElement {
 
   private _render(): void {
     if (!this.shadowRoot) return;
-    const form = document.createElement('ha-form') as HaFormElement;
+    const form = createHaForm();
     form.hass = this._hass;
     form.schema = this._schema() as unknown[];
     form.data = this._config as unknown as Record<string, unknown>;

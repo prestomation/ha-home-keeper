@@ -246,9 +246,10 @@ jobs:
       !cancelled() &&
       (github.event.action == 'closed' || needs.preview.result == 'success')
     permissions:
+      actions: write # starts pages-publish.yml
       contents: write
       pull-requests: write
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       # The default branch, never the PR: ci/publish-gh-pages.sh runs with the write token.
       # Not base.sha, which is old for a PR that is open for a long time.
@@ -277,6 +278,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT_ACTION: ${{ github.event.action }}
           NUMBER: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ ! -f ci/publish-gh-pages.sh ]; then
             echo "::warning::The default branch has no ci/publish-gh-pages.sh yet, so nothing is published. Only the PR that adds the script can show this."
@@ -286,16 +288,52 @@ jobs:
             bash ci/publish-gh-pages.sh --target "pr-preview/pr-$NUMBER" --remove \
               --message "Remove preview for PR $NUMBER"
           else
+            # The next steps read this file on the site to see if this build is live.
+            printf '%s\n' "$HEAD_SHA" > website/build/preview-commit.txt
             bash ci/publish-gh-pages.sh --target "pr-preview/pr-$NUMBER" --folder website/build \
               --message "Deploy preview for PR $NUMBER"
           fi
           echo "published=true" >> "$GITHUB_OUTPUT"
+
+      # Not red when it fails: the next publish of any job puts this one online too.
+      - name: Start the Pages publish
+        if: steps.deploy.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          gh workflow run pages-publish.yml --repo "$GITHUB_REPOSITORY" --ref "$MAIN" ||
+            echo "::warning::The Pages publish did not start. The next one publishes this change too."
+
+      - name: Wait until the preview is live
+        id: live
+        if: github.event.action != 'closed' && steps.deploy.outputs.published == 'true'
+        env:
+          URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/preview-commit.txt
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LIMIT: 600 # seconds
+          PAUSE: 15
+        run: |
+          end=$((SECONDS + LIMIT))
+          while :; do
+            # A new query each time, so that no cache answers.
+            got="$(curl -sfL --max-time 20 "$URL?t=$GITHUB_RUN_ID-$SECONDS" || true)"
+            if [ "$got" = "$HEAD_SHA" ]; then
+              echo "live=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$end" ]; then break; fi
+            sleep "$PAUSE"
+          done
+          echo "::notice::The preview is not live after $LIMIT s. The comment says so."
 
       - name: Sticky comment with the preview URL
         if: steps.deploy.outputs.published == 'true'
         uses: actions/github-script@v9
         env:
           EVENT_ACTION: ${{ github.event.action }}
+          LIVE: ${{ steps.live.outputs.live }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
             // The marker of the comments that open PRs already have.
@@ -304,12 +342,16 @@ jobs:
             const n = context.issue.number;
             const closed = process.env.EVENT_ACTION === 'closed';
             const url = `https://${owner.toLowerCase()}.github.io/${repo}/pr-preview/pr-${n}/`;
+            const sha = process.env.HEAD_SHA.slice(0, 8);
+            const state = process.env.LIVE === 'true'
+              ? `✅ This build is live, from commit ${sha}.`
+              : `⏳ The build of commit ${sha} is not live yet. The page can be missing or old until the next [Pages publish](https://github.com/${owner}/${repo}/deployments/github-pages) is complete.`;
             const body = [
               '### 🚀 Docs preview',
               '',
               closed
                 ? '_Preview removed — the PR is closed._'
-                : `${url}\n\nThe page is ready when the [GitHub Pages deployment](https://github.com/${owner}/${repo}/deployments) is complete.`,
+                : `${url}\n\n${state}`,
               marker,
             ].join('\n');
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: n, per_page: 100 });
@@ -325,7 +367,7 @@ jobs:
       - name: Find existing changed-pages comment
         id: find
         if: github.event.action != 'closed'
-        uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+        uses: peter-evans/find-comment@7bb51b3866e660a7eb06e08a0cf7d91463c82b67 # v4.0.1
         with:
           issue-number: ${{ github.event.number }}
           comment-author: 'github-actions[bot]'
@@ -339,7 +381,7 @@ jobs:
           steps.deploy.outputs.published == 'true' &&
           (needs.preview.outputs.has_pages == 'true' ||
            steps.find.outputs.comment-id != '')
-        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
         with:
           comment-id: ${{ steps.find.outputs.comment-id }}
           issue-number: ${{ github.event.number }}

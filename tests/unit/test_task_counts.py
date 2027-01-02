@@ -316,3 +316,32 @@ def test_each_task_goes_through_the_filter_once(tasks, monkeypatch):
     monkeypatch.setattr(profiles, "matches_filter", counting)
     count(tasks, status=profiles.STATUS_DUE_SOON)
     assert sorted(calls) == sorted(task["name"] for task in tasks)
+
+
+# ── use tasks ────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("status", "state"),
+    [(profiles.STATUS_OVERDUE, 3), (profiles.STATUS_DUE_SOON, 4), ("all", 5)],
+)
+def test_a_use_task_counts_in_the_state_and_the_total_only(tasks, status, state):
+    use = make_task("Run hours", None, recurrence_type="use")
+    got = count([use, *tasks], status=status, include_use_tasks=True)
+    assert (got["state"], got["total"]) == (state, 5)
+    without = count([use, *tasks], status=status)
+    assert (without["state"], without["total"]) == (state - 1, 4)
+    for key in ("overdue", "due_soon", "due_today", "next_task_name", "next_due"):
+        assert got[key] == without[key], key
+
+
+def test_only_use_tasks_give_a_count_and_no_next_task():
+    use = make_task("Run hours", None, recurrence_type="use")
+    got = count([use], include_use_tasks=True)
+    assert (got["state"], got["total"], got["next_task_id"]) == (1, 1, None)
+
+
+def test_status_none_counts_no_use_task():
+    use = make_task("Run hours", None, recurrence_type="use")
+    off = profiles.with_status(filt(include_use_tasks=True), profiles.STATUS_NONE)
+    assert task_counts.count_tasks([use], off, now=NOW)["state"] == 0

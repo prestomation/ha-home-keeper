@@ -35,6 +35,7 @@ The task's history shows each completion's:
 - cost
 - photo
 - who
+- count of checked [steps](task-steps.md), such as **7 of 20 steps**
 
 A past entry can be edited there without a change to the schedule. The details of
 the most recent completion are also attributes of the task's **next due** sensor.
@@ -58,6 +59,9 @@ Only a change to the most recent completion moves the due date. A delete or a mo
 of an older entry keeps the due date, and also keeps a snooze or a skip. A delete of
 the most recent completion of a fixed task puts back the due date that the task
 had before that completion.
+
+A delete or a move also corrects the date a part was last replaced and the start of a usage meter.
+Both are then as if the entry had never been at its old date.
 
 The **move date** button on a history row changes the date of that entry. The
 **edit** button changes the recorded details and not the date. The

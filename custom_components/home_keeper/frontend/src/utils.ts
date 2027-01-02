@@ -1363,6 +1363,23 @@ export function isUseTask(task: Task): boolean {
 }
 
 /**
+ * Whether *task* is a wear task that its part exists for but does not need now: the
+ * part has no interval, or it no longer counts uses. The twin of
+ * `reconcile.is_paused_part_task`. The backend keeps such a task switched off and
+ * refuses to enable it, so the panel says which field turns it on.
+ */
+export function isPausedPartTask(task: Task, assets: Asset[]): boolean {
+  const link = task.source?.part;
+  if (!link || link.manual) return false;
+  const part = assets
+    .find((asset) => asset.id === link.asset_id)
+    ?.parts?.find((candidate) => candidate.id === link.part_id);
+  if (!part) return false;
+  if (part.type !== 'wear' || !part.replace_interval) return true;
+  return link.role === 'use' && part.replace_unit !== 'uses';
+}
+
+/**
  * `"17 of 25 wears"` — a counted wear item's progress, ready to render.
  *
  * The noun is the part's own (`use_noun`), used **verbatim and in the plural**,
@@ -1523,7 +1540,9 @@ export function countedProgress(
   const asset = assets?.find((a) => a.id === src.asset_id);
   const part = asset?.parts?.find((candidate) => candidate.id === src.part_id);
   const target = part?.replace_interval;
-  if (!part || typeof target !== 'number' || target <= 0) return null;
+  // A part that went back to a time interval keeps its use task, switched off. Its
+  // interval is then a number of months, not a number of uses.
+  if (part?.replace_unit !== 'uses' || typeof target !== 'number' || target <= 0) return null;
   // The replacement half: same part, and a role that is absent or `replace` — absent
   // being what every part-derived task written before counted wear items carries.
   // A **manual** link is excluded, exactly as `reconcile.counted_part_pairs` and
@@ -1977,10 +1996,10 @@ export const DEFAULT_ASSET_TAB: AssetTab = 'parts';
 /**
  * The sub-tabs a task's detail page is divided into, mirroring the appliance page so
  * the two read the same way. `schedule` is the default: what a task is and when it
- * is next due is the page's first question; its notes and its history are the
- * second and third.
+ * is next due is the page's first question. Its steps, its notes and its history come
+ * after it.
  */
-export const TASK_TABS = ['schedule', 'notes', 'history'] as const;
+export const TASK_TABS = ['schedule', 'steps', 'notes', 'history'] as const;
 export type TaskTab = (typeof TASK_TABS)[number];
 export const DEFAULT_TASK_TAB: TaskTab = 'schedule';
 

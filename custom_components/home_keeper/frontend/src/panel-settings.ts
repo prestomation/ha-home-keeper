@@ -22,7 +22,7 @@
 
 import { PANEL_VERSION } from 'panel-version';
 import * as api from './api';
-import { profileHasAnyTask } from './card-filter';
+import { BUILT_IN_ALL_TASKS_ID, profileHasAnyTask, profileLabel } from './card-filter';
 import {
   coerceCost,
   companionOptions,
@@ -214,7 +214,9 @@ export function settingsSectionList(p: PanelHost): {
       .filter((n): n is string => !!n)
       .join(', ');
   const listed: Partial<Record<SettingsSection, string>> = {
-    profiles: names(opts?.profiles),
+    profiles: names(
+      opts?.profiles?.map((x) => ({ name: profileLabel(x, opts?.profiles ?? []) })),
+    ),
     notifications: names(opts?.notifications),
     companions: names([
       ...p._companions.filter((c) => c.status === 'connected'),
@@ -590,7 +592,6 @@ function settingsSummary(p: PanelHost, id: string, opts: HomeKeeperOptions): str
   // saying nothing at all, in exactly the state a new install is in. The index
   // promises to name every section *and what it is set to*, so "set to nothing" is
   // an answer it owes the reader too.
-  if (id === 'hk-profiles') return t('settings.profiles_none');
   if (id === 'hk-notifications') return t('settings.notifications_none');
   if (id === 'hk-companions') return t('settings.companions_none');
   // This one holds no setting at all — it is three actions. The index still owes the
@@ -1307,13 +1308,13 @@ function renderProfiles(p: PanelHost, host: HTMLElement): void {
       filters.className = 'hk-settings-intro';
       filters.textContent = t('notify.filters_help');
       body.appendChild(filters);
-      if (!profiles.length) {
-        const alert = document.createElement('ha-alert');
-        alert.setAttribute('alert-type', 'info');
-        alert.textContent = t('notify.profiles_empty');
-        body.appendChild(alert);
+      for (const profile of profiles) {
+        body.appendChild(
+          profile.id === BUILT_IN_ALL_TASKS_ID
+            ? builtInProfileRow(p, profile, profiles)
+            : profileEditor(p, profile),
+        );
       }
-      for (const profile of profiles) body.appendChild(profileEditor(p, profile));
       const add = document.createElement('ha-button');
       add.id = 'hk-profile-add';
       add.className = 'hk-notify-add';
@@ -1323,6 +1324,34 @@ function renderProfiles(p: PanelHost, host: HTMLElement): void {
       body.appendChild(add);
     },
   );
+}
+
+/** The row of the built-in profile: what it selects and its list. It has nothing to
+ *  edit and no Delete button, because the backend never stores it. */
+function builtInProfileRow(p: PanelHost, profile: Profile, all: Profile[]): HTMLElement {
+  const list = profile.sync.entity_id;
+  const chip = document.createElement('span');
+  paintSyncChip(p, chip, list);
+  return itemCard({
+    className: 'hk-item-card hk-built-in',
+    name: profileLabel(profile, all),
+    headerExtra: chip,
+    isOpen: () => p._itemExpanded.has(profile.id),
+    setOpen: (open) => {
+      if (open) p._itemExpanded.add(profile.id);
+      else p._itemExpanded.delete(profile.id);
+    },
+    fill: (body) => {
+      const line = (text: string): void => {
+        const el = document.createElement('div');
+        el.className = 'hk-settings-intro';
+        el.textContent = text;
+        body.appendChild(el);
+      };
+      line(t('profile.all_tasks_help'));
+      if (list) line(t('profile.all_tasks_list', { name: syncListName(p, list) }));
+    },
+  });
 }
 
 function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
@@ -1385,6 +1414,7 @@ function profileEditor(p: PanelHost, profile: Profile): HTMLElement {
               // A task the user made has no owning integration, so a companion
               // filter silently leaves it out. Say so where the choice is made.
               if (s.name === 'companions') return t('notify.companions_help');
+              if (s.name === 'include_use_tasks') return t('notify.include_use_tasks_help');
               return '';
             },
           },
@@ -1508,6 +1538,7 @@ function addProfile(p: PanelHost): Promise<void> {
       exclude_devices: [],
       exclude_companions: [],
       exclude_shopping: false,
+      include_use_tasks: false,
     },
     // No list picked: the sync does nothing until one is, and both switches
     // carry the defaults the backend normalizer would fill in.
@@ -1587,12 +1618,6 @@ function renderNotifications(p: PanelHost, host: HTMLElement): void {
         alert.textContent = t('notify.no_targets');
         body.appendChild(alert);
       }
-      if (!profiles.length) {
-        const alert = document.createElement('ha-alert');
-        alert.setAttribute('alert-type', 'info');
-        alert.textContent = t('notify.need_profile');
-        body.appendChild(alert);
-      }
       if (!notifications.length) {
         const alert = document.createElement('ha-alert');
         alert.setAttribute('alert-type', 'info');
@@ -1607,7 +1632,6 @@ function renderNotifications(p: PanelHost, host: HTMLElement): void {
       add.className = 'hk-notify-add';
       setBtnWeight(add, 'secondary');
       add.textContent = t('notify.add');
-      if (!profiles.length) add.setAttribute('disabled', '');
       add.addEventListener('click', () => void addNotification(p));
       body.appendChild(add);
     },
@@ -1770,12 +1794,13 @@ function notifyScopeLine(
       return;
     }
     const text = t('notify.profile_scope', {
-      profile: profile.name,
+      profile: profileLabel(profile, p._options?.profiles ?? []),
       scope: t(profileScopeKey(profile.filter)),
     });
-    el.innerHTML =
-      `<span>${escapeHTML(text)}</span> ` +
-      `<button type="button" class="hk-linkish">${escapeHTML(t('notify.profile_edit'))}</button>`;
+    el.innerHTML = `<span>${escapeHTML(text)}</span>`;
+    if (profile.id === BUILT_IN_ALL_TASKS_ID) return;
+    el.innerHTML +=
+      ` <button type="button" class="hk-linkish">${escapeHTML(t('notify.profile_edit'))}</button>`;
     el.querySelector('button')?.addEventListener('click', () => openProfile(p, profile.id));
   };
   repaint();
@@ -1925,11 +1950,12 @@ async function testNotification(
 
 function addNotification(p: PanelHost): Promise<void> {
   const profiles = p._options?.profiles ?? [];
-  if (!profiles.length) return Promise.resolve();
+  // A profile of the user is the better first choice. The built-in one covers all.
+  const first = profiles.find((x) => x.id !== BUILT_IN_ALL_TASKS_ID);
   const blank: Notification = {
     id: '',
     name: t('notify.new_name'),
-    profile_id: profiles[0].id,
+    profile_id: first?.id ?? BUILT_IN_ALL_TASKS_ID,
     targets: p._notifyTargets.length ? [p._notifyTargets[0]] : [],
     actions: ['complete', 'snooze', 'open'],
     snooze_hours: 24,

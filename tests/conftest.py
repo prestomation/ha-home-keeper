@@ -36,7 +36,12 @@ _PKG = "custom_components.home_keeper"
 _PURE_MODULES = (
     "const",
     "backend_i18n",
+    # Why a task is due. Imports only ``const``, and ``recurrence`` imports it.
+    "due_cause",
+    # The values that a completion replaced. Imports nothing.
+    "undo_chain",
     "recurrence",
+    "schedule_edit",
     # The arm and dormant gates of a task. Imports only ``const``.
     "lifecycle",
     "models",
@@ -60,6 +65,9 @@ _PURE_MODULES = (
     # copies of it loaded, one of them nobody's tests can reach.
     "todo_items",
     "shopping",
+    # The checklist of steps in a task. Stdlib only. ``problem_tasks`` and ``transfer``
+    # import it.
+    "steps",
     "problem_tasks",
     "sensor_tasks",
     "appliance_report",

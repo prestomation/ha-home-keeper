@@ -341,12 +341,12 @@ export async function openAppliance(page: Page, assetId: string, tab?: string): 
 }
 
 /**
- * Open one of a task page's sub-tabs (Schedule, Notes, History). The page opens on
+ * Open one of a task page's sub-tabs (Schedule, Steps, Notes, History). The page opens on
  * Schedule, so a test about the notes or the history says which it wants.
  */
 export async function openTaskTab(
   panel: Locator,
-  tab: 'schedule' | 'notes' | 'history',
+  tab: 'schedule' | 'steps' | 'notes' | 'history',
 ): Promise<void> {
   await panel.locator(`.hk-subtab[data-tab="${tab}"]`).click();
   await expect(panel.locator(`.hk-subtab[data-tab="${tab}"].active`)).toBeVisible();
@@ -482,6 +482,34 @@ export async function holdsFocus(el: Locator): Promise<boolean> {
     }
     return false;
   });
+}
+
+/**
+ * Choose the item *name* in the menu that just opened. Home Assistant can move a new menu
+ * one more time after it opens. A click during that move hits the item beside it, so this
+ * waits until the item stands still.
+ */
+export async function chooseMenuItem(page: Page, name: string | RegExp): Promise<void> {
+  await (await settledMenuItem(page, name)).click();
+}
+
+/** The menu item *name*, when the menu has stopped to move. */
+export async function settledMenuItem(page: Page, name: string | RegExp): Promise<Locator> {
+  const item = page.getByRole('menuitem', { name }).first();
+  await expect(item).toBeVisible();
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const y = (await item.boundingBox())?.y ?? -1;
+        const still = y === last;
+        last = y;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+  return item;
 }
 
 /**
