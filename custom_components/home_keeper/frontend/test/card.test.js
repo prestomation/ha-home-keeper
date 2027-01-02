@@ -1323,7 +1323,8 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     expect(gets).toBe(2);
     // One subscription per connection.
     card.hass = { ...card.hass, states: statePush() };
-    await new Promise((r) => setTimeout(r, 30));
+    // Longer than the wait of the load, so that load is not the one after the return.
+    await new Promise((r) => setTimeout(r, 400));
     expect(conn.msgs).toHaveLength(1);
     card.remove();
     expect(conn.unsubs).toBe(1);
@@ -1334,7 +1335,7 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     name = 'Changed meanwhile';
     document.body.appendChild(card);
     card.hass = { ...card.hass };
-    await waitFor(() => sr(card).textContent.includes('Changed meanwhile'));
+    expect(await waitFor(() => sr(card).textContent.includes('Changed meanwhile'))).toBe(true);
     expect(conn.msgs).toHaveLength(2);
   });
 
