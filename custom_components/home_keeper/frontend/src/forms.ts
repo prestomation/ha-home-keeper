@@ -468,8 +468,66 @@ function presentState(hass: Hass | undefined, task: Partial<Task>): string | und
   return text && !isNoState(text) ? text : undefined;
 }
 
+/** What a state rule reads: an entity, and an attribute of it or `''` for its state. */
+export interface StateSource {
+  entityId: string;
+  attribute: string;
+}
+
+/** An option of the state box: the raw text, and each name that Home Assistant shows. */
+export interface KnownState {
+  value: string;
+  label: string;
+  names: string[];
+}
+
+/**
+ * The states that *sources* are known to have, as the options of the state box: both
+ * states of a binary sensor, the list that an enum entity gives, and the present one.
+ * The label is the name that Home Assistant shows, or the raw text if 2 entities have
+ * different names for it, as "Low" and "Open" for `on`.
+ */
+export function knownStates(
+  hass: Hass | undefined,
+  sources: readonly StateSource[],
+): KnownState[] {
+  const known = new Map<string, KnownState>();
+  for (const { entityId, attribute } of sources) {
+    const live = hass?.states?.[entityId];
+    if (!live) continue;
+    const given = entityId.startsWith('binary_sensor.') ? ['on', 'off'] : live.attributes?.options;
+    const listed: unknown[] = !attribute && Array.isArray(given) ? given : [];
+    const present = attribute ? live.attributes?.[attribute] : live.state;
+    for (const raw of [...listed, present]) {
+      const value = stateText(raw)?.trim();
+      if (!value || isNoState(value)) continue;
+      const name =
+        (attribute
+          ? hass?.formatEntityAttributeValue?.(live, attribute, raw)
+          : hass?.formatEntityState?.(live, value)) || value;
+      const names = [...new Set([...(known.get(value)?.names ?? []), name])];
+      known.set(value, { value, label: names.length > 1 ? value : name, names });
+    }
+  }
+  return [...known.values()];
+}
+
+/**
+ * *text* as the raw state that it names. Home Assistant can show "Ready" for the state
+ * `ready`, and the backend compares the exact text. So a text that differs from 1 known
+ * state only in letter case, or that is its name, becomes that state.
+ */
+export function rawState(text: string, known: readonly KnownState[]): string {
+  const typed = text.trim();
+  if (!typed || known.some((k) => k.value === typed)) return text;
+  const named = known.filter((k) =>
+    [k.value, ...k.names].some((name) => name.toLowerCase() === typed.toLowerCase()),
+  );
+  return named.length === 1 ? named[0].value : text;
+}
+
 /** The entity and the attribute that the form reads now. */
-function sensorSource(task: Partial<Task>): { entityId: string; attribute: string } {
+export function sensorSource(task: Partial<Task>): StateSource {
   const sd = task as Record<string, unknown>;
   return {
     entityId: String(sd.sensor_entity_id ?? task.sensor?.entity_id ?? ''),
@@ -508,6 +566,38 @@ export function presentStateFill(
     return { sensor_state_auto: auto };
   }
   return { sensor_state_auto: true, sensor_state: presentState(hass, after) ?? '' };
+}
+
+/**
+ * Keep the state rule of a form in step with an edit, for the panel and the card. It
+ * writes to *task*, the edit state after the edit: the present state for "is not", and
+ * the raw state for a text that names a known one. An edit of another field changes no
+ * state that the user saved. *value* is the data of the form event.
+ *
+ * Returns true when the state box has a new value or a new list of states to show.
+ */
+export function applyStateEdit(
+  before: Partial<Task>,
+  task: Partial<Task>,
+  value: Record<string, unknown>,
+  hass: Hass | undefined,
+): boolean {
+  if (!('sensor_state_comparison' in value) && !('sensor_entity_id' in value)) return false;
+  const edit = task as Record<string, unknown>;
+  // A cleared box sends no value, which the form would read as the stored state.
+  if ('sensor_state' in value && value.sensor_state == null) edit.sensor_state = '';
+  const [from, to] = [sensorSource(before), sensorSource(task)];
+  const moved = from.entityId !== to.entityId || from.attribute !== to.attribute;
+  const fill = presentStateFill(before, task, hass);
+  Object.assign(edit, fill);
+  if (fill.sensor_state !== undefined) return true;
+  const [was, rule] = [taskStateRule(before), taskStateRule(task)];
+  if (!moved && was.comparison === rule.comparison && was.state === rule.state) return false;
+  const text = rule.state ?? DEFAULT_TRIGGER_STATE;
+  const raw = rawState(text, knownStates(hass, [to]));
+  if (raw === text) return moved;
+  edit.sensor_state = raw;
+  return true;
 }
 
 /**
@@ -752,7 +842,7 @@ export function taskSchemaSections(
   consumables: { value: string; label: string }[] = [],
   links: { value: string; label: string }[] = [],
   tags: { value: string; label: string }[] = [],
-  opts: { readOnly?: boolean } = {},
+  opts: { readOnly?: boolean; states?: KnownState[] } = {},
 ): TaskSchemaSection[] {
   const locked = new Set<string>((task as Task).managed_by?.locked_fields ?? []);
 
@@ -936,8 +1026,9 @@ export function taskSchemaSections(
                 selector: stateComparisonSelector(),
               } as FormField,
               // A binary sensor only ever reports on/off, so offer those directly
-              // rather than making the user type a magic word. Any other entity keeps
-              // free text so `docked` / `finished` stay reachable.
+              // rather than making the user type a magic word. Any other entity gets
+              // the states that it is known to have, and accepts a typed one, so
+              // `docked` / `finished` stay reachable.
               {
                 name: 'sensor_state',
                 required: true,
@@ -946,7 +1037,7 @@ export function taskSchemaSections(
                       { value: 'on', label: t('opt.sensor_state.on') },
                       { value: 'off', label: t('opt.sensor_state.off') },
                     ])
-                  : selText(),
+                  : selSelectCustom(opts.states ?? []),
               } as FormField,
               { name: 'sensor_for', selector: selNumber(0) } as FormField,
               { name: 'sensor_clear_on_recover', selector: selBool() } as FormField,
@@ -1223,8 +1314,9 @@ export function taskSchema(
   consumables: { value: string; label: string }[] = [],
   links: { value: string; label: string }[] = [],
   tags: { value: string; label: string }[] = [],
+  states: KnownState[] = [],
 ): FormField[] {
-  return taskSchemaSections(task, consumables, links, tags).flatMap((s) => s.fields);
+  return taskSchemaSections(task, consumables, links, tags, { states }).flatMap((s) => s.fields);
 }
 
 /**

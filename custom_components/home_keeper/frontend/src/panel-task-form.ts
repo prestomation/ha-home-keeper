@@ -26,7 +26,9 @@ import {
   formRecurrenceSummary,
   isConsumableQtyField,
   pickFormData,
-  presentStateFill,
+  applyStateEdit,
+  knownStates,
+  sensorSource,
   seasonCount,
   sensorHintText,
   sensorLive,
@@ -194,7 +196,7 @@ function refreshFormSection(p: PanelHost, name: string): boolean {
     consumableOptions(p, task),
     documentOptions(p, task),
     p._tags,
-    { readOnly: p._readOnly() },
+    { readOnly: p._readOnly(), states: knownStates(p._hass, [sensorSource(task)]) },
   ).find((s) => s.fields.some((f) => f.name === name));
   const form = section
     ? (p.shadowRoot?.getElementById(`hk-task-form-${section.key}`) as HaFormElement | null)
@@ -484,10 +486,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
       }
       // "Is not" starts from the present state of the entity. Another mode has no state
       // box, but its entity picker changes the entity that the rule reads later.
-      const stateFill = has('sensor_state_comparison') || has('sensor_entity_id')
-        ? presentStateFill(before, p._edit.task, p._hass)
-        : undefined;
-      Object.assign(p._edit.task, stateFill);
+      const refreshState = applyStateEdit(before, p._edit.task, value, p._hass);
       // Switching the time backstop on with a blank or zeroed interval seeds a
       // working default, so the three fields it reveals describe a real rule
       // immediately instead of sitting at "every 0" and being silently dropped.
@@ -519,7 +518,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
         // the word (`d` device search, `a` Assist, `e`/`c` quick bar, `m` my-link).
         // Every task kind, not just sensor: the rule summary above the submit
         // button has to track an interval or a unit change too.
-        if (stateFill?.sensor_state !== undefined) refreshFormSection(p, 'sensor_state');
+        if (refreshState) refreshFormSection(p, 'sensor_state');
         updateFormHints(p);
       }
   };
@@ -535,7 +534,7 @@ export function renderTaskForm(p: PanelHost, host: HTMLElement): void {
     consumableOptions(p, task),
     documentOptions(p, task),
     p._tags,
-    { readOnly: p._readOnly() },
+    { readOnly: p._readOnly(), states: knownStates(p._hass, [sensorSource(task)]) },
   );
   // The form seeds defaults the edit state does not carry — a fresh sensor task
   // shows "on" as the state it waits for, without that ever having been typed.

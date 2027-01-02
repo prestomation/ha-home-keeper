@@ -282,6 +282,19 @@ def test_after_done_the_state_must_go_back_and_leave_again():
     assert machine.pair.is_due
 
 
+@pytest.mark.parametrize("start_again", ["restart", "reload"])
+def test_a_start_does_not_make_a_completed_task_due_again(start_again):
+    machine = _machine()
+    machine.report("printing")
+    machine.done()
+    getattr(machine, start_again)()
+    machine.wait(60)
+    assert not machine.pair.is_due
+    machine.report(KNOWN)
+    machine.report("printing")
+    assert machine.pair.is_due
+
+
 def test_auto_clear_completes_the_task_when_the_known_state_is_back():
     machine = _machine(clear=True)
     machine.report("printing")

@@ -405,6 +405,15 @@ test.describe('Home Keeper panel — declarative companions', () => {
     // "Is not" is stored under its own key, and not beside the state of "is".
     await chooseHaSelect(trigger.locator('ha-select').nth(1), /^Is not$/);
 
+    // "Is not on" is true for each state of most entities, so the default `on` is gone, and
+    // the save asks for the state. The box lists the states by their names:
+    // this battery sensor shows `off` as "Normal".
+    await dialog.locator('.hk-decl-save').click();
+    await expect(dialog.locator('ha-alert[alert-type="error"]')).toContainText('required');
+    await expect(dialog.locator('.hk-decl-preview-eid')).toHaveText([DEMO_BATTERY]);
+    await trigger.locator('ha-selector-select ha-generic-picker ha-picker-field').click();
+    await page.locator('ha-combo-box-item:visible').filter({ hasText: /^\s*Normal\s*$/ }).click();
+
     await dialog.locator('.hk-decl-save').click();
     // A rejected save keeps the dialog up with the backend's message in an alert.
     await expect(dialog.locator('ha-alert[alert-type="error"]')).toHaveCount(0);
@@ -415,7 +424,7 @@ test.describe('Home Keeper panel — declarative companions', () => {
     const saved = (await listSpecs()).find((s) => s.name === 'E2E mode switch probe');
     expect(saved, 'the companion was not stored').toBeTruthy();
     expect(saved!.trigger.mode).toBe('state');
-    expect(saved!.trigger.not_state).toBe('on');
+    expect(saved!.trigger.not_state).toBe('off');
     expect(saved!.trigger).not.toHaveProperty('state');
     expect(saved!.trigger).not.toHaveProperty('comparison');
     expect(saved!.trigger).not.toHaveProperty('value');

@@ -601,7 +601,7 @@ def _normalize_state_rule(data: dict[str, Any]) -> dict[str, str]:
 
     "Is not" has a key of its own, and no operator beside ``state``. An older version
     does not know an operator and would read "is not ready" as "is ready". With no
-    ``state`` key it cannot evaluate the task, so it changes no due date.
+    ``state`` key it logs an error and does not check the rule.
     """
     rule: dict[str, str] = {}
     for key in ("state", "not_state"):

@@ -4,7 +4,10 @@ import {
   backstopEnabled,
   buildTaskPayload,
   formRecurrenceSummary,
+  applyStateEdit,
+  knownStates,
   presentStateFill,
+  rawState,
   sensorHintText,
   taskFormData,
   taskSchema,
@@ -530,18 +533,17 @@ describe('state mode — binary sensors', () => {
     expect(field.selector.select.options.map((o) => o.value)).toEqual(['on', 'off']);
   });
 
-  it('falls back to free text for a non-binary entity', () => {
+  it('accepts a typed state for a non-binary entity', () => {
     // `vacuum.x === 'docked'` has to stay reachable, so the picker can't be forced.
     const field = taskSchema({
       recurrence_type: 'sensor',
       sensor_mode: 'state',
       sensor_entity_id: 'vacuum.rosie',
     }).find((f) => f.name === 'sensor_state');
-    expect(field.selector.text).toBeDefined();
-    expect(field.selector.select).toBeUndefined();
+    expect(field.selector.select).toMatchObject({ custom_value: true, options: [] });
   });
 
-  it('falls back to free text when reading an attribute of a binary sensor', () => {
+  it('accepts a typed value for an attribute of a binary sensor', () => {
     // The attribute's value is what gets compared, and that is arbitrary even on a
     // binary sensor — so on/off would be the wrong pair to offer.
     const field = taskSchema({
@@ -550,7 +552,7 @@ describe('state mode — binary sensors', () => {
       sensor_entity_id: 'binary_sensor.rosie_water_tank_low',
       sensor_attribute: 'level',
     }).find((f) => f.name === 'sensor_state');
-    expect(field.selector.text).toBeDefined();
+    expect(field.selector.select).toMatchObject({ custom_value: true, options: [] });
   });
 
   it('treats a whitespace-only attribute as no attribute at all', () => {
@@ -934,6 +936,122 @@ describe('presentStateFill', () => {
   it('does nothing for "is", and nothing while the user types', () => {
     expect(fill(isNot(), is())).toBeUndefined();
     expect(fill(isNot({ sensor_state: 'r' }), isNot({ sensor_state: '' }))).toBeUndefined();
+  });
+});
+
+// ── the raw state for a typed name ───────────────────────────────────────────
+
+describe('the known states of the state box', () => {
+  const hass = {
+    states: {
+      'sensor.printer': {
+        state: 'ready',
+        attributes: { options: ['ready', 'paper_jam', 'unknown', 7], mode: 'eco', lid: true },
+      },
+      'sensor.washer': { state: 'Idle', attributes: {} },
+      'sensor.off': { state: 'unavailable', attributes: {} },
+    },
+    formatEntityState: (_entity, state) =>
+      ({ ready: 'Ready', paper_jam: 'Papierstau' })[state] ?? state,
+    formatEntityAttributeValue: (_entity, _name, value) => (value === true ? 'Yes' : 'Eco mode'),
+  };
+  const of = (entityId, attribute = '') => ({ entityId, attribute });
+
+  it('lists the options of the entity and its present state, by the name shown', () => {
+    expect(knownStates(hass, [of('sensor.printer'), of('sensor.washer'), of('sensor.off')])).toEqual([
+      { value: 'ready', label: 'Ready', names: ['Ready'] },
+      { value: 'paper_jam', label: 'Papierstau', names: ['Papierstau'] },
+      { value: 'Idle', label: 'Idle', names: ['Idle'] },
+    ]);
+    expect(knownStates({ states: hass.states }, [of('sensor.printer')])[0].label).toBe('ready');
+    expect(knownStates(undefined, [of('sensor.printer')])).toEqual([]);
+    expect(knownStates(hass, [of('sensor.gone')])).toEqual([]);
+  });
+
+  it('lists the present value of an attribute', () => {
+    expect(knownStates(hass, [of('sensor.printer', 'mode')])).toEqual([
+      { value: 'eco', label: 'Eco mode', names: ['Eco mode'] },
+    ]);
+    expect(knownStates(hass, [of('sensor.printer', 'lid')])).toMatchObject([{ value: 'True', label: 'Yes' }]);
+    expect(knownStates(hass, [of('sensor.printer', 'gone')])).toEqual([]);
+  });
+
+  it('lists both states of a binary sensor, and each name of a state counts', () => {
+    const names = { 'binary_sensor.battery': ['Low', 'Normal'], 'binary_sensor.door': ['Open', 'Closed'] };
+    const home = {
+      states: Object.fromEntries(
+        Object.keys(names).map((entity_id) => [entity_id, { entity_id, state: 'off', attributes: {} }]),
+      ),
+      formatEntityState: (entity, state) => names[entity.entity_id][state === 'on' ? 0 : 1],
+    };
+    const door = of('binary_sensor.door');
+    expect(knownStates(home, [door])).toEqual([
+      { value: 'on', label: 'Open', names: ['Open'] },
+      { value: 'off', label: 'Closed', names: ['Closed'] },
+    ]);
+    expect(knownStates(home, [{ ...door, attribute: 'mode' }])).toEqual([]);
+    const both = knownStates(home, [of('binary_sensor.battery'), door]);
+    expect(both.map((k) => k.label)).toEqual(['on', 'off']);
+    for (const text of ['low', 'Open']) expect(rawState(text, both)).toBe('on');
+  });
+
+  it('reads a typed name as the raw state', () => {
+    const known = knownStates(hass, [of('sensor.printer')]);
+    for (const text of ['Ready', 'READY', ' Ready ', 'ready']) expect(rawState(text, known)).toBe('ready');
+    expect(rawState('papierstau', known)).toBe('paper_jam');
+    for (const text of ['', 'Rea', 'error']) expect(rawState(text, known)).toBe(text);
+  });
+
+  it('leaves a text that is a known state, or that names 2 of them', () => {
+    const known = [
+      { value: 'ready', names: ['ready'] },
+      { value: 'Ready', names: ['Ready'] },
+    ];
+    expect(rawState('Ready', known)).toBe('Ready');
+    expect(rawState('READY', known)).toBe('READY');
+  });
+
+  const edit = (task, value) => {
+    const after = { ...task, ...value };
+    const refresh = applyStateEdit(task, after, value, hass);
+    return { refresh, state: after.sensor_state, after };
+  };
+  const rule = (sensor_state, comparison = '==', entity = 'sensor.printer') => ({
+    sensor_entity_id: entity,
+    sensor_state_comparison: comparison,
+    sensor_state,
+  });
+
+  it('stores the raw state for "is" and for "is not"', () => {
+    for (const comparison of ['==', '!=']) {
+      const before = rule('ready', comparison);
+      expect(edit(before, { ...before, sensor_state: 'Ready' })).toMatchObject({ refresh: true, state: 'ready' });
+      expect(edit(before, { ...before, sensor_state: 'error' })).toMatchObject({ refresh: false, state: 'error' });
+    }
+  });
+
+  it('reads the text again when the entity or the comparison changes', () => {
+    const before = { ...rule('ready', '!=', 'sensor.washer'), sensor_state_auto: false };
+    expect(edit({ ...before, sensor_state: 'READY' }, rule('READY', '!=')).state).toBe('ready');
+    const stored = { sensor: { entity_id: 'sensor.printer', mode: 'state', state: 'Ready' } };
+    expect(edit(stored, rule('Ready', '!=')).state).toBe('ready');
+  });
+
+  it('keeps a stored state when the user edits another field', () => {
+    const stored = { sensor: { entity_id: 'sensor.printer', mode: 'state', state: 'Ready' } };
+    expect(edit(stored, { ...rule('Ready'), sensor_for: 60 })).toMatchObject({ refresh: false, state: 'Ready' });
+    expect(edit(stored, { name: 'x' })).toMatchObject({ refresh: false, state: undefined });
+  });
+
+  it('asks for a new list when the entity or the attribute changes', () => {
+    const typed = { ...rule('error'), sensor_state_auto: false };
+    expect(edit(typed, rule('error', '==', 'sensor.washer')).refresh).toBe(true);
+    expect(edit(typed, { ...rule('error'), sensor_attribute: 'mode' }).refresh).toBe(true);
+  });
+
+  it('keeps a cleared box empty', () => {
+    const stored = { sensor: { entity_id: 'sensor.printer', mode: 'state', state: 'ready' } };
+    expect(edit(stored, { ...rule(undefined) }).state).toBe('');
   });
 });
 

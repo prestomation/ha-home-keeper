@@ -13,6 +13,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **[Is not rule](https://prestomation.github.io/ha-home-keeper/docs/guide/sensor-tasks#when-you-know-only-the-normal-state).**
   Get a task when an entity leaves its normal state, such as a printer that is not *ready*.
   In the **State** mode of a task or a declarative companion, set **Comparison** to **Is not**.
+  The **State** box now lists the known states of the entity.
   (Thanks @gbasedow!)
 
 ## [0.41.0b2] - 2027-01-02

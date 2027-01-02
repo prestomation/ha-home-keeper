@@ -220,9 +220,9 @@ describe('typing in the task form must not rebuild it (HA hotkeys eat the keystr
     emitChange(form, { sensor_mode: 'state' });
     form = await waitForSection(panel, 'sensor_state');
     expect(form, 'the state-mode fields should be on screen').toBeTruthy();
-    // Free text until the bound entity is known to be a binary sensor.
+    // A list that accepts typed text, until the bound entity is a binary sensor.
     const stateField = (f) => f.schema.find((s) => s.name === 'sensor_state');
-    expect(stateField(form).selector).toEqual({ text: {} });
+    expect(stateField(form).selector.select).toMatchObject({ custom_value: true, options: [] });
 
     // Picking a binary sensor swaps that control for an on/off picker, which is a
     // schema change like any other and must still rebuild the form.
@@ -258,6 +258,14 @@ describe('"is not" starts from the present state', () => {
     expect(form.data.sensor_state).toBe('ready');
     expect(panel._edit.task.sensor_state).toBe('ready');
     expect(panel.shadowRoot.textContent).toContain('no longer ready');
+
+    // The list has the present state, and a typed name becomes the raw state.
+    const field = () => form.schema.find((f) => f.name === 'sensor_state');
+    expect(field().selector.select.options).toMatchObject([{ value: 'ready', label: 'ready' }]);
+    emitChange(form, { sensor_state: 'Ready' });
+    expect(form.data.sensor_state).toBe('ready');
+    expect(panel._edit.task.sensor_state).toBe('ready');
+    expect(panel.shadowRoot.activeElement).toBe(input);
   });
 
   it('follows an entity that the user picks in another mode', async () => {

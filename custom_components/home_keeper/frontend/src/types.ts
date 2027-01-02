@@ -333,6 +333,13 @@ export interface Hass {
   labels?: Record<string, HassLabel>;
   states?: Record<string, HassEntity>;
   language?: string;
+  // The name that Home Assistant shows for a raw state or attribute value.
+  formatEntityState?: (entity: HassEntity, state?: string) => string;
+  formatEntityAttributeValue?: (
+    entity: HassEntity,
+    attribute: string,
+    value?: unknown,
+  ) => string;
   // Home Assistant's own translations. The panel reads only an integration's title
   // with it (`component.<domain>.title`), and gets `''` for a key it has not loaded.
   localize?: (key: string) => string;

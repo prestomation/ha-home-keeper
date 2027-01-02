@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 9ad0455feef8
+source_hash: 76d3c1478006
 ---
 
 # Frontend
@@ -78,13 +78,13 @@ listeners exports `wireXxx(p, root)`; `_hydrate` calls these in a fixed order. `
 the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. Panel and
 card record the focused control and restore it after the rebuild. The task form has sections
 (`forms.taskSchemaSections`), and each gets only its own fields (`forms.pickFormData`). A changed
-`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog, and
-`ha-components.ts` loads the Home Assistant parts. Each form numbers its draft (`draft-step.ts`); a
-late save answer for a replaced draft is ignored. `overlay-state.ts` stacks the open overlays with
-their openers, also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape,
-and a close gives the keyboard back to its opener. Every action that loses data asks in
-`confirm-dialog.ts` (`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route
-change closes it.
+`forms.taskFormSchemaKey` renders the drawer again. A state box lists `forms.knownStates`;
+`rawState` reads a typed name. `dialogs.makeDialog` builds each dialog, and `ha-components.ts` loads
+the Home Assistant parts. Each form numbers its draft (`draft-step.ts`); a late save answer for a
+replaced draft is ignored. `overlay-state.ts` stacks the open overlays with their openers, also in
+the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a close gives the
+keyboard back to its opener. Every action that loses data asks in `confirm-dialog.ts`
+(`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route change closes it.
 
 ### Routes
 
