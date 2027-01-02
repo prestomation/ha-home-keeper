@@ -112,7 +112,7 @@
           "description": "Puces de métadonnées fournies par l'intégration, affichées dans la liste des tâches et la carte du tableau de bord — une liste d'objets (label, icon?, url?). Non modifiable par l'utilisateur dans le panneau."
         },
         "tag_id": {
-          "name": "Étiquette",
+          "name": "Badge NFC/RFID",
           "description": "Identifiant d'une étiquette Home Assistant (depuis le panneau Étiquettes) dont le scan termine cette tâche. La scanner marque la tâche comme faite."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Puces de métadonnées fournies par l'intégration (remplace l'ensemble actuel) — une liste d'objets (label, icon?, url?). Voir add_task pour le schéma complet."
         },
         "tag_id": {
-          "name": "Étiquette",
+          "name": "Badge NFC/RFID",
           "description": "Identifiant de l'étiquette Home Assistant dont le scan termine cette tâche. Envoyez une valeur vide pour la délier ; cela échoue tant que le scan est exigé."
         },
         "require_tag_scan": {
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper crée l'appareil) ou existing (rattacher à un appareil existant)."
         },
         "device_id": {
-          "name": "Appareil",
+          "name": "Appareil Home Assistant",
           "description": "Appareil existant auquel rattacher des métadonnées (obligatoire quand kind est existing)."
         },
         "area_id": {
@@ -610,7 +610,7 @@
           "description": "Nouveau nom d'affichage."
         },
         "device_id": {
-          "name": "Appareil",
+          "name": "Appareil Home Assistant",
           "description": "Réaffecter un actif lié à un appareil existant."
         },
         "area_id": {

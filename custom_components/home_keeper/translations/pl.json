@@ -112,7 +112,7 @@
           "description": "Chipy metadanych dostarczane przez integrację, wyświetlane na liście zadań i karcie pulpitu — lista obiektów (label, icon?, url?). Nie można ich edytować przez użytkownika w panelu."
         },
         "tag_id": {
-          "name": "Znacznik",
+          "name": "Tag NFC/RFID",
           "description": "Identyfikator znacznika Home Assistant (z panelu Znaczniki), którego zeskanowanie kończy to zadanie. Skan oznacza zadanie jako wykonane."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Chipy metadanych dostarczane przez integrację (zastępują bieżący zestaw) — lista obiektów (label, icon?, url?). Pełny schemat znajdziesz w add_task."
         },
         "tag_id": {
-          "name": "Znacznik",
+          "name": "Tag NFC/RFID",
           "description": "Identyfikator znacznika Home Assistant, którego zeskanowanie kończy to zadanie. Wyślij pustą wartość, aby odłączyć znacznik; nie uda się to, gdy skan jest wymagany."
         },
         "require_tag_scan": {
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper tworzy urządzenie) lub existing (dołącz do istniejącego)."
         },
         "device_id": {
-          "name": "Urządzenie",
+          "name": "Urządzenie Home Assistant",
           "description": "Istniejące urządzenie, do którego dołączyć metadane (wymagane, gdy kind to existing)."
         },
         "area_id": {
@@ -610,7 +610,7 @@
           "description": "Nowa wyświetlana nazwa."
         },
         "device_id": {
-          "name": "Urządzenie",
+          "name": "Urządzenie Home Assistant",
           "description": "Przekieruj zasób istniejącego urządzenia."
         },
         "area_id": {

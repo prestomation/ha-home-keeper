@@ -12,7 +12,7 @@ and a card that you already have keeps showing all of them until you set a limit
 
 On the card, you can:
 
-- complete a task with **Done**. With **Confirm before completing**, the card asks you first
+- complete a task with **Done**. With **Completion confirmation**, the card asks you first
 - see the count of [task steps](../tasks/task-steps.md). If steps are open, **Done** asks you first
 - add a task, with [photos](../tasks/task-photos.md), using the **+** button in the header
 - open the page of a task. See [Open a task from the card](#open-a-task-from-the-card)
@@ -24,15 +24,15 @@ To edit or delete a task, open its page in the panel.
 
 In the card editor, you can:
 
-- filter by status, area, device, label, recurrence type, a "due within N days" window, or a
+- filter by status, area, device, label, recurrence type, the number of **Days ahead**, or a
   saved [Profile](./profiles.md)
 - sort and group the tasks, and limit the number of rows
 - choose what each row shows
-- turn on **Hide card when empty**, which removes the card from the dashboard when no task
+- turn on **Automatic hiding**, which removes the card from the dashboard when no task
   matches. Without it, the card says "No tasks match this filter."
 
-If the card uses a Profile, the Profile sets the status, areas, devices, and labels. To
-narrow the list further, use **Limit to labels**.
+If the card uses a Profile, the Profile selects the tasks, and the card ignores its other
+filters. To narrow the list further, use **Labels**.
 
 The **Due soon** filter shows the tasks that are due in the next 7 days, including tasks due
 later today, the same as in the panel.
@@ -45,8 +45,8 @@ Assistant sends the instant update only to admins.
 
 #### Show the card only when a task is due
 
-On the Home Keeper Tasks card, set **Filter** to **Due by today (incl. overdue)**, and turn on
-**Hide card when empty**. In YAML:
+On the Home Keeper Tasks card, set **Task status** to **Due by today (incl. overdue)**, and turn on
+**Automatic hiding**. In YAML:
 
 ```yaml
 type: custom:home-keeper-card
@@ -83,7 +83,7 @@ schedule, the status chip, or the empty space beside them. The page of the task 
 panel, and **Back** returns you to the dashboard.
 
 The buttons, the cover photo, and the chips for the device, note, and documents keep their
-own actions. If you use **Show notes**, the links in a note do too.
+own actions. If you turn on **Notes**, the links in a note do too.
 
 To open a task in a new tab, middle-click its name or press and hold it.
 
@@ -96,11 +96,11 @@ options in the card editor change that:
 
 | Option | Default | Shows |
 | --- | --- | --- |
-| **Show schedule** | On | The schedule, such as "Every month after completion" |
-| **Show completion count** | On | The number of completions, such as "2 completions" |
-| **Show notes** | Off | The task note |
-| **Show area / device** | On | The device chip, or else the area chip |
-| **Show labels** | Off | The label chips |
+| **Schedule** | On | The schedule, such as "Every month after completion" |
+| **Completion count** | On | The number of completions, such as "2 completions" |
+| **Notes** | Off | The task note |
+| **Device / area chips** | On | The device chip, or else the area chip |
+| **Label chips** | Off | The label chips |
 
 A task with a device shows the device chip, and other tasks show the area chip. Select a
 device chip to open the appliance page in Home Keeper, if the device belongs to an
@@ -115,7 +115,7 @@ below the name. The status chip still shows the due date.
 
 ![Home Keeper task card with the schedule and completion count turned off](../../images/card-row-compact.png)
 
-#### Start groups closed
+#### Closed groups
 
 A card that groups its tasks starts with every group open. On an overview dashboard, you can
 start them closed, so that you see only the group names and counts. Select a group name to
@@ -123,12 +123,12 @@ open it.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| **Start groups closed** (`collapsed`) | Off | Every group starts closed. |
-| **Start these groups closed** (`collapsed_groups`) | None | The groups in the list start closed. |
-| **Start a group closed above** (`collapse_above`) | 0 (off) | A group with more tasks than this number starts closed. |
+| **All groups closed** (`collapsed`) | Off | Every group starts closed. |
+| **Closed groups** (`collapsed_groups`) | None | The groups in the list start closed. |
+| **Largest open group** (`collapse_above`) | 0 (off) | A group with more tasks than this number starts closed. |
 
 If more than 1 option applies to a group, the group starts closed. `collapse_above` counts
-the tasks that are left after **Max tasks shown**.
+the tasks that are left after **Task limit**.
 
 In `collapsed_groups`, name a status group `overdue`, `shopping`, `counted`, `today`, `soon`,
 `later`, `monitored`, `none`, or `disabled`. For area and device groups, use the area ID or
@@ -191,14 +191,14 @@ Home Assistant labels. A task matches a label if the task, its device, or its ar
    `home_keeper.update_task` services also set labels.
 2. Optional: give the same label to a device or appliance in **Settings → Devices** to
    include all of its tasks.
-3. In the card editor, set **Limit to labels**. With more than 1 label, set **Any/All**.
-4. Optional: turn on **Show labels** to see the labels on each row.
+3. In the card editor, set **Labels**. With more than 1 label, set **Label match**.
+4. Optional: turn on **Label chips** to see the labels on each row.
 
 ![Home Keeper card filtered to the "dog" label, showing label chips on each row](../../images/card-label-filter.png)
 
 #### Limit the number of tasks
 
-To keep a long list short and quick to draw, set **Max tasks shown** (`max_items`). If you
+To keep a long list short and quick to draw, set **Task limit** (`max_items`). If you
 leave it empty or set 0, the card shows every task. A new card from the picker starts with
 10.
 
@@ -210,9 +210,9 @@ leave it empty or set 0, the card shows every task. A new card from the picker s
 
 When the limit cuts the list, a **Show more** button at the end says how many tasks it
 adds and how many are left, such as **Show 10 more (15 left)**. It adds as many tasks as
-the **Max tasks shown** number, and at least 10. The focus moves to the first new task,
+the **Task limit** number, and at least 10. The focus moves to the first new task,
 and a screen reader says how many tasks were added. After you reload the page, the card
-shows **Max tasks shown** again.
+shows **Task limit** again.
 
 ![The card after Show more, with the first new task third in the list](../../images/card-size-after-more.png)
 
@@ -231,7 +231,7 @@ change the height, change the rows of the card in the dashboard editor.
 
 ##### Known limit
 
-**Max tasks shown** limits the rows that the card draws. Each card still loads all your
+**Task limit** limits the rows that the card draws. Each card still loads all your
 tasks from Home Assistant, so with thousands of tasks it loads more slowly, even with a
 limit.
 

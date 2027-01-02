@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HomeKeeperCard } from '../src/card.ts';
 
 /**
- * "Confirm before completing" asks in the dialog that the panel uses, not in the
+ * "Completion confirmation" asks in the dialog that the panel uses, not in the
  * browser's `window.confirm`, and the card is not marked done until the button says so.
  */
 

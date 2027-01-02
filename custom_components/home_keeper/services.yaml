@@ -179,7 +179,7 @@ add_task:
       selector:
         object:
     tag_id:
-      name: Tag
+      name: NFC/RFID tag
       description: >-
         Id of a Home Assistant tag (from the Tags panel) whose scan completes this
         task. Scanning it marks the task done, so the NFC sticker on the filter or
@@ -396,7 +396,7 @@ update_task:
       selector:
         object:
     tag_id:
-      name: Tag
+      name: NFC/RFID tag
       description: >-
         Id of the Home Assistant tag whose scan completes this task. Send an empty
         value to unlink the tag (which fails while Required tag scan is on).

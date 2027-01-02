@@ -675,7 +675,7 @@ function matchesFilter(task: Task, filter: CardFilter, now: number): boolean {
 }
 
 /**
- * Whether *task* passes the card's own **Limit to labels** setting. No labels set
+ * Whether *task* passes the card's own **Labels** setting. No labels set
  * passes every task. `filterTasks` and a profile card both use it, so the setting
  * narrows a profile result the same way it narrows a plain card.
  */

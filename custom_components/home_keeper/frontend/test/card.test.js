@@ -628,7 +628,7 @@ describe('Card collapse options (issue #435)', () => {
 
 // Note quick-view (issue #340). A task with a note gets a one-tap chip that opens a
 // read-only dialog showing the full note as Markdown, independent of the card's
-// "Show notes" row setting — the point is a compact row that still reaches the note.
+// "Notes" row setting — the point is a compact row that still reaches the note.
 describe('Card note quick-view (issue #340)', () => {
   beforeAll(() => {
     if (!customElements.get('ha-markdown')) {
@@ -710,7 +710,7 @@ describe('Card note quick-view (issue #340)', () => {
     expect(sr(card).querySelector('.hk-note-chip')).toBeNull();
   });
 
-  it('appears even when "Show notes" is off, and opens the full note on tap', async () => {
+  it('appears even when "Notes" is off, and opens the full note on tap', async () => {
     const card = makeCard({ type: 'custom:home-keeper-card' }); // show_notes unset
     card.hass = { callWS: async () => ({ tasks: noted }), language: 'en' };
 
@@ -1159,7 +1159,7 @@ describe('HomeKeeperCard profile that is gone (F05-4)', () => {
     }
   });
 
-  it('#492: the card\'s Limit to labels narrows a profile result', async () => {
+  it('#492: the card\'s Labels field narrows a profile result', async () => {
     const both = [
       { ...sampleTasks[0], id: 'a', name: 'Feed the cat', labels: ['kid', 'p1'] },
       { ...sampleTasks[0], id: 'b', name: 'Walk the dog', labels: ['kid', 'p2'] },

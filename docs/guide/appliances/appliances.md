@@ -67,7 +67,7 @@ have a name, part number, vendor, cost, and [Markdown](../tasks/markdown-notes.m
 If you set a **replacement interval** on a wear item, Home Keeper creates a **task** to
 replace it. The task shows on the to-do list and the calendar, and the appliance's device
 page gets a **Mark done** button and a next-due sensor for it. When you complete the task,
-the **last replaced** date of the part is updated. If you last replaced the part before
+the **Last replacement** date of the part is updated. If you last replaced the part before
 you added it, set that date yourself so that the schedule starts from it.
 
 If you clear the interval, Home Keeper turns the task off. The task keeps its notes, photos,
@@ -394,9 +394,9 @@ To check if the proxy is the cause, upload the file at your local address,
 
 #### Relationships: subdevices & related devices
 
-To make an appliance part of another one, set **subdevice of** to the parent appliance. The
-parent must be an appliance that you added as a new appliance. The subdevice then shows
-under its parent on the device page.
+To make an appliance part of another one, select the other one in
+**Parent appliance**. The parent must be an appliance that you added as a new appliance. The
+subdevice then shows under its parent on the device page.
 
 An appliance can also list **related devices** from any integration. They show on the
 appliance page.

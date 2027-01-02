@@ -352,7 +352,7 @@ export function renderCompletionDialog(p: PanelHost, host: HTMLElement): void {
   );
 
   // note / cost / who via ha-form; required fields get the asterisk cue. Logging a
-  // *new* completion also offers an optional "Completed at" date/time (defaults to
+  // *new* completion also offers an optional "Completion time" date/time (defaults to
   // now server-side when left blank) — never shown in edit-metadata mode, which
   // must never touch the timestamp (see MoveCompletionDialogState for that).
   const req = new Set(c.required);

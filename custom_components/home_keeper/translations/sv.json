@@ -88,7 +88,7 @@
           "description": "Valfritt datum för när uppgiften senast utfördes. Anger en första slutförd uppgift så att en flytande uppgift mäts från detta datum (nästa förfallodatum = senast utförd + intervall) i stället för att förfalla omedelbart. Utelämna för en uppgift som aldrig har utförts."
         },
         "device_id": {
-          "name": "Enhet",
+          "name": "Kopplad enhet",
           "description": "Valfri enhet att koppla denna uppgift till."
         },
         "area_id": {
@@ -112,7 +112,7 @@
           "description": "Metadatachips som tillhandahålls av integrationen och visas i uppgiftslistan och instrumentpanelskortet — en lista med (label, icon?, url?)-objekt. Kan inte redigeras av användaren i panelen."
         },
         "tag_id": {
-          "name": "Tagg",
+          "name": "NFC-/RFID-tagg",
           "description": "Id för en Home Assistant-tagg (från Taggar-panelen) vars skanning slutför den här uppgiften. En skanning markerar uppgiften som utförd."
         },
         "require_tag_scan": {
@@ -194,7 +194,7 @@
           "description": "Sensorbindning för en sensoruppgift – entity_id, läge och dess fält (ersätter hela bindningen)."
         },
         "device_id": {
-          "name": "Enhet",
+          "name": "Kopplad enhet",
           "description": "Enhet att koppla denna uppgift till."
         },
         "area_id": {
@@ -218,7 +218,7 @@
           "description": "Metadatachips som tillhandahålls av integrationen (ersätter den nuvarande uppsättningen) — en lista med (label, icon?, url?)-objekt. Se add_task för det fullständiga schemat."
         },
         "tag_id": {
-          "name": "Tagg",
+          "name": "NFC-/RFID-tagg",
           "description": "Id för den Home Assistant-tagg vars skanning slutför den här uppgiften. Skicka ett tomt värde för att koppla bort den; det misslyckas så länge skanning krävs."
         },
         "require_tag_scan": {

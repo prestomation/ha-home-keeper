@@ -112,7 +112,7 @@
           "description": "Door de integratie geleverde metadatachips die worden getoond in de takenlijst en de dashboardkaart — een lijst met (label, icon?, url?)-objecten. Niet door de gebruiker bewerkbaar in het paneel."
         },
         "tag_id": {
-          "name": "NFC-tag",
+          "name": "NFC-/RFID-tag",
           "description": "Id van een Home Assistant-tag (uit het Tags-paneel) waarvan de scan deze taak afrondt. Scannen markeert de taak als gedaan."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Door de integratie geleverde metadatachips (vervangt de huidige set) — een lijst met (label, icon?, url?)-objecten. Zie add_task voor het volledige schema."
         },
         "tag_id": {
-          "name": "NFC-tag",
+          "name": "NFC-/RFID-tag",
           "description": "Id van de Home Assistant-tag waarvan de scan deze taak afrondt. Stuur een lege waarde om de koppeling op te heffen; dat mislukt zolang een scan vereist is."
         },
         "require_tag_scan": {
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper maakt het apparaat aan) of existing (koppelen aan een bestaand apparaat)."
         },
         "device_id": {
-          "name": "Apparaat",
+          "name": "Home Assistant-apparaat",
           "description": "Bestaand apparaat om metadata aan te koppelen (vereist wanneer kind existing is)."
         },
         "area_id": {
@@ -610,7 +610,7 @@
           "description": "Nieuwe weergavenaam."
         },
         "device_id": {
-          "name": "Apparaat",
+          "name": "Home Assistant-apparaat",
           "description": "Een asset met bestaand apparaat opnieuw toewijzen."
         },
         "area_id": {

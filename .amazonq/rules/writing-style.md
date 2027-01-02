@@ -44,9 +44,14 @@ exceptions), code comments, PR text, review replies and chat replies.
 - Other locales are translations (D-10). The key checks are in
   [testing.md](testing.md#translations).
 - D-08 applies to the labels in `locales/en.json` and `strings.json`.
-- U-07 and U-08 apply to each name in `locales/en.json`, `strings.json` and `services.yaml`. A name
-  is a noun phrase of 1 to 3 words. `tests/unit/test_ui_label_names.py` enforces U-07 and lists the
-  keys that are names. It has no exceptions: if it finds a label, write a better label.
+- U-07 and U-08 apply to each name in `locales/en.json`, `strings.json`, `services.yaml` and
+  `card-editor-text.json`. A name is a noun phrase of 1 to 3 words.
+  `tests/unit/test_ui_label_names.py` enforces U-07 and lists the keys that are names. It has no
+  exceptions: if it finds a label, write a better label.
+- If you rename a field, add the old name to `OLD_NAMES` in that test. Then the user docs cannot use
+  the old name.
+- The fields of 1 form have different names in each language. That test and
+  `frontend/test/form-field-names.test.js` enforce it.
 - D-09 applies to each description in `services.yaml`.
 
 ## Extra rules

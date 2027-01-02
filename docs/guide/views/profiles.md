@@ -9,7 +9,7 @@ A Profile is used in 4 places:
 - A notification selects a Profile to designate which tasks are sent.
 - A to-do list sync uses a Profile to designate which tasks are synchronized.
 - The **Profile** dropdown on the **Tasks** tab filters the task list in the panel.
-- The **Filter by profile** option in the card editor filters the dashboard card.
+- The **Profile** field in the card editor filters the dashboard card.
 
 Home Keeper does not delete a Profile that a notification uses. Point those
 notifications at a different Profile first. You can also delete them.
@@ -93,7 +93,7 @@ label, such as `professional`.
 Exclusions apply to inherited labels and areas. A task that has the `professional`
 label through its device or its area is also excluded.
 
-**Exclude shopping** removes every auto-created
+**Excluded buy tasks** removes every auto-created
 ["Buy {part}"](../appliances/appliances.md#auto-create-a-buy-task-when-a-part-runs-low) task from the Profile. It
 is a switch and not a picker. A buy task has only the label and the area of its
 appliance, so a picker cannot select it. The switch is off by default, so an existing

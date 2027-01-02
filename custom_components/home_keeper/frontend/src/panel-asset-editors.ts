@@ -572,9 +572,6 @@ export function renderMetadataEditor(p: PanelHost, inner: HTMLElement): void {
       value: entry.value ?? '',
       track: Boolean(entry.track),
     });
-    const note = document.createElement('div');
-    note.className = 'hk-meta';
-    note.textContent = t('meta.trackHint');
     let dep: HaFormElement;
     const merge = (value: Record<string, unknown>): void => {
       const prev = current();
@@ -600,14 +597,11 @@ export function renderMetadataEditor(p: PanelHost, inner: HTMLElement): void {
         const schema = metadataDependentSchema(updated);
         dep.schema = schema;
         dep.data = pickFormData(data(updated), schema);
-        note.hidden = newType !== 'date';
       }
     };
     const base = p._makeForm(metadataBaseSchema(), pickFormData(data(m), metadataBaseSchema()), merge);
     dep = p._makeForm(metadataDependentSchema(m), pickFormData(data(m), metadataDependentSchema(m)), merge);
     box.append(base, dep);
-    note.hidden = m.type !== 'date';
-    box.appendChild(note);
     body.appendChild(box);
   });
 

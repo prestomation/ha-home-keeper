@@ -112,7 +112,7 @@
           "description": "Chips de metadados fornecidos pela integração, exibidos na lista de tarefas e no cartão do painel — uma lista de objetos (label, icon?, url?). Não editáveis pelo usuário no painel."
         },
         "tag_id": {
-          "name": "Etiqueta",
+          "name": "Etiqueta NFC/RFID",
           "description": "Id de uma etiqueta do Home Assistant (no painel Etiquetas) cuja leitura conclui esta tarefa. Ler a etiqueta marca a tarefa como feita."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Chips de metadados fornecidos pela integração (substitui o conjunto atual) — uma lista de objetos (label, icon?, url?). Consulte add_task para o esquema completo."
         },
         "tag_id": {
-          "name": "Etiqueta",
+          "name": "Etiqueta NFC/RFID",
           "description": "Id da etiqueta do Home Assistant cuja leitura conclui esta tarefa. Envie um valor vazio para desvincular; isso falha enquanto a leitura for exigida."
         },
         "require_tag_scan": {

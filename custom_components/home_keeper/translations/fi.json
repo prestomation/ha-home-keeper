@@ -112,7 +112,7 @@
           "description": "Integraation tarjoamat metatietosirut, jotka näytetään tehtäväluettelossa ja koontinäytön kortissa – luettelo (label, icon?, url?) -objekteista. Käyttäjä ei voi muokata paneelissa."
         },
         "tag_id": {
-          "name": "Tunniste",
+          "name": "NFC-/RFID-tunniste",
           "description": "Home Assistant -tunnisteen tunnus (Tunnisteet-näkymästä), jonka lukeminen suorittaa tämän tehtävän. Lukeminen merkitsee tehtävän tehdyksi."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Integraation tarjoamat metatietosirut (korvaa nykyisen joukon) – luettelo (label, icon?, url?) -objekteista. Katso koko rakenne kohdasta add_task."
         },
         "tag_id": {
-          "name": "Tunniste",
+          "name": "NFC-/RFID-tunniste",
           "description": "Sen Home Assistant -tunnisteen tunnus, jonka lukeminen suorittaa tämän tehtävän. Tyhjä arvo poistaa liitoksen; se epäonnistuu, kun lukemista vaaditaan."
         },
         "require_tag_scan": {
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper luo laitteen) tai existing (liitä olemassa olevaan)."
         },
         "device_id": {
-          "name": "Laite",
+          "name": "Home Assistant -laite",
           "description": "Olemassa oleva laite, johon metatiedot liitetään (vaaditaan, kun kind on existing)."
         },
         "area_id": {
@@ -610,7 +610,7 @@
           "description": "Uusi näyttönimi."
         },
         "device_id": {
-          "name": "Laite",
+          "name": "Home Assistant -laite",
           "description": "Kohdista olemassa olevan laitteen kohde uudelleen."
         },
         "area_id": {

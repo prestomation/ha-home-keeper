@@ -176,7 +176,7 @@ If you added Device Pulse before version 0.28.0b14, its tasks never complete. De
 declarative companion and add the preset again.
 
 If a preset matches entities in your home, the Tasks tab suggests it. See
-[Presets for your home](../start/panel.md#presets-for-your-home).
+[Suggested presets](../start/panel.md#suggested-presets).
 
 A preset writes the task name and notes in your Home Assistant language, and updates them
 if you change the language. If you write your own name or notes, Home Keeper keeps them.

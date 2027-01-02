@@ -24,7 +24,7 @@ matter, so `cistic` finds `Čistič`. The counts on the scope pills follow your 
 
 ![The Tasks tab with the word filter typed in the Search box, the list narrowed to the tasks that match and the scope pill counts down to match](../../images/57-panel-task-search.png)
 
-#### Presets for your home
+#### Suggested presets
 
 Home Keeper has [presets](../views/settings.md#declarative-companions-config-driven-no-separate-integration)
 that watch common things, such as firmware updates, and
@@ -46,7 +46,7 @@ If you select **Not now**, the presets stay on a card above the task list. On th
 - **Not now** hides the card.
 - **See all presets** opens **Settings → Companions**.
 
-![The Presets for your home card above the task list, with a Set up button for Firmware update available](../../images/77-panel-preset-card.png)
+![The Suggested presets card above the task list, with a Set up button for Firmware update available](../../images/77-panel-preset-card.png)
 
 The dialog opens once for each preset, and a preset that you hide stays hidden. If a
 preset starts to match later, for example after you install an integration, the dialog
@@ -56,7 +56,7 @@ phone.
 
 ![The Presets you can use dialog on a phone](../../images/76c-panel-mobile-preset-dialog.png)
 
-![The Presets for your home card on a phone, above the task list](../../images/77c-panel-mobile-preset-card.png)
+![The Suggested presets card on a phone, above the task list](../../images/77c-panel-mobile-preset-card.png)
 
 ![A task's page with its edit form open in a drawer beside it, the schedule and completion history still readable](../../images/54-panel-task-detail-edit.png)
 

@@ -88,7 +88,7 @@
           "description": "Valgfri dato for 'sidst udført'. Tilføjer en indledende udførelse, så en flydende opgave måles fra denne dato (næste forfald = sidst udført + interval) i stedet for at forfalde med det samme. Udelad for en opgave, der aldrig er blevet udført."
         },
         "device_id": {
-          "name": "Enhed",
+          "name": "Tilknyttet enhed",
           "description": "Valgfri enhed at tilknytte denne opgave til."
         },
         "area_id": {
@@ -112,7 +112,7 @@
           "description": "Metadatachips leveret af integrationen og vist i opgavelisten og dashboard-kortet – en liste af (label, icon?, url?)-objekter. Kan ikke redigeres af brugeren i panelet."
         },
         "tag_id": {
-          "name": "NFC-tag",
+          "name": "NFC-/RFID-tag",
           "description": "Id på et Home Assistant-tag (fra Tags-panelet), hvis scanning fuldfører denne opgave. En scanning markerer opgaven som udført."
         },
         "require_tag_scan": {
@@ -194,7 +194,7 @@
           "description": "Sensorbinding for en sensoropgave – entity_id, tilstand og dens felter (erstatter hele bindingen)."
         },
         "device_id": {
-          "name": "Enhed",
+          "name": "Tilknyttet enhed",
           "description": "Enhed at tilknytte denne opgave til."
         },
         "area_id": {
@@ -218,7 +218,7 @@
           "description": "Metadatachips leveret af integrationen (erstatter det aktuelle sæt) – en liste af (label, icon?, url?)-objekter. Se add_task for det fulde skema."
         },
         "tag_id": {
-          "name": "NFC-tag",
+          "name": "NFC-/RFID-tag",
           "description": "Id på det Home Assistant-tag, hvis scanning fuldfører denne opgave. Send en tom værdi for at fjerne tilknytningen; det fejler, mens scanning kræves."
         },
         "require_tag_scan": {

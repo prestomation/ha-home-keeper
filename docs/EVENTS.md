@@ -123,11 +123,11 @@ Keeper then deletes the reminder with `home_keeper_task_deleted`.
 
 **To-do sync.** When a Profile in *Settings → Profiles* names an external to-do list, its tasks go
 on that list while they qualify. An item that disappears from a list whose provider removes
-completed items also completes the task, while the *treat removed items as completed* toggle is on.
+completed items also completes the task, while the *Completion on removal* switch is on.
 A completion in Home Keeper ticks off the synced item and keeps it as the record. When a recurring
 task is due again, a new item goes next to it.
 
-**Problem sensors.** When *Sync problem sensors* is on, Home Keeper creates a task for each
+**Problem sensors.** When *Problem sensor sync* is on, Home Keeper creates a task for each
 `device_class: problem` sensor. The task is `triggered` when the sensor reports a problem and
 `completed` when it clears. The completion has `source: {"problem_sensor": {"entity_id": …}}`. A
 user cannot complete these tasks by hand. The bookkeeping of each sync (which list item stands for

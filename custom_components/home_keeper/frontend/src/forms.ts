@@ -944,7 +944,7 @@ export function taskSchemaSections(
       : []),
   ];
 
-  // A fixed task's start, its rule text and "Last completed". A section of its own
+  // A fixed task's start, its rule text and "Last completion". A section of its own
   // so the panel can put the day buttons between Repeats/Every and these; `ha-form`
   // offers no slot between its own rows.
   const ruleSection: FormField[] = [
@@ -967,7 +967,7 @@ export function taskSchemaSections(
       : []),
   ];
 
-  // "Last completed" seeds the first history entry. For a scheduled task that
+  // "Last completion" seeds the first history entry. For a scheduled task that
   // places the first due date; for a *sensor* task it anchors the time backstop
   // (`sensor.also_every`), so "every 10,000 mi or 12 months" starts its calendar
   // half where the meter half starts rather than restarting today. `build_task`
@@ -1044,7 +1044,7 @@ export function taskSchemaSections(
   // and offer Remove beside it — `ha-form` has no slot between its own rows.
   // The switch and the windows it reveals are one run, so the switch is its own
   // section directly above them rather than a field lost at the end of the cadence:
-  // with `anchor` and "Last completed" in between, the control and what it controls
+  // with `anchor` and "Last completion" in between, the control and what it controls
   // sat on opposite sides of the form.
   const seasons: TaskSchemaSection[] = seasonOffered
     ? [

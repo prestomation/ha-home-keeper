@@ -112,7 +112,7 @@
           "description": "Von der Integration bereitgestellte Metadaten-Chips, die in der Aufgabenliste und der Dashboard-Karte angezeigt werden – eine Liste von (label, icon?, url?)-Objekten. Im Panel nicht bearbeitbar."
         },
         "tag_id": {
-          "name": "NFC-Tag",
+          "name": "NFC-/RFID-Tag",
           "description": "ID eines Home-Assistant-Tags (aus dem Tags-Bereich), dessen Scan diese Aufgabe abschließt. Ein Scan markiert die Aufgabe als erledigt."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Von der Integration bereitgestellte Metadaten-Chips (ersetzt die aktuelle Auswahl) – eine Liste von (label, icon?, url?)-Objekten. Das vollständige Schema siehe add_task."
         },
         "tag_id": {
-          "name": "NFC-Tag",
+          "name": "NFC-/RFID-Tag",
           "description": "ID des Home-Assistant-Tags, dessen Scan diese Aufgabe abschließt. Ein leerer Wert löst die Verknüpfung; solange ein Scan verlangt wird, schlägt das fehl."
         },
         "require_tag_scan": {
@@ -544,7 +544,7 @@
           "description": "virtual (Home Keeper erstellt das Gerät) oder existing (an ein vorhandenes anhängen)."
         },
         "device_id": {
-          "name": "Gerät",
+          "name": "Home-Assistant-Gerät",
           "description": "Vorhandenes Gerät, an das Metadaten angehängt werden (erforderlich, wenn kind existing ist)."
         },
         "area_id": {
@@ -610,7 +610,7 @@
           "description": "Neuer Anzeigename."
         },
         "device_id": {
-          "name": "Gerät",
+          "name": "Home-Assistant-Gerät",
           "description": "Ein Asset mit vorhandenem Gerät neu zuweisen."
         },
         "area_id": {

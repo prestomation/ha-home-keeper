@@ -112,7 +112,7 @@
           "description": "Metadatové čipy poskytnuté integrací, zobrazené v seznamu úkolů a na kartě nástěnky – seznam objektů (label, icon?, url?). V panelu je nelze uživatelsky upravovat."
         },
         "tag_id": {
-          "name": "Štítek",
+          "name": "NFC/RFID štítek",
           "description": "Identifikátor štítku Home Assistant (z panelu Štítky), jehož načtení dokončí tento úkol. Načtení označí úkol jako hotový."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Metadatové čipy poskytnuté integrací (nahradí aktuální sadu) – seznam objektů (label, icon?, url?). Úplné schéma viz add_task."
         },
         "tag_id": {
-          "name": "Štítek",
+          "name": "NFC/RFID štítek",
           "description": "Identifikátor štítku Home Assistant, jehož načtení dokončí tento úkol. Odesláním prázdné hodnoty štítek odpojíte; při zapnutém vyžadování načtení to selže."
         },
         "require_tag_scan": {

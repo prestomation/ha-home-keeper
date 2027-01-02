@@ -112,7 +112,7 @@
           "description": "Chip di metadati forniti dall'integrazione, mostrati nell'elenco delle attività e nella scheda dashboard — un elenco di oggetti (label, icon?, url?). Non modificabili dall'utente nel pannello."
         },
         "tag_id": {
-          "name": "Etichetta",
+          "name": "Tag NFC/RFID",
           "description": "Id di un'etichetta di Home Assistant (dal pannello Etichette) la cui scansione completa questa attività. Scansionarla segna l'attività come fatta."
         },
         "require_tag_scan": {
@@ -218,7 +218,7 @@
           "description": "Chip di metadati forniti dall'integrazione (sostituisce l'insieme attuale) — un elenco di oggetti (label, icon?, url?). Vedi add_task per lo schema completo."
         },
         "tag_id": {
-          "name": "Etichetta",
+          "name": "Tag NFC/RFID",
           "description": "Id dell'etichetta di Home Assistant la cui scansione completa questa attività. Invia un valore vuoto per scollegarla; fallisce finché la scansione è richiesta."
         },
         "require_tag_scan": {

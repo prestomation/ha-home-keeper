@@ -10,8 +10,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Changed
 
-- **Clearer setting names.** Fields, switches and sections in the panel, the options and the
-  services have short names, so **Clear when back to normal** is now **Automatic completion**.
+- **Clearer setting names.** Fields, switches and sections in the panel, the card editor, the
+  options and the services have short names, so **Clear when back to normal** is now
+  **Automatic completion**.
   The service field keys and your saved settings stay the same, so automations still work.
 
 ## [0.41.0b2] - 2027-01-02
@@ -696,7 +697,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
   More than 100 presets turn the wear readings of vacuums, printers, appliances, heaters and
   other devices into tasks. The picker shows first the presets that match your devices,
   and a search finds a brand or a part.
-- **[Preset suggestions](https://prestomation.github.io/ha-home-keeper/docs/guide/panel#presets-for-your-home).**
+- **[Preset suggestions](https://prestomation.github.io/ha-home-keeper/docs/guide/panel#suggested-presets).**
   The Tasks tab shows the built-in presets that match entities in your home. Add them
   all in one step, or set up each one from a card above the task list.
 - **[Preset summaries](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#what-a-preset-does).**
@@ -905,7 +906,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[Preset suggestions](https://prestomation.github.io/ha-home-keeper/docs/guide/panel#presets-for-your-home).**
+- **[Preset suggestions](https://prestomation.github.io/ha-home-keeper/docs/guide/panel#suggested-presets).**
   The Tasks tab shows the built-in presets that match entities in your home. Add them
   all in one step, or set up each one from a card above the task list.
 - **[Preset summaries](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#what-a-preset-does).**

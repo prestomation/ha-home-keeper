@@ -35,6 +35,7 @@ import {
   type FormField,
   type HaFormElement,
 } from './forms';
+import editorText from './card-editor-text.json';
 import type { SkipState, SnoozeState } from './defer';
 import type { DeferDialogHost } from './defer-dialogs';
 import {
@@ -155,38 +156,16 @@ const REQUIRED_COMPONENTS = [
  * English-only strings for the card's *editor* and the "add card" picker. The
  * card's runtime list reuses the panel's translated keys via `t()`; the config
  * UI (admin-facing) stays in English so we don't ship machine translations into
- * the shared, parity-checked locale tables.
+ * the shared, parity-checked locale tables. The names and the help texts of the
+ * editor's fields are in `card-editor-text.json`, by config key.
+ * `tests/unit/test_ui_label_names.py` reads that file.
  */
+const FIELD_NAMES: Record<string, string> = editorText.names;
+const FIELD_HELP: Record<string, string> = editorText.help;
 const S: Record<string, string> = {
   name: 'Home Keeper Tasks',
   description: 'A resizable list of Home Keeper maintenance tasks with one-tap completion.',
-  // editor field labels (keyed by config field name for computeLabel)
-  title: 'Title',
-  profile: 'Filter by profile (saved filter)',
   profileNone: 'None',
-  filter: 'Filter',
-  sort: 'Sort by',
-  group_by: 'Group by',
-  collapsed: 'Start groups closed',
-  collapsed_groups: 'Start these groups closed',
-  collapse_above: 'Start a group closed above (tasks, 0 = off)',
-  areas: 'Limit to areas',
-  devices: 'Limit to devices',
-  labels: 'Limit to labels',
-  label_match: 'Label match',
-  recurrence_types: 'Limit to recurrence types',
-  horizon_days: 'Show tasks due within (days, 0 = no limit)',
-  max_items: 'Max tasks shown (0 = unlimited)',
-  show_add: 'Show add button',
-  show_notes: 'Show notes',
-  show_area: 'Show area / device',
-  show_labels: 'Show labels',
-  show_schedule: 'Show schedule',
-  show_history_count: 'Show completion count',
-  hide_managed: 'Hide integration-managed tasks',
-  show_disabled: 'Include disabled tasks',
-  confirm_complete: 'Confirm before completing',
-  hide_when_empty: 'Hide card when empty',
 };
 
 export const FILTER_OPTS: { value: CardFilter; label: string }[] = [
@@ -889,7 +868,7 @@ export class HomeKeeperCard extends HTMLElement {
     const devices = this._hass?.devices;
     const areas = this._hass?.areas;
     // A configured profile defines the task set; otherwise use the card's own filters.
-    // The card's Limit to labels still narrows a profile result (#492).
+    // The card's Labels field still narrows a profile result (#492).
     // A profile that is gone shows no rows, not every task (F05-4).
     if (this._profileMissing()) return [];
     const profile = this._profile();
@@ -1513,8 +1492,8 @@ export class HomeKeeperCard extends HTMLElement {
       const icon = locked ? 'mdi:lock' : 'mdi:nfc-variant';
       tagChip = `<ha-assist-chip class="hk-tag" label="${escapeHTML(t('chip.nfc'))}" title="${tip}"><ha-icon slot="icon" icon="${icon}" class="hk-chip-ic"></ha-icon></ha-assist-chip>`;
     }
-    // A task with a note gets a one-tap quick-view, independent of the card's "Show
-    // notes" row setting — the point is a compact row that still reaches the note.
+    // A task with a note gets a one-tap quick-view, independent of the card's
+    // "Notes" row setting — the point is a compact row that still reaches the note.
     // Editing stays panel-only, so this affordance only ever opens a read-only dialog.
     let noteChip = '';
     if (task.notes && task.notes.trim()) {
@@ -2061,7 +2040,8 @@ export class HomeKeeperCardEditor extends HTMLElement {
     form.hass = this._hass;
     form.schema = this._schema() as unknown[];
     form.data = this._config as unknown as Record<string, unknown>;
-    form.computeLabel = (s: { name: string }): string => S[s.name] ?? s.name;
+    form.computeLabel = (s: { name: string }): string => FIELD_NAMES[s.name] ?? s.name;
+    form.computeHelper = (s: { name: string }): string => FIELD_HELP[s.name] ?? '';
     form.addEventListener('value-changed', (e: Event) => {
       const value = (e as CustomEvent<{ value: Record<string, unknown> }>).detail.value;
       this._config = { ...this._config, ...value } as HomeKeeperCardConfig;
