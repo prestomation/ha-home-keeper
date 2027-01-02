@@ -364,19 +364,10 @@ export interface Hass {
     // the iOS and the Android app (`qr-labels.isCompanionApp`).
     external?: unknown;
   };
-  // The signed-in user. The panel reads `is_admin` for its view-only mode. The card
-  // reads it because Home Assistant refuses a non-admin subscription to a custom
-  // event and logs an error for each refusal.
+  // The signed-in user. `is_admin` is false for the view-only mode of the panel.
   user?: { is_admin?: boolean };
-  // The live websocket connection; used by the card to subscribe to the
-  // `home_keeper_task_completed` event so it refreshes when a task is completed
-  // from another surface (the panel, a device button, or an automation).
+  // The live websocket connection. `data-subscription.ts` uses it.
   connection?: {
-    subscribeEvents<T = unknown>(
-      callback: (event: T) => void,
-      eventType: string,
-    ): Promise<() => void>;
-    // A websocket subscription command. `data-subscription.ts` uses it.
     subscribeMessage?<T = unknown>(
       callback: (message: T) => void,
       msg: Record<string, unknown>,
