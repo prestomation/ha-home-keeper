@@ -94,7 +94,7 @@ the dashboard card. A buy task shows it as a **Store** link with the name of the
 You can attach 1 **file** to each part, such as a receipt or a photo. Upload, open, and
 remove it in the part editor.
 
-##### Where you keep a part
+##### Part location
 
 You can record where you keep each part, so that you can find a spare when you need it. The
 part form in the appliance drawer has 2 optional fields:

@@ -67,7 +67,7 @@ no area. A part with no area and no place goes in the group for the area of its 
 that area is also empty, the part is in the **No location** group at the end of the list. Under
 an area heading, a row shows only the **Place** text.
 
-To set the location of a part, see [Where you keep a part](appliances.md#where-you-keep-a-part).
+To set the location of a part, see [Part location](appliances.md#part-location).
 
 <img src="../../images/593b-panel-parts-by-location.png" alt="The Parts view grouped by location, with Garage, Kitchen and No location groups" width="820">
 
