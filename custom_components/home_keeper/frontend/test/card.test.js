@@ -1401,6 +1401,49 @@ describe('HomeKeeperCard data subscription (F09-3)', () => {
     card.remove();
   });
 
+  it('does not load after it left the page, and loads 1 time when it is back', async () => {
+    let gets = 0;
+    const conn = connection();
+    const card = makeCard();
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: conn, callWS };
+    await waitFor(() => sr(card)?.querySelector('.hk-row'));
+    card.hass = { ...card.hass, states: statePush() };
+    conn.callbacks[0]({});
+    card.remove();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(1);
+    // Off the page and back during the wait: the old wait and the new one make 1 load.
+    document.body.appendChild(card);
+    conn.callbacks[1]({});
+    await new Promise((r) => setTimeout(r, 200));
+    card.remove();
+    document.body.appendChild(card);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(gets).toBe(1);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(gets).toBe(2);
+    card.remove();
+  });
+
+  it('loads for a new entity state before it is on the page', async () => {
+    let gets = 0;
+    const card = document.createElement('home-keeper-card');
+    card.setConfig({ type: 'custom:home-keeper-card' });
+    const callWS = async (msg) => {
+      if (msg.type === 'home_keeper/get_tasks') gets++;
+      return { tasks: sampleTasks };
+    };
+    card.hass = { language: 'en', connection: connection(), callWS };
+    await waitFor(() => card._loaded);
+    card.hass = { ...card.hass, states: statePush() };
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gets).toBe(2);
+  });
+
   it('subscribes only on the page', async () => {
     const conn = connection();
     const card = document.createElement('home-keeper-card');

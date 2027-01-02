@@ -80,6 +80,23 @@ describe('card overlays', () => {
     expect(card.shadowRoot.querySelector('.hk-form'), 'a render replaced the form').toBe(form);
   });
 
+  it('shows no hold message when a render replaced the button under the finger', async () => {
+    const card = mount();
+    const find = () => card.shadowRoot?.querySelector('.hk-defer-snooze[data-id="t1"]');
+    await waitFor(find);
+    const messages = [];
+    card.addEventListener('hass-notification', (e) => messages.push(e.detail.message));
+    const hold = async (render) => {
+      find().dispatchEvent(new Event('pointerdown'));
+      if (render) card._render();
+      await new Promise((r) => setTimeout(r, 600));
+    };
+    await hold(true);
+    expect(messages).toEqual([]);
+    await hold(false);
+    expect(messages).toHaveLength(1);
+  });
+
   it('gives the keyboard back to the Snooze button of the row after the dialog', async () => {
     const card = mount();
     const button = await waitFor(() => card.shadowRoot?.querySelector('.hk-defer-snooze[data-id="t1"]'));

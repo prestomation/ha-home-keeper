@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { definePanelStubs, makeHass, stubLazyMarkdown, waitFor } from './panel-harness.js';
+import { definePanelStubs, makeHass, shortLoadWait, stubLazyMarkdown, waitFor } from './panel-harness.js';
 import { closeSnooze } from '../src/panel-defer.ts';
 import { closeActionSheet, openActionSheet } from '../src/panel-lists.ts';
 
@@ -48,6 +48,7 @@ const SPEND = {
 };
 
 async function mountCounting(path = '/tasks') {
+  shortLoadWait();
   const hass = makeHass({ tasks: [task] });
   hass.config = { currency: 'USD' };
   const base = hass.callWS;

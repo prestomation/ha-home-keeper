@@ -115,7 +115,7 @@ import {
 } from './panel-tabs';
 import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
-import { DataSubscription } from './data-subscription';
+import { DataSubscription, LoadWait } from './data-subscription';
 import {
   changeWaits,
   INITIAL_REFRESH,
@@ -542,15 +542,17 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // header. So the page is drawn again, also when the stored data is the same. An echo
     // starts no load, so it asks for nothing.
     if (this._live.sig !== sig && changeWaits(this._live)) this._drawAfterLoad = true;
-    if (shouldLoad(this._live, busy, now)) void this._refresh(true);
+    if (shouldLoad(this._live, busy, now)) this._wait.start();
   }
 
   /** The push for a change that no entity state shows, such as the check of a step by
    *  another person (#658). The card uses the same one. */
-  private _push = new DataSubscription(
-    () => (this._live = refreshStep(this._live, { type: 'change' })),
-    () => this._loadIfDue(),
-  );
+  private _push = new DataSubscription(() => {
+    this._live = refreshStep(this._live, { type: 'change' });
+    this._wait.start();
+  });
+
+  private _wait = new LoadWait(() => this._loadIfDue());
 
   /** True when a live refresh must wait: the panel is not up, or the user is busy. A tap
    *  on a step that waits for its answer loads the data itself. */
@@ -1033,6 +1035,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     teardownOverlay(this);
     this._closeDeferMenu();
     this._push.stop();
+    this._wait.stop();
     // Unmount took listeners and observers off the page, so the next render builds it again.
     this._renderedShell = '';
     // The sheet-threshold media query outlives the element, so its listener has to
@@ -1558,6 +1561,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
         });
       return this._refreshAfter;
     }
+    this._wait.stop();
     this._live = refreshStep(this._live, {
       type: 'start',
       sig: hkStateSignal(this._hass?.states),

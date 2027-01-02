@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 125d39e27386
+source_hash: 1501bab257ae
 ---
 
 # Frontend
@@ -104,7 +104,7 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 when to load. A load covers the changes seen at its start: `utils.hkStateSignal`, and the pushes of
 `home_keeper/subscribe` (`data-subscription.ts`). A change during a load or before a failed one
 loads again. The panel waits while `_busy()` or a tap on a step has no answer, and 300 ms after a
-push. For 2 s after its own load, a new state is its echo, but a push is not.
+change (`LoadWait`). For 2 s after its own load, a new state is its echo, but a push is not.
 
 ### Task layouts, the list bar, preferences and styles
 

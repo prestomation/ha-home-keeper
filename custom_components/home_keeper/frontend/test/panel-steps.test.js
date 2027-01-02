@@ -322,6 +322,20 @@ describe('the Steps tab', () => {
     await waitFor(() => boxes(all) === '-xoox');
   });
 
+  it('starts a new wait when it comes back to the page during a wait', async () => {
+    const { panel, all, elsewhere, loads } = await mount(GROUP);
+    const before = loads();
+    const pause = () => new Promise((r) => setTimeout(r, 200));
+    elsewhere('r', true);
+    await pause();
+    panel.remove();
+    document.body.appendChild(panel);
+    await pause();
+    expect(loads()).toBe(before);
+    await waitFor(() => boxes(all) === '-xoox');
+    expect(loads()).toBe(before + 1);
+  });
+
   it('loads 1 time for its own save, whose push comes before the answer', async () => {
     const { panel, elsewhere, loads } = await mount(GROUP);
     const before = loads();
