@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 import hk_meter_log as ml
 import hk_recurrence as r
 import hk_sensor_tasks as sensor_tasks
+import hk_transfer as transfer
 import meter_040 as old
 import pytest
 from hypothesis import settings
@@ -270,6 +271,238 @@ Conversion.TestCase.settings = settings(
     database=None,
 )
 TestConversion = pytest.mark.property(Conversion.TestCase)
+
+
+class SideBySide(RuleBasedStateMachine):
+    """Version 0.40.0 and the new code do the same steps. The start is always the same.
+
+    The steps are all that the product has: Done, late Done, skip, move, edit,
+    delete, a typed start, a read of the watcher, a change of the sensor or of the type,
+    an import, and a downgrade with a new upgrade. ``same_undo`` is true while each undo
+    must give the same start too. After a step where the new code is different on
+    purpose, the new task is the converted old one, as after a downgrade and an upgrade.
+    """
+
+    @initialize(start=st.sampled_from([None, 0.0]))
+    def add(self, start):
+        self.now, self.count = START, 1000.0
+        self.old = usage(start)
+        self._upgrade()
+
+    _tick = Conversion._tick
+
+    def _value(self, known=True):
+        """A new number, or None while the sensor is not available.
+
+        After a downgrade it is always known. The file does not show that the older
+        version waits for the sensor, and the first value after it is the start.
+        """
+        return Conversion._value(self, known or "count_start" in self.old)
+
+    def _earlier(self, back):
+        """A time before now that no other entry has."""
+        self.unique = getattr(self, "unique", 0) + 1
+        return self._tick() - timedelta(
+            minutes=back, seconds=1, microseconds=self.unique
+        )
+
+    def _all(self):
+        return Conversion._all(self, self.old)
+
+    def _upgrade(self):
+        """The older version has the file, and then the new one loads it again."""
+        self.new = copy.deepcopy(self.old)
+        ml.convert(self.new)
+        ml.write_output(self.new)
+        # An undo of an entry of an earlier sensor leaves the start now.
+        self.same_undo = all("old_meter" not in entry for _log, entry in self._all())
+        entries = ml._entries(self.new)
+        if "count_start" in self.old and entries:
+            # After a downgrade, the file does not show if a latest entry with no
+            # reading set the meter. The start is the same, but an undo can differ.
+            latest = entries[-1][3]
+            if latest.get("reading") is None and "meter_set" not in latest:
+                self.same_undo = False
+
+    def _new_done(self, when, reading):
+        before = copy.deepcopy(self.new)
+        metadata = {} if reading is None else {"reading": reading}
+        r.apply_completion(self.new, when, now=self.now, metadata=metadata)
+        ml.record(self.new, "completions", when.isoformat(), before)
+
+    has_log = precondition(lambda self: self._all())
+
+    @rule(known=st.sampled_from([True, True, False]))
+    def done(self, known):
+        when, value = self._tick(), self._value(known)
+        old.done(self.old, when, value, self.now)
+        self._new_done(when, value)
+
+    @rule(known=st.sampled_from([True, True, False]))
+    def skip(self, known):
+        when, value = self._tick(), self._value(known)
+        old.skip(self.old, when, value)
+        before = copy.deepcopy(self.new)
+        metadata = {} if value is None else {"reading": value}
+        r.skip_occurrence(self.new, now=when, metadata=metadata)
+        ml.record(self.new, "skips", when.isoformat(), before)
+
+    @rule(back=st.integers(1, 90), known=st.booleans())
+    def late_done(self, back, known):
+        when = self._earlier(back)
+        value, entries = self._value(known), self._all()
+        # An older entry with a reading counts after an undo of the later ones.
+        if entries and when.isoformat() < entries[-1][1]["ts"]:
+            self.same_undo = False
+        old.done(self.old, when, value, self.now)
+        self._new_done(when, value)
+
+    @has_log
+    @rule(data=st.data(), back=st.integers(0, 120))
+    def move(self, data, back):
+        log, entry = data.draw(st.sampled_from(self._all()))
+        self._value()
+        when = self._earlier(back)
+        # Version 0.40.0 left out an entry that never set the meter, in each move.
+        linked = all("meter_start" in e for _log, e in self._all())
+        same, was = self.same_undo and linked, entry["ts"]
+        change = r.move_completion if log == "completions" else r.move_skip
+        old.move(self.old, log, was, when.isoformat(), self.now)
+        change(self.new, was, when.isoformat(), now=self.now)
+        ml.after_move(self.new, log, when.isoformat(), was)
+        if same:
+            self._same()
+        self._upgrade()
+
+    @has_log
+    @rule(data=st.data(), known=st.booleans())
+    def edit_the_latest_reading(self, data, known):
+        """A start that was typed after the entry stays now, so this step is not run."""
+        log, entry = self._all()[-1]
+        if "old_meter" in entry:
+            return
+        value = self._value(known)
+        typed_later = ml.entry_at(self.new, log, entry["ts"]) not in ml._items(self.new)
+        old.edit(self.old, log, entry["ts"], value)
+        edit(self.new, log, entry["ts"], value)
+        if not typed_later:
+            self._same()
+        self._upgrade()
+
+    @has_log
+    @rule(data=st.data())
+    def delete(self, data):
+        log, entry = data.draw(st.sampled_from(self._all()))
+        old.delete(self.old, log, entry["ts"], self.now)
+        delete(self.new, log, entry["ts"], self.now)
+        if self.same_undo:
+            self._same()
+        self._upgrade()
+
+    @rule()
+    def start_by_hand(self):
+        value = self._value()
+        self.old["sensor"]["baseline"] = value
+        ml.set_start(self.new, value, self.now)
+        # An undo of an older entry leaves it now.
+        self.same_undo = False
+
+    @rule()
+    def the_watcher_reads_the_meter(self):
+        """The first value, or a lower one after a replacement of the meter."""
+        value = self._value()
+        if self.old["sensor"]["baseline"] is not None:
+            value /= 1000
+        else:
+            # Each entry that waited for the value gets it now.
+            self.same_undo = False
+        if self._all() and not ml._items(self.new):
+            # The value takes the place of a start that is later than each entry.
+            self.same_undo = False
+        self.old["sensor"]["baseline"] = value
+        ml.watcher_start(self.new, value)
+
+    def _new_binding(self, **binding):
+        """The binding of an edit replaces the stored one in both versions."""
+        before = copy.deepcopy(self.new)
+        for task in (self.old, self.new):
+            task["recurrence_type"] = "sensor"
+            task["sensor"] = dict(binding)
+        ml.change_meter(self.new, before, self.now)
+        self.same_undo = False
+
+    @rule(typed=st.booleans())
+    def change_the_sensor(self, typed):
+        entity = self.old["sensor"]["entity_id"] + "x"
+        binding = {**self.old["sensor"], "entity_id": entity}
+        self._new_binding(**binding | {"baseline": self._value() if typed else None})
+
+    @rule(typed=st.booleans(), done=st.booleans())
+    def change_the_type_and_back(self, typed, done):
+        binding = self.old["sensor"]
+        before = copy.deepcopy(self.new)
+        for task in (self.old, self.new):
+            task.update(recurrence_type="floating", interval=3, unit="days")
+            task["sensor"] = None
+        ml.change_meter(self.new, before, self.now)
+        if done:
+            when = self._tick()
+            old.done(self.old, when, None, self.now)
+            self._new_done(when, None)
+        self._new_binding(**binding | {"baseline": self._value() if typed else None})
+        for task in (self.old, self.new):
+            task["next_due"] = None
+
+    @rule(back=st.integers(1, 90))
+    def import_an_older_entry(self, back):
+        """An entry from before the log, or any entry if the log is empty."""
+        entries = self._all()
+        first = datetime.fromisoformat(entries[0][1]["ts"]) if entries else self.now
+        when = first - timedelta(minutes=back, seconds=self._value() % 60)
+        self.old["completions"].insert(
+            0, {"ts": when.isoformat(), "reading": self.count}
+        )
+        sent = [{"completed_at": when.isoformat(), "reading": self.count}]
+        ml.date_start(self.new, self.now)
+        transfer.apply_history(self.new, sent, [], now=self.now)
+        self.old["last_completed"] = self.new["last_completed"]
+        self.same_undo = False
+
+    @rule()
+    def downgrade(self):
+        """The older version goes on with the file of the new one."""
+        ml.write_output(self.new)
+        self.old = copy.deepcopy(self.new)
+        self._upgrade()
+
+    def _same(self):
+        assert ml.baseline(self.new) == self.old["sensor"]["baseline"]
+
+    @invariant()
+    def a_restart_changes_nothing(self):
+        if hasattr(self, "new"):
+            stored = copy.deepcopy(self.new)
+            ml.write_output(stored)
+            assert ml.convert(stored) is False
+
+    @invariant()
+    def the_start_is_the_same(self):
+        if hasattr(self, "old"):
+            self._same()
+
+    @invariant()
+    def each_undo_is_the_same(self):
+        if not hasattr(self, "old") or not self.same_undo:
+            return
+        for log, entry in self._all():
+            was, now = copy.deepcopy(self.old), copy.deepcopy(self.new)
+            old.delete(was, log, entry["ts"], self.now)
+            delete(now, log, entry["ts"], self.now)
+            assert ml.baseline(now) == was["sensor"]["baseline"], entry
+
+
+SideBySide.TestCase.settings = Conversion.TestCase.settings
+TestSideBySide = pytest.mark.property(SideBySide.TestCase)
 
 
 # ── the rule, 1 example for each case ────────────────────────────────────────
@@ -593,6 +826,7 @@ def test_the_conversion_keeps_a_start_that_is_not_the_reading():
     assert ml.convert(task) is True
     assert [e.get("meter_set") for e in task["completions"]] == [None, 100, None, 250]
     assert task["count_start"] == {"value": 5}
+    ml.write_output(task)
     assert ml.convert(task) is False
 
 
@@ -636,10 +870,109 @@ def test_a_new_conversion_removes_the_old_mark():
     assert ml.baseline(task) == 100
 
 
+def _done(task, hour, reading=None):
+    before, entry = copy.deepcopy(task), at(hour, reading)
+    task["completions"].append(entry)
+    ml.record(task, "completions", entry["ts"], before)
+
+
+@pytest.mark.parametrize("reading", [45_000, None])
+def test_work_of_last_week_sets_the_start_after_a_new_sensor(reading):
+    """The user changes the sensor, the watcher reads it, and then the Done comes."""
+    task = _plain(7, [at(1, 10)])
+    other = {**task, "sensor": {**task["sensor"], "entity_id": "sensor.b"}}
+    other["sensor"]["baseline"] = None
+    ml.change_meter(other, task, START + timedelta(hours=90))
+    ml.watcher_start(other, 50_000)
+    before = copy.deepcopy(other)
+    _done(other, 20, reading)
+    assert ml.baseline(other) == reading
+    assert before["count_start"]["ts"] == at(90)["ts"]
+    delete(other, "completions", at(20)["ts"])
+    assert ml.baseline(other) == 50_000
+
+
+def test_a_late_done_and_a_start_by_hand():
+    """The latest Done sets the start. An older one does not."""
+    task = _plain(0, [at(5, 100)])
+    ml.set_start(task, 150, START + timedelta(hours=9))
+    _done(task, 4, 90)
+    assert ml.baseline(task) == 150
+    _done(task, 7, 130)
+    assert ml.baseline(task) == 130
+    delete(task, "completions", at(7)["ts"])
+    assert ml.baseline(task) == 150
+
+
+def _move(task, hour, new_hour):
+    ml.entry_at(task, "completions", at(hour)["ts"])["ts"] = at(new_hour)["ts"]
+    ml.after_move(task, "completions", at(new_hour)["ts"], at(hour)["ts"])
+    return ml.baseline(task)
+
+
+def test_a_move_keeps_the_order_of_the_entries_and_the_start():
+    hand = _plain(0, [at(1, 10), at(3, 30)])
+    ml.set_start(hand, 50, START + timedelta(hours=5))
+    # The latest Done was before the start and stays before it.
+    assert _move(copy.deepcopy(hand), 3, 8) == 50
+    # A different Done becomes the latest one.
+    assert _move(copy.deepcopy(hand), 1, 4) == 10
+    # A Done from after the start stays after it, until it goes past a different one.
+    hand["completions"].append(at(9, 90))
+    assert _move(copy.deepcopy(hand), 9, 4) == 90
+    assert _move(copy.deepcopy(hand), 9, 2) == 50
+
+
+def test_a_move_of_the_latest_entry_leaves_the_state_of_the_meter():
+    """The value that the watcher read after a replacement of the meter."""
+    task = _plain(0, [at(1, 10), at(3, 30, meter_set=2)])
+    assert _move(task, 3, 0) == 2
+    assert task["completions"] == [at(1, 10, meter_set=2), at(0, 30)]
+    # Back at the end, the entry sets the start as a new one.
+    assert _move(task, 0, 4) == 30
+    hand = _plain(0, [at(1, 10), at(3, 30, meter_set=2)])
+    hand["count_start"] = {"value": 5, "ts": at(2)["ts"]}
+    assert _move(hand, 3, 0) == 2
+
+
+def test_an_import_from_before_the_log_has_a_time_before_the_start():
+    now = START + timedelta(hours=50)
+    for log, ts in (([], now.isoformat()), ([at(7), at(8, 5), at(9, 6)], at(8)["ts"])):
+        task = _plain(1, log)
+        first = task["count_start"]
+        ml.date_start(task, now)
+        assert task["count_start"] == {"value": 1, "ts": ts}
+        assert first == {"value": 1}
+        later = now + timedelta(hours=1)
+        ml.date_start(task, later)
+        # With no entry that set the meter, no entry up to now moves the start.
+        assert task["count_start"]["ts"] == (ts if log else later.isoformat())
+    # A start set at the time of a Done stays after that Done.
+    hand = _plain(0, [at(1, 10)])
+    ml.set_start(hand, 5, START + timedelta(hours=1))
+    ml.date_start(hand, START + timedelta(hours=1))
+    assert ml.baseline(hand) == 5
+    floating = {"recurrence_type": "floating"}
+    ml.date_start(floating, now)
+    assert floating == {"recurrence_type": "floating"}
+
+
+def test_an_older_version_with_a_typed_start_and_a_done():
+    """The stored start is the reading of the Done, and ``meter_start`` is 5000."""
+    task = converted(usage(2000, [], []))
+    task["sensor"]["baseline"] = 5000
+    old.done(task, START + timedelta(hours=1), 6000, START + timedelta(hours=1))
+    assert ml.convert(task) is True
+    assert ml.baseline(task) == 6000
+    delete(task, "completions", at(1)["ts"])
+    assert ml.baseline(task) == 5000
+
+
 def test_a_task_that_cannot_be_converted_keeps_its_start():
     task = usage(60, [at(1, 100)])
     ml.keep_start(task, START + timedelta(hours=2))
     assert ml.baseline(task) == 60
+    ml.write_output(task)
     assert ml.convert(task) is False
     task["completions"].append(at(3, 130))
     assert ml.baseline(task) == 130

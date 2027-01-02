@@ -3377,6 +3377,7 @@ class HomeKeeperStore:
         when_ts = _qualified_ts(new_ts, now)
         if moved_entry:
             self._restamp_last_replaced(updated, moved_entry, moved_to=when_ts)
+        meter_log.after_move(updated, "completions", when_ts, old_ts)
         self._tasks[task_id] = updated
         await self._save()
         moved = next(
@@ -3496,6 +3497,7 @@ class HomeKeeperStore:
             updated = recurrence.move_skip(dict(existing), old_ts, new_ts, now=now)
         except ValueError as err:
             raise models.TaskValidationError(str(err)) from err
+        meter_log.after_move(updated, "skips", _qualified_ts(new_ts, now), old_ts)
         self._tasks[task_id] = updated
         await self._save()
         self._fire(

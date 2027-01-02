@@ -2020,6 +2020,8 @@ def _plan_task(
                 sent = steps.for_import(payload["steps"], stored[matched])
                 payload = {**payload, "steps": sent}
             merged = models.merge_update(stored[matched], payload, now=now)
+            if history or skip_entries:
+                meter_log.date_start(merged, now)
             counted = apply_history(
                 merged,
                 history,

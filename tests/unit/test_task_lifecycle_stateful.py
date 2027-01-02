@@ -644,6 +644,13 @@ class MeterLog(RuleBasedStateMachine):
         if value is not None or key == self._keys()[-1]:
             self.values[key] = value
         self.meters[key] = self.meter
+        self._model_latest(key)
+
+    def _model_latest(self, key: tuple[str, str]) -> None:
+        """A new latest entry sets the start, also with a date from before it."""
+        when = self._order(key)[0]
+        if key == self._keys()[-1] and self.since is not None and when < self.since:
+            self.since = when
 
     def _model_start(self, value: float) -> None:
         """The user sets the start. Each entry after now gets the value too."""
@@ -786,6 +793,7 @@ class MeterLog(RuleBasedStateMachine):
         log, entry = self._draw(data)
         old, new_ts = (log, entry["ts"]), self.now - timedelta(minutes=back)
         new = (log, new_ts.isoformat())
+        keys, items = self._keys(), self._items()
         change = r.move_completion if log == "completions" else r.move_skip
         change(self.task, old[1], new[1], now=self.now)
         for known in (self.values, self.meters):
@@ -794,6 +802,43 @@ class MeterLog(RuleBasedStateMachine):
             known.pop(new, None)
             if has_value:
                 known[new] = moved
+        meter_log.after_move(self.task, log, new[1], old[1])
+        self._model_move(old, new, entry.get("reading"), keys, items)
+
+    def _model_move(self, old, new, reading, keys, items):
+        """*keys* and *items* are from before the move, with the key *old*."""
+        rest = [key for key in self._keys() if key != new]
+        was, when = self._order(old)[0], self._order(new)[0]
+        last = (
+            self._order(rest[-1])[0]
+            if rest and self.meters[new] == self.meter
+            else None
+        )
+        if last is not None and was < last and self._keys()[-1] == new:
+            # It is the latest one now, so it is as a new one.
+            self.values[new] = reading
+            self._model_latest(new)
+            return
+        counted = self.since is None or was >= self.since
+        value = self.values.get(new)
+        goes_back = last is not None and old in items and when < last <= was
+        if goes_back and value != reading:
+            # The state of the meter stays with the entry that is the latest now.
+            self.values[new] = reading
+            left = [key for key in self._items() if key != new]
+            if left:
+                self.values[left[-1]] = value
+            else:
+                self.start = value
+        if self.since is None:
+            return
+        times = [self._order(key)[0] for key in rest]
+        if any(when <= t < self.since or self.since <= t <= when for t in times):
+            return
+        if counted:
+            self.since = min(self.since, when)
+        elif when >= self.since:
+            self.since = when + timedelta(microseconds=1)
 
     @rule()
     def set_the_meter(self):
@@ -805,7 +850,7 @@ class MeterLog(RuleBasedStateMachine):
     @rule(data=st.data(), sent=st.booleans())
     def import_entries(self, data, sent):
         """A file with new readings for some entries, 1 new entry and maybe a start."""
-        before = copy.deepcopy(self.task)
+        before, before_items = copy.deepcopy(self.task), self._items()
         keys = data.draw(st.lists(st.sampled_from(self._keys()), unique=True))
         logs: dict[str, list[dict]] = {log: [] for log in _LOGS}
         for key in keys:
@@ -826,6 +871,13 @@ class MeterLog(RuleBasedStateMachine):
         for log, when in zip(_LOGS, ("completed_at", "skipped_at"), strict=True):
             files.append([{when: e["ts"], "reading": e["reading"]} for e in logs[log]])
         merged = dict(self.task)
+        # The start stays if no entry set the meter. Else an entry of the file from
+        # before the log does not move it.
+        if not before_items:
+            self.since = max(self.now, self.since or self.now)
+        elif self.since is None:
+            self.since = self._order(before_items[0])[0]
+        meter_log.date_start(merged, self.now)
         transfer.apply_history(merged, *files, now=self.now, meter_start=start)
         assert self.task == before
         self.task = merged

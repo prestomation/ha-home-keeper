@@ -24,6 +24,7 @@ Pure: no Home Assistant import, and the time comes in as an argument.
 
 from __future__ import annotations
 
+import copy
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -96,9 +97,14 @@ def _says(entry: Entry) -> bool:
     )
 
 
+def _since(task: dict[str, Any]) -> datetime | None:
+    """The time of ``count_start``. ``None`` is before each entry."""
+    return _moment((task.get(COUNT_START) or {}).get("ts"))
+
+
 def _items(task: dict[str, Any]) -> list[Entry]:
     """The entries that set the meter later than ``count_start``, oldest first."""
-    since = _moment((task.get(COUNT_START) or {}).get("ts"))
+    since = _since(task)
     return [
         entry
         for when, _done, _log, entry in _entries(task)
@@ -161,20 +167,89 @@ def watcher_start(task: dict[str, Any], value: float) -> None:
 
 
 def record(task: dict[str, Any], log: str, ts: str, before: dict[str, Any]) -> None:
-    """Complete the new entry at *ts* in *log* when it has no reading.
+    """Follow the new entry at *ts* in *log*.
 
-    If it is the latest entry, the next reading of the sensor is the start. An older one
-    says nothing about the meter. If it takes the place of an entry (*before* is the
-    task with that one), it keeps the value of that entry.
+    The latest entry sets the start, also if its date is before the time of a start that
+    was set by hand or by a change of the sensor: the user records earlier work.
+
+    With no reading, the next reading of the sensor is the start. An older entry with no
+    reading says nothing about the meter. If it takes the place of an entry (*before* is
+    the task with that one), it keeps the value of that entry.
     """
     entry = entry_at(task, log, ts)
-    if entry is None or usage_binding(task) is None or entry.get("reading") is not None:
+    if entry is None or usage_binding(task) is None:
+        return
+    when, *_rest, latest = _entries(task)[-1]
+    since = _since(task)
+    if latest is entry and since is not None and when < since:
+        _set_since(task, when)
+    if entry.get("reading") is not None:
         return
     first = entry_at(before, log, ts) or {}
-    if _entries(task)[-1][3] is entry:
+    if latest is entry:
         entry[METER_SET] = None
     elif _says(first):
         entry[METER_SET] = _value(first)
+
+
+def _set_since(task: dict[str, Any], when: datetime) -> None:
+    """Move the time of ``count_start`` to *when*. Its value stays."""
+    task[COUNT_START] = {**task[COUNT_START], "ts": when.isoformat()}
+
+
+def after_move(task: dict[str, Any], log: str, ts: str, old_ts: str) -> None:
+    """Follow a move of an entry of *log* from *old_ts* to *ts*.
+
+    An entry that becomes the latest one sets the start, as a new one does. When the
+    latest one goes back, a value of it that is not its reading stays the start, because
+    it is the state of the meter now. Else the order decides, and not only the dates:
+    the entry goes past ``count_start`` only if it goes past a different entry too.
+    """
+    entry, when, was = entry_at(task, log, ts), _moment(ts), _moment(old_ts)
+    if usage_binding(task) is None or entry is None or when is None or was is None:
+        return
+    entries, since = _entries(task), _since(task)
+    others = [at for at, *_rest, other in entries if other is not entry]
+    past_others = OLD_METER not in entry and bool(others)
+    if past_others and was < others[-1] and entries[-1][3] is entry:
+        entry.pop(METER_SET, None)
+        record(task, log, ts, {})
+        return
+    counted = since is None or was >= since
+    back = past_others and counted and when < others[-1] <= was
+    if back and _value(entry) != entry.get("reading"):
+        value = entry.pop(METER_SET)
+        items = [item for item in _items(task) if item is not entry]
+        if items:
+            items[-1][METER_SET] = value
+        else:
+            task[COUNT_START] = {**task[COUNT_START], "value": value}
+    if since is None:
+        return
+    first = max((at for at in others if at < since), default=None)
+    last = min((at for at in others if at >= since), default=None)
+    if (first is not None and when <= first) or (last is not None and when >= last):
+        return
+    if counted and when < since:
+        _set_since(task, when)
+    elif not counted and when >= since:
+        _set_since(task, when + timedelta(microseconds=1))
+
+
+def date_start(task: dict[str, Any], now: datetime) -> None:
+    """Keep the start of a stored *task* when an import adds old work to its log.
+
+    If no entry set the meter, the start is from now, so no entry of the file moves it.
+    Else an entry of the file from before the log does not move it.
+    """
+    start = task.get(COUNT_START)
+    if start is None:
+        return
+    items = _items(task)
+    if not items:
+        _set_since(task, max(now, _since(task) or now))
+    elif "ts" not in start:
+        _set_since(task, _moment(items[0]["ts"]) or now)
 
 
 def after_edit(task: dict[str, Any], entry: Entry, old: Entry) -> None:
@@ -307,14 +382,25 @@ def convert(task: dict[str, Any]) -> bool:
     next entry. Where the reading is a different number, ``meter_set`` keeps the value.
 
     A converted task that an older version changed after a downgrade is converted again:
-    then its ``sensor.baseline`` is not the calculated one.
+    then its stored start or a ``meter_start`` is not the one of :func:`write_output`.
     """
     cfg = usage_binding(task)
     if cfg is None:
         return False
     value = cfg.get("baseline")
-    if COUNT_START in task and baseline(task) == value:
-        return False
+    if COUNT_START in task:
+        calculated = copy.deepcopy(task)
+        write_output(calculated)
+        entries, since = _entries(task), _since(task)
+        other = bool(entries) and OLD_METER in entries[-1][3]
+        # The older version moved an entry of a different meter past the start.
+        moved = other and since is not None and entries[-1][0] >= since
+        if calculated == task and not (moved and not _items(task)):
+            return False
+        if other:
+            # No entry of this meter is the latest one, so the start is later than all.
+            set_start(task, value, entries[-1][0])
+            return True
     entries = [item for item in _entries(task) if OLD_METER not in item[3]]
     for place, (_when, _done, _log, entry) in reversed(list(enumerate(entries))):
         reading = entry.get("reading")
