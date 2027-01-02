@@ -28,6 +28,7 @@ Two rules shape the plan:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -42,6 +43,7 @@ from .todo_items import (
     add_unconfirmed,
     added_stamp,
     find_open,
+    hold_absent,
     item_identity,
     item_is_open,
     resolve_tracked,
@@ -284,6 +286,8 @@ class SyncPlan:
     stay tracked, or the item it left behind is orphaned on the list forever
     with nothing left to remember it by. Failure is therefore always "try again
     next pass", never a compensating write.
+
+    ``absent`` has the lines that are not in this read (``todo_items.hold_absent``).
     """
 
     add: list[AddOp] = field(default_factory=list)
@@ -291,6 +295,7 @@ class SyncPlan:
     remove: list[RemoveOp] = field(default_factory=list)
     complete: list[CompleteOp] = field(default_factory=list)
     tracked: dict[str, dict[str, Any]] = field(default_factory=dict)
+    absent: dict[str, float] = field(default_factory=dict)
 
 
 def plan_sync(
@@ -302,6 +307,8 @@ def plan_sync(
     now: datetime,
     capabilities: dict[str, frozenset[str]] | None = None,
     gone: frozenset[str] = frozenset(),
+    absent: Mapping[str, float] | None = None,
+    uptime: float = 0.0,
 ) -> SyncPlan:
     """Decide what to do about the mirror this pass.
 
@@ -337,6 +344,10 @@ def plan_sync(
     line. While it does, a ticked-off line with the same text is last episode's
     record, not our new line, so it is not read as "bought" (B09-2). See
     ``todo_items.UNCONFIRMED_GRACE``.
+
+    *absent* is ``absent`` of the last plan, and *uptime* is the clock that it uses. A
+    line that is gone for long enough is marked ``dismissed``: a person took it off.
+    Until then it counts as a line that the list lost (``todo_items.lines_gone``).
     """
     plan = SyncPlan()
     caps_by_entity = capabilities or {}
@@ -380,8 +391,18 @@ def plan_sync(
             # is open so the mirror stays quiet, and let it go when the reminder
             # does.
             if want is not None and not want["completed"]:
-                plan.tracked[key] = dict(entry)
+                since = (absent or {}).get(key)
+                kept = None
+                if not entry.get("dismissed"):
+                    kept = hold_absent(entry, since=since, uptime=uptime, now=now)
+                if kept is None:
+                    plan.tracked[key] = {**entry, "dismissed": True}
+                else:
+                    plan.tracked[key], plan.absent[key] = kept
             continue
+
+        # The line is on the list, so an earlier deletion counts no more.
+        entry = {name: value for name, value in entry.items() if name != "dismissed"}
 
         identity = item_identity(item)
         claimed.add((entity_id, identity))

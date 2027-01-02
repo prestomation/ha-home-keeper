@@ -18,6 +18,7 @@ line ticked off at the shop meaning "bought".
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, ClassVar
 
 from homeassistant.components.todo import TodoListEntityFeature
@@ -137,6 +138,7 @@ class ShoppingListSync(TodoSyncDriver):
             return False
 
         to_read = shopping.lists_to_read(tracked, target=target)
+        uptime = time.monotonic()
         items_by_entity = await self._read_lists(
             to_read, targets={target} if target else set()
         )
@@ -150,7 +152,10 @@ class ShoppingListSync(TodoSyncDriver):
             capabilities={eid: self._capabilities(eid) for eid in items_by_entity},
             now=dt_util.now(),
             gone=self._gone_lists(to_read),
+            absent=self._absent,
+            uptime=uptime,
         )
+        self._absent = plan.absent
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False

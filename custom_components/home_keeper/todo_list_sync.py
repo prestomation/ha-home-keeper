@@ -54,7 +54,7 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .shopping_sync import own_todo_entity_ids
-from .todo_items import REPLACES, completed_shown, lists_to_refresh
+from .todo_items import REPLACES, completed_shown, lines_gone, lists_to_refresh
 from .todo_sync_driver import TodoSyncDriver
 
 if TYPE_CHECKING:
@@ -280,6 +280,7 @@ class TodoListSync(TodoSyncDriver):
             read=self._read,
             keeps_completed=[k for k, v in lists.items() if v.get("shows_completed")],
             answers=answers,
+            also_gone=lines_gone(store.get_shopping_items(), items_by_entity),
         )
         self._absent, self._shown = plan.absent, plan.shown
         self._read = plan.read

@@ -39,6 +39,7 @@ __all__ = [
     "hold_absent",
     "item_identity",
     "item_is_open",
+    "lines_gone",
     "order_key",
     "resolve_tracked",
     "same_text",
@@ -257,7 +258,7 @@ def resolve_tracked(
     return by_summary[0] if by_summary else None
 
 
-def uids_held(tracked: dict[str, dict[str, Any]]) -> dict[str, set[str]]:
+def uids_held(tracked: Mapping[str, dict[str, Any]]) -> dict[str, set[str]]:
     """The uids that the tracked entries hold, or held before, by list."""
     held: dict[str, set[str]] = {}
     for entry in tracked.values():
@@ -409,6 +410,40 @@ def absent_from(*, since: float | None, uptime: float, now: datetime) -> datetim
     """
     away = timedelta(seconds=uptime - since) if since is not None else timedelta(0)
     return (now.astimezone(UTC) - away).astimezone(now.tzinfo)
+
+
+def lines_gone(
+    tracked: Mapping[str, dict[str, Any]],
+    items_by_entity: Mapping[str, list[dict[str, Any]]],
+) -> dict[str, int]:
+    """How many entries of the other sync have a line that is not in this read, by list.
+
+    1 list can hold lines of both syncs. A line that a person took off some time ago
+    (``dismissed``) does not count.
+    """
+    gone: dict[str, int] = {}
+    claimed: set[tuple[str, str]] = set()
+    uids = uids_held(tracked)
+    for key in sorted(tracked):
+        entry = tracked[key]
+        entity_id = str(entry.get("entity_id") or "")
+        items = items_by_entity.get(entity_id)
+        if items is None or entry.get("dismissed"):
+            continue
+        line = resolve_tracked(
+            items,
+            entity_id=entity_id,
+            uid=entry.get("uid"),
+            summary=str(entry.get("summary") or ""),
+            claimed=claimed,
+            older=entry.get("older"),
+            taken=uids.get(entity_id, ()),
+        )
+        if line is None:
+            gone[entity_id] = gone.get(entity_id, 0) + 1
+        else:
+            claimed.add((entity_id, item_identity(line)))
+    return gone
 
 
 def hold_absent(

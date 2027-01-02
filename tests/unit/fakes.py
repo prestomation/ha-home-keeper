@@ -61,9 +61,23 @@ class FakeSyncStore:
         self.snoozed: list[tuple[str, object, str | None]] = []
         self.snooze_error: Exception | None = None
         self.writes = 0
+        self._shopping: dict = {}
 
     def get_tasks(self) -> dict:
         return self._tasks
+
+    def get_assets(self) -> dict:
+        return {}
+
+    def get_shopping_items(self) -> dict:
+        return self._shopping
+
+    async def async_set_shopping_items(self, items) -> bool:
+        if items == self._shopping:
+            return False
+        self._shopping = items
+        self.writes += 1
+        return True
 
     async def complete_task(self, task_id, completed_at=None, *, origin=None):
         if self.complete_error is not None:
