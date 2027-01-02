@@ -37,16 +37,26 @@ the returned `task_id`:
 DOMAIN_HK = "home_keeper"
 
 if hass.services.has_service(DOMAIN_HK, "add_task"):
-    resp = await hass.services.async_call(DOMAIN_HK, "add_task", {
-        "name": "Replace smoke-detector battery",
-        "notes": "Uses a **9V** battery.",  # Markdown source, stored verbatim
-        "recurrence_type": "floating", "interval": 6, "unit": "months",
-        # Fixed: "recurrence_type": "fixed", "rrule": "FREQ=MONTHLY;BYDAY=1TU",
-        #        "anchor": "2026-01-06T08:00:00"
-        "last_completed": "2026-01-01T08:00:00",  # optional; else the task is due now
-        "device_id": my_device_id,  # optional device registry id
-        "source": {"my_integration": {"thing_id": thing_id}},  # namespaced under YOUR domain
-    }, blocking=True, return_response=True)
+    resp = await hass.services.async_call(
+        DOMAIN_HK,
+        "add_task",
+        {
+            "name": "Replace smoke-detector battery",
+            "notes": "Uses a **9V** battery.",  # Markdown source, stored verbatim
+            "recurrence_type": "floating",
+            "interval": 6,
+            "unit": "months",
+            # Fixed: "recurrence_type": "fixed", "rrule": "FREQ=MONTHLY;BYDAY=1TU",
+            #        "anchor": "2026-01-06T08:00:00"
+            "last_completed": "2026-01-01T08:00:00",  # optional; else the task is due now
+            "device_id": my_device_id,  # optional device registry id
+            "source": {
+                "my_integration": {"thing_id": thing_id}
+            },  # namespaced under YOUR domain
+        },
+        blocking=True,
+        return_response=True,
+    )
     task_id = resp["task_id"]
 ```
 
@@ -73,7 +83,10 @@ def _on_hk_completed(event):
     if src := (event.data.get("source") or {}).get("my_integration"):
         hass.async_create_task(_record_done(src, event.data.get("completed_at")))
 
-entry.async_on_unload(hass.bus.async_listen("home_keeper_task_completed", _on_hk_completed))
+
+entry.async_on_unload(
+    hass.bus.async_listen("home_keeper_task_completed", _on_hk_completed)
+)
 ```
 
 The payload has `task_id`, `name`, `source`, `completed_at`, `origin` (`None` for a user),
@@ -235,11 +248,19 @@ The service is admin-only. A call from your setup or from the event listener has
 it passes. Do not pass the context of a user to it.
 
 ```python
-await hass.services.async_call(DOMAIN_HK, "register_companion", {
-    "domain": "my_integration", "name": "My Integration", "icon": "mdi:puzzle",
-    "description": "One line on what it does with Home Keeper.",
-    "config_entry_id": entry.entry_id, "docs_url": "https://github.com/me/my-integration",
-}, blocking=False)
+await hass.services.async_call(
+    DOMAIN_HK,
+    "register_companion",
+    {
+        "domain": "my_integration",
+        "name": "My Integration",
+        "icon": "mdi:puzzle",
+        "description": "One line on what it does with Home Keeper.",
+        "config_entry_id": entry.entry_id,
+        "docs_url": "https://github.com/me/my-integration",
+    },
+    blocking=False,
+)
 ```
 
 Registering fires `home_keeper_companion_connected`.
@@ -268,17 +289,43 @@ on the Tasks tab. Each call replaces the whole set of your domain. Call it at se
 `async_unload_entry`. Both services are admin-only, like `register_companion`.
 
 ```python
-await hass.services.async_call(DOMAIN_HK, "register_presets", {
-    "domain": "car_keeper",
-    "duty_names": {"change_engine_oil": {"en": "Change the engine oil", "de": "Motoröl wechseln"}},
-    "rows": [{
-        "domain": "tesla_fleet", "brand": "Tesla", "icon": "mdi:car-wrench",
-        "duties": [
-            {"duty": "change_engine_oil", "shape": "percent_low", "keys": ["oil_life"], "limit": 15},
-            {"duty": "change_engine_oil", "shape": "alert", "platform": "binary_sensor", "keys": ["service_due"], "state": "on"},
+await hass.services.async_call(
+    DOMAIN_HK,
+    "register_presets",
+    {
+        "domain": "car_keeper",
+        "duty_names": {
+            "change_engine_oil": {
+                "en": "Change the engine oil",
+                "de": "Motoröl wechseln",
+            }
+        },
+        "rows": [
+            {
+                "domain": "tesla_fleet",
+                "brand": "Tesla",
+                "icon": "mdi:car-wrench",
+                "duties": [
+                    {
+                        "duty": "change_engine_oil",
+                        "shape": "percent_low",
+                        "keys": ["oil_life"],
+                        "limit": 15,
+                    },
+                    {
+                        "duty": "change_engine_oil",
+                        "shape": "alert",
+                        "platform": "binary_sensor",
+                        "keys": ["service_due"],
+                        "state": "on",
+                    },
+                ],
+            }
         ],
-    }],
-}, blocking=True, return_response=True)
+    },
+    blocking=True,
+    return_response=True,
+)
 # {"preset_ids": ["car_keeper/tesla_fleet_percent_low", "car_keeper/tesla_fleet_alert_binary_sensor_on"]}
 ```
 
@@ -333,14 +380,27 @@ from custom_components.home_keeper.panel_tabs import PanelTab, async_register_pa
 
 async def async_setup_entry(hass, entry):
     if not hass.data.get("my_integration_static"):  # a static path stays for the run
-        await hass.http.async_register_static_paths([StaticPathConfig(
-            "/my_integration_static", str(Path(__file__).parent / "www"), False)])
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(
+                    "/my_integration_static", str(Path(__file__).parent / "www"), False
+                )
+            ]
+        )
         hass.data["my_integration_static"] = True
-    unregister = async_register_panel_tab(hass, PanelTab(
-        companion="my_integration", id="library",
-        titles={"en": "Library", "de": "Bibliothek"}, icon="mdi:bookshelf",  # "en" is required
-        module_url="/my_integration_static/library-tab.js?v=1",  # change v on each release
-        element="home-keeper-library-tab", host_api=1, order=100))  # the defaults
+    unregister = async_register_panel_tab(
+        hass,
+        PanelTab(
+            companion="my_integration",
+            id="library",
+            titles={"en": "Library", "de": "Bibliothek"},
+            icon="mdi:bookshelf",  # "en" is required
+            module_url="/my_integration_static/library-tab.js?v=1",  # change v on each release
+            element="home-keeper-library-tab",
+            host_api=1,
+            order=100,
+        ),
+    )  # the defaults
     entry.async_on_unload(unregister)
     return True
 ```
@@ -436,6 +496,7 @@ requirements, and use the fake with `pytest-homeassistant`:
 
 ```python
 from home_keeper.testing import async_setup_fake_home_keeper
+
 
 async def test_two_way_sync(hass):
     hk = await async_setup_fake_home_keeper(hass)  # registers the real service names

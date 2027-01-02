@@ -8,6 +8,8 @@ the property tests for the names and the paths.
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import os
 import threading
 import time
@@ -23,10 +25,12 @@ from aiohttp import ClientResponse, FormData, web
 from aiohttp.test_utils import TestClient, TestServer
 from homeassistant.components.http.auth import async_setup_auth
 from homeassistant.components.media_source import PlayMedia
+from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.setup import async_setup_component
+from PIL import Image
 from pytest_homeassistant.common import MockUser, async_capture_events
 
 from custom_components.home_keeper import manuals, transfer_runner
@@ -341,6 +345,25 @@ async def test_an_unload_before_the_record_of_an_import_leaves_no_file(
     assert _files(hass) == []
 
 
+async def test_an_import_after_a_reload_places_no_photo(
+    hass: HomeAssistant, hk, tmp_path: Path
+) -> None:
+    old = coordinator(hass)
+    task = old.store.list_tasks()[0]
+    (tmp_path / "bundle").mkdir()
+    photo = tmp_path / "bundle" / "a.png"
+    await hass.async_add_executor_job(Image.new("RGB", (9, 9)).save, photo, "PNG")
+    action = FileAction(0, "task_photo", task["id"], uuid.uuid4().hex, "a.png", "a.png")
+    assert await hass.config_entries.async_reload(hk.entry_id)
+    with patch.object(transfer_runner, "_place_photo") as place:
+        created, problems = await transfer_runner._async_apply_files(
+            hass, old, tmp_path / "bundle", FilesPlan((action,))
+        )
+    assert created == 0
+    assert "reloaded" in problems[0].message
+    place.assert_not_called()
+
+
 @pytest.mark.parametrize("to_part", [False, True])
 async def test_an_upload_stops_when_the_entry_reloads(
     hass: HomeAssistant, client, hk, to_part: bool
@@ -405,6 +428,30 @@ async def test_a_cancel_while_the_temp_file_is_made_leaves_nothing(
             await upload
         await asyncio.sleep(0.3)  # The disk work ends also with no cleanup.
     assert _files(hass) == []
+
+
+async def test_an_unload_keeps_the_old_file_of_the_same_name(
+    hass: HomeAssistant, client
+) -> None:
+    """The record still names that path, so the cleanup must not delete it."""
+    url = _url(hass, to_part=True)
+    assert (await client.post(url, data=_form())).status == 200
+    before = _files(hass)
+    coordinator(hass).store.close()
+    assert (await client.post(url, data=_form(PDF + b"new"))).status == 404
+    assert _files(hass) == before
+
+
+async def test_a_removal_that_cannot_save_keeps_the_file(
+    hass: HomeAssistant, client
+) -> None:
+    assert (await client.post(_url(hass, to_part=True), data=_form())).status == 200
+    asset, before, store = _asset(hass), _files(hass), coordinator(hass).store
+    full = OSError(28, "No space left on device")
+    with patch.object(store, "_save", side_effect=full), pytest.raises(OSError):
+        await store.remove_part_file(asset["id"], asset["parts"][0]["id"])
+    assert _files(hass) == before
+    assert len(before) == 1
 
 
 # ── a file of the media folders ─────────────────────────────────────────────
@@ -704,3 +751,52 @@ def test_a_copy_reads_the_file_in_parts(tmp_path: Path) -> None:
     assert uploaded is not None
     assert uploaded.path.read_bytes() == PDF + b"rest"
     assert {call.args for call in source.read.call_args_list} == {(1024 * 1024,)}
+
+
+async def _ws_add(hass: HomeAssistant, user: MockUser, **data: Any) -> dict[str, Any]:
+    """The reply of the websocket twin to *user*."""
+    replies: asyncio.Queue[Any] = asyncio.Queue()
+    connection = ActiveConnection(
+        logging.getLogger(__name__),
+        hass,
+        replies.put_nowait,
+        user,
+        MagicMock(id="token"),
+        "127.0.0.1",
+    )
+    message = {
+        "id": 1,
+        "type": "home_keeper/add_asset_document",
+        "asset_id": _asset(hass)["id"],
+        "document": {"name": "Boiler manual"},
+        "media_content_id": BOILER,
+        **data,
+    }
+    connection.async_handle(message)
+    async with asyncio.timeout(5):
+        reply = await replies.get()
+    return reply if isinstance(reply, dict) else json.loads(reply)
+
+
+async def test_the_websocket_twin_has_the_same_gate_and_rules(
+    hass: HomeAssistant,
+    media: Path,
+    hass_admin_user: MockUser,
+    hass_read_only_user: MockUser,
+) -> None:
+    async def _code(user: MockUser = hass_admin_user, **data: Any) -> str:
+        reply = await _ws_add(hass, user, **data)
+        assert not reply["success"]
+        assert _files(hass) == []
+        return str(reply["error"]["code"])
+
+    assert await _code(hass_read_only_user) == "unauthorized"
+    assert await _code(asset_id="x") == "not_found"
+    assert await _code(media_content_id="media-source://tts/x") == "invalid_asset"
+    assert await _code(document={"url": "https://e.com"}) == "invalid_asset"
+    assert await _code(document={"name": True}) == "invalid_asset"
+    reply = await _ws_add(hass, hass_admin_user)
+    assert reply["success"]
+    [document] = reply["result"]["asset"]["documents"]
+    assert document["name"] == "Boiler manual"
+    assert len(_files(hass)) == 1

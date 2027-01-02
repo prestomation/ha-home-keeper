@@ -54,8 +54,7 @@ documents or fewer. If you get an error, its message gives the cause.
 1. Put the file into a media folder of Home Assistant. On Home Assistant OS and in a container
    install, the folder is `/media`. In other installs, it is the folder `media` in the
    configuration folder. To copy a PDF, use a file share such as the Samba app, or use the
-   Terminal app. The upload button of the Media page takes images, video, and audio of 20 MB
-   or less.
+   Terminal app. The upload button of the Media page takes images, video, and audio.
 2. As an admin, call `home_keeper.add_asset_document`. Give the name or id of the appliance in
    `asset_id`, and give the document a `name`:
 
