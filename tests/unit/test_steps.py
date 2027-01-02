@@ -116,7 +116,7 @@ def test_clear_keeps_the_ids_on_the_entry_of_that_time():
         "skips": [{"ts": TS}],
     }
     stored = task["steps"]
-    steps.clear_for_next_time(task, TS)
+    steps.clear_for_next_time(task, TS, before={})
     assert _done(task) == [False, False, False]
     assert _done({"steps": stored}) == [True, False, True]
     assert task["completions"] == [
@@ -128,27 +128,27 @@ def test_clear_keeps_the_ids_on_the_entry_of_that_time():
 
 def test_clear_writes_a_skip_to_the_skip_log():
     task = {"steps": _steps(True), "completions": [{"ts": TS}], "skips": [{"ts": TS}]}
-    steps.clear_for_next_time(task, TS, log="skips")
+    steps.clear_for_next_time(task, TS, before={}, log="skips")
     assert task["completions"] == [{"ts": TS}]
     assert task["skips"] == [{"ts": TS, "steps_checked": ["s0"], "steps_total": 1}]
 
 
 def test_clear_of_a_task_with_no_steps_leaves_the_entry_as_it_is():
     task = {"steps": [], "completions": [{"ts": TS}]}
-    steps.clear_for_next_time(task, TS)
+    steps.clear_for_next_time(task, TS, before={})
     assert task == {"steps": [], "completions": [{"ts": TS}]}
 
 
 def test_clear_with_no_log_only_clears():
     task = {"steps": _steps(True)}
-    steps.clear_for_next_time(task, TS)
+    steps.clear_for_next_time(task, TS, before={})
     assert task == {"steps": _steps(False)}
 
 
 def test_a_replaced_entry_gives_its_ids_to_the_new_one_1_time():
     task = {"steps": _steps(True, True, False), "completions": [{"ts": TS}]}
     replaced = {"ts": TS, "steps_checked": ["s2", "s0"], "steps_total": 3}
-    steps.clear_for_next_time(task, TS, replaced=replaced)
+    steps.clear_for_next_time(task, TS, before={"completions": [replaced]})
     assert task["completions"][0]["steps_checked"] == ["s2", "s0", "s1"]
 
 
@@ -356,7 +356,7 @@ def test_an_import_calculates_the_check_of_a_group():
 
 def test_the_log_keeps_the_steps_that_count_and_the_done_groups():
     task = {"steps": _tree("p* >a* >b* q >c* >d r*"), "completions": [{"ts": TS}]}
-    steps.clear_for_next_time(task, TS)
+    steps.clear_for_next_time(task, TS, before={})
     assert _text(task["steps"]) == "p >a >b q >c >d r"
     (entry,) = task["completions"]
     assert entry == {
@@ -386,7 +386,7 @@ def test_the_log_keeps_the_steps_that_count_and_the_done_groups():
 )
 def test_an_undo_after_a_change_of_the_groups(now, after):
     task = {"steps": _tree("p* >a* >b* r*"), "completions": [{"ts": TS}]}
-    steps.clear_for_next_time(task, TS)
+    steps.clear_for_next_time(task, TS, before={})
     task["steps"] = _tree(now)
     steps.restore(task, task["completions"][0])
     assert _text(task["steps"]) == after
@@ -394,15 +394,21 @@ def test_an_undo_after_a_change_of_the_groups(now, after):
 
 def test_a_replaced_entry_gives_its_groups_to_the_new_one():
     task = {"steps": _tree("p* >a*"), "completions": [{"ts": TS}]}
-    replaced = {"steps_checked": ["c"], "steps_groups_checked": ["q"]}
-    steps.clear_for_next_time(task, TS, replaced=replaced)
+    replaced = {
+        "ts": TS,
+        "steps_total": 1,
+        "steps_checked": ["c"],
+        "steps_groups_checked": ["q"],
+    }
+    steps.clear_for_next_time(task, TS, before={"completions": [replaced]})
     assert task["completions"][0]["steps_checked"] == ["c", "a"]
     assert task["completions"][0]["steps_groups_checked"] == ["q", "p"]
 
 
 def test_a_replaced_entry_never_counts_more_than_its_total():
     task = {"steps": _tree("p* >r*"), "completions": [{"ts": TS}]}
-    steps.clear_for_next_time(task, TS, replaced={"steps_checked": ["p", "r"]})
+    earlier = {"ts": TS, "steps_checked": ["p", "r"], "steps_total": 2}
+    steps.clear_for_next_time(task, TS, before={"completions": [earlier]})
     (entry,) = task["completions"]
     assert (entry["steps_checked"], entry["steps_total"]) == (["p", "r"], 2)
 
@@ -426,6 +432,60 @@ def test_a_check_of_a_group_is_1_save_and_1_event(store, prep):  # noqa: F811
 
 async def _append(saves: list[int]) -> None:
     saves.append(1)
+
+
+# ── which step a check sets, and the checks at an import ─────────────────────
+
+
+def test_a_done_that_is_not_the_latest_keeps_the_checks_and_the_record():
+    task = {"steps": _tree("p* >a* r"), "completions": [{"ts": TS, "note": "new"}]}
+    record = {"steps_checked": ["r"], "steps_total": 2, "steps_groups_checked": ["p"]}
+    before = {"completions": [{"ts": TS, "note": "old", "cost": 5, **record}]}
+    steps.clear_for_next_time(task, TS, before=before, latest=False)
+    assert _text(task["steps"]) == "p* >a* r"
+    assert task["completions"] == [{"ts": TS, "note": "new", **record}]
+
+
+def test_a_second_done_of_a_task_with_no_steps_keeps_the_record():
+    task = {"steps": [], "completions": [{"ts": TS}]}
+    record = {"steps_checked": ["r"], "steps_total": 2}
+    steps.clear_for_next_time(task, TS, before={"completions": [{"ts": TS, **record}]})
+    assert task["completions"] == [{"ts": TS, **record}]
+
+
+@pytest.mark.parametrize(
+    ("sent", "after"),
+    [
+        # The checks of the file stay out, in the 2 directions.
+        ("p* >a* >b* r", "p >a >b* r*"),
+        ("p >a >b r", "p >a >b* r*"),
+        # A step that the file adds is open.
+        ("p >a >b r new*", "p >a >b* r* new"),
+        # The structure of the file wins, and each check goes with its step.
+        ("b r >a*", "b* r >a"),
+    ],
+)
+def test_an_import_keeps_the_stored_checks(sent, after):
+    stored = {"steps": _tree("p >a >b* r*")}
+    out = steps.for_import(_tree(sent), stored)
+    assert _text(models.normalize_steps(out, stored["steps"])) == after
+
+
+def test_an_import_finds_a_step_with_no_id_by_its_text():
+    stored = {"steps": _tree("a* b* c*")}
+    for step in stored["steps"][:2]:
+        step["text"] = "Same"
+    sent = [{"text": " Same "}, {"text": "New"}, {"text": "Same"}, {"text": "Same"}]
+    out = steps.for_import([*sent, {"id": "c", "text": "C"}], stored)
+    assert [step.get("id") for step in out] == ["a", None, "b", None, "c"]
+    # An id that the file names is not free for a step with the same text.
+    out = steps.for_import([{"text": "C"}, {"id": "c", "text": "Other"}], stored)
+    assert [step.get("id") for step in out] == [None, "c"]
+
+
+@pytest.mark.parametrize("sent", [None, "x", ["x"], [{"id": "a"}], [{"text": 5}]])
+def test_an_import_leaves_bad_steps_for_the_validator(sent):
+    assert steps.for_import(sent, {"steps": _tree("a")}) == sent
 
 
 # ── an import, and bad input ─────────────────────────────────────────────────

@@ -275,7 +275,7 @@ def test_b18_2_a_rename_keeps_the_mirror_its_labels_history_and_note():
     task["completions"] = [{"ts": NOW.isoformat()}]
     notes = {OLD: "Check the float", "binary_sensor.other": "x"}
 
-    assert pt.rename_problem_entity(tasks, notes, OLD, NEW) is True
+    assert pt.rename_problem_entity(tasks, (notes,), OLD, NEW) is True
     assert pt.problem_sensor_entity_id(task) == NEW
     assert notes == {NEW: "Check the float", "binary_sensor.other": "x"}
 
@@ -298,7 +298,7 @@ def test_b18_2_a_rename_keeps_the_mirror_its_labels_history_and_note():
 def test_b18_2_a_rename_without_a_note_moves_only_the_task():
     tasks, _ops, _ = _reconcile(_eligible(OLD, is_problem=False))
     notes: dict[str, str] = {}
-    assert pt.rename_problem_entity(tasks, notes, OLD, NEW) is True
+    assert pt.rename_problem_entity(tasks, (notes,), OLD, NEW) is True
     assert pt.problem_sensor_entity_id(_only(tasks)) == NEW
     assert notes == {}
 
@@ -306,7 +306,7 @@ def test_b18_2_a_rename_without_a_note_moves_only_the_task():
 def test_b18_2_a_rename_of_an_entity_with_no_mirror_changes_nothing():
     tasks, _ops, _ = _reconcile(_eligible(OLD, is_problem=False))
     notes = {"binary_sensor.a": "note"}
-    assert pt.rename_problem_entity(tasks, notes, "binary_sensor.a", NEW) is False
+    assert pt.rename_problem_entity(tasks, (notes,), "binary_sensor.a", NEW) is False
     assert notes == {"binary_sensor.a": "note"}
     assert pt.problem_sensor_entity_id(_only(tasks)) == OLD
 
@@ -316,7 +316,7 @@ def test_b18_2_a_rename_onto_an_existing_mirror_changes_nothing():
         {**_eligible(OLD, is_problem=False), **_eligible(NEW, is_problem=False)}
     )
     notes = {OLD: "old note"}
-    assert pt.rename_problem_entity(tasks, notes, OLD, NEW) is False
+    assert pt.rename_problem_entity(tasks, (notes,), OLD, NEW) is False
     assert notes == {OLD: "old note"}
     assert sorted(pt.problem_sensor_entity_id(t) for t in tasks.values()) == [
         OLD,
@@ -327,7 +327,7 @@ def test_b18_2_a_rename_onto_an_existing_mirror_changes_nothing():
 def test_b18_2_a_rename_to_the_same_id_changes_nothing():
     tasks, _ops, _ = _reconcile(_eligible(OLD, is_problem=False))
     notes = {OLD: "note"}
-    assert pt.rename_problem_entity(tasks, notes, OLD, OLD) is False
+    assert pt.rename_problem_entity(tasks, (notes,), OLD, OLD) is False
     assert notes == {OLD: "note"}
 
 
@@ -374,3 +374,65 @@ def test_467_a_live_name_replaces_the_name_from_the_registry():
     tasks2, ops, _ = _reconcile(live, tasks)
     assert _only(tasks2)["name"] == "Washer Problem"
     assert [kind for kind, _task in ops] == ["updated"]
+
+
+# ── the steps of a mirror (#658) ─────────────────────────────────────────────
+
+STEPS = [
+    {"id": "a", "text": "Close the valve", "done": True, "indent": 0},
+    {"id": "b", "text": "Dry the floor", "done": False, "indent": 1},
+]
+KEPT = [
+    {"id": "a", "text": "Close the valve", "indent": 0},
+    {"id": "b", "text": "Dry the floor", "indent": 1},
+]
+
+
+def _mirror(**over):
+    source = {"problem_sensor": {"entity_id": ENTITY}}
+    return {"source": source, "notes": "", "steps": [], **over}
+
+
+def test_remember_keeps_the_note_and_the_steps_with_no_checks():
+    notes, steps = {}, {}
+    task = _mirror(notes="Call the plumber.", steps=STEPS)
+    assert pt.remember(task, notes, steps) is True
+    assert (notes, steps) == ({ENTITY: "Call the plumber."}, {ENTITY: KEPT})
+    # A check is for 1 job, so it changes nothing here.
+    task["steps"] = [{**step, "done": True} for step in STEPS]
+    assert pt.remember(task, notes, steps) is False
+    assert pt.remember(_mirror(steps=STEPS), notes, steps) is True
+    assert (notes, steps) == ({}, {ENTITY: KEPT})
+    assert pt.remember(_mirror(), notes, steps) is True
+    assert pt.remember(_mirror(), notes, steps) is False
+    assert (notes, steps) == ({}, {})
+
+
+def test_remember_ignores_a_task_of_the_user():
+    notes, steps = {}, {}
+    assert pt.remember({"notes": "x", "steps": STEPS}, notes, steps) is False
+    assert (notes, steps) == ({}, {})
+
+
+def test_a_new_mirror_gets_the_steps_of_its_sensor_back():
+    kwargs = {"config_entry_id": "e1", "now": NOW}
+    saved = {ENTITY: KEPT, "binary_sensor.other": [{"id": "z", "text": "No"}]}
+    eligible = {ENTITY: {"name": "Leak", "is_problem": True}}
+    tasks, _ops, _changed = pt.reconcile_problem_tasks(
+        eligible, {}, steps_by_entity=saved, **kwargs
+    )
+    (task,) = tasks.values()
+    assert task["steps"] == [{**step, "done": False} for step in KEPT]
+    # A mirror that is there keeps its own steps.
+    task["steps"] = STEPS[:1]
+    tasks, _ops, _changed = pt.reconcile_problem_tasks(
+        eligible, tasks, steps_by_entity=saved, **kwargs
+    )
+    assert tasks[task["id"]]["steps"] == STEPS[:1]
+
+
+def test_a_rename_moves_each_saved_map():
+    notes, steps = {OLD: "Note"}, {OLD: KEPT}
+    task = _mirror(source={"problem_sensor": {"entity_id": OLD}})
+    assert pt.rename_problem_entity({"t": task}, (notes, steps), OLD, NEW) is True
+    assert (notes, steps) == ({NEW: "Note"}, {NEW: KEPT})

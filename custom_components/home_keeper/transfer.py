@@ -162,6 +162,7 @@ EXCLUDED_STORE_KEYS: tuple[tuple[str, str], ...] = (
         "problem_notes",
         "keyed by a live entity_id, which names nothing on another install",
     ),
+    ("problem_steps", "the same"),
     (
         "shopping_items",
         "bookkeeping for a mirror on someone else's to-do list, rebuilt by the sync",
@@ -954,8 +955,9 @@ def apply_history(
     occurrence was passed over then, and running its schedule math against today's
     clock would invent a date nobody ever saw.
 
-    The replay does not clear the steps of the task. They stay as the file has them, and
-    each entry keeps the step record that the file gives it.
+    The replay does not clear the steps of the task. A new task has them as the file has
+    them, and a stored task keeps its own checks (``steps.for_import``). Each entry
+    keeps the step record that the file gives it.
 
     No event is fired for any of this, by design. Backfilling a decade is not a
     decade of completions happening now, and firing one per entry would replay
@@ -1980,6 +1982,9 @@ def _plan_task(
     try:
         if matched is not None:
             matcher.claimed.add(matched)
+            if "steps" in payload:
+                sent = steps.for_import(payload["steps"], stored[matched])
+                payload = {**payload, "steps": sent}
             merged = models.merge_update(stored[matched], payload, now=now)
             counted = apply_history(merged, history, skip_entries, now=now)
             return (

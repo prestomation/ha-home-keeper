@@ -85,6 +85,16 @@ test.describe('Task steps (#658)', { tag: '@responsive' }, () => {
     expect(errors).toEqual([]);
   });
 
+  test('a check from another person shows on the open page', async ({ page }) => {
+    const errors = trackPanelErrors(page);
+    const panel = await openSteps(page);
+    for (const done of [true, false]) {
+      await callService('home_keeper', 'check_step', { task_id: taskId, step_id: STEPS[1], done });
+      await expect(step(panel, STEPS[1])).toBeChecked({ checked: done });
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('the editor adds a pasted list, moves a step, and asks before a removal', async ({
     page,
   }) => {

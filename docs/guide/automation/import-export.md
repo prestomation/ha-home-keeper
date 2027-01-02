@@ -150,7 +150,8 @@ value they have.
 An update adds the `history` and `skips` of the file to the entries the task has, in
 date order. When the task was done after the last date in the file, the task keeps
 its last completion and its due date. So an import of the same file again does not
-move a task back.
+move a task back. The task also keeps the checks of its [steps](../tasks/task-steps.md). Only a
+new task takes the checks of the file.
 
 When 2 appliances have the same name, an `appliance` or `parent_asset_id` that
 gives this name is an error. Use the `external_id` or the id of the appliance. An

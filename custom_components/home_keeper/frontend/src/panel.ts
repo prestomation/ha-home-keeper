@@ -115,7 +115,9 @@ import {
 } from './panel-tabs';
 import { releaseStaged, uploadStaged } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
+import { DataSubscription } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
+import type { OpenCheck } from './steps';
 import {
   NO_OVERLAY,
   isBusy,
@@ -470,7 +472,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
   // a re-render (which would drop focus) — only the live preview updates, in place.
   private _noteEdit: NoteTarget | null = null;
   _stepEdit: StepEditState | null = null;
-  _stepChecks = new Map<string, { done: boolean }>();
+  _openChecks: readonly OpenCheck[] = [];
   // Every live Markdown preview on screen — the inline note editors and the notes
   // fields in the edit forms/dialogs. All are built by `_attachNotePreview` (the only
   // constructor) and torn down together: they're rebuilt each render pass, and each
@@ -496,6 +498,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // Keep selectors/pickers current without a disruptive full re-render.
     for (const el of this._liveHassEls) el.hass = hass;
     feedTabsHass(this, hass);
+    if (this.isConnected) void this._push.update(hass);
     if (first && !this._loaded && !this._refreshing) void this._refresh();
     else this._liveRefresh(hass);
   }
@@ -529,9 +532,17 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     if (shouldLoad(this._live, busy, now)) void this._refresh();
   }
 
-  /** True when a live refresh must wait: the panel is not up, or the user is busy. */
+  /** The push for a change that no entity state shows, such as the check of a step by
+   *  another person (#658). The card uses the same one. */
+  private _push = new DataSubscription(() => {
+    this._live = refreshStep(this._live, { type: 'change' });
+    this._loadIfDue();
+  });
+
+  /** True when a live refresh must wait: the panel is not up, or the user is busy. A tap
+   *  on a step that waits for its answer loads the data itself. */
   private _liveBusy(): boolean {
-    return !this._loaded || !this.isConnected || this._busy();
+    return !this._loaded || !this.isConnected || this._busy() || this._openChecks.length > 0;
   }
 
   // ── overlays ────────────────────────────────────────────────────────────────
@@ -995,6 +1006,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     window.addEventListener('pagehide', this._onPageHide);
     document.addEventListener('visibilitychange', this._onPageHide);
     this._loadPrefs();
+    void this._push.update(this._hass);
     void this._init();
   }
 
@@ -1004,6 +1016,7 @@ export class HomeKeeperPanel extends HTMLElement implements PanelHost {
     // the element otherwise), plus any pending per-keystroke persist timers.
     teardownOverlay(this);
     this._closeDeferMenu();
+    this._push.stop();
     // Unmount took listeners and observers off the page, so the next render builds it again.
     this._renderedShell = '';
     // The sheet-threshold media query outlives the element, so its listener has to

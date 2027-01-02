@@ -6,7 +6,7 @@ implements:
   - custom_components/home_keeper/frontend/src/steps.ts
   - custom_components/home_keeper/frontend/src/panel-steps.ts
 related: [completions, store, recurrence, transfer, events-api, sensor-tasks, frontend]
-source_hash: 5ffc24a32d05
+source_hash: acc9b3cccf73
 ---
 
 # Task steps
@@ -57,6 +57,7 @@ show the same value, and the calculation replaces a `done` that an import sends 
 - `steps.check` on a group step sets each sub-step, in 1 save with 1 event.
 - A step that loses its last sub-step keeps the check that it showed, because that is the stored
   value. A step that gets its first sub-step follows the sub-step.
+- `steps.step_targets` gives the steps that a check sets.
 - `partlyDoneSteps` in `steps.ts` gives the group steps with some sub-steps done. `paintBoxes` sets
   the `indeterminate` property of their boxes, and a browser tells a screen reader "mixed".
 
@@ -78,29 +79,33 @@ ids of the group steps that were done. Then it clears each step. These paths cal
 - `problem_tasks.py`, which completes a mirrored task when its problem ends.
 - `testing.py`, the fake for other integrations.
 
-Only the latest Done or Skip clears. An older one fills in the log, so the checks of the open job
-stay. `store.delete_completion` and `store.delete_skip` call `steps.restore` for the latest entry.
-It checks the recorded steps again, and leaves a check that came after the Done. If the list
-changed in between, a group step follows its sub-steps of now, and a former group step gets its
-check from `steps_groups_checked`.
+Only the latest Done or Skip clears (`sensor_tasks.is_latest_decision`). An older one fills in the
+log, so the checks of the open job stay. A Done at the instant of an older one keeps its record.
+`store.delete_completion` and `store.delete_skip` call `steps.restore` for the latest entry. It
+checks the recorded steps again, and leaves a check that came after the Done. If the list changed
+in between, a group step follows its sub-steps of now, and a former group step gets its check from
+`steps_groups_checked`.
 
 `recurrence.apply_completion` never clears, because `transfer.apply_history` replays an old
 history through it. The scan `test_each_completion_path_clears_the_steps` in
-`tests/unit/test_architecture.py` fails on a new path that skips the clear.
+`tests/unit/test_architecture.py` fails on a new path that skips the clear. An import gives a new
+task the checks of the file. A task that is already here keeps its own (`steps.for_import`).
 
 ### Count
 
-Only a step with no sub-steps counts. `step_counts` and `step_checks` in
-`tests/fixtures/parity.json` are the parity rules: `stepCounts` and `settled` in `steps.ts` give
-the same result as `steps.py`. The event, the tab, the chips and the question of Done read the
-count.
+Only a step with no sub-steps counts. The event, the tab, the chips and the question of Done read
+the count. `tests/fixtures/parity.json` has 3 rules, `step_counts`, `step_checks` and
+`step_targets`, so that `steps.ts` and `steps.py` give the same result.
 
 ### Steps tab and editor
 
 `panel-steps.ts` draws the tab at `/home-keeper/tasks/<id>/steps`. A tap shows at once and changes
-the page in place (`patchChecklist`). `_stepChecks` holds the checks with no answer yet, and
-`withPendingChecks` puts them over each live load. A tap on a group step waits as a check on each
-sub-step. A check that fails goes back.
+the page in place (`patchChecklist`). `_openChecks` holds the taps with no answer, in order.
+`checksStep` in `steps.ts` is the reducer for a tap, an answer and a load. `withOpenChecks` puts the
+taps over the stored task, so the last tap wins and a tap that fails goes back. The last answer
+loads the data again. The store sends `SIGNAL_DATA_CHANGED`
+after each save, and `home_keeper/subscribe` gives it to each open page (`data-subscription.ts`),
+because Home Assistant sends no to-do push when no item changed.
 
 The editor is a draft in `_stepEdit`. The rules of its rows are pure functions in `steps.ts`. A
 pasted list adds 1 step for each line, whole or not at all. `stepLines` removes the list markers

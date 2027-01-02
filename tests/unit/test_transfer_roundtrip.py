@@ -281,6 +281,21 @@ def test_493_a_list_of_consumable_links_leaves_only_the_integration_source():
     assert document["home_keeper"]["skipped"] == {"consumable_links": 2}
 
 
+def test_an_import_into_a_task_that_is_here_keeps_its_checks():
+    # Export with 1 check, then Done, then an import of that file (#658).
+    task = _built({})
+    text = tr.document_to_yaml(
+        tr.build_document([task], [], area_names=AREA_NAMES, now=NOW)
+    )
+    for step in task["steps"]:
+        step["done"] = step["id"] != "step_1"
+    stored = {task["id"]: task}
+    plan = tr.plan_import(text, tasks=stored, assets={}, area_ids=AREA_IDS, now=NOW)
+    (record,) = plan.records
+    assert record.action == "update"
+    assert record.payload["steps"] == stored[task["id"]]["steps"]
+
+
 def test_the_checks_of_the_steps_survive_with_the_history():
     # Import replays the history with ``apply_completion``. That must not clear the
     # steps, because the checks are those of the job that is open now (#658).

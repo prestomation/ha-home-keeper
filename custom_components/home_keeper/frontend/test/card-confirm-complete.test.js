@@ -145,6 +145,12 @@ describe('the card and the steps of a task (#658)', () => {
     expect(chip((await mount({})).card)).toBeNull();
   });
 
+  it('leaves a step with sub-steps out of the count', async () => {
+    const group = [{ id: 'p', text: 'Water', done: false }, ...steps.map((s) => ({ ...s, indent: 1 }))];
+    const { card } = await mount({}, { steps: group });
+    expect(chip(card).getAttribute('label')).toBe('1 of 2 steps');
+  });
+
   it('asks before Done while a step is open', async () => {
     const { card, calls } = await mount({}, { steps });
     done(card).click();

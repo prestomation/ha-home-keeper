@@ -6,7 +6,7 @@
       "python": "custom_components/home_keeper/profiles.py::matches_filter",
       "typescript": "custom_components/home_keeper/frontend/src/card-filter.ts::profileMatches",
       "cases": "tests/fixtures/profile_filter_cases.json",
-      "min_cases": 64,
+      "min_cases": 74,
       "corpus": true
     },
     {
@@ -101,6 +101,13 @@
       "typescript": "custom_components/home_keeper/frontend/src/steps.ts::settled",
       "cases": "tests/fixtures/step_checks_cases.json",
       "min_cases": 11
+    },
+    {
+      "id": "step_targets",
+      "python": "custom_components/home_keeper/steps.py::step_targets",
+      "typescript": "custom_components/home_keeper/frontend/src/steps.ts::stepTargets",
+      "cases": "tests/fixtures/step_targets_cases.json",
+      "min_cases": 6
     }
   ]
 }

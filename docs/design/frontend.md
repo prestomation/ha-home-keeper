@@ -5,13 +5,13 @@ implements:
   - custom_components/home_keeper/frontend/src/panel.ts
   - custom_components/home_keeper/frontend/src/draft-step.ts
   - custom_components/home_keeper/frontend/src/refresh-machine.ts
+  - custom_components/home_keeper/frontend/src/data-subscription.ts
   - custom_components/home_keeper/frontend/src/overlay-state.ts
   - custom_components/home_keeper/frontend/src/panel-host.ts
   - custom_components/home_keeper/frontend/src/panel-chips.ts
   - custom_components/home_keeper/frontend/src/panel-controls.ts
   - custom_components/home_keeper/frontend/src/panel-detail.ts
-  - custom_components/home_keeper/frontend/src/panel-icons.ts
-  - custom_components/home_keeper/frontend/src/panel-indent.ts
+  - custom_components/home_keeper/frontend/src/panel-i*.ts
   - custom_components/home_keeper/frontend/src/panel-list*.ts
   - custom_components/home_keeper/frontend/src/panel-parts.ts
   - custom_components/home_keeper/frontend/src/parts-overview.ts
@@ -37,7 +37,7 @@ implements:
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 48057c688099
+source_hash: 84da0d125860
 ---
 
 # Frontend
@@ -101,10 +101,10 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 ### Data and refresh
 
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
-when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
-change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. The panel waits while `_busy()`; a load that ends under a new overlay renders when it
-closes. A change in 2 s of its own clean load is its echo. `panel-list-patch.ts` redraws rows.
+when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, and the pushes of
+`data-subscription.ts`). A change during a load or before a failed one loads again. A `_refresh`
+in a load waits for the next one. The panel waits while `_busy()` or while a tap on a step has no
+answer. A load under a new overlay renders when it closes. `panel-list-patch.ts` redraws rows.
 
 ### Task layouts, the list bar, preferences and styles
 
@@ -121,7 +121,7 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 ### Dashboard card
 
 `card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`todo/item/subscribe`; an admin listens for `home_keeper_task_completed`. A tap on the left part of
+`home_keeper/subscribe`; an admin also hears `home_keeper_task_completed`. A tap on the left of
 a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
 toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
 [photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one

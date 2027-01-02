@@ -32,7 +32,7 @@ import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
 import { dialogCoverEl } from './panel-photo-markup';
-import { openStepsQuestion, withPendingChecks } from './steps';
+import { openStepsQuestion, withOpenChecks } from './steps';
 import { coverOf } from './task-photos';
 import type { Completion, Hass, Task } from './types';
 import { guardWrite, setBtnWeight, taskRecordsReading, toast } from './utils';
@@ -227,7 +227,7 @@ export async function confirmOpenSteps(
   onYes: () => void | Promise<void>,
 ): Promise<void> {
   // The action sheet keeps the task that it opened with, so read the task as it is now.
-  const now = withPendingChecks(p._tasks.find((x) => x.id === task.id) ?? task, p._stepChecks);
+  const now = withOpenChecks(p._tasks.find((x) => x.id === task.id) ?? task, p._openChecks);
   const question = openStepsQuestion(now);
   if (question) openConfirm(p, { ...question, onConfirm: () => void onYes() }, 'primary');
   else await onYes();

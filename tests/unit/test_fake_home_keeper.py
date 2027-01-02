@@ -227,6 +227,17 @@ def test_a_check_of_a_group_sets_its_sub_steps(hk):
     assert (entry["steps_checked"], entry["steps_total"]) == (["b"], 3)
 
 
+def test_a_second_done_at_the_same_instant_clears_the_steps_too(hk):
+    task_id = _add_prep(hk)
+    when = "2026-09-01T09:00:00+00:00"
+    for step_id in ("a", "b"):
+        _call(hk, "check_step", task_id=task_id, step_id=step_id, done=True)
+        _call(hk, "complete_task", task_id=task_id, completed_at=when)
+        assert _checked(hk, task_id) == []
+    (entry,) = hk.tasks[task_id]["completions"]
+    assert entry["steps_checked"] == ["a", "b"]
+
+
 def test_a_check_in_an_add_or_an_edit_is_refused(hk):
     steps = [{"text": "Drain", "done": True}]
     refused = sys.modules["hk.models"].TaskValidationError

@@ -836,6 +836,10 @@ SIGNAL_DECLARATIVE_SPECS_CHANGED = f"{DOMAIN}_declarative_specs_changed"
 # Dispatcher signal: the stock of a part changed. The part entities (spares number,
 # low-stock sensor) write their state at once, before the debounced refresh.
 SIGNAL_PART_STOCK_CHANGED = f"{DOMAIN}_part_stock_changed"
+
+# The store sends this after each save. ``home_keeper/subscribe`` passes it on to the
+# open panels and cards, because an entity state does not show each change (#658).
+SIGNAL_DATA_CHANGED = f"{DOMAIN}_data_changed"
 # Bus events fired on spec-level mutations. Managed tasks still emit the standard
 # ``home_keeper_task_*`` events; automations filter to declarative tasks via
 # ``managed_by.integration == "home_keeper"`` +

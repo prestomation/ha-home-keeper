@@ -1,4 +1,5 @@
 /** The Steps tab of the task page (#658), its editor, and the question of Done. */
+import * as fc from 'fast-check';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { HomeKeeperPanel } from '../src/panel.ts';
 
@@ -64,7 +65,18 @@ function checked(steps, id, done) {
 async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
   let task = structuredClone({ ...TASK, ...over });
   const sent = [];
+  const pushes = [];
+  let loads = 0;
   const hass = {
+    // A message comes at once, and then after each change.
+    connection: {
+      subscribeEvents: async () => () => {},
+      subscribeMessage: async (cb) => {
+        pushes.push(cb);
+        cb({});
+        return () => {};
+      },
+    },
     language: 'en',
     states: {},
     devices: {},
@@ -75,6 +87,7 @@ async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
       if (held) await held;
       switch (msg.type) {
         case 'home_keeper/get_tasks':
+          loads++;
           return { tasks: [structuredClone(task)] };
         case 'home_keeper/check_step':
           task.steps = checked(task.steps, msg.step_id, msg.done);
@@ -105,7 +118,12 @@ async function mount(over = {}, { path = '/tasks/t1/steps', answer } = {}) {
   const q = (sel) => panel.shadowRoot.querySelector(sel);
   const all = (sel) => [...panel.shadowRoot.querySelectorAll(sel)];
   await waitFor(() => all('.hk-subtab').length || all('#hk-list ha-card').length);
-  return { panel, sent, q, all };
+  /** Another person checks a step: no entity state changes. */
+  const elsewhere = (id, done) => {
+    task.steps = checked(task.steps, id, done);
+    for (const cb of pushes) cb({});
+  };
+  return { panel, sent, q, all, elsewhere, loads: () => loads };
 }
 
 const scrim = () => document.querySelector('.hk-confirm-scrim');
@@ -221,10 +239,10 @@ describe('the Steps tab', () => {
     expect(boxes(all)).toBe('xxxxo');
     for (const n of [0, 1]) {
       expect(await answer(n)).toBe('xxxxo');
-      expect(panel._stepChecks.size).toBeGreaterThan(0);
+      expect(panel._openChecks.length).toBeGreaterThan(0);
     }
     expect(await answer(2)).toBe('xxxxo');
-    expect(panel._stepChecks.size).toBe(0);
+    expect(panel._openChecks.length).toBe(0);
   });
 
   it('a live load keeps a group tap that waits', async () => {
@@ -233,6 +251,68 @@ describe('the Steps tab', () => {
     await panel._refresh();
     expect(boxes(all)).toBe('xxxxo');
     expect(await answer(0)).toBe('xxxxo');
+  });
+
+  it('shows the check that another person made', async () => {
+    const { all, elsewhere } = await mount(GROUP);
+    elsewhere('r', true);
+    await waitFor(() => boxes(all) === '-xoox');
+  });
+
+  it('a push during a tap waits for the answer, and then there is 1 load', async () => {
+    const { all, answer, tap, elsewhere, loads } = await held();
+    const before = loads();
+    tap('b');
+    elsewhere('r', true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(loads()).toBe(before);
+    await answer(0);
+    await waitFor(() => boxes(all) === '-xxox');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(loads()).toBe(before + 1);
+  });
+
+  it('loads the data again after the last answer, also after a failure', async () => {
+    for (const good of [true, false]) {
+      const { answer, tap, loads } = await held();
+      const before = loads();
+      tap('b');
+      tap('c');
+      await answer(0, good);
+      expect(loads()).toBe(before);
+      await answer(1, good);
+      await waitFor(() => loads() === before + 1);
+    }
+  });
+
+  it('shows the same count on each surface', async () => {
+    const item = fc.record({ done: fc.boolean(), indent: fc.constantFrom(0, 1) });
+    const lists = fc.array(item, { minLength: 1, maxLength: 8 });
+    const property = fc.asyncProperty(lists, async (list) => {
+      const steps = list.map((s, i) => ({ id: `s${i}`, text: `S${i}`, ...s, indent: i && s.indent }));
+      // By hand: a step counts when the next one is not its sub-step.
+      const leaves = steps.filter((s, i) => s.indent || !steps[i + 1]?.indent);
+      const done = leaves.filter((s) => s.done).length;
+      const n = leaves.length;
+      const { panel, q } = await mount({ steps });
+      const word = n === 1 ? 'step' : 'steps';
+      expect(q('.hk-steps-count').textContent).toBe(`Steps completed: ${done} of ${n}`);
+      expect(q('.hk-subtab[data-tab="steps"] .hk-subtab-count').textContent).toBe(`${done}/${n}`);
+      expect(q('.hk-asset-head .hk-steps-chip').getAttribute('label')).toBe(`${done} of ${n} ${word}`);
+      const meter = q('.hk-steps-progress .hk-meter');
+      expect(meter.getAttribute('aria-valuenow')).toBe(String(done));
+      expect(meter.getAttribute('aria-valuemax')).toBe(String(n));
+      if (done < n) {
+        await panel._complete(panel._tasks[0]);
+        expect(scrim().textContent).toContain(`Steps completed: ${done} of ${n}`);
+        press('Cancel');
+      }
+      panel.route = { prefix: '/home-keeper', path: '/tasks' };
+      await waitFor(() => q('#hk-list .hk-steps-chip'));
+      expect(q('#hk-list .hk-steps-chip').getAttribute('label')).toBe(`${done}/${n} ${word}`);
+      panel.remove();
+    });
+    await fc.assert(property, { numRuns: 15 });
   });
 
   it('shows what is stored after 1 of 2 taps failed', async () => {
@@ -274,7 +354,7 @@ describe('the Steps tab', () => {
     await panel._refresh();
     expect(q('[data-step-check="b"]').checked).toBe(true);
     release();
-    await waitFor(() => !panel._stepChecks.size);
+    await waitFor(() => !panel._openChecks.length);
     expect(q('[data-step-check="b"]').checked).toBe(true);
     expect(q('.hk-subtab[data-tab="steps"] .hk-subtab-count').textContent).toBe('2/3');
   });
@@ -475,6 +555,25 @@ describe('the step editor', () => {
     expect(sent).toEqual([]);
   });
 
+  it('closes with its page, and the next page loads a change that waited', async () => {
+    const { panel, q, elsewhere, loads } = await edit();
+    type(q('[data-step-row="b"] input'), 'Changed');
+    const before = loads();
+    elsewhere('b', true);
+    await new Promise((r) => setTimeout(r, 20));
+    // The draft stays while the editor is open.
+    expect(loads()).toBe(before);
+    expect(q('[data-step-row="b"] input').value).toBe('Changed');
+    panel.route = { prefix: '/home-keeper', path: '/tasks/t1/schedule' };
+    expect(panel._stepEdit).toBeNull();
+    expect(panel._isOpen('steps')).toBe(false);
+    await waitFor(() => loads() > before);
+    panel.route = { prefix: '/home-keeper', path: '/tasks/t1/steps' };
+    await waitFor(() => q('[data-step-check="b"]')?.checked);
+    expect(q('.hk-steps-editor')).toBeNull();
+    expect(q('.hk-step:has([data-step-check="b"]) span').textContent).toBe('Cover the pump');
+  });
+
   it('drops the draft on Cancel', async () => {
     const { sent, q, all } = await edit();
     type(q('[data-step-row="b"] input'), 'Changed');
@@ -498,6 +597,27 @@ describe('Done with open steps', () => {
     press('Complete task');
     await waitFor(() => sent.length);
     expect(sent[0]).toMatchObject({ type: 'home_keeper/complete_task', task_id: 't1' });
+  });
+
+  it('reads the task as it is now, and not as the action sheet got it', async () => {
+    const { panel, sent, elsewhere, loads } = await mount();
+    const old = structuredClone(panel._tasks[0]);
+    const before = loads();
+    elsewhere('b', true);
+    elsewhere('c', true);
+    await waitFor(() => loads() > before && panel._tasks[0].steps.every((s) => s.done));
+    await panel._complete(old);
+    expect(scrim()).toBeNull();
+    expect(sent.map((m) => m.type)).toEqual(['home_keeper/complete_task']);
+  });
+
+  it('counts the taps that wait for an answer', async () => {
+    const { panel, q } = await mount({}, {
+      answer: (m) => (/check_step/.test(m.type) ? new Promise(() => {}) : null),
+    });
+    q('[data-step-check="b"]').click();
+    await panel._complete(panel._tasks[0]);
+    expect(scrim().textContent).toContain('Steps completed: 2 of 3');
   });
 
   it('completes at once when each step is done', async () => {

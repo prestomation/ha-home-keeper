@@ -1,4 +1,4 @@
-import { companionKeys } from './card-filter';
+import { companionKeys, profileLabel } from './card-filter';
 import { getLanguage, t, tn } from './i18n';
 import { MAX_ONE_OFF_RETENTION_DAYS } from './limits';
 import {
@@ -2994,6 +2994,7 @@ export function profileSchema(companions: CompanionOption[] = []): FormField[] {
     // Excludes by kind rather than by id, so it is a switch and not a picker: an
     // auto-created buy reminder has no label or area of its own to name.
     { name: 'exclude_shopping', selector: selBool() },
+    { name: 'include_use_tasks', selector: selBool() },
   ];
 }
 
@@ -3011,6 +3012,7 @@ export function profileFormData(p: Profile): Record<string, unknown> {
     exclude_devices: p.filter.exclude_devices,
     exclude_companions: p.filter.exclude_companions,
     exclude_shopping: p.filter.exclude_shopping ?? false,
+    include_use_tasks: p.filter.include_use_tasks ?? false,
   };
 }
 
@@ -3041,6 +3043,7 @@ export function profileFormToProfile(
       exclude_devices: strList(data.exclude_devices),
       exclude_companions: strList(data.exclude_companions),
       exclude_shopping: Boolean(data.exclude_shopping),
+      include_use_tasks: Boolean(data.include_use_tasks),
     },
   };
 }
@@ -3111,7 +3114,7 @@ export function notificationProfileSchema(profiles: Profile[]): FormField[] {
     {
       name: 'profile_id',
       required: true,
-      selector: selSelect(profiles.map((p) => ({ value: p.id, label: p.name }))),
+      selector: selSelect(profiles.map((p) => ({ value: p.id, label: profileLabel(p, profiles) }))),
     },
   ];
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 import voluptuous as vol
@@ -195,3 +196,32 @@ async def test_an_import_keeps_the_indent(hass: HomeAssistant, hk) -> None:
     tasks = coordinator(hass).store.list_tasks()
     (task,) = [t for t in tasks if t["name"] == "Flush"]
     assert task["steps"] == before
+
+
+async def test_an_open_page_hears_of_each_change(hass: HomeAssistant, hk) -> None:
+    """Also of a change that no entity state shows, and after a reload of the entry."""
+    task_id = await _add(hass)
+    step_id = _task(hass, task_id)["steps"][0]["id"]
+    sent: list[dict[str, Any]] = []
+    connection = Mock(subscriptions={}, send_message=sent.append)
+    handler, _schema = hass.data["websocket_api"]["home_keeper/subscribe"]
+    handler(hass, connection, {"id": 7, "type": "home_keeper/subscribe"})
+    connection.send_result.assert_called_once_with(7)
+    push = {"id": 7, "type": "event", "event": {}}
+    assert sent == [push]
+
+    check = {"task_id": task_id, "step_id": step_id, "done": True}
+    await _call(hass, "check_step", **check)
+    assert sent == [push] * 2
+    # The same check again changes nothing.
+    await _call(hass, "check_step", **check)
+    assert sent == [push] * 2
+
+    await hass.config_entries.async_reload(hk.entry_id)
+    await hass.async_block_till_done()
+    sent.clear()
+    await _call(hass, "check_step", **{**check, "done": False})
+    assert sent == [push]
+    connection.subscriptions[7]()
+    await _call(hass, "check_step", **check)
+    assert sent == [push]

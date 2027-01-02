@@ -5,7 +5,7 @@ implements:
   - custom_components/home_keeper/store.py
   - custom_components/home_keeper/lifecycle.py
 related: [architecture, coordinator-entities, events-api, transfer, appliances, completions]
-source_hash: ab611f107c0b
+source_hash: ddc641e5046f
 ---
 
 # Store
@@ -48,7 +48,7 @@ version and no migrate function. `HomeKeeperStore._save` writes these top-level 
 |---|---|
 | `tasks` | task id to task dict |
 | `assets` | appliance id to appliance dict, with parts, documents and archived history |
-| `problem_notes` | problem sensor `entity_id` to the note of its mirror task |
+| `problem_notes`, `problem_steps` | problem sensor `entity_id` to the note and the steps of its mirror |
 | `shopping_items` | `asset_id:part_id` to the to-do item that mirrors a buy reminder |
 | `declarative_companions` | spec id to a declarative companion spec |
 | `todo_list_items` | profile and task key to the item on a synced to-do list |

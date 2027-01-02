@@ -22,6 +22,7 @@
  *   commit at a time, alongside the region that needs it.
  */
 
+import type { OpenCheck } from './steps';
 import type { ConfirmHandle } from './confirm-dialog';
 import type { LabelDialogState } from './panel-labels';
 import type { SkipState, SnoozeState } from './defer';
@@ -212,7 +213,7 @@ export interface PanelHost extends HTMLElement {
   /** Open the step editor with this draft, or close it with null. */
   _setStepEdit(edit: StepEditState | null): void;
   /** The step checks that the backend did not confirm yet, by `steps.pendingKey`. */
-  _stepChecks: Map<string, { done: boolean }>;
+  _openChecks: readonly OpenCheck[];
   /** Open the spend sheet and move focus into it. */
   _openSpendSheet(): void;
   /** Close the spend sheet and give focus back to the spend button. */

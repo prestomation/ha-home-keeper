@@ -6,13 +6,14 @@ import { buildTaskPayload, duplicateTaskSeed } from '../src/forms.ts';
 import { MAX_STEP_TEXT_LEN, MAX_TASK_STEPS } from '../src/limits.ts';
 import {
   addStepRows,
+  checksStep,
   dropStepRow,
   indentStepRow,
   moveStepRow,
+  openCheck,
   partlyDoneSteps,
   openSteps,
   openStepsQuestion,
-  pendingKey,
   removedSteps,
   stepCountText,
   stepIndent,
@@ -20,10 +21,8 @@ import {
   stepRows,
   stepRowsProblem,
   stepsPayload,
-  tappedSteps,
   taskSteps,
-  withPendingChecks,
-  withStepsDone,
+  withOpenChecks,
 } from '../src/steps.ts';
 
 const steps = (...done) => done.map((d, i) => ({ id: `s${i}`, text: `Step ${i}`, done: d }));
@@ -79,44 +78,121 @@ describe('the count and the question', () => {
   });
 });
 
-describe('pending checks', () => {
-  const task = { id: 't1', name: 'Prep', steps: steps(false, true) };
+describe('the taps with no answer', () => {
+  const task = { id: 't1', name: 'Prep', steps: steps(true, false) };
+  const other = { ...task, id: 't2' };
+  const done = (t) => t.steps.map((s) => s.done);
 
-  it('puts the pending checks of this task on it, and leaves the stored task', () => {
-    const pending = new Map([
-      [pendingKey('t1', 's0'), { done: true }],
-      [pendingKey('t1', 's1'), { done: false }],
-      [pendingKey('t2', 's0'), { done: false }],
-    ]);
-    expect(withPendingChecks(task, pending)).toEqual({ ...task, steps: steps(true, false) });
-    expect(task.steps).toEqual(steps(false, true));
+  it('shows the last tap on each step of this task, and leaves the stored task', () => {
+    const open = [
+      openCheck(task, 's0', false),
+      openCheck(task, 's1', false),
+      openCheck(task, 's1', true),
+      openCheck(other, 's0', true),
+    ];
+    expect(done(withOpenChecks(task, open))).toEqual([false, true]);
+    expect(done(task)).toEqual([true, false]);
+    expect(withOpenChecks(task, open.slice(3))).toBe(task);
   });
 
-  it('gives the same task back when nothing is pending', () => {
-    expect(withPendingChecks(task, new Map())).toBe(task);
+  it('a good answer changes 1 task, and a failed one changes none', () => {
+    const check = openCheck(task, 's1', true);
+    const start = { tasks: [task, other], open: [] };
+    const waits = checksStep(start, { type: 'tap', check });
+    expect(waits).toEqual({ tasks: [task, other], open: [check] });
+    const ok = checksStep(waits, { type: 'answer', check, ok: true });
+    expect(done(ok.tasks[0])).toEqual([true, true]);
+    expect(ok.tasks[1]).toBe(other);
+    expect(ok.open).toEqual([]);
+    expect(checksStep(waits, { type: 'answer', check, ok: false })).toEqual(start);
   });
 
-  it('sets 1 step of 1 task', () => {
-    const other = { ...task, id: 't2' };
-    const out = withStepsDone([task, other], 't1', ['s0'], true);
-    expect(out[0].steps).toEqual(steps(true, true));
-    expect(out[1]).toBe(other);
+  it('a tap on a step that is gone waits for its answer and shows nothing', () => {
+    const check = openCheck(task, 'gone', true);
+    expect(check.ids).toEqual([]);
+    expect(done(withOpenChecks(task, [check]))).toEqual([true, false]);
+  });
+
+  // The page against a small server that answers in order. The model is the server and
+  // the list of the taps that wait.
+  const IDS = ['p', 'a', 'b', 'r'];
+  const CHILDREN = { p: ['a', 'b'] };
+  const setOn = (server, id, value) => {
+    for (const x of CHILDREN[id] ?? [id]) server[x] = value;
+  };
+  const view = (r) => {
+    const shown = withOpenChecks(r.state.tasks[0], r.state.open);
+    return Object.fromEntries(shown.steps.map((s) => [s.id, s.done]));
+  };
+  const full = (leaves) => ({ ...leaves, p: leaves.a && leaves.b });
+  const load = (m, r) => {
+    const now = full(m.server);
+    const list = tree('p >a >b r').map((s) => ({ ...s, done: now[s.id] }));
+    r.state = checksStep(r.state, { type: 'load', tasks: [{ id: 't1', steps: list }] });
+    if (!m.waits.length) m.other = false;
+  };
+  const verify = (m, r) => {
+    const want = { ...m.server };
+    for (const { id, value } of m.waits) setOn(want, id, value);
+    const shown = view(r);
+    expect(r.state.open).toHaveLength(m.waits.length);
+    expect(shown.p).toBe(shown.a && shown.b);
+    // After a change by another person, only a load after the last answer is sure.
+    const sure = m.other ? m.waits.flatMap(({ id }) => CHILDREN[id] ?? [id]) : ['a', 'b', 'r'];
+    for (const id of sure) expect([id, shown[id]]).toEqual([id, want[id]]);
+  };
+  const command = (name, check, run) => ({
+    check,
+    run(m, r) {
+      run(m, r);
+      verify(m, r);
+    },
+    toString: () => name,
+  });
+  const always = () => true;
+  const tap = (id, value) =>
+    command(`tap ${id} ${value}`, always, (m, r) => {
+      const check = openCheck(r.state.tasks[0], id, value);
+      r.state = checksStep(r.state, { type: 'tap', check });
+      m.waits.push({ id, value, check });
+    });
+  const answer = (ok) =>
+    command(`answer ${ok}`, (m) => m.waits.length > 0, (m, r) => {
+      const { id, value, check } = m.waits.shift();
+      if (ok) setOn(m.server, id, value);
+      r.state = checksStep(r.state, { type: 'answer', check, ok });
+    });
+  const another = (id, value) =>
+    command(`another person ${id} ${value}`, always, (m) => {
+      setOn(m.server, id, value);
+      m.other = true;
+    });
+
+  it('shows the last tap, and the server when no tap waits', () => {
+    const id = fc.constantFrom(...IDS);
+    const commands = [
+      fc.tuple(id, fc.boolean()).map(([i, v]) => tap(i, v)),
+      fc.boolean().map(answer),
+      fc.constant(command('load', always, load)),
+      fc.tuple(id, fc.boolean()).map(([i, v]) => another(i, v)),
+    ];
+    fc.assert(
+      fc.property(fc.commands(commands, { maxCommands: 30 }), (cmds) => {
+        const setup = () => {
+          const model = { server: { a: false, b: false, r: false }, waits: [], other: false };
+          const real = { state: { tasks: [{ id: 't1', steps: tree('p >a >b r') }], open: [] } };
+          return { model, real };
+        };
+        fc.modelRun(setup, cmds);
+      }),
+      { numRuns: 500 },
+    );
   });
 });
 
 describe('a group of steps', () => {
   it('sums up its sub-steps, whatever the backend sends', () => {
     expect(treeText(taskSteps({ steps: tree('p* >a >b* q >c*') }))).toBe('p >a >b* q* >c*');
-  });
-
-  it.each([
-    ['p', ['a', 'b']],
-    ['a', ['a']],
-    ['r', ['r']],
-    ['q', ['c']],
-    ['gone', ['gone']],
-  ])('a tap on %s sets %j', (id, ids) => {
-    expect(tappedSteps({ steps: tree('p >a >b r q >c') }, id)).toEqual(ids);
   });
 
   it('is partly done with some sub-steps done', () => {
@@ -127,9 +203,10 @@ describe('a group of steps', () => {
 
   it('shows the taps that wait, and the group that they complete', () => {
     const task = { id: 't1', steps: tree('p >a* >b r') };
-    const wait = (id, done) => withPendingChecks(task, new Map([[pendingKey('t1', id), { done }]]));
-    expect(treeText(wait('b', true).steps)).toBe('p* >a* >b* r');
-    expect(treeText(wait('a', false).steps)).toBe('p >a >b r');
+    const wait = (id, done) => treeText(withOpenChecks(task, [openCheck(task, id, done)]).steps);
+    expect(wait('b', true)).toBe('p* >a* >b* r');
+    expect(wait('a', false)).toBe('p >a >b r');
+    expect(wait('p', true)).toBe('p* >a* >b* r');
   });
 
   it('leaves the group out of the question of Done', () => {

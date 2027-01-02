@@ -117,6 +117,9 @@ def _profile_case(draw: st.DrawFn) -> dict[str, Any]:
     source = draw(_sources)
     if source is not None:
         task["source"] = source
+    rec_type = draw(st.sampled_from([None, "floating", "use", "triggered"]))
+    if rec_type is not None:
+        task["recurrence_type"] = rec_type
 
     def ids(pool: tuple[str, ...]) -> list[str]:
         # Empty 2 times in 3, so that enough tasks clear every list.
@@ -140,6 +143,8 @@ def _profile_case(draw: st.DrawFn) -> dict[str, Any]:
             filt[key] = ids(pool)
     if draw(st.booleans()):
         filt["exclude_shopping"] = draw(st.booleans())
+    if draw(st.booleans()):
+        filt["include_use_tasks"] = draw(st.booleans())
     return {"task": task, "filter": filt, "now": now}
 
 

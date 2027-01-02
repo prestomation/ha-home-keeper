@@ -63,7 +63,7 @@ from .const import (
 )
 from .reconcile import is_use_task, stock_links
 from .resolve import resolve_step_id
-from .sensor_tasks import latest_decision_ts
+from .sensor_tasks import is_latest_decision, latest_decision_ts
 from .service_errors import store_errors
 from .store import _changed_fields as _store_changed_fields
 from .store import _check_deletable, _reject_completion_blocked
@@ -392,12 +392,12 @@ class FakeHomeKeeper:
         # contributing integration naturally would).
         if isinstance(when, str):
             when = dt_util.parse_datetime(when) or now
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=now.tzinfo)
         updated = recurrence.apply_completion(dict(task), when, now=now)
         # The latest Done clears the steps, like the real store.
-        ts = str(updated["last_completed"])
-        latest = latest_decision_ts(updated)
-        if ts == latest and ts != task.get("last_completed"):
-            steps.clear_for_next_time(updated, ts)
+        latest = is_latest_decision(task, when)
+        steps.clear_for_next_time(updated, when.isoformat(), before=task, latest=latest)
         self.tasks[task_id] = updated
         # Completing a task linked to a consumable draws the spares off the part, at
         # Home Keeper's own chokepoint — so it happens whatever the ``origin`` is, and

@@ -926,6 +926,8 @@ ENTITY_PLATFORMS: tuple[EntityPlatformSpec, ...] = (
 # ── Internal surfaces (modelled and tested, not published) ───────────────────
 
 WEBSOCKET_COMMANDS: tuple[WebsocketSpec, ...] = (
+    # Read-only: a message with no data after each change, so an open page loads again.
+    WebsocketSpec("home_keeper/subscribe"),
     WebsocketSpec("home_keeper/get_tasks", service="list_tasks"),
     WebsocketSpec("home_keeper/add_task", service="add_task"),
     WebsocketSpec("home_keeper/update_task", service="update_task"),

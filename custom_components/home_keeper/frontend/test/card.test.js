@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { FILTER_OPTS, HomeKeeperCard, RECURRENCE_OPTS, todoEntityId } from '../src/card.ts';
+import { FILTER_OPTS, HomeKeeperCard, RECURRENCE_OPTS } from '../src/card.ts';
 
 // The card waits for HA's lazy components before first paint and renders them.
 // Register lightweight stand-ins so `whenDefined` resolves and the markup is
@@ -1339,20 +1339,20 @@ describe('HomeKeeperCard editor options (F05-9)', () => {
   });
 });
 
-describe('HomeKeeperCard to-do item subscription (F09-3)', () => {
+describe('HomeKeeperCard data subscription (F09-3)', () => {
   function connection() {
     const conn = { msgs: [], callbacks: [], unsubs: 0 };
     conn.subscribeEvents = async () => () => {};
     conn.subscribeMessage = async (cb, msg) => {
       conn.msgs.push(msg);
       conn.callbacks.push(cb);
-      cb({ items: [] }); // Home Assistant sends the current items at once.
+      cb({}); // The first message comes at once.
       return () => conn.unsubs++;
     };
     return conn;
   }
 
-  it('F09-3: refreshes on a to-do push, also for a non-admin user', async () => {
+  it('F09-3: refreshes on a push, also for a non-admin user', async () => {
     let name = 'Replace filter';
     let gets = 0;
     const conn = connection();
@@ -1370,14 +1370,12 @@ describe('HomeKeeperCard to-do item subscription (F09-3)', () => {
       },
     };
     await waitFor(() => sr(card)?.querySelector('.hk-row'));
-    expect(conn.msgs).toEqual([
-      { type: 'todo/item/subscribe', entity_id: 'todo.home_keeper_tasks' },
-    ]);
+    expect(conn.msgs).toEqual([{ type: 'home_keeper/subscribe' }]);
     await new Promise((r) => setTimeout(r, 30));
-    // The first message (the current items) does not cause a second load.
+    // The first message does not cause a second load.
     expect(gets).toBe(1);
     name = 'Replace the HVAC filter';
-    conn.callbacks[0]({ items: [] });
+    conn.callbacks[0]({});
     await waitFor(() => sr(card).textContent.includes('Replace the HVAC filter'));
     expect(gets).toBe(2);
     // One subscription per connection.
@@ -1388,25 +1386,12 @@ describe('HomeKeeperCard to-do item subscription (F09-3)', () => {
     expect(conn.unsubs).toBe(1);
   });
 
-  it('F09-3: uses the registry entity id of the Home Keeper to-do list', () => {
-    expect(todoEntityId(undefined)).toBe('todo.home_keeper_tasks');
-    expect(
-      todoEntityId({
-        entities: {
-          'todo.shopping': { entity_id: 'todo.shopping', platform: 'shopping_list' },
-          'sensor.hk': { entity_id: 'sensor.hk', platform: 'home_keeper' },
-          'todo.chores': { entity_id: 'todo.chores', platform: 'home_keeper' },
-        },
-      }),
-    ).toBe('todo.chores');
-  });
-
   it('F09-3: does not try again on a connection that refused it', async () => {
     const conn = { calls: 0 };
     conn.subscribeEvents = async () => () => {};
     conn.subscribeMessage = async () => {
       conn.calls++;
-      throw { code: 'invalid_entity_id' };
+      throw { code: 'unknown_command' };
     };
     const card = makeCard();
     const callWS = async () => ({ tasks: sampleTasks });

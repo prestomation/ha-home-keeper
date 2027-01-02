@@ -376,8 +376,7 @@ export interface Hass {
       callback: (event: T) => void,
       eventType: string,
     ): Promise<() => void>;
-    // A websocket subscription command. The card uses `todo/item/subscribe`, which
-    // any user can send, to refresh when Home Keeper changes a task (F09-3).
+    // A websocket subscription command. `data-subscription.ts` uses it.
     subscribeMessage?<T = unknown>(
       callback: (message: T) => void,
       msg: Record<string, unknown>,
@@ -637,6 +636,8 @@ export interface NotifyFilter {
   /** Drop the auto-created "Buy {part}" reminders — by kind, since they carry no
    *  id of their own to exclude. */
   exclude_shopping: boolean;
+  /** Add the use tasks, which have no due date, under each status. */
+  include_use_tasks: boolean;
   status: NotifyStatus;
 }
 

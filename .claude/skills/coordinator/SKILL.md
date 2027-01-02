@@ -126,13 +126,14 @@ Put its link in the backlog item. An answer that differs corrects `INTENT.md` an
 - Exception: a skill change that adds or widens the coordinator's permissions, its scope of
   repositories, or any action it may take without asking, needs the maintainer's own merge.
   The coordinator never merges it.
-- Never merge on a red or running check. Fix a failure you did not cause, or report it.
+- Before each merge, in each repository, run the `pre-merge-review` skill. Never merge on a red
+  or running check. Fix a failure you did not cause, or report it.
 - Merge conflicts: merge the base branch into the PR. Never rewrite someone else's history.
 
 ## Auto-merge rubric
 
-The maintainer ordered this on 7 Nov 2026. The coordinator may build and merge a change with no
-review when it meets every "Merge without asking" item and no "Ask first" item is true. Review
+The maintainer ordered this on 7 Nov 2026. The coordinator may build and merge a change without
+asking when it meets every "Merge without asking" item and no "Ask first" item is true. Review
 the rubric with the maintainer after 5 merges of kind 7.
 
 ### Merge without asking (all items)
@@ -170,8 +171,7 @@ collection of the backlog Artifact: `repo`, `number`, `title`, `url`, `merged_at
 
 ## Mutation metrics
 
-The maintainer wants to know if mutation testing improves code quality, not only test
-quality. Count the real bugs that it finds.
+Count the real bugs that mutation testing finds. They show if it improves the code too.
 
 - When the worker stops, its message gives the mutation score and the number of mutants
   killed, survived and equivalent. It lists each finding with a class, a file and one line

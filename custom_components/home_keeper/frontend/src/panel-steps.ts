@@ -16,11 +16,12 @@ import { MDI_DELETE, MDI_PLUS } from './panel-icons';
 import type { StepEditState } from './panel-types';
 import {
   addStepRows,
+  checksStep,
   dropStepRow,
   indentStepRow,
   moveStepRow,
+  openCheck,
   partlyDoneSteps,
-  pendingKey,
   removedSteps,
   stepCountText,
   stepCounts,
@@ -28,10 +29,9 @@ import {
   stepRows,
   stepRowsProblem,
   stepsPayload,
-  tappedSteps,
   taskSteps,
-  withPendingChecks,
-  withStepsDone,
+  withOpenChecks,
+  type ChecksEvent,
   type StepCounts,
   type StepProblem,
   type StepRow,
@@ -55,7 +55,7 @@ const MDI_OUTDENT =
 
 /** The count on the Steps tab, or null for a task with no steps. */
 export function stepsTabCount(p: PanelHost, task: Task): string | null {
-  const { done, total } = stepCounts(withPendingChecks(task, p._stepChecks));
+  const { done, total } = stepCounts(withOpenChecks(task, p._openChecks));
   return total ? `${done}/${total}` : null;
 }
 
@@ -68,7 +68,7 @@ export function stepsSection(p: PanelHost, task: Task): string {
 }
 
 function checklistHtml(p: PanelHost, stored: Task): string {
-  const task = withPendingChecks(stored, p._stepChecks);
+  const task = withOpenChecks(stored, p._openChecks);
   const steps = taskSteps(task);
   const counts = stepCounts(task);
   // The integration that manages the task can own the list. The boxes still work.
@@ -124,43 +124,45 @@ export function wireSteps(p: PanelHost, root: ParentNode, task: Task): void {
     ?.addEventListener('click', () => openStepEditor(p, task));
   root.querySelectorAll<HTMLInputElement>('[data-step-check]').forEach((box) => {
     box.addEventListener('change', () => {
-      void checkStep(p, task.id, box.dataset.stepCheck ?? '', box.checked);
+      void checkStep(p, task, box.dataset.stepCheck ?? '', box.checked);
     });
   });
-  paintBoxes(root, withPendingChecks(task, p._stepChecks));
+  paintBoxes(root, withOpenChecks(task, p._openChecks));
   const host = root.querySelector<HTMLElement>('.hk-steps-editor');
   if (host && p._stepEdit) drawEditor(p, host, p._stepEdit);
 }
 
 /**
  * Save 1 check. The page shows it at once, and the tree stays, so a person can tap down
- * the list with no wait. A check that fails goes back. A tap on a group step waits as a
- * tap on each of its sub-steps, and goes to the backend as 1 call.
+ * the list with no wait. A tap on a group step is 1 call. `steps.checksStep` has the rules
+ * for the taps that wait. The last answer loads the data again.
  */
 async function checkStep(
   p: PanelHost,
-  taskId: string,
+  task: Task,
   stepId: string,
   done: boolean,
 ): Promise<void> {
   if (!p._hass) return;
-  const stored = p._tasks.find((x) => x.id === taskId);
-  const ids = stored ? tappedSteps(stored, stepId) : [stepId];
-  const keys = ids.map((id) => pendingKey(taskId, id));
-  const check = { done };
-  for (const key of keys) p._stepChecks.set(key, check);
-  patchChecklist(p, taskId);
+  // The list as it is now, because a live load can have changed it.
+  const check = openCheck(p._tasks.find((x) => x.id === task.id) ?? task, stepId, done);
+  const send = (e: ChecksEvent): void => {
+    const next = checksStep({ tasks: p._tasks, open: p._openChecks }, e);
+    p._tasks = next.tasks;
+    p._openChecks = next.open;
+    patchChecklist(p, task.id);
+  };
+  send({ type: 'tap', check });
+  let ok = true;
   try {
-    await api.checkStep(p._hass, taskId, stepId, done);
-    p._tasks = withStepsDone(p._tasks, taskId, ids, done);
+    await api.checkStep(p._hass, task.id, stepId, done);
   } catch (err) {
+    ok = false;
     console.error('home-keeper: check step failed', err);
     toast(p, t('error.actionFailed'));
   }
-  // A later tap that set the same box waits for its own answer.
-  for (const key of keys) if (p._stepChecks.get(key) === check) p._stepChecks.delete(key);
-  patchChecklist(p, taskId);
-  if (!p._stepChecks.size) await p._refresh();
+  send({ type: 'answer', check, ok });
+  if (!p._openChecks.length) await p._refresh();
 }
 
 /** Put the checks of *task* on its boxes. A group step with some sub-steps done shows the
@@ -181,7 +183,7 @@ function patchChecklist(p: PanelHost, taskId: string): void {
   const root = p.shadowRoot;
   const stored = p._tasks.find((x) => x.id === taskId);
   if (!root || !stored || p._detail?.id !== taskId) return;
-  const task = withPendingChecks(stored, p._stepChecks);
+  const task = withOpenChecks(stored, p._openChecks);
   const counts = stepCounts(task);
   paintBoxes(root, task);
   const count = root.querySelector('.hk-steps-count');

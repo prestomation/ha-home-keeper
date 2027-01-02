@@ -7,6 +7,8 @@ import {
   nextShowLimit,
   normalizeCardConfig,
   showMoreStep,
+  findProfile,
+  profileLabel,
   profileMatches,
   sortTasks,
   startsCollapsed,
@@ -62,6 +64,7 @@ import {
   uploadStaged,
 } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
+import { DataSubscription } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
 import {
   NO_OVERLAY,
@@ -471,19 +474,6 @@ interface DocumentChip {
   icon: string;
 }
 
-/**
- * The entity id of the Home Keeper to-do list. The registry entry gives the id
- * also after the user renamed it; the default id is the fallback.
- */
-export function todoEntityId(hass: Hass | undefined): string {
-  for (const entry of Object.values(hass?.entities ?? {})) {
-    if (entry.platform === 'home_keeper' && entry.entity_id.startsWith('todo.')) {
-      return entry.entity_id;
-    }
-  }
-  return 'todo.home_keeper_tasks';
-}
-
 /** Most rows the card draws in a Home Assistant preview (the card picker). */
 export const PREVIEW_MAX_ITEMS = 3;
 
@@ -644,13 +634,9 @@ export class HomeKeeperCard extends HTMLElement {
   // The connection that refused our subscription (F09-1). We do not try again on
   // that connection: each refusal is one more ERROR line in the Home Assistant log.
   private _refusedConn?: Hass['connection'];
-  // The `todo/item/subscribe` subscription (F09-3). Home Assistant sends the to-do
-  // items each time the Home Keeper data changes, for every user, so this is the
-  // refresh signal for a rename, a note edit or a snooze too.
-  private _itemsUnsub?: () => void;
-  private _itemsConn?: Hass['connection'];
-  private _itemsSubscribing = false;
-  private _itemsRefusedConn?: Hass['connection'];
+  // The refresh signal for each change of the data, for every user, also for a rename, a
+  // snooze (F09-3) or the check of a step (#658).
+  private _push = new DataSubscription(() => this._noteChange());
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
   static async getConfigElement(): Promise<HTMLElement> {
@@ -760,11 +746,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._unsub = undefined;
       this._subConn = undefined;
     }
-    if (this._itemsUnsub) {
-      this._itemsUnsub();
-      this._itemsUnsub = undefined;
-      this._itemsConn = undefined;
-    }
+    this._push.stop();
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -797,8 +779,8 @@ export class HomeKeeperCard extends HTMLElement {
    * Cheap fingerprint of the Home Keeper entities, shared with the panel (see
    * `hkStateSignal`). It is a fallback signal only. Home Assistant changes
    * `last_updated` only when a state or an attribute changes, so a rename, a note
-   * edit or a snooze often leaves it the same (F09-3). The to-do item subscription
-   * (`_subscribeItems`) is the main signal.
+   * edit or a snooze often leaves it the same (F09-3). The push
+   * (`data-subscription.ts`) is the main signal.
    */
   private _stateSignal(hass: Hass): string {
     return hkStateSignal(hass.states);
@@ -815,7 +797,7 @@ export class HomeKeeperCard extends HTMLElement {
    * again on that connection.
    */
   private async _subscribe(): Promise<void> {
-    void this._subscribeItems();
+    void this._push.update(this._hass);
     const conn = this._hass?.connection;
     if (!conn) return;
     if (this._hass?.user?.is_admin === false) return;
@@ -846,50 +828,6 @@ export class HomeKeeperCard extends HTMLElement {
       this._refusedConn = conn;
     } finally {
       this._subscribing = false;
-    }
-  }
-
-  /**
-   * Subscribe to the items of the Home Keeper to-do list (F09-3).
-   *
-   * The to-do entity is a coordinator entity, so Home Assistant pushes its items to
-   * this subscription on each coordinator update, which follows each change to the
-   * task data. Any user can send `todo/item/subscribe`. The first message is the
-   * current list, which the card has already loaded, so the card ignores it.
-   */
-  private async _subscribeItems(): Promise<void> {
-    const conn = this._hass?.connection;
-    if (!conn?.subscribeMessage) return;
-    if (this._itemsRefusedConn === conn) return;
-    if (this._itemsUnsub && this._itemsConn !== conn) {
-      this._itemsUnsub();
-      this._itemsUnsub = undefined;
-    }
-    if (this._itemsUnsub || this._itemsSubscribing) return;
-    this._itemsSubscribing = true;
-    let first = true;
-    try {
-      const unsub = await conn.subscribeMessage(
-        () => {
-          if (first) {
-            first = false;
-            return;
-          }
-          this._noteChange();
-        },
-        { type: 'todo/item/subscribe', entity_id: todoEntityId(this._hass) },
-      );
-      if (this._disconnected) {
-        unsub();
-        return;
-      }
-      this._itemsUnsub = unsub;
-      this._itemsConn = conn;
-    } catch {
-      // No to-do entity (for example, it is disabled). The state signal stays.
-      this._itemsRefusedConn = conn;
-    } finally {
-      this._itemsSubscribing = false;
     }
   }
 
@@ -969,7 +907,7 @@ export class HomeKeeperCard extends HTMLElement {
   private _profile(): Profile | undefined {
     const wanted = this._config.profile;
     if (!wanted) return undefined;
-    return this._profiles.find((p) => p.id === wanted || p.name === wanted);
+    return findProfile(this._profiles, wanted);
   }
 
   /** Whether the card names a profile that does not exist (F05-4). */
@@ -2113,7 +2051,10 @@ export class HomeKeeperCardEditor extends HTMLElement {
         name: 'profile',
         selector: selSelect([
           { value: '', label: S.profileNone },
-          ...this._profiles.map((p) => ({ value: p.id, label: p.name })),
+          ...this._profiles.map((p) => ({
+            value: p.id,
+            label: profileLabel(p, this._profiles),
+          })),
         ]),
       },
       {

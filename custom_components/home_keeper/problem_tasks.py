@@ -89,6 +89,7 @@ def _build_task(
     config_entry_id: str,
     now: datetime,
     note: str = "",
+    checklist: list[dict[str, Any]] | None = None,
     lang: str = "en",
 ) -> dict[str, Any]:
     """Create a fresh synced task dict for *entity_id*, armed per ``is_problem``.
@@ -97,13 +98,14 @@ def _build_task(
     is persisted independently of the task (keyed by ``entity_id`` in the store), so
     a note survives the task being deleted and later recreated — turning the sync off
     and on again, or temporarily excluding the sensor — and reappears the next time
-    the problem fires.
+    the problem fires. *checklist* does the same for the checklist, with no checks.
     """
     task = models.build_task(
         {
             "name": meta["name"],
             "recurrence_type": REC_TRIGGERED,
             "notes": note,
+            "steps": checklist,
             "device_id": meta.get("device_id"),
             "area_id": meta.get("area_id"),
             "source": {TASK_SOURCE_PROBLEM_SENSOR: {"entity_id": entity_id}},
@@ -127,6 +129,7 @@ def reconcile_problem_tasks(
     config_entry_id: str,
     now: datetime,
     notes_by_entity: dict[str, str] | None = None,
+    steps_by_entity: dict[str, list[dict[str, Any]]] | None = None,
     lang: str = "en",
 ) -> tuple[dict[str, dict[str, Any]], list[tuple[str, dict[str, Any]]], bool]:
     """Compute the task map mirroring the eligible problem sensors.
@@ -141,6 +144,8 @@ def reconcile_problem_tasks(
     saved for that sensor. A freshly created task seeds its ``notes`` from it, so a
     note the user wrote last time reappears when the same problem is mirrored again
     (see :func:`_build_task`). Existing tasks keep their live ``notes`` untouched.
+    *steps_by_entity* holds the checklist of each sensor and follows the same rules.
+    :func:`remember` fills both maps.
 
     Returns ``(new_tasks, ops, changed)``:
 
@@ -153,6 +158,7 @@ def reconcile_problem_tasks(
     """
     result = dict(tasks)
     notes_by_entity = notes_by_entity or {}
+    steps_by_entity = steps_by_entity or {}
     ops: list[tuple[str, dict[str, Any]]] = []
     changed = False
 
@@ -179,6 +185,7 @@ def reconcile_problem_tasks(
                 config_entry_id=config_entry_id,
                 now=now,
                 note=notes_by_entity.get(entity_id, ""),
+                checklist=steps_by_entity.get(entity_id),
                 lang=lang,
             )
             result[task["id"]] = task
@@ -221,19 +228,55 @@ def reconcile_problem_tasks(
             ops.append(("armed", task))
             changed = True
         elif problem is False and armed:
+            before = dict(task)
             recurrence.apply_completion(task, now, now=now)
             # This completion does not go through ``store.complete_task``, so it clears
             # the steps itself.
-            steps.clear_for_next_time(task, now.isoformat())
+            steps.clear_for_next_time(task, now.isoformat(), before=before)
             ops.append(("cleared", task))
             changed = True
 
     return result, ops, changed
 
 
+def remember(
+    task: dict[str, Any],
+    notes_by_entity: dict[str, str],
+    steps_by_entity: dict[str, list[dict[str, Any]]],
+) -> bool:
+    """Keep the note and the steps of a synced *task* under its sensor.
+
+    They outlive the task, so the next mirror of the sensor gets them back. An empty
+    note or list removes the entry. The checks are for 1 job, so they are not kept.
+    Changes the 2 maps in place and returns whether one changed. Another task changes
+    nothing.
+    """
+    entity_id = problem_sensor_entity_id(task)
+    if entity_id is None:
+        return False
+    checklist = [
+        {key: step[key] for key in ("id", "text", "indent") if key in step}
+        for step in steps.task_steps(task)
+    ]
+    changed = False
+    saved: tuple[tuple[dict[str, Any], Any], ...] = (
+        (notes_by_entity, task.get("notes") or ""),
+        (steps_by_entity, checklist),
+    )
+    for by_entity, value in saved:
+        if (by_entity.get(entity_id) or type(value)()) == value:
+            continue
+        changed = True
+        if value:
+            by_entity[entity_id] = value
+        else:
+            del by_entity[entity_id]
+    return changed
+
+
 def rename_problem_entity(
     tasks: dict[str, dict[str, Any]],
-    notes_by_entity: dict[str, str],
+    saved: tuple[dict[str, Any], ...],
     old_entity_id: str,
     new_entity_id: str,
 ) -> bool:
@@ -242,8 +285,8 @@ def rename_problem_entity(
     Mirrors are keyed by ``entity_id``. Without this, the next reconcile sees the old
     mirror as an orphan and the renamed sensor as new, so a rename deleted the task
     with its labels, history and note, and made an empty one (B18-2). The source key
-    and the saved note move to the new id in place. Changes *tasks* and
-    *notes_by_entity* in place and returns whether anything moved.
+    and each entry of the *saved* maps (see :func:`remember`) move to the new id in
+    place. Returns whether anything moved.
 
     Nothing moves when a mirror of *new_entity_id* is already there: that task is the
     one the reconcile keeps.
@@ -255,6 +298,7 @@ def rename_problem_entity(
     if task is None or new_entity_id in owners:
         return False
     task["source"][TASK_SOURCE_PROBLEM_SENSOR]["entity_id"] = new_entity_id
-    if old_entity_id in notes_by_entity:
-        notes_by_entity[new_entity_id] = notes_by_entity.pop(old_entity_id)
+    for by_entity in saved:
+        if old_entity_id in by_entity:
+            by_entity[new_entity_id] = by_entity.pop(old_entity_id)
     return True

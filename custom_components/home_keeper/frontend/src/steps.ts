@@ -41,11 +41,14 @@ export function taskSteps(task: Pick<Task, 'steps'>): TaskStep[] {
   return Array.isArray(task.steps) ? settled(task.steps) : [];
 }
 
-/** The steps that a tap on the step *stepId* sets: its sub-steps, or the step itself. */
-export function tappedSteps(task: Pick<Task, 'steps'>, stepId: string): string[] {
-  const steps = taskSteps(task);
-  const subs = steps.flatMap((s, i) => (s.id === stepId ? subSteps(steps, i) : []));
-  return subs.length ? subs.map((s) => s.id) : [stepId];
+/** The ids that a check of *stepId* sets: its sub-steps, or the step itself. Empty for a
+ *  step that is not there. */
+// parity: step_targets
+export function stepTargets(steps: TaskStep[], stepId: string): string[] {
+  const index = steps.findIndex((s) => s.id === stepId);
+  if (index < 0) return [];
+  const subs = subSteps(steps, index);
+  return (subs.length ? subs : [steps[index]]).map((s) => s.id);
 }
 
 /** The ids of the group steps with some sub-steps done, but not all. */
@@ -98,34 +101,57 @@ export function openStepsQuestion(
 
 // ── checks on their way to the backend ───────────────────────────────────────
 
-/** The checks that the user made and the backend did not confirm yet, by
- *  {@link pendingKey}. */
-export type PendingChecks = ReadonlyMap<string, { done: boolean }>;
-
-export function pendingKey(taskId: string, stepId: string): string {
-  return `${taskId}/${stepId}`;
+/** 1 tap that the backend did not answer yet. `ids` are the steps that it sets. */
+export interface OpenCheck {
+  readonly taskId: string;
+  readonly stepId: string;
+  readonly ids: readonly string[];
+  readonly done: boolean;
 }
 
-/** *task* with the pending checks on it, so a live load that comes between a tap and
- *  its answer does not turn a box back. */
-export function withPendingChecks(task: Task, pending: PendingChecks): Task {
-  if (!pending.size) return task;
-  const steps = taskSteps(task).map((s) => {
-    const check = pending.get(pendingKey(task.id, s.id));
-    return check ? { ...s, done: check.done } : s;
-  });
+/** The stored tasks, and the taps with no answer, in order. The page shows
+ *  {@link withOpenChecks}, so a later tap wins over an earlier one. */
+export interface ChecksState {
+  readonly tasks: Task[];
+  readonly open: readonly OpenCheck[];
+}
+
+export type ChecksEvent =
+  /** The user tapped a box. */
+  | { readonly type: 'tap'; readonly check: OpenCheck }
+  /** The backend answered *check*. A check that failed (`ok` is false) goes back. */
+  | { readonly type: 'answer'; readonly check: OpenCheck; readonly ok: boolean }
+  /** A load brought the stored tasks. The taps with no answer stay. */
+  | { readonly type: 'load'; readonly tasks: Task[] };
+
+/** The tap that sets the step *stepId* of *task* to *done*. */
+export function openCheck(task: Task, stepId: string, done: boolean): OpenCheck {
+  return { taskId: task.id, stepId, ids: stepTargets(taskSteps(task), stepId), done };
+}
+
+export function checksStep(s: ChecksState, e: ChecksEvent): ChecksState {
+  switch (e.type) {
+    case 'tap':
+      return { ...s, open: [...s.open, e.check] };
+    case 'answer':
+      return {
+        tasks: e.ok ? s.tasks.map((task) => withOpenChecks(task, [e.check])) : s.tasks,
+        open: s.open.filter((check) => check !== e.check),
+      };
+    case 'load':
+      return { ...s, tasks: e.tasks };
+  }
+}
+
+/** *task* with the taps of *open* on it. */
+export function withOpenChecks(task: Task, open: readonly OpenCheck[]): Task {
+  const mine = open.filter((check) => check.taskId === task.id);
+  if (!mine.length) return task;
+  const steps = mine.reduce(
+    (list, { ids, done }) => list.map((s) => (ids.includes(s.id) ? { ...s, done } : s)),
+    taskSteps(task),
+  );
   return { ...task, steps: settled(steps) };
-}
-
-/** *tasks* with the steps *stepIds* of 1 task set to *done*. */
-export function withStepsDone(
-  tasks: Task[],
-  taskId: string,
-  stepIds: string[],
-  done: boolean,
-): Task[] {
-  const checks = new Map(stepIds.map((id) => [pendingKey(taskId, id), { done }]));
-  return tasks.map((task) => (task.id === taskId ? withPendingChecks(task, checks) : task));
 }
 
 // ── the draft of the editor ──────────────────────────────────────────────────
