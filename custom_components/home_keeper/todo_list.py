@@ -353,16 +353,18 @@ def desired_by_sync(
             name = str(task.get("name") or "").strip()
             if not name:
                 continue
-            # matches_filter has already guaranteed a next_due. The date is taken
+            # A use task has no date, which a want carries as "". The date is taken
             # in Home Assistant's own zone, as the native to-do list takes it
             # (#250): the panel stores a one-off due or a snooze in UTC, and its
             # date in UTC can be a day away from the local one (X04-1).
-            due = (
-                datetime.fromisoformat(task["next_due"])
-                .astimezone(now.tzinfo)
-                .date()
-                .isoformat()
-            )
+            due = ""
+            if task.get("next_due") is not None:
+                due = (
+                    datetime.fromisoformat(task["next_due"])
+                    .astimezone(now.tzinfo)
+                    .date()
+                    .isoformat()
+                )
             wants[str(task["id"])] = {
                 "task_id": str(task["id"]),
                 "name": name,
@@ -641,9 +643,11 @@ def plan_sync(
             # field it drops would rewrite the same item on every pass forever.
             # A date that reads as neither what we last wrote nor what we write now
             # was moved by someone on the list. On a two-way sync their date wins
-            # and the task follows it, the same as a tick (#398).
+            # and the task follows it, the same as a tick (#398). A task with no
+            # date cannot move, so the date on its item is cleared.
             if (
                 profile["sync"]["two_way"]
+                and want["due"]
                 and item.get("uid")
                 and entry.get("due")
                 and live_due != str(entry["due"])
@@ -699,7 +703,9 @@ def plan_sync(
         # item at the end. An item that is on the list keeps its position.
         for task_id in sorted(
             wants,
-            key=lambda tid: order_key(wants[tid]["due"], wants[tid]["name"], tid),
+            key=lambda tid: order_key(
+                wants[tid]["due"] or None, wants[tid]["name"], tid
+            ),
         ):
             key = sync_key(profile_id, task_id)
             if key in plan.tracked or key in settled:
@@ -723,7 +729,7 @@ def plan_sync(
                     key,
                     target,
                     name,
-                    due=str(want["due"]) if CAP_DUE_DATE in caps else None,
+                    due=str(want["due"]) or None if CAP_DUE_DATE in caps else None,
                     description=notes if CAP_DESCRIPTION in caps and notes else None,
                 )
             )

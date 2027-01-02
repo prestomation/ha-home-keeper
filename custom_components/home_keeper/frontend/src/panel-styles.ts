@@ -7,6 +7,7 @@
  */
 
 import { LATER_DATES_STYLES } from './defer-dialogs';
+import { DIALOG_CSS } from './dialogs';
 
 /** How many descriptive chips a list row shows beside the task name before the rest
  *  collapse into a "+n". Two keeps the title line readable at any width; the hidden
@@ -878,7 +879,8 @@ export const STYLES = `
     margin-top: 4px; overflow: hidden;
   }
   .hk-sync-group > .hk-item-header .hk-item-name { font-weight: 400; }
-  .hk-sync-group .hk-settings-intro { margin: 12px 0 0; }
+  .hk-sync-group .hk-settings-intro,
+  .hk-built-in .hk-settings-intro { margin: 12px 0 0; }
   .hk-sync-chip {
     display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto;
     max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1973,6 +1975,7 @@ export const STYLES = `
     padding: 4px 2px 0; line-height: 1.4;
   }
   ${LATER_DATES_STYLES}
+  ${DIALOG_CSS}
   .hk-detail-row {
     display: flex; gap: 12px; padding: 6px 0; align-items: baseline;
     border-bottom: 1px solid var(--divider-color);
@@ -2051,6 +2054,46 @@ export const STYLES = `
     border: 1px solid var(--divider-color);
   }
   .hk-note-input:focus { outline: none; border-color: var(--primary-color); }
+
+  /* The Steps tab (#658): the progress with its Edit button, 1 row for each step, and
+     the editor. A row is a label, so a tap on the text checks the box too. */
+  .hk-steps-head { display: flex; align-items: center; gap: 16px; }
+  .hk-steps-progress { flex: 1; min-width: 0; }
+  .hk-steps-count { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .hk-steps-head ha-button { flex: none; }
+  .hk-steps-empty { margin: 0; color: var(--hk-ink-2); }
+  .hk-steps-list, .hk-steps-rows { list-style: none; margin: 0; padding: 0; }
+  .hk-steps-list { margin-top: 8px; }
+  .hk-steps-list > li + li { border-top: 1px solid var(--hk-line-soft); }
+  .hk-step {
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+    min-height: var(--hk-tap); padding: 4px 0; box-sizing: border-box;
+  }
+  .hk-step > input {
+    flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--hk-accent);
+  }
+  .hk-step > span { min-width: 0; overflow-wrap: anywhere; }
+  .hk-step-done > span { color: var(--hk-ink-2); text-decoration: line-through; }
+  .hk-steps-editor-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .hk-step-add, .hk-step-row {
+    display: flex; align-items: center;
+    --mdc-icon-button-size: var(--hk-tap); --ha-icon-button-size: var(--hk-tap);
+  }
+  .hk-step-add { margin-top: 12px; }
+  .hk-step-row { margin-top: 8px; }
+  .hk-steps-list > .hk-step-indented { padding-inline-start: 32px; }
+  .hk-step-row.hk-step-indented { margin-inline-start: 28px; }
+  .hk-step-add ha-icon-button, .hk-step-row ha-icon-button { flex: none; }
+  .hk-step-remove { color: var(--hk-danger-ink); }
+  .hk-step-input {
+    flex: 1; min-width: 0; box-sizing: border-box; height: var(--hk-tap); padding: 0 12px;
+    border: 1px solid var(--hk-line); border-radius: var(--hk-r-btn);
+    background: var(--hk-surface); color: var(--hk-ink); font: inherit;
+  }
+  .hk-step-input:focus { outline: none; border-color: var(--hk-accent); }
+  .hk-steps-hint { margin: 6px 0 0; color: var(--hk-ink-2); font-size: 0.85rem; }
+  .hk-steps-error { margin-top: 8px; color: var(--hk-danger-ink); }
+  .hk-steps-error:empty { display: none; }
 
   /* Markdown-rendered free text (notes, per-completion notes). ha-markdown brings
      its own theme-aware styles for links/code/pre; we only trim the outer margins so
@@ -2406,7 +2449,10 @@ export const STYLES = `
        companion app. The pill grows to hold the larger buttons. */
     .hk-stock { height: var(--hk-tap); }
     .hk-stock ha-icon-button { --mdc-icon-button-size: var(--hk-tap); }
-    .hk-stock-input, .hk-note-input { font-size: 16px; }
+    .hk-stock-input, .hk-note-input, .hk-step-input { font-size: 16px; }
+    /* 4 buttons beside the text leave too little room for it, so they go below. */
+    .hk-step-row { flex-wrap: wrap; justify-content: flex-end; }
+    .hk-step-row .hk-step-input { flex: 1 0 100%; }
     /* Restore only the width the joined-segment rule zeroes out. Matching that rule's
        first-child specificity here would also tie with the .active rule and, as the
        later rule, repaint the active chip's background white under white text. */

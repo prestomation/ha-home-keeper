@@ -49,6 +49,9 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - Every notes field renders as Markdown through `markdown.ts` (`markdownBlock`,
   `wireMarkdown`) and HA's `ha-markdown`. Never bundle a parser.
 - `ha-markdown` loads lazily. Always keep the escaped-text fallback working.
+- **Never render the page because a Home Assistant component arrived late.** It upgrades in
+  place. A render removes the focus and the work of the user. For the same reason, a load
+  never replaces an overlay that opened while it ran: render through `_renderAfterLoad`.
 - Store Markdown source, never HTML. Debounce a preview and update it in place.
 
 ## Styles
@@ -70,10 +73,9 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - Reuse `.hk-eyebrow` and `.hk-indent`. Do not restate their rules.
 - Both list rows use the same fixed tracks (`--hk-chip-col`, `--hk-status-col`). A chip
   strip holds 1 element per chip.
-- **A task row's stock chip leads its strip**, so the column never cuts it off. The 1
-  exception is a task that needs a scan: its tag chip leads, and the stock chip waits
-  behind "+n". A task
-  that takes several parts shows 1 "N parts" chip there. The task page shows 1 per part.
+- **The chip that leads a task row's strip is never cut off.** The order is the count of
+  steps, the tag chip of a task that needs a scan, then the stock chip. The rest wait behind
+  "+n". A task that takes several parts shows 1 "N parts" chip. The task page shows 1 per part.
 
 ## Layout
 
@@ -180,9 +182,10 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 
 ## Home Assistant elements
 
-- **Use only HA elements that a custom panel page registers.** Check with
-  `customElements.get('<tag>')` in the e2e container. Otherwise build from plain DOM and
-  theme variables.
+- **Use only HA elements that a custom panel page registers.** The rest is plain DOM and theme
+  variables. `tests/e2e/tests/ha-components.spec.ts` checks each `ha-*` tag in `src/`.
+- **An element that Home Assistant does not load on each page gets a loader** in
+  `ha-components.ts`. A page of Home Assistant that has it today can lose it tomorrow (#746).
 - **Probe a real element before you design against it.** `observedAttributes` tells you
   what it still reads. Assert on rendered pixels, not markup, where HA draws.
 - Build an `ha-dialog` with `makeDialog` from `dialogs.ts`. Do not write a new one. The

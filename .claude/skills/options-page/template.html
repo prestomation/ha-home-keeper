@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Template of an options page. The rules are in SKILL.md. Keep the order of the sections.
+     Replace each {{...}} and remove these comments. Do not change the styles or the script. -->
+<title>{{Short name}} options</title>
+<meta name="claude:search" content="{{2 to 4 sentences: what the page compares, and that the reader picks an option.}}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=JetBrains+Mono&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* The colors, fonts, chips and cards are those of the backlog board. --new is the marker
+   color of annotate.mjs. Use it for the marker only. */
+:root{color-scheme:light;--bg:#f6f7f5;--fg:#1d2420;--muted:#5a665f;--line:#d5dbd6;--card:#fff;--accent:#1f6f5c;--code:#eceee9;--new:#d1007a;--warn:#a34a00;
+--display:"Fraunces",Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141916;--fg:#e6ebe7;--muted:#9aa8a0;--line:#2c352f;--card:#1b221e;--accent:#5cc2a6;--code:#232b26;--warn:#f0a35e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141916;--fg:#e6ebe7;--muted:#9aa8a0;--line:#2c352f;--card:#1b221e;--accent:#5cc2a6;--code:#232b26;--warn:#f0a35e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:20px 16px 48px;background:var(--bg);color:var(--fg);font:17px/1.5 var(--body);overflow-wrap:break-word}
+main{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;margin:0}
+h1{font-size:clamp(1.6rem,5vw,2.1rem)}h2{font-size:1.45rem}h3{font-size:1.2rem}h4{font-size:1.05rem;margin:0}
+p,ul,ol{margin:0}section{display:flex;flex-direction:column;gap:12px}section>p,section>ul{max-width:72ch}
+a{color:var(--accent)}code{font:.84em var(--mono);background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip{display:inline-block;font:.76rem/1.6 var(--mono);padding:0 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);white-space:nowrap}
+.chip.rec{color:var(--accent);border-color:var(--accent)}
+.issue{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:4px 16px;border:1px solid var(--accent);border-radius:8px;background:var(--card);font-weight:600}
+blockquote{margin:0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:8px;white-space:pre-line}
+blockquote footer{margin-top:10px;color:var(--muted);font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.advice{border:2px solid var(--accent)}
+.opt{gap:28px;padding-top:28px;border-top:1px solid var(--line)}
+.opt>header{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.view{display:flex;flex-direction:column;gap:12px}
+/* The list of the numbered new parts. The numbers are the badges in the pictures. */
+.new{list-style:none;padding:0;display:grid;gap:6px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));counter-reset:n}
+.new li{counter-increment:n;position:relative;padding-left:32px}
+.new li::before{content:counter(n);position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:50%;background:var(--new);color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center}
+.legend{display:flex;gap:14px;align-items:center}
+.legend i{flex:none;position:relative;width:64px;height:34px;border:2.5px dashed var(--new);border-radius:8px}
+.legend i::after{content:"1";position:absolute;top:-12px;right:-12px;width:22px;height:22px;border-radius:50%;background:var(--new);color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center}
+/* 1 row of pictures. "desktop", "phone" and "wide" set the width of each picture. */
+.shots{display:grid;gap:16px;align-items:start}
+.shots.desktop{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.shots.phone{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.shots.wide{grid-template-columns:minmax(0,1fr)}
+figure{margin:0;display:flex;flex-direction:column;gap:6px}
+figcaption{order:-1;color:var(--muted);font-size:.95rem}figcaption b{color:var(--fg)}
+.shot{display:block;cursor:zoom-in}.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.qs{list-style:none;padding:0;display:grid;gap:14px}.qs>li{display:flex;flex-direction:column;gap:10px}
+.choices{list-style:none;padding:0;display:grid;gap:8px}
+.choices li{padding:10px 12px;border:1px solid var(--line);border-radius:8px}.choices li.pick{border-color:var(--accent);background:var(--code)}
+.choices span{display:block;color:var(--muted)}.choices .chip{display:inline-block;margin-left:6px}
+.log h4{font-family:var(--display)}.log ul{padding-left:1.2em;margin-top:8px}.log span{color:var(--muted);font-size:.92rem}
+/* The 2 compatibility answers. The icon and the word give the answer, not only the color. */
+.answers{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.answer{display:flex;flex-direction:column;gap:10px;border:2px solid var(--accent)}.answer.yes{border-color:var(--warn)}
+.verdict{display:flex;gap:10px;align-items:center;font-size:1.5rem;line-height:1.2;color:var(--accent)}.yes .verdict{color:var(--warn)}
+.verdict i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--card);font:700 20px/32px system-ui,sans-serif;text-align:center}.yes .verdict i{background:var(--warn)}
+pre{margin:0;padding:12px 14px;background:var(--code);border-radius:8px;font:.84rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.own{gap:14px}.own ul{padding-left:1.2em}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary::before{content:"+";width:1.2em}details[open]>summary::before{content:"\2212"}
+details>div{display:flex;flex-direction:column;gap:14px;padding:8px 0}details ul{padding-left:1.2em}
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);overflow:auto}
+dialog button{position:sticky;top:8px;left:8px;z-index:1;min-height:44px;padding:6px 16px;font:600 1rem var(--body);color:var(--bg);background:var(--fg);border:0;border-radius:8px}
+dialog img{display:block;margin:16px auto}
+@media (max-width:600px){.view .desktop,.view .wide{order:1}
+table.stack,.stack tbody,.stack tr,.stack td,.stack th{display:block}.stack thead{display:none}.stack tr{padding:8px 0;border-bottom:1px solid var(--line)}.stack td,.stack th{border:0;padding:3px 12px}.stack td::before{content:attr(data-l) ": ";font-weight:600;color:var(--muted)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>{{What the user can do after this change}}</h1>
+<a class="issue" href="https://github.com/{{owner}}/{{repo}}/issues/{{N}}" target="_blank" rel="noopener">Issue #{{N}}, opened by {{user}}</a>
+</header>
+
+<section>
+<h2>What the user asked for</h2>
+<!-- The exact words of the issue. Mark a cut with [...]. Add 1 blockquote for each later comment that changes the request. -->
+<blockquote>{{Exact words}}<footer>{{user}}, {{day month year}}</footer></blockquote>
+<!-- Optional: 1 paragraph of at most 2 sentences. -->
+</section>
+
+<section class="card advice">
+<h2>Recommendation</h2>
+<p><b>Option A: {{name}}.</b> {{The reason. 2 or 3 sentences in all.}}</p>
+</section>
+
+<section>
+<h2>Proposed CHANGELOG entry</h2>
+<p>This is the text for option A, as a user sees it in the release notes.</p>
+<!-- The exact bullet of the recommended option. The heading is Added, Changed or Fixed.
+     The Fixes and Thanks parts stay before the line break. -->
+<div class="card log"><h4>{{Added}}</h4><ul><li><b><a href="{{absolute URL of the guide page}}" target="_blank" rel="noopener">{{Lead of 2 to 5 words}}</a>.</b> {{What a user gets.}} (Fixes <a href="https://github.com/{{owner}}/{{repo}}/issues/{{N}}" target="_blank" rel="noopener">#{{N}}</a>) (Thanks <a href="https://github.com/{{user}}" target="_blank" rel="noopener">@{{user}}</a>!)<br><span>Docs: {{docs/guide/group/page.md}}</span></li></ul></div>
+</section>
+
+<section>
+<h2>Compatibility</h2>
+<p>These are the answers for option A.</p>
+<div class="answers">
+<div class="card answer"><h3>Breaks something that exists today?</h3><p class="verdict"><i aria-hidden="true">✓</i><b>No</b></p><p>{{Why nothing breaks.}}</p></div>
+<!-- The form of a Yes. For a No, use the form above and say what an old backup and a downgrade do. -->
+<div class="card answer yes"><h3>Includes a migration?</h3><p class="verdict"><i aria-hidden="true">!</i><b>Yes</b></p><p>{{What changes by itself on upgrade, and what a user sees after it.}}</p><ul><li><b>Old backup:</b> {{...}}</li><li><b>Downgrade:</b> {{...}}</li></ul></div>
+</div>
+</section>
+
+<section>
+<h2>The options</h2>
+<div class="card legend"><i aria-hidden="true"></i><p><b>A dashed outline with a number is new.</b> All other parts exist today and are a little faded. Tap a picture to see it at full size.</p></div>
+</section>
+
+<!-- 1 section for each option. The recommended option is first. -->
+<section class="opt" id="option-a">
+<header><span class="chip rec">Recommended</span><h2>A. {{Name}}</h2><p>{{What the user does and gets.}}</p></header>
+
+<!-- 1 div for each screen: the heading, the list of new parts, then the desktop and phone pictures. -->
+<div class="view">
+<h3>{{The screen, for example The task page}}</h3>
+<ol class="new"><li>{{New tab: Steps}}</li><li>{{...}}</li></ol>
+<div class="shots desktop">
+<figure><a class="shot" href="img/{{today}}-desktop.png"><img src="img/{{today}}-desktop.png" alt="{{What the picture shows}}"></a><figcaption><b>Today, desktop.</b> Real screen</figcaption></figure>
+<figure><a class="shot" href="img/{{new}}-desktop.png"><img src="img/{{new}}-desktop.png" alt="{{What the picture shows}}"></a><figcaption><b>New, desktop.</b> Mockup</figcaption></figure>
+</div>
+<div class="shots phone">
+<figure><a class="shot" href="img/{{today}}-phone.png"><img src="img/{{today}}-phone.png" alt="{{What the picture shows}}"></a><figcaption><b>Today, phone.</b> Real screen</figcaption></figure>
+<figure><a class="shot" href="img/{{new}}-phone.png"><img src="img/{{new}}-phone.png" alt="{{What the picture shows}}"></a><figcaption><b>New, phone.</b> Mockup</figcaption></figure>
+</div>
+</div>
+
+<!-- Only in the options that are not recommended. -->
+<div class="view own">
+<h3>Changelog, compatibility and one-way doors</h3>
+<!-- The .log card of this option, if its bullet is different. Keep the icon and the word in each answer. -->
+<ul><li><b>Breaks something that exists today?</b> {{✓ No. / ! Yes. What breaks.}}</li><li><b>Includes a migration?</b> {{✓ No. / ! Yes. What changes.}}</li></ul>
+<h4>One-way doors</h4>
+<ul><li>{{Name and place, or "None."}}</li></ul>
+</div>
+</section>
+
+<section>
+<h2>Comparison</h2>
+<!-- data-l repeats the column heading. A phone shows it before each cell. -->
+<table class="stack">
+<thead><tr><th>What matters to a user</th><th>A. {{Name}}</th><th>B. {{Name}}</th></tr></thead>
+<tbody><tr><th>{{Reminders for 1 job}}</th><td data-l="A">{{1}}</td><td data-l="B">{{Up to 21}}</td></tr>
+<tr><th>Breaks something</th><td data-l="A">{{✓ No}}</td><td data-l="B">{{! Yes. What.}}</td></tr>
+<tr><th>Migration</th><td data-l="A">{{✓ No}}</td><td data-l="B">{{✓ No}}</td></tr></tbody>
+</table>
+</section>
+
+<section>
+<h2>One-way doors</h2>
+<p>A one-way door is a name or a format that users, automations or other integrations start to depend on, so it is hard to change after the release. {{Option A adds N. It changes and removes none.}}</p>
+<!-- If there are none, write "None." in place of the table. -->
+<table class="stack">
+<thead><tr><th>Where</th><th>Name</th><th>Change</th><th>Why hard to change later</th></tr></thead>
+<tbody><tr><th>{{Service}}</th><td data-l="Name"><code>{{home_keeper.name}}</code> with <code>{{field}}</code></td><td data-l="Change">{{New, Changed or Removed}}</td><td data-l="Why hard to change later">{{Who depends on it.}}</td></tr></tbody>
+</table>
+<!-- Optional: an example of the call or of the event data. -->
+<h3>Example: {{what the call does}}</h3>
+<pre>{{action: home_keeper.name}}</pre>
+</section>
+
+<section>
+<h2>How we prevent bugs</h2>
+<p>This table is for option A. The worst bug is first.</p>
+<!-- 5 to 8 rows. -->
+<table class="stack">
+<thead><tr><th>What can go wrong</th><th>Design that stops it</th><th>Test that proves it</th></tr></thead>
+<tbody><tr><th>{{What a user does, and what goes wrong.}}</th><td data-l="Design that stops it">{{The rule that makes the bug impossible or very hard.}}</td><td data-l="Test that proves it">{{The kind of test, and the present suite it goes in.}}</td></tr></tbody>
+</table>
+<p><b>The risk that stays:</b> {{1 or 2 sentences.}}</p>
+</section>
+
+<section>
+<h2>Questions for you</h2>
+<ol class="qs">
+<li class="card"><h3>1. {{Question?}}</h3>
+<ul class="choices">
+<li class="pick"><b>A. {{Choice}}</b><b class="chip rec">Recommended</b><span>{{What it means for a user.}}</span></li>
+<li><b>B. {{Choice}}</b><span>{{What it means for a user.}}</span></li>
+</ul></li>
+</ol>
+</section>
+
+<details class="card">
+<summary>Technical details</summary>
+<!-- For each option, what is not above: permissions, hidden upkeep, risks, tests, limits. -->
+<div><h3>Option A</h3><ul><li><b>Permissions.</b> {{...}}</li><li><b>Hidden upkeep.</b> {{...}}</li><li><b>Risks.</b> {{...}}</li><li><b>Tests.</b> {{...}}</li></ul></div>
+</details>
+</main>
+
+<dialog id="full" aria-label="Full picture"><button type="button">Close</button><img alt=""></dialog>
+<script>
+{
+  // The pictures have 2 pixels for each CSS pixel. The full view shows them at the size of
+  // the real screen, and a wide one scrolls inside the dialog.
+  const box = document.getElementById('full');
+  const big = box.querySelector('img');
+  for (const link of document.querySelectorAll('.shot')) {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      big.removeAttribute('width');
+      big.src = link.href;
+      big.alt = link.querySelector('img').alt;
+      box.showModal();
+      box.scrollTo(0, 0);
+    });
+  }
+  // The width is known only after the load, and a slow phone can open a picture before that.
+  big.addEventListener('load', () => { big.width = big.naturalWidth / 2; });
+  // A tap on Close, on the picture or beside it closes the view.
+  box.addEventListener('click', () => box.close());
+}
+</script>
+</body>
+</html>

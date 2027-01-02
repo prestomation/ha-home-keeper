@@ -61,7 +61,7 @@ issue and its PR are in the same state, show them as one line.
 The maintainer or an agent must act. Show the items in this order of urgency:
 
 1. An issue with the `ha-beta-regression` label: the nightly run against the Home
-   Assistant beta failed.
+   Assistant beta failed. Or one with `stateful-search-failure`: a random model test failed.
 2. An open PR from the maintainer or an agent with failed CI, a merge conflict, or review
    threads with no reply.
 3. A user replied last, on the issue or its linked PR. This includes feedback on a preview
@@ -81,7 +81,8 @@ The maintainer or an agent must act. Show the items in this order of urgency:
   issues the next stable closes.
 - **C. Waits on a tester.** A linked open PR has the `preview-release` label, and the last
   human comment on the issue and the PR is from the maintainer. Give the days since that
-  comment. After 14 days, mark it **stale**: the maintainer can send a reminder, merge
+  comment. After 3 days, the maintainer can merge a feature or test it
+  (`docs/INTENT.md`). After 14 days, mark it **stale**: the maintainer can send a reminder, merge
   without feedback, or close it.
 - **D. Waits on the reporter.** The last human comment is from the maintainer, it asks a
   question or for logs, and there is no preview build. Give the days. After 30 days, mark

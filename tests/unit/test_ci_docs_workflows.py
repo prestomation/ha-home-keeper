@@ -32,7 +32,10 @@ def test_deploy_runs_the_captures_before_the_build() -> None:
     # A failed capture skips the deploy, so gh-pages keeps the last good site.
     assert jobs["build-deploy"]["needs"] == "shots"
     assert "if" not in jobs["build-deploy"]
-    assert jobs["build-deploy"]["permissions"] == {"contents": "write"}
+    assert jobs["build-deploy"]["permissions"] == {
+        "actions": "write",  # Starts pages-publish.yml.
+        "contents": "write",
+    }
 
 
 def test_deploy_checks_the_images_and_builds_from_them() -> None:

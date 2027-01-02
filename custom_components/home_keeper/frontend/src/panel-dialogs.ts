@@ -3,9 +3,8 @@
  * (logging a completion, or editing a recorded one), the "move completion date"
  * dialog, and the destructive-action confirmation.
  *
- * The first two share `makeDialog`, the one place an `ha-dialog` is constructed —
- * Home Assistant has broken hand-built dialogs twice, and each time the fix had to be
- * written once per dialog. The confirmation is deliberately *not* one of them: it is
+ * The first two use `makeDialog` from `dialogs.ts`, which builds each `ha-dialog` of the
+ * panel and the card. The confirmation is deliberately *not* one of them: it is
  * built onto `document.body` by `confirm-dialog.ts`, which the card shares.
  *
  * `teardownOverlay` is the single dismantling of the confirmation's body-level scrim
@@ -13,8 +12,7 @@
  * panel's `disconnectedCallback`) as three copies of the same twelve lines; the panel's
  * unmount path still owns the call, but no longer the code.
  *
- * Free functions over a `PanelHost` (see `panel-host.ts`), except `makeDialog`, which
- * touches no panel state at all.
+ * Free functions over a `PanelHost` (see `panel-host.ts`).
  */
 
 import * as api from './api';
@@ -29,18 +27,25 @@ import {
   type FormField,
 } from './forms';
 import { mountConfirm } from './confirm-dialog';
+import { makeDialog } from './dialogs';
 import { t } from './i18n';
 import type { MarkdownPreview } from './markdown';
 import type { PanelHost } from './panel-host';
 import { dialogCoverEl } from './panel-photo-markup';
+import { openStepsQuestion, withOpenChecks } from './steps';
 import { coverOf } from './task-photos';
 import type { Completion, Hass, Task } from './types';
 import { guardWrite, setBtnWeight, taskRecordsReading, toast } from './utils';
 
 // ── completion dialog lifecycle ─────────────────────────────────────────────
 
-/** Open the completion-details dialog to log a new completion for *task*. */
+/** Open the completion-details dialog to log a new completion for *task*. A task with
+ *  open steps asks about them first. */
 export function openCompletionDialog(p: PanelHost, task: Task): void {
+  void confirmOpenSteps(p, task, () => showCompletionDialog(p, task));
+}
+
+function showCompletionDialog(p: PanelHost, task: Task): void {
   p._completion = {
     task,
     data: {},
@@ -207,6 +212,28 @@ export function teardownOverlay(p: PanelHost): void {
  * that). An action that is easy to reverse asks nothing.
  */
 export function confirmDestructive(p: PanelHost, spec: ConfirmSpec): void {
+  openConfirm(p, spec);
+}
+
+/**
+ * Ask before Done when *task* has open steps (#658), then run *onYes*. With no open step
+ * it runs at once. The answer loses nothing, because Undo puts the checks back, so the
+ * confirm button is not red. The promise settles when *onYes* does, or at once when the
+ * question opens.
+ */
+export async function confirmOpenSteps(
+  p: PanelHost,
+  task: Task,
+  onYes: () => void | Promise<void>,
+): Promise<void> {
+  // The action sheet keeps the task that it opened with, so read the task as it is now.
+  const now = withOpenChecks(p._tasks.find((x) => x.id === task.id) ?? task, p._openChecks);
+  const question = openStepsQuestion(now);
+  if (question) openConfirm(p, { ...question, onConfirm: () => void onYes() }, 'primary');
+  else await onYes();
+}
+
+function openConfirm(p: PanelHost, spec: ConfirmSpec, tone?: 'primary'): void {
   // Drop any prior scrim (and its keydown listener) before opening a new one, so a
   // second open, or a stale scrim, cannot orphan the earlier overlay and handler.
   teardownOverlay(p);
@@ -216,6 +243,7 @@ export function confirmDestructive(p: PanelHost, spec: ConfirmSpec): void {
       title: spec.title,
       body: spec.body ?? t('confirm.cannotUndo'),
       confirmLabel: spec.confirmLabel ?? t('btn.delete'),
+      tone,
     },
     {
       onCancel: () => closeConfirmDialog(p),
@@ -259,68 +287,7 @@ function closeConfirmDialog(p: PanelHost): void {
   p._flushOverlayFocus();
 }
 
-// ── dialog shell and the two dialogs built on it ────────────────────────────
-
-/**
- * The shell every panel dialog shares: an open `ha-dialog` carrying *title*, the
- * content div its form goes in, and the footer its action buttons slot into.
- *
- * The panel's two dialogs were hand-built side by side, and Home Assistant has now
- * broken both the same way twice by moving `ha-dialog` onto `wa-dialog`. #144 took
- * the action buttons — only a `footer` slot survived, and buttons slotted straight
- * onto `ha-dialog` stopped rendering. #262 took the titles — `heading` is no longer
- * read at all, and the title now comes from a `headerTitle` slot, so both dialogs
- * had been opening as a bare ✕ over their body with no way to tell which task you
- * were completing. Each time the same fix had to be written twice. It is written
- * once here.
- *
- * The title is set **both** ways rather than feature-detected. A current frontend
- * renders the slotted span and ignores the unread attribute; an older one renders
- * the attribute and drops the span, because a light-DOM child whose slot name
- * matches no slot is not rendered at all. Neither can show the title twice.
- */
-export function makeDialog(
-  title: string,
-  onClosed: () => void,
-): { dialog: HTMLElement; body: HTMLElement; footer: HTMLElement; mount: () => void } {
-  const dialog = document.createElement('ha-dialog');
-  dialog.setAttribute('open', '');
-  dialog.setAttribute('heading', title);
-  const heading = document.createElement('span');
-  heading.setAttribute('slot', 'headerTitle');
-  heading.textContent = title;
-  dialog.appendChild(heading);
-  // `ha-dialog` fires `closed` when it is removed from the DOM, not only when the
-  // user dismisses it — and `_render()` removes it, because the dialog host is
-  // rebuilt with the rest of the panel. So a re-render *while a dialog is open*
-  // reported itself as a dismissal: the handler cleared the dialog state that the
-  // very same render was about to rebuild, and the dialog vanished mid-edit. A
-  // disconnected dialog is never the one the user closed.
-  dialog.addEventListener('closed', () => {
-    if (!dialog.isConnected) return;
-    onClosed();
-  });
-
-  const body = document.createElement('div');
-  body.className = 'hk-completion-body';
-
-  // Action buttons must be wrapped in <ha-dialog-footer slot="footer"> — current
-  // ha-dialog only exposes a "footer" slot; primaryAction/secondaryAction slotted
-  // directly on <ha-dialog> silently don't render. Fall back to slotting straight
-  // on <ha-dialog> (the pre-wa-dialog convention) if ha-dialog-footer isn't
-  // registered, so older HA frontends keep working too.
-  const hasFooter = Boolean(customElements.get('ha-dialog-footer'));
-  const footer: HTMLElement = hasFooter ? document.createElement('ha-dialog-footer') : dialog;
-  if (hasFooter) footer.setAttribute('slot', 'footer');
-
-  // Deferred so the caller can fill body and footer in whatever order reads best,
-  // while the dialog still reaches the DOM with its children already attached.
-  const mount = (): void => {
-    dialog.appendChild(body);
-    if (hasFooter) dialog.appendChild(footer);
-  };
-  return { dialog, body, footer, mount };
-}
+// ── the two dialogs built on `makeDialog` ───────────────────────────────────
 
 let pictureUploadLoad: Promise<boolean> | null = null;
 

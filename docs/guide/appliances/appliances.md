@@ -70,6 +70,11 @@ page gets a **Mark done** button and a next-due sensor for it. When you complete
 the **last replaced** date of the part is updated. If you last replaced the part before
 you added it, set that date yourself so that the schedule starts from it.
 
+If you clear the interval, Home Keeper turns the task off. The task keeps its notes, photos,
+snooze and history. It leaves your lists and reminders, and you can still find it on the
+**Tasks** tab under **All**. To turn it on again, set the interval of the part. If you
+remove the part, Home Keeper deletes its tasks and keeps their history on the appliance.
+
 To see the parts of all your appliances in 1 list, use the
 [Parts overview](parts-overview.md).
 
@@ -90,7 +95,9 @@ remove it in the part editor.
 To track the spares of a part, give it a **stock** count and a **reorder-at** number.
 Completing a task that uses the part takes spares out of stock, 1 at a time unless you
 set a different amount. When the stock reaches the reorder-at number, Home Keeper fires a
-`home_keeper_part_low_stock` event that you can use in an automation.
+`home_keeper_part_low_stock` event that you can use in an automation. The event fires for each
+way that the stock or the reorder-at number changes, also for an edit in this form. An import
+fires no stock events.
 
 A wear item's own task uses its spares. You can also
 [link any other task to a consumable part](../tasks/sensor-tasks.md#link-a-task-to-a-consumable-auto-reorder).
@@ -138,6 +145,12 @@ Home Keeper then creates **2 tasks**:
 
 When you complete the replacement task, the count starts again at zero.
 
+You can raise the target, or delete a use that you added by mistake. If the count is then below
+the target, the replacement task is not due any more. Nothing goes in its history.
+
+If you change the unit to months, Home Keeper turns the use task off and keeps its count.
+When you change the unit back to uses, the count continues.
+
 Anything that can complete a task can record a use:
 
 - the **Done** button in the panel
@@ -151,7 +164,8 @@ For example, an automation can complete the use task each time your washing mach
 finishes a cycle.
 
 The **Tasks** tab has a **Counted** filter for use tasks, and each one shows its count,
-such as **17 of 25 wears**.
+such as **17 of 25 wears**. To add use tasks to a [Profile](../views/profiles.md#use-tasks),
+turn on **Include use tasks**.
 
 These fields are optional:
 
@@ -204,8 +218,9 @@ appliance. The task also shows on the to-do list and in the panel. There is only
 for a part at a time.
 
 When you complete the buy task, Home Keeper adds the **Restock quantity** to the stock.
-The default is 1. If the stock is still at or below the reorder-at number after that, the
-reminder stays, so set a restock quantity that puts the stock above that number.
+The default is 1. If the stock is still at or below the reorder-at number after that, the buy
+task stays completed. A new one comes when the stock goes down again or when you raise the
+reorder-at number. To prevent this, set a restock quantity that puts the stock above that number.
 
 Buy tasks have their own **Shopping** section on the Tasks tab and the
 [dashboard card](../views/dashboard-card.md), and their status is **Low stock**.

@@ -11,6 +11,9 @@
   which have no such entity, call ``async_add_entities`` by hand.
 * **1 place builds templates.** ``template_context`` builds every ``Template``, so
   each template gets the same context and the same cache (#653).
+* **A Done or a Skip clears the steps.** A function that calls
+  ``recurrence.apply_completion`` or ``recurrence.skip_occurrence`` also calls
+  ``steps.clear_for_next_time``. Only the places in :data:`KEEPS_STEPS` do not (#658).
 
 The rules are in ``.amazonq/rules/architecture.md``.
 """
@@ -43,6 +46,17 @@ STATIC_PLATFORMS = {
     "todo.py": "1 to-do list",
     "calendar.py": "1 calendar",
     "event.py": "1 event entity for all Home Keeper events",
+}
+
+
+#: ``(module, function)`` that records a completion and leaves the steps, and why.
+KEEPS_STEPS = {
+    ("transfer.py", "apply_history"): (
+        "an import replays an old history, and the checks are of the job that is open"
+    ),
+    ("models.py", "build_task"): (
+        "a last_completed on a new task is history from before the task"
+    ),
 }
 
 
@@ -157,3 +171,24 @@ def test_only_template_context_builds_a_template() -> None:
         "Build a template with template_context (cached_template or ensure_valid), "
         f"not Template(...): {sorted(found - {'template_context.py'})}"
     )
+
+
+def test_each_completion_path_clears_the_steps() -> None:
+    clears: set[tuple[str, str]] = set()
+    completes: set[tuple[str, str]] = set()
+    for path in _modules():
+        if path.name == "recurrence.py":
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        owner = _functions(tree)
+        for attr in ("apply_completion", "skip_occurrence"):
+            completes |= {(path.name, owner[call]) for call in _calls(tree, attr)}
+        clears |= {
+            (path.name, owner[call]) for call in _calls(tree, "clear_for_next_time")
+        }
+    assert completes - clears == set(KEEPS_STEPS), (
+        "Call steps.clear_for_next_time after a Done or a Skip, so that the steps are "
+        f"open for the next time: {sorted(completes - clears - set(KEEPS_STEPS))}"
+    )
+    # A call that is in no completion path would remove the checks of an open job.
+    assert clears <= completes, sorted(clears - completes)

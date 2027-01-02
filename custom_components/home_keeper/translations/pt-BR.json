@@ -103,6 +103,10 @@
           "name": "Links do cartão",
           "description": "Links de eletrodomésticos a exibir na linha do cartão do painel desta tarefa — uma lista de objetos (asset_id, entry_id) que apontam para os links de documentos ou metadados de um eletrodoméstico. Geralmente definidos pelo editor de tarefas do painel."
         },
+        "steps": {
+          "name": "Passos",
+          "description": "Os passos da tarefa, em ordem, cada um com um texto e um id e um indent opcionais. Deixe de fora o id de um passo novo. Defina indent como 1 para colocar um passo abaixo do que está acima dele."
+        },
         "task_chips": {
           "name": "Chips da tarefa",
           "description": "Chips de metadados fornecidos pela integração, exibidos na lista de tarefas e no cartão do painel — uma lista de objetos (label, icon?, url?). Não editáveis pelo usuário no painel."
@@ -117,7 +121,7 @@
         },
         "snooze_hours": {
           "name": "Duração do adiamento",
-          "description": "Horas que Adiar move esta tarefa. A janela Adiar começa nesta duração, e o botão Adiar de uma notificação a usa. Deixe vazio para usar as durações habituais."
+          "description": "Horas que Adiar move esta tarefa. A janela Adiar começa nesta duração, e o botão Adiar de uma notificação a usa. Deixe vazio para usar a duração padrão do adiamento."
         },
         "source": {
           "name": "Origem",
@@ -205,6 +209,10 @@
           "name": "Links do cartão",
           "description": "Links de eletrodomésticos a exibir na linha do cartão do painel desta tarefa (substitui o conjunto atual) — uma lista de objetos (asset_id, entry_id). Geralmente definidos pelo editor de tarefas do painel."
         },
+        "steps": {
+          "name": "Passos",
+          "description": "Substitui os passos da tarefa por esta lista, em ordem. Envie o id de um passo salvo para manter sua marcação e seu recuo. Defina indent como 1 ou 0 para alterá-lo."
+        },
         "task_chips": {
           "name": "Chips da tarefa",
           "description": "Chips de metadados fornecidos pela integração (substitui o conjunto atual) — uma lista de objetos (label, icon?, url?). Consulte add_task para o esquema completo."
@@ -219,7 +227,7 @@
         },
         "snooze_hours": {
           "name": "Duração do adiamento",
-          "description": "Horas que Adiar move esta tarefa. Envie um valor vazio para voltar às durações habituais."
+          "description": "Horas que Adiar move esta tarefa. Envie um valor vazio para voltar à duração padrão do adiamento."
         },
         "source": {
           "name": "Origem",
@@ -402,6 +410,28 @@
         "origin": {
           "name": "Origem",
           "description": "Marcador opcional de formato livre repassado no evento home_keeper_task_skipped, para que uma integração contribuinte possa reconhecer e ignorar a ação de pular que ela acionou (prevenção de laço). O Home Keeper não o interpreta."
+        }
+      }
+    },
+    "check_step": {
+      "name": "Marcar passo",
+      "description": "Marca 1 passo de uma tarefa ou desmarca. Em um passo com subpassos, isso altera todos os subpassos dele. A tarefa continua aberta até você concluí-la.",
+      "fields": {
+        "task_id": {
+          "name": "Nome ou ID da tarefa",
+          "description": "O id ou o nome da tarefa."
+        },
+        "step_id": {
+          "name": "Texto ou ID do passo",
+          "description": "O texto ou o id do passo. Use o id se 2 passos tiverem o mesmo texto."
+        },
+        "done": {
+          "name": "Concluído",
+          "description": "Ligado marca o passo. Desligado desmarca."
+        },
+        "origin": {
+          "name": "Origem",
+          "description": "Um marcador que o evento home_keeper_task_step_checked repete. Uma integração o usa para ignorar as próprias alterações."
         }
       }
     },
@@ -1235,6 +1265,7 @@
               "task_triggered": "Tarefa acionada",
               "task_snoozed": "Tarefa adiada",
               "task_skipped": "Tarefa pulada",
+              "task_step_checked": "Passo de tarefa marcado",
               "task_due_today_set": "Tarefa definida para hoje",
               "task_skip_updated": "Omissão atualizada",
               "task_skip_removed": "Omissão removida",
@@ -1313,6 +1344,10 @@
     "task_skipped": {
       "name": "Tarefa pulada",
       "description": "Dispara quando uma tarefa é pulada."
+    },
+    "task_step_checked": {
+      "name": "Passo de tarefa marcado",
+      "description": "Dispara quando um passo de uma tarefa é marcado ou desmarcado."
     },
     "task_due_today_set": {
       "name": "Tarefa definida para hoje",
@@ -1496,6 +1531,12 @@
     },
     "task_ambiguous": {
       "message": "Several tasks are named {name}. Use an id instead: {ids}"
+    },
+    "step_ambiguous": {
+      "message": "Vários passos da tarefa têm o texto {name}. Use um id: {ids}"
+    },
+    "unknown_step": {
+      "message": "A tarefa não tem o passo {step_id}."
     },
     "invalid_declarative_companion": {
       "message": "{error}"

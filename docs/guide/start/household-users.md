@@ -15,6 +15,7 @@ On the **Tasks** tab, the user can do all the task actions that an admin can do:
 - Add, edit and delete tasks.
 - Complete, snooze and skip tasks, and edit the completion history.
 - Add and remove task photos.
+- Check off [task steps](../tasks/task-steps.md) and edit the list.
 
 On the **Appliances** tab, the user can read all appliance data:
 

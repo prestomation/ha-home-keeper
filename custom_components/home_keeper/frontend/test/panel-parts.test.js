@@ -210,6 +210,33 @@ describe('Parts mode', () => {
     expect(root.querySelector('[data-part-row="p1"] .hk-pt-next').textContent.trim()).not.toBe('–');
   });
 
+  it('shows no due date for a part whose interval was cleared', async () => {
+    const [filter, ...rest] = FURNACE.parts;
+    const furnace = { ...FURNACE, parts: [{ ...filter, replace_interval: null }, ...rest] };
+    const tasks = [{ ...REPLACE, enabled: false }];
+    const panel = await mount('/appliances/parts', makeHass({ admin: true, tasks, assets: [furnace] }));
+    const next = panel.shadowRoot.querySelector('[data-part-row="p1"] .hk-pt-next');
+    expect(next.textContent).not.toContain('2099');
+    expect(next.textContent.trim()).toBe('–');
+  });
+
+  it('says on a paused wear task which field turns it on, with no Enable button', async () => {
+    const [filter, ...rest] = FURNACE.parts;
+    const furnace = { ...FURNACE, parts: [{ ...filter, replace_interval: null }, ...rest] };
+    const off = { ...REPLACE, enabled: false };
+    const hass = makeHass({ admin: true, tasks: [off], assets: [furnace] });
+    const panel = await mount('/tasks/t8', hass, '.hk-paused-part');
+    const root = panel.shadowRoot;
+    expect(root.querySelector('.hk-paused-part').textContent).toContain('set “Replace every” on the part');
+    expect(root.querySelector('.d-enable')).toBeNull();
+  });
+
+  it('keeps Enable on a wear task that the user switched off', async () => {
+    const off = { ...REPLACE, enabled: false };
+    const panel = await mount('/tasks/t8', makeHass({ admin: true, tasks: [off] }), '.d-enable');
+    expect(panel.shadowRoot.querySelector('.hk-paused-part')).toBeNull();
+  });
+
   it('filters by chip, with counts, and remembers the chip in this browser', async () => {
     const panel = await mount('/appliances/parts', makeHass({ admin: true }));
     const chip = (v) => panel.shadowRoot.querySelector(`.hk-pt-filters [data-seg-val="${v}"]`);

@@ -13,6 +13,7 @@ import time
 
 import websockets
 from conftest import call_service
+from ha_registry import ws_send
 
 WS_URL = "ws://localhost:8123/api/websocket"
 
@@ -702,6 +703,23 @@ def test_stock_transition_events(ha, ha_token):
     assert events["home_keeper_part_low_stock"][0]["part_name"] == "Widget"
     assert events["home_keeper_part_out_of_stock"][0]["stock"] == 0
     assert "home_keeper_part_restocked" in events
+    # The appliance form of the panel saves the whole part list. The same crossing
+    # fires the same event as the service.
+    part = {"id": ids["part_id"], "name": "Widget", "type": "consumable"}
+    edited = _run(
+        ha_token,
+        ["home_keeper_part_low_stock"],
+        lambda: ws_send(
+            ha_token,
+            {
+                "type": "home_keeper/update_asset",
+                "asset_id": ids["asset_id"],
+                "updates": {"parts": [{**part, "stock": 1, "reorder_at": 1}]},
+            },
+        ),
+        expected=1,
+    )
+    assert [data["stock"] for _event, data in edited] == [1]
     # Every stock event carries the part's unit, empty for a part counted in spares,
     # so one automation template reads correctly either way.
     assert events["home_keeper_part_low_stock"][0]["unit"] == ""

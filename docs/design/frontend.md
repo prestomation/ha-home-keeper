@@ -5,17 +5,16 @@ implements:
   - custom_components/home_keeper/frontend/src/panel.ts
   - custom_components/home_keeper/frontend/src/draft-step.ts
   - custom_components/home_keeper/frontend/src/refresh-machine.ts
+  - custom_components/home_keeper/frontend/src/data-subscription.ts
   - custom_components/home_keeper/frontend/src/overlay-state.ts
   - custom_components/home_keeper/frontend/src/panel-host.ts
   - custom_components/home_keeper/frontend/src/panel-chips.ts
   - custom_components/home_keeper/frontend/src/panel-controls.ts
   - custom_components/home_keeper/frontend/src/panel-detail.ts
-  - custom_components/home_keeper/frontend/src/panel-icons.ts
-  - custom_components/home_keeper/frontend/src/panel-indent.ts
-  - custom_components/home_keeper/frontend/src/panel-lists.ts
+  - custom_components/home_keeper/frontend/src/panel-i*.ts
+  - custom_components/home_keeper/frontend/src/panel-list*.ts
   - custom_components/home_keeper/frontend/src/panel-parts.ts
   - custom_components/home_keeper/frontend/src/parts-overview.ts
-  - custom_components/home_keeper/frontend/src/panel-list-patch.ts
   - custom_components/home_keeper/frontend/src/panel-styles.ts
   - custom_components/home_keeper/frontend/src/panel-task-form.ts
   - custom_components/home_keeper/frontend/src/panel-types.ts
@@ -26,19 +25,19 @@ implements:
   - custom_components/home_keeper/frontend/src/api.ts
   - custom_components/home_keeper/frontend/src/forms.ts
   - custom_components/home_keeper/frontend/src/dialogs.ts
+  - custom_components/home_keeper/frontend/src/ha-components.ts
   - custom_components/home_keeper/frontend/src/confirm-dialog.ts
   - custom_components/home_keeper/frontend/src/limits.ts
-  - custom_components/home_keeper/frontend/src/index.ts
   - custom_components/home_keeper/frontend/src/global.d.ts
   - custom_components/home_keeper/frontend/src/i18n.ts
   - custom_components/home_keeper/frontend/src/locales/*
   - custom_components/home_keeper/frontend/src/card.ts
-  - custom_components/home_keeper/frontend/src/card-index.ts
+  - custom_components/home_keeper/frontend/src/*index.ts
   - custom_components/home_keeper/card*.py
   - custom_components/home_keeper/backend_i18n.py
   - custom_components/home_keeper/*/uk.json
 related: [architecture, coordinator-entities, events-api, profiles-notifications, recurrence]
-source_hash: 846122dee7e4
+source_hash: 14afd1841638
 ---
 
 # Frontend
@@ -74,17 +73,18 @@ each admin-only control from a non-admin. Entry files check the registry before 
 
 `panel.ts` holds the `HomeKeeperPanel` class: `set hass`, `set route`, `_render`, `_hydrate`, the
 lifecycle callbacks and the form lifecycles. Each other region is a flat `panel-*.ts` module of free
-functions over `PanelHost` (`panel-host.ts`), such as `panel-lists.tasksList`. A region that adds
+functions over `PanelHost` (`panel-host.ts`), such as `panel-steps.stepsSection`. A region that adds
 listeners exports `wireXxx(p, root)`; `_hydrate` calls these in a fixed order. `_render` rebuilds
 the shadow tree from strings, so every user value goes through `utils.escapeHTML` first. Panel and
 card record the focused control and restore it after the rebuild. The task form has sections
 (`forms.taskSchemaSections`), and each gets only its own fields (`forms.pickFormData`). A changed
-`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog. Each
-form numbers its draft (`draft-step.ts`); a late save answer for a replaced draft is ignored.
-`overlay-state.ts` stacks the open dialogs, forms, sheets and menus with their openers, also in the
-card. `_busy()` is the 1 busy rule, only the top overlay takes Escape, and a close gives the
-keyboard back to its opener. Every action that loses data asks in `confirm-dialog.ts`
-(`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route change closes it.
+`forms.taskFormSchemaKey` renders the drawer again. `dialogs.makeDialog` builds each dialog, and
+`ha-components.ts` loads the Home Assistant parts. Each form numbers its draft (`draft-step.ts`); a
+late save answer for a replaced draft is ignored. `overlay-state.ts` stacks the open overlays with
+their openers, also in the card. `_busy()` is the 1 busy rule, only the top overlay takes Escape,
+and a close gives the keyboard back to its opener. Every action that loses data asks in
+`confirm-dialog.ts` (`confirmDestructive`; card: `mountConfirm`). Cancel is the default. A route
+change closes it.
 
 ### Routes
 
@@ -101,10 +101,10 @@ the index (`hkKey` keeps the URL of each entry). The Parts mode is per browser (
 ### Data and refresh
 
 `api.ts` wraps the websocket commands. `refresh-machine.refreshStep` tells the panel and the card
-when to load. A load covers the changes seen at its start (`utils.hkStateSignal`, pushes), so a
-change during a load or before a failed one loads again, and a `_refresh` during a load waits for
-the next one. The panel waits while `_busy()`, and loads when the last overlay closes. A change in
-2 s of its own clean load is its echo. `panel-list-patch.ts` redraws changed rows.
+when to load. A load covers the changes seen at its start: `utils.hkStateSignal`, and the pushes of
+`home_keeper/subscribe` (`data-subscription.ts`). A change during a load or before a failed one
+loads again. The panel waits while `_busy()` or a tap on a step has no answer, and 300 ms after a
+push. For 2 s after its own load, a new state is its echo, but a push is not.
 
 ### Task layouts, the list bar, preferences and styles
 
@@ -121,7 +121,7 @@ variable. Media queries change the layout at 1150px (sheet drawer), 1000px (Sett
 ### Dashboard card
 
 `card.ts` defines the card and its editor, and uses `card-filter.ts`. It refreshes from
-`todo/item/subscribe`; an admin listens for `home_keeper_task_completed`. A tap on the left part of
+`home_keeper/subscribe`, as the panel does. A tap on the left of
 a row opens the task page (`utils.opensTaskPage`). `profile` picks tasks; `labels` narrow them. A
 toggle beats `startsCollapsed`. The picker draws `PREVIEW_MAX_ITEMS` rows. Rows show
 [photos](task-photos.md). A short card scrolls its form. `card.async_register_card` uses one

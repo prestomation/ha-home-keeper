@@ -1,5 +1,6 @@
 import { test, expect, Locator } from '@playwright/test';
 import {
+  chooseMenuItem,
   calendarCard,
   expectTabActive,
   gotoTab,
@@ -25,7 +26,7 @@ async function chooseHaSelect(
   optionLabel: string | RegExp,
 ): Promise<void> {
   await selectLocator.click();
-  await selectLocator.page().getByRole('menuitem', { name: optionLabel }).first().click();
+  await chooseMenuItem(selectLocator.page(), optionLabel);
 }
 
 test.describe('Home Keeper panel — smoke', { tag: '@responsive' }, () => {

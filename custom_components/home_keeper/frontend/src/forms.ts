@@ -1,4 +1,4 @@
-import { companionKeys } from './card-filter';
+import { companionKeys, profileLabel } from './card-filter';
 import { getLanguage, t, tn } from './i18n';
 import { MAX_ONE_OFF_RETENTION_DAYS } from './limits';
 import {
@@ -11,6 +11,7 @@ import {
   withSimpleChange,
   type SimpleFreq,
 } from './rrule';
+import { stepIndent, taskSteps } from './steps';
 import {
   COMPANION_KEY_DECLARATIVE_PREFIX,
   COMPANION_KEY_PROBLEM_SENSORS,
@@ -1445,6 +1446,9 @@ export function duplicateTaskSeed(task: Task): Partial<Task> {
     // all year (F02-4). Copy each window, so the copy shares no object with the
     // source task.
     active_season: seasonWindows(task).map((w) => ({ ...w })),
+    // The copy starts with the same steps, none of them done. The form has no control
+    // for them.
+    steps: taskSteps(task).map((s) => ({ text: s.text, indent: stepIndent(s) })),
   };
   if (sensor) seed.sensor = sensor;
   return seed as Partial<Task>;
@@ -1662,6 +1666,9 @@ export function buildTaskPayload(task: Partial<Task>): Partial<Task> {
   // Card links likewise apply to every kind and always round-trip — an empty array
   // clears the selection on update. Convert the form's tokens back to references.
   payload.card_links = cardLinksFromTokens(cardLinkTokens(task));
+  // Only a copy of a task sends steps from this form. An edit leaves them out, so the
+  // backend keeps the stored list with its checks.
+  if (!task.id && task.steps?.length) payload.steps = task.steps;
   // Which fields a `required` task makes mandatory. The form has a capture-*mode*
   // picker and no control for this list, so it is carried rather than edited — but it
   // still has to be *sent*, because a creation has no stored task to fall back on.
@@ -2587,18 +2594,14 @@ export function mergePartForm(prev: Part, value: Record<string, unknown>): Part 
   // below it never appeared and the form looked broken. Nothing is leaked to storage
   // by keeping it, because `assets._normalize_part` writes `replace_unit` only when
   // `replace_interval` is set, whatever the payload says.
-  // Counting is what gives these 3 a meaning, so switching the unit back to a time
-  // unit clears them rather than leaving a stale noun on a part that counts nothing.
-  // Mirrors the backend, which clears `replace_also_every` for the same reason.
+  // The backstop is one half of a counted interval, so it goes when the unit goes back
+  // to a time unit, as in the backend. The words of the user (`use_noun` and
+  // `use_task_name`) stay: nothing shows them until the part counts uses again.
   //
-  // Each guarded on the key already being there. Assigning unconditionally would
-  // *introduce* `use_noun: ''` onto every consumable that has never seen this form,
-  // and a merge whose contract is "one form, its own fields" must not grow a part it
-  // was not asked to touch — the store would then read a changed record for an edit
-  // that changed nothing.
+  // Guarded on the key already being there. A merge whose contract is "one form, its
+  // own fields" must not grow a part it was not asked to touch — the store would then
+  // read a changed record for an edit that changed nothing.
   if (!partCountsUses(next)) {
-    if (next.use_noun) next.use_noun = '';
-    if (next.use_task_name) next.use_task_name = '';
     if (next.replace_also_every) next.replace_also_every = null;
   } else if (next.replace_interval != null) {
     next.replace_interval = Math.min(next.replace_interval, MAX_USE_TARGET);
@@ -3013,6 +3016,7 @@ export function profileSchema(companions: CompanionOption[] = []): FormField[] {
     // Excludes by kind rather than by id, so it is a switch and not a picker: an
     // auto-created buy reminder has no label or area of its own to name.
     { name: 'exclude_shopping', selector: selBool() },
+    { name: 'include_use_tasks', selector: selBool() },
   ];
 }
 
@@ -3030,6 +3034,7 @@ export function profileFormData(p: Profile): Record<string, unknown> {
     exclude_devices: p.filter.exclude_devices,
     exclude_companions: p.filter.exclude_companions,
     exclude_shopping: p.filter.exclude_shopping ?? false,
+    include_use_tasks: p.filter.include_use_tasks ?? false,
   };
 }
 
@@ -3060,6 +3065,7 @@ export function profileFormToProfile(
       exclude_devices: strList(data.exclude_devices),
       exclude_companions: strList(data.exclude_companions),
       exclude_shopping: Boolean(data.exclude_shopping),
+      include_use_tasks: Boolean(data.include_use_tasks),
     },
   };
 }
@@ -3134,7 +3140,7 @@ export function notificationProfileSchema(profiles: Profile[]): FormField[] {
     {
       name: 'profile_id',
       required: true,
-      selector: selSelect(profiles.map((p) => ({ value: p.id, label: p.name }))),
+      selector: selSelect(profiles.map((p) => ({ value: p.id, label: profileLabel(p, profiles) }))),
     },
   ];
 }
@@ -3169,8 +3175,9 @@ export function notificationDeliverySchema(
 /**
  * The two switches that send this notification without an automation, split out of
  * `notificationSchema` so the panel can head them "Triggers" and say what a trigger
- * does. Each one fires on a *crossing*: `async_send_auto` sends once when a task in
- * the profile becomes overdue or due soon, and never decides which tasks go in.
+ * does. Each one fires on a *crossing*: `async_send_auto` sends when a task in the
+ * profile becomes overdue or due soon, and never decides which tasks go in. The
+ * overdue one sends again each time the interval of an overdue recurring task passes.
  */
 export function notificationTriggerSchema(): FormField[] {
   return [

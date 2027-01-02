@@ -7,6 +7,9 @@ name: HA beta (early warning)
 # Beta week is public roughly four weeks ahead of a release, so this job runs the
 # container suites against `beta` nightly. A failure here is the warning that a
 # breaking change is inbound — it does not gate any PR.
+#
+# The `stateful` job is not a Home Assistant beta check. It gives the stateful model
+# tests new random inputs each night, and it has a tracking issue of its own.
 on:
   schedule:
     # 07:00 UTC daily — after HA's usual release/beta publishing window.
@@ -84,10 +87,28 @@ jobs:
         run: bash ci/test-python-integration.sh
 
   e2e:
-    name: E2E (HA ${{ github.event.inputs.ha_tag || 'beta' }})
+    name: E2E ${{ matrix.part }} (HA ${{ github.event.inputs.ha_tag || 'beta' }})
     runs-on: ubuntu-latest
-    # 555 tests take 15.9 min of Playwright, and the setup steps add about 4 to 5 min more.
+    # A lost component makes many tests fail 3 times each, and 1 job for the suite then
+    # stopped at its limit with no report (#746). A part has room for such failures.
     timeout-minutes: 30
+    strategy:
+      # Each part shows its failures, also when another part failed first.
+      fail-fast: false
+      matrix:
+        include:
+          # Fails in minutes and names each Home Assistant component that is gone.
+          - part: components
+            args: tests/ha-components.spec.ts
+          # The suite in 4 parts, as in e2e.yml.
+          - part: 1
+            args: --shard=1/4
+          - part: 2
+            args: --shard=2/4
+          - part: 3
+            args: --shard=3/4
+          - part: 4
+            args: --shard=4/4
     steps:
       - uses: actions/checkout@v7
 
@@ -123,13 +144,14 @@ jobs:
           exit 1
 
       - name: Run Playwright e2e
-        run: bash ci/test-e2e.sh
+        run: bash ci/test-e2e.sh ${{ matrix.args }}
 
+      # Also after a time-out, which GitHub counts as cancelled and not as failed.
       - name: Upload Playwright report on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-beta
+          name: playwright-report-beta-${{ matrix.part }}
           path: tests/e2e/playwright-report
           retention-days: 7
 
@@ -193,9 +215,51 @@ jobs:
       - name: Run mypy
         run: mypy custom_components/home_keeper
 
+  stateful:
+    name: Random model search ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      # Some models load the real store, which needs Home Assistant. Its floor sets
+      # the Python version.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # The same files as the PR lane, so that each model runs here as it does there.
+      - name: Install test dependencies
+        run: |
+          pip install -r requirements-test.txt
+          pip install -r requirements-ha-test.txt
+
+      # A PR check draws the same sequences on each run. This job draws new ones, and
+      # a failure prints the failing sequence. The parts take the files in turn, so
+      # a new test_*_stateful.py file needs no change here. A skipped model fails.
+      - name: Search the stateful models
+        env:
+          HK_HYPOTHESIS_PROFILE: ci
+          HK_STATEFUL_SEARCH: "1"
+          HK_STATEFUL_EXAMPLES: "4000"
+          PART: ${{ matrix.part }}
+          PARTS: ${{ strategy.job-total }}
+        run: |
+          set -o pipefail
+          files=$(ls tests/unit/test_*_stateful.py | awk "NR % $PARTS == $PART % $PARTS")
+          echo "$files"
+          python -m pytest $files -v -rs | tee /tmp/stateful.log
+          if grep -qE "[0-9]+ skipped" /tmp/stateful.log; then
+            echo "::error::a model test skipped instead of running"; exit 1
+          fi
+
   report:
     name: File a regression issue
-    needs: [integration, e2e, upgrade, typing]
+    needs: [integration, e2e, upgrade, typing, stateful]
     # A job that hits its `timeout-minutes` ends as `cancelled`, not `failure`, so
     # `failure()` alone let a timed-out nightly go quiet. `!cancelled()` stays true
     # when only a job timed out, and is false when someone cancels the whole run by
@@ -208,52 +272,79 @@ jobs:
     permissions:
       issues: write
     steps:
-      # One open issue, reused. A breaking beta stays broken for weeks, and a fresh
-      # issue every night would bury the original diagnosis.
+      # One open issue per kind of failure, reused. A breaking beta stays broken for
+      # weeks, and a fresh issue every night would bury the original diagnosis.
       - name: Find or create the tracking issue
         uses: actions/github-script@v9
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         with:
           script: |
-            const label = 'ha-beta-regression';
+            const needs = JSON.parse(process.env.NEEDS);
+            const failed = (job) => ['failure', 'cancelled'].includes(needs[job].result);
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const body = `Nightly Home Assistant \`beta\` run failed: ${runUrl}\n\n` +
-              `Home Keeper may be broken on the next Home Assistant release. ` +
-              `Check which job failed or timed out — \`upgrade\` points at a device/entity registry ` +
-              `migration change, \`typing\` at a deprecated or changed API.`;
 
-            // Make sure the label exists before searching or applying it.
-            try {
-              await github.rest.issues.getLabel({ ...context.repo, name: label });
-            } catch {
-              await github.rest.issues.createLabel({
-                ...context.repo, name: label, color: 'B60205',
+            const reports = [];
+            if (['integration', 'e2e', 'upgrade', 'typing'].some(failed)) {
+              reports.push({
+                label: 'ha-beta-regression',
                 description: 'Home Keeper fails against the Home Assistant beta',
+                title: 'Home Keeper fails against the Home Assistant beta',
+                body: `Nightly Home Assistant \`beta\` run failed: ${runUrl}\n\n` +
+                  `Home Keeper may be broken on the next Home Assistant release. ` +
+                  `Check which job failed or timed out — \`upgrade\` points at a device/entity registry ` +
+                  `migration change, \`typing\` at a deprecated or changed API, and ` +
+                  `\`E2E components\` at a frontend component that Home Assistant no longer loads.`,
+              });
+            }
+            if (failed('stateful')) {
+              reports.push({
+                label: 'stateful-search-failure',
+                description: 'The nightly random model search failed',
+                title: 'The nightly random model search failed',
+                body: `The \`Random model search\` job failed or timed out: ${runUrl}\n\n` +
+                  `This is not a Home Assistant beta check. A stateful model test got new ` +
+                  `random inputs. The job log shows the failing sequence of steps. Add that ` +
+                  `sequence to the test file as a plain test, then fix the defect. ` +
+                  `A part that timed out shows no failing sequence in its log. ` +
+                  `A pass on a later night does not close this issue. Close it after the fix.`,
               });
             }
 
-            const { data: open } = await github.rest.issues.listForRepo({
-              ...context.repo, labels: label, state: 'open', per_page: 1,
-            });
+            for (const { label, description, title, body } of reports) {
+              // Make sure the label exists before searching or applying it.
+              try {
+                await github.rest.issues.getLabel({ ...context.repo, name: label });
+              } catch {
+                await github.rest.issues.createLabel({
+                  ...context.repo, name: label, color: 'B60205', description,
+                });
+              }
 
-            if (open.length) {
-              await github.rest.issues.createComment({
-                ...context.repo, issue_number: open[0].number, body,
+              const { data: open } = await github.rest.issues.listForRepo({
+                ...context.repo, labels: label, state: 'open', per_page: 1,
               });
-              core.notice(`Commented on existing issue #${open[0].number}`);
-            } else {
-              const { data: issue } = await github.rest.issues.create({
-                ...context.repo,
-                title: 'Home Keeper fails against the Home Assistant beta',
-                body, labels: [label],
-              });
-              core.notice(`Opened issue #${issue.number}`);
+
+              if (open.length) {
+                await github.rest.issues.createComment({
+                  ...context.repo, issue_number: open[0].number, body,
+                });
+                core.notice(`Commented on existing issue #${open[0].number}`);
+              } else {
+                const { data: issue } = await github.rest.issues.create({
+                  ...context.repo, title, body, labels: [label],
+                });
+                core.notice(`Opened issue #${issue.number}`);
+              }
             }
 
   close:
     name: Close the regression issue
     needs: [integration, e2e, upgrade, typing]
-    # Only a scheduled run in which every test job passed closes the issue. A
-    # dispatch can test another tag, so it does not close it.
+    # Only a scheduled run in which every beta test job passed closes the issue. A
+    # dispatch can test another tag, so it does not close it. `stateful` is not here:
+    # it draws new inputs each night, so a pass does not show that a defect is gone.
+    # A person closes its issue after the fix.
     if: >
       github.event_name == 'schedule' && !cancelled() &&
       needs.integration.result == 'success' && needs.e2e.result == 'success' &&

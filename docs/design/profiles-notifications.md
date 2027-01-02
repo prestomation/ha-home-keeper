@@ -8,14 +8,13 @@ implements:
   - custom_components/home_keeper/frontend/src/panel-settings.ts
   - custom_components/home_keeper/frontend/src/card-filter.ts
 related: [coordinator-entities, events-api, sync, companions-presets, frontend]
-source_hash: 9f99212e8e4c
+source_hash: 92d259953e6d
 ---
 
 # Profiles and notifications
 
-A profile is a saved filter that answers "which tasks". A notification sends the tasks of
-1 profile to phones, with buttons that act on the task. The panel list, the card,
-notifications and to-do list sync all read the same profile.
+A profile is a saved filter that answers "which tasks". A notification sends the tasks of 1 profile
+to phones, with buttons that act on the task. The panel, the card and to-do list sync read it too.
 
 ## Goals
 
@@ -29,7 +28,8 @@ notifications and to-do list sync all read the same profile.
 ## Non-goals
 
 - No built-in send time. An automation calls `home_keeper.notify` at the time it wants.
-  The only automatic send is the overdue or due-soon transition trigger.
+  The only automatic send is the overdue or due-soon transition trigger. An overdue recurring
+  task sends again each time its interval passes.
 - No target other than `mobile_app_*` and `persistent_notification` ([SECURITY.md](../SECURITY.md)).
 - The to-do list sync engine reads the profile `sync` block. It is in the `sync` doc.
 
@@ -37,19 +37,24 @@ notifications and to-do list sync all read the same profile.
 
 ### Profile model (`profiles.py`)
 
-A profile is `{id, name, filter, sync}` in the `profiles` option. `profiles.normalize_filter`
-builds the filter from a fixed key set, so it is also the allowlist: `status`, `labels`,
-`areas`, `devices`, `companions`, the 4 `exclude_*` lists and `exclude_shopping`.
-`status` is `all`, `overdue` (the default) or `due_soon`. `profiles.normalize_profile`
-gives a stable hex `id`; `profiles.resolve_profile` finds by id first, then by name.
+A profile is `{id, name, filter, sync}` in the `profiles` option. `profiles.normalize_filter` builds
+the filter from a fixed key set, so it is also the allowlist: `status`, `labels`, `areas`,
+`devices`, `companions`, the 4 `exclude_*` lists, `exclude_shopping` and `include_use_tasks`.
+`status` is `all`, `overdue` (the default) or `due_soon`. `profiles.normalize_profile` gives a
+stable hex `id`; `profiles.resolve_profile` finds by id first, then by name.
 
-In `profiles.matches_filter`, a task must be enabled and have a `next_due`. `overdue` is
-due at the current time or earlier; `due_soon` adds the 3-day `transitions.DUE_SOON_WINDOW`. Include
-lists are OR inside 1 list and AND across lists, and an empty list means "any". Exclude
-lists apply last and win. `companions` matches `profiles.companion_keys`: the
-`managed_by.integration` domain, plus a narrower key for a declarative companion or a
-problem-sensor task. `exclude_shopping` drops buy reminders by kind, as they have no id of
-their own. `profiles.due_queue` sorts the matches by `next_due`, then by name.
+The built-in profile "All tasks" (`profiles.BUILT_IN_ALL_TASKS_ID`) is never stored.
+`profiles.with_built_in` puts it first in each answer, with the entity id of our to-do list, and
+`profiles.normalize_profiles` drops it from each write. A user profile wins a name that both have.
+
+In `profiles.matches_filter`, a task must be enabled and have a `next_due`. A `use` task has none,
+so it matches only with `include_use_tasks`, under each `status`. `overdue` is due at the current
+time or earlier; `due_soon` adds the 3-day `transitions.DUE_SOON_WINDOW`. Include lists are OR
+inside 1 list and AND across lists, and an empty list means "any". Exclude lists apply last and win.
+`companions` matches `profiles.companion_keys`: the `managed_by.integration` domain, plus a narrower
+key for a declarative companion or a problem-sensor task. `exclude_shopping` drops buy reminders by
+kind, as they have no id of their own. `profiles.due_queue` sorts the dated matches by `next_due`,
+then by name. A use task never ends, so it is not in the queue of a walk.
 
 ### Effective ids and the TypeScript twin (`card-filter.ts`)
 
@@ -64,32 +69,31 @@ own `labels` and `label_match` on top of a profile (`matchesCardLabels`).
 
 ### Notification model (`notifications.py`)
 
-`notifications.normalize_notification` gives the stored shape: `id`, `name`,
-`profile_id`, `targets`, `actions` (ordered, from `complete`/`snooze`/`skip`/`open`),
-`snooze_hours`, `style` (`walk` or `digest`), `channel`, `urgency`, `icon`, `color` and
-`auto` (`{overdue, due_soon}`). A `None` `snooze_hours` uses the `default_snooze_hours` option,
-and a missing key is 24. A `None` `profile_id` covers every overdue task; one that no longer
-resolves sends nothing. `notifications.split_targets` drops a target that is not allowed when the
-value is stored. `notifier.available_targets` offers the same set to the **Send to** picker
-(`get_options` `notify_targets`): each `mobile_app_*` service, and `persistent_notification` when
-its service is registered. Per-person delivery is 1 notification for each person: a profile for
-that person's tasks and the `mobile_app_*` service of the phone.
+`notifications.normalize_notification` gives the stored shape: `id`, `name`, `profile_id`,
+`targets`, `actions` (ordered, from `complete`/`snooze`/`skip`/`open`), `snooze_hours`, `style`
+(`walk` or `digest`), `channel`, `urgency`, `icon`, `color` and `auto` (`{overdue, due_soon}`). A
+`None` `snooze_hours` uses the `default_snooze_hours` option, and a missing key is 24. A `None`
+`profile_id` covers every overdue task; one that no longer resolves sends nothing.
+`notifications.split_targets` drops a target that is not allowed when the value is stored.
+`notifier.available_targets` offers the same set to the **Send to** picker (`get_options`
+`notify_targets`): each `mobile_app_*` service, and `persistent_notification` when its service is
+registered. Per-person delivery is 1 notification for each person: a profile and a phone.
 
 ### Send and walk (`notifier.py`)
 
-Three paths send. `notifier.async_run_notify` serves `home_keeper.notify`: a saved
-notification or profile, with optional `target`, `status` and `when_empty`. It applies
-`status` with `profiles.with_status` on a copy; only this path accepts `none`, which
-selects no task. `notifier.async_send_auto` gets the crossings of each refresh from
-`transitions.auto_crossings`, and sends a notification 1 time if a crossed task passes its
-profile. The action listener advances a walk after each tap.
+Three paths send. `notifier.async_run_notify` serves `home_keeper.notify`: a saved notification or
+profile, with optional `target`, `status` and `when_empty`. It applies `status` with
+`profiles.with_status` on a copy; only this path accepts `none`, which selects no task.
+`notifier.async_send_auto` gets the crossings of each refresh from `transitions.auto_crossings`, and
+sends a notification 1 time if a crossed task passes its profile. It also gets the repeats of
+`transitions.overdue_repeats`, which fire no event: tasks that stay overdue, with a
+`recurrence.overdue_repeat_passed` date. The listener advances a walk after each tap.
 
-A walk sends only the head of the queue and keeps no cursor: Done, Snooze and Skip each
-move the task out of the queue. The advance sends with `when_empty: all_clear`, so an
-empty queue closes with an "All caught up" card. It also keeps the changed task out,
-because under `due_soon` or `all` that task can still match. A digest is 1 card with up to
-5 task names. `notifications.notification_tag` gives 1 stable tag per notification, so a
-new card replaces the old card. A long id gets a hash: a tag has at most 64 bytes (iOS). A send
+A walk sends only the head of the queue and keeps no cursor: Done, Snooze and Skip each move the
+task out of the queue. The advance sends with `when_empty: all_clear`, so an empty queue closes with
+an "All caught up" card. It also keeps the changed task out, because under `due_soon` or `all` that
+task can still match. A digest is 1 card with up to 5 names. `notifications.notification_tag` gives
+1 stable tag per notification, so a new card replaces the old one. A long id gets a hash. A send
 with no saved notification gets a `notifications.route_id` that `resolve_tap_notification` reads.
 
 ### Buttons and the stale-tap guard
@@ -97,47 +101,43 @@ with no saved notification gets a `notifications.route_id` that `resolve_tap_not
 A Done, Snooze or Skip action is `home_keeper::<verb>::<task_id>::<notification_id>::<due_token>`.
 Open sends `URI` and a `uri`, because Android opens a `uri` only with that action. iOS opens it with
 any action, and its `URI` tap event decodes to nothing. `notifications.due_token` is the task's
-`next_due` at send time. On a tap, `notifier.async_setup_notifications` decodes the action with
-`notifications.decode_action` and calls `notifications.is_current_action`. A different `next_due`
-means the task moved after the send, so the tap does nothing. No `await` comes between the check and
-the store change, so 2 taps at once cannot both pass. A tokenless 4-field action accepts Snooze and
-Skip, and Done only on an overdue task. `repeats.RepeatGuard` ignores a repeat within 10 s.
+`next_due` at send time. On a tap, `notifier.async_setup_notifications` decodes the action and calls
+`notifications.is_current_action`. A different `next_due` means the task moved after the send, so
+the tap does nothing. No `await` comes between the check and the store change, so 2 taps cannot both
+pass. A tokenless 4-field action accepts Snooze and Skip, and Done only on an overdue task.
+`repeats.RepeatGuard` ignores a repeat within 10 s.
 
-`notifications.actions_for` removes a verb that the `allow_snooze` or `allow_skip`
-option turns off. It removes Done and Skip for a completion-blocked task, and Done for a
-task that needs a tag scan. If no verb that advances the walk is left, it adds Snooze
-before the other buttons, also when `allow_snooze` is off. `notifications.snooze_hours_for` gives
-the length: the task's `snooze_hours`, the notification's, the `default_snooze_hours` option, or 24.
+`notifications.actions_for` removes a verb that the `allow_snooze` or `allow_skip` option turns off.
+It removes Done and Skip for a completion-blocked task, and Done for a task that needs a tag scan.
+If no verb that advances the walk is left, it adds Snooze before the other buttons, also when
+`allow_snooze` is off. `snooze_hours_for`: the task's length, the notification's,
+`default_snooze_hours`, or 24.
 
 ### Payload text and look
 
-`notifications.payload_data` builds every `data` block. It expands `channel` and
-`urgency` into the Android and iOS keys and adds `icon` and `color`; `normal` adds no
-keys. Text comes from flat files in `notification_strings/`, 1 for each locale.
-`notifications._t` tries each language of `backend_i18n.language_chain`, and
-`notifications._tn` picks the Babel CLDR plural form. Babel reads files on first use, so
-`notifier` builds payloads in the executor.
+`notifications.payload_data` builds every `data` block. It expands `channel` and `urgency` into the
+Android and iOS keys and adds `icon` and `color`; `normal` adds no keys. Text comes from flat files
+in `notification_strings/`, 1 for each locale. `notifications._t` tries each language of
+`backend_i18n.language_chain`, and `notifications._tn` picks the Babel CLDR plural form. Babel reads
+files on first use, so `notifier` builds payloads in the executor.
 
 ### Where settings live
 
 `profiles`, `notifications`, `allow_snooze`, `allow_skip` and `default_snooze_hours` are options,
-normalized on each read by `options.current_options`. The Settings tab
-(`panel-settings.ts`) edits both lists through `set_options`. Its Test button sends
-`status: all` with `when_empty: all_clear`, so a card always arrives. A second button
-sends `status: none` for the all-clear card, and `profileHasAnyTask` decides which of the
-2 cards is the other one. `options.profile_removals_in_use` refuses a save that deletes a
-profile that a remaining notification uses.
+read by `options.current_options`. The Settings tab (`panel-settings.ts`) edits both lists. Its Test
+button sends `status: all` with `when_empty: all_clear`, so a card arrives. A second button sends
+`status: none` for the all-clear card, and `profileHasAnyTask` decides which of the 2 cards is the
+other one. `options.profile_removals_in_use` refuses a save that deletes a profile in use.
 
 ## Trade-offs
 
 - **Stateless walk** over **a stored cursor**: no queue to store or repair. Under status
   `all`, a snoozed task can come back later in the same walk.
 - **Effective ids on a backend copy** over **registry reads in the matcher**: it stays pure.
-- **The `next_due` token** over **a stored state record**: no storage, and twin cards
-  block each other.
+- **The `next_due` token** over **a stored state record**: twin cards block each other.
 - **A separate string tree** over **`strings.json`**: hassfest refuses unknown keys there.
-- **Forced Snooze on a blocked task** over **obeying the button set**: a walk with no
-  verb that advances it sends the same task each time.
+- **Forced Snooze on a blocked task** over **obeying the button set**: a walk with no verb that
+  advances it sends the same task each time.
 
 ## One-way doors
 

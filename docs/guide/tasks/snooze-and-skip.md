@@ -79,6 +79,12 @@ data:
 
 <img src="../../images/80b-panel-mobile-settings-default-snooze.png" alt="The Default snooze length setting on a phone" width="330">
 
+## Change the schedule
+
+A snooze, a due today or a missed date stays when you change the schedule, unless a new season does
+not have the date. A new interval counts from your last completion or skip, and a task that you
+never did stays due. A date that you did or skipped early does not come back.
+
 ## Snooze length for each task
 
 Some tasks need a short snooze and others a long one, such as 1 hour for medicine and 1 week
@@ -96,7 +102,8 @@ In an automation, set the `snooze_hours` field of `home_keeper.add_task` or
 If you set a time under **Settings → Due time**, a snooze of a task that repeats after
 each completion lasts until the next set time after the snooze length. For example, with a
 set time of 08:00, a 1 day snooze of an overdue task at 15:00 on Monday ends at 08:00 on
-Wednesday. See [Due time](../views/settings.md#due-time).
+Wednesday. A change of this setting does not move a snooze that you made before. See
+[Due time](../views/settings.md#due-time).
 
 ## Skips in the history
 
