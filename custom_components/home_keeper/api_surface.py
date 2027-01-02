@@ -218,6 +218,7 @@ _AGENT_TASK = (
     "last_done_days_ago",
     "every",
 )
+_AGENT_STEPS = ("steps_checked", "steps_total")
 _AGENT_PART = (
     "part",
     "part_number",
@@ -235,7 +236,18 @@ AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
     AgentToolSpec(
         "home_keeper__find_tasks",
         ("search", "due_within_days"),
-        ("today", "total", "tasks", "similar_names", *_AGENT_TASK),
+        (
+            "today",
+            "total",
+            "tasks",
+            "similar_names",
+            *_AGENT_TASK,
+            *_AGENT_STEPS,
+            "steps",
+            "step",
+            "group",
+            "checked",
+        ),
     ),
     AgentToolSpec(
         "home_keeper__get_history",
@@ -250,6 +262,7 @@ AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
             "task",
             "appliance",
             "note",
+            *_AGENT_STEPS,
         ),
     ),
     AgentToolSpec(
@@ -281,7 +294,30 @@ AGENT_TOOLS: tuple[AgentToolSpec, ...] = (
     AgentToolSpec(
         "home_keeper__complete_task",
         ("task", "task_id", "note"),
-        (*_AGENT_QUESTION, "already_done", "task_id", *_AGENT_TASK),
+        (
+            *_AGENT_QUESTION,
+            "already_done",
+            "task_id",
+            *_AGENT_TASK,
+            *_AGENT_STEPS,
+            "open_steps",
+        ),
+        writes=True,
+    ),
+    AgentToolSpec(
+        "home_keeper__check_step",
+        ("step", "step_id", "task", "task_id", "checked"),
+        (
+            *_AGENT_QUESTION,
+            "already_done",
+            "step",
+            "checked",
+            "group",
+            "step_id",
+            "task_id",
+            *_AGENT_TASK,
+            *_AGENT_STEPS,
+        ),
         writes=True,
     ),
     AgentToolSpec(

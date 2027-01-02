@@ -75,7 +75,7 @@ Many paths complete a task through the ordinary `home_keeper_task_completed` eve
 | `home_keeper_shopping_list` | A user ticks off a "Buy {part}" line on the synced shopping list. |
 | `home_keeper_todo_sync` | A user ticks off an item on a to-do list that a Profile syncs to. |
 | `home_keeper_problem_sensor_sync` | A synced `device_class: problem` sensor clears. |
-| `home_keeper_ai_agent` | An AI agent completes the task for a user. |
+| `home_keeper_ai_agent` | An AI agent completes the task or checks off a step for a user. |
 
 If **Require tag scan** blocks a task, an automation can pass `origin: home_keeper_tag_scan`.
 

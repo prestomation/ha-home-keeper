@@ -150,7 +150,7 @@ async def test_a_reload_keeps_the_agent(
     )
     assert await hass.config_entries.async_setup(hk.entry_id)
     await hass.async_block_till_done()
-    assert len(await _tools(hass, _request())) == 6
+    assert len(await _tools(hass, _request())) == len(api_surface.AGENT_TOOLS)
 
 
 async def test_the_agent_reads_computed_days(hass: HomeAssistant) -> None:
@@ -248,6 +248,63 @@ async def test_2_equal_calls_at_the_same_time_make_1_task(hass: HomeAssistant) -
     )
     assert sorted(reply["done"] for reply in replies) == [False, False, True]
     assert len(_completions(hass)) == 4
+
+
+async def test_steps_are_checked_and_a_done_names_the_open_ones(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    store = coordinator(hass).store
+    task = next(t for t in store.list_tasks() if "water" in t["name"])
+    await store.update_task(
+        task["id"],
+        {"steps": [{"text": text} for text in ("Close tap", "Turn housing")]},
+    )
+    events: list[Event] = []
+    hass.bus.async_listen("home_keeper_task_step_checked", events.append)
+    user = hass_read_only_user.id
+    data = await _call(hass, _request(user), "check_step", step="tap")
+    assert (data["done"], data["step"], data["task"]) == (
+        True,
+        "Close tap",
+        task["name"],
+    )
+    assert (data["steps_checked"], data["steps_total"]) == (1, 2)
+    assert len(events) == 1
+    assert events[0].data["origin"] == "home_keeper_ai_agent"
+    assert events[0].context.user_id == user
+    again = await _call(hass, _request(user), "check_step", step="tap")
+    assert again["already_done"] is True
+    assert len(events) == 1
+    assert _completions(hass)["Replace water filter"] == 1
+
+    # No question: an automation that talks to the agent has nobody who can answer.
+    done = await _call(hass, _request(), "complete_task", task="water filter")
+    assert done["done"] is True
+    assert done["open_steps"] == ["Turn housing"]
+    assert (done["steps_checked"], done["steps_total"]) == (1, 2)
+    assert done["last_done_days_ago"] == 0
+    found = await _call(hass, _request(), "find_tasks", search="water")
+    assert found["tasks"][0]["steps_checked"] == 0
+    # An undo gives the check back, so a wrong Done loses nothing.
+    stored = store.get_task(task["id"])
+    assert stored is not None
+    await store.delete_completion(task["id"], stored["completions"][-1]["ts"])
+    found = await _call(hass, _request(), "find_tasks", search="water")
+    assert found["tasks"][0]["steps_checked"] == 1
+
+
+async def test_a_question_about_a_step_holds_the_request(hass: HomeAssistant) -> None:
+    store = coordinator(hass).store
+    task = next(t for t in store.list_tasks() if "water" in t["name"])
+    await store.update_task(
+        task["id"], {"steps": [{"text": "Open tap"}, {"text": "Close tap"}]}
+    )
+    request = _request()
+    asked = await _call(hass, request, "check_step", step="tap")
+    assert asked["ask_user"] == "Which step is it?"
+    pick = {key: asked["choices"][1][key] for key in ("task_id", "step_id")}
+    assert (await _call(hass, request, "check_step", **pick))["done"] is False
+    assert (await _call(hass, _request(), "check_step", **pick))["step"] == "Close tap"
 
 
 async def test_a_refusal_of_the_store_is_an_error(hass: HomeAssistant) -> None:

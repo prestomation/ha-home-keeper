@@ -673,6 +673,204 @@ def test_the_wait_reply_says_that_nothing_changed() -> None:
     assert tools.WAIT.data["error"].startswith("Nothing changed.")
 
 
+# ── Steps ────────────────────────────────────────────────────────────────────
+
+
+def _prep(*done: str, name: str = "Winter prep", **data: Any) -> dict[str, Any]:
+    """A task with 2 loose steps and a group. *done* names the checked steps."""
+    steps = [
+        ("Drain the hose", 0),
+        ("Kitchen", 0),
+        ("Clean hood", 1),
+        ("Clean oven", 1),
+        ("Close shutters", 0),
+    ]
+    return _task(
+        name,
+        steps=[
+            {
+                "id": f"{name}-{text}",
+                "text": text,
+                "indent": indent,
+                "done": text in done,
+            }
+            for text, indent in steps
+        ],
+        **data,
+    )
+
+
+def test_1_task_gives_its_steps_and_a_list_gives_the_counts() -> None:
+    task = _prep("Clean hood")
+    (row,) = tools.find_tasks(_home(task, _task("Mow")), search="winter").data["tasks"]
+    assert (row["steps_checked"], row["steps_total"]) == (1, 4)
+    assert row["steps"] == [
+        {"step": "Drain the hose", "checked": False},
+        {"step": "Clean hood", "group": "Kitchen", "checked": True},
+        {"step": "Clean oven", "group": "Kitchen", "checked": False},
+        {"step": "Close shutters", "checked": False},
+    ]
+    rows = tools.find_tasks(_home(task, _task("Mow"))).data["tasks"]
+    assert [row.get("steps_total") for row in rows] == [None, 4]
+    assert not any("steps" in row for row in rows)
+    (plain,) = tools.find_tasks(_home(_task("Mow"))).data["tasks"]
+    assert not {"steps", "steps_checked", "steps_total"} & set(plain)
+
+
+@pytest.mark.parametrize(
+    ("said", "text"),
+    [
+        ("hose", "Drain the hose"),
+        ("clean hood", "Clean hood"),
+        ("kitchen", "Kitchen"),
+        ("hood kitchen", "Clean hood"),
+        ("winter shutters", "Close shutters"),
+    ],
+)
+def test_the_words_of_the_user_find_1_step(said: str, text: str) -> None:
+    task = _prep()
+    reply = tools.check_step(_home(task, _task("Mow lawn")), step=said)
+    assert reply.write == {
+        "task_id": task["id"],
+        "step_id": f"Winter prep-{text}",
+        "done": True,
+    }
+    assert (reply.data["step"], reply.data["checked"]) == (text, True)
+
+
+def test_the_reply_has_the_counts_after_the_check() -> None:
+    task = _prep("Clean hood")
+    home = _home(task)
+    one = tools.check_step(home, step="oven")
+    assert one.data == {
+        "done": True,
+        "step": "Clean oven",
+        "group": "Kitchen",
+        "checked": True,
+        "steps_checked": 2,
+        "steps_total": 4,
+    }
+    off = tools.check_step(home, step="hood", checked=False)
+    assert (off.data["checked"], off.data["steps_checked"]) == (False, 0)
+    assert off.write and off.write["done"] is False
+    # The rule reads the stored task, and never changes it.
+    assert [step["done"] for step in task["steps"]] == [
+        False,
+        False,
+        True,
+        False,
+        False,
+    ]
+
+
+def test_a_check_that_is_there_changes_nothing() -> None:
+    reply = tools.check_step(_home(_prep("Clean hood")), step="hood")
+    assert reply.write is None
+    assert not reply.error
+    assert reply.data["already_done"] is True
+    assert reply.data["task"] == "Winter prep"
+
+
+def test_2_steps_give_a_question() -> None:
+    home = _home(_prep(), _prep(name="Spring prep"))
+    asked = tools.check_step(home, step="clean", task="winter")
+    assert asked.asked
+    assert asked.write is None
+    assert asked.data["ask_user"] == "Which step is it?"
+    assert [row["step"] for row in asked.data["choices"]] == [
+        "Clean hood",
+        "Clean oven",
+    ]
+    both = tools.check_step(home, step="hood")
+    assert [row["task"] for row in both.data["choices"]] == [
+        "Winter prep",
+        "Spring prep",
+    ]
+    choice = both.data["choices"][1]
+    done = tools.check_step(home, step_id=choice["step_id"], task_id=choice["task_id"])
+    assert done.write == {
+        "task_id": choice["task_id"],
+        "step_id": choice["step_id"],
+        "done": True,
+    }
+
+
+def test_equal_step_ids_in_2_tasks_are_not_mixed() -> None:
+    """A copied task can keep the ids of its steps."""
+    one, other = _prep(), _prep(name="Spring prep")
+    other["steps"] = [dict(step) for step in one["steps"]]
+    home = _home(one, other)
+    step_id = one["steps"][0]["id"]
+    assert tools.check_step(home, step_id=step_id).asked
+    reply = tools.check_step(home, step_id=step_id, task_id=other["id"])
+    assert reply.write and reply.write["task_id"] == other["id"]
+
+
+def test_a_near_step_is_a_question() -> None:
+    reply = tools.check_step(_home(_prep()), step="clean the hoods")
+    assert reply.asked
+    assert reply.write is None
+    assert reply.data["ask_user"].startswith("No step has all")
+    assert reply.data["choices"][0]["step"] == "Clean hood"
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        {"step": "boiler"},
+        {"step_id": "nope"},
+        {"step": "hood", "task": "boiler"},
+        {"step": "hood", "task_id": "nope"},
+        {},
+    ],
+)
+def test_no_step_fits(call: dict[str, str]) -> None:
+    reply = tools.check_step(_home(_prep()), **call)
+    assert reply.error
+    assert reply.write is None
+    assert reply.data["error"] == "No step fits. Nothing changed."
+
+
+def test_a_step_of_a_disabled_task_is_not_found() -> None:
+    task = _prep()
+    task["enabled"] = False
+    assert tools.check_step(_home(task), step="hood").error
+
+
+def test_a_completion_names_the_open_steps_and_does_not_ask() -> None:
+    """Nobody can answer a question of an automation, so Done is Done."""
+    reply = tools.complete_task(_home(_prep("Clean hood")), task="winter prep")
+    assert reply.write
+    assert not reply.asked
+    assert reply.data == {
+        "done": True,
+        "steps_checked": 1,
+        "steps_total": 4,
+        "open_steps": ["Drain the hose", "Clean oven", "Close shutters"],
+    }
+    full = _prep("Drain the hose", "Clean hood", "Clean oven", "Close shutters")
+    all_done = tools.complete_task(_home(full), task="winter prep").data
+    assert all_done == {"done": True, "steps_checked": 4, "steps_total": 4}
+
+
+def test_a_long_list_of_open_steps_is_limited() -> None:
+    task = _task("Prep", steps=[{"text": f"Step {n}"} for n in range(30)])
+    reply = tools.complete_task(_home(task), task="prep")
+    assert len(reply.data["open_steps"]) == tools.MAX_ROWS
+    assert reply.data["steps_total"] == 30
+
+
+def test_history_has_the_number_of_checked_steps() -> None:
+    task = _task("Prep")
+    task["completions"] = [
+        {"ts": _ago(5), "steps_checked": ["a", "b"], "steps_total": 3},
+        {"ts": _ago(9)},
+    ]
+    new, old = tools.get_history(_home(task), search="prep", limit=5).data["history"]
+    assert (new["steps_checked"], new["steps_total"]) == (2, 3)
+    assert "steps_total" not in old
+
+
 # ── The declared surface ─────────────────────────────────────────────────────
 
 
@@ -710,6 +908,7 @@ def test_only_declared_keys_go_out_and_no_private_value() -> None:
         "find_tasks": [
             tools.find_tasks(home),
             tools.find_tasks(home, search="cleaning"),
+            tools.find_tasks(_home(_prep("Clean hood"))),
         ],
         "get_history": [
             tools.get_history(home, search="clean", limit=20),
@@ -725,6 +924,11 @@ def test_only_declared_keys_go_out_and_no_private_value() -> None:
             tools.complete_task(home, task="clean them"),
             tools.complete_task(_home(just), task_id=just["id"]),
             tools.complete_task(home, task="boiler"),
+            tools.complete_task(_home(_prep()), task="prep"),
+        ],
+        "check_step": [
+            tools.check_step(_home(_prep("Clean hood")), step=said)
+            for said in ("clean", "hood", "oven", "boiler")
         ],
         "create_task": [
             tools.create_task(home, **create),

@@ -75,6 +75,7 @@ These complete the task at once:
 - the to-do list and a tag scan
 - the button on the device page and a notification button
 - the `home_keeper.complete_task` service
+- an [AI agent](../automation/ai-agents.md#complete-a-task), which then names the open steps
 
 **Done** and **Skip** clear all boxes for the next time. The history entry keeps which steps
 were checked. If you undo or delete the latest entry, those checks come back, and later

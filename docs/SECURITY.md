@@ -107,11 +107,11 @@ Any signed-in user can use these surfaces:
 
 ## AI agent tools
 
-On Home Assistant 2026.8 and later, an AI agent gets 6 Home Keeper tools. 4 tools read data, 1
-completes a task, and 1 creates a task. They are open. Each person who can talk to the agent can
-use them, and a voice device needs no user. The Home Assistant MCP server gives the same tools to
-each signed-in user. Each user can already do the same in the panel. No tool changes appliance
-data or settings.
+On Home Assistant 2026.8 and later, an AI agent gets 7 Home Keeper tools. 4 tools read data. The
+other 3 complete a task, check off a step and create a task. They are open. Each person who can talk
+to the agent can use them, and a voice device needs no user. The Home Assistant MCP server gives the
+same tools to each signed-in user. Each user can already do the same in the panel. No tool changes
+appliance data or settings.
 
 An agent gets the tools only while the Home Keeper to-do list is exposed to its assistant.
 Only an admin can change that.
@@ -119,8 +119,8 @@ Only an admin can change that.
 - **The data leaves the home.** Home Assistant sends each answer of a tool to the AI service of
   the agent. The tools never send costs, serial numbers, persons, photos or links.
   `api_surface.AGENT_TOOLS` lists each key that can go out, and a test compares the 2.
-- **Text can hold instructions.** A task name or a note can contain words that an agent follows.
-  The worst result is 1 completed or 1 new task, because no tool deletes or replaces data.
+- **Text can hold instructions.** An agent can follow words in a name or a note. The worst result
+  of a call is 1 write to a task or a step, because no tool deletes or replaces data.
 - **A question stops the writes.** If more than 1 task fits, the tool asks, and it refuses each
   write in the same request. This does not work over MCP, where each call is a new request.
 

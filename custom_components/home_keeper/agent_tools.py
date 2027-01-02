@@ -22,6 +22,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from . import assets as asset_model
+from . import steps as step_model
 from .const import (
     REC_FLOATING,
     REC_ONE_OFF,
@@ -253,6 +254,46 @@ def _is_open(task: Record) -> bool:
     )
 
 
+def _progress(task: Record) -> Record:
+    """How many steps of *task* are checked. Empty for a task with no steps."""
+    counts = step_model.step_counts(task)
+    if not counts["total"]:
+        return {}
+    return {"steps_checked": counts["done"], "steps_total": counts["total"]}
+
+
+def _step_hits(task: Record) -> list[Record]:
+    """Each step of *task*, with the text of its group or an empty text.
+
+    ``head`` marks a group step. It counts for nothing, because its sub-steps do.
+    """
+    steps = step_model.task_steps(task)
+    hits = []
+    group = ""
+    for index, step in enumerate(steps):
+        head = bool(step_model.sub_steps(steps, index))
+        if step.get("indent") != 1:
+            group = step["text"] if head else ""
+        hits.append(
+            {"of": task, "step": step, "group": "" if head else group, "head": head}
+        )
+    return hits
+
+
+def _step_row(hit: Record) -> Record:
+    """What an agent can read of a step."""
+    row: Record = {"step": hit["step"]["text"]}
+    if hit["group"]:
+        row["group"] = hit["group"]
+    row["checked"] = hit["step"].get("done") is True
+    return row
+
+
+def _step_rows(task: Record) -> list[Record]:
+    """The steps of *task* that count."""
+    return [_step_row(hit) for hit in _step_hits(task) if not hit["head"]]
+
+
 def _note(text: str | None) -> str | None:
     return (text or "")[:MAX_NOTE] or None
 
@@ -271,13 +312,15 @@ def _with_similar(reply: Record, names: list[str]) -> Reply:
 def find_tasks(
     home: Home, *, search: str | None = None, due_within_days: int | None = None
 ) -> Reply:
-    """The enabled tasks that fit, the one that is due first at the top."""
+    """The enabled tasks that fit, by due date. 1 task has its steps."""
     tasks = [task for task in home.tasks.values() if _enabled(task)]
     found = (
         tasks if not search else [t for t in tasks if has_all(search, home.label(t))]
     )
     names = [] if found else _names(near(tasks, search, home.label))
-    rows = [home.row(task) for task in found]
+    rows = [home.row(task) | _progress(task) for task in found]
+    if len(found) == 1 and (steps := _step_rows(found[0])):
+        rows[0]["steps"] = steps
     if due_within_days is not None:
         rows = [
             row for row in rows if row["due"] and row["due_in_days"] <= due_within_days
@@ -337,6 +380,9 @@ def get_history(home: Home, *, search: str, limit: int) -> Reply:
             row["appliance"] = appliance_name
         if note := _note(entry.get("note")):
             row["note"] = note
+        if record := step_model.log_record(entry):
+            row["steps_checked"] = len(record[step_model.STEPS_CHECKED])
+            row["steps_total"] = record[step_model.STEPS_TOTAL]
         rows.append(row)
     names: list[str] = []
     if not found:
@@ -463,7 +509,12 @@ def complete_task(
     task_id: str | None = None,
     note: str | None = None,
 ) -> Reply:
-    """Find the 1 task to complete, or ask which task it is."""
+    """Find the 1 task to complete, or ask which task it is.
+
+    Open steps do not stop the completion, as on each surface with no dialog: a voice
+    device or an automation has nobody who can answer. The reply names them, and an undo
+    in the panel puts the checks back.
+    """
     pool = [item for item in home.tasks.values() if _is_open(item)]
 
     def choices(items: Iterable[Record]) -> list[Record]:
@@ -492,7 +543,76 @@ def complete_task(
     data: Record = {"task_id": found["id"]}
     if note := _note(note):
         data["note"] = note
-    return Reply({"done": True}, write=data)
+    # The completion clears the steps, so the reply takes them from before it.
+    left = [row["step"] for row in _step_rows(found) if not row["checked"]]
+    reply: Record = {"done": True, **_progress(found)}
+    if left:
+        reply["open_steps"] = left[:MAX_ROWS]
+    return Reply(reply, write=data)
+
+
+def check_step(
+    home: Home,
+    *,
+    step: str | None = None,
+    step_id: str | None = None,
+    task: str | None = None,
+    task_id: str | None = None,
+    checked: bool = True,
+) -> Reply:
+    """Find the 1 step to check off, or ask which step it is.
+
+    A group of steps is a step too, and a check of it sets each of its sub-steps.
+    """
+    pool = [
+        hit
+        for item in home.tasks.values()
+        if _enabled(item)
+        and (not task_id or item["id"] == task_id)
+        and (not task or has_all(task, home.label(item)))
+        for hit in _step_hits(item)
+    ]
+
+    def label(hit: Record) -> str:
+        """The step, its group and its task, because a user can name all 3."""
+        return f"{hit['step']['text']} {hit['group']} {home.label(hit['of'])}"
+
+    def choices(hits: Iterable[Record]) -> list[Record]:
+        return [
+            {
+                "task_id": hit["of"]["id"],
+                "step_id": hit["step"]["id"],
+                "task": hit["of"]["name"],
+                **_step_row(hit),
+            }
+            for hit in hits
+        ]
+
+    if step_id:
+        hits = [hit for hit in pool if hit["step"]["id"] == step_id]
+    else:
+        # The text of the step is first, so the name of a group fits only the group.
+        hits = [hit for hit in pool if has_all(step, hit["step"]["text"])] or [
+            hit for hit in pool if has_all(step, label(hit))
+        ]
+        if not hits and (close := near(pool, step, label)):
+            return _ask(
+                "No step has all of these words. Is it one of these?", choices(close)
+            )
+    if len(hits) > 1:
+        return _ask("Which step is it?", choices(hits))
+    if not hits:
+        return _wrong("No step fits. Nothing changed.")
+    found = hits[0]["of"]
+    wanted = hits[0]["step"]["id"]
+    after = dict(found)
+    changed = step_model.check(after, wanted, checked)
+    reply = {"done": True, **_step_row(hits[0]), "checked": checked, **_progress(after)}
+    if not changed:
+        return Reply({**reply, "already_done": True, "task": found["name"]})
+    return Reply(
+        reply, write={"task_id": found["id"], "step_id": wanted, "done": checked}
+    )
 
 
 def _finished(task: Record) -> bool:
