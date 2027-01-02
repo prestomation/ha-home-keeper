@@ -643,6 +643,9 @@ class MeterLog(RuleBasedStateMachine):
     def _model_record(self, key: tuple[str, str], value: float | None) -> None:
         if value is not None or key == self._keys()[-1]:
             self.values[key] = value
+        elif self.meters.get(key, self.meter) != self.meter:
+            # It takes the place of an entry of a different meter.
+            self.values.pop(key, None)
         self.meters[key] = self.meter
         self._model_latest(key)
 

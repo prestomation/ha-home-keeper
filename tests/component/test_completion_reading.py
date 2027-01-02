@@ -243,6 +243,13 @@ async def test_a_late_done_after_a_start_by_hand(hass: HomeAssistant) -> None:
         assert _task(hass, task_id)["sensor"]["baseline"] == start
     await _call(hass, "delete_completion", task_id=task_id, ts=hour_ago)
     assert _task(hass, task_id)["sensor"]["baseline"] == 500
+    # An older Done that becomes the latest one sets the start.
+    await _call(hass, "complete_task", task_id=task_id, completed_at=hour_ago)
+    await _call(hass, "set_task_meter", task_id=task_id, baseline=600)
+    half = (dt_util.now() - timedelta(minutes=30)).isoformat()
+    move = {"old_ts": older[0], "new_completed_at": half}
+    await _call(hass, "move_completion", task_id=task_id, **move)
+    assert _task(hass, task_id)["sensor"]["baseline"] == 200
 
 
 @pytest.mark.usefixtures("hk")

@@ -316,13 +316,12 @@ class SideBySide(RuleBasedStateMachine):
         ml.write_output(self.new)
         # An undo of an entry of an earlier sensor leaves the start now.
         self.same_undo = all("old_meter" not in entry for _log, entry in self._all())
-        entries = ml._entries(self.new)
-        if "count_start" in self.old and entries:
-            # After a downgrade, the file does not show if a latest entry with no
-            # reading set the meter. The start is the same, but an undo can differ.
-            latest = entries[-1][3]
-            if latest.get("reading") is None and "meter_set" not in latest:
-                self.same_undo = False
+        if "count_start" in self.old:
+            # After a downgrade, the file does not show if an entry with no reading set
+            # the meter. The start is the same, but after an undo it can differ.
+            for _log, entry in self._all():
+                if entry.get("reading") is None and "meter_set" not in entry:
+                    self.same_undo = False
 
     def _new_done(self, when, reading):
         before = copy.deepcopy(self.new)
@@ -958,6 +957,17 @@ def test_an_import_from_before_the_log_has_a_time_before_the_start():
     floating = {"recurrence_type": "floating"}
     ml.date_start(floating, now)
     assert floating == {"recurrence_type": "floating"}
+
+
+def test_a_late_done_after_a_downgrade_with_an_entry_of_no_meter():
+    """The older version types a start. The latest entry is from a floating time."""
+    task = _plain(0, [at(1, 10), at(5, old_meter="")])
+    ml.set_start(task, 40, START + timedelta(hours=6))
+    ml.write_output(task)
+    task["sensor"]["baseline"] = 500
+    assert ml.convert(task) is True
+    _done(task, 4, 77)
+    assert ml.baseline(task) == 500
 
 
 def test_an_older_version_with_a_typed_start_and_a_done():
