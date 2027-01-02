@@ -702,7 +702,11 @@ async def _async_apply_files(
 
 
 class NotLoadedError(HomeAssistantError):
-    """The entry unloaded before the import could write its records."""
+    """The entry unloaded before the import wrote all its records.
+
+    The appliances go first, so they can be written and the tasks not. A second import
+    of the same document is safe, because it matches what the first one wrote.
+    """
 
     def __init__(self) -> None:
         super().__init__(
