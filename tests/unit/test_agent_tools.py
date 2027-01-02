@@ -863,6 +863,10 @@ def test_a_step_of_a_completed_one_off_task_is_history() -> None:
 
 
 def test_words_that_fit_steps_of_2_tasks_give_a_question() -> None:
+    care = _task("Dishwasher care", steps=[{"text": "Clean filter"}])
+    dryer = _task("Clean dryer filter", steps=[{"text": "Pull out"}])
+    full = tools.check_step(_home(care, dryer), step="filter clean")
+    assert full.write and full.write["task_id"] == care["id"]
     pump = _task("Pool pump", steps=[{"text": "Clean"}])
     fish = _task("Aquarium", steps=[{"text": "Clean pool pump"}])
     reply = tools.check_step(_home(pump, fish), step="clean pump")
@@ -922,12 +926,36 @@ def test_a_second_done_of_a_one_off_task_is_the_same_one() -> None:
         assert reply.write is None
         assert reply.data["already_done"] is True
         assert reply.data["task"] == "Clean roof gutter"
-    # An open task that fits comes first, and an old completion is history.
+    # The full name of the completed task is this task, also beside an open one.
+    guard = _once("Clean roof gutter guard", 5)
+    beside = _home(done, guard)
+    again = tools.complete_task(beside, task="Clean roof gutter")
+    assert (again.write, again.data["already_done"]) == (None, True)
+    twin = _once("Clean roof gutter", 5)
+    reply = tools.complete_task(_home(done, twin, guard), task="Clean roof gutter")
+    assert reply.asked
+    # Else an open task that fits comes first, and an old completion is history.
     assert tools.complete_task(home, task="clean gutter").write
     old = done | {"last_completed": _ago(1)}
     assert tools.complete_task(_home(old, other), task="roof gutter").asked
     off = done | {"enabled": False}
     assert tools.complete_task(_home(off), task="roof gutter").error
+
+
+def test_a_second_done_of_a_triggered_task_is_the_same_one() -> None:
+    task = _task("Empty bin", recurrence_type="triggered")
+    task |= {"next_due": None, "last_completed": _ago(0.001)}
+    assert tools.complete_task(_home(task), task="bin").data["already_done"] is True
+
+
+@pytest.mark.parametrize("bad", ["soon", "2026-12-01T00:00:00"])
+def test_a_damaged_date_does_not_stop_the_answer(bad: str) -> None:
+    asset = _asset("Boiler")
+    task = _once("Wipe", 1, device_id=asset["device_id"]) | {"next_due": bad}
+    (row,) = tools.find_tasks(_home(asset, task)).data["tasks"]
+    assert "overdue" not in row
+    (row,) = tools.find_appliances(_home(asset, task)).data["appliances"]
+    assert row["overdue_count"] == 0
 
 
 def test_a_task_is_overdue_from_its_exact_time() -> None:
