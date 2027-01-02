@@ -48,7 +48,7 @@ test('capture an import that did not store all the files', async ({ page }) => {
     await panel.locator('#transfer-import').click();
     await page.locator('.hk-confirm-scrim ha-button[data-hk-weight="danger-primary"]').click();
     const alert = panel.locator('.hk-transfer-report ha-alert[alert-type="warning"]');
-    await expect(alert).toContainText('Part of the document was imported.');
+    await expect(alert).toContainText('The import is not complete.');
     // The panel loads its lists again after an import, and that draws the report again.
     await page.waitForTimeout(2000);
     const row = panel.locator('tr[data-part="files"]');
@@ -63,7 +63,8 @@ test('capture an import that did not store all the files', async ({ page }) => {
     await importIt();
     await docShot(page, '60m-panel-mobile-transfer-incomplete');
   } finally {
-    await callService('home_keeper', 'delete_asset', { asset_id: APPLIANCE });
     fs.rmSync(dir, { recursive: true });
+    // No appliance is there if the capture failed before the import.
+    await callService('home_keeper', 'delete_asset', { asset_id: APPLIANCE }).catch(() => {});
   }
 });

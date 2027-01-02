@@ -1166,7 +1166,7 @@ async def async_import_document(
         raise NotLoadedError from err
     coord = await async_coordinator_after_reload(hass) or coord
     file_problems: list[transfer.Problem] = []
-    files_created = files_failed = 0
+    files_created = 0
     if files_plan is not None and files_root is not None:
         # Plan the files again with the ids that the write gave the records.
         final = _plan_files(coord, parts.files, hk_document, plan, present)
@@ -1175,7 +1175,6 @@ async def async_import_document(
             hass, coord, files_root, final
         )
         file_problems = [*final.problems, *bad_files, *file_problems]
-        files_failed = len(file_problems)
         counts["files"] = {"created": files_created, "unchanged": final.unchanged}
     else:
         file_problems = [p for p in extra if p.section == transfer.FILES_SECTION]
@@ -1211,7 +1210,7 @@ async def async_import_document(
     )
     # The check passed and the write started, so an error now leaves the data that
     # was written before it. A file with no record is a warning, but it is missing too.
-    final_report["partial"] = not final_report["ok"] or files_failed > 0
+    final_report["partial"] = not final_report["ok"] or bool(file_problems)
     hass.bus.async_fire(
         EVENT_DATA_IMPORTED,
         events.data_transfer_event_data(

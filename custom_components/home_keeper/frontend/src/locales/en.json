@@ -679,7 +679,7 @@
   "transfer.importHelp": "Paste a file or choose one. You must choose a .zip bundle. Preview shows what would change and changes nothing.",
   "transfer.importOk": "The document was imported.",
   "transfer.importPartial": "Part of the document was imported before an error. Fix the errors and import the document again.",
-  "transfer.importIncomplete": "Part of the document was imported. The warnings show what is missing.",
+  "transfer.importIncomplete": "The import is not complete. The warnings show what is missing.",
   "transfer.previewFailed": "The document has errors, so nothing was imported.",
   "transfer.previewOk": "The document is ready to import.",
   "transfer.readFailed": "The panel cannot read the file: {error}",

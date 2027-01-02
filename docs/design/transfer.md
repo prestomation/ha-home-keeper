@@ -8,7 +8,7 @@ implements:
   - custom_components/home_keeper/transfer_http.py
   - custom_components/home_keeper/frontend/src/transfer-view.ts
 related: [store, appliances, completions, recurrence, documents-photos, events-api]
-source_hash: 01d129caa005
+source_hash: 565109afb6bc
 ---
 
 # Import and export
@@ -130,7 +130,7 @@ the prefix `<domain>.`. A dry run or an error returns the report. Else the runne
 3. applies the settings with `options.async_set_options`;
 4. calls each companion's `import_data` for real, in registration order.
 
-A failure after step 1 is a warning or a companion error, never a rollback, with `partial: true`.
+A failed file is a warning and a failed companion an error, with `partial: true` and no rollback.
 A file with no record is deleted. The store fires 1 event per record, and the runner 1 per run.
 
 ## Trade-offs

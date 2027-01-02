@@ -679,7 +679,7 @@
   "transfer.importHelp": "Indsæt en fil, eller vælg en. En .zip-pakke skal vælges. Forhåndsvisningen viser kun, hvad der ville ændre sig.",
   "transfer.importOk": "Dokumentet blev importeret.",
   "transfer.importPartial": "En del af dokumentet blev importeret før en fejl. Ret fejlene, og importér dokumentet igen.",
-  "transfer.importIncomplete": "En del af dokumentet blev importeret. Advarslerne viser, hvad der mangler.",
+  "transfer.importIncomplete": "Importen er ikke fuldstændig. Advarslerne viser, hvad der mangler.",
   "transfer.previewFailed": "Dokumentet har fejl, så der blev ikke importeret noget.",
   "transfer.previewOk": "Dokumentet er klar til import.",
   "transfer.readFailed": "Panelet kan ikke læse filen: {error}",

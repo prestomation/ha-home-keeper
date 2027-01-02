@@ -985,6 +985,15 @@ def test_a_bundle_file_that_fails_its_check_makes_the_import_partial(bundle, tmp
     assert report["partial"] is True
 
 
+def test_a_yaml_import_with_a_files_section_is_partial(hass):
+    """Only a bundle holds the files, so a YAML import leaves them out."""
+    data = {"document": _document(files=[{"path": "files/a.pdf"}])}
+    report = _run(runner.async_import_document(hass, coordinator(FakeStore()), data))
+    problems = [(p["section"], p["severity"]) for p in report["problems"]]
+    assert problems == [("files", "warning")]
+    assert report["ok"] is True and report["partial"] is True
+
+
 def test_an_import_plans_the_tasks_again_after_its_appliances(
     bundle, tmp_path, monkeypatch
 ):

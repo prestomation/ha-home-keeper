@@ -700,7 +700,7 @@
   "transfer.importHelp": "Collez un fichier, ou choisissez-en un. Un paquet .zip doit être choisi. L'aperçu indique seulement ce qui changerait.",
   "transfer.importOk": "Le document a été importé.",
   "transfer.importPartial": "Une partie du document a été importée avant une erreur. Corrigez les erreurs et importez à nouveau le document.",
-  "transfer.importIncomplete": "Une partie du document a été importée. Les avertissements indiquent ce qui manque.",
+  "transfer.importIncomplete": "L'importation n'est pas complète. Les avertissements indiquent ce qui manque.",
   "transfer.previewFailed": "Le document contient des erreurs, rien n'a été importé.",
   "transfer.previewOk": "Le document est prêt à importer.",
   "transfer.readFailed": "Le panneau ne peut pas lire le fichier : {error}",
