@@ -160,8 +160,10 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
         assert {s: e["entity_id"] for s, e in on.items()} == ids
         assert (get_state(ha, ids["_overdue"]) or {}).get("state") in ("on", "off")
     finally:
-        if is_off:
-            _enable_and_wait(ha)
-        for tid in (task_id, later_id):
-            if tid:
-                call_service(ha, "home_keeper", "delete_task", {"task_id": tid})
+        try:
+            if is_off:
+                _enable_and_wait(ha)
+        finally:
+            for tid in (task_id, later_id):
+                if tid:
+                    call_service(ha, "home_keeper", "delete_task", {"task_id": tid})

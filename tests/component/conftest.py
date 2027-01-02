@@ -55,26 +55,11 @@ CHECKED_LOGGERS = ("custom_components.home_keeper", "homeassistant.helpers.templ
 
 
 class LoopSteps:
-    """Times every event-loop step (each ``Handle._run``) while it is on.
-
-    The time of a full garbage collection does not count. It walks all objects of the
-    test run, takes some 100 ms and comes in any step of any test.
-    """
+    """Times every event-loop step (each ``Handle._run``) while it is on."""
 
     def __init__(self) -> None:
         self.on = False
-        self._started = self._collecting = self._collected = 0.0
         self._clear()
-
-    def _on_gc(self, phase: str, info: dict[str, int]) -> None:
-        if info["generation"] < 2:
-            return
-        if phase == "start":
-            self._collecting = time.perf_counter()
-        else:
-            # Another thread can start it before the step. It stops the loop too.
-            begin = max(self._collecting, self._started)
-            self._collected += time.perf_counter() - begin
 
     def _clear(self) -> None:
         self.longest = 0.0
@@ -107,30 +92,38 @@ class LoopSteps:
         def timed(handle: asyncio.Handle) -> None:
             if not steps.on:
                 return original(handle)
-            steps._collected = 0.0
-            start = steps._started = time.perf_counter()
+            start = time.perf_counter()
             try:
                 return original(handle)
             finally:
-                spent = time.perf_counter() - start - steps._collected
+                spent = time.perf_counter() - start
                 steps.samples.append(spent)
                 if spent > steps.longest:
                     steps.longest = spent
                     steps.where = steps.describe(handle)
 
         asyncio.events.Handle._run = timed  # type: ignore[method-assign]
-        gc.callbacks.append(steps._on_gc)
         try:
             yield
         finally:
-            gc.callbacks.remove(steps._on_gc)
             asyncio.events.Handle._run = original  # type: ignore[method-assign]
+
+
+@pytest.fixture(autouse=True, scope="module")
+def unfreeze_after_the_file() -> Iterator[None]:
+    """Give back the memory that ``loop_steps`` froze. For each test it is slow."""
+    yield
+    gc.unfreeze()
 
 
 @pytest.fixture(autouse=True)
 async def loop_steps(request: pytest.FixtureRequest) -> AsyncIterator[LoopSteps]:
     """Fail a test whose body holds the event loop longer than the budget."""
     steps = LoopSteps()
+    # A full garbage collection can come in any step. It would walk all objects of the
+    # test run, which takes some 100 ms. Now it walks only the objects of this test.
+    gc.collect()
+    gc.freeze()
     loop = asyncio.get_running_loop()
     debug, slow = loop.get_debug(), loop.slow_callback_duration
     loop.set_debug(True)

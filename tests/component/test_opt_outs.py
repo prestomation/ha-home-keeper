@@ -12,6 +12,7 @@ import asyncio
 import gc
 import logging
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,7 @@ HERE = Path(__file__).parent
 #: Every test that opts out of the loop-step budget, as ``file::test``.
 LOOP_STEP_OPT_OUTS = {
     "test_opt_outs.py::test_the_loop_step_monitor_sees_a_long_step",
-    "test_opt_outs.py::test_a_collection_before_the_step_does_not_hide_a_long_step",
+    "test_opt_outs.py::test_the_garbage_collections_of_a_step_count",
 }
 #: Every test that allows a warning log, as ``file::test``.
 ALLOWED_LOGS = {
@@ -32,6 +33,10 @@ ALLOWED_LOGS = {
     "test_opt_outs.py::test_the_log_check_sees_an_allowed_warning",
     "test_dynamic_entities.py::test_a_self_owned_task_device_goes_with_its_task",
 }
+
+
+#: Objects that stay alive from 1 test to the next.
+KEPT: list[list[int]] = []
 
 
 def _long_work() -> None:
@@ -60,34 +65,32 @@ async def test_a_long_preparation_does_not_count(loop_steps: LoopSteps) -> None:
     assert 0 < loop_steps.longest <= LOOP_STEP_BUDGET
 
 
-async def test_a_full_garbage_collection_is_not_in_the_time_of_a_step(
-    loop_steps: LoopSteps,
-) -> None:
-    def _slow(phase: str, info: dict[str, int]) -> None:
-        if phase == "start":
-            time.sleep(LOOP_STEP_BUDGET + 0.05)
-
-    gc.callbacks.append(_slow)
-    try:
-        gc.collect()
-    finally:
-        gc.callbacks.remove(_slow)
-    await asyncio.sleep(0)
-    assert 0 < loop_steps.longest < LOOP_STEP_BUDGET
-
-
 @pytest.mark.loop_steps_opt_out(reason="it makes a long step to test the monitor")
-async def test_a_collection_before_the_step_does_not_hide_a_long_step(
-    loop_steps: LoopSteps,
-) -> None:
-    """A collection in another thread starts long before the step and ends in it."""
+async def test_the_garbage_collections_of_a_step_count(loop_steps: LoopSteps) -> None:
+    """Code that makes many objects starts collections. They are its own time."""
     await loop_steps.start_over()
-    loop_steps._on_gc("start", {"generation": 2})
-    await asyncio.sleep(LOOP_STEP_BUDGET + 0.05)
-    loop_steps._on_gc("stop", {"generation": 2})
-    _long_work()
+    kept: list[list[list[int]]] = []
+    end = time.perf_counter() + 0.4
+    while time.perf_counter() < end:
+        kept.append([[] for _ in range(100)])
+        if len(kept) > 5000:
+            kept.clear()
     await asyncio.sleep(0)
-    assert loop_steps.longest > LOOP_STEP_BUDGET
+    assert loop_steps.longest >= 0.4
+
+
+@pytest.fixture(scope="module")
+def _clear_kept() -> Iterator[None]:
+    yield
+    KEPT.clear()
+
+
+@pytest.mark.usefixtures("_clear_kept")
+@pytest.mark.parametrize("_round", [1, 2])
+def test_a_collection_does_not_walk_the_objects_of_earlier_tests(_round: int) -> None:
+    """Else a full collection takes some 100 ms, in any step of any test."""
+    assert len(gc.get_objects()) < 200_000
+    KEPT.extend([] for _ in range(300_000))
 
 
 @pytest.mark.allowed_log("on purpose", reason="it tests the log check")
