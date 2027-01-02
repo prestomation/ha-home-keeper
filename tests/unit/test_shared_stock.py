@@ -756,7 +756,8 @@ def test_forget_old_stock_reads_a_single_record_and_bad_records():
         ("stock_drawn", 1, False),
         ("stock_drawn", 0.5, False),
         ("stock_drawn", 1.5, True),
-        ("stock_added", 12, False),
+        ("stock_added", 1, False),
+        ("stock_added", 12, True),
     ],
 )
 def test_forget_old_stock_with_no_stated_amount(name, took, gone):

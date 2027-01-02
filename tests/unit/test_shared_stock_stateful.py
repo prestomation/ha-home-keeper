@@ -26,6 +26,8 @@ _UNITS = st.sampled_from(["", "ml", "mL", "bottles"])
 #: No new amount, or a number that no part starts with.
 _NEW = st.sampled_from([None, 4, 5])
 _AMOUNTS = {"A": 1, "B": 2, "C": 3}
+#: What 1 purchase of each part adds.
+_RESTOCK = {"A": 1, "B": 3, "C": 1}
 
 
 @dataclass
@@ -77,6 +79,7 @@ class SharedStock(RuleBasedStateMachine):
     def add(self, key: str, stock: int, reorder_at: int, unit: str) -> None:
         part = {"name": key, "consume_quantity": _AMOUNTS[key], "stock_unit": unit}
         part |= {"stock": stock, "reorder_at": reorder_at, "create_buy_task": True}
+        part["restock_quantity"] = _RESTOCK[key]
         asset = _run(self.store.add_asset({"name": key, "parts": [part]}))
         part_id = asset["parts"][0]["id"]
         task_id = _task(self.store)["id"]
@@ -151,8 +154,8 @@ class SharedStock(RuleBasedStateMachine):
     def forget_old_stock(self, keys: list[str], old: str, new: str) -> None:
         """An undo must not add a number in the old unit to the stock of these parts.
 
-        But a user who gave no amount gets no question, so an undo gives back the 1 that
-        the completion took. The same is true for the first unit of a stock.
+        But a user who gave no amount gets no question, so an undo moves the 1 that the
+        completion took, or that the purchase added. The same is true for the first unit of a stock.
         """
         if assets_model.same_unit(old, new) or not old:
             return
@@ -160,7 +163,12 @@ class SharedStock(RuleBasedStateMachine):
         stated = any(p.amount or p.task_amount for p in parts)
         stocks = {p.part_id for p in parts}
         self.log = [
-            (task, ts, stock, 0 if stock in stocks and (stated or took > 1) else took)
+            (
+                task,
+                ts,
+                stock,
+                0 if stock in stocks and (stated or abs(took) > 1) else took,
+            )
             for task, ts, stock, took in self.log
         ]
 
@@ -312,16 +320,16 @@ class SharedStock(RuleBasedStateMachine):
             bought = task["source"]["buy"]["part_id"]
             self.ticks += 1
 
-            def apply(part_id=bought):
-                for part in self.parts.values():
-                    if part.part_id == part_id:
-                        part.stock += 1
+            (key,) = (k for k, p in self.parts.items() if p.part_id == bought)
+
+            def apply(key=key):
+                self.parts[key].stock += _RESTOCK[key]
 
             when = NOW.replace(microsecond=self.ticks)
             self.do(self.store.complete_task(task["id"], when), apply)
             if left := self.store._tasks.get(task["id"]):
                 ts = left["completions"][-1]["ts"]
-                self.log.append((task["id"], ts, bought, -1))
+                self.log.append((task["id"], ts, bought, -_RESTOCK[key]))
 
     def reminders(self) -> list[dict]:
         tasks = self.store._tasks.values()
@@ -428,17 +436,27 @@ def test_an_import_with_a_new_unit_and_then_an_undo(unit, rename):
 @pytest.mark.parametrize("unit", ["filters", ""])
 def test_an_undo_after_a_pure_change_of_the_name_gives_all_back(unit):
     home = SharedStock()
-    home.own_stock("B", 4, 2, "ml")
-    home.link("A", "B", True)
-    home.own_stock("B", 4, 2, "filter")  # removes the amount of A
+    home.own_stock("A", 4, 2, "ml")
+    home.link("B", "A", True)
+    home.own_stock("A", 4, 2, "filter")  # removes the amount of B
     assert home.parts["A"].amount is home.parts["B"].amount is None
     for key in "ABA":
         home.done(key)
     home.buy()
-    home.own_stock("B", home.parts["B"].stock, 2, unit)
+    home.own_stock("A", home.parts["A"].stock, 2, unit)
     assert [took for *_ids, took in home.log] == [1, 1, 1, -1]
     undo_all(home)
-    assert home.parts["B"].stock == 4
+    assert home.parts["A"].stock == 4
+
+
+def test_an_undo_of_a_purchase_in_an_old_unit_takes_nothing():
+    """The user gave no amount, but the restock quantity of 3 is in the old unit."""
+    home = SharedStock()
+    home.own_stock("B", 1, 3, "ml")
+    home.buy()
+    home.own_stock("B", 5, 3, "bottles")
+    undo_all(home)
+    assert home.parts["B"].stock == 5
 
 
 def test_an_undo_after_the_own_stock_was_in_another_unit():

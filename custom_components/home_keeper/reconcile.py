@@ -245,17 +245,17 @@ def forget_old_stock(
     *stocks* is :func:`old_stocks`. A deleted completion must not give back (or take
     back) a number in the old unit. So the record of the completion loses its
     ``quantity``, and keeps the ids: an old entry names its part only there. If no
-    amount is stated, only a completion that took more than 1 loses it: an amount that
-    the user removed since then was stated at that time.
+    amount is stated, only a number above 1 goes: it comes from an amount that the user
+    removed since then, or from the restock quantity. Both are in the old unit.
     """
 
-    def forget(name: str, record: Any) -> Any:
+    def forget(record: Any) -> Any:
         if not isinstance(record, dict) or "quantity" not in record:
             return record
         key = (str(record.get("asset_id")), str(record.get("part_id")))
         if key not in stocks:
             return record
-        if not stocks[key] and (name == "stock_added" or record["quantity"] <= 1):
+        if not stocks[key] and record["quantity"] <= 1:
             return record
         return {k: v for k, v in record.items() if k != "quantity"}
 
@@ -264,9 +264,9 @@ def forget_old_stock(
         entries = []
         for entry in task.get("completions") or []:
             new = {
-                key: [forget(key, r) for r in entry[key]]
+                key: [forget(r) for r in entry[key]]
                 if isinstance(entry[key], list)
-                else forget(key, entry[key])
+                else forget(entry[key])
                 for key in ("stock_drawn", "stock_added")
                 if key in entry
             }

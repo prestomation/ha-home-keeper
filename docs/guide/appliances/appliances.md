@@ -167,8 +167,8 @@ that integration too, because it can send the old one again.
 
 If you later delete a completion from before the change, the stock does not change, because its
 number is in the old unit. The stock does come back after a change that only names the unit: a
-new spelling such as `mL`, a first unit, or a new unit such as `filters` for a part with no
-amounts.
+new spelling such as `mL`, or a first unit. It also comes back if the part has no amounts and the
+completion took 1, such as after a change from `filter` to `filters`.
 
 ![The part editor for a descaling solution measured in milliliters, with a stock unit and a used-per-completion amount](../../images/47-panel-part-measured-stock.png)
 
