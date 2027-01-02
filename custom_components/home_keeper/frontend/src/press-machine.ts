@@ -64,7 +64,8 @@ export function blocksMenu(s: PressState | null, id: string): boolean {
 }
 
 /** True when the end of the hold timer opens the page. *shown* is true when the list still
- *  shows a card for the task, and *busy* when a dialog or a form is open above the list. */
-export function opensPage(s: PressState | null, shown: boolean, busy: boolean): boolean {
-  return s?.active === true && shown && !busy;
+ *  shows a card for the task, and *covered* when a dialog or a form opened during the hold.
+ *  One that was open before the press does not count: a form can be beside the list. */
+export function opensPage(s: PressState | null, shown: boolean, covered: boolean): boolean {
+  return s?.active === true && shown && !covered;
 }

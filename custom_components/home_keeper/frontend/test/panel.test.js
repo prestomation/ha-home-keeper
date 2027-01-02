@@ -2388,6 +2388,17 @@ describe('Task layouts', () => {
       expect(panel._isOpen('actionSheet')).toBe(true);
     });
 
+    it(`opens the page beside a form that was open before the hold in the ${layout}`, async () => {
+      const { panel, opened } = await holdOn(layout);
+      window.dispatchEvent(pointer('pointerup', 1));
+      // On a wide screen the form is a drawer beside the list, and the cards stay in use.
+      panel._openCreate();
+      expect(panel._isOpen('taskForm')).toBe(true);
+      cardOf(panel, 't2').dispatchEvent(pointer('pointerdown', 1));
+      await vi.advanceTimersByTimeAsync(600);
+      expect(opened).toEqual(['t2']);
+    });
+
     it(`ends a hold only with its own pointer and its own card in the ${layout}`, async () => {
       const { panel, opened } = await holdOn(layout);
       window.dispatchEvent(pointer('pointerup', 2));
@@ -2431,11 +2442,11 @@ describe('Task layouts', () => {
       const on = vi.spyOn(window, 'addEventListener');
       const off = vi.spyOn(window, 'removeEventListener');
       const pointers = (spy) =>
-        spy.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([, fn]) => fn);
+        spy.mock.calls.filter(([type]) => type.startsWith('pointer')).map(([type, fn]) => [type, fn]);
       await holdOn(layout);
       window.dispatchEvent(pointer('pointerup', 1));
       expect(pointers(on)).toHaveLength(3);
-      for (const fn of pointers(on)) expect(pointers(off)).toContain(fn);
+      for (const listener of pointers(on)) expect(pointers(off)).toContainEqual(listener);
     });
 
     it(`opens nothing if the task is deleted during a hold in the ${layout}`, async () => {

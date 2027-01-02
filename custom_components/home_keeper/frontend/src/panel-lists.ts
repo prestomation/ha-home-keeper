@@ -27,6 +27,7 @@ import {
   taskChipsList,
   virtualDeviceChip,
 } from './panel-chips';
+import { topOverlay } from './overlay-state';
 import {
   activeProfile,
   effectiveGroup,
@@ -678,6 +679,7 @@ function startPress(p: PanelHost, id: string, down: PointerEvent, onHeld: () => 
   // 1 press at a time: a new one ends the press before it.
   PRESSES.get(p)?.send({ type: 'held' });
   const touch = down.pointerType === 'touch';
+  const topAtStart = topOverlay(p._overlay);
   const press: Press = {
     state: pressStep(null, { type: 'down', id, pointer: down.pointerId, touch }),
     send: (e) => {
@@ -702,7 +704,8 @@ function startPress(p: PanelHost, id: string, down: PointerEvent, onHeld: () => 
   };
   const timer = window.setTimeout(() => {
     const shown = p._tasks.some((x) => x.id === id) && pressCard(p, id) !== undefined;
-    const opens = opensPage(press.state, shown, p._busy());
+    const top = topOverlay(p._overlay);
+    const opens = opensPage(press.state, shown, top !== null && top !== topAtStart);
     press.send({ type: 'held' });
     if (!opens) return;
     onHeld();
@@ -726,7 +729,7 @@ function startPress(p: PanelHost, id: string, down: PointerEvent, onHeld: () => 
  * A refresh can replace every card while the user holds one. The press belongs to
  * the task, so it continues on the card that takes the place of the pressed one. When
  * the hold ends, the page opens only if the list still shows a card for that task and no
- * dialog is open above it.
+ * dialog opened during the hold.
  */
 export function wirePressCards(p: PanelHost, root: ParentNode): void {
   root.querySelectorAll<HTMLElement>('.hk-press').forEach((card) => {

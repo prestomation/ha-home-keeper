@@ -50,7 +50,7 @@ describe('the questions of the caller', () => {
     expect(blocksMenu(null, 'a')).toBe(false);
   });
 
-  it('opens the page only for an active press of a shown card with nothing above it', () => {
+  it('opens the page only for an active press of a shown card that no dialog covers', () => {
     expect(opensPage(press(), true, false)).toBe(true);
     expect(opensPage(press(), false, false)).toBe(false);
     expect(opensPage(press(), true, true)).toBe(false);
