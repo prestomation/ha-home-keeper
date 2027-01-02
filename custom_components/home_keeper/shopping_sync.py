@@ -19,6 +19,7 @@ the shop meaning "bought".
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, ClassVar
 
 from homeassistant.components.todo import TodoListEntityFeature
@@ -38,7 +39,6 @@ from .const import (
 from .models import TaskValidationError
 from .options import current_options
 from .reconcile import buy_source
-from .recurrence import one_off_completed
 from .shopping import TODO_DOMAIN
 from .todo_sync_driver import TodoSyncDriver
 
@@ -157,30 +157,21 @@ class ShoppingListSync(TodoSyncDriver):
             items_by_entity=items_by_entity,
             capabilities={eid: self._capabilities(eid) for eid in items_by_entity},
             now=dt_util.now(),
+            uptime=time.monotonic(),
+            absent=self._absent,
             gone=self._gone_lists(to_read) - targets,
         )
+        self._absent = plan.absent
         settled = await self._apply(plan, before=tracked)
         if self._stopped:
             return False
-        completed = await self._complete_reminders(plan, settled, before=tracked)
+        completed = await self._complete_reminders(plan)
         # Persist before settling: the reconcile below re-enters this class, and
         # what it finds should be what this pass concluded.
         await store.async_set_shopping_items(settled)
-        # A line moved off the old list goes on the new list in the next pass, which
-        # the planner holds until the remove has landed (B11-4).
-        moved = any(
-            op.key in desired
-            and not desired[op.key]["completed"]
-            and op.key not in settled
-            for op in plan.remove
-        )
         if not completed:
-            return moved
-        if any(
-            key in desired and desired[key]["task_id"] in completed for key in settled
-        ):
-            # The part is on another list too. Tick it off there now: the settle below
-            # retires the reminder, and the line would then be removed.
+            return shopping.lines_to_move(plan, settled)
+        if shopping.other_lines_to_tick(settled, bought=completed):
             await self._sync_once(force=True)
         # Completing a buy reminder restocks the part, which normally lifts it
         # back above its threshold — the reconciler then retires the reminder, and
@@ -188,38 +179,27 @@ class ShoppingListSync(TodoSyncDriver):
         await self._coordinator.async_settle_buy_tasks()
         return True
 
-    async def _complete_reminders(
-        self,
-        plan: shopping.SyncPlan,
-        settled: dict[str, dict[str, Any]],
-        *,
-        before: dict[str, dict[str, Any]],
-    ) -> set[str]:
+    async def _complete_reminders(self, plan: shopping.SyncPlan) -> set[str]:
         """Complete the reminders whose items were ticked off at the shop.
 
-        Returns their task ids. A reminder ticked off on 2 lists is bought once.
+        Returns their task ids. As in the profile sync, a reminder that refuses the
+        completion keeps no entry, so the next pass puts a fresh open line on the list.
         """
         store = self._coordinator.store
         completed: set[str] = set()
         for op in plan.complete:
-            if op.task_id in completed:
-                continue
-            task = store.get_tasks().get(op.task_id)
-            if task is not None and one_off_completed(task):
-                # Somebody completed it while this pass read the lists. A second
-                # completion would restock the part again.
+            if not shopping.still_to_buy(op, tasks=store.get_tasks(), bought=completed):
                 continue
             try:
                 await store.complete_task(op.task_id, origin=ORIGIN_SHOPPING_LIST)
             except (KeyError, TaskValidationError) as err:
-                _LOGGER.warning(
+                self._warn_once(
+                    f"complete:{op.task_id}",
                     "Home Keeper could not complete buy reminder %s from the "
                     "shopping list: %s",
                     op.task_id,
                     err,
                 )
-                if op.key in before:
-                    settled[op.key] = dict(before[op.key])
             else:
                 completed.add(op.task_id)
         return completed
@@ -232,31 +212,21 @@ class ShoppingListSync(TodoSyncDriver):
         on the effective labels and area, as each other reader of a profile does.
         """
         opts = current_options(self._entry)
-        lists = [
+        owners = [p for p in opts[OPTION_PROFILES] if profiles.syncs_buy_tasks(p)]
+        enriched = notifier.effective_filter_tasks(self._hass, tasks) if owners else []
+        now = dt_util.now()
+        lists = shopping.buy_lists(
             shopping.BuyList(
                 entity_id=shopping.normalize_target(opts[OPTION_SHOPPING_LIST_ENTITY]),
                 style=shopping.normalize_line_style(opts[OPTION_SHOPPING_LINE_STYLE]),
-            )
-        ]
-        owners = [p for p in opts[OPTION_PROFILES] if profiles.syncs_buy_tasks(p)]
-        if owners:
-            enriched = notifier.effective_filter_tasks(self._hass, tasks)
-            now = dt_util.now()
-        for profile in owners:
-            sync = profile["sync"]
-            lists.append(
-                shopping.BuyList(
-                    entity_id=sync["entity_id"],
-                    style=sync["line_style"],
-                    two_way=sync["two_way"],
-                    vanish=sync["vanish_as_completed"],
-                    task_ids=frozenset(
-                        str(task["id"])
-                        for task in enriched
-                        if profiles.matches_filter(task, profile["filter"], now=now)
-                    ),
-                )
-            )
+            ),
+            owners,
+            selects=lambda profile: frozenset(
+                str(task["id"])
+                for task in enriched
+                if profiles.matches_filter(task, profile["filter"], now=now)
+            ),
+        )
         ours = own_todo_entity_ids(self._hass)
         usable = []
         for owner in lists:
@@ -278,7 +248,8 @@ class ShoppingListSync(TodoSyncDriver):
         """Run the plan and return the bookkeeping that actually holds.
 
         *before* is what was tracked going in: an operation that fails restores
-        its entry from there, so the next pass retries rather than forgetting.
+        its entry from there, so the next pass retries rather than forgetting. A
+        line that moves does not wait for an old list that cannot remove a line.
         """
         settled = {key: dict(entry) for key, entry in plan.tracked.items()}
         for remove in plan.remove:
@@ -288,7 +259,10 @@ class ShoppingListSync(TodoSyncDriver):
                 "remove_item",
                 {"entity_id": remove.entity_id, "item": [remove.item]},
             )
-            if not ok and remove.key in before:
+            retry = not remove.moved or self._supports(
+                remove.entity_id, TodoListEntityFeature.DELETE_TODO_ITEM
+            )
+            if not ok and retry and remove.key in before:
                 settled[remove.key] = dict(before[remove.key])
         for update in plan.update:
             data: dict[str, Any] = {

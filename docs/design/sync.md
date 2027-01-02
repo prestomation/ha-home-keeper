@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: ff7a7615a21b
+source_hash: 46e24822f688
 ---
 
 # To-do, calendar and list sync
@@ -82,10 +82,10 @@ a move. When the item is not needed, the entry goes and the item stays. Due date
 `CAP_DESCRIPTION`), or each pass rewrites them.
 
 The `add_item` service returns no uid, so a new entry has `uid: None` and `added_at`. The CalDAV
-entity shows a new item late. A pass that cannot find the item carries the entry forward verbatim,
-because the summary is its only handle. When `todo_items.add_unconfirmed` is true, after
-`todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll), the item is added
-again. During a hold, a ticked item with the same summary is not a tick.
+entity shows a new item late, so a pass that cannot find the item keeps the entry verbatim. The item
+is added again after `todo_items.UNCONFIRMED_GRACE` (20 minutes, above the 15-minute CalDAV poll).
+`todo_items.added_stamp` replaces a bad or future stamp, so a hold ends. During a hold, a ticked
+item with the same summary is not a tick, and never if its uid is in `older`.
 
 ### Profile sync
 
@@ -102,7 +102,9 @@ the item is ticked off. When the task is due again, a new item goes next to it.
 - **Tick.** With `two_way` on, the driver calls `store.complete_task` with `ORIGIN_TODO_SYNC`. With
   `two_way` off, the entry freezes. A completion-blocked task, or a task that refuses the
   completion, gets a new open item.
-- **Vanish.** With both toggles on and a captured `uid`, the task completes. Else it is added again.
+- **Vanish.** `todo_items.hold_absent` holds an absent item until no read shows it for
+  `ABSENT_GRACE` (5 minutes). An unreadable list or a restart starts the time again. Then, with both
+  toggles on and a captured `uid`, the task completes. Otherwise the item is added again.
 - **Rename.** An item with a `uid` whose summary is neither the last written name nor the
   new name (by `same_text`) gets `user_named: True`, and the sync never renames it again.
 - **Date move.** With `two_way` on, a date that is neither `due` in the entry nor the wanted date
@@ -114,16 +116,15 @@ the item is ticked off. When the task is due again, a new item goes next to it.
 
 ### Buy lines
 
-`shopping_sync._buy_lists` gives the lists: the `shopping_list_entity` option, then each profile
-that `profiles.syncs_buy_tasks`. `shopping.wanted_lines` gives 1 line for each part and list; the
-first owner of a shared list sets its text, `two_way` and vanish rule. In `shopping_items`, the
-first list of a part has the bare part key and each other list has `<part key>@<list>`.
-`shopping.buy_tasks_by_part` keys each reminder by `shopping.part_key`. The line style sets the
-title: the reminder name or the part name. `shopping.line_for` puts the amount in the description,
-or in the title. A tick completes the reminder with `ORIGIN_SHOPPING_LIST`, and a second pass ticks
-off its other lists before the settle. A deleted line stays deleted (`dismissed`), or means "bought"
-on a profile with both toggles on. A note that a person wrote is kept (`user_described`).
-`coordinator.async_settle_buy_tasks` runs this before and after the reconcile.
+`shopping.buy_lists` gives the lists: the `shopping_list_entity` option, then each profile that
+`profiles.syncs_buy_tasks`. `shopping.wanted_lines` gives 1 line for each part and list; the first
+owner of a shared list sets its text, `two_way` and vanish rule. In `shopping_items`, the first list
+of a part has its `part_key` and each other list has `<part key>@<list>`. `shopping.line_for` puts
+the amount in the description, or in the title. A tick completes the reminder with
+`ORIGIN_SHOPPING_LIST`, and a second pass ticks off its other lists before the settle
+(`coordinator.async_settle_buy_tasks`). The rules for absent lines are those of the profile sync,
+but a deleted line stays deleted (`dismissed`) unless the profile has both toggles on. A tick or an
+absence counts only for the reminder in `task_id`, never for a later one of the same part.
 
 ### When a pass runs
 

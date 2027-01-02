@@ -73,7 +73,8 @@ def _todo_loop(fake, tasks, synced, caps, tracked, at):
     """Run passes to a fixed point. Returns ``(tracked, completed, moved)``."""
     completed: list[str] = []
     moved: list[tuple[str, str]] = []
-    for _ in range(MAX_PASSES):
+    absent: dict[str, float] = {}
+    for number in range(MAX_PASSES):
         desired = tm.desired_by_sync(synced, list(tasks.values()), now=at)
         plan = tm.plan_sync(
             synced=synced,
@@ -82,8 +83,13 @@ def _todo_loop(fake, tasks, synced, caps, tracked, at):
             items_by_entity={LIST: fake.snapshot()},
             capabilities={LIST: caps},
             now=at,
+            # Each pass is 1 sweep later, so a deleted line is gone at the second.
+            uptime=number * tm.ABSENT_GRACE.total_seconds(),
+            absent=absent,
         )
-        if not _ops(plan) and plan.tracked == tracked:
+        absent = plan.absent
+        waits = any(plan.tracked[key]["uid"] for key in absent)
+        if not _ops(plan) and plan.tracked == tracked and not waits:
             return tracked, completed, moved
         _apply(fake, plan)
         for op in plan.complete:
@@ -185,16 +191,21 @@ def test_a_change_on_the_todo_side_acts_once_and_settles(
 def _shopping_loop(fake, tasks, assets, caps, tracked, at):
     """Run passes to a fixed point. Returns ``(tracked, completed)``."""
     completed: list[str] = []
-    for _ in range(MAX_PASSES):
+    absent: dict[str, float] = {}
+    for number in range(MAX_PASSES):
         desired = sh.wanted_lines([sh.BuyList(LIST)], tasks, assets, tracked=tracked)
         plan = sh.plan_sync(
             tracked=tracked,
             desired=desired,
             items_by_entity={LIST: fake.snapshot()},
             now=at,
+            uptime=number * tm.ABSENT_GRACE.total_seconds(),
+            absent=absent,
             capabilities={LIST: caps},
         )
-        if not _ops(plan) and plan.tracked == tracked:
+        absent = plan.absent
+        waits = any(plan.tracked[key]["uid"] for key in absent)
+        if not _ops(plan) and plan.tracked == tracked and not waits:
             return tracked, completed
         _apply(fake, plan)
         for op in plan.complete:
