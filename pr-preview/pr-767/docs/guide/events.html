@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Events &amp; automations | Home Keeper</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/img/logo.svg"><meta data-rh="true" name="twitter:image" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/img/logo.svg"><meta data-rh="true" property="og:url" content="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/docs/guide/events"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Events &amp; automations | Home Keeper"><meta data-rh="true" name="description" content="Home Keeper fires a Home Assistant event for every change, so you can build automations on"><meta data-rh="true" property="og:description" content="Home Keeper fires a Home Assistant event for every change, so you can build automations on"><link data-rh="true" rel="icon" href="/ha-home-keeper/pr-preview/pr-767/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/docs/guide/events"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/docs/guide/events" hreflang="en"><link data-rh="true" rel="alternate" href="https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/docs/guide/events" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Events","item":"https://prestomation.github.io/ha-home-keeper/pr-preview/pr-767/docs/guide/events"}]}</script><link rel="stylesheet" href="/ha-home-keeper/pr-preview/pr-767/assets/css/styles.eef33b07.css">
-<script src="/ha-home-keeper/pr-preview/pr-767/assets/js/runtime~main.811b9149.js" defer="defer"></script>
+<script src="/ha-home-keeper/pr-preview/pr-767/assets/js/runtime~main.109bac99.js" defer="defer"></script>
 <script src="/ha-home-keeper/pr-preview/pr-767/assets/js/main.4602c581.js" defer="defer"></script>
 </head>
 <body>
@@ -56,7 +56,7 @@ you can find them in 3 places:</p>
 <li class=""><strong>Search</strong>: type a word from the trigger name, such as <code>overdue</code>.</li>
 </ul>
 <p><img decoding="async" loading="lazy" alt="Add trigger, By target, with the Home Keeper triggers of an appliance" src="/ha-home-keeper/pr-preview/pr-767/assets/images/79-automation-trigger-by-target-d235762d22f1532dd2a5ac67bb2bd5e0.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="Add trigger, By type, with Home Keeper selected" src="/ha-home-keeper/pr-preview/pr-767/assets/images/79b-automation-trigger-by-type-ec679dde3be55d7891ac8198587085ea.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="Add trigger, By type, with Home Keeper selected" src="/ha-home-keeper/pr-preview/pr-767/assets/images/79b-automation-trigger-by-type-7de480e00312708392623bec52091b3a.png" width="1280" height="720" class="img_ev3q"></p>
 <p><img decoding="async" loading="lazy" alt="A search for overdue finds the Task became overdue trigger" src="/ha-home-keeper/pr-preview/pr-767/assets/images/79c-automation-trigger-search-12f0a69a3dee623d8cc35f8412c76c11.png" width="1280" height="720" class="img_ev3q"></p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="target">Target<a href="#target" class="hash-link" aria-label="Direct link to Target" title="Direct link to Target" translate="no">​</a></h3>
 <p>A task, part, or appliance trigger needs a target, which sets which of them can fire it:</p>
@@ -97,7 +97,7 @@ you can find them in 3 places:</p>
 <p>A task without a device has no entities, so target it by its area or label, or pick the Home
 Keeper device or to-do list. The triggers for companions, declarative companions, and data
 export and import work without a target.</p>
-<p><img decoding="async" loading="lazy" alt="The Task became overdue trigger with a device target" src="/ha-home-keeper/pr-preview/pr-767/assets/images/79d-automation-trigger-added-90a26fdca2b4b153c79025b7c12ae691.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The Task became overdue trigger with a device target" src="/ha-home-keeper/pr-preview/pr-767/assets/images/79d-automation-trigger-added-484c84f764acb05be7ed4c00479981cd.png" width="1280" height="720" class="img_ev3q"></p>
 <p>The target is checked each time the event fires, so a task that moves to another device
 takes its trigger with it, and a removed task or device stops firing. The count next to the
 target can show 0 even though the trigger works.</p>
@@ -245,8 +245,8 @@ completing the task.</p>
 <code>trigger.event.context.user_id</code>. For a tag scan, this is the user who scanned, and the
 parent of the context is the scan. Changes that Home Keeper makes on its own, such as
 becoming overdue, have no user.</p>
-<p><img decoding="async" loading="lazy" alt="The Activity page filtered to the Home Keeper to-do list, with a row for each task event" src="/ha-home-keeper/pr-preview/pr-767/assets/images/logbook-after-panel-a64f07f807a56c3d2e68b1bd312a44b1.png" width="1280" height="720" class="img_ev3q"></p>
-<p><img decoding="async" loading="lazy" alt="The Activity card on the device page of a water heater, with the completion of its task" src="/ha-home-keeper/pr-preview/pr-767/assets/images/logbook-after-device-fa0908d33a34e4699826dfb040802271.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The Activity page filtered to the Home Keeper to-do list, with a row for each task event" src="/ha-home-keeper/pr-preview/pr-767/assets/images/logbook-after-panel-73fdf839cfcf9f0473f1b5285e95ebc0.png" width="1280" height="720" class="img_ev3q"></p>
+<p><img decoding="async" loading="lazy" alt="The Activity card on the device page of a water heater, with the completion of its task" src="/ha-home-keeper/pr-preview/pr-767/assets/images/logbook-after-device-7946518d928e1e1876eccff5c92a04f6.png" width="1280" height="720" class="img_ev3q"></p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="show-the-history-on-a-dashboard">Show the history on a dashboard<a href="#show-the-history-on-a-dashboard" class="hash-link" aria-label="Direct link to Show the history on a dashboard" title="Direct link to Show the history on a dashboard" translate="no">​</a></h3>
 <p>A card that reads the logbook, such as
 <a href="https://github.com/KadenThomp36/chronicle-card" target="_blank" rel="noopener noreferrer" class="">Chronicle Card</a>, can show these rows. All
