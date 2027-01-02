@@ -305,7 +305,7 @@ def baseline_after_delete(
 
 
 def set_baseline(task: dict[str, Any], baseline: float) -> None:
-    """Start the count of *task* from *baseline*, which the watcher or the user gives.
+    """Start the count of *task* from *baseline*, a reading that the watcher took.
 
     With no baseline now, the sensor was not available at the latest completions and
     skips. Then *baseline* is the first reading after them, so it is also the value

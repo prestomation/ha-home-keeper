@@ -486,11 +486,10 @@ class MeterLog(RuleBasedStateMachine):
             )
             self.events.insert(at, event)
 
-    @precondition(lambda self: self.task["sensor"]["baseline"] is not None)
     @rule()
     def set_the_meter(self):
         value = self._value()
-        sensor_tasks.set_baseline(self.task, value)
+        self.task["sensor"]["baseline"] = value
         self.events.append({"log": None, "ts": None, "value": value})
 
     @rule()

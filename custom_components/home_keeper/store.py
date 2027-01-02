@@ -1415,7 +1415,10 @@ class HomeKeeperStore:
         if cfg.get("baseline") != baseline:
             if not silent:
                 due_cause.mark_edited(task, cfg, {**cfg, "baseline": baseline})
-            sensor_tasks.set_baseline(task, baseline)
+                # A value that the user gives belongs to no entry, so an undo keeps it.
+                cfg["baseline"] = baseline
+            else:
+                sensor_tasks.set_baseline(task, baseline)
             await self._save()
             _LOGGER.debug("Set usage baseline for task %s -> %s", task_id, baseline)
             if not silent:

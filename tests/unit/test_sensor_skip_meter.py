@@ -225,7 +225,7 @@ def test_the_first_reading_after_a_done_belongs_to_that_done():
     first, second = task["completions"]
     assert (first["meter_start"], first["meter_set"]) == (100, 500)
     assert (second["meter_start"], second["meter_set"]) == (500, 500)
-    # The user sets the meter later, and the entries keep what they set.
+    # A meter reset moves the baseline later, and the entries keep what they set.
     st.set_baseline(task, 700)
     assert first["meter_set"] == second["meter_set"] == 500
     assert task["sensor"]["baseline"] == 700
