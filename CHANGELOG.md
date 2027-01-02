@@ -17,8 +17,9 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 ### Changed
 
 - **Appliance task names.** The task names of an appliance with no name of its own now show the
-  name of its device, also after you rename the device. If an automation uses an old name such as
-  `Replace Descaler (Appliance)`, change it to the new name or the task id.
+  name of its device, also after you rename the device. An old name such as
+  `Replace Descaler (Appliance)` continues to work in a service call. If an automation compares
+  the text of a task name, change it to the new name.
 
 ## [0.41.0b9] - 2027-01-02
 

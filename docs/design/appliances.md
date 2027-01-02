@@ -102,6 +102,7 @@ and a part it drops stays if the part tracks stock.
 `reconcile.reconcile_part_tasks` keys tasks by `source.part`. A part that needs no task now keeps it
 disabled. `reconcile.resume_part_tasks` enables it, due only if a counted item is at its new limit.
 An unnamed appliance takes its device name, and `devices.async_track_device_names` follows a rename.
+A service call also finds the task by its name before 0.41.0 (`store.old_part_task_names`).
 
 - **Time wear:** 1 `floating` task anchored to `last_replaced` (`reconcile.qualify_iso`). A
   completion stamps `last_replaced` and consumes stock (`store._stamp_part_replacement`). Delete and

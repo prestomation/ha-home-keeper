@@ -2588,6 +2588,37 @@ class HomeKeeperStore:
             for device_id in device_ids
         }
 
+    def _derive_part_tasks(
+        self, device_names: dict[str, str]
+    ) -> tuple[dict[str, dict[str, Any]], bool]:
+        """The task map that the wear parts need, and whether it differs."""
+        language = self._hass.config.language
+        name_template, appliance_fallback = resolve_wear_task_naming(language)
+        return _reconcile_part_tasks(
+            self._assets,
+            self._tasks,
+            name_template=name_template,
+            appliance_fallback=appliance_fallback,
+            use_name_template=resolve_use_task_naming(language),
+            language=language,
+            device_names=device_names,
+            now=dt_util.now(),
+        )
+
+    def old_part_task_names(self) -> dict[str, dict[str, Any]]:
+        """The tasks that had another name before 0.41.0, by id, with that name.
+
+        Until then a task of an appliance with no name of its own said "(Appliance)"
+        and not the name of the device. An automation can still hold that text, so a
+        service call finds the task by it. The name is calculated and not stored.
+        """
+        derived, _changed = self._derive_part_tasks({})
+        return {
+            tid: {"name": derived[tid]["name"]}
+            for tid, task in self._tasks.items()
+            if tid in derived and derived[tid]["name"] != task["name"]
+        }
+
     async def reconcile_part_tasks(self) -> bool:
         """Create/update/pause/remove the maintenance tasks derived from wear parts.
 
@@ -2602,17 +2633,8 @@ class HomeKeeperStore:
         one immediately).
         """
         old_tasks = self._tasks
-        language = self._hass.config.language
-        name_template, appliance_fallback = resolve_wear_task_naming(language)
-        new_tasks, changed = _reconcile_part_tasks(
-            self._assets,
-            old_tasks,
-            name_template=name_template,
-            appliance_fallback=appliance_fallback,
-            use_name_template=resolve_use_task_naming(language),
-            language=language,
-            device_names=self._unnamed_appliance_device_names(),
-            now=dt_util.now(),
+        new_tasks, changed = self._derive_part_tasks(
+            self._unnamed_appliance_device_names()
         )
         # The pure reconciler measures a wear-part task from ``last_replaced`` with
         # no set due time. Snap its future dates here (#438).

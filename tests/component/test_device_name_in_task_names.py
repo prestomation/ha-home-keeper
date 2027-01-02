@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -210,3 +211,64 @@ async def test_the_upgrade_renames_the_item(
     assert await hass.config_entries.async_reload(coordinator(hass).entry.entry_id)
     await hass.async_block_till_done()
     assert await _items(hass) == [(before[0][0], "Replace Descaler (Linea Mini)")]
+
+
+OLD_NAME = "Replace Descaler (Appliance)"
+
+
+async def test_a_call_with_the_old_name_finds_the_task(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    """An automation from before 0.41.0 continues to work, also after a rename."""
+    await _add_appliance(hass, device.id, unit="days")
+    [task_id] = _ids(hass)
+    dr.async_get(hass).async_update_device(device.id, name_by_user="Espresso")
+    await hass.async_block_till_done()
+    await _call(hass, "complete_task", task_id=OLD_NAME)
+    task = coordinator(hass).store.get_tasks()[task_id]
+    assert task["name"] == "Replace Descaler (Espresso)"
+    assert len(task["completions"]) == 1
+
+
+async def test_a_task_that_has_the_old_name_now_is_first(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days")
+    [made] = _ids(hass)
+    await _call(
+        hass,
+        "add_task",
+        name=OLD_NAME,
+        recurrence_type="floating",
+        interval=1,
+        unit="days",
+    )
+    await _call(hass, "complete_task", task_id=OLD_NAME)
+    for task_id, task in coordinator(hass).store.get_tasks().items():
+        assert len(task["completions"]) == (0 if task_id == made else 1)
+
+
+async def test_an_old_name_of_2_tasks_is_refused(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    """As before 0.41.0: the call names no single task, so it changes none."""
+    other = dr.async_get(hass).async_get_or_create(
+        config_entry_id=device.config_entry_id,
+        identifiers={("coffee", "2")},
+        name="Office machine",
+    )
+    await _add_appliance(hass, device.id, unit="days")
+    await _add_appliance(hass, other.id, unit="days")
+    with pytest.raises(ServiceValidationError) as err:
+        await _call(hass, "delete_task", task_id=OLD_NAME)
+    assert err.value.translation_key == "task_ambiguous"
+    assert len(_ids(hass)) == 2
+
+
+async def test_the_old_name_is_not_for_an_appliance_with_a_name(
+    hass: HomeAssistant, hk, device: dr.DeviceEntry
+) -> None:
+    await _add_appliance(hass, device.id, unit="days", name="Coffee machine")
+    with pytest.raises(ServiceValidationError) as err:
+        await _call(hass, "complete_task", task_id=OLD_NAME)
+    assert err.value.translation_key == "task_not_found"

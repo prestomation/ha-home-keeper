@@ -1322,7 +1322,11 @@ def _register_services(hass: HomeAssistant) -> None:
             return key
 
     def _task_ref(coord: HomeKeeperCoordinator, key: str) -> str:
-        return _ref("task", resolve_task_id, coord.store.get_tasks(), key)
+        found = _ref("task", resolve_task_id, coord.store.get_tasks(), key)
+        if found in coord.store.get_tasks():
+            return found
+        # No task has this id or name now. It can be the name before 0.41.0.
+        return _ref("task", resolve_task_id, coord.store.old_part_task_names(), key)
 
     def _asset_ref(coord: HomeKeeperCoordinator, key: str) -> str:
         return _ref("asset", resolve_asset_id, coord.store.get_assets(), key)
