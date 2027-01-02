@@ -2,7 +2,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { changedFields, changesToSend, replay, sameValue } from '../src/form-changes.ts';
-import { buildAssetPayload, buildTaskPayload, pickFormData, taskFormData, taskSchema } from '../src/forms.ts';
+import { buildAssetPayload, buildTaskPayload, lockedTaskFields, pickFormData, taskFormData, taskSchema } from '../src/forms.ts';
 import { setTimeZone } from '../src/utils.ts';
 
 const IDS = ['a', 'b', 'c', 'd'];
@@ -288,5 +288,30 @@ describe('the payload of the appliance form', () => {
 
   it('sends no documents for a saved appliance, because they have their own calls', () => {
     expect(buildAssetPayload({ ...asset, id: 'a1' })).not.toHaveProperty('documents');
+  });
+});
+
+describe('the fields that the owner of a task locks', () => {
+  const task = { recurrence_type: 'floating', interval: 1, unit: 'months' };
+  const by = (locked_fields) => ({ ...task, managed_by: { display_name: 'X', locked_fields } });
+  const flat = (fields) => fields.flatMap((f) => (f.schema ? flat(f.schema) : [f]));
+  const names = (fields) => flat(fields).map((f) => f.name);
+
+  it('shows each field 1 time: open or read-only (model)', () => {
+    const all = names(taskSchema(task));
+    fc.assert(
+      fc.property(fc.subarray(['name', 'notes', 'device_id', 'area_id', 'labels', 'interval']), (locked) => {
+        const closed = flat(lockedTaskFields(by(locked)));
+        expect([...names(closed), ...names(taskSchema(by(locked)))].sort()).toEqual([...all].sort());
+        expect(closed.every((f) => f.disabled === true && f.required === false)).toBe(true);
+        for (const name of locked) expect(names(closed)).toContain(name);
+      }),
+    );
+  });
+
+  it('is empty for a task with no owner, and for one that locks nothing', () => {
+    expect(lockedTaskFields(task)).toEqual([]);
+    expect(lockedTaskFields(by([]))).toEqual([]);
+    expect(lockedTaskFields(by(undefined))).toEqual([]);
   });
 });
