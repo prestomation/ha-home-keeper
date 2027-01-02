@@ -45,9 +45,8 @@ is empty, it says **Out of stock**.
 `filter: shopping` keeps all buy tasks, which includes those for empty parts. To remove buy
 tasks from a card, use a Profile with **Exclude shopping**.
 
-If you complete a task somewhere else, such as in the panel, the card updates right away for
-admins. For other users, it updates when a Home Keeper entity changes, because Home
-Assistant sends the instant update only to admins.
+If a task changes somewhere else, such as in the panel, the card updates right away, for each
+user.
 
 ![Home Keeper task card grouped into status sections](../../images/card-grouped.png)
 

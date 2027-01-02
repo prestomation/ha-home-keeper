@@ -201,7 +201,7 @@ export function ensureTabLoaded(p: PanelHost, tab: PanelTabInfo): void {
       rt.status.set(tab.id, 'error');
     })
     .finally(() => {
-      if (p._panelTab?.id === tab.id) p._render();
+      if (p._panelTab?.id === tab.id) p._renderLate();
     });
 }
 

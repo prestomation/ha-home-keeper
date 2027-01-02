@@ -18,8 +18,8 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Fixed
 
-- **Live panel stock.** An open panel shows a stock change from an automation or
-  another screen at once.
+- **Half-typed numbers.** A change on another screen no longer saves a number that you are still
+  typing in the panel, such as the stock of a part or the days to keep completed one-off tasks.
 
 ## [0.41.0b2] - 2027-01-02
 

@@ -515,6 +515,59 @@ describe('Settings → General — the retention box saves on leave (X12-1)', ()
     expect(saves).toEqual([{ one_off_retention_days: 30 }]);
   });
 
+  it('keeps the form while a load ends, so that no partial value is saved', async () => {
+    const { hass, saves } = makeHass([notification('n1', 'A')]);
+    const panel = await mountSettings(hass);
+    const form = generalForm(panel);
+    form.tabIndex = 0;
+    form.focus();
+    change(form, { one_off_retention_days: 3 });
+    await panel._refresh();
+    expect(generalForm(panel), 'a render would make a new form').toBe(form);
+    expect(saves).toEqual([]);
+
+    change(form, { one_off_retention_days: 30 });
+    form.blur();
+    await waitFor(() => saves.length === 1);
+    expect(saves).toEqual([{ one_off_retention_days: 30 }]);
+    expect(await waitFor(() => generalForm(panel) !== form), 'the load shows').toBeTruthy();
+  });
+
+  it('draws the load that waited when the keyboard leaves the form after Enter', async () => {
+    const { hass, saves } = makeHass([notification('n1', 'A')]);
+    const panel = await mountSettings(hass);
+    const form = generalForm(panel);
+    form.tabIndex = 0;
+    form.focus();
+    change(form, { one_off_retention_days: 14 });
+    await panel._refresh();
+    expect(generalForm(panel)).toBe(form);
+    form.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await waitFor(() => saves.length === 1);
+    expect(generalForm(panel), 'the keyboard stays in the form').toBe(form);
+    form.blur();
+    expect(await waitFor(() => generalForm(panel) !== form), 'the load shows').toBeTruthy();
+  });
+
+  it('keeps the next form while the user is in it', async () => {
+    const { hass } = makeHass([notification('n1', 'A')]);
+    const panel = await mountSettings(hass);
+    const form = generalForm(panel);
+    const [next] = cardForms(panel, 'hk-settings-shopping');
+    form.tabIndex = 0;
+    next.tabIndex = 0;
+    form.focus();
+    change(form, { one_off_retention_days: 14 });
+    await panel._refresh();
+    form.blur();
+    next.focus();
+    await sleep(450);
+    expect(cardForms(panel, 'hk-settings-shopping')[0]).toBe(next);
+    next.blur();
+    const shown = () => cardForms(panel, 'hk-settings-shopping')[0] !== next;
+    expect(await waitFor(shown), 'the load shows').toBeTruthy();
+  });
+
   it('saves on Enter', async () => {
     const { hass, saves } = makeHass([notification('n1', 'A')]);
     const panel = await mountSettings(hass);

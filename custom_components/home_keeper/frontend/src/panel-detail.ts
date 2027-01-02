@@ -103,6 +103,7 @@ import {
   shortStockWord,
   stockText,
   typedStock,
+  isHalfTyped,
   countedProgress,
   isPausedPartTask,
   isUseTask,
@@ -1079,14 +1080,20 @@ export function wireStockSteppers(
     const entry = stockEntry(p, `${asset.id}/${partId}`, part.stock);
     // Show the count that the user asked for on every stepper of this part on screen.
     // A render while a save runs draws a new stepper, and this finds it.
-    const paint = (): void => {
+    // A box that the user types in keeps its text, if the user did not ask for the new count.
+    const paint = (asked = false): void => {
       const boxes = p.shadowRoot?.querySelectorAll<HTMLElement>(
         `.hk-stock[data-part="${CSS.escape(partId)}"]`,
       );
       for (const b of boxes ?? []) {
         if (b.dataset.asset && b.dataset.asset !== asset.id) continue;
         const field = b.querySelector<HTMLInputElement>('.hk-stock-input');
-        if (field) field.value = String(entry.state.target);
+        if (field && (asked || field !== p.shadowRoot?.activeElement || !isHalfTyped(field))) {
+          field.value = String(entry.state.target);
+          // `isHalfTyped` compares with this, so the text that the user entered is not new.
+          field.defaultValue = field.value;
+          if (asked) field.toggleAttribute('data-entered', true);
+        }
         b.toggleAttribute('data-busy', stockPending(entry.state));
       }
     };
@@ -1125,21 +1132,25 @@ export function wireStockSteppers(
     paint();
     dec.addEventListener('click', () => {
       entry.state = stockStep(entry.state, { type: 'tap', by: -tap, step });
-      paint();
+      paint(true);
       later(STOCK_SETTLE_MS);
     });
     inc.addEventListener('click', () => {
       entry.state = stockStep(entry.state, { type: 'tap', by: tap, step });
-      paint();
+      paint(true);
       later(STOCK_SETTLE_MS);
     });
     input.addEventListener('change', () => {
       // An empty box is not a count of zero: put the count back (F07-3).
       const typed = typedStock(input);
       if (typed != null) entry.state = stockStep(entry.state, { type: 'set', value: typed, step });
-      paint();
+      paint(true);
       later(0);
     });
+    // The user starts again in this box, so the page must wait again (`_typing`).
+    for (const type of ['keydown', 'pointerdown', 'input']) {
+      input.addEventListener(type, () => input.removeAttribute('data-entered'));
+    }
     input.addEventListener('keydown', (e) => {
       if ((e as KeyboardEvent).key === 'Enter') input.blur();
     });

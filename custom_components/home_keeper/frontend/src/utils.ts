@@ -825,6 +825,32 @@ export function typedStock(input: {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Where the caret is in a text box, or null for another element. A number box gives none. */
+export function caretOf(
+  el: Element | null,
+): { id: string; value: string; start: number; end: number } | null {
+  if (!(el instanceof HTMLInputElement) || el.selectionStart === null) return null;
+  const { id, value, selectionStart: start, selectionEnd } = el;
+  return { id, value, start, end: selectionEnd ?? start };
+}
+
+/** Put the caret back in the new box of a render. A new box starts with it before the text,
+ *  so the next key would go there. */
+export function restoreCaret(el: Element | null, caret: ReturnType<typeof caretOf>): void {
+  if (!caret || !(el instanceof HTMLInputElement)) return;
+  if (el.id === caret.id && el.value === caret.value) el.setSelectionRange(caret.start, caret.end);
+}
+
+/** True for the stock box of a part whose text is not entered yet. `value` is '' for text
+ *  that is not a number, so that counts too. */
+export function isHalfTyped(el: Element | null | undefined): boolean {
+  return (
+    el instanceof HTMLInputElement &&
+    el.classList.contains('hk-stock-input') &&
+    el.value !== el.defaultValue
+  );
+}
+
 /**
  * Whether completing `task` records the bound sensor's reading.
  *
