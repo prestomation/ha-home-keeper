@@ -461,6 +461,7 @@
   "todo_sync.group_help": "Synkroniserar den här profilens uppgifter med en befintlig att-göra-lista. Töm listan för att stänga av synkroniseringen.",
   "todo_sync.two_way": "Tvåvägssynkronisering (bocka av för att slutföra)",
   "todo_sync.vanish_as_completed": "Behandla borttagna poster som slutförda",
+  "todo_sync.vanish_help": "För en lista som döljer slutförda poster. På en lista som visar slutförda poster har detta ingen effekt: en borttagen post läggs till igen.",
   "note.add": "Lägg till en anteckning",
   "note.edit": "Redigera anteckning",
   "note.placeholder": "Anteckningar att komma ihåg nästa gång det här problemet uppstår – t.ex. lösningen, ett artikelnummer, var avstängningsventilen sitter …",

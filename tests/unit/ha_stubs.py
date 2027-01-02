@@ -378,6 +378,17 @@ def _install_helpers() -> None:
         event_mod.async_call_later = lambda hass, delay, action: lambda: None
     helpers.event = event_mod
 
+    issue_registry = _mod("homeassistant.helpers.issue_registry")
+    if not hasattr(issue_registry, "async_create_issue"):
+
+        class IssueSeverity(enum.Enum):
+            WARNING = "warning"
+
+        issue_registry.IssueSeverity = IssueSeverity
+        issue_registry.async_create_issue = lambda *args, **kwargs: None
+        issue_registry.async_delete_issue = lambda *args: None
+    helpers.issue_registry = issue_registry
+
     storage = _mod("homeassistant.helpers.storage")
     if not hasattr(storage, "Store"):
 
