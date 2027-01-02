@@ -385,8 +385,15 @@ def test_a_media_file_never_leaves_the_media_folders(media_tree, parts, root):
     try:
         fd = os.open(path, os.O_RDONLY)
     except OSError:
-        with pytest.raises(OSError):
-            d.resolve_media_file(path, roots)
+        # Before Python 3.13, ``realpath`` accepts ``a.pdf/..``, which the kernel does
+        # not. Home Assistant refuses ``..`` before this step. The result stays inside.
+        refusals = (OSError, d.OutsideMediaError) if ".." in parts else OSError
+        try:
+            real = d.resolve_media_file(path, roots)
+        except refusals:
+            return
+        assert ".." in parts
+        assert any(real.is_relative_to(media_tree / name) for name in ("media", "nas"))
         return
     try:
         inside = {(media_tree / name) for name in ("media", "nas")}
