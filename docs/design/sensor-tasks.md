@@ -60,10 +60,10 @@ or true/yes/on/enable and false/no/off/disable. Errors log 1 time per task, at D
 
 `sensor_tasks.evaluate_usage` returns `arm`, `rebaseline`, no action or the result of a check.
 `meter_log.baseline` calculates the start: the value of the latest Done or Skip with a reading, or
-of `count_start` (`{value, ts}`, the first start or one set by hand) if that is later. A new or moved
-latest entry from before `ts` moves `ts` back, so it counts. `meter_set` is the value of an entry if
-not its reading, and `old_meter` names a different meter. `write_output` writes `baseline` and
-`meter_start` for the API and older versions. Only `convert`, at load, reads them.
+of `count_start` (`{value, ts}`, the first start or one set by hand) if that is later. A new or
+moved latest entry from before `ts` moves `ts` back, so it counts. `meter_set` is the value of an
+entry if not its reading, and `old_meter` names a different meter. `write_output` writes `baseline`
+and `meter_start` for the API and older versions. Only `convert`, at load, reads them.
 
 - **Debounced reset.** 1 reading below the baseline is only a candidate. A second one, from a new
   entity report (`last_reported`), re-anchors the meter.
