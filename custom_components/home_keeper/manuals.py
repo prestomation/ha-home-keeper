@@ -1000,7 +1000,7 @@ async def _attach_document(
 
 
 def part_file_lock(hass: HomeAssistant) -> asyncio.Lock:
-    """Hold this to change a stored file: the blob and its record together."""
+    """Hold this to change the file of a part, or to remove a stored file."""
     lock: asyncio.Lock = hass.data.setdefault(_PART_FILE_LOCK_KEY, asyncio.Lock())
     return lock
 

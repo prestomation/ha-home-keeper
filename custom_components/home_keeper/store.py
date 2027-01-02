@@ -1970,7 +1970,7 @@ class HomeKeeperStore:
 
         *detach* returns the removed entry, or ``None`` if there is nothing to remove.
         The file goes after the save: a save that fails must not lose the file. The lock
-        keeps an upload out between the two: it would lose a new file of the same name.
+        keeps a part upload out between the two: it would lose a new file of that name.
         It runs in a task of its own, so a caller that stops leaves no file behind.
         """
         from . import manuals  # lazy: manuals -> devices would cycle at load
