@@ -1742,13 +1742,13 @@ describe('Task detail — Schedule, Notes and History as sub-tabs', () => {
   };
   const tabs = (panel) => [...panel.shadowRoot.querySelectorAll('.hk-subtab')];
 
-  it('opens on the schedule, with the other two a tab away', async () => {
+  it('opens on the schedule, with the other tabs a tab away', async () => {
     const panel = await mountPanel(makeHassWith({ tasks: [task] }).hass, '/tasks/t1');
-    await waitFor(() => tabs(panel).length === 3);
-    expect(tabs(panel).map((b) => b.dataset.tab)).toEqual(['schedule', 'notes', 'history']);
+    await waitFor(() => tabs(panel).length === 4);
+    expect(tabs(panel).map((b) => b.dataset.tab)).toEqual(['schedule', 'steps', 'notes', 'history']);
     expect(tabs(panel).find((b) => b.classList.contains('active')).dataset.tab).toBe('schedule');
     // History counts completions and skips alike: both are entries in the log.
-    expect(tabs(panel)[2].querySelector('.hk-subtab-count').textContent).toBe('2');
+    expect(tabs(panel)[3].querySelector('.hk-subtab-count').textContent).toBe('2');
     expect(panel.shadowRoot.querySelector('.hk-detail-row')).toBeTruthy();
     expect(panel.shadowRoot.querySelector('.hk-hist-list')).toBeNull();
     expect(panel.shadowRoot.querySelector('.d-note-edit')).toBeNull();
@@ -1756,9 +1756,9 @@ describe('Task detail — Schedule, Notes and History as sub-tabs', () => {
 
   it('switches by replacing the URL, so Back leaves the task', async () => {
     const panel = await mountPanel(makeHassWith({ tasks: [task] }).hass, '/tasks/t1');
-    await waitFor(() => tabs(panel).length === 3);
+    await waitFor(() => tabs(panel).length === 4);
     const before = history.length;
-    tabs(panel)[2].click();
+    tabs(panel)[3].click();
     // The panel changes the URL and lets Home Assistant hand the route back — which
     // nothing does in jsdom, so play HA's part.
     expect(location.pathname).toBe('/home-keeper/tasks/t1/history');
@@ -1768,7 +1768,7 @@ describe('Task detail — Schedule, Notes and History as sub-tabs', () => {
     expect(list, 'the history tab should render its log').toBeTruthy();
     expect(panel._detail).toEqual({ kind: 'task', id: 't1', tab: 'history' });
     expect(tabs(panel).find((b) => b.classList.contains('active')).dataset.tab).toBe('history');
-    tabs(panel)[1].click();
+    tabs(panel)[2].click();
     expect(location.pathname).toBe('/home-keeper/tasks/t1/notes');
     panel.route = { prefix: '/home-keeper', path: '/tasks/t1/notes' };
     const edit = await waitFor(() => panel.shadowRoot.querySelector('.d-note-edit'));

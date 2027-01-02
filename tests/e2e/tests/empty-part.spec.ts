@@ -24,6 +24,11 @@ let ids: Ids | null = null;
 const adjust = (delta: number) =>
   callService('home_keeper', 'adjust_part_stock', { ...ids, delta });
 
+const listAssetIds = async (): Promise<string[]> => {
+  const { assets } = await callService('home_keeper', 'list_assets', {}, true);
+  return assets.map((a: { id: string }) => a.id);
+};
+
 test.beforeEach(async () => {
   await callService('home_keeper', 'add_asset', {
     name: APPLIANCE,
@@ -74,6 +79,49 @@ test.describe('A buy reminder for an empty part (#553)', () => {
     await adjust(1);
     await expect(row('shopping')).toHaveCount(1, { timeout: 20_000 });
     await expect(row('overdue')).toHaveCount(0);
+  });
+
+  // Home Keeper makes no stock entity for an appliance on a device of another
+  // integration, and a part that goes from empty to low fires no event. So no entity
+  // state shows this change, only the push of the store.
+  test('moves back to Shopping in an open list, for an appliance on a device', async ({ page }) => {
+    await openPanel(page);
+    const deviceId = await page.evaluate(() => {
+      const ha = document.querySelector('home-assistant') as unknown as {
+        hass: { entities: Record<string, { device_id?: string }> };
+      };
+      return ha.hass.entities['sensor.e2e_battery_device_battery']?.device_id ?? '';
+    });
+    expect(deviceId, 'the battery stub sensor must have a device').toBeTruthy();
+    const before = await listAssetIds();
+    await callService('home_keeper', 'add_asset', {
+      kind: 'existing',
+      device_id: deviceId,
+      parts: [
+        { name: 'E2E door seal', type: 'consumable', stock: 0, reorder_at: 2, create_buy_task: true },
+      ],
+    });
+    const { assets } = await callService('home_keeper', 'list_assets', {}, true);
+    const asset = assets.find((a: { id: string }) => !before.includes(a.id));
+    try {
+      const panel = page.locator('home-keeper-panel').first();
+      const row = (bucket: string) =>
+        panel
+          .locator(`details.hk-group[data-bucket="${bucket}"] ha-card.hk-card`)
+          .filter({ hasText: 'Buy E2E door seal' });
+      await expect(row('overdue')).toHaveCount(1, { timeout: 20_000 });
+      // The load of the new task must end, so only the stock can move the row.
+      await page.waitForTimeout(3000);
+      await callService('home_keeper', 'adjust_part_stock', {
+        asset_id: asset.id,
+        part_id: asset.parts[0].id,
+        delta: 1,
+      });
+      await expect(row('shopping')).toHaveCount(1, { timeout: 10_000 });
+      await expect(row('overdue')).toHaveCount(0);
+    } finally {
+      await callService('home_keeper', 'delete_asset', { asset_id: asset.id });
+    }
   });
 
   test('moves to the Overdue column of an open board', async ({ page }) => {

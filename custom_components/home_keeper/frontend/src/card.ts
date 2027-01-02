@@ -64,6 +64,7 @@ import {
   uploadStaged,
 } from './photo-staging';
 import { INITIAL_DRAFT, draftStep, type DraftState } from './draft-step';
+import { DataSubscription } from './data-subscription';
 import { INITIAL_REFRESH, refreshStep, shouldLoad, type RefreshState } from './refresh-machine';
 import {
   NO_OVERLAY,
@@ -73,6 +74,7 @@ import {
   type OverlayKind,
   type OverlayState,
 } from './overlay-state';
+import { openStepsQuestion, stepCountText, stepCounts } from './steps';
 import { TaskPhotoUrlCache, coverOf, taskPhotoKey } from './task-photos';
 import { MAX_TASK_PHOTOS } from './limits';
 import type { Asset, Hass, HassLabel, Profile, RecurrenceType, Task } from './types';
@@ -472,19 +474,6 @@ interface DocumentChip {
   icon: string;
 }
 
-/**
- * The entity id of the Home Keeper to-do list. The registry entry gives the id
- * also after the user renamed it; the default id is the fallback.
- */
-export function todoEntityId(hass: Hass | undefined): string {
-  for (const entry of Object.values(hass?.entities ?? {})) {
-    if (entry.platform === 'home_keeper' && entry.entity_id.startsWith('todo.')) {
-      return entry.entity_id;
-    }
-  }
-  return 'todo.home_keeper_tasks';
-}
-
 /** Most rows the card draws in a Home Assistant preview (the card picker). */
 export const PREVIEW_MAX_ITEMS = 3;
 
@@ -645,13 +634,9 @@ export class HomeKeeperCard extends HTMLElement {
   // The connection that refused our subscription (F09-1). We do not try again on
   // that connection: each refusal is one more ERROR line in the Home Assistant log.
   private _refusedConn?: Hass['connection'];
-  // The `todo/item/subscribe` subscription (F09-3). Home Assistant sends the to-do
-  // items each time the Home Keeper data changes, for every user, so this is the
-  // refresh signal for a rename, a note edit or a snooze too.
-  private _itemsUnsub?: () => void;
-  private _itemsConn?: Hass['connection'];
-  private _itemsSubscribing = false;
-  private _itemsRefusedConn?: Hass['connection'];
+  // The refresh signal for each change of the data, for every user, also for a rename, a
+  // snooze (F09-3) or the check of a step (#658).
+  private _push = new DataSubscription(() => this._noteChange());
 
   // ── Lovelace lifecycle ──────────────────────────────────────────────────────
   static async getConfigElement(): Promise<HTMLElement> {
@@ -761,11 +746,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._unsub = undefined;
       this._subConn = undefined;
     }
-    if (this._itemsUnsub) {
-      this._itemsUnsub();
-      this._itemsUnsub = undefined;
-      this._itemsConn = undefined;
-    }
+    this._push.stop();
   }
 
   /** One-time first paint: wait for lazy HA components, then render + load. */
@@ -798,11 +779,11 @@ export class HomeKeeperCard extends HTMLElement {
    * Cheap fingerprint of the Home Keeper entities, shared with the panel (see
    * `hkStateSignal`). It is a fallback signal only. Home Assistant changes
    * `last_updated` only when a state or an attribute changes, so a rename, a note
-   * edit or a snooze often leaves it the same (F09-3). The to-do item subscription
-   * (`_subscribeItems`) is the main signal.
+   * edit or a snooze often leaves it the same (F09-3). The push
+   * (`data-subscription.ts`) is the main signal.
    */
   private _stateSignal(hass: Hass): string {
-    return hkStateSignal(hass);
+    return hkStateSignal(hass.states);
   }
 
   /**
@@ -816,7 +797,7 @@ export class HomeKeeperCard extends HTMLElement {
    * again on that connection.
    */
   private async _subscribe(): Promise<void> {
-    void this._subscribeItems();
+    if (!this._disconnected) void this._push.update(this._hass);
     const conn = this._hass?.connection;
     if (!conn) return;
     if (this._hass?.user?.is_admin === false) return;
@@ -847,50 +828,6 @@ export class HomeKeeperCard extends HTMLElement {
       this._refusedConn = conn;
     } finally {
       this._subscribing = false;
-    }
-  }
-
-  /**
-   * Subscribe to the items of the Home Keeper to-do list (F09-3).
-   *
-   * The to-do entity is a coordinator entity, so Home Assistant pushes its items to
-   * this subscription on each coordinator update, which follows each change to the
-   * task data. Any user can send `todo/item/subscribe`. The first message is the
-   * current list, which the card has already loaded, so the card ignores it.
-   */
-  private async _subscribeItems(): Promise<void> {
-    const conn = this._hass?.connection;
-    if (!conn?.subscribeMessage) return;
-    if (this._itemsRefusedConn === conn) return;
-    if (this._itemsUnsub && this._itemsConn !== conn) {
-      this._itemsUnsub();
-      this._itemsUnsub = undefined;
-    }
-    if (this._itemsUnsub || this._itemsSubscribing) return;
-    this._itemsSubscribing = true;
-    let first = true;
-    try {
-      const unsub = await conn.subscribeMessage(
-        () => {
-          if (first) {
-            first = false;
-            return;
-          }
-          this._noteChange();
-        },
-        { type: 'todo/item/subscribe', entity_id: todoEntityId(this._hass) },
-      );
-      if (this._disconnected) {
-        unsub();
-        return;
-      }
-      this._itemsUnsub = unsub;
-      this._itemsConn = conn;
-    } catch {
-      // No to-do entity (for example, it is disabled). The state signal stays.
-      this._itemsRefusedConn = conn;
-    } finally {
-      this._itemsSubscribing = false;
     }
   }
 
@@ -1100,11 +1037,24 @@ export class HomeKeeperCard extends HTMLElement {
       return;
     }
     const prompt = task.managed_by?.completion_prompt;
+    // Open steps ask first, also when the card does not confirm a Done. 1 dialog says it
+    // all, so a prompt of the managing integration goes above the text about the steps.
+    const question = openStepsQuestion(task);
+    if (question) {
+      const body = [prompt, question.body].filter(Boolean).join('\n\n');
+      this._askComplete({ ...question, body }, () => void this._record(task));
+      return;
+    }
     if (this._config.confirm_complete || prompt) {
       // The same dialog the panel uses. Nothing is lost by saying yes, so the button
       // is the plain primary one and says what it does.
-      this._askComplete(prompt || t('confirm.completeTask', { name: task.name }), () =>
-        void this._record(task),
+      this._askComplete(
+        {
+          title: prompt || t('confirm.completeTask', { name: task.name }),
+          body: '',
+          confirmLabel: t('btn.done'),
+        },
+        () => void this._record(task),
       );
       return;
     }
@@ -1112,7 +1062,10 @@ export class HomeKeeperCard extends HTMLElement {
   }
 
   /** Ask "mark done?" in the shared dialog; *onYes* runs only on the confirm button. */
-  private _askComplete(title: string, onYes: () => void): void {
+  private _askComplete(
+    question: { title: string; body: string; confirmLabel: string },
+    onYes: () => void,
+  ): void {
     this._confirmHandle?.close();
     this._openOverlay('confirm');
     const close = (): void => {
@@ -1122,7 +1075,7 @@ export class HomeKeeperCard extends HTMLElement {
       this._render();
     };
     this._confirmHandle = mountConfirm(
-      { title, body: '', confirmLabel: t('btn.done'), tone: 'primary' },
+      { ...question, tone: 'primary' },
       {
         onCancel: close,
         onConfirm: () => {
@@ -1597,6 +1550,11 @@ export class HomeKeeperCard extends HTMLElement {
       assets: this._assets,
       counted: countedProgress(task, this._assets, this._tasks),
     });
+    // How far the checklist is (#658). The boxes are on the task page.
+    const steps = stepCounts(task);
+    const stepsChip = steps.total
+      ? `<ha-assist-chip class="hk-steps-chip" label="${escapeHTML(stepCountText(steps))}"></ha-assist-chip>`
+      : '';
     // Managed-by reads as a compact icon-only chip (the integration's own icon,
     // else a generic one) with the full "Managed by X" as a hover/long-press
     // tooltip — keeps the row tight instead of a full-width pill.
@@ -1686,7 +1644,7 @@ export class HomeKeeperCard extends HTMLElement {
           <div class="hk-name"><a class="hk-name-link" data-id="${escapeHTML(task.id)}" href="${escapeHTML(taskPageHref(task.id))}">${escapeHTML(task.name)}</a></div>
           ${meta}
           ${notes}
-          <div class="hk-chips">${statusChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
+          <div class="hk-chips">${statusChip}${stepsChip}${areaChip}${tagChip}${noteChip}${labelChips}${taskChipsHtml}${docsHtml}${managedChip}</div>
         </div>
         <div class="hk-acts">${this._deferActions(task)}${done}</div>
       </div>`;

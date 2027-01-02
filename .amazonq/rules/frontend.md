@@ -73,10 +73,9 @@ How the panel and the card work is in [frontend](../../docs/design/frontend.md).
 - Reuse `.hk-eyebrow` and `.hk-indent`. Do not restate their rules.
 - Both list rows use the same fixed tracks (`--hk-chip-col`, `--hk-status-col`). A chip
   strip holds 1 element per chip.
-- **A task row's stock chip leads its strip**, so the column never cuts it off. The 1
-  exception is a task that needs a scan: its tag chip leads, and the stock chip waits
-  behind "+n". A task
-  that takes several parts shows 1 "N parts" chip there. The task page shows 1 per part.
+- **The chip that leads a task row's strip is never cut off.** The order is the count of
+  steps, the tag chip of a task that needs a scan, then the stock chip. The rest wait behind
+  "+n". A task that takes several parts shows 1 "N parts" chip. The task page shows 1 per part.
 
 ## Layout
 

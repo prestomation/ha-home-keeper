@@ -81,6 +81,19 @@ describe('refreshStep', () => {
     expect(shouldLoad(echo, false, T + ECHO_MS - 1)).toBe(false);
   });
 
+  it('keeps a pushed change that waits, also in the echo window', () => {
+    const waits = run(
+      INITIAL_REFRESH,
+      { type: 'start', sig: 'a' },
+      { type: 'done', ok: true, now: T, echoMs: ECHO_MS },
+      { type: 'change' },
+    );
+    for (const sig of ['a', 'b']) {
+      const s = refreshStep(waits, { type: 'signal', sig, busy: false, now: T + 1 });
+      expect(shouldLoad(s, false, T + 1)).toBe(true);
+    }
+  });
+
   it('loads a change that comes when the echo window has closed', () => {
     const s = run(
       INITIAL_REFRESH,
@@ -182,7 +195,8 @@ describe('refreshStep', () => {
 
 /*
  * Model test. The world holds the store's version (`server`), the version that
- * Home Assistant shows in its entity states (`ha`), and the version on screen. A
+ * Home Assistant shows in its entity states (`ha`), and the version on screen. `visible`
+ * counts the changes that an entity state shows: a pushed change can have none. A
  * driver does what the panel does: it sends each event to the machine and starts a
  * load when `shouldLoad` says so. The model knows the truth from the fake store, not
  * from the machine's own fields.
@@ -194,6 +208,9 @@ describe('refreshStep', () => {
 function makeWorld() {
   return {
     server: 0,
+    visible: 0,
+    pushed: 0,
+    retryAt: 0,
     ha: 0,
     screen: 0,
     reading: null,
@@ -217,10 +234,15 @@ function maybeLoad(w) {
 function push(w) {
   w.m = refreshStep(w.m, { type: 'signal', sig: `v${w.ha}`, busy: w.busy, now: w.now });
   maybeLoad(w);
+  // A pushed change is never an echo: it loads at once, if nothing is in the way.
+  if (idle(w) && !w.busy && w.now >= w.retryAt) {
+    expect(w.screen).toBeGreaterThanOrEqual(w.pushed);
+  }
 }
 
 function finish(w, ok) {
   if (ok) w.screen = w.reading;
+  else w.retryAt = w.now + LOAD_RETRY_MS;
   w.reading = null;
   w.m = refreshStep(w.m, { type: 'done', ok, now: w.now, echoMs: ECHO_MS });
   maybeLoad(w);
@@ -262,12 +284,28 @@ class OtherDevice {
   }
   run(w) {
     w.server++;
-    w.ha = w.server;
+    w.visible++;
+    w.ha = w.visible;
     w.now += idle(w) ? ECHO_MS + 1 : 1;
     push(w);
   }
   toString() {
     return 'OtherDevice';
+  }
+}
+
+/** Another person checks a step: a push, and no entity state changes. The panel waits
+ *  before it loads, so other events can come first. */
+class Pushed {
+  check() {
+    return true;
+  }
+  run(w) {
+    w.pushed = ++w.server;
+    w.m = refreshStep(w.m, { type: 'change' });
+  }
+  toString() {
+    return 'Pushed';
   }
 }
 
@@ -278,6 +316,7 @@ class OwnWrite {
   }
   run(w) {
     w.server++;
+    w.visible++;
     startLoad(w);
   }
   toString() {
@@ -287,10 +326,10 @@ class OwnWrite {
 
 class Echo {
   check(w) {
-    return w.ha < w.server;
+    return w.ha < w.visible;
   }
   run(w) {
-    w.ha = w.server;
+    w.ha = w.visible;
     w.now += 1;
     push(w);
   }
@@ -335,17 +374,22 @@ const commands = [
   fc.constant(new Refresh()),
   fc.boolean().map((ok) => new LoadEnds(ok)),
   fc.constant(new OtherDevice()),
+  fc.constant(new Pushed()),
   fc.constant(new OwnWrite()),
   fc.constant(new Echo()),
   fc.boolean().map((b) => new Busy(b)),
   fc.integer({ min: 0, max: 15_000 }).map((ms) => new Wait(ms)),
+  // More of the events that lead into the echo window, so that the runs reach it.
+  fc.constant(new LoadEnds(true)),
+  fc.constant(new Busy(false)),
+  fc.constant(new Wait(1)),
 ];
 
 /** The user goes idle, all waits end, and each load succeeds. */
 function settle(w) {
   w.busy = false;
   w.now += LOAD_RETRY_MS + ECHO_MS;
-  w.ha = w.server;
+  w.ha = w.visible;
   push(w);
   for (let i = 0; i < 5 && !idle(w); i++) finish(w, true);
 }
@@ -353,7 +397,7 @@ function settle(w) {
 describe('refresh machine model', () => {
   it('after any sequence, a pending change is always followed by a load', async () => {
     await fc.assert(
-      fc.property(fc.commands(commands, { maxCommands: 40 }), (cmds) => {
+      fc.property(fc.commands(commands, { maxCommands: 40, size: 'max' }), (cmds) => {
         const w = makeWorld();
         fc.modelRun(() => ({ model: w, real: w }), cmds);
         // At most 1 load runs, and the machine agrees with the driver.
@@ -387,7 +431,7 @@ describe('refresh machine model', () => {
 
   it('starts no load while the user is busy', async () => {
     await fc.assert(
-      fc.property(fc.commands(commands, { maxCommands: 40 }), (cmds) => {
+      fc.property(fc.commands(commands, { maxCommands: 40, size: 'max' }), (cmds) => {
         const w = makeWorld();
         fc.modelRun(() => ({ model: w, real: w }), cmds);
         // A change from another device while a form is open waits for the user.

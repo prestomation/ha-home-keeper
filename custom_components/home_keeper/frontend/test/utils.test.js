@@ -2462,43 +2462,27 @@ describe('decimalMark', () => {
 describe('hkStateSignal (X12-7)', () => {
   it('counts the Home Keeper entities and keeps the newest stamp', () => {
     expect(hkStateSignal(undefined)).toBe('');
-    expect(hkStateSignal({})).toBe('');
-    expect(hkStateSignal({ states: {} })).toBe('0:0');
+    expect(hkStateSignal({})).toBe('0:0');
     const states = {
       'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:00Z' },
       'calendar.home_keeper_upcoming_tasks': { last_updated: '2026-10-01T09:00:00Z' },
       'sensor.kitchen_temp': { last_updated: '2026-10-01T11:00:00Z' },
     };
-    expect(hkStateSignal({ states })).toBe(`2:${Date.parse('2026-10-01T10:00:00Z')}`);
-  });
-
-  it('reads an entity of the integration by its registry entry, whatever its id says', () => {
-    // The stock of a part has an id from the name of the appliance (#553).
-    const states = {
-      'number.fridge_filter_spares': { last_updated: '2026-10-01T10:00:00Z' },
-      'number.other': { last_updated: '2026-10-01T12:00:00Z' },
-      'number.unlisted': { last_updated: '2026-10-01T13:00:00Z' },
-    };
-    const entities = {
-      'number.fridge_filter_spares': { platform: 'home_keeper' },
-      'number.other': { platform: 'demo' },
-    };
-    expect(hkStateSignal({ states, entities })).toBe(`1:${Date.parse('2026-10-01T10:00:00Z')}`);
-    expect(hkStateSignal({ states })).toBe('0:0');
+    expect(hkStateSignal(states)).toBe(`2:${Date.parse('2026-10-01T10:00:00Z')}`);
   });
 
   it('changes when a stamp moves, an entity comes or goes, and not otherwise', () => {
     const a = { 'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:00Z' } };
-    const sig = hkStateSignal({ states: a });
-    expect(hkStateSignal({ states: { ...a, 'light.hall': { last_updated: '2030-01-01T00:00:00Z' } } })).toBe(sig);
+    const sig = hkStateSignal(a);
+    expect(hkStateSignal({ ...a, 'light.hall': { last_updated: '2030-01-01T00:00:00Z' } })).toBe(sig);
     expect(
-      hkStateSignal({ states: { 'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:01Z' } } }),
+      hkStateSignal({ 'todo.home_keeper_tasks': { last_updated: '2026-10-01T10:00:01Z' } }),
     ).not.toBe(sig);
     expect(
-      hkStateSignal({ states: { ...a, 'sensor.home_keeper_x': { last_updated: '2026-01-01T00:00:00Z' } } }),
+      hkStateSignal({ ...a, 'sensor.home_keeper_x': { last_updated: '2026-01-01T00:00:00Z' } }),
     ).toBe(`2:${Date.parse('2026-10-01T10:00:00Z')}`);
     // A missing or bad stamp counts the entity but moves no stamp.
-    expect(hkStateSignal({ states: { 'todo.home_keeper_tasks': {} } })).toBe('1:0');
+    expect(hkStateSignal({ 'todo.home_keeper_tasks': {} })).toBe('1:0');
   });
 });
 

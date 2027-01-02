@@ -174,6 +174,11 @@ def resolve_archived_task_id(asset: Any, key: str) -> str:
     return _resolve(entries, key, "task_name")
 
 
+def resolve_step_id(task: Any, key: str) -> str:
+    """The id of the step *key* refers to, by id or by text, in 1 task (#658)."""
+    return _resolve(_entries(task, "steps"), key, "text")
+
+
 def looks_like_id(key: Any) -> bool:
     """Whether *key* has the form of a stored id, a ``uuid4`` string.
 

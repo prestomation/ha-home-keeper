@@ -1289,22 +1289,20 @@ export function intervalText(n: number, unit: string): string {
 /**
  * Cheap fingerprint of the Home Keeper entities, which drives live updates.
  *
- * It is the count and the newest stamp of every entity of the integration. Home Assistant
- * moves `last_updated` when a state or an attribute changes. The to-do list changes with
- * the number of open tasks, and the number of spare parts changes with the stock, which
- * decides if a buy reminder is under Overdue. The card and the panel both use it.
- *
- * The entity registry names the integration of each entity, because most ids come from
- * the name of an appliance. Without the registry, `home_keeper` in the id must do.
+ * The integration's 2 singleton `CoordinatorEntity`s, `todo.home_keeper_tasks` and
+ * `calendar.home_keeper_upcoming_tasks`, write their state again (and bump
+ * `last_updated`) on each coordinator refresh, which follows each task change from
+ * any surface. The count and the newest stamp of every entity with `home_keeper` in
+ * its id therefore change when the task set does. The card and the panel both use it.
  */
-export function hkStateSignal(hass: Pick<Hass, 'states' | 'entities'> | undefined): string {
-  const states = hass?.states;
+export function hkStateSignal(
+  states: Record<string, { last_updated?: string }> | undefined,
+): string {
   if (!states) return '';
   let n = 0;
   let max = 0;
   for (const id in states) {
-    const own = id.includes(HK_DOMAIN) || hass.entities?.[id]?.platform === HK_DOMAIN;
-    if (!own) continue;
+    if (!id.includes('home_keeper')) continue;
     n++;
     const ts = Date.parse(String(states[id].last_updated));
     // Stryker disable next-line EqualityOperator: equivalent. An equal stamp sets the
@@ -2066,10 +2064,10 @@ export const DEFAULT_ASSET_TAB: AssetTab = 'parts';
 /**
  * The sub-tabs a task's detail page is divided into, mirroring the appliance page so
  * the two read the same way. `schedule` is the default: what a task is and when it
- * is next due is the page's first question; its notes and its history are the
- * second and third.
+ * is next due is the page's first question. Its steps, its notes and its history come
+ * after it.
  */
-export const TASK_TABS = ['schedule', 'notes', 'history'] as const;
+export const TASK_TABS = ['schedule', 'steps', 'notes', 'history'] as const;
 export type TaskTab = (typeof TASK_TABS)[number];
 export const DEFAULT_TASK_TAB: TaskTab = 'schedule';
 

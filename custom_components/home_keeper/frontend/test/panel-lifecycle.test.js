@@ -266,22 +266,14 @@ describe('X12-7: the panel loads again after a change on another surface', () =>
     expect(loads()).toBe(2);
   });
 
-  it('takes a change right after the load of its own action as the echo of that action', async () => {
+  it('takes a change right after its own load as the echo of that load', async () => {
     const { panel, push, loads } = await setup();
-    // An action writes, then asks for a load. The echo window opens when it ends.
-    await panel._refresh();
-    expect(loads()).toBe(2);
+    // The echo window opened when the initial load ended.
     push('2026-10-01T12:00:00Z');
-    expect(loads()).toBe(2);
+    expect(loads()).toBe(1);
     // The echo is consumed, so it does not load later either.
     panel._live = { ...panel._live, echoUntil: 0 };
     push('2026-10-01T12:00:00Z');
-    expect(loads()).toBe(2);
-  });
-
-  it('loads a change right after the first load, which has no echo', async () => {
-    const { push, loads } = await setup();
-    push('2026-10-01T12:00:00Z');
-    expect(loads()).toBe(2);
+    expect(loads()).toBe(1);
   });
 });

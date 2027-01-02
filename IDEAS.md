@@ -249,7 +249,6 @@ Nothing here is committed scope. When an item ships, remove it. The design docs 
   members. Notification routing and gamification depend on it.
 - **Gamification.** Streaks, points and per-person statistics for household chores.
 - **Task dependencies.** A task that becomes due only after another task is done.
-- **Turnover checklists.** A reusable checklist that resets between guests.
 - **Expiry tracking.** Fire extinguisher service, chimney and septic inspection,
   registration: things with an expiry date that are not appliances.
 - **Natural-language task creation** and **nameplate scanning** to add an appliance.

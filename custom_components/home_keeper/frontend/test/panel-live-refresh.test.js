@@ -24,6 +24,23 @@ const task = (name) => ({
   enabled: true,
 });
 
+/** Give *hass* the `home_keeper/subscribe` push. The list gets its callback. */
+function withPushes(hass) {
+  const pushes = [];
+  hass.connection = {
+    subscribeEvents: async () => () => {},
+    subscribeMessage: async (cb, msg) => {
+      if (msg.type === 'home_keeper/subscribe') {
+        pushes.push(cb);
+        // The first message comes with the subscription, and it is no change.
+        cb({});
+      }
+      return () => {};
+    },
+  };
+  return pushes;
+}
+
 /**
  * A panel whose `get_tasks` answers only when the test says so. `server` is the task
  * name that the store holds now. A load reads it when the request arrives, as the
@@ -31,6 +48,7 @@ const task = (name) => ({
  */
 async function setup() {
   const hass = makeHass({ tasks: [task('v0')] });
+  const pushes = withPushes(hass);
   // `ended` counts the loads that answered. At most 1 load runs, so they end in order.
   const ctl = { server: 'v0', pending: [], loads: 0, ended: 0 };
   const base = hass.callWS;
@@ -66,6 +84,8 @@ async function setup() {
       ...hass,
       states: { 'todo.home_keeper_tasks': { last_updated: `2026-10-01T10:00:0${stamp}Z` } },
     };
+    // The store sends its push for each save too.
+    for (const cb of pushes) cb({});
   };
   ctl.shown = () => panel._tasks.map((t) => t.name).join();
   return { panel, ctl };
@@ -106,8 +126,8 @@ describe('live refresh: a change during a load', () => {
   });
 
   it('a second change just after the load of the first one loads too', async () => {
-    // 2 quick steps of the stock on a phone (#553). The first load is not the panel's own
-    // action, so the second change is not its echo.
+    // 2 quick steps of the stock on a phone (#553). The state of the second one can look
+    // like the echo of the first load, but its push does not.
     const { ctl } = await setup();
     for (const name of ['v1', 'v2']) {
       ctl.change(name);
@@ -130,7 +150,6 @@ describe('live refresh: a change during a load', () => {
     ctl.pending.shift().ok();
     await settle();
     expect(ctl.shown()).toBe('v1');
-    // That load was for another surface, so this change is not its echo.
     ctl.change('v2');
     await waitFor(() => ctl.pending.length === 1);
     expect(ctl.pending, 'a load for v2').toHaveLength(1);
@@ -415,4 +434,29 @@ describe('live refresh model on the real panel', () => {
       { numRuns: runs },
     );
   }, 120_000);
+});
+
+describe('a stock change that no entity shows', () => {
+  it('moves the buy task to Overdue at the push, for an appliance on a device', async () => {
+    const buy = {
+      ...task('Buy filter'),
+      recurrence_type: 'triggered',
+      next_due: '2026-01-01T00:00:00+00:00',
+      source: { buy: { asset_id: 'a1', part_id: 'p1' } },
+    };
+    const part = { id: 'p1', name: 'Filter', type: 'consumable', stock: 1, reorder_at: 2 };
+    const asset = { id: 'a1', name: 'Fridge', kind: 'existing', metadata: [], parts: [part] };
+    const hass = makeHass({ tasks: [buy], assets: [asset] });
+    const pushes = withPushes(hass);
+    const { panel } = await mountPanel('/tasks', hass);
+    const row = (bucket) =>
+      panel.shadowRoot.querySelector(`.hk-group[data-bucket="${bucket}"] ha-card.hk-card`);
+    expect(row('shopping')).toBeTruthy();
+    expect(row('overdue')).toBeNull();
+    expect(pushes).toHaveLength(1);
+    asset.parts = [{ ...part, stock: 0 }];
+    pushes[0]({});
+    expect(await waitFor(() => row('overdue'))).toBeTruthy();
+    expect(row('shopping')).toBeNull();
+  });
 });
