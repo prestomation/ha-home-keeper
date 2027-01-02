@@ -69,6 +69,22 @@ def _set_disabled_by(ha, entity_id: str, disabled_by: str | None) -> None:
     assert msg.get("success"), msg
 
 
+def _enable_and_wait(ha) -> None:
+    """Set the option to on, and wait for the reload that it causes.
+
+    Home Assistant reloads the entry 30 seconds after an enable. Without this wait, the
+    reload comes in a later test (#789). Each call in that time gets its answer, also in
+    the gap of the reload.
+    """
+    with entry_reload(ha, "home_keeper") as wait_for_reload:
+        call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
+        wait_for_reload(
+            lambda: call_service(
+                ha, "home_keeper", "list_tasks", {}, return_response=True
+            )
+        )
+
+
 def _unavailable_rows(ha, entity_ids: set[str], start: datetime) -> list[str]:
     r = ha.get(
         f"{HA_URL}/api/logbook/{start.isoformat()}",
@@ -95,7 +111,7 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
     device = find_device(ha, STUB_DOMAIN, STUB_DEVICE_KEY)
     assert device is not None, "the battery-notes stub should own a device"
     task_id = _add_task(ha, "Device entities switch probe", device["id"])
-    later_id = None
+    later_id, is_off = None, False
     try:
         before = _wait_entries(
             ha, task_id, lambda e: all(x["disabled_by"] is None for x in e.values())
@@ -108,6 +124,7 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
 
         start = datetime.now(UTC)
         call_service(ha, "home_keeper", "set_options", {"task_device_entities": False})
+        is_off = True
         off = _task_entries(ha, task_id)
         assert off["_done"]["disabled_by"] == "integration"
         assert off["_overdue"]["disabled_by"] == "integration"
@@ -126,28 +143,19 @@ def test_the_switch_disables_and_enables_the_task_entities(ha):
             lambda e: all(x["disabled_by"] == "integration" for x in e.values()),
         )
 
-        with entry_reload(ha, "home_keeper") as wait_for_reload:
-            options = {"task_device_entities": True}
-            call_service(ha, "home_keeper", "set_options", options)
-            on = _task_entries(ha, task_id)
-            # Home Assistant reloads the entry 30 seconds after an enable. The test
-            # stays until then, or the reload hits a later test (#789). Each call in
-            # that time gets its answer, also in the gap of the reload.
-            wait_for_reload(
-                lambda: call_service(
-                    ha, "home_keeper", "list_tasks", {}, return_response=True
-                )
-            )
+        _enable_and_wait(ha)
+        is_off = False
+        on = _task_entries(ha, task_id)
         assert on["_done"]["disabled_by"] is None
         assert on["_overdue"]["disabled_by"] is None
         assert on["_next_due"]["disabled_by"] == "user"
         assert {s: e["entity_id"] for s, e in on.items()} == ids
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline and get_state(ha, ids["_overdue"]) is None:
-            time.sleep(2)
-        assert get_state(ha, ids["_overdue"]) is not None
+        assert (get_state(ha, ids["_overdue"]) or {}).get("state") in ("on", "off")
     finally:
-        call_service(ha, "home_keeper", "set_options", {"task_device_entities": True})
-        for tid in (task_id, later_id):
-            if tid:
-                call_service(ha, "home_keeper", "delete_task", {"task_id": tid})
+        try:
+            if is_off:
+                _enable_and_wait(ha)
+        finally:
+            for tid in (task_id, later_id):
+                if tid:
+                    call_service(ha, "home_keeper", "delete_task", {"task_id": tid})
