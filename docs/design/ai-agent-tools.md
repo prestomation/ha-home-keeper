@@ -137,7 +137,7 @@ Assistant has the `llm` component and the home has a PDF.
   completion of a wrong task.
 - **pypdf** over **pypdfium2**: 2 times slower, but pure Python, so 1 small file works on each
   computer. pdfminer.six is 9 times slower.
-- **Install pypdf at the first search** over **in the manifest**: Home Keeper loads with no internet.
+- **Install pypdf at the first search** over **in the manifest**: no internet at the start.
 - **Complete and tell** over **a question about open steps**: the work of the user is recorded,
   but a user who forgot a step must undo the completion.
 - **English errors** over **translated errors**: the model reads them.

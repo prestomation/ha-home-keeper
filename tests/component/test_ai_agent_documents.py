@@ -328,7 +328,10 @@ async def test_a_slow_file_answers_in_time_and_is_tried_again(
     assert len((await _read(hass, asset_id, entry["id"]))["pages"]) == 4
 
 
-@pytest.mark.allowed_log(r"The reader of PDF files stopped with code (-9|1)$")
+@pytest.mark.allowed_log(
+    r"The reader of PDF files stopped with code (-9|1)$",
+    reason="2 of the programs stop like this.",
+)
 @pytest.mark.parametrize(
     ("program", "error", "kept"),
     [
