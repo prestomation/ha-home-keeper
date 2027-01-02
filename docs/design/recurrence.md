@@ -13,7 +13,7 @@ implements:
 max_lines: 200
 exception: 6 recurrence types plus the RRULE engine and moved dates of a fixed schedule
 related: [store, completions, sensor-tasks, appliances, events-api, transfer, frontend]
-source_hash: 66bd1683d43b
+source_hash: 3fe5a405a8e7
 ---
 
 # Task model and recurrence
@@ -148,7 +148,7 @@ completion, and every other type becomes dormant. A one-off is due again only wh
 log and its skip log are both empty, after `remove_skip` or `remove_completion`. On a fixed task, a
 completion of a skipped date only fills in the log, with no `prior_due`
 (`recurrence._on_skipped_date`): one from before the last skip, or the first one after a skip, up to
-the day of the skip or of its date, unless the task is due by then. A move onto it undoes the Done.
+the day of the skip or of its date, unless the task is due by then.
 
 ### Snooze and due today
 

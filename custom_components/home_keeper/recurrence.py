@@ -1641,63 +1641,6 @@ def update_completion(
     return task, replaced_photo
 
 
-def _give_back_date(
-    task: dict,
-    entry: dict,
-    old: datetime,
-    new: datetime,
-    *,
-    previous: str | None,
-    now: datetime,
-) -> None:
-    """Undo what *entry* did to a fixed schedule if its move put it on a skipped date.
-
-    *entry* moved from *old* to *new*, and *previous* is the ``last_completed`` from
-    before the move. Only the latest Done or Skip decides the date that the task shows,
-    so only such an entry gives back the date that it used up. A date that the user
-    chose after that, or that an edit of the schedule gave, stays.
-    """
-    skipped = _latest_ts(task.get("skips") or [])
-    decided = _parse(previous) == old and (skipped is None or skipped < old)
-    prior = entry.get(PRIOR_DUE) if decided else None
-    if not _on_skipped_date(task, new, due=prior or task["next_due"], now=now):
-        return
-    if prior:
-        undone = {**task, "next_due": prior}
-        _restore_pruned_moves(undone, entry.get(PRUNED_MOVES))
-        if not _gives(undone, _parse(task["next_due"]), old=old, now=now):
-            return
-        task["next_due"] = prior
-        task["moved_occurrences"] = undone["moved_occurrences"]
-    entry[PRIOR_DUE] = None
-    entry.pop(PRUNED_MOVES, None)
-
-
-def _gives(
-    undone: dict, shown: datetime | None, *, old: datetime, now: datetime
-) -> bool:
-    """Whether a Done at *old* on the task *undone* gives the date *shown*.
-
-    The user recorded the Done at a time from *old* to *now*. A date of *undone* that
-    is neither on the schedule nor a snooze of a date on it is from before an edit of
-    the schedule.
-    """
-    first, last = (
-        _parse(_advance_fixed_schedule(dict(undone), now=at.astimezone(now.tzinfo)))
-        for at in (old, now)
-    )
-    if shown is None or first is None or last is None:
-        return False  # pragma: no mutate - a fixed schedule always has a next date
-    dates = (undone["next_due"], undone.get(DEFERRED_FROM))
-    return any(
-        when is not None and is_task_occurrence(undone, when)
-        for when in (local_date_of(date, now) for date in dates)
-    ) and (
-        shown in (first, last)
-        or (first < shown < last and is_task_occurrence(undone, shown, tz=now.tzinfo))
-    )
-
-
 def move_completion(
     task: dict,
     old_ts: str,
@@ -1726,8 +1669,8 @@ def move_completion(
     task's: its due date is schedule state that completing or skipping already moved
     on (:func:`_advance_fixed_schedule`), not a value derived from the log, so
     recomputing it from the anchor here would rewind the task onto an occurrence it
-    has already dealt with. The exception is the latest completion that moves onto a
-    skipped date (:func:`_on_skipped_date`). It gives back the date that it used up.
+    has already dealt with. Only :func:`remove_completion` rewinds, because an undo is
+    meant to.
 
     Both the removal and the re-insertion happen *before* ``last_completed``/
     ``next_due`` are re-derived — re-deriving in between (as if this were
@@ -1776,14 +1719,12 @@ def move_completion(
         # The moved entry was not the latest and did not become the latest, so the
         # due date stays where the latest decision put it (B07-2).
         return task
-    if rec_type == REC_FIXED:
-        _give_back_date(task, entry, old_dt, new_dt, previous=previous, now=now)
-    elif rec_type == REC_ONE_OFF:
+    if rec_type == REC_ONE_OFF:
         # A moved completion is still a completion: history is never empty here
         # (see above), so a one-off always stays dormant post-move — it only
         # re-arms via remove_completion, which can genuinely empty history.
         task["next_due"] = None
-    elif rec_type not in (REC_TRIGGERED, REC_SENSOR, REC_USE):
+    elif rec_type not in (REC_TRIGGERED, REC_SENSOR, REC_FIXED, REC_USE):
         task["next_due"] = compute_next_due(
             task, now=now, due_time=due_time
         ).isoformat()

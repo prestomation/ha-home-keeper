@@ -4,7 +4,7 @@ Each test is on a weekly task for Monday at 09:00. January 5, 12, 19 and 26 are 
 """
 
 import types
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import hk_models as models
@@ -163,6 +163,15 @@ def test_each_of_2_skipped_dates_has_its_own_completion():
     assert _due(task) == at(19)
     _done(task, at(12, 19))
     assert _due(task) == at(26)
+
+
+def test_a_completion_takes_the_skipped_date_that_ends_first():
+    task = _skipped(at(2, 8))
+    r.defer(task, at(3), now=at(2, 9))
+    r.skip_occurrence(task, now=at(2, 10))  # Of the 12th, which shows on the 3rd.
+    _done(task, at(3))
+    _done(task, at(5))
+    assert _due(task) == at(19)
 
 
 def test_the_completion_of_an_old_skip_does_not_cover_a_later_day():
@@ -330,117 +339,15 @@ def test_undo_with_no_stored_date_still_goes_back():
 # ── a move of the completion ─────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("new", [at(5, 7), at(5, 18)])
-def test_a_move_onto_the_skipped_date_gives_the_next_date_back(new):
+def test_a_move_of_the_completion_changes_only_the_history():
     task = _skipped(at(5, 8))
-    _done(task, at(6))
-    assert _due(task) == at(19)
-    r.move_completion(task, at(6).isoformat(), new.isoformat(), now=at(6))
+    _done(task, at(12))
+    for old, new in ((at(12), at(5, 18)), (at(5, 18), at(12))):
+        r.move_completion(task, old.isoformat(), new.isoformat(), now=at(13))
+        assert _due(task) == at(19)
+        assert task["last_completed"] == new.isoformat()
+    r.remove_completion(task, at(12).isoformat(), now=at(13))
     assert _due(task) == at(12)
-    assert task["completions"] == [{"ts": new.isoformat(), r.PRIOR_DUE: None}]
-    # An undo of the entry has no old date to put back.
-    r.defer(task, at(14), now=at(6))
-    r.remove_completion(task, new.isoformat(), now=at(6))
-    assert _due(task) == at(14)
-
-
-def test_a_move_gives_a_moved_date_back_with_its_record():
-    task = _skipped(at(5, 8))
-    r.move_occurrence(task, at(12), at(9), now=at(5, 9))
-    moves = [dict(m) for m in task["moved_occurrences"]]
-    _done(task, at(20))
-    assert task["moved_occurrences"] == []
-    r.move_completion(task, at(20).isoformat(), at(5, 18).isoformat(), now=at(20))
-    assert _due(task) == at(9)
-    assert task["moved_occurrences"] == moves
-
-
-def test_a_move_gives_a_snoozed_date_back():
-    task = _skipped(at(5, 8))
-    r.defer(task, at(14), now=at(5, 9))
-    _done(task, at(6))
-    r.move_completion(task, at(6).isoformat(), at(5, 18).isoformat(), now=at(6))
-    assert _due(task) == at(14)
-
-
-@pytest.mark.parametrize("chosen", [at(7), at(22)])
-def test_a_move_keeps_a_date_that_the_user_chose_after_the_completion(chosen):
-    task = _skipped(at(5, 8))
-    _done(task, at(6))
-    r.defer(task, chosen, now=at(7))
-    r.move_completion(task, at(6).isoformat(), at(5, 18).isoformat(), now=at(7))
-    assert _due(task) == chosen
-
-
-def test_a_move_gives_an_overdue_date_back_that_was_done_late():
-    for now in (at(13), at(20), at(28)):
-        task = _skipped(at(5, 8))
-        _done(task, at(13), now=min(now, at(20)))
-        r.move_completion(
-            task, at(13).isoformat(), at(5, 18).isoformat(), now=now + timedelta(days=7)
-        )
-        assert _due(task) == at(12)
-
-
-def test_a_move_gives_no_date_of_an_old_schedule_back():
-    task = _skipped(at(5, 8))
-    _done(task, at(6))
-    task = models.merge_update(task, {"rrule": "FREQ=WEEKLY;BYDAY=TH"}, now=at(6))
-    due = _due(task)
-    r.move_completion(task, at(6).isoformat(), at(5, 18).isoformat(), now=at(6))
-    assert _due(task) == due
-
-
-def test_a_move_to_another_day_keeps_the_due_date():
-    task = _skipped(at(5, 8))
-    _done(task, at(7))
-    r.move_completion(task, at(7).isoformat(), at(6).isoformat(), now=at(7))
-    assert _due(task) == at(19)
-    r.remove_completion(task, at(6).isoformat(), now=at(7))
-    assert _due(task) == at(12)
-
-
-def test_a_move_of_an_older_completion_onto_the_skipped_date_keeps_the_due_date():
-    task = _mondays(at(1))
-    old = at(1) - timedelta(hours=1)
-    _done(task, old, now=old)  # For January 5.
-    r.skip_occurrence(task, now=at(12, 8))
-    assert _due(task) == at(19)
-    r.move_completion(task, old.isoformat(), at(12, 18).isoformat(), now=at(13))
-    assert _due(task) == at(19)
-    r.remove_completion(task, at(12, 18).isoformat(), now=at(13))
-    assert _due(task) == at(19)
-
-
-def test_a_move_to_before_another_completion_gives_1_date_back():
-    task = _skipped(at(5, 8))
-    _done(task, at(6))
-    _done(task, at(7))
-    assert _due(task) == at(26)
-    r.move_completion(task, at(7).isoformat(), at(5, 18).isoformat(), now=at(8))
-    # The one on January 6 is still for the 12th.
-    assert _due(task) == at(19)
-
-
-def test_an_older_completion_does_not_bring_its_moves_back():
-    task = _mondays()
-    r.move_occurrence(task, at(5), at(6), now=at(1))
-    entry = _done(task, at(8))
-    assert entry[r.PRUNED_MOVES]
-    r.skip_occurrence(task, now=at(12, 8))
-    r.move_completion(task, at(8).isoformat(), at(12, 18).isoformat(), now=at(13))
-    assert _due(task) == at(19)
-    assert task["moved_occurrences"] == []
-
-
-def test_a_move_off_the_skipped_date_keeps_the_due_date():
-    task = _skipped(at(5, 8))
-    _done(task, at(5, 18))
-    r.defer(task, at(22), now=at(6))
-    r.move_completion(task, at(5, 18).isoformat(), at(6).isoformat(), now=at(7))
-    assert _due(task) == at(22)
-    r.remove_completion(task, at(6).isoformat(), now=at(7))
-    assert _due(task) == at(22)
 
 
 def test_an_undo_after_a_move_off_the_skipped_date_keeps_a_later_snooze():
@@ -520,7 +427,7 @@ def test_the_store_keeps_the_next_date_for_a_late_completion(monday):
     _run(store.complete_task(task_id))
     assert _due(store.get_task(task_id)) == at(19)
     _run(store.move_completion(task_id, at(6).isoformat(), at(5, 18).isoformat()))
-    assert _due(store.get_task(task_id)) == at(12)
+    assert _due(store.get_task(task_id)) == at(19)
 
 
 def test_a_to_do_tick_on_the_skipped_day_keeps_the_next_date_1_time(monday):

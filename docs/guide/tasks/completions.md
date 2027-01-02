@@ -58,8 +58,7 @@ by its date and time, with its task, reading, note and person.
 Only a change to the most recent completion moves the due date. A delete or a move
 of an older entry keeps the due date, and also keeps a snooze or a skip. A delete of
 the most recent completion of a fixed task puts back the due date that the task
-had before that completion. A move of that completion to a day that you
-[skipped](snooze-and-skip.md#skips-in-the-history) does the same.
+had before that completion. A move of a completion of a fixed task changes only the history.
 
 A delete or a move also corrects the date a part was last replaced and the start of a usage meter.
 Both are then as if the entry had never been at its old date.
