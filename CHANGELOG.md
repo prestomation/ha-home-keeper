@@ -550,7 +550,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 - **[Companion panel tabs](https://prestomation.github.io/ha-home-keeper/docs/guide/settings#panel-tabs).**
   Companion integrations can add their own tab to the panel. To hide a tab, turn off its
   switch on the companion row in **Settings → Companions**.
-- **[Collapsed card groups](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#start-groups-closed).**
+- **[Collapsed card groups](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#closed-groups).**
   Make a grouped card start with all groups closed, only chosen groups closed, or every
   group above a set size closed. The group headers and counts stay in view. (Fixes #435)
 - **[Shorter card rows](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#choose-what-each-row-shows).**
@@ -602,7 +602,7 @@ versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
 ### Added
 
-- **[Groups that start closed](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#start-groups-closed).**
+- **[Groups that start closed](https://prestomation.github.io/ha-home-keeper/docs/guide/dashboard-card#closed-groups).**
   Make a grouped card start with all groups closed, only chosen groups closed, or every
   group above a set size closed. The group headers and counts stay in view. (Fixes #435)
 
