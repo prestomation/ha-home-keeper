@@ -6,6 +6,14 @@ All notable changes to Home Keeper are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic
 versioning, with PEP 440 pre-release suffixes (`bN`/`aN`/`rcN`) for betas.
 
+## [0.41.0b9] - 2027-01-02
+
+### Added
+
+- **[Usage reply fields](https://prestomation.github.io/ha-home-keeper/docs/guide/services#used-amount-and-limit).**
+  The `list_tasks` and `list_assets` services now show how much of its limit a usage meter task
+  or a counted wear item has used. An automation can read these numbers from the `usage` object.
+
 ## [0.41.0b3] - 2027-01-02
 
 ### Fixed

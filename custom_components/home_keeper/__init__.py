@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -57,6 +58,7 @@ from . import (
     tag_listener,
     transfer,
     transfer_http,
+    usage,
     websocket_api,
 )
 from .assets import has_archived_completion
@@ -542,10 +544,21 @@ _PART_SCHEMA = vol.Schema(
         vol.Optional("carried_uses"): vol.Coerce(int),
         # file_name/file_content_type/file_size are deliberately absent: a part's
         # attached file is upload-only (see manuals.HomeKeeperPartFileView) and must
-        # never be settable through add_asset/update_asset — voluptuous rejects any
-        # part payload that includes them (strict schema, no extra keys allowed).
+        # never be settable through a service. ``_PART_LIST`` below drops them.
     }
 )
+
+# A part list. A caller can send a part of ``list_assets`` back as it is: the read-only
+# keys and the empty fields are dropped first. A part always has an id, a name and a
+# type: no id would make a new part, and no type would make a consumable.
+_CLEARABLE_PART_KEYS = frozenset(map(str, _PART_SCHEMA.schema)) - {
+    "id",
+    "name",
+    "type",
+}
+_PART_LIST = [
+    vol.All(partial(usage.sendable_part, clearable=_CLEARABLE_PART_KEYS), _PART_SCHEMA)
+]
 
 # Free-form metadata entry for the add/update asset schema. ``value`` is a plain
 # string (the pure model validates it per type — date / link / text).
@@ -593,7 +606,7 @@ _ASSET_FIELDS: dict[Any, Any] = {
     vol.Optional("cost"): vol.Coerce(float),
     vol.Optional("documents"): [_DOCUMENT_SCHEMA],
     vol.Optional("metadata"): [_METADATA_SCHEMA],
-    vol.Optional("parts"): [_PART_SCHEMA],
+    vol.Optional("parts"): _PART_LIST,
     vol.Optional("parent_asset_id"): cv.string,
     vol.Optional("related_device_ids"): [cv.string],
     # Opaque provenance, namespaced by the integration that created the appliance —
@@ -634,7 +647,7 @@ UPDATE_MANAGED_ASSET_SCHEMA = vol.Schema(
     {
         vol.Required("asset_id"): cv.string,
         vol.Optional("name"): cv.string,
-        vol.Optional("parts"): [_PART_SCHEMA],
+        vol.Optional("parts"): _PART_LIST,
     }
 )
 
@@ -1711,7 +1724,14 @@ def _register_services(hass: HomeAssistant) -> None:
 
     async def handle_list_tasks(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
-        return {"tasks": coord.store.list_tasks()}
+        return {
+            "tasks": usage.tasks_with_usage(
+                coord.store.get_assets(),
+                coord.store.get_tasks(),
+                lambda cfg: read_sensor_value(hass, cfg),
+                tz=dt_util.get_default_time_zone(),
+            )
+        }
 
     async def handle_list_profiles(call: ServiceCall) -> dict[str, Any]:
         coord = _coordinator()
@@ -1802,8 +1822,16 @@ def _register_services(hass: HomeAssistant) -> None:
             )
 
     async def handle_list_assets(call: ServiceCall) -> dict[str, Any]:
-        # The service twin of ``ws_get_assets``: the full record, to every user.
-        return {"assets": _coordinator().store.list_assets()}
+        # The service twin of ``ws_get_assets``: the full record, to every user. The
+        # panel calculates the usage itself, so only the service adds it.
+        store = _coordinator().store
+        return {
+            "assets": usage.assets_with_usage(
+                store.get_assets(),
+                store.get_tasks(),
+                tz=dt_util.get_default_time_zone(),
+            )
+        }
 
     async def handle_adjust_part_stock(call: ServiceCall) -> dict[str, Any]:
         await _verify_admin(call)

@@ -42,7 +42,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 
 from . import assets as assets_model
-from . import events, models, recurrence, steps
+from . import events, models, recurrence, steps, usage
 from .const import (
     DOMAIN,
     EVENT_ASSET_CREATED,
@@ -64,6 +64,7 @@ from .const import (
 from .reconcile import is_use_task, stock_links
 from .resolve import resolve_step_id
 from .sensor_tasks import is_latest_decision, latest_decision_ts
+from .sensor_watcher import read_sensor_value
 from .service_errors import store_errors
 from .store import _changed_fields as _store_changed_fields
 from .store import _check_deletable, _reject_completion_blocked
@@ -191,7 +192,13 @@ class FakeHomeKeeper:
         self.hass.bus.async_fire(EVENT_TASK_TRIGGERED, events.task_event_data(task))
 
     async def _list_tasks(self, call: ServiceCall) -> dict[str, Any]:
-        return {"tasks": [dict(t) for t in self.tasks.values()]}
+        tasks = usage.tasks_with_usage(
+            self.assets,
+            self.tasks,
+            lambda cfg: read_sensor_value(self.hass, cfg),
+            tz=dt_util.get_default_time_zone(),
+        )
+        return {"tasks": [dict(t) for t in tasks]}
 
     # -- appliances -----------------------------------------------------------
 
@@ -231,7 +238,10 @@ class FakeHomeKeeper:
         self._announce_asset(before, asset)
 
     async def _list_assets(self, call: ServiceCall) -> dict[str, Any]:
-        return {"assets": [dict(a) for a in self.assets.values()]}
+        listed = usage.assets_with_usage(
+            self.assets, self.tasks, tz=dt_util.get_default_time_zone()
+        )
+        return {"assets": [dict(a) for a in listed]}
 
     async def _set_task_consumable(self, call: ServiceCall) -> None:
         data = dict(call.data)

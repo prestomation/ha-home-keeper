@@ -5,18 +5,18 @@ implements:
   - custom_components/home_keeper/due_cause.py
   - custom_components/home_keeper/sensor_tasks.py
   - custom_components/home_keeper/sensor_watcher.py
+  - custom_components/home_keeper/usage.py
   - custom_components/home_keeper/template_context.py
   - custom_components/home_keeper/problem_tasks.py
   - custom_components/home_keeper/problem_sync.py
 related: [recurrence, store, coordinator-entities, completions, companions-presets, events-api]
-source_hash: 7a8246b398dd
+source_hash: 2cb1b6c7df47
 ---
 
 # Sensor tasks and problem sensors
 
 2 features let entities decide when a task is due. A **sensor task** (`const.REC_SENSOR`) is bound
-to 1 entity by a user. A **problem-sensor mirror** is a `triggered` task for each problem
-`binary_sensor`. Each is a pure decision module plus a driver with listeners.
+to 1 entity by a user. A **problem-sensor mirror** is a `triggered` task for each problem sensor.
 
 ## Goals
 
@@ -70,6 +70,7 @@ keeps the old baseline on the entry, and `sensor_tasks.baseline_after_delete` re
   or `created`, in local time (`sensor_tasks.backstop_due`). A meter reset does not move it.
   `combinator` `any` arms on the first limit met; `all` needs both. With no reading, only a task
   with `also_every` is evaluated, so it comes due on time.
+- **Used amount.** `usage.py` builds it for the sensor, `list_tasks` and `list_assets`.
 
 ### Edge modes
 
@@ -145,6 +146,5 @@ id. A new or deleted mirror, or a new name or device, waits for the entities.
 ## One-way doors
 
 - The `sensor` block keys and modes, `source.problem_sensor`, `problem_notes` and `problem_steps`.
-- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`, and the
-  template variable names, which saved templates use.
-- `reading` and `meter_start` on completion and skip entries, and the task key `due_cause`.
+- The completion origins `home_keeper_sensor_recover` and `home_keeper_problem_sensor_sync`.
+- `reading` and `meter_start` on history entries, `due_cause`, and the template variable names.

@@ -41,6 +41,41 @@ Profile, and returns `{matched, sent}`. See [Notifications](../views/notificatio
 
 `list_assets` and `export_appliance_report` return a response.
 
+## Used amount and limit
+
+The `list_tasks` reply has a `usage` object on each usage meter task and on both tasks of a
+counted wear item. In the `list_assets` reply, the counted part has the object. Other tasks and
+parts have no `usage` key.
+
+| Field | Value |
+|---|---|
+| `consumed` | Amount used. For a counted wear item, the uses since the last replacement. |
+| `target` | The limit. |
+| `remaining` | `target` minus `consumed`. It is below 0 after you pass the limit. |
+| `percent` | Part of the limit that is used, with 1 decimal. The maximum is 100. |
+| `unit` | Unit of the meter, or `uses` for a counted wear item. It can be `null`. |
+| `backstop_due` | Date and time of the time limit, or `null` if there is no time limit. |
+
+If you skip the replacement task of a counted wear item, the count also starts again. If the
+meter has no reading, `consumed`, `remaining` and `percent` are `null`. This is the object of a
+counted wear item with 63 of 200 uses:
+
+```yaml
+usage:
+  consumed: 63
+  target: 200
+  remaining: 137
+  percent: 31.5
+  unit: uses
+  backstop_due: "2027-06-01T09:00:00+00:00"
+```
+
+For a usage meter task, the next-due sensor shows the same values. Its attribute names start
+with `usage_`, such as `usage_consumed`. The name `backstop_due` is the same in both places.
+
+You can send the parts from `list_assets` back to `add_asset` or `update_asset` as they are. Home
+Keeper ignores the read-only fields: the `usage` object and the fields that start with `file_`.
+
 ## Import and export
 
 `home_keeper.export_data` returns all your tasks and appliances as 1 document, and
