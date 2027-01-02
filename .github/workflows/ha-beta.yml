@@ -207,8 +207,12 @@ jobs:
           pip install -r requirements-test.txt
           pip install --pre "pytest-homeassistant[bluetooth]"
 
-      - name: Report and verify the version actually tested
-        run: python ci/check-ha-version.py --pre
+      # The harness comes some time after its Home Assistant. An older version is then no
+      # failure of Home Keeper, so this step only warns.
+      - name: Report the version actually tested
+        run: |
+          python ci/check-ha-version.py --pre ||
+            echo "::warning::The test harness is not at the newest Home Assistant yet."
 
       # Also the property tests of the action after Done
       # (tests/component/test_completion_action_stateful.py), on code that no user has

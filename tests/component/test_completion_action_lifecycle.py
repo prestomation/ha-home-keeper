@@ -790,11 +790,14 @@ async def test_a_script_that_a_user_stops_in_its_queue_is_a_failure(
     assert [data["error"] for data in home.finished()] == ["stopped"]
 
 
+@pytest.mark.parametrize("has_entry", [True, False])
 async def test_an_import_cannot_choose_an_entity_of_home_keeper(
-    home: ActionHome, hass: HomeAssistant
+    home: ActionHome, hass: HomeAssistant, has_entry: bool
 ) -> None:
+    """Also an entity that no entry owns any more, as the form does."""
+    entry = home.entry if has_entry else None
     own = er.async_get(hass).async_get_or_create(
-        "button", DOMAIN, "own", config_entry=home.entry
+        "button", DOMAIN, "own", config_entry=entry
     )
     task = {
         "name": "Clean the filter",
