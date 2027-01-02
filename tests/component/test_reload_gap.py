@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator, Callable
+from pathlib import Path
+from unittest.mock import patch
 
 import pytest
+from aiohttp import MultipartWriter, payload
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.home_keeper import (
@@ -20,6 +25,9 @@ from custom_components.home_keeper.coordinator import (
     entry_is_reloading,
     find_coordinator,
 )
+from custom_components.home_keeper.store import HomeKeeperStore
+
+from .conftest import LoopSteps
 
 
 async def test_a_reload_counts_as_reloading_in_each_step(
@@ -165,3 +173,133 @@ async def test_a_companion_that_registers_during_the_setup_is_not_new(
 
     assert states == [ConfigEntryState.SETUP_IN_PROGRESS]
     assert connected == []
+
+
+# The fixture ``hk`` replaces these 2 functions, so keep the real ones.
+REGISTER_FILES = manuals.async_register_http
+REGISTER_TRANSFER = transfer_http.async_register_http
+
+
+@pytest.fixture
+async def http(
+    hass: HomeAssistant, hk, loop_steps: LoopSteps, tmp_path: Path
+) -> AsyncIterator[None]:
+    """The real HTTP server with the views, in place of the fake of ``hk``."""
+    set.remove(hass.config.components, "http")
+    assert await async_setup_component(hass, "http", {})
+    assert await async_setup_component(hass, "websocket_api", {})
+    REGISTER_FILES(hass)
+    REGISTER_TRANSFER(hass)
+    with patch.object(hass.config, "config_dir", str(tmp_path)):
+        await loop_steps.start_over()
+        yield
+
+
+async def test_a_websocket_command_during_a_reload_gets_its_answer(
+    hass: HomeAssistant, hk, http: None, hass_ws_client
+) -> None:
+    """A real command, so it goes through the wrapper of each command."""
+    entry = hass.config_entries.async_entries("home_keeper")[0]
+    client = await hass_ws_client(hass)
+    loading, go_on = asyncio.Event(), asyncio.Event()
+    load = HomeKeeperStore.load
+
+    async def slow_load(self: HomeKeeperStore) -> None:
+        loading.set()
+        await go_on.wait()
+        await load(self)
+
+    with patch.object(HomeKeeperStore, "load", slow_load):
+        reload = hass.async_create_task(
+            hass.config_entries.async_reload(entry.entry_id)
+        )
+        await loading.wait()
+        assert find_coordinator(hass) is None
+        await client.send_json_auto_id({"type": "home_keeper/get_tasks"})
+        answer = asyncio.ensure_future(client.receive_json())
+        # Without the wait, the error comes in this time.
+        await asyncio.wait([answer], timeout=0.2)
+        assert not answer.done(), answer.result()
+        go_on.set()
+        assert await reload
+    message = await answer
+    assert message["success"], message
+    assert message["result"]["tasks"]
+
+
+PDF = b"%PDF-1.4\n" + b"x" * 64
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de"
+    "0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082"
+)
+YAML = b"home_keeper: {format: 1}\ntasks:\n  - name: Sweep the chimney\n"
+NEW_ID = "3f2c8a1e-5b6d-4c7e-8f90-a1b2c3d4e5f6"
+
+
+def _names(hass: HomeAssistant) -> dict[str, list[str]]:
+    """What the loaded store holds after the uploads, by the kind of the upload."""
+    coord = find_coordinator(hass)
+    assert coord is not None
+    assets = coord.store.get_assets().values()
+    tasks = coord.store.get_tasks().values()
+    return {
+        "document": [d["filename"] for a in assets for d in a.get("documents") or []],
+        "part": [
+            p["file_name"] for a in assets for p in a["parts"] if p.get("file_name")
+        ],
+        "photo": [p["filename"] for t in tasks for p in t.get("photos") or []],
+        "import": [t["name"] for t in tasks if t["name"] == "Sweep the chimney"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("kind", "filename", "data"),
+    [
+        ("document", "a.pdf", PDF),
+        ("part", "a.pdf", PDF),
+        ("photo", "a.png", PNG),
+        ("import", "Sweep the chimney", YAML),
+    ],
+)
+async def test_an_upload_that_spans_a_reload_lands_in_the_new_store(
+    hass: HomeAssistant,
+    hk,
+    http: None,
+    hass_client: Callable,
+    kind: str,
+    filename: str,
+    data: bytes,
+) -> None:
+    """The reload comes after the first half of the file."""
+    old = find_coordinator(hass)
+    assert old is not None
+    asset = next(iter(old.store.get_assets().values()))
+    task = next(iter(old.store.get_tasks().values()))
+    part_id = asset["parts"][0]["id"]
+    url = {
+        "document": f"{manuals.DOCUMENT_URL_PREFIX}/{asset['id']}/{NEW_ID}",
+        "part": f"{manuals.PART_FILE_URL_PREFIX}/{asset['id']}/{part_id}",
+        "photo": f"{manuals.TASK_PHOTO_URL_PREFIX}/{task['id']}/{NEW_ID}",
+        "import": transfer_http.IMPORT_UPLOAD_URL,
+    }[kind]
+    entry = hass.config_entries.async_entries("home_keeper")[0]
+
+    async def body() -> AsyncIterator[bytes]:
+        yield data[:20]
+        await asyncio.sleep(0.1)  # the view is in the body now
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        yield data[20:]
+
+    form = MultipartWriter("form-data")
+    part = payload.AsyncIterablePayload(body())
+    part.set_content_disposition("form-data", name="file", filename=filename)
+    form.append_payload(part)
+    client = await hass_client()
+    answer = await client.post(url, data=form)
+
+    assert answer.status == 200, await answer.text()
+    assert find_coordinator(hass) is not old
+    assert _names(hass)[kind] == [filename]
+    # The record is on the disk too, so the next load has it.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert _names(hass)[kind] == [filename]

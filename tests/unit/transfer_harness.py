@@ -80,11 +80,16 @@ def _load(module_name: str, file_name: str, extra: dict[str, Any]) -> types.Modu
         return None
 
     fake_devices.async_reconcile_assets = _reconcile
+
+    async def _after_reload(hass):
+        return getattr(hass, "coord", None)
+
     fakes: dict[str, Any] = {
         "hk.devices": fake_devices,
         "hk.coordinator": _fake(
             "hk.coordinator",
             HomeKeeperCoordinator=object,
+            async_coordinator_after_reload=_after_reload,
             find_coordinator=lambda hass: getattr(hass, "coord", None),
         ),
         "hk.companions": FakeCompanions().module(),

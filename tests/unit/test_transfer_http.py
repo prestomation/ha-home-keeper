@@ -148,6 +148,50 @@ def test_the_views_need_a_loaded_entry(hass):
     )
 
 
+class _EndPart(FakePart):
+    """A file part that runs *then* when its last byte is read."""
+
+    def __init__(self, data: bytes, then) -> None:
+        super().__init__("file", data, "export")
+        self._then = then
+
+    async def read_chunk(self, size: int) -> bytes:
+        chunk = await super().read_chunk(size)
+        if not chunk and self._then is not None:
+            self._then()
+            self._then = None
+        return chunk
+
+
+def _bundle() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("home_keeper.yaml", YAML)
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize("data", [YAML, _bundle()], ids=["yaml", "bundle"])
+def test_an_import_that_spans_a_reload_writes_the_new_store(hass, data):
+    old, new = hass.coord, coordinator(FakeStore())
+    part = _EndPart(data, lambda: setattr(hass, "coord", new))
+    request = FakeRequest(hass, user=user(), parts=[part])
+    kind, report = _run(http.HomeKeeperImportUploadView().post(request))
+    assert kind == "json" and report["ok"] is True
+    assert old.store.writes == []
+    assert len(new.store.writes) == 1
+
+
+@pytest.mark.parametrize("data", [YAML, _bundle()], ids=["yaml", "bundle"])
+def test_an_import_whose_entry_unloads_in_the_body_is_refused(hass, data):
+    old = hass.coord
+    part = _EndPart(data, lambda: setattr(hass, "coord", None))
+    request = FakeRequest(hass, user=user(), parts=[part])
+    answer = _run(http.HomeKeeperImportUploadView().post(request))
+    assert answer == ("message", "integration_not_loaded", 404)
+    assert old.store.writes == []
+    assert _runs(hass) == []
+
+
 def test_the_download_streams_a_bundle_and_deletes_its_run_folder(hass):
     task = tr.models.build_task({"name": "Clean the gutters"}, now=runner.dt_util.now())
     hass.coord = coordinator(FakeStore(tasks={task["id"]: task}))

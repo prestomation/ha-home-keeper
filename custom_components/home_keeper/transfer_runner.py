@@ -60,7 +60,7 @@ from .const import (
     PANEL_VERSION,
     TASK_PHOTOS_SUBDIR,
 )
-from .coordinator import HomeKeeperCoordinator
+from .coordinator import HomeKeeperCoordinator, async_coordinator_after_reload
 from .models import StoreClosedError, TaskValidationError
 
 _LOGGER = logging.getLogger(__name__)
@@ -1013,6 +1013,9 @@ async def async_import_document(
     if dry_run or not merged["ok"]:
         return merged
 
+    # The steps above can take seconds. A reload in that time made a new store, so write
+    # to the one that is loaded now. With none, the closed store refuses the write.
+    coord = await async_coordinator_after_reload(hass) or coord
     plan, unattached = await _async_apply_records(
         hass,
         coord,

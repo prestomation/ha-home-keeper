@@ -201,8 +201,7 @@ class HomeKeeperImportUploadView(HomeAssistantView):
         if refused := _admin_error(self, request):
             return refused
         lang = hass.config.language
-        coord = await _coordinator(hass)
-        if coord is None:
+        if await _coordinator(hass) is None:
             return _not_loaded(self, hass)
         try:
             reader = await request.multipart()
@@ -252,6 +251,10 @@ class HomeKeeperImportUploadView(HomeAssistantView):
             if data["match"] not in ("auto", "none"):
                 data["match"] = "auto"
             context = _context(request)
+            # The body can take minutes. A reload in that time made a new store.
+            coord = await _coordinator(hass)
+            if coord is None:
+                return _not_loaded(self, hass)
             if transfer_bundle.is_zip_header(header):
                 # The caller, so the events of the import name the user (``caller.py``).
                 with caller.caller(context):

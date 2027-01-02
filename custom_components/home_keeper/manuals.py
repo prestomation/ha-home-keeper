@@ -760,14 +760,17 @@ async def _serve_signed_file(
 
 
 async def _begin_upload(
-    hass: HomeAssistant, view: HomeAssistantView, request: web.Request, asset_id: str
-) -> tuple[Any, dict[str, Any], str] | web.Response:
+    hass: HomeAssistant,
+    view: HomeAssistantView,
+    request: web.Request,
+    asset_id: str,
+    part_id: str | None = None,
+) -> web.Response | None:
     """Admit an upload request, or hand back the error response to return.
 
     Shared by both views' ``post``: raise this request's body cap, then check the
     three things an upload needs before a byte is read — a real user behind it, a
-    loaded integration, and an asset to hang the file off. Returns
-    ``(coordinator, asset, language)`` on success.
+    loaded integration, and an asset (and part) to hang the file off.
     """
     # Raise this request's body cap to our document ceiling. HA's global app limit
     # (`MAX_CLIENT_SIZE`, 16 MB) is *smaller* than MAX_DOCUMENT_BYTES, so without
@@ -779,29 +782,39 @@ async def _begin_upload(
     if not _uploader_is_a_real_user(request):
         message = resolve_exception(lang, "upload_requires_user")
         return view.json_message(message, HTTPStatus.UNAUTHORIZED)
+    target = await _upload_target(hass, view, asset_id, part_id)
+    return target if isinstance(target, web.Response) else None
+
+
+async def _upload_target(
+    hass: HomeAssistant,
+    view: HomeAssistantView,
+    asset_id: str,
+    part_id: str | None = None,
+) -> tuple[Any, dict[str, Any]] | web.Response:
+    """The loaded coordinator and the appliance, or the error response to return.
+
+    A ``post`` asks before the body streams and again after it (X02-1). In that time a
+    reload can make a new store, and a write to the old one is lost. The appliance or
+    the part can also be gone.
+    """
+    lang = hass.config.language
     coord = await _coordinator_after_reload(hass)
     if coord is None:
-        message = resolve_exception(lang, "integration_not_loaded")
-        return view.json_message(message, HTTPStatus.NOT_FOUND)
+        return _not_loaded(view, lang)
     asset = coord.store.get_asset(asset_id)
     if asset is None:
         message = resolve_exception(lang, "asset_not_found", asset_id=asset_id)
         return view.json_message(message, HTTPStatus.NOT_FOUND)
-    return coord, asset, lang
+    if part_id is not None and find_part(asset, part_id) is None:
+        message = resolve_exception(
+            lang, "unknown_part", asset_id=asset_id, part_id=part_id
+        )
+        return view.json_message(message, HTTPStatus.NOT_FOUND)
+    return coord, asset
 
 
-def _replaced_response(
-    hass: HomeAssistant, view: HomeAssistantView, coord: Any, lang: str
-) -> web.Response | None:
-    """The error to return if the entry reloaded while the body streamed (X02-1).
-
-    A reload makes a new coordinator and a new store. A write to the old store
-    goes to a copy that no part of Home Keeper reads, and the next save of the new
-    store removes it. So an upload that spans a reload stops here, before the blob
-    moves into place, with the same error as an upload to an unloaded entry.
-    """
-    if _coordinator(hass) is coord:
-        return None
+def _not_loaded(view: HomeAssistantView, lang: str) -> web.Response:
     message = resolve_exception(lang, "integration_not_loaded")
     return view.json_message(message, HTTPStatus.NOT_FOUND)
 
@@ -853,10 +866,9 @@ class HomeKeeperDocumentView(HomeAssistantView):
         self, request: web.Request, asset_id: str, document_id: str
     ) -> web.Response:
         hass = request.app[KEY_HASS]
-        admitted = await _begin_upload(hass, self, request, asset_id)
-        if isinstance(admitted, web.Response):
-            return admitted
-        coord, _asset, lang = admitted
+        lang = hass.config.language
+        if refused := await _begin_upload(hass, self, request, asset_id):
+            return refused
 
         parsed = await _parse_upload(hass, self, request, want_name=True)
         if isinstance(parsed, web.Response):
@@ -872,8 +884,10 @@ class HomeKeeperDocumentView(HomeAssistantView):
             except AssetValidationError as err:
                 message = resolve_exception(lang, "invalid_asset", error=str(err))
                 return self.json_message(message, HTTPStatus.BAD_REQUEST)
-            if replaced := _replaced_response(hass, self, coord, lang):
-                return replaced
+            target = await _upload_target(hass, self, asset_id)
+            if isinstance(target, web.Response):
+                return target
+            coord, current = target
 
             # Put the blob in place BEFORE persisting metadata (which fires
             # ``home_keeper_asset_updated``). Otherwise a reader — or an automation
@@ -882,7 +896,6 @@ class HomeKeeperDocumentView(HomeAssistantView):
             # ``document_id``, which the store honours (see ``add_asset_document``),
             # so the metadata + blob agree. An id that is taken or not a uuid gets a
             # new one first, so the move never writes over another document's file.
-            current = coord.store.get_asset(asset_id) or {}
             document_id = documents.upload_document_id(
                 document_id,
                 (d.get("id") for d in current.get("documents") or []),
@@ -912,9 +925,12 @@ class HomeKeeperDocumentView(HomeAssistantView):
                         "size": uploaded.size,
                     },
                 )
-            except (KeyError, AssetValidationError) as err:
-                # Metadata was rejected — don't leave an orphaned blob behind.
+            except (KeyError, AssetValidationError, StoreClosedError) as err:
+                # Metadata was rejected, or the entry unloaded during the move: don't
+                # leave an orphaned blob behind.
                 await async_delete_document(hass, asset_id, document_id, safe_name)
+                if isinstance(err, StoreClosedError):
+                    return _not_loaded(self, lang)
                 await _async_drop_gone_asset_dir(hass, coord, asset_id)
                 message = resolve_exception(lang, "invalid_asset", error=str(err))
                 return self.json_message(message, HTTPStatus.BAD_REQUEST)
@@ -980,15 +996,9 @@ class HomeKeeperPartFileView(HomeAssistantView):
         self, request: web.Request, asset_id: str, part_id: str
     ) -> web.Response:
         hass = request.app[KEY_HASS]
-        admitted = await _begin_upload(hass, self, request, asset_id)
-        if isinstance(admitted, web.Response):
-            return admitted
-        coord, asset, lang = admitted
-        if find_part(asset, part_id) is None:
-            message = resolve_exception(
-                lang, "unknown_part", asset_id=asset_id, part_id=part_id
-            )
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
+        lang = hass.config.language
+        if refused := await _begin_upload(hass, self, request, asset_id, part_id):
+            return refused
 
         parsed = await _parse_upload(hass, self, request)
         if isinstance(parsed, web.Response):
@@ -1002,8 +1012,10 @@ class HomeKeeperPartFileView(HomeAssistantView):
             except AssetValidationError as err:
                 message = resolve_exception(lang, "invalid_asset", error=str(err))
                 return self.json_message(message, HTTPStatus.BAD_REQUEST)
-            if replaced := _replaced_response(hass, self, coord, lang):
-                return replaced
+            target = await _upload_target(hass, self, asset_id, part_id)
+            if isinstance(target, web.Response):
+                return target
+            coord, asset = target
 
             # A re-upload replaces the existing file (only one slot per part) —
             # remember the old filename so its blob can be cleaned up once the new
@@ -1042,12 +1054,15 @@ class HomeKeeperPartFileView(HomeAssistantView):
                 await _async_drop_gone_asset_dir(hass, coord, asset_id)
                 message = resolve_exception(lang, "invalid_asset", error=str(err))
                 return self.json_message(message, HTTPStatus.BAD_REQUEST)
-            except AssetValidationError as err:
-                # Metadata was rejected — don't leave an orphaned blob behind, unless
-                # it shares the old file's exact path (a same-name re-upload), in
-                # which case deleting it would destroy the still-valid previous file.
+            except (AssetValidationError, StoreClosedError) as err:
+                # Metadata was rejected, or the entry unloaded during the move. Don't
+                # leave an orphaned blob behind, unless it shares the old file's exact
+                # path (a same-name re-upload), in which case deleting it would destroy
+                # the still-valid previous file.
                 if safe_name != old_filename:
                     await async_delete_part_file(hass, asset_id, part_id, safe_name)
+                if isinstance(err, StoreClosedError):
+                    return _not_loaded(self, lang)
                 message = resolve_exception(lang, "invalid_asset", error=str(err))
                 return self.json_message(message, HTTPStatus.BAD_REQUEST)
 
@@ -1119,21 +1134,11 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
         if not _uploader_is_a_real_user(request):
             message = resolve_exception(lang, "upload_requires_user")
             return self.json_message(message, HTTPStatus.UNAUTHORIZED)
-        coord = await _coordinator_after_reload(hass)
-        if coord is None:
-            message = resolve_exception(lang, "integration_not_loaded")
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
-        task = coord.store.get_task(task_id)
-        if task is None:
-            message = resolve_exception(lang, "task_not_found", task_id=task_id)
-            return self.json_message(message, HTTPStatus.NOT_FOUND)
         # Refuse a full task before the body streams and the image decodes. The
         # store checks again when it saves the record.
-        if len(task_photos.photos_of(task)) >= MAX_TASK_PHOTOS:
-            message = resolve_exception(
-                lang, "invalid_task", error=task_photos.FULL_MESSAGE
-            )
-            return self.json_message(message, HTTPStatus.BAD_REQUEST)
+        target = await self._target(hass, task_id)
+        if isinstance(target, web.Response):
+            return target
 
         parsed = await _parse_upload(
             hass, self, request, want_name=True, max_bytes=MAX_TASK_PHOTO_BYTES
@@ -1149,9 +1154,10 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
             except TaskValidationError as err:
                 message = resolve_exception(lang, "invalid_task", error=str(err))
                 return self.json_message(message, HTTPStatus.BAD_REQUEST)
-            if replaced := _replaced_response(hass, self, coord, lang):
-                return replaced
-            current = coord.store.get_task(task_id) or {}
+            target = await self._target(hass, task_id)
+            if isinstance(target, web.Response):
+                return target
+            coord, current = target
             uploads = _photo_uploads(hass)
             # An id that a saved photo or an upload in flight has gets a new one. No
             # await comes between this check and the reservation below.
@@ -1181,6 +1187,28 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
                 uploads.discard(reserved)
         finally:
             await async_discard_upload(hass, uploaded)
+
+    async def _target(
+        self, hass: HomeAssistant, task_id: str
+    ) -> tuple[Any, dict[str, Any]] | web.Response:
+        """The loaded coordinator and the task, or the error response to return.
+
+        The counterpart of :func:`_upload_target`, asked before and after the body.
+        """
+        lang = hass.config.language
+        coord = await _coordinator_after_reload(hass)
+        if coord is None:
+            return _not_loaded(self, lang)
+        task = coord.store.get_task(task_id)
+        if task is None:
+            message = resolve_exception(lang, "task_not_found", task_id=task_id)
+            return self.json_message(message, HTTPStatus.NOT_FOUND)
+        if len(task_photos.photos_of(task)) >= MAX_TASK_PHOTOS:
+            message = resolve_exception(
+                lang, "invalid_task", error=task_photos.FULL_MESSAGE
+            )
+            return self.json_message(message, HTTPStatus.BAD_REQUEST)
+        return coord, task
 
     async def _store_photo(
         self,
@@ -1228,8 +1256,7 @@ class HomeKeeperTaskPhotoView(HomeAssistantView):
             # new files.
             await async_delete_task_photo(hass, task_id, photo_id, safe_name)
             if isinstance(err, StoreClosedError):
-                message = resolve_exception(lang, "integration_not_loaded")
-                return self.json_message(message, HTTPStatus.NOT_FOUND)
+                return _not_loaded(self, lang)
             if isinstance(err, KeyError):
                 await async_delete_task_photo_dirs(hass, [task_id])
                 message = resolve_exception(lang, "task_not_found", task_id=task_id)

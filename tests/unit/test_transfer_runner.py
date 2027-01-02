@@ -30,7 +30,7 @@ from typing import Any
 
 import hk_transfer as tr
 import pytest
-from transfer_harness import FakeHass, load_runner
+from transfer_harness import FakeHass, FakeStore, coordinator, load_runner
 
 _COMPONENT_DIR = (
     Path(__file__).resolve().parent.parent.parent / "custom_components" / "home_keeper"
@@ -160,6 +160,26 @@ def test_b03_3_the_import_reads_its_text_off_the_event_loop(monkeypatch):
     assert report["ok"] is True
     assert len(threads) == 1
     assert threads[0] != loop_thread[0]
+
+
+def test_a_reload_while_the_import_is_planned_moves_it_to_the_new_store(
+    monkeypatch, tmp_path
+):
+    hass = FakeHass(tmp_path)
+    old, new = coordinator(FakeStore()), coordinator(FakeStore())
+    hass.coord = old
+    original = tr.plan_import
+
+    def plan(*args, **kwargs):
+        hass.coord = new
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tr, "plan_import", plan)
+    data = {"document": "home_keeper: {format: 1}\ntasks:\n  - name: Sweep\n"}
+    report = asyncio.run(runner.async_import_document(hass, old, data))
+    assert report["ok"] is True
+    assert old.store.writes == []
+    assert len(new.store.writes) == 1
 
 
 @pytest.mark.parametrize("dry_run", [True, False])
