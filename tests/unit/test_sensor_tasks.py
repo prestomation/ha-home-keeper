@@ -9,6 +9,7 @@ state subscription (sensor_watcher) are exercised by the integration suite.
 from datetime import UTC, datetime, timedelta, timezone
 
 import hk_sensor_tasks as s
+import pytest
 
 TZ = timezone(timedelta(hours=-4))
 
@@ -585,6 +586,39 @@ def test_threshold_hold_resets_if_it_dips_below():
 
 
 # ── state mode (binary sensors) ──────────────────────────────────────────────
+@pytest.mark.parametrize(
+    ("cfg", "state", "met"),
+    [
+        ({"state": "ready"}, "ready", True),
+        ({"state": "ready"}, "Ready", False),
+        ({"state": "ready"}, "", False),
+        ({"state": "ready"}, None, None),
+        ({"not_state": "ready"}, "ready", False),
+        ({"not_state": "ready"}, "printing", True),
+        ({"not_state": "ready"}, "Ready", True),
+        ({"not_state": "True"}, "True", False),
+        # No state, and an empty attribute, never make an "is not" task due.
+        ({"not_state": "ready"}, None, None),
+        ({"not_state": "ready"}, "", None),
+        ({"not_state": "ready"}, "unavailable", None),
+        ({"not_state": "ready"}, "unknown", None),
+        ({"state": "ready"}, "unknown", False),
+        # A rule of a newer version decides nothing.
+        ({}, "ready", None),
+    ],
+)
+def test_state_condition(cfg, state, met):
+    assert s.state_condition(cfg, state) is met
+
+
+@pytest.mark.parametrize(
+    ("raw", "text"),
+    [(21.0, "21.0"), (21, "21"), (["a", "b"], "['a', 'b']"), (True, "True")],
+)
+def test_an_attribute_compares_as_python_writes_it(raw, text):
+    assert s.state_text(raw) == text
+
+
 def test_state_arms_on_rising_edge_only():
     now = dt(2026, 6, 1, 10)
     task = _state("on")  # robot vacuum: "water tank low"
@@ -1163,6 +1197,7 @@ def test_the_fingerprint_reads_the_keys_that_state_the_condition():
         90,
         None,
         None,
+        None,
     )
     tank = _state("on")
     assert s.condition_fingerprint(tank) == (
@@ -1173,12 +1208,25 @@ def test_the_fingerprint_reads_the_keys_that_state_the_condition():
         None,
         "on",
         None,
+        None,
+    )
+    known = {**_state("on"), "sensor": {"mode": "state", "not_state": "on"}}
+    assert s.condition_fingerprint(known) == (
+        None,
+        None,
+        "state",
+        None,
+        None,
+        None,
+        "on",
+        None,
     )
     stale = _template("{{ state != 'ok' }}")
     assert s.condition_fingerprint(stale) == (
         "sensor.hub_last_seen",
         None,
         "template",
+        None,
         None,
         None,
         None,
@@ -1226,15 +1274,7 @@ def test_the_fingerprint_ignores_what_does_not_decide_the_condition():
 def test_the_fingerprint_of_a_task_with_no_binding_is_still_comparable():
     # A task that stopped being a sensor task has no condition. It must not raise:
     # the watcher fingerprints whatever it is handed.
-    assert s.condition_fingerprint({"recurrence_type": "floating"}) == (
-        None,
-        None,
-        None,
-        None,
-        None,
-        None,
-        None,
-    )
+    assert s.condition_fingerprint({"recurrence_type": "floating"}) == (None,) * 8
 
 
 def test_hold_due_at_reports_the_moment_a_pending_hold_completes():

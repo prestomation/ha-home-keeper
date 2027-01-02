@@ -489,14 +489,22 @@ export async function holdsFocus(el: Locator): Promise<boolean> {
  * one more time after it opens. A click during that move hits the item beside it, so this
  * waits until the item stands still.
  */
-export async function chooseMenuItem(page: Page, name: string | RegExp): Promise<void> {
-  await (await settledMenuItem(page, name)).click();
+export async function chooseMenuItem(
+  page: Page,
+  name: string | RegExp,
+  timeout?: number,
+): Promise<void> {
+  await (await settledMenuItem(page, name, timeout)).click({ timeout });
 }
 
 /** The menu item *name*, when the menu has stopped to move. */
-export async function settledMenuItem(page: Page, name: string | RegExp): Promise<Locator> {
+export async function settledMenuItem(
+  page: Page,
+  name: string | RegExp,
+  timeout?: number,
+): Promise<Locator> {
   const item = page.getByRole('menuitem', { name }).first();
-  await expect(item).toBeVisible();
+  await expect(item).toBeVisible({ timeout });
   let last = -1;
   await expect
     .poll(

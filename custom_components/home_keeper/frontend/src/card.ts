@@ -19,7 +19,9 @@ import {
   type HomeKeeperCardConfig,
 } from './card-filter';
 import {
+  applyStateEdit,
   buildTaskPayload,
+  knownStates,
   seasonFieldLabelKey,
   selArea,
   selBool,
@@ -28,6 +30,7 @@ import {
   selNumber,
   selSelect,
   selText,
+  sensorSource,
   taskFormData,
   reconcileRuleEdit,
   taskFormSchemaKey,
@@ -1895,7 +1898,9 @@ export class HomeKeeperCard extends HTMLElement {
 
     const form = createHaForm();
     form.hass = this._hass;
-    form.schema = taskSchema(task) as unknown[];
+    const schema = (now: Partial<Task>): unknown[] =>
+      taskSchema(now, [], [], [], knownStates(this._hass, [sensorSource(now)])) as unknown[];
+    form.schema = schema(task);
     form.data = taskFormData(task);
     // Season windows repeat one control, so every window reads one set of labels.
     form.computeLabel = (s: { name: string }): string =>
@@ -1915,8 +1920,13 @@ export class HomeKeeperCard extends HTMLElement {
         ...value,
         interval: Number(value.interval) || 1,
       } as Partial<Task>);
+      const refreshState = applyStateEdit(prev, this._edit.task, value, this._hass);
       this._edit.error = undefined;
       if (taskFormSchemaKey(this._edit.task) !== prevSchemaKey) this._render();
+      else if (refreshState) {
+        form.schema = schema(this._edit.task);
+        form.data = taskFormData(this._edit.task);
+      }
     });
     this._liveHassEls.push(form);
     wrap.appendChild(form);

@@ -292,6 +292,30 @@ def test_expand_matches_target_integration_and_regex():
     assert match["sensor"]["mode"] == "threshold"
 
 
+def test_an_edit_of_the_trigger_to_is_not_reaches_the_tasks():
+    entities = _snapshot(_entity("sensor.hub_total_failed_pings"))
+    tasks: dict = {}
+    for rule in ({"state": "ready"}, {"not_state": "ready"}):
+        spec = _normalized_spec(id="s1", trigger={"mode": "state", **rule})
+        assert spec["trigger"] == {"mode": "state", **rule}
+        matches = dc.expand_spec(spec, entities)
+        tasks, ops, _changed = dc.reconcile_declarative_tasks(
+            spec,
+            matches,
+            tasks,
+            rendered_by_key=dict.fromkeys(matches, ("Look", "")),
+            config_entry_id=ENTRY,
+            now=NOW,
+        )
+        (task,) = tasks.values()
+        assert task["sensor"] == {
+            "entity_id": "sensor.hub_total_failed_pings",
+            "mode": "state",
+            **rule,
+        }
+    assert [kind for kind, _task in ops] == ["updated"]
+
+
 # --- Selection by translation key -------------------------------------------
 
 

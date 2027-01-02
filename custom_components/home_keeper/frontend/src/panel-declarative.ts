@@ -42,13 +42,19 @@ import {
   type KeyRow,
 } from './declarative-filters';
 import {
+  STATE_IS_NOT,
+  knownStates,
   pickFormData,
+  rawState,
   selBool,
   selLabel,
   selNumber,
   selSelect,
   selSelectCustom,
   selText,
+  stateComparisonSelector,
+  stateRuleKeys,
+  stateRuleValues,
   type FormField,
 } from './forms';
 import { t, tn } from './i18n';
@@ -72,6 +78,7 @@ import type {
   DeclarativeCompanionPreviewResult,
   EntityKeyList,
   PresetLimit,
+  SensorBinding,
   Task,
 } from './types';
 import {
@@ -118,7 +125,7 @@ export type Trigger = Record<string, unknown> & { mode?: string };
 const TRIGGER_KEYS_BY_MODE: Record<string, readonly string[]> = {
   usage: ['attribute', 'target', 'baseline', 'unit', 'also_every', 'combinator'],
   threshold: ['attribute', 'comparison', 'value', 'for_seconds', 'clear_on_recover'],
-  state: ['attribute', 'state', 'for_seconds', 'clear_on_recover'],
+  state: ['attribute', 'state', 'not_state', 'for_seconds', 'clear_on_recover'],
   availability: ['for_seconds', 'clear_on_recover'],
   template: ['template', 'for_seconds', 'clear_on_recover'],
 };
@@ -155,6 +162,8 @@ export function triggerForMode(trigger: Trigger, nextMode: string): Trigger {
     if (keep.has(key)) next[key] = value;
   }
   for (const [key, value] of Object.entries(TRIGGER_DEFAULTS[nextMode] ?? {})) {
+    // A rule has `state` or `not_state`, and the backend rejects both together.
+    if (key === 'state' && next.not_state !== undefined) continue;
     if (next[key] === undefined) next[key] = value;
   }
   next.mode = nextMode;
@@ -675,6 +684,7 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
   const presetBox = preset
     ? presetSummaryBox(preset, draft, () => {
         p._declDialog.draft = resetToPreset(draft, preset.default_spec);
+        p._declDialog.stateFrom = 'default';
         p._render();
       })
     : null;
@@ -683,6 +693,9 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
   const preview = document.createElement('div');
   preview.className = 'hk-decl-preview';
   preview.textContent = t('declarative.companions.preview_loading');
+  // The entities of the last preview, whose states the state box offers.
+  let matchedIds: string[] = [];
+  let refreshState = (): void => {};
   const schedulePreview = (): void => {
     presetBox?.refresh();
     // Only the dialog that is still on screen may own the pending preview. A trigger
@@ -705,19 +718,25 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
           // A reading is drawn against the preset's limit only while the trigger is
           // still the preset's: an edited trigger has a limit of its own.
           preset && !presetBox?.changed().includes('trigger') ? (preset.limit ?? null) : null,
+          (ids) => {
+            matchedIds = ids;
+            refreshState();
+          },
         ),
       PREVIEW_DEBOUNCE_MS,
     );
   };
 
-  // Every field is labelled from its own key rather than `field.<name>`. Three fields
+  // Every field is labelled from its own key rather than `field.<name>`. Four fields
   // carry a helper. Two say what a template can read: the notes template, and the
   // trigger template, which sees the same vocabulary. The third says what the task
-  // labels do to the tasks that already exist.
+  // labels do to the tasks that already exist. The fourth is the one of the task form:
+  // a state that is not in the list must be typed exactly.
   const HELPERS: Record<string, string> = {
     notes_template: 'declarative.companions.template_help',
     template: 'declarative.companions.template_trigger_help',
     labels: 'declarative.companions.labels_help',
+    state: 'help.sensor_state',
   };
   const labelling = {
     computeLabel: (s: { name: string }): string =>
@@ -737,7 +756,7 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     onChange: (value: Record<string, unknown>) => void,
     parent: HTMLElement = body,
     titled = true,
-  ): HTMLElement & { data?: Record<string, unknown> } => {
+  ): HTMLElement & { data?: Record<string, unknown>; schema?: unknown } => {
     if (titled) {
       const title = document.createElement('div');
       title.className = 'hk-decl-section-title';
@@ -799,6 +818,7 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
       const before = `${sel.target_integration}|${sel.domain}`;
       sel.target_integration = str(v.integration);
       sel.domain = str(v.domain);
+      refreshState();
       // Load the key list again only when the query changes. The form can report a
       // change with the same values, and each load reads the entity registry.
       if (`${sel.target_integration}|${sel.domain}` !== before) refreshKeys();
@@ -953,7 +973,12 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
       ),
     },
   ];
-  if (mode === 'state') triggerSchema.push({ name: 'state', required: true, selector: selText() });
+  if (mode === 'state') {
+    triggerSchema.push(
+      { name: 'state_comparison', required: true, selector: stateComparisonSelector() },
+      { name: 'state', required: true, selector: selSelectCustom([]) },
+    );
+  }
   if (mode === 'threshold') {
     triggerSchema.push(
       {
@@ -986,12 +1011,24 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
   if (mode !== 'availability' && mode !== 'template') {
     triggerSchema.push({ name: 'attribute', selector: selText() });
   }
-  section(
+  const stateRule = (): { comparison: string; state: string } => {
+    const { comparison, state } = stateRuleValues(trig as Partial<SensorBinding>);
+    return { comparison, state: state ?? 'on' };
+  };
+  const stateFrom = (): string =>
+    p._declDialog.stateFrom ?? (draft.id ? 'stored' : 'default');
+  const setStateRule = (comparison: unknown, state: string): void => {
+    delete trig.state;
+    delete trig.not_state;
+    Object.assign(trig, stateRuleKeys(comparison, state));
+  };
+  const triggerForm = section(
     'trigger',
     triggerSchema,
     {
       mode,
-      state: trig.state ?? 'on',
+      state_comparison: stateRule().comparison,
+      state: stateRule().state,
       comparison: trig.comparison ?? '>=',
       value: trig.value,
       target: trig.target,
@@ -1005,7 +1042,17 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
     (v) => {
       // Each read is guarded: the section carries only the current mode's fields, so
       // an unguarded read would write `undefined` over a key another mode owns.
-      if ('state' in v) trig.state = String(v.state ?? '');
+      if ('state' in v) {
+        const was = stateRule();
+        setStateRule(v.state_comparison, String(v.state ?? ''));
+        const now = stateRule();
+        if (
+          now.state !== was.state ||
+          (stateFrom() === 'stored' && now.comparison !== was.comparison)
+        ) {
+          p._declDialog.stateFrom = 'user';
+        }
+      }
       if ('comparison' in v) trig.comparison = String(v.comparison ?? '>=');
       if ('value' in v) trig.value = num(v.value);
       if ('target' in v) trig.target = num(v.target);
@@ -1019,14 +1066,40 @@ function renderDeclarativeForm(p: PanelHost, host: HTMLElement, draft: Declarati
       }
       const next = typeof v.mode === 'string' ? v.mode : mode;
       trig.mode = next;
-      if (next === mode) return;
+      if (next === mode) {
+        refreshState();
+        return;
+      }
       // The mode owns which keys are legal, and the backend rejects the others rather
       // than ignoring them. Rewrite the trigger for the new mode, then rebuild the
       // dialog on the new schema — the draft is edited in place, so the rest survives.
+      p._declDialog.stateFrom = 'default';
       draft.trigger = triggerForMode(trig, next) as unknown as DeclarativeCompanion['trigger'];
       p._render();
     },
   );
+  refreshState = (): void => {
+    if (mode !== 'state') return;
+    const known = knownStates(
+      p._hass,
+      matchedIds.map((entityId) => ({ entityId, attribute: String(trig.attribute ?? '') })),
+    );
+    const { comparison, state } = stateRule();
+    let next = state;
+    if (stateFrom() === 'user') {
+      next = rawState(state, known);
+    } else if (stateFrom() === 'default' && (state === 'on' || !state)) {
+      // `on` is a good start for "is", and for a binary sensor. "Is not on" is true for
+      // each state of a printer, so the box is empty there and the user gives the state.
+      next = comparison === STATE_IS_NOT && sel.domain !== 'binary_sensor' ? '' : 'on';
+    }
+    const field = triggerSchema.find((f) => f.name === 'state');
+    if (field) field.selector = selSelectCustom(known);
+    triggerForm.schema = [...triggerSchema];
+    if (next === state) return;
+    setStateRule(comparison, next);
+    triggerForm.data = { ...triggerForm.data, state: next };
+  };
 
   // 4. Task template. The label picker builds each pick from the form's data, so the
   // data is written back on every change, as the filters above do.
@@ -1295,12 +1368,19 @@ async function refreshPreview(
   host: HTMLElement,
   onToggle: (entityId: string) => void,
   limit: PresetLimit | null = null,
+  onMatched: (entityIds: string[]) => void = () => {},
 ): Promise<void> {
   // A re-render (a mode change) replaces the dialog; the old preview node is gone
   // and the new dialog schedules its own.
   if (!p._hass || !host.isConnected) return;
+  // Only the answer to the newest question counts, in whatever order they come.
+  const turn = String(Number(host.dataset.turn ?? 0) + 1);
+  host.dataset.turn = turn;
+  const late = (): boolean => !host.isConnected || host.dataset.turn !== turn;
   try {
     const result = await api.previewDeclarativeCompanion(p._hass, draft);
+    if (late()) return;
+    onMatched(result.matched.map((m) => m.entity_id));
     // The overlap is computed from what the panel already holds, so the preview
     // needs no second round trip to report it.
     const overlap = declarativeOverlap(
@@ -1323,6 +1403,7 @@ async function refreshPreview(
       b.addEventListener('click', () => onToggle(b.dataset.toggleEntity ?? '')),
     );
   } catch (err) {
+    if (late()) return;
     host.innerHTML = `<ha-alert alert-type="error">${escapeHTML(errorMessage(err))}</ha-alert>`;
   }
 }

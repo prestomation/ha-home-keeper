@@ -81,5 +81,7 @@ ADAPTERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], Any]] = {
     "step_checks": lambda c, _d: [
         step.get("done") is True for step in steps.settled(c["input"])
     ],
+    "no_state": lambda c, _d: sensor_tasks.is_no_state(c["input"]),
+    "state_text": lambda c, _d: sensor_tasks.state_text(c["input"]),
     "edge_sensor_modes": lambda c, _d: sensor_tasks.holds_edge_state(c["input"]),
 }

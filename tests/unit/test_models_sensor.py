@@ -422,6 +422,119 @@ def test_b08_2_state_rejects_a_yaml_boolean(state):
         )
 
 
+# ── state mode: "is not" ─────────────────────────────────────────────────────
+def _is_not(value, **more):
+    return {
+        "entity_id": "sensor.printer",
+        "mode": "state",
+        "not_state": value,
+        **more,
+    }
+
+
+def test_is_not_is_stored_with_no_state_key():
+    # An older version reads ``state`` and ignores a key that it does not know. So the
+    # text must not be in ``state``, or "is not ready" becomes "is ready" there.
+    binding = _is_not(" ready ", for_seconds=60, clear_on_recover=True)
+    stored = {
+        "entity_id": "sensor.printer",
+        "mode": "state",
+        "not_state": "ready",
+        "for_seconds": 60,
+        "clear_on_recover": True,
+    }
+    assert m.normalize_sensor(binding) == stored
+    assert m.normalize_sensor(stored) == stored
+
+
+@pytest.mark.parametrize("empty", [None, "", "  "])
+def test_an_empty_key_beside_the_other_one_is_left_out(empty):
+    assert "state" not in m.normalize_sensor(_is_not("ready", state=empty))
+    assert "not_state" not in m.normalize_sensor({**_is_not(empty), "state": "ready"})
+
+
+@pytest.mark.parametrize("empty", [None, "", "  "])
+def test_is_not_needs_a_state(empty):
+    with raises_exactly(m.TaskValidationError, "sensor.state is required"):
+        m.normalize_sensor(_is_not(empty))
+    assert m.normalize_sensor(_is_not(empty), allow_missing_value=True) == {
+        "entity_id": "sensor.printer",
+        "mode": "state",
+    }
+
+
+def test_a_rule_has_state_or_not_state():
+    with raises_exactly(
+        m.TaskValidationError, "set sensor.state or sensor.not_state, not both"
+    ):
+        m.normalize_sensor(_is_not("ready", state="off"))
+
+
+def test_is_not_checks_its_text_as_is_does():
+    with raises_exactly(
+        m.TaskValidationError,
+        "sensor.not_state must be text. YAML reads a bare yes, no, on and off as true "
+        "or false, so put quotation marks around the value.",
+    ):
+        m.normalize_sensor(_is_not(False))
+    with raises_exactly(
+        m.TaskValidationError, "sensor.not_state must be <= 255 characters"
+    ):
+        m.normalize_sensor(_is_not("x" * 256))
+
+
+@pytest.mark.parametrize("more", [{}, {"attribute": "mode"}])
+@pytest.mark.parametrize("no_state", ["unavailable", "unknown"])
+def test_is_not_refuses_a_text_that_is_no_state(no_state, more):
+    with raises_exactly(
+        m.TaskValidationError,
+        "sensor.not_state cannot be unavailable or unknown. Use the availability mode",
+    ):
+        m.normalize_sensor(_is_not(no_state, **more))
+    # "Is" keeps what it accepted.
+    assert m.normalize_sensor(
+        {"entity_id": "sensor.x", "mode": "state", "state": no_state}
+    ) == {"entity_id": "sensor.x", "mode": "state", "state": no_state}
+
+
+@pytest.mark.parametrize(
+    "binding",
+    [
+        {"mode": "usage", "target": 5},
+        {"mode": "threshold", "comparison": ">", "value": 5},
+        {"mode": "availability"},
+        {"mode": "template", "template": "{{ true }}"},
+    ],
+)
+def test_the_other_modes_refuse_not_state(binding):
+    mode = binding["mode"]
+    with raises_exactly(
+        m.TaskValidationError,
+        f"sensor.not_state is not valid for a {mode}-mode sensor task",
+    ):
+        m.normalize_sensor({"entity_id": "sensor.x", "not_state": "a", **binding})
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("state", "not_state"), ("not_state", "state")],
+)
+def test_an_edit_replaces_the_key_of_the_rule(before, after):
+    base = {"entity_id": "sensor.printer", "mode": "state"}
+    task = m.build_task(
+        {
+            "name": "T",
+            "recurrence_type": "sensor",
+            "sensor": {**base, before: "ready"},
+        },
+        now=NOW,
+    )
+    edited = m.merge_update(task, {"sensor": {**base, after: "ready"}}, now=NOW)
+    assert edited["sensor"] == {**base, after: "ready"}
+    # A change of another field keeps the rule.
+    assert m.merge_update(task, {"name": "U"}, now=NOW)["sensor"] == task["sensor"]
+
+
 def test_state_over_length_rejected():
     # Home Assistant caps a state at 255 chars, so a longer one could never match.
     with raises_exactly(

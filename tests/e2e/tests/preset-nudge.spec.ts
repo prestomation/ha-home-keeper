@@ -200,22 +200,20 @@ test.describe('Home Keeper panel — preset suggestions', { tag: '@responsive' }
       timeout: 20_000,
     });
 
-    // The state box is the trigger section's first text box.
-    const state = form
-      .locator('[data-decl-section="trigger"] ha-selector-text')
-      .first()
-      .locator('input');
-    await state.fill('off');
-    await state.blur();
+    // The state box lists the known states by name, and accepts a raw state.
+    const state = form.locator('[data-decl-section="trigger"] ha-generic-picker');
+    await expect(state).toHaveJSProperty('value', 'on');
+    await state.locator('ha-picker-field').click();
+    await page.locator('input[placeholder*="custom"]:visible').first().fill('off');
+    await page.locator('ha-combo-box-item:visible').filter({ hasText: '"off"' }).click();
+    await expect(state).toHaveJSProperty('value', 'off');
     await expect(box.locator('.hk-preset-summary-chip')).toHaveText('Changed: Trigger');
     await expect(box.locator('.hk-preset-summary-changed')).toBeVisible();
 
     await box.locator('.hk-preset-summary-reset').click();
     // The dialog is drawn again from the preset, so read the new nodes.
     await expect(form.locator('.hk-preset-summary-changed')).toBeHidden();
-    await expect(
-      form.locator('[data-decl-section="trigger"] ha-selector-text').first().locator('input'),
-    ).toHaveValue('on');
+    await expect(state).toHaveJSProperty('value', 'on');
 
     await form.locator('.hk-decl-cancel').first().click();
     await expect(form).toHaveCount(0);

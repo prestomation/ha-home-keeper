@@ -69,6 +69,14 @@ describe('triggerForMode', () => {
     expect(next.state).toBe('docked');
   });
 
+  it('keeps an "is not" rule as it is, with no seeded state beside it', () => {
+    const next = triggerForMode({ mode: 'state', not_state: 'ready' }, 'state');
+    expect(next.not_state).toBe('ready');
+    expect(next).not.toHaveProperty('state');
+    const usage = triggerForMode({ mode: 'state', not_state: 'ready' }, 'usage');
+    expect(usage).not.toHaveProperty('not_state');
+  });
+
   it('drops state when state becomes usage', () => {
     const next = triggerForMode(
       { mode: 'state', state: 'on', for_seconds: 60, clear_on_recover: true },

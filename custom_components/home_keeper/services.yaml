@@ -107,7 +107,8 @@ add_task:
         both must be met). For
         threshold: comparison (">=", "<=", ">", "<", "==", "!=") and
         value. For state (what makes a binary sensor usable): state, the state string
-        the entity must enter, such as "on". For availability: no condition field -
+        the entity must enter, such as "on", or not_state in its place, the state that
+        the entity must leave, such as "ready". For availability: no condition field -
         the entity going away is the condition. For template: template, a Jinja
         template of at most 1000 characters that makes the task due while it renders
         true. Each of these 4 modes also takes an optional

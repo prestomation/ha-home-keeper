@@ -36,6 +36,17 @@ def _limit(value: float, comparison: str = ">", **more: Any) -> dict[str, Any]:
     }
 
 
+def _state(key: str, text: str, **more: Any) -> dict[str, Any]:
+    """ "Is" with the key ``state``, and "is not" with the key ``not_state``."""
+    return {
+        "entity_id": PROBE,
+        "mode": "state",
+        key: text,
+        "clear_on_recover": True,
+        **more,
+    }
+
+
 def _template(limit: int) -> dict[str, Any]:
     return {
         "entity_id": PROBE,
@@ -171,6 +182,10 @@ def home(hass: HomeAssistant, hk: Any) -> _Home:
                 "clear_on_recover": True,
             },
         ),
+        (_state("state", "35"), _state("not_state", "35")),
+        (_state("not_state", "5"), _state("state", "5")),
+        (_state("not_state", "5"), _state("not_state", "35")),
+        (_limit(30), _state("not_state", "35")),
         # No Auto-clear: the edit, not the reading, made the condition false.
         (
             {**_limit(30), "clear_on_recover": False},
@@ -222,6 +237,44 @@ async def test_an_edit_that_keeps_the_condition_keeps_the_due_date(home: _Home) 
     await home.edit(_limit(33))
     assert home.task["next_due"] == due
     assert "task_overdue_resolved" not in home.events
+
+
+async def test_an_is_not_task_ignores_no_state_and_clears_at_the_known_one(
+    home: _Home,
+) -> None:
+    home.hass.states.async_set(PROBE, "ready")
+    await home.call(
+        "add_task",
+        name="Look at the printer",
+        recurrence_type="sensor",
+        sensor=_state("not_state", "ready"),
+    )
+    (home.task_id,) = coordinator(home.hass).store.get_tasks()
+    for no_state in ("unavailable", "unknown"):
+        await home.set(no_state)
+        assert home.task["next_due"] is None
+    home.hass.states.async_remove(PROBE)
+    await home.tick()
+    assert home.task["next_due"] is None
+    await home.set("printing")
+    assert home.task["next_due"] is not None
+    await home.set("unavailable")
+    assert home.task["next_due"] is not None
+    await home.set("ready")
+    assert home.task["next_due"] is None
+    assert len(home.task["completions"]) == 1
+
+
+async def test_an_edit_to_is_not_ends_a_hold(home: _Home) -> None:
+    """The hold of "is" does not go on as the hold of "is not"."""
+    hold = {"for_seconds": 600}
+    await home.due_task(_limit(30))
+    await home.call("complete_task", task_id=home.task_id)
+    await home.edit(_state("state", "35", **hold))
+    await home.edit(_state("not_state", "35", **hold))
+    watcher = coordinator(home.hass).sensor_watcher
+    assert home.task["next_due"] is None
+    assert watcher._hold_timers == {}
 
 
 async def test_an_edit_there_and_back_makes_the_task_due_again(home: _Home) -> None:
@@ -398,6 +451,57 @@ async def test_an_import_with_a_new_limit(home: _Home) -> None:
     await home.tick()
     assert home.task["sensor"]["value"] == 50
     home.check_waiting()
+
+
+async def test_is_not_goes_through_the_services_the_export_and_the_import(
+    home: _Home,
+) -> None:
+    rule = _state("not_state", "35")
+    await home.due_task(_limit(30))
+
+    async def ask(service: str, **data: Any) -> Any:
+        return await home.hass.services.async_call(
+            DOMAIN, service, data, blocking=True, return_response=True
+        )
+
+    await home.edit(rule)
+    home.check_waiting()
+    (listed,) = (await ask("list_tasks"))["tasks"]
+    assert listed["sensor"] == rule
+    document = (await ask("export_data"))["document"]
+    (exported,) = document["tasks"]
+    assert exported["sensor"] == rule
+    await home.edit(_limit(30))
+    await ask("import_data", document=document)
+    assert home.task["sensor"] == rule
+
+
+async def test_a_companion_with_is_not_makes_a_task_due(home: _Home) -> None:
+    entity_id = (
+        er.async_get(home.hass)
+        .async_get_or_create("sensor", "demo", "x", original_name="Printer")
+        .entity_id
+    )
+    await home.set("ready", entity_id)
+    await home.hass.services.async_call(
+        DOMAIN,
+        "add_declarative_companion",
+        {
+            "name": "Printers",
+            "selection": {"target_integration": "demo", "domain": "sensor"},
+            "trigger": {"mode": "state", "not_state": "ready"},
+            "task_template": {"name_template": "Look at it"},
+        },
+        blocking=True,
+        return_response=True,
+    )
+    await home.tick()
+    (home.task_id,) = coordinator(home.hass).store.get_tasks()
+    assert home.task["sensor"]["not_state"] == "ready"
+    await home.set("unavailable", entity_id)
+    assert home.task["next_due"] is None
+    await home.set("error", entity_id)
+    assert home.task["next_due"] is not None
 
 
 async def test_deleting_a_false_completion_keeps_the_task_waiting(home: _Home) -> None:

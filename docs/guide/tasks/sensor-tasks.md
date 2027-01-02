@@ -12,7 +12,7 @@ modes:
 - **Usage or meter**: the task is due after the meter has gone up by a target amount.
   This suits odometers, runtime hours, and cycle counters.
 - **Threshold**: the task is due when a reading crosses a value.
-- **State**: the task is due when the entity changes to a state that you pick.
+- **State**: the task is due when the entity changes to a state that you pick, or leaves it.
 - **Availability**: the task is due when the entity becomes unavailable or unknown.
 
 #### Usage or meter
@@ -39,6 +39,7 @@ attribute.
 
 For a **state**, pick the state that makes the task due. A `binary_sensor` offers **On** and
 **Off**, and for other entities you type the state, such as `docked` for `vacuum.rosie`.
+If you know only the normal state, [use **Is not**](#when-you-know-only-the-normal-state).
 
 With **availability**, an attribute that is missing also counts as unavailable. These tasks
 complete themselves when the entity comes back, unless you turn that off.
@@ -134,7 +135,10 @@ Leave out `baseline` to count from the current reading.
 Some devices report that they need attention, so there is nothing to measure. Examples are
 a robot vacuum with an empty water tank, a battery sensor that reports
 `battery_almost_empty`, a leak detector, or a filter replacement flag. For these, use
-**State** mode and pick the entity and the state.
+**State** mode and pick the entity and the state. The **State** box lists the known states of the
+entity, and it accepts other text. If you type "Ready" and `ready` is in the list, the box changes
+your text to `ready`. A state that is not in the list must be typed exactly, with its upper and
+lower case letters.
 
 The task is due when the entity changes to that state, and stays due while it remains
 there. After you complete it, the task is due again once the entity goes back to normal and
@@ -155,6 +159,24 @@ per completion** amount of the part. The option is off by default.
 > clearing is on.
 
 ![Creating a state-mode sensor task bound to a binary sensor, with On selected and the rule summarized above the Create button](../../images/43-panel-create-sensor-state.png)
+
+#### When you know only the normal state
+
+A printer can be *ready* today, and you do not know the names of its other states. Set
+**Comparison** to **Is not**. Home Keeper fills in the state that the entity has now, and the
+task is due when the entity has any other state. The text above the **Create** button
+says the rule in words, such as "When it is not ready".
+
+![The task form of a printer task with Comparison set to Is not, and the state ready filled in](../../images/43b-panel-sensor-state-not.png)
+
+- `unavailable`, `unknown` and a missing entity are no state. They never make the task due,
+  and they stop a hold.
+- After you complete the task, it is due again when the entity goes back to *ready* and then
+  leaves it.
+- With **Clear when back to normal**, the task completes itself when the entity is *ready*
+  again.
+- The rule can also read an attribute. The comparison uses text, such as `True` for a switch
+  that is on. Type a number yourself, such as `21.0`, because the form cannot fill it in.
 
 #### Link a task to a consumable (auto-reorder)
 

@@ -37,6 +37,7 @@ from .const import (
     MAX_STEP_TEXT_LEN,
     MAX_TASK_STEPS,
     MAX_URL_LEN,
+    NO_STATE_TEXTS,
     REC_FIXED,
     REC_FLOATING,
     REC_ONE_OFF,
@@ -415,9 +416,10 @@ def normalize_sensor(
       An optional ``unit`` labels the meter in the UI.
     * ``threshold`` — ``comparison`` (one of :data:`SENSOR_COMPARISONS`) against a
       numeric ``value``, with an optional non-negative ``for_seconds`` hold.
-    * ``state`` — a ``state`` string the entity must enter, with the same optional
-      ``for_seconds`` hold. This is the binary-sensor mode (``on``/``off``), though any
-      state-y entity works.
+    * ``state`` — a ``state`` string the entity must enter, or a ``not_state`` string
+      it must leave, with the same optional ``for_seconds`` hold. Exactly 1 of the 2 is
+      set (see :func:`_normalize_state_rule`). This is the binary-sensor mode
+      (``on``/``off``), though any state-y entity works.
     * ``availability`` — arm when the entity (or a bound ``attribute``) is
       ``unavailable``/``unknown`` / missing for at least ``for_seconds``. **Inverts**
       the "no reading = do nothing" policy of the other three modes: this mode
@@ -458,10 +460,10 @@ def normalize_sensor(
     commands all leave it at ``False``.
 
     ``allow_missing_value`` opts out of the gates for an empty ``target`` (usage),
-    ``value`` (threshold) and ``state`` (state), for the same preview alone (F06-3).
-    The companion dialog leaves the box empty after a switch to one of these modes,
-    and the match list does not depend on the box. An empty field is left out of
-    the result. A field that is set is still checked.
+    ``value`` (threshold) and ``state`` or ``not_state`` (state), for the same
+    preview alone (F06-3). The companion dialog leaves the box empty after a switch
+    to one of these modes, and the match list does not depend on the box. An empty
+    field is left out of the result. A field that is set is still checked.
     """
     if not isinstance(data, dict):
         raise TaskValidationError("a sensor task requires a sensor configuration")
@@ -478,6 +480,8 @@ def normalize_sensor(
     attribute = str(data.get("attribute") or "").strip()
     if attribute:
         result["attribute"] = _at_most(attribute, MAX_ENTITY_ID_LEN, "sensor.attribute")
+    if mode != SENSOR_MODE_STATE:
+        _reject_fields(data, ("not_state",), mode)
 
     if mode == SENSOR_MODE_USAGE:
         # A meter has no condition to hold or to recover from, so these 2 do nothing
@@ -538,18 +542,10 @@ def normalize_sensor(
             (*USAGE_ONLY_SENSOR_FIELDS, "comparison", "value", "template"),
             "state",
         )
-        # A bare ``state: on`` in YAML is the boolean ``True``, and ``str()`` stored it
-        # as ``"True"``, which no entity reports (B08-2). YAML also reads yes and no
-        # as booleans, so a mapping to ``on`` and ``off`` would guess.
-        state = str(_reject_boolean(data.get("state"), "sensor.state") or "").strip()
-        if not state and not allow_missing_value:
+        rule = _normalize_state_rule(data)
+        if not rule and not allow_missing_value:
             raise TaskValidationError("sensor.state is required")
-        if len(state) > MAX_SENSOR_STATE_LEN:
-            raise TaskValidationError(
-                f"sensor.state must be <= {MAX_SENSOR_STATE_LEN} characters"
-            )
-        if state:
-            result["state"] = state
+        result.update(rule)
         if for_seconds := _normalize_for_seconds(data):
             result["for_seconds"] = for_seconds
         if data.get("clear_on_recover"):
@@ -598,6 +594,37 @@ def normalize_sensor(
         if data.get("clear_on_recover"):
             result["clear_on_recover"] = True
     return result
+
+
+def _normalize_state_rule(data: dict[str, Any]) -> dict[str, str]:
+    """The ``state`` or the ``not_state`` of a state-mode binding, or ``{}`` for none.
+
+    "Is not" has a key of its own, and no operator beside ``state``. An older version
+    does not know an operator and would read "is not ready" as "is ready". With no
+    ``state`` key it logs an error and does not check the rule.
+    """
+    rule: dict[str, str] = {}
+    for key in ("state", "not_state"):
+        # A bare ``state: on`` in YAML is the boolean ``True``, and ``str()`` stored it
+        # as ``"True"``, which no entity reports (B08-2). YAML also reads yes and no
+        # as booleans, so a mapping to ``on`` and ``off`` would guess.
+        text = str(_reject_boolean(data.get(key), f"sensor.{key}") or "").strip()
+        if len(text) > MAX_SENSOR_STATE_LEN:
+            raise TaskValidationError(
+                f"sensor.{key} must be <= {MAX_SENSOR_STATE_LEN} characters"
+            )
+        if text:
+            rule[key] = text
+    if len(rule) > 1:
+        raise TaskValidationError("set sensor.state or sensor.not_state, not both")
+    # These 2 are no state, so each state is different from them, and the task would
+    # never wait.
+    if rule.get("not_state") in NO_STATE_TEXTS:
+        raise TaskValidationError(
+            "sensor.not_state cannot be unavailable or unknown. "
+            "Use the availability mode"
+        )
+    return rule
 
 
 def _require(data: dict, key: str) -> Any:

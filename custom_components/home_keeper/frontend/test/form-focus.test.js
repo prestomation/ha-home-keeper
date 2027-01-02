@@ -220,9 +220,9 @@ describe('typing in the task form must not rebuild it (HA hotkeys eat the keystr
     emitChange(form, { sensor_mode: 'state' });
     form = await waitForSection(panel, 'sensor_state');
     expect(form, 'the state-mode fields should be on screen').toBeTruthy();
-    // Free text until the bound entity is known to be a binary sensor.
+    // A list that accepts typed text, until the bound entity is a binary sensor.
     const stateField = (f) => f.schema.find((s) => s.name === 'sensor_state');
-    expect(stateField(form).selector).toEqual({ text: {} });
+    expect(stateField(form).selector.select).toMatchObject({ custom_value: true, options: [] });
 
     // Picking a binary sensor swaps that control for an on/off picker, which is a
     // schema change like any other and must still rebuild the form.
@@ -234,6 +234,63 @@ describe('typing in the task form must not rebuild it (HA hotkeys eat the keystr
     });
     expect(rebuilt, 'binding a binary sensor must rebuild the form').toBeTruthy();
     expect(stateField(rebuilt).selector.select.options.map((o) => o.value)).toEqual(['on', 'off']);
+  });
+});
+
+describe('"is not" starts from the present state', () => {
+  it('fills the box in place, so the picker keeps the focus', async () => {
+    const hass = makeHass();
+    hass.states = { ...hass.states, 'sensor.printer': { state: 'ready', attributes: {} } };
+    const { panel, addBtn } = await mountPanel('/tasks', hass);
+    addBtn.click();
+    emitChange(await waitForSection(panel, 'recurrence_type'), { recurrence_type: 'sensor' });
+    emitChange(await waitForSection(panel, 'sensor_mode'), {
+      sensor_entity_id: 'sensor.printer',
+      sensor_mode: 'state',
+    });
+    const form = await waitForSection(panel, 'sensor_state_comparison');
+    const input = focusField(form);
+
+    emitChange(form, { sensor_state_comparison: '!=' });
+
+    expect(sectionWith(panel, 'sensor_state')).toBe(form);
+    expect(panel.shadowRoot.activeElement).toBe(input);
+    expect(form.data.sensor_state).toBe('ready');
+    expect(panel._edit.task.sensor_state).toBe('ready');
+    expect(panel.shadowRoot.textContent).toContain('no longer ready');
+
+    // The list has the present state, and a typed name becomes the raw state.
+    const field = () => form.schema.find((f) => f.name === 'sensor_state');
+    expect(field().selector.select.options).toMatchObject([{ value: 'ready', label: 'ready' }]);
+    emitChange(form, { sensor_state: 'Ready' });
+    expect(form.data.sensor_state).toBe('ready');
+    expect(panel._edit.task.sensor_state).toBe('ready');
+    expect(panel.shadowRoot.activeElement).toBe(input);
+  });
+
+  it('follows an entity that the user picks in another mode', async () => {
+    const hass = makeHass();
+    hass.states = {
+      ...hass.states,
+      'sensor.printer': { state: 'ready', attributes: {} },
+      'sensor.washer': { state: 'idle', attributes: {} },
+    };
+    const { panel, addBtn } = await mountPanel('/tasks', hass);
+    addBtn.click();
+    emitChange(await waitForSection(panel, 'recurrence_type'), { recurrence_type: 'sensor' });
+    emitChange(await waitForSection(panel, 'sensor_mode'), {
+      sensor_entity_id: 'sensor.printer',
+      sensor_mode: 'state',
+    });
+    emitChange(await waitForSection(panel, 'sensor_state_comparison'), {
+      sensor_state_comparison: '!=',
+    });
+    emitChange(sectionWith(panel, 'sensor_mode'), { sensor_mode: 'usage' });
+    emitChange(await waitForSection(panel, 'sensor_target'), { sensor_entity_id: 'sensor.washer' });
+    emitChange(sectionWith(panel, 'sensor_mode'), { sensor_mode: 'state' });
+    const form = await waitForSection(panel, 'sensor_state');
+    expect(form.data.sensor_state_comparison).toBe('!=');
+    expect(form.data.sensor_state).toBe('idle');
   });
 });
 
