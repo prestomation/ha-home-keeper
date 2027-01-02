@@ -356,7 +356,12 @@ class TodoSyncDriver(ABC):
         data: dict[str, Any],
     ) -> bool:
         """Make one ``todo`` service call. Returns whether it landed."""
-        if not self._supports(entity_id, feature):
+        if self._hass.states.get(entity_id) is None:
+            self._logger.debug(
+                "todo.%s: %s went away during the pass", service, entity_id
+            )
+            return False
+        if self._lacks(entity_id, feature):
             self._warn_once(
                 f"feature:{entity_id}:{service}",
                 self._unsupported_feature_warning,
@@ -392,6 +397,16 @@ class TodoSyncDriver(ABC):
         if state is None:
             return False
         return bool(int(state.attributes.get("supported_features") or 0) & feature)
+
+    def _lacks(self, entity_id: str, feature: TodoListEntityFeature) -> bool:
+        """Whether the list says that it has no *feature*.
+
+        A list that went away during the pass says nothing, so this is not the
+        opposite of :meth:`_supports`.
+        """
+        return self._hass.states.get(entity_id) is not None and not self._supports(
+            entity_id, feature
+        )
 
     def _warn_once(self, reason: str, message: str, *args: Any) -> None:
         if reason in self._warned:
