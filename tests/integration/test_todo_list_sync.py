@@ -173,19 +173,21 @@ def _saved_profile(ha, profile_id):
 
 def _add_probe(ha, suffix):
     """An overdue floating task — no ``last_completed``, so it is due immediately."""
-    resp = call_service(
-        ha,
-        "home_keeper",
-        "add_task",
-        {
-            "name": f"{PROBE} {suffix}",
-            "notes": f"Notes for probe {suffix.lower()}",
-            "recurrence_type": "floating",
-            "interval": 1,
-            "unit": "days",
-        },
-        return_response=True,
+    fields = {
+        "name": f"{PROBE} {suffix}",
+        "notes": f"Notes for probe {suffix.lower()}",
+        "recurrence_type": "floating",
+        "interval": 1,
+        "unit": "days",
+    }
+    # The save of the profile reloads the entry, and a call in that window is refused
+    # before it stores a task. So a second call makes no second task.
+    resp = _poll(
+        lambda: call_service(
+            ha, "home_keeper", "add_task", fields, return_response=True
+        )
     )
+    assert resp, f"home_keeper.add_task never succeeded for probe {suffix}"
     return resp.get("service_response", resp)["task_id"]
 
 
