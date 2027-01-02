@@ -581,8 +581,10 @@ def plan_sync(
             ):
                 if not want.get("two_way", True):
                     # The owner wants no answer from this list. Keep the entry, or
-                    # the next pass would add a second line.
-                    plan.tracked[key] = dict(entry)
+                    # the next pass would add a second line. A tick on the old list
+                    # does not keep the reminder off this one.
+                    if entity_id == target:
+                        plan.tracked[key] = dict(entry)
                     continue
                 if (held := hold_ticked(entry, now=now)) is not None:
                     plan.tracked[key] = held

@@ -37,6 +37,7 @@ from hypothesis.stateful import RuleBasedStateMachine, initialize, precondition,
 from test_shopping_sync import (
     _ALL_FEATURES,
     ORIGIN,
+    TaskValidationError,
     _buy_task,
     _FakeStore,
     _profile,
@@ -68,6 +69,8 @@ class _Store(_FakeStore):
         name = self.world.tasks[task_id]["name"]
         assert not self.world.tasks[task_id]["last_completed"], f"{name!r} twice"
         assert task_id in self.world.bought, f"nobody did {name!r}"
+        if self.world.refuses:
+            raise TaskValidationError("not now")
         self.world.finish(task_id)
 
     def retire_bought(self) -> None:
@@ -92,6 +95,9 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         self.tasks: dict[str, dict[str, Any]] = {}
         # The reminders that a person bought on a list while they were open.
         self.bought: set[str] = set()
+        # The same on a list with two-way sync off. It counts if the lists change.
+        self.quiet: set[str] = set()
+        self.refuses = False
         # The lines that a person took off or ticked: (reminder, list).
         self.touched: set[tuple[str, str]] = set()
         # The parts for which 1 purchase is not enough, so they stay low.
@@ -194,8 +200,9 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         task_id = self._open_reminder(line["part"])
         if task_id is not None:
             self.touched.add((task_id, entity_id))
+            answers = self.two_way or entity_id != self.other or entity_id == self.shop
             if buys:
-                self.bought.add(task_id)
+                (self.bought if answers else self.quiet).add(task_id)
 
     # ── Home Keeper ──────────────────────────────────────────────────────────
 
@@ -241,6 +248,7 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
     @rule(shop=st.sampled_from([A, B, ""]), other=st.sampled_from([A, B, ""]))
     def other_lists(self, shop: str, other: str) -> None:
         self.shop, self.other = shop, other
+        self.bought |= self.quiet
         self.entry.options = self._options()
         self.sync()
 
@@ -269,6 +277,10 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
             self.finish(task_id)
             if settles:
                 self.retire_bought()
+
+    @rule(refuses=st.booleans())
+    def refuses_a_completion(self, refuses: bool) -> None:
+        self.refuses = refuses
 
     # ── people ───────────────────────────────────────────────────────────────
 
@@ -337,6 +349,7 @@ class ShoppingSyncWorld(RuleBasedStateMachine):
         for fake in self.lists.values():
             fake.away, fake.glitch, fake.lag = False, "", timedelta(0)
             fake.fail.clear()
+        self.refuses = False
         self.sweeps(8)
         for part, name in PARTS.items():
             task_id = self._open_reminder(part)

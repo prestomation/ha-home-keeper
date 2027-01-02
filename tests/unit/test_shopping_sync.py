@@ -749,6 +749,17 @@ def test_a_tick_for_the_last_reminder_buys_nothing_for_the_new_one():
     assert store.get_shopping_items()[KEY]["task_id"] == "t2"
 
 
+def test_a_failed_rename_still_gives_the_line_to_the_new_reminder():
+    """Otherwise the next tick counts for the last reminder, and buys nothing."""
+    hass = _FakeHass({TARGET: [_item()]})
+    hass.services.fail.add("update_item")
+    task = _buy_task("t2", "Buy 2 anode rods")
+    store = _FakeStore(tasks={"t2": task}, items={KEY: _on_2_lists()[KEY]})
+    _sync(hass, store)
+    entry = store.get_shopping_items()[KEY]
+    assert (entry["task_id"], entry["summary"]) == ("t2", "Buy Anode rod")
+
+
 def _profile_sync(hass, store, *profiles, target="", force=True):
     """Run 1 ``async_sync`` with *profiles* and the shopping list *target*."""
     entry = types.SimpleNamespace(

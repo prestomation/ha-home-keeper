@@ -1882,6 +1882,20 @@ def test_2_parts_with_the_same_text_do_not_take_the_line_of_the_other():
     assert list(plan.absent) == [KEY]
 
 
+def test_a_tick_on_the_old_list_does_not_keep_the_reminder_off_the_new_one():
+    """The new list has two-way sync off, so the tick buys nothing."""
+    plan = sh.plan_sync(
+        now=NOW,
+        tracked=_tracked(entity_id=OTHER),
+        desired=_wanted(sh.BuyList(TARGET, two_way=False)),
+        items_by_entity={OTHER: [_item(status=sh.STATUS_COMPLETED)], TARGET: []},
+        uptime=0.0,
+        absent={},
+    )
+    assert plan.complete == []
+    assert plan.add == [sh.AddOp(KEY, TARGET, "Buy Anode rod")]
+
+
 # ── what the driver asks between 2 passes ─────────────────────────────────────
 
 

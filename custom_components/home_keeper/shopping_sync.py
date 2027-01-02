@@ -282,7 +282,12 @@ class ShoppingListSync(TodoSyncDriver):
                 data,
             )
             if not ok and update.key in before:
-                settled[update.key] = dict(before[update.key])
+                # The line stands for the reminder of now, also with its old text.
+                planned = settled.get(update.key, before[update.key])
+                settled[update.key] = {
+                    **before[update.key],
+                    "task_id": planned.get("task_id"),
+                }
         for add in plan.add:
             ok = await self._call(
                 add.entity_id,

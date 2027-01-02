@@ -12,7 +12,7 @@ implements:
   - custom_components/home_keeper/shopping_sync.py
   - custom_components/home_keeper/frontend/src/shopping-preview.ts
 related: [profiles-notifications, appliances, coordinator-entities, store, recurrence]
-source_hash: 46e24822f688
+source_hash: 23d528bb8c35
 ---
 
 # To-do, calendar and list sync
@@ -65,9 +65,9 @@ own event. Range queries run in an executor thread.
 `todo_list_sync.py` and `shopping_sync.py` read the lists and apply the plan. A plan holds ops plus
 the bookkeeping after every op succeeds; `_apply` restores the entry of a failed op. The base class
 `todo_sync_driver.TodoSyncDriver` holds the re-entrancy guard and the 4-pass budget (`_run_passes`),
-`_read_lists`, `_call` and `_capabilities`. A list that is unavailable
-or does not answer is left out of the snapshot. The planner then keeps its entries, so an unreadable
-list never reads as an empty one. No driver writes to our own list (`own_todo_entity_ids`).
+`_read_lists`, `_call` and `_capabilities`. A list that is unavailable or does not answer is left
+out of the snapshot. The planner then keeps its entries, so an unreadable list never reads as an
+empty one. No driver writes to our own list (`own_todo_entity_ids`).
 
 ### Item matching and the hold
 
@@ -120,25 +120,24 @@ the item is ticked off. When the task is due again, a new item goes next to it.
 `profiles.syncs_buy_tasks`. `shopping.wanted_lines` gives 1 line for each part and list; the first
 owner of a shared list sets its text, `two_way` and vanish rule. In `shopping_items`, the first list
 of a part has its `part_key` and each other list has `<part key>@<list>`. `shopping.line_for` puts
-the amount in the description, or in the title. A tick completes the reminder with
-`ORIGIN_SHOPPING_LIST`, and a second pass ticks off its other lists before the settle
-(`coordinator.async_settle_buy_tasks`). The rules for absent lines are those of the profile sync,
-but a deleted line stays deleted (`dismissed`) unless the profile has both toggles on. A tick or an
+the amount in the description or the title. A tick completes the reminder with
+`ORIGIN_SHOPPING_LIST`, and a second pass ticks off its other lists before
+`coordinator.async_settle_buy_tasks`. Absent lines follow the rules of the profile sync, but a
+deleted line stays deleted (`dismissed`) unless the profile has both toggles on. A tick or an
 absence counts only for the reminder in `task_id`, never for a later one of the same part.
 
 ### When a pass runs
 
 The first pass waits for Home Assistant to start. After a task event or a settle, a pass reads the
 lists only if `needs_pass` finds drift. A list state change and the 5-minute sweep force a read;
-only the sweep sees a task fall due or a hold end. A burst can use the budget with a change still
-unread, so 1 follow-up run starts after `FOLLOW_UP_DELAY`. Only a follow-up that uses its budget too
-warns. An options change moves the watch (`_watch_lists`).
+only the sweep sees a task fall due or a hold end. If a burst uses the budget, 1 follow-up run
+starts after `FOLLOW_UP_DELAY`, and only that run warns. `_watch_lists` follows the options.
 
 ## Trade-offs
 
 - **A sync inside a profile** over **a sync record**: a sync never points at a missing filter.
 - **A wall-clock grace** over **a pass count or a forced refresh**: a pass count runs out in
-  milliseconds. A forced refresh costs a round trip and still races the background refresh.
+  milliseconds, and a forced refresh still races the background refresh.
 - **Vanish means done, with a uid only** over **vanish means deleted**: Todoist needs it.
 - **Retry** over **compensating writes**: a failed call keeps its entry, so no item is orphaned.
 
